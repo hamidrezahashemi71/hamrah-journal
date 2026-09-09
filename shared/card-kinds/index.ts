@@ -1,0 +1,42 @@
+import { z } from 'zod'
+
+import { analysisKind } from './analysis.ts'
+import { noteKind } from './note.ts'
+import { resultKind } from './result.ts'
+import { tradeKind } from './trade.ts'
+import { CARD_KIND_IDS, type CardKindDefinition, type CardKindId } from './types.ts'
+
+/**
+ * The card-kind registry. ARCHITECTURE.md §3.
+ *
+ * This folder is the only place that knows what the kinds are. Everywhere else reads a
+ * definition off the registry and uses its fields; `switch (kind)` outside here is a defect
+ * and a lint error, because it is what turns "add a fifth kind" from one folder into eight
+ * places, one of which gets missed.
+ *
+ * `satisfies Record<CardKindId, …>` makes completeness a compile error: a kind added to
+ * CARD_KIND_IDS and not registered here will not typecheck.
+ */
+export const CARD_KINDS = {
+  ANALYSIS: analysisKind,
+  TRADE: tradeKind,
+  RESULT: resultKind,
+  NOTE: noteKind,
+} as const satisfies Record<CardKindId, CardKindDefinition>
+
+/** The definitions in display order — what a list or a toolbar iterates. */
+export const CARD_KIND_LIST: readonly CardKindDefinition[] = CARD_KIND_IDS.map((id) => CARD_KINDS[id])
+
+/** Derived from the registry, so the enum, the registry and the DB CHECK cannot disagree. */
+export const CardKindIdSchema = z.enum(CARD_KIND_IDS)
+
+export function getCardKind(id: CardKindId): CardKindDefinition {
+  return CARD_KINDS[id]
+}
+
+export function isCardKindId(value: unknown): value is CardKindId {
+  return CardKindIdSchema.safeParse(value).success
+}
+
+export { CARD_KIND_IDS }
+export type { CardKindDefinition, CardKindId }
