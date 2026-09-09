@@ -1,85 +1,101 @@
 # HAMRAH-JOURNAL — project constitution
 
 A **local-only, single-user** trading journal for Hamidreza. It replaces a Telegram channel.
-Its entire job: **make writing a daily journal fast enough that he actually does it.**
+Its job: make writing a daily journal fast enough that he actually does it — and keep the codebase
+cheap to change for years afterwards.
 
-Read `SPEC.md` before writing any code. Where this file and `SPEC.md` disagree, `SPEC.md` wins.
-
----
-
-## The budget — this is a hard constraint, not a preference
-
-**3–4 working days, total.** Every decision is made against that budget.
-
-When a choice is between *correct* and *elaborate*, take correct and small. When a feature is not in
-`SPEC.md` §2, it does not get built, however easy it looks. If you believe something in scope cannot
-be done inside the budget, **say so and propose a cut** — do not silently extend.
-
-The `scope-warden` subagent must review every plan before implementation. Its verdict is binding.
+Read `SPEC.md` and `ARCHITECTURE.md` before writing any code. Where this file disagrees with
+`SPEC.md`, `SPEC.md` wins.
 
 ---
 
-## Stack — decided, do not re-litigate
+## Priorities, in order. Every trade-off resolves down this list.
 
-| Layer | Choice | Why |
+1. **Maintainability.** The cost of the *next* edit matters more than the speed of this one.
+2. **Correctness.** Data is never lost, never silently wrong.
+3. **Usability and craft.** Fast to use, pleasant to look at.
+4. **Speed of delivery.** ~10 working days. Real, but it yields to 1–3.
+
+**The extra days over the original estimate go into structure, types and tests — not into features.**
+The scope fence in `SPEC.md` §2 is unchanged. A bigger budget is not permission for a bigger app;
+it is permission to build the same app properly.
+
+---
+
+## Stack — decided, with the reasoning, so it is not re-litigated
+
+| Layer | Choice | Why this and not the obvious alternative |
 |---|---|---|
-| Frontend | React 19 + TypeScript + Vite | fastest path, matches installed skills |
-| Backend | Node 22 + Hono (or Express) + TypeScript | one process, no framework ceremony |
-| DB | SQLite via `better-sqlite3`, synchronous | local file, zero setup, no ORM needed |
-| Validation | Zod, schemas **shared** between client and server | one source of truth per shape |
-| Images | files on disk under `data/media/`, **paths** in the DB | never BLOBs — keeps the DB small and backups trivial |
-| Tests | Vitest (server logic + invariants) | fast; no e2e unless day 4 has room |
-| Styling | plain CSS with design tokens (CSS custom properties) | no Tailwind config day, no CSS-in-JS runtime |
+| Frontend | React 19 + TypeScript + Vite | matches the installed skills; Vite has no config day |
+| Backend | Node 22 + **Hono** + TypeScript | tiny, typed, and its RPC client gives end-to-end types with no extra dependency |
+| DB | SQLite via `better-sqlite3`, synchronous | one file, no server, no async colouring for a single user |
+| DB access | **hand-written SQL inside a repository layer** — no ORM | three tables that will barely change. An ORM buys type-safety we get from tests, and costs a dependency that must be migrated for years. See `ARCHITECTURE.md` D-002. |
+| Validation | **Zod** in `shared/`, one schema per shape, types inferred | the schema is the single source of truth for client, server and DB row shape |
+| Images | files on disk under `data/media/`, paths in the DB | never BLOBs — keeps the DB small, makes backup a folder copy |
+| Tests | Vitest (unit + integration) and Playwright (a few flows) | the regression net is what makes future edits cheap |
+| Styling | plain CSS + design tokens as custom properties | no build-time CSS framework to upgrade; tokens are the design system |
 
-No Docker. No auth. No cloud. No ORM. No state-management library — React state + a thin fetch layer
-is enough for this app's size.
+No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framework.
+**Every dependency added later needs a line in `ARCHITECTURE.md` saying what it replaced.**
 
 ---
 
 ## Non-negotiable engineering rules
 
-1. **Money is integer minor units.** Every amount is an integer number of cents (`_minor` suffix on
-   every such field and variable). Never a float, never `parseFloat` on money, never `toFixed` for
-   storage. A test greps the source for float arithmetic on `_minor` identifiers and fails on a hit.
-2. **The account balance is never stored.** It is derived — `initial_balance_minor + Σprofit − Σloss`
-   over that account's RESULT cards. A stored balance column is a bug; if you find yourself writing
-   one, the model is wrong.
-3. **The journal day is a local calendar date**, stored as a `YYYY-MM-DD` string, decided by the
-   user's own clock. Tehran is UTC+3:30 — the UTC date flips at 20:30 local, so a UTC-derived date
-   would file evening entries under tomorrow. Timestamps are stored as ISO-8601 **with offset**.
-4. **Referential integrity lives in the schema**, not in application code: real `FOREIGN KEY`
-   constraints, `ON DELETE CASCADE` where the spec says cascade, and `PRAGMA foreign_keys = ON` set
-   on every connection. Deleting a row must never leave an orphan.
-5. **Deleting a card deletes its image files from disk**, in the same operation as the DB delete.
-   No orphan files, ever.
-6. **Every destructive action is confirmed and tells the truth about what it destroys** — "delete
-   this card and its 3 images", with the real count.
-7. **TypeScript strict.** No `any`, no `@ts-ignore` without a comment naming why.
-8. **`pnpm verify` must pass before every commit** — typecheck + lint + tests.
+### Data correctness
+1. **Money is integer minor units.** Every such field and variable ends in `_minor`. No float
+   arithmetic, no `parseFloat`, no `toFixed` outside the single display formatter. A guard test
+   scans the source and fails on a hit.
+2. **The account balance is never stored.** It is derived from RESULT cards every time. A stored
+   balance column means the model is wrong.
+3. **The journal day is a LOCAL calendar date** (`YYYY-MM-DD`), from the user's own clock. Tehran is
+   UTC+3:30, so `toISOString().slice(0,10)` files every evening entry under tomorrow. Instants are
+   stored as ISO-8601 with offset.
+4. **Integrity lives in the schema**: real `FOREIGN KEY … ON DELETE CASCADE`, `CHECK` constraints,
+   and `PRAGMA foreign_keys = ON` on every connection, set in the one factory everything must use.
+5. **Deleting a card deletes its image files from disk** in the same operation. No orphan rows, no
+   orphan files, ever.
+6. Every destructive action is confirmed and states the true child counts.
+
+### Code structure
+7. **The card-kind registry is the only place that knows about kinds.** `switch (kind)` anywhere
+   else is a defect — see `ARCHITECTURE.md` §3. Adding a fifth card kind must touch one folder.
+8. **Layers only call downward**: `http → domain → repository → db`. The domain layer is pure —
+   no SQL, no `fs`, no `Date.now()` passed implicitly. Anything pure is trivially testable, and
+   testable is what "maintainable" actually means here.
+9. **Feature folders, not type folders.** `features/cards/…`, never `components/ hooks/ utils/`
+   holding unrelated things.
+10. **TypeScript strict, no `any`, no `@ts-ignore`** without a comment naming the reason.
+11. No file over ~250 lines and no function over ~50 without a reason you can state.
+12. Components take explicit variants, not boolean-prop soup (`composition-patterns` skill).
+
+### Process
+13. **`pnpm verify` green before every commit** — typecheck, lint, unit, integration, e2e.
+14. **Plan mode first, every session.** Show the plan, wait for approval.
+15. Every non-obvious decision gets three lines in `ARCHITECTURE.md` §6: what, why, what it rules out.
+16. After any diff touching schema, migrations, deletes, or the balance: run `data-integrity-reviewer`.
+17. Before implementing any plan: run `scope-warden`.
 
 ---
 
 ## UX rules — these ARE the product
 
-The app is competing with a Telegram channel, which is *very* fast. If logging an entry here is
-slower than typing it into Telegram, the project failed regardless of code quality.
+The app competes with Telegram, which is very fast. If logging an entry here is slower, the project
+failed regardless of how clean the code is.
 
-1. **Paste a screenshot from the clipboard with `Ctrl+V` directly into a card.** This is the single
-   most important feature in the app — he screenshots TradingView constantly. If this does not work,
-   nothing else matters.
-2. **Keyboard-first.** `N` opens a new card, `1/2/3/4` pick the kind, `Ctrl+Enter` saves, `Esc`
-   cancels. Never force a mouse trip for the common path.
-3. **Time is filled automatically** from the system clock on create, and stays editable.
-4. **Nothing is lost.** Drafts survive a reload. A failed save keeps the text on screen.
-5. **Farsi is a first-class input language.** Every text field uses `dir="auto"` so Persian
-   right-aligns and English left-aligns, in the same field, automatically. Numbers stay Latin.
-6. **Dates show Gregorian and Jalali together** — he thinks in both.
-7. **Dark theme is the default.** He works in dark chart software all day.
-8. Empty states say what to do next, not "no data".
+1. **`Ctrl+V` pastes a screenshot from the clipboard straight into a card.** The single most
+   important feature. He screenshots TradingView all day.
+2. **Keyboard-first.** `N` new card, `1/2/3/4` pick the kind, `Ctrl+Enter` save, `Esc` cancel.
+3. **Time auto-filled** from the system clock on create, still editable.
+4. **Nothing is lost.** Drafts survive a reload; a failed save keeps the text on screen.
+5. **Farsi is first-class.** `dir="auto"` on every text field so Persian and English align correctly
+   in the same field. Numerals stay Latin.
+6. **Gregorian + Jalali dates together.**
+7. **Dark theme by default.** He works in dark chart software all day.
+8. Empty states say what to do next.
+9. **Density matters.** A journal is read by scanning. Prefer compact, scannable rows over airy cards.
 
-Use the installed frontend skills at the right moment — see `SPEC.md` §6. `ui-ux-pro-max` and
-`bencium-controlled-ux-designer` for design decisions; `react-best-practices` and
-`composition-patterns` while writing components; `web-design-guidelines` as the review pass.
+Load the skills at the right moment — `SPEC.md` §7 has the table.
 
 ---
 
@@ -87,16 +103,8 @@ Use the installed frontend skills at the right moment — see `SPEC.md` §6. `ui
 
 ```bash
 pnpm install
-pnpm dev        # server + client together
-pnpm verify     # typecheck + lint + test  — must be green before every commit
-pnpm test
-pnpm db:reset   # drop and re-migrate the local DB (dev only)
+pnpm dev          # server + client
+pnpm verify       # typecheck + lint + test:unit + test:integration + test:e2e
+pnpm test:watch
+pnpm db:reset     # drop and re-migrate the local DB (dev only)
 ```
-
-## Working style
-
-- **Plan first, in plan mode.** Show the plan, wait for approval, then write code.
-- One commit per meaningful step, conventional-commit style.
-- After any change to the schema, migrations, or the balance calculation, run the
-  `data-integrity-reviewer` subagent on the diff.
-- Do not write a README, a CONTRIBUTING, or architecture docs. `SPEC.md` is the documentation.

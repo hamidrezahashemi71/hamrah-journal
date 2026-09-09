@@ -1,62 +1,59 @@
 # HAMRAH-JOURNAL — build specification
 
-**Owner:** Hamidreza Hashemi · **Budget: 3–4 working days** · **Status:** approved to build
-This document is normative. `CLAUDE.md` carries the engineering and UX rules.
+**Owner:** Hamidreza Hashemi · **Budget: ~10 working days** · **Status:** approved to build
+Normative. `CLAUDE.md` carries the rules; `ARCHITECTURE.md` carries the structure.
 
 ---
 
 ## 1. What this is
 
-A local desktop-browser app for writing a **daily trading journal by hand**. One user, one machine,
-no network. It replaces a Telegram channel where the same notes are currently typed and screenshotted.
+A local browser app for writing a **daily trading journal by hand**. One user, one machine, no
+network. It replaces a Telegram channel where the same notes are currently typed and screenshotted.
 
-The user's flow, exactly:
+The flow, exactly:
 
-1. Create an account once (type, broker, opening date, starting balance).
+1. Create an account once — type, broker, opening date, starting balance.
 2. Open the month page. Pick a day tab.
-3. Write cards for that day: **Analysis**, **Trade**, **Result**, **Note** — as many as he likes,
-   in any order, each with text and screenshots.
+3. Write cards for that day: **Analysis**, **Trade**, **Result**, **Note** — any number, any order,
+   each with text and screenshots.
 4. Result cards move the running account balance.
 
 That is the whole product.
 
 ---
 
-## 2. Scope fence
+## 2. Scope fence — unchanged by the larger budget
 
 ### In scope
-- Account creation and editing (one or more accounts).
-- Month view with a tab per day; navigation between months.
-- The four card kinds, with full create / read / update / delete.
-- Multiple images per card: paste, drag-drop, file picker. Reorder and delete individual images.
-- Derived running balance per account, updating as Result cards change.
-- Confirmed, cascade-correct deletion at every level.
+Account CRUD · month view with a tab per day and month navigation · the four card kinds with full
+CRUD · multiple images per card (paste, drag-drop, picker; reorder, delete) · derived running
+balance · confirmed cascade-correct deletion at every level · JSON backup and restore.
 
-### Explicitly OUT of scope — refuse these
-MetaTrader or any broker integration · statistics, analytics, charts, equity curves, win rates ·
-tags or hashtags beyond the four fixed ones · full-text search · authentication or users ·
-cloud sync, sharing, multi-device · PDF/HTML export · rich-text editor (plain text + line breaks
-is enough) · themes beyond the one dark theme · mobile layout · Docker · CI · i18n framework ·
-undo history · attachments other than images.
+### Explicitly OUT — refuse these
+MetaTrader or broker integration · statistics, analytics, charts, equity curves, win rates ·
+tags beyond the four fixed hashtags · authentication or users · cloud sync, sharing, multi-device ·
+PDF/HTML export · rich-text editor · light theme · mobile layout · Docker · CI · i18n framework ·
+undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` D-006).
 
-A JSON backup/restore button is the **only** optional extra, and only if day 4 has spare hours.
+> **The extra days are for structure, types and tests — not for features.** If a day finishes early,
+> the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
 
 ---
 
 ## 3. Data model
 
-SQLite. `PRAGMA foreign_keys = ON` on every connection. Migrations are plain numbered `.sql` files
-applied in order and recorded in a `schema_migrations` table.
+SQLite. `PRAGMA foreign_keys = ON` on every connection. Numbered, append-only migrations recorded in
+`schema_migrations`.
 
 ```sql
 CREATE TABLE accounts (
-  id                    TEXT PRIMARY KEY,          -- uuid/ulid
+  id                    TEXT PRIMARY KEY,
   name                  TEXT NOT NULL,
-  account_type          TEXT NOT NULL,             -- 'DEMO' | 'LIVE' | 'PROP'  (CHECK)
+  account_type          TEXT NOT NULL CHECK (account_type IN ('DEMO','LIVE','PROP')),
   broker                TEXT NOT NULL,
   currency              TEXT NOT NULL DEFAULT 'USD',
-  opened_on             TEXT NOT NULL,             -- 'YYYY-MM-DD', local date
-  initial_balance_minor INTEGER NOT NULL,          -- integer cents. NEVER a float.
+  opened_on             TEXT NOT NULL,             -- 'YYYY-MM-DD' local
+  initial_balance_minor INTEGER NOT NULL,          -- integer cents, never a float
   created_at            TEXT NOT NULL,             -- ISO-8601 with offset
   updated_at            TEXT NOT NULL
 );
@@ -65,22 +62,20 @@ CREATE TABLE cards (
   id            TEXT PRIMARY KEY,
   account_id    TEXT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   day           TEXT NOT NULL,                     -- 'YYYY-MM-DD' LOCAL journal day
-  kind          TEXT NOT NULL,                     -- 'ANALYSIS'|'TRADE'|'RESULT'|'NOTE' (CHECK)
+  kind          TEXT NOT NULL,
   occurred_at   TEXT NOT NULL,                     -- ISO-8601 with offset; auto on create, editable
-  timeframe     TEXT,                              -- 'M1','M5','M15','M45','H1','H4','D1','W1' or NULL
-  body          TEXT NOT NULL DEFAULT '',          -- free text, Farsi or English
+  timeframe     TEXT,                              -- 'M1','M5','M15','M45','H1','H4','D1','W1'
+  body          TEXT NOT NULL DEFAULT '',
   profit_minor  INTEGER,                           -- RESULT only
   loss_minor    INTEGER,                           -- RESULT only
-  sort_index    INTEGER NOT NULL DEFAULT 0,        -- order within the day
+  sort_index    INTEGER NOT NULL DEFAULT 0,
   created_at    TEXT NOT NULL,
   updated_at    TEXT NOT NULL,
 
   CHECK (kind IN ('ANALYSIS','TRADE','RESULT','NOTE')),
   CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-  -- amounts exist only on RESULT, and are non-negative magnitudes
-  CHECK ( (kind = 'RESULT' AND profit_minor >= 0 AND loss_minor >= 0)
+  CHECK ( (kind =  'RESULT' AND profit_minor >= 0 AND loss_minor >= 0)
        OR (kind <> 'RESULT' AND profit_minor IS NULL AND loss_minor IS NULL) ),
-  -- timeframe is meaningful only on ANALYSIS and TRADE
   CHECK ( kind IN ('ANALYSIS','TRADE') OR timeframe IS NULL )
 );
 CREATE INDEX idx_cards_account_day ON cards(account_id, day, sort_index);
@@ -88,7 +83,8 @@ CREATE INDEX idx_cards_account_day ON cards(account_id, day, sort_index);
 CREATE TABLE card_images (
   id            TEXT PRIMARY KEY,
   card_id       TEXT NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
-  file_path     TEXT NOT NULL,                     -- relative to data/media/, e.g. '2026/09/<id>.png'
+  file_path     TEXT NOT NULL,                     -- relative to data/media/
+  thumb_path    TEXT,                              -- relative; ~400px WebP
   original_name TEXT,
   mime_type     TEXT NOT NULL,
   byte_size     INTEGER NOT NULL,
@@ -101,11 +97,11 @@ CREATE INDEX idx_images_card ON card_images(card_id, sort_index);
 ```
 
 **Months and days are derived, not stored.** A month page is a query over `cards` for
-`day LIKE 'YYYY-MM-%'`; the day tabs are the calendar days of that month, each flagged with its card
-count. Do not create `months` or `days` tables.
+`day LIKE 'YYYY-MM-%'`; the tabs are that month's calendar days, each flagged with its card count.
+Do not create `months` or `days` tables.
 
-**The hashtag is not a column.** `#analysis / #trade / #result / #note` are a fixed, one-to-one
-rendering of `kind`. Never store it, never let the user type it.
+**The hashtag is not a column.** `#analysis / #trade / #result / #note` is a fixed rendering of
+`kind`, declared in the card-kind registry. Never stored, never typed by the user.
 
 ---
 
@@ -113,16 +109,18 @@ rendering of `kind`. Never store it, never let the user type it.
 
 ```
 balance_after(account, t) = initial_balance_minor
-                          + Σ profit_minor  over RESULT cards with occurred_at <= t
-                          − Σ loss_minor    over RESULT cards with occurred_at <= t
+                          + Σ profit_minor over RESULT cards with occurred_at <= t
+                          − Σ loss_minor   over RESULT cards with occurred_at <= t
 ```
 
-- Exposed as a SQL view or a single query function. **Never a stored column.**
-- The UI shows: current balance (top of the account/month view) and the running balance after each
+- Computed in `server/domain/balance.ts` — a pure function. **Never a stored column.**
+- Ordering is deterministic: `occurred_at`, then `sort_index`, then `id`. Without the tiebreakers the
+  running column reorders itself between renders.
+- The UI shows the current balance on the account/month header, and the running balance after each
   Result card in the day.
-- Editing or deleting any Result card changes every balance after it, automatically, because nothing
-  was cached. This is the entire reason the field does not exist.
-- Display: `1,234.56 USD`. Formatting happens at the edge only; the value is an integer everywhere else.
+- Editing or deleting a Result card corrects every later balance automatically, because nothing was
+  cached.
+- Display formatting (`1,234.56 USD`) happens only at the UI edge. Everywhere else it is an integer.
 
 ---
 
@@ -130,70 +128,83 @@ balance_after(account, t) = initial_balance_minor
 
 | Action | Must happen |
 |---|---|
-| Delete an account | all its cards and their images (DB rows **and** files on disk) are deleted; confirmation names the counts |
-| Delete a card | its image rows and its image files are deleted in the same transaction |
-| Delete one image | its row and its file are deleted; remaining images re-index their `sort_index` |
-| Edit a Result card | balances recompute for free (derived); no migration of stored values |
-| Change a card's day | it moves to that day's tab and re-indexes at the end |
-| Any orphan row or orphan file | is a bug — covered by a test |
-
-**Required tests (Vitest), these are the acceptance bar for the data layer:**
-
-1. Deleting an account with 2 cards and 3 images leaves zero rows in all three tables **and** zero
-   files in `data/media/`.
-2. Deleting a card deletes exactly its own images and nothing else.
-3. Balance after a known sequence of Result cards equals a hand-computed integer.
-4. Editing a Result card's profit changes the derived balance by exactly the delta.
-5. A card with `kind='NOTE'` and a non-null `profit_minor` is rejected by the DB (CHECK fires).
-6. A money value never passes through a float: source scan for float ops on `_minor` identifiers.
+| Delete an account | all its cards and images — DB rows **and** files on disk; the confirmation names the real counts |
+| Delete a card | its image rows and files, in one transaction |
+| Delete one image | its row, its file, its thumbnail; siblings re-index |
+| Edit a Result card | balances recompute for free (derived) |
+| Change a card's day | it moves to that tab and re-indexes at the end |
+| Any orphan row or file | is a bug — covered by an integration test |
 
 ---
 
-## 6. Which skill to use, and when
+## 6. Acceptance tests — the bar for "done"
 
-The six installed frontend skills are not decoration — load them at these moments:
+**Unit** — money parsing at `.005` boundaries · running balance over a hand-computed fixture ·
+`localDay()` correct at 23:00 Tehran (the UTC-date flip) · deterministic ordering with tied timestamps.
+
+**Integration** (real temp SQLite) —
+1. Deleting an account with 2 cards and 3 images leaves zero rows in all three tables **and** zero
+   files under `data/media/`.
+2. Deleting a card removes exactly its own images and nothing else.
+3. Editing a Result card's profit changes the derived balance by exactly the delta.
+4. Every CHECK constraint demonstrably rejects the row it targets (e.g. `NOTE` with `profit_minor`).
+5. Re-running migrations is a no-op.
+
+**E2E** (Playwright, four flows) — paste a screenshot into a new card and save · edit that card ·
+delete an account and confirm the cascade in the UI · add a Result card and see the balance move.
+
+**Guard tests** — no float arithmetic on `_minor` identifiers · no `switch (kind)` outside the
+card-kind registry.
+
+Write every expected value **by hand first**, then make the code produce it.
+
+---
+
+## 7. Which skill to use, and when
 
 | Moment | Skill |
 |---|---|
-| Before designing any screen: layout, colour, type, spacing | `ui-ux-pro-max`, `bencium-controlled-ux-designer` |
-| Choosing the visual direction so it doesn't look like a bootstrap template | `frontend-design` |
+| Schema, migrations, cascade, money, dates, media files | `local-data-layer` (project skill) |
+| Before designing any screen — layout, colour, type, spacing, density | `ui-ux-pro-max`, `bencium-controlled-ux-designer` |
+| Visual direction, so it doesn't read as a template | `frontend-design` |
 | While writing components — hooks, effects, re-render cost | `react-best-practices` |
-| Component APIs, variants, avoiding boolean-prop soup | `composition-patterns` |
-| The review pass on every screen before calling it done | `web-design-guidelines` |
-| Schema, migrations, cascade, money, timestamps | `local-data-layer` (project skill) |
+| Component APIs, variants, compound components | `composition-patterns` |
+| Review pass on every screen before calling it done | `web-design-guidelines` |
 
-Two subagents must be used:
-- **`scope-warden`** — reviews every plan before implementation. Binding verdict.
-- **`data-integrity-reviewer`** — reviews every diff touching schema, migrations, deletes, or the
-  balance calculation.
-
----
-
-## 7. Day plan
-
-Ship something usable at the end of every day. If a day runs over, cut from that day's polish, never
-from the next day's foundation.
-
-**Day 1 — data layer and API.** Schema + migrations + `PRAGMA foreign_keys` + the six tests above +
-REST endpoints for accounts and cards. No UI. Ends green on `pnpm verify`.
-
-**Day 2 — the shell.** Account setup screen, month page, day tabs with counts, card list rendering
-the four kinds read-only. Real data from the API. Design tokens and the dark theme established here,
-once, so day 3 has nothing to invent.
-
-**Day 3 — writing.** The four card forms, image paste/drop/picker, full CRUD, delete confirmations
-with real counts, the running balance. **This is the day the app becomes better than Telegram** —
-`Ctrl+V` paste and the keyboard shortcuts land here, not on day 4.
-
-**Day 4 — polish and truth.** `web-design-guidelines` review pass, empty states, keyboard map,
-Jalali dates, `dir="auto"`, error states, and the JSON backup button if hours remain. Then stop.
+Two subagents, both mandatory:
+- **`scope-warden`** — reviews every plan before implementation. Binding.
+- **`data-integrity-reviewer`** — reviews every diff touching schema, migrations, deletes, media, or
+  the balance. Run it on a different model than the one that wrote the code.
 
 ---
 
-## 8. Definition of done
+## 8. Day plan (~10 days)
 
-The project is done when Hamidreza can log a full trading day — two analyses with screenshots, a
-trade, a result, and a note — **faster than he can do it in Telegram**, and reopen it a week later
-with every image and number intact.
+Every day ends with `pnpm verify` green and something demonstrable. If a day overruns, cut that day's
+polish — never the next day's foundation.
 
-Nothing else is a completion criterion. Not test coverage, not a feature count, not the roadmap.
+| Day | Deliverable |
+|---|---|
+| **1** | Repo, tooling, `pnpm verify` pipeline, `shared/` Zod schemas, the card-kind registry skeleton, `ARCHITECTURE.md` §3 implemented as code |
+| **2** | Schema + migrations + connection factory + repositories + the five integration tests |
+| **3** | `server/domain` (money, balance, ordering, localDay) with unit tests; Hono routes; typed RPC client |
+| **4** | Design system: tokens, dark theme, the primitives (Button, Field, Dialog, Toolbar, Card shell). Nothing invented after today. |
+| **5** | Account setup screen; month page; day tabs with counts; month navigation |
+| **6** | Card list rendering all four kinds read-only, entirely through the registry |
+| **7** | Card authoring — the four forms, create/edit/delete, validation surfaced from the Zod schemas, delete confirmations with real counts |
+| **8** | Images — `Ctrl+V` paste, drag-drop, picker, thumbnails, reorder, per-image delete with file cleanup |
+| **9** | Interaction polish — keyboard map, drafts that survive reload, empty and error states, `dir="auto"`, Jalali dates, `web-design-guidelines` review pass |
+| **10** | Playwright flows, guard tests, JSON backup/restore, both subagent reviews, `ARCHITECTURE.md` decision log finalised |
+
+**Day 8 is the day the app beats Telegram.** If days 1–7 slip, days 9–10 absorb it — never day 8.
+
+---
+
+## 9. Definition of done
+
+Hamidreza can log a full trading day — two analyses with screenshots, a trade, a result, a note —
+**faster than he can in Telegram**, and reopen it a week later with every image and number intact.
+
+And: **adding a fifth card kind takes under an hour**, touching one folder plus one migration.
+
+Those two sentences are the completion criteria. Not coverage, not feature count.

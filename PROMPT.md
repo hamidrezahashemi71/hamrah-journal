@@ -5,21 +5,24 @@
 ---
 
 You are building **HAMRAH-JOURNAL**: a local-only, single-user trading journal that replaces a
-Telegram channel. Read these two files completely before anything else — they are normative and they
-answer most of the questions you are about to have:
+Telegram channel. Read these three files completely before anything else — they are normative and
+they answer most of the questions you are about to have:
 
-- `CLAUDE.md` — stack, engineering rules, UX rules, the budget
-- `SPEC.md` — data model, scope fence, cascade rules, day plan, definition of done
+- `CLAUDE.md` — priorities, stack with reasoning, engineering and UX rules
+- `ARCHITECTURE.md` — layering, the card-kind registry, the decision log, testing strategy
+- `SPEC.md` — data model, scope fence, acceptance tests, day plan
 
-## The constraint that outranks everything else
+## The priorities, in order — every trade-off resolves down this list
 
-**3–4 working days, total.** This is a hard ceiling, not an estimate. The owner has two other
-projects that stalled by growing quietly, and this one exists specifically because a simple tool that
-ships beats an elaborate one that does not. If you ever have to choose between "more correct" and
-"more complete", choose correct and smaller.
+1. **Maintainability.** The cost of the *next* edit matters more than the speed of this one.
+2. **Correctness.** Data is never lost, never silently wrong.
+3. **Usability and craft.** Fast to use, pleasant to look at.
+4. **Delivery speed.** ~10 working days. Real, but it yields to 1–3.
 
-If you conclude something in scope cannot fit the budget, **say so and propose a cut**. Never
-silently extend, and never build something not in `SPEC.md` §2 because it seemed cheap.
+**The budget was raised from 3–4 days to ~10 for quality, not for features.** The scope fence in
+`SPEC.md` §2 is unchanged. Spare hours go into tests, review passes and refactoring — never into
+"since we have time, let's also add…". The `scope-warden` subagent enforces this and its verdict is
+binding.
 
 ## Session 1 — do this, in this order, and stop where it says stop
 
@@ -32,73 +35,82 @@ setup/data-integrity-reviewer.md   ->  .claude/agents/data-integrity-reviewer.md
 setup/local-data-layer-SKILL.md    ->  .claude/skills/local-data-layer/SKILL.md
 ```
 
-Confirm the two subagents are visible to you before continuing — steps 4 and 7 depend on them.
+Confirm both subagents are visible to you before continuing — steps 4 and 7 depend on them.
 
-**1. Read.** `CLAUDE.md`, then `SPEC.md`. Do not read the frontend skills yet — day 1 has no UI.
+**1. Read** `CLAUDE.md`, `ARCHITECTURE.md`, `SPEC.md`. Do not read the frontend skills yet; day 1
+has no UI.
 
-**2. Load the data skill.** Read `.claude/skills/local-data-layer/SKILL.md`. It carries the four
-things that actually go wrong in this kind of app: float money, stored derived values, orphaned rows
-and files, and UTC-derived dates. Follow it literally.
-
-**3. Plan, in plan mode.** Produce a Day-1 plan only — schema, migrations, the connection factory,
-the balance view, the REST endpoints for accounts and cards, and the six tests in `SPEC.md` §5.
+**2. Plan Day 1 only, in plan mode.** Day 1 is: repo and tooling, the `pnpm verify` pipeline, the
+`shared/` Zod schemas, and **the card-kind registry implemented as code** exactly as
+`ARCHITECTURE.md` §3 specifies — including the lint rule that forbids `switch (kind)` outside it.
 Estimate each item in hours.
 
-**4. Run the `scope-warden` subagent on that plan.** Its verdict is binding. If it says
-APPROVED WITH CUTS, apply the cuts before showing me anything.
+**3. Run the `scope-warden` subagent on that plan.** Binding. If it returns APPROVED WITH CUTS,
+apply the cuts before showing me anything.
 
-**5. Show me the plan and wait.** Do not write code until I approve it.
+**4. Show me the plan and wait for approval.** No code until I say go.
 
-**6. Then build Day 1 only.** Test-first for the invariants: write the failing test with a
-hand-computed expected value, then the implementation. No UI, no components, no styling — day 1 ends
-with `pnpm verify` green and an API I can hit with curl.
+**5. Build Day 1.** Test-first for anything with an invariant: write the failing test with a
+hand-computed expected value, then the implementation.
 
-**7. Run the `data-integrity-reviewer` subagent** on the whole day-1 diff before you call it done.
-Fix every SEVERE. Report the MODERATEs with your disposition.
+**6. Before calling the day done:** `pnpm verify` green, and append any non-obvious decision to the
+`ARCHITECTURE.md` §6 decision log — three lines each: what, why, what it rules out.
 
-**8. Stop.** Do not start day 2 in the same session. Summarise what is green, what is left, and how
-many of the budget's hours are spent.
+**7. Stop.** Do not start Day 2 in the same session. Summarise what is green, what is left, and the
+hours spent against the budget.
 
 ## Rules that will not be repeated later
 
-- **Money is integer minor units.** Never a float, never `parseFloat`, never `toFixed` outside the
-  display formatter. Every such field and variable ends in `_minor`.
-- **The balance is never stored.** It is derived from the Result cards, every time.
+**Data**
+- **Money is integer minor units.** Every such field and variable ends in `_minor`. No float
+  arithmetic, no `parseFloat`, no `toFixed` outside the one display formatter.
+- **The balance is never stored.** Derived from Result cards, every time.
 - **The journal day is a LOCAL date.** `toISOString().slice(0,10)` is wrong here — Tehran is UTC+3:30
   and that expression files every evening entry under tomorrow.
-- **`PRAGMA foreign_keys = ON` on every connection**, in the factory, with real `ON DELETE CASCADE`
-  in the DDL. Deleting a card must also delete its image files from disk, in the same operation.
-- **TypeScript strict.** No `any`. No `@ts-ignore` without a comment naming why.
+- **`PRAGMA foreign_keys = ON` on every connection**, in the one factory, with real
+  `ON DELETE CASCADE` in the DDL. Deleting a card also deletes its image files from disk.
+
+**Structure — this is what "maintainable" means here**
+- **Layers call downward only:** `http → domain → repository → db`. The domain layer is pure — no
+  SQL, no `fs`, no ambient clock.
+- **No SQL string outside `server/repository/`.** If you are writing a query in a route, a repository
+  function is missing.
+- **`switch (kind)` may exist only inside the card-kind registry.** Enforced by lint. Adding a fifth
+  card kind must touch one folder plus one migration, in under an hour — that is an acceptance
+  criterion, not an aspiration.
+- **Feature folders, not type folders.** No `components/ hooks/ utils/` bins of unrelated things.
+- TypeScript strict. No `any`, no `@ts-ignore` without a comment naming why.
+
+**Process**
 - Plan mode first, every session. One commit per meaningful step. `pnpm verify` green before each.
-- Do not write a README or architecture docs. `SPEC.md` is the documentation.
+- Run `data-integrity-reviewer` on every diff touching schema, migrations, deletes, media, or the
+  balance — on a different model than the one that wrote the code.
+- Run `scope-warden` before implementing any plan.
 
-## For the later sessions, so you can plan around them
+## The later days, so you can plan around them
 
-**Day 2 (shell):** account setup, month page, day tabs with counts, read-only card list. Establish
-the design tokens and the single dark theme here, once. Load `ui-ux-pro-max` and
-`bencium-controlled-ux-designer` before designing, and `frontend-design` for the visual direction so
-it does not read as a template. Load `react-best-practices` and `composition-patterns` while writing
-components.
+Days 2–3 finish the data layer, domain and API. **Day 4 establishes the design system once** —
+tokens, dark theme, primitives — so days 5–8 invent nothing. Load `ui-ux-pro-max` and
+`bencium-controlled-ux-designer` before designing, `frontend-design` for visual direction,
+`react-best-practices` and `composition-patterns` while writing components.
 
-**Day 3 (writing) — this is the day the app has to beat Telegram:**
-- **`Ctrl+V` pastes a screenshot from the clipboard straight into a card.** He screenshots TradingView
-  all day. If this does not work, the app has failed no matter how good the rest is. Build it first
-  on day 3, not last.
-- Keyboard-first: `N` new card, `1/2/3/4` pick the kind, `Ctrl+Enter` save, `Esc` cancel.
-- Time auto-filled from the system clock on create, still editable.
-- Drafts survive a reload; a failed save keeps the text on screen.
-- Full CRUD on all four card kinds, with delete confirmations that state the real child counts.
+**Day 8 is the day the app beats Telegram**, and it is the one day that never slips:
+- **`Ctrl+V` pastes a screenshot from the clipboard straight into a card.** He screenshots
+  TradingView all day. If this does not work, nothing else in the app matters.
+- Drag-drop and picker, thumbnails for list views, reorder, per-image delete with file cleanup.
 
-**Day 4 (polish):** run `web-design-guidelines` as a review pass over every screen. Empty states that
-say what to do next. `dir="auto"` on every text field — he writes Farsi and English in the same field
-and both must align correctly, with Latin numerals. Gregorian + Jalali dates side by side. Then a
-JSON backup button **only if hours remain**. Then stop.
+Day 9 is interaction polish — keyboard map (`N` new, `1/2/3/4` kind, `Ctrl+Enter` save, `Esc`
+cancel), drafts that survive a reload, empty and error states, `dir="auto"` on every text field so
+Farsi and English align correctly in the same field with Latin numerals, Gregorian + Jalali dates,
+and a `web-design-guidelines` review pass. Day 10 is Playwright, guard tests, JSON backup/restore and
+the two subagent reviews.
 
 ## What "done" means
 
-He can log a full trading day — two analyses with screenshots, a trade, a result, a note — **faster
-than he can do it in Telegram**, and reopen it a week later with every image and number intact.
+1. He can log a full trading day — two analyses with screenshots, a trade, a result, a note —
+   **faster than he can in Telegram**, and reopen it a week later with every image and number intact.
+2. **Adding a fifth card kind takes under an hour**, touching one folder plus one migration.
 
-That is the only completion criterion. Not coverage, not feature count, not the roadmap.
+Those two. Not coverage, not feature count, not the roadmap.
 
-Start with step 1.
+Start with step 0.

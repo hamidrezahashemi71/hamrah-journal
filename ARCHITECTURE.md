@@ -1,0 +1,182 @@
+# HAMRAH-JOURNAL — architecture
+
+This document exists for one reason: **so that a change six months from now is cheap.**
+It says where things live, why, and how to make the edits that are actually likely.
+
+---
+
+## 1. Layers
+
+```
+                     shared/                    (Zod schemas, types, card-kind registry)
+                        ▲          ▲
+                        │          │
+   client/  ────────────┘          └──────────  server/
+   ├── app/            routing, providers        ├── http/        routes, request/response only
+   ├── design/         tokens, primitives        ├── domain/      PURE logic — money, balance, ordering
+   └── features/       one folder per feature    ├── repository/  ALL SQL lives here
+       ├── accounts/                             └── db/          connection factory, migrations
+       ├── journal/                                   media/      file storage on disk
+       └── cards/
+```
+
+**Calls go downward only.** `http → domain → repository → db`. A route never writes SQL; a
+repository never contains business rules; the domain layer never touches `fs`, the clock, or the DB.
+
+Why this matters here: the domain layer ends up as a handful of pure functions
+(`parseMoneyToMinor`, `runningBalance`, `nextSortIndex`, `localDay`). Pure functions are testable
+without a database, and cheap tests are what keep future edits cheap. Everything impure is pushed to
+the edges where it is small and boring.
+
+**`shared/` is imported by both sides and imports neither.** It holds the Zod schemas and the types
+inferred from them, so a field added in one place cannot be forgotten in the other — TypeScript
+fails the build instead.
+
+---
+
+## 2. Why no ORM (decision D-002)
+
+Three tables, a fixed shape, and a single user. An ORM would buy compile-time column safety and cost
+a dependency to be migrated across major versions for as long as the app lives.
+
+We get the same protection more cheaply: **all SQL is confined to `server/repository/`**, and every
+repository function has an integration test running against a real temporary SQLite file. If a column
+is renamed, the integration suite goes red immediately — the same feedback loop as a type error, and
+it also proves the behaviour, which a type never does.
+
+The rule that makes this work: **no SQL string outside `server/repository/`.** If you find yourself
+writing a query in a route, the repository is missing a function.
+
+---
+
+## 3. The card-kind registry — the most important structure in this codebase
+
+The app has four card kinds today (Analysis, Trade, Result, Note) and will very likely gain a fifth.
+The naive implementation spreads `switch (kind)` across the form, the list, the validator, the API
+and the styles — so adding one kind means finding and editing eight places, and missing one is a
+silent bug.
+
+Instead, **each kind is one folder that declares everything about itself**, and the rest of the app
+reads the registry.
+
+```
+shared/card-kinds/
+├── index.ts            # the registry: { ANALYSIS, TRADE, RESULT, NOTE }
+├── types.ts            # the CardKindDefinition interface
+├── analysis.ts
+├── trade.ts
+├── result.ts
+└── note.ts
+
+client/features/cards/kinds/
+├── index.ts            # kind id -> { Form, View }
+├── analysis/{Form.tsx,View.tsx}
+├── trade/{Form.tsx,View.tsx}
+├── result/{Form.tsx,View.tsx}
+└── note/{Form.tsx,View.tsx}
+```
+
+```ts
+// shared/card-kinds/types.ts
+export interface CardKindDefinition<S extends ZodTypeAny = ZodTypeAny> {
+  id: CardKindId              // 'ANALYSIS' | 'TRADE' | 'RESULT' | 'NOTE'
+  hashtag: `#${string}`       // fixed, rendered — never typed by the user, never stored
+  label: string
+  accent: string              // design token name, not a hex value
+  schema: S                   // the Zod schema for this kind's payload
+  hasImages: boolean
+  affectsBalance: boolean     // only RESULT, today
+}
+```
+
+### The binding rule
+
+> **`switch (kind)` / `if (kind === …)` may appear only inside `shared/card-kinds/` and
+> `client/features/cards/kinds/index.ts`. Anywhere else it is a defect.**
+
+A lint rule enforces this. It is worth enforcing mechanically because it is the exact thing that
+decays first under time pressure.
+
+### Recipe — adding a fifth card kind
+
+This should take under an hour. If it takes longer, the registry has leaked and that is the bug.
+
+1. `shared/card-kinds/<new>.ts` — the definition and its Zod schema.
+2. Register it in `shared/card-kinds/index.ts`.
+3. Widen the `kind` CHECK constraint in a **new** migration (never edit an applied one).
+4. `client/features/cards/kinds/<new>/{Form.tsx,View.tsx}`, registered in that folder's `index.ts`.
+5. Add the kind to the keyboard-shortcut map (`5`) and to the fixture used by the e2e test.
+
+Nothing else. No route change, no repository change, no list-rendering change.
+
+### Recipe — adding a field to an existing kind
+
+1. Add it to that kind's Zod schema in `shared/card-kinds/`.
+2. Add the column in a new migration, plus its CHECK if it has an invariant.
+3. Add it to the repository's row mapper and its integration test.
+4. Add the input to that kind's `Form.tsx` and the display to its `View.tsx`.
+
+TypeScript will point at every place that needs touching, because the schema is the source of truth.
+
+---
+
+## 4. Where the derived values live
+
+`server/domain/balance.ts` — pure. Takes an array of result rows and an opening balance, returns the
+running balance. It does not know what SQLite is, so its test is a table of integers and a hand-
+computed expected value.
+
+Nothing caches a balance. Editing a Result card from three weeks ago corrects every later balance for
+free, because no stale copy exists to correct. This is the single decision that removes an entire
+class of future bugs, and it costs nothing at this data size.
+
+---
+
+## 5. Media
+
+`server/media/` owns the disk. Filenames are generated UUIDs under `data/media/YYYY/MM/`; the
+original name is metadata only and never reaches a path. Every resolved path is checked to remain
+inside the media root.
+
+Deletion order is **rows first, then files**: a crash between them leaves an unreferenced file, which
+is harmless and sweepable. The reverse leaves a row pointing at nothing, which the user sees as a
+broken image.
+
+Thumbnails (~400px WebP) are generated on upload and used in every list view. Originals are opened
+only in the viewer. This is why a month with 200 screenshots still scrolls smoothly.
+
+---
+
+## 6. Decision log
+
+Three lines each: what, why, what it rules out. Append here whenever a non-obvious choice is made.
+
+| id | decision | why | rules out |
+|---|---|---|---|
+| D-001 | Local-only, single user, no auth | one machine, one person; no threat model | cloud sync, sharing, multi-device |
+| D-002 | Repositories with hand-written SQL, no ORM | 3 stable tables; integration tests give the same safety without a dependency to migrate | Prisma, Drizzle, TypeORM |
+| D-003 | Balance derived, never stored | removes a whole class of stale-cache bugs at zero cost at this size | a `balance_minor` column, cache invalidation |
+| D-004 | Images on disk, paths in DB | small DB, backup is a folder copy, files survive the app | BLOB storage |
+| D-005 | Card-kind registry | adding a kind touches one folder instead of eight | scattered `switch (kind)` |
+| D-006 | Browser first, desktop shell deferred | the frontend is identical either way; Tauri can wrap it later in ~half a day | spending budget on Electron/Tauri now |
+| D-007 | Hono + its RPC client | end-to-end types without adding tRPC | tRPC, hand-written API types |
+| D-008 | Plain CSS + tokens | no framework upgrade treadmill; tokens *are* the design system | Tailwind, CSS-in-JS |
+
+---
+
+## 7. Testing strategy
+
+Three layers, each with a different job. None of them chases a coverage number.
+
+| Layer | Runs against | Covers |
+|---|---|---|
+| **Unit** (Vitest) | pure domain functions | money parsing at rounding boundaries, running balance, ordering, `localDay` across the UTC+3:30 date flip |
+| **Integration** (Vitest) | a real temp SQLite file | every repository function, all cascades, every CHECK constraint actually rejecting, orphan-file cleanup |
+| **E2E** (Playwright) | the running app | 4 flows only: create a card with a pasted image · edit it · delete an account and verify the cascade · a Result card moving the balance |
+
+Plus one **guard test**: scan the source for float arithmetic on `_minor` identifiers, and for
+`switch (kind)` outside the registry. Guard tests are how a rule stays true after the sprint that
+wrote it.
+
+Write expected values **by hand first**, then make the code produce them. A fixture generated by the
+implementation only proves the implementation agrees with itself.
