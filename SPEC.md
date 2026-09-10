@@ -196,12 +196,35 @@ polish — never the next day's foundation.
 | **4** | Design system: tokens, dark theme, the primitives (Button, Field, Dialog, Toolbar, Card shell). Nothing invented after today. |
 | **5** | Account setup screen; month page; day tabs with counts; month navigation |
 | **6** | Card list rendering all four kinds read-only, entirely through the registry |
-| **7** | Card authoring — the four forms, create/edit/delete, validation surfaced from the Zod schemas, delete confirmations with real counts |
+| **7** | Card authoring — the four forms, create/edit/delete, validation surfaced from the Zod schemas, delete confirmations with real counts · **plus D-045: the instant's date is editable, closing the write-once gap** |
 | **8** | Images — `Ctrl+V` paste, drag-drop, picker, thumbnails, reorder, per-image delete with file cleanup |
-| **9** | Interaction polish — keyboard map, drafts that survive reload, empty and error states, `dir="auto"`, Jalali dates, `web-design-guidelines` review pass |
-| **10** | Playwright flows, guard tests, JSON backup/restore, both subagent reviews, `ARCHITECTURE.md` decision log finalised |
+| **9** | Interaction polish — keyboard map (incl. `Ctrl+Enter`), drafts that survive reload, empty and error states, `dir="auto"`, `web-design-guidelines` review pass · **plus the `listResultCards` registry leak: the query reads `affectsBalance` off the registry** |
+| **10** | Playwright flows, guard tests, JSON backup/restore, both subagent reviews, `ARCHITECTURE.md` decision log finalised · **Jalali dates if hours remain** |
+| **11** | Buffer. Exists on purpose — see below. |
 
 **Day 8 is the day the app beats Telegram.** If days 1–7 slip, days 9–10 absorb it — never day 8.
+
+### Amended 2026-09-10, after day 7
+
+Three moves, made because day 9 was carrying its own scope plus two imports:
+
+| Move | From → to | Why |
+|---|---|---|
+| **D-045** — the instant's date is write-once from the form | day 9 → **day 7** | This is correctness, not polish. A card created on the wrong day tab keeps that date, and `CardShell` shows only `HH:MM`, so nothing reveals it — ordering and the balance rail go silently wrong on back-filled days, which is most days. It also lives in `time.ts`, the file day 7 already had open. |
+| **`listResultCards` hardcodes `kind = 'RESULT'`** (`server/repository/cards.ts`, pre-existing since day 3) | day 10 → **day 9** | It sits on the balance path and day 10 is the most compressed day. It also breaks §9's second completion criterion outright: a fifth kind with `affectsBalance: true` needs that query changed, so "one folder plus one migration" is not currently true. |
+| **Jalali dates** | day 9 → **day 10, if hours remain** | The only day-9 item that is neither correctness nor daily-logging speed. |
+
+**Day 11 is a real buffer, not a slip.** `CLAUDE.md` orders the priorities
+*maintainability → correctness → usability → delivery speed*, and delivery speed is last. If day 9
+or 10 will not fit, the answer is day 11 — never dropping a correctness item to protect a date. The
+ten-day figure was an estimate; only the §2 scope fence is fixed, and it has not moved.
+
+### A recurring defect class — read before touching dates
+
+`day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been
+got wrong three times, in three different disguises: D-024 (the stated rationale was backwards),
+D-026 (lexicographic comparison of an offset-bearing string), D-045 (the instant dated from the
+day tab). Any code that computes one from the other is wrong until proven otherwise.
 
 ---
 
