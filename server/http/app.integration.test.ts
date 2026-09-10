@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createApp } from './app.ts'
+import { createCardImage } from '../repository/card-images.ts'
+import { makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -238,6 +240,29 @@ describe('cards', () => {
     const { id } = (await created.json()) as { id: string }
 
     expect((await patch(`/api/cards/${id}`, { sort_index: 999 })).status).toBe(400)
+  })
+
+  /**
+   * What the delete confirmation reads (SPEC.md §5). Zero for every card the UI can make today;
+   * the images are put in through the repository here precisely because day 8 owns the route
+   * that will make them — the point is that this endpoint already reports them correctly.
+   */
+  it('reports the true image count for a delete confirmation, and 404s an unknown card', async () => {
+    const accountId = await createAccount()
+    const created = await post('/api/cards', { account_id: accountId, kind: 'ANALYSIS' })
+    const { id } = (await created.json()) as { id: string }
+
+    const bare = await app.request(`/api/cards/${id}/counts`)
+    expect(bare.status).toBe(200)
+    expect(await bare.json()).toEqual({ images: 0 })
+
+    for (const index of [0, 1, 2]) {
+      createCardImage(temp.db, makeImage(id, { sort_index: index }))
+    }
+    expect(await (await app.request(`/api/cards/${id}/counts`)).json()).toEqual({ images: 3 })
+
+    const missing = await app.request('/api/cards/00000000-0000-4000-8000-000000000404/counts')
+    expect(missing.status).toBe(404)
   })
 
   it('deletes a card and reports how many images went with it', async () => {

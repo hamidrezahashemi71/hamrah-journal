@@ -4,7 +4,13 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from './accounts.ts'
-import { createCardImage, deleteCardImage, getCardImage, listImagesByCard } from './card-images.ts'
+import {
+  countImagesByCard,
+  createCardImage,
+  deleteCardImage,
+  getCardImage,
+  listImagesByCard,
+} from './card-images.ts'
 import { createCard } from './cards.ts'
 import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -56,6 +62,40 @@ describe('createCardImage / listImagesByCard', () => {
 
   it('refuses an image whose card does not exist — the foreign key is live', () => {
     expect(() => createCardImage(temp.db, makeImage(makeCard('x').id))).toThrow(/FOREIGN KEY/)
+  })
+})
+
+/**
+ * What a delete confirmation states (SPEC.md §5). The number is zero for every card until day 8
+ * makes images creatable from the UI — but it is a real query today, so the sentence the user
+ * reads is correct now and still correct then, with no edit to the dialog.
+ */
+describe('countImagesByCard', () => {
+  it('counts this card’s images and nobody else’s', () => {
+    const account = makeAccount()
+    createAccount(temp.db, account)
+    const sibling = makeCard(account.id)
+    createCard(temp.db, sibling)
+
+    for (const index of [0, 1, 2]) createCardImage(temp.db, makeImage(cardId, { sort_index: index }))
+    createCardImage(temp.db, makeImage(sibling.id))
+
+    expect(countImagesByCard(temp.db, cardId)).toBe(3)
+    expect(countImagesByCard(temp.db, sibling.id)).toBe(1)
+  })
+
+  it('is zero for a card with no images, and for a card that does not exist', () => {
+    expect(countImagesByCard(temp.db, cardId)).toBe(0)
+    expect(countImagesByCard(temp.db, makeCard('x').id)).toBe(0)
+  })
+
+  it('drops back to zero once the images are deleted', () => {
+    const image = makeImage(cardId)
+    createCardImage(temp.db, image)
+    expect(countImagesByCard(temp.db, cardId)).toBe(1)
+
+    deleteCardImage(temp.db, temp.mediaRoot, image.id)
+    expect(countImagesByCard(temp.db, cardId)).toBe(0)
   })
 })
 

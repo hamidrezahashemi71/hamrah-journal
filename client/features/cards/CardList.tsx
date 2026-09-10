@@ -1,5 +1,6 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { CardActions } from './CardActions.tsx'
 import { getCardKindUi } from './kinds/index.ts'
 import styles from './CardList.module.css'
 
@@ -19,9 +20,11 @@ interface CardListProps {
   cards: Card[]
   balances: Record<string, number>
   currency: string
+  onEdit: (card: Card) => void
+  onDelete: (card: Card) => void
 }
 
-export function CardList({ cards, balances, currency }: CardListProps) {
+export function CardList({ cards, balances, currency, onEdit, onDelete }: CardListProps) {
   return (
     // An ordered list, because that is what a day of a journal is: the order carries meaning and
     // the count is worth announcing. Each View renders an <article> inside its <li>.
@@ -37,6 +40,14 @@ export function CardList({ cards, balances, currency }: CardListProps) {
               definition={definition}
               balanceAfterMinor={balances[card.id] ?? null}
               currency={currency}
+              // Built here, placed by the kind. The list still names no kind; the View still
+              // decides where its controls sit (D-040).
+              actions={
+                <CardActions
+                  onEdit={() => { onEdit(card) }}
+                  onDelete={() => { onDelete(card) }}
+                />
+              }
             />
           </li>
         )

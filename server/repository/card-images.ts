@@ -30,6 +30,19 @@ export function listImagesByCard(db: Db, cardId: string): CardImage[] {
 }
 
 /**
+ * How many images a card carries — the number its delete confirmation states (SPEC.md §5).
+ *
+ * A card that does not exist has no images, so this answers 0 rather than throwing: the caller
+ * that cares about the difference (the route) checks the card itself and 404s.
+ */
+export function countImagesByCard(db: Db, cardId: string): number {
+  const row = db
+    .prepare('SELECT COUNT(*) AS images FROM card_images WHERE card_id = ?')
+    .get(cardId) as { images: number }
+  return row.images
+}
+
+/**
  * Delete one image: its row, its file, its thumbnail — and re-index the siblings so the
  * remaining images stay 0,1,2… with no hole (SPEC.md §5).
  *

@@ -1,0 +1,118 @@
+import { TimeframeSchema, type Timeframe } from '../../../shared/schemas/primitives.ts'
+import { Field, Select, TextArea, TextInput } from '../../design/index.ts'
+
+/**
+ * Fields a card form is built out of.
+ *
+ * **None of these knows which kinds use it**, which is the point: a kind's `Form` picks the
+ * fields its schema declares, and adding a fifth kind that wants a timeframe is a matter of
+ * using `TimeframeField`, not of editing anything here. That keeps the shared pieces genuinely
+ * shared rather than turning into a map from kind to field list, which would be the registry
+ * leaking (ARCHITECTURE.md §3, D-046).
+ */
+
+interface BodyFieldProps {
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  label?: string
+  autoFocus?: boolean
+}
+
+/**
+ * The entry itself. `TextArea` already carries `dir="auto"`, so Farsi and English align
+ * correctly in the same box (UX rule 5).
+ */
+export function BodyField({ value, onChange, error, label = 'Entry', autoFocus = false }: BodyFieldProps) {
+  return (
+    <Field label={label} {...(error !== undefined ? { error } : {})}>
+      {({ id, describedBy, invalid }) => (
+        <TextArea
+          id={id}
+          aria-describedby={describedBy}
+          invalid={invalid}
+          value={value}
+          rows={5}
+          autoFocus={autoFocus}
+          onChange={(event) => { onChange(event.target.value) }}
+        />
+      )}
+    </Field>
+  )
+}
+
+interface TimeframeFieldProps {
+  /** The stored value: one of the eight, or null for "not stated". */
+  value: Timeframe | null
+  onChange: (value: Timeframe | null) => void
+  error?: string
+}
+
+/**
+ * The eight timeframes, listed from `TimeframeSchema` rather than typed out again — the same
+ * enum the DB CHECK and the row schema are built on.
+ *
+ * The empty option is a real value: a chart reading without a timeframe is allowed by the
+ * schema (`TimeframeSchema.nullable()`), so the field offers it rather than forcing a guess.
+ */
+export function TimeframeField({ value, onChange, error }: TimeframeFieldProps) {
+  return (
+    <Field label="Timeframe" {...(error !== undefined ? { error } : {})}>
+      {({ id, describedBy, invalid }) => (
+        <Select
+          id={id}
+          aria-describedby={describedBy}
+          invalid={invalid}
+          value={value ?? ''}
+          // Parsed rather than cast: the same enum that generated the options judges what comes
+          // back, so the empty option becomes null and nothing else can get through as a string.
+          onChange={(event) => {
+            const parsed = TimeframeSchema.safeParse(event.target.value)
+            onChange(parsed.success ? parsed.data : null)
+          }}
+        >
+          <option value="">—</option>
+          {TimeframeSchema.options.map((option) => (
+            <option key={option} value={option}>
+              {option}
+            </option>
+          ))}
+        </Select>
+      )}
+    </Field>
+  )
+}
+
+interface MoneyFieldProps {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  error?: string
+  autoFocus?: boolean
+}
+
+/**
+ * Money as text, always.
+ *
+ * A `type="number"` input would hand back a float and put `parseFloat` on the path money takes
+ * into the app — the one thing CLAUDE.md rule 1 forbids. What leaves this field is a string, and
+ * the only thing that turns it into a number is `parseMoneyToMinor` (D-022).
+ */
+export function MoneyField({ label, value, onChange, error, autoFocus = false }: MoneyFieldProps) {
+  return (
+    <Field label={label} hint="Two decimals, e.g. 125.50" {...(error !== undefined ? { error } : {})}>
+      {({ id, describedBy, invalid }) => (
+        <TextInput
+          id={id}
+          aria-describedby={describedBy}
+          invalid={invalid}
+          inputMode="decimal"
+          value={value}
+          placeholder="0.00"
+          autoFocus={autoFocus}
+          onChange={(event) => { onChange(event.target.value) }}
+        />
+      )}
+    </Field>
+  )
+}

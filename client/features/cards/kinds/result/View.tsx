@@ -10,7 +10,7 @@ import styles from '../shared.module.css'
  * (SPEC.md §4) — so the amount shown is whichever one is non-zero, in its own colour. A flat
  * result shows a plain zero rather than a green one.
  */
-export function ResultView({ card, definition, balanceAfterMinor, currency }: CardViewProps) {
+export function ResultView({ card, definition, balanceAfterMinor, currency, actions }: CardViewProps) {
   const profit = card.profit_minor ?? 0
   const loss = card.loss_minor ?? 0
   const net = profit - loss
@@ -20,6 +20,7 @@ export function ResultView({ card, definition, balanceAfterMinor, currency }: Ca
       kind={definition}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
+      actions={actions}
       amount={
         net === 0 ? (
           <Money minor={0} />

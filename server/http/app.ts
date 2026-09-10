@@ -12,6 +12,7 @@ import type { Db } from '../db/connection.ts'
 import { currentBalance, runningBalance } from '../domain/balance.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import * as accounts from '../repository/accounts.ts'
+import * as cardImages from '../repository/card-images.ts'
 import * as cards from '../repository/cards.ts'
 
 /**
@@ -189,6 +190,20 @@ export function createApp({ db, mediaRoot, now = () => new Date(), newId = () =>
 
       const updated = cards.updateCard(db, id, withPosition, stamp())
       return updated === null ? c.json(notFound, 404) : c.json(updated)
+    })
+
+    /**
+     * The true child counts for a card, so its delete confirmation can state them (SPEC.md §5),
+     * exactly as `/api/accounts/:id/counts` does one level up.
+     *
+     * Every card answers `{ images: 0 }` until day 8 makes images creatable. It is a real query
+     * regardless: a hardcoded zero here would be a sentence that quietly goes wrong the day
+     * images arrive, and nothing would fail to say so.
+     */
+    .get('/api/cards/:id/counts', (c) => {
+      const id = c.req.param('id')
+      if (cards.getCard(db, id) === null) return c.json(notFound, 404)
+      return c.json({ images: cardImages.countImagesByCard(db, id) })
     })
 
     .delete('/api/cards/:id', (c) => {
