@@ -49,6 +49,13 @@ describe('parseMoneyToMinor', () => {
     },
   )
 
+  it('never produces negative zero', () => {
+    // -0 survives arithmetic and would quietly break any later Object.is or Math.sign check.
+    for (const input of ['-0', '-0.00', '-0.0']) {
+      expect(Object.is(parseMoneyToMinor(input), 0)).toBe(true)
+    }
+  })
+
   it('never produces a non-integer', () => {
     for (const input of ['0.01', '99.99', '-0.01', '123456.78']) {
       expect(Number.isInteger(parseMoneyToMinor(input))).toBe(true)

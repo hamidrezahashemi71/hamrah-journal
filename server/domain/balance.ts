@@ -1,3 +1,5 @@
+import { compareCards } from './ordering.ts'
+
 /**
  * The balance. SPEC.md §4.
  *
@@ -27,18 +29,9 @@ export interface BalancePoint {
   balance_after_minor: number
 }
 
-/**
- * Deterministic order: the instant, then position within the day, then the id.
- *
- * Both tiebreakers earn their place. Two cards saved in the same second are common — one is the
- * result, the next is the note about it — and without a total order the running column silently
- * reorders itself between two renders of the same data.
- */
-function byBalanceOrder(a: BalanceInput, b: BalanceInput): number {
-  if (a.occurred_at !== b.occurred_at) return a.occurred_at < b.occurred_at ? -1 : 1
-  if (a.sort_index !== b.sort_index) return a.sort_index - b.sort_index
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
-}
+// The order the balance accumulates in is THE order cards are shown in — not a second opinion
+// about it. Restating the comparator here once meant two places to fix when it turned out to be
+// wrong, so it is imported instead.
 
 /** The balance after each RESULT card, in order. Integer arithmetic throughout. */
 export function runningBalance(
@@ -47,7 +40,7 @@ export function runningBalance(
 ): BalancePoint[] {
   let balance = initialBalanceMinor
 
-  return [...results].sort(byBalanceOrder).map((card) => {
+  return [...results].sort(compareCards).map((card) => {
     balance += (card.profit_minor ?? 0) - (card.loss_minor ?? 0)
     return { id: card.id, balance_after_minor: balance }
   })

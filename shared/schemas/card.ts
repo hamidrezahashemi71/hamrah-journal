@@ -99,10 +99,15 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   loss_minor: true,
 })
 
-/** A patch. `account_id` is not movable: a card belongs to the account it was written in. */
+/**
+ * A patch. `account_id` is not movable — a card belongs to the account it was written in — and
+ * `sort_index` is the server's to assign, like the id and the timestamps: moving a card to
+ * another day puts it at the end of that day (SPEC.md §5), which is not the client's decision.
+ */
 export const UpdateCardInputSchema = CardRowSchema.omit({
   id: true,
   account_id: true,
+  sort_index: true,
   created_at: true,
   updated_at: true,
 }).partial()

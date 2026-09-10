@@ -166,8 +166,28 @@ export function createApp({ db, mediaRoot, now = () => new Date(), newId = () =>
       return c.json(card, 201)
     })
 
+    /**
+     * Patch a card. Moving one to another day re-positions it at the END of that day
+     * (SPEC.md §5) — otherwise it would keep the index it held in its old day and collide with
+     * whatever already sits there.
+     */
     .patch('/api/cards/:id', zValidator('json', UpdateCardInputSchema), (c) => {
-      const updated = cards.updateCard(db, c.req.param('id'), c.req.valid('json'), stamp())
+      const id = c.req.param('id')
+      const patch = c.req.valid('json')
+
+      const current = cards.getCard(db, id)
+      if (current === null) return c.json(notFound, 404)
+
+      const movedTo = patch.day !== undefined && patch.day !== current.day ? patch.day : null
+      const withPosition: cards.CardUpdate =
+        movedTo === null
+          ? patch
+          : {
+              ...patch,
+              sort_index: nextSortIndex(cards.getMaxSortIndex(db, current.account_id, movedTo)),
+            }
+
+      const updated = cards.updateCard(db, id, withPosition, stamp())
       return updated === null ? c.json(notFound, 404) : c.json(updated)
     })
 

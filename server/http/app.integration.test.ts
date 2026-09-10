@@ -201,6 +201,45 @@ describe('cards', () => {
     )
   })
 
+  /** SPEC.md §5: a card that changes day "moves to that tab and re-indexes at the end". */
+  it('re-indexes a card at the end of the day it is moved to', async () => {
+    const accountId = await createAccount()
+
+    // Two cards already sit in the target day, at 0 and 1.
+    await post('/api/cards', { account_id: accountId, kind: 'NOTE', day: '2026-09-11' })
+    await post('/api/cards', { account_id: accountId, kind: 'NOTE', day: '2026-09-11' })
+
+    // A card in another day, holding sort_index 0.
+    const created = await post('/api/cards', { account_id: accountId, kind: 'NOTE', day: '2026-09-09' })
+    const moving = (await created.json()) as { id: string; sort_index: number }
+    expect(moving.sort_index).toBe(0)
+
+    const moved = await patch(`/api/cards/${moving.id}`, { day: '2026-09-11' })
+    const result = (await moved.json()) as { day: string; sort_index: number }
+
+    // Without the re-index it would keep index 0 and collide with what is already there.
+    expect(result.day).toBe('2026-09-11')
+    expect(result.sort_index).toBe(2)
+  })
+
+  it('leaves the sort index alone when the day is not changing', async () => {
+    const accountId = await createAccount()
+    await post('/api/cards', { account_id: accountId, kind: 'NOTE' })
+    const created = await post('/api/cards', { account_id: accountId, kind: 'NOTE' })
+    const { id } = (await created.json()) as { id: string }
+
+    const updated = await patch(`/api/cards/${id}`, { body: 'edited' })
+    expect(((await updated.json()) as { sort_index: number }).sort_index).toBe(1)
+  })
+
+  it("refuses a client-supplied sort_index — position is the server's to assign", async () => {
+    const accountId = await createAccount()
+    const created = await post('/api/cards', { account_id: accountId, kind: 'NOTE' })
+    const { id } = (await created.json()) as { id: string }
+
+    expect((await patch(`/api/cards/${id}`, { sort_index: 999 })).status).toBe(400)
+  })
+
   it('deletes a card and reports how many images went with it', async () => {
     const accountId = await createAccount()
     const created = await post('/api/cards', { account_id: accountId, kind: 'NOTE' })

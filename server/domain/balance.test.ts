@@ -68,6 +68,17 @@ describe('runningBalance', () => {
     ])
   })
 
+  it('accumulates in real-instant order, not string order', () => {
+    // 00:15+04:30 (19:45Z) happened BEFORE 23:45+03:30 (20:15Z), though it sorts later as text.
+    const later = result('a', '2026-09-09T23:45:00+03:30', 100, 0)
+    const earlier = result('b', '2026-09-10T00:15:00+04:30', 20, 0)
+
+    expect(runningBalance(0, [later, earlier])).toEqual([
+      { id: 'b', balance_after_minor: 20 },
+      { id: 'a', balance_after_minor: 120 },
+    ])
+  })
+
   it('gives the same answer whatever order the input arrives in', () => {
     const forwards = runningBalance(OPENING, THREE_RESULTS)
     const backwards = runningBalance(OPENING, [...THREE_RESULTS].reverse())

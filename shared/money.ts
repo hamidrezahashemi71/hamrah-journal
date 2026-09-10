@@ -36,6 +36,8 @@ export function parseMoneyToMinor(input: string): number {
 
   const [, sign, whole = '0', fraction = ''] = match
   const minor = Number(whole) * 100 + Number(fraction.padEnd(2, '0'))
+  // `-0` would be a landmine for any later Object.is or Math.sign check on a _minor value.
+  if (minor === 0) return 0
   return sign === '-' ? -minor : minor
 }
 

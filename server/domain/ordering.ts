@@ -23,12 +23,20 @@ export interface OrderableCard {
 /**
  * The order cards are shown in: the instant, then position within the day, then the id.
  *
- * Identical to the SQL `ORDER BY` in the cards repository, and to the order the balance is
- * accumulated in — they have to agree, or the running balance column would not line up with the
- * cards printed beside it.
+ * The instants are compared as **instants**, not as strings. `occurred_at` carries a UTC offset
+ * and is user-editable, so two cards can hold different offsets — and then the lexicographic
+ * order of the two strings is not the order the events happened in:
+ *
+ *   2026-09-09T23:45:00+03:30  is 20:15Z
+ *   2026-09-10T00:15:00+04:30  is 19:45Z  — earlier in real time, later as a string
+ *
+ * The SQL side uses `unixepoch(occurred_at, 'subsec')`, which produces exactly the same number
+ * as `Date.parse` / 1000, so the two orderings cannot disagree. A test asserts that.
  */
 export function compareCards(a: OrderableCard, b: OrderableCard): number {
-  if (a.occurred_at !== b.occurred_at) return a.occurred_at < b.occurred_at ? -1 : 1
+  const at = Date.parse(a.occurred_at)
+  const bt = Date.parse(b.occurred_at)
+  if (at !== bt) return at - bt
   if (a.sort_index !== b.sort_index) return a.sort_index - b.sort_index
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0
 }

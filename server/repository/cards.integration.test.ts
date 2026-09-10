@@ -11,6 +11,7 @@ import {
   listResultCards,
   updateCard,
 } from './cards.ts'
+import { compareCards } from '../domain/ordering.ts'
 import { makeAccount, makeCard, makeResultCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
@@ -108,6 +109,30 @@ describe('listCardsByMonth / countCardsByDayInMonth', () => {
 
   it('reports nothing for a month with no cards', () => {
     expect(countCardsByDayInMonth(temp.db, accountId, '2026-11')).toEqual([])
+  })
+})
+
+/**
+ * The SQL `ORDER BY` and the JS `compareCards` are two statements of one rule. Nothing but this
+ * test stops them drifting apart — and when the day-3 review found the ordering bug, it was
+ * present in both places at once, which is exactly the failure mode.
+ */
+describe('the SQL order and the domain comparator agree', () => {
+  it('sort the same fixture identically, including mixed UTC offsets', () => {
+    const fixture = [
+      // Same wall-clock text, different offsets: the second happened first.
+      makeCard(accountId, { occurred_at: '2026-09-09T23:45:00+03:30', sort_index: 0 }),
+      makeCard(accountId, { occurred_at: '2026-09-10T00:15:00+04:30', sort_index: 0 }),
+      makeCard(accountId, { occurred_at: '2026-09-09T20:00:00+00:00', sort_index: 1 }),
+      makeCard(accountId, { occurred_at: '2026-09-09T23:30:00+03:30', sort_index: 0 }),
+      makeCard(accountId, { occurred_at: '2026-09-09T09:00:00+03:30', sort_index: 5 }),
+    ]
+    for (const card of fixture) createCard(temp.db, { ...card, day: '2026-09-09' })
+
+    const fromSql = listCardsByDay(temp.db, accountId, '2026-09-09').map((card) => card.id)
+    const fromDomain = [...fixture].sort(compareCards).map((card) => card.id)
+
+    expect(fromSql).toEqual(fromDomain)
   })
 })
 

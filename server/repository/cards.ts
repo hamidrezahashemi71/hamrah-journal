@@ -18,8 +18,13 @@ const COLUMNS =
  * Deterministic order for everything user-facing: the instant, then position within the day,
  * then the id. Without both tiebreakers two cards at the same instant swap places between
  * queries and the running balance column reorders itself between renders (SPEC.md §4).
+ *
+ * `unixepoch(..., 'subsec')` rather than the raw column: `occurred_at` carries a UTC offset and
+ * is user-editable, so sorting the strings would order two differently-offset cards by their
+ * wall clocks instead of by when they actually happened. This produces exactly the same number
+ * as `Date.parse` / 1000, which is what `compareCards` uses — the two must not disagree.
  */
-const ORDER = 'ORDER BY occurred_at, sort_index, id'
+const ORDER = "ORDER BY unixepoch(occurred_at, 'subsec'), sort_index, id"
 
 export interface DayCardCount {
   day: string
@@ -92,11 +97,20 @@ export function getMaxSortIndex(db: Db, accountId: string, day: string): number 
   return row.max_sort_index
 }
 
+/**
+ * What may be written to an existing card.
+ *
+ * `sort_index` is absent from the client-facing `UpdateCardInput` on purpose — it is the
+ * server's to assign — but the http layer does set it when a card moves to another day, so it
+ * is allowed here.
+ */
+export type CardUpdate = UpdateCardInput & { sort_index?: number }
+
 /** Read, merge, validate the whole row, then write — see updateAccount. */
 export function updateCard(
   db: Db,
   id: string,
-  patch: UpdateCardInput,
+  patch: CardUpdate,
   updatedAt: string,
 ): Card | null {
   const current = getCard(db, id)
