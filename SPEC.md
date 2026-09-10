@@ -74,7 +74,11 @@ CREATE TABLE cards (
 
   CHECK (kind IN ('ANALYSIS','TRADE','RESULT','NOTE')),
   CHECK (day GLOB '[0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]'),
-  CHECK ( (kind =  'RESULT' AND profit_minor >= 0 AND loss_minor >= 0)
+  -- The IS NOT NULL tests are load-bearing: a CHECK rejects a row only when it evaluates
+  -- to FALSE, and `NULL >= 0` is NULL, so without them a RESULT card with NULL money
+  -- columns is ACCEPTED. See ARCHITECTURE.md D-018.
+  CHECK ( (kind =  'RESULT' AND profit_minor IS NOT NULL AND loss_minor IS NOT NULL
+                            AND profit_minor >= 0 AND loss_minor >= 0)
        OR (kind <> 'RESULT' AND profit_minor IS NULL AND loss_minor IS NULL) ),
   CHECK ( kind IN ('ANALYSIS','TRADE') OR timeframe IS NULL )
 );
