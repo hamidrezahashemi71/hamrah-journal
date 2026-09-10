@@ -1,0 +1,18 @@
+.page {
+  min-height: 100vh;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-8) var(--space-4);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-secondary);
+}

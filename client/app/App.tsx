@@ -1,0 +1,67 @@
+import { useEffect } from 'react'
+
+import { localDay } from '../../shared/time.ts'
+import { listAccounts } from '../features/accounts/api.ts'
+import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
+import { MonthPage } from '../features/journal/MonthPage.tsx'
+import { monthOf } from '../features/journal/month.ts'
+import { Button, Toolbar } from '../design/index.ts'
+import { navigateReplacing, useRoute } from './useRoute.ts'
+import styles from './App.module.css'
+
+/**
+ * The whole app is three routes. Rendering is a plain match on the parsed route — no route
+ * table, no nested layouts, because there is nothing here that needs them.
+ */
+export function App() {
+  const route = useRoute()
+
+  // An empty hash is not a destination. Send it to the first account's current month, or to the
+  // accounts screen when there are none — replacing the entry, so `#/` never becomes a place the
+  // back button returns to.
+  useEffect(() => {
+    if (window.location.hash !== '' && window.location.hash !== '#/') return
+
+    const controller = new AbortController()
+    listAccounts(controller.signal)
+      .then((accounts) => {
+        const first = accounts[0]
+        navigateReplacing(
+          first === undefined
+            ? { name: 'accounts' }
+            : {
+                name: 'month',
+                accountId: first.id,
+                month: monthOf(localDay()),
+                day: localDay(),
+              },
+        )
+      })
+      .catch(() => {
+        // The accounts screen shows the real error; landing there is the right fallback.
+        navigateReplacing({ name: 'accounts' })
+      })
+
+    return () => { controller.abort() }
+  }, [])
+
+  if (route.name === 'month') {
+    return <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
+  }
+
+  if (route.name === 'unknown') {
+    return (
+      <div className={styles.page}>
+        <Toolbar title="Not found" />
+        <div className={styles.body}>
+          <p className={styles.muted}>That address does not point anywhere in this journal.</p>
+          <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>
+            Back to accounts
+          </Button>
+        </div>
+      </div>
+    )
+  }
+
+  return <AccountsPage />
+}
