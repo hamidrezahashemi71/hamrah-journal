@@ -1,0 +1,175 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { createAccount } from './accounts.ts'
+import {
+  countCardsByDayInMonth,
+  createCard,
+  getCard,
+  getMaxSortIndex,
+  listCardsByDay,
+  listCardsByMonth,
+  listResultCards,
+  updateCard,
+} from './cards.ts'
+import { makeAccount, makeCard, makeResultCard } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+
+let temp: TempDb
+let accountId: string
+
+beforeEach(() => {
+  temp = makeTempDb()
+  const account = makeAccount()
+  createAccount(temp.db, account)
+  accountId = account.id
+})
+
+afterEach(() => {
+  temp.cleanup()
+})
+
+describe('createCard / getCard', () => {
+  it('round-trips every column unchanged', () => {
+    const card = makeCard(accountId)
+    createCard(temp.db, card)
+    expect(getCard(temp.db, card.id)).toEqual(card)
+  })
+
+  it('round-trips a RESULT card with both money columns', () => {
+    const card = makeResultCard(accountId, { profit_minor: 12_500, loss_minor: 0 })
+    createCard(temp.db, card)
+    expect(getCard(temp.db, card.id)).toEqual(card)
+  })
+
+  it('refuses a card whose account does not exist — the foreign key is live', () => {
+    expect(() => createCard(temp.db, makeCard(makeAccount().id))).toThrow(/FOREIGN KEY/)
+  })
+})
+
+describe('listCardsByDay', () => {
+  it('orders by occurred_at, then sort_index, then id — the tiebreakers matter', () => {
+    // Two cards share an instant. Without sort_index as a tiebreaker they would swap places
+    // between queries and the running balance column would reorder itself between renders.
+    const later = makeCard(accountId, { occurred_at: '2026-09-09T21:00:00+03:30', body: 'later' })
+    const tiedB = makeCard(accountId, {
+      occurred_at: '2026-09-09T09:00:00+03:30',
+      sort_index: 1,
+      body: 'tied-second',
+    })
+    const tiedA = makeCard(accountId, {
+      occurred_at: '2026-09-09T09:00:00+03:30',
+      sort_index: 0,
+      body: 'tied-first',
+    })
+
+    createCard(temp.db, later)
+    createCard(temp.db, tiedB)
+    createCard(temp.db, tiedA)
+
+    expect(listCardsByDay(temp.db, accountId, '2026-09-09').map((card) => card.body)).toEqual([
+      'tied-first',
+      'tied-second',
+      'later',
+    ])
+  })
+
+  it('returns only that day, and only that account', () => {
+    const otherAccount = makeAccount()
+    createAccount(temp.db, otherAccount)
+
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', body: 'mine' }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-10', body: 'next day' }))
+    createCard(temp.db, makeCard(otherAccount.id, { day: '2026-09-09', body: 'theirs' }))
+
+    expect(listCardsByDay(temp.db, accountId, '2026-09-09').map((card) => card.body)).toEqual(['mine'])
+  })
+})
+
+describe('listCardsByMonth / countCardsByDayInMonth', () => {
+  beforeEach(() => {
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-01' }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09' }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 1 }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-10-01' }))
+    createCard(temp.db, makeCard(accountId, { day: '2025-09-09' }))
+  })
+
+  it('takes exactly the month asked for — not a neighbouring month or year', () => {
+    const days = listCardsByMonth(temp.db, accountId, '2026-09').map((card) => card.day)
+    expect(days).toEqual(['2026-09-01', '2026-09-09', '2026-09-09'])
+  })
+
+  it('counts cards per day for the day tabs', () => {
+    expect(countCardsByDayInMonth(temp.db, accountId, '2026-09')).toEqual([
+      { day: '2026-09-01', count: 1 },
+      { day: '2026-09-09', count: 2 },
+    ])
+  })
+
+  it('reports nothing for a month with no cards', () => {
+    expect(countCardsByDayInMonth(temp.db, accountId, '2026-11')).toEqual([])
+  })
+})
+
+describe('getMaxSortIndex', () => {
+  it('is null for an empty day, so the domain can start at zero', () => {
+    expect(getMaxSortIndex(temp.db, accountId, '2026-09-09')).toBeNull()
+  })
+
+  it('is the highest index in that day only', () => {
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 0 }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 4 }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-10', sort_index: 9 }))
+
+    expect(getMaxSortIndex(temp.db, accountId, '2026-09-09')).toBe(4)
+  })
+})
+
+describe('listResultCards', () => {
+  it('returns only RESULT cards, in balance order', () => {
+    createCard(temp.db, makeCard(accountId, { body: 'analysis' }))
+    createCard(
+      temp.db,
+      makeResultCard(accountId, {
+        occurred_at: '2026-09-09T18:00:00+03:30',
+        profit_minor: 500,
+        body: 'second',
+      }),
+    )
+    createCard(
+      temp.db,
+      makeResultCard(accountId, {
+        occurred_at: '2026-09-09T10:00:00+03:30',
+        profit_minor: 100,
+        body: 'first',
+      }),
+    )
+
+    expect(listResultCards(temp.db, accountId).map((card) => card.body)).toEqual(['first', 'second'])
+  })
+})
+
+describe('updateCard', () => {
+  it('moves a card to another day', () => {
+    const card = makeCard(accountId)
+    createCard(temp.db, card)
+
+    const moved = updateCard(temp.db, card.id, { day: '2026-09-11' }, '2026-09-11T08:00:00+03:30')
+
+    expect(moved?.day).toBe('2026-09-11')
+    expect(listCardsByDay(temp.db, accountId, '2026-09-09')).toEqual([])
+    expect(listCardsByDay(temp.db, accountId, '2026-09-11')).toHaveLength(1)
+  })
+
+  it('refuses a patch that would break the kind-conditional rules, leaving the row untouched', () => {
+    const note = makeCard(accountId, { kind: 'NOTE', timeframe: null })
+    createCard(temp.db, note)
+
+    expect(() => updateCard(temp.db, note.id, { profit_minor: 500 }, note.updated_at)).toThrow()
+    expect(getCard(temp.db, note.id)).toEqual(note)
+  })
+
+  it('returns null for a card that does not exist', () => {
+    expect(updateCard(temp.db, makeCard(accountId).id, { body: 'x' }, '2026-09-10T08:00:00+03:30')).toBeNull()
+  })
+})

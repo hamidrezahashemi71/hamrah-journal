@@ -1,0 +1,137 @@
+import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Db } from '../db/connection.ts'
+import { deleteMediaFiles } from '../media/storage.ts'
+
+/**
+ * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and
+ * why ids and timestamps are arguments rather than ambient.
+ *
+ * Note what this file does NOT do: it never branches on `kind`. A card is a row here; what a
+ * kind means is the registry's business (ARCHITECTURE.md §3), which is why a fifth kind needs
+ * no change in this file.
+ */
+
+const COLUMNS =
+  'id, account_id, day, kind, occurred_at, timeframe, body, profit_minor, loss_minor, sort_index, created_at, updated_at'
+
+/**
+ * Deterministic order for everything user-facing: the instant, then position within the day,
+ * then the id. Without both tiebreakers two cards at the same instant swap places between
+ * queries and the running balance column reorders itself between renders (SPEC.md §4).
+ */
+const ORDER = 'ORDER BY occurred_at, sort_index, id'
+
+export interface DayCardCount {
+  day: string
+  count: number
+}
+
+export function createCard(db: Db, card: Card): Card {
+  const row = CardSchema.parse(card)
+  db.prepare(
+    `INSERT INTO cards (${COLUMNS})
+     VALUES (@id, @account_id, @day, @kind, @occurred_at, @timeframe, @body,
+             @profit_minor, @loss_minor, @sort_index, @created_at, @updated_at)`,
+  ).run(row)
+  return row
+}
+
+export function getCard(db: Db, id: string): Card | null {
+  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM cards WHERE id = ?`).get(id)
+  return row === undefined ? null : CardSchema.parse(row)
+}
+
+export function listCardsByDay(db: Db, accountId: string, day: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? ${ORDER}`)
+    .all(accountId, day)
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/** `month` is 'YYYY-MM'. Months are derived from `day`, never stored (SPEC.md §3). */
+export function listCardsByMonth(db: Db, accountId: string, month: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day LIKE ? ${ORDER}`)
+    .all(accountId, `${month}-%`)
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/** The counts the month page puts on each day tab. */
+export function countCardsByDayInMonth(db: Db, accountId: string, month: string): DayCardCount[] {
+  const rows: unknown[] = db
+    .prepare(
+      `SELECT day, COUNT(*) AS count
+         FROM cards
+        WHERE account_id = ? AND day LIKE ?
+        GROUP BY day
+        ORDER BY day`,
+    )
+    .all(accountId, `${month}-%`)
+  return rows as DayCardCount[]
+}
+
+/**
+ * The RESULT cards an account's balance is derived from, in the order SPEC.md §4 requires.
+ * The arithmetic is not here — it belongs to the pure `server/domain/balance.ts` (day 3).
+ */
+export function listResultCards(db: Db, accountId: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND kind = 'RESULT' ${ORDER}`)
+    .all(accountId)
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/**
+ * The highest `sort_index` currently in that day, or null if the day is empty.
+ * The "+1" is the domain's business, not this layer's.
+ */
+export function getMaxSortIndex(db: Db, accountId: string, day: string): number | null {
+  const row = db
+    .prepare('SELECT MAX(sort_index) AS max_sort_index FROM cards WHERE account_id = ? AND day = ?')
+    .get(accountId, day) as { max_sort_index: number | null }
+  return row.max_sort_index
+}
+
+/** Read, merge, validate the whole row, then write — see updateAccount. */
+export function updateCard(
+  db: Db,
+  id: string,
+  patch: Partial<Omit<Card, 'id' | 'account_id' | 'created_at'>>,
+  updatedAt: string,
+): Card | null {
+  const current = getCard(db, id)
+  if (current === null) return null
+
+  const next = CardSchema.parse({ ...current, ...patch, updated_at: updatedAt })
+
+  db.prepare(
+    `UPDATE cards
+        SET day = @day, kind = @kind, occurred_at = @occurred_at, timeframe = @timeframe,
+            body = @body, profit_minor = @profit_minor, loss_minor = @loss_minor,
+            sort_index = @sort_index, updated_at = @updated_at
+      WHERE id = @id`,
+  ).run(next)
+
+  return next
+}
+
+/**
+ * Delete a card, its image rows (by cascade) and its image files. Rows first, then files.
+ * Returns how many images went with it, or null if there was no such card.
+ */
+export function deleteCard(db: Db, mediaRoot: string, id: string): number | null {
+  const remove = db.transaction((cardId: string) => {
+    const paths = db
+      .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?')
+      .all(cardId) as { file_path: string; thumb_path: string | null }[]
+
+    const info = db.prepare('DELETE FROM cards WHERE id = ?').run(cardId)
+    return { paths, existed: info.changes > 0 }
+  })
+
+  const { paths, existed } = remove(id)
+  if (!existed) return null
+
+  deleteMediaFiles(mediaRoot, paths.flatMap((row) => [row.file_path, row.thumb_path]))
+  return paths.length
+}
