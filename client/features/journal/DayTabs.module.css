@@ -1,0 +1,60 @@
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.tab {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  min-width: 2rem;
+  min-height: 1.75rem;
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+.tab:hover {
+  background: var(--bg-hover);
+}
+
+/* A day with entries reads as written-on; an empty one recedes but stays reachable. */
+.written {
+  color: var(--text-primary);
+}
+
+.blank {
+  color: var(--text-disabled);
+}
+
+.count {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* Today is marked by a rule beneath it — not by colour, so it can coexist with selection and
+   with the written/blank distinction without any of the three cancelling the others out. */
+.today {
+  border-bottom-color: var(--border-strong);
+}
+
+.selected {
+  background: var(--bg-raised);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
+}
+
+.selected .count {
+  color: var(--text-primary);
+}

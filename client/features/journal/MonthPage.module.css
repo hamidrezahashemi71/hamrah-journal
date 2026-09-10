@@ -1,0 +1,64 @@
+.page {
+  min-height: 100vh;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.monthNav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.month {
+  margin: 0;
+  min-width: 10rem;
+  text-align: center;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+
+/* The balance sits at the trailing edge, above where the rail runs, so the eye finds it in the
+   same column it will read the running balance in. */
+.balance {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0;
+  margin-inline-start: auto;
+}
+
+.balanceLabel {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.balanceValue {
+  font-size: var(--text-xl);
+  font-weight: var(--weight-medium);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-6) var(--space-4);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: 0;
+  color: var(--loss);
+}

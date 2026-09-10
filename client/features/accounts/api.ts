@@ -1,0 +1,50 @@
+import { api } from '../../api/client.ts'
+import { unwrap } from '../../app/useResource.ts'
+import type { Account } from '../../../shared/schemas/account.ts'
+
+/**
+ * Every account request the client makes, in one place.
+ *
+ * The calls go through the typed client, so a route rename on the server breaks this file at
+ * compile time rather than at runtime (D-007).
+ */
+
+export interface AccountChildCounts {
+  cards: number
+  images: number
+}
+
+export interface AccountInput {
+  name: string
+  account_type: Account['account_type']
+  broker: string
+  currency: string
+  opened_on: string
+  initial_balance_minor: number
+}
+
+export async function listAccounts(signal: AbortSignal): Promise<Account[]> {
+  return unwrap<Account[]>(await api.api.accounts.$get(undefined, { init: { signal } }))
+}
+
+export async function createAccount(input: AccountInput): Promise<Account> {
+  return unwrap<Account>(await api.api.accounts.$post({ json: input }))
+}
+
+export async function updateAccount(id: string, input: Partial<AccountInput>): Promise<Account> {
+  return unwrap<Account>(await api.api.accounts[':id'].$patch({ param: { id }, json: input }))
+}
+
+/** The true counts, read before a delete is offered — never a generic "are you sure?". */
+export async function readAccountCounts(
+  id: string,
+  signal: AbortSignal,
+): Promise<AccountChildCounts> {
+  return unwrap<AccountChildCounts>(
+    await api.api.accounts[':id'].counts.$get({ param: { id } }, { init: { signal } }),
+  )
+}
+
+export async function deleteAccount(id: string): Promise<AccountChildCounts> {
+  return unwrap<AccountChildCounts>(await api.api.accounts[':id'].$delete({ param: { id } }))
+}

@@ -1,0 +1,10 @@
+.line {
+  margin: 0;
+  line-height: var(--leading-body);
+}
+
+.warning {
+  margin: 0;
+  color: var(--loss);
+  font-size: var(--text-sm);
+}
