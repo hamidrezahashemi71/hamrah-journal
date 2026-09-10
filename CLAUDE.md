@@ -49,8 +49,10 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
 2. **The account balance is never stored.** It is derived from RESULT cards every time. A stored
    balance column means the model is wrong.
 3. **The journal day is a LOCAL calendar date** (`YYYY-MM-DD`), from the user's own clock. Tehran is
-   UTC+3:30, so `toISOString().slice(0,10)` files every evening entry under tomorrow. Instants are
-   stored as ISO-8601 with offset.
+   UTC+3:30 — *ahead* of UTC — so `toISOString().slice(0,10)` gives a date that is the same or
+   **earlier**, never later: an entry written between midnight and 03:30 local is filed under
+   **yesterday**, which is exactly when the New York close gets journalled. Use `localDay()`.
+   Instants are stored as ISO-8601 with offset.
 4. **Integrity lives in the schema**: real `FOREIGN KEY … ON DELETE CASCADE`, `CHECK` constraints,
    and `PRAGMA foreign_keys = ON` on every connection, set in the one factory everything must use.
 5. **Deleting a card deletes its image files from disk** in the same operation. No orphan rows, no

@@ -29,9 +29,10 @@ const kindBranchSelectors = [
 ].map((selector) => ({ selector, message: KIND_BRANCH_MESSAGE }))
 
 /**
- * SPEC.md §3 — the journal day is a LOCAL calendar date. At UTC+3:30 this expression
- * returns tomorrow for everything logged after 20:30 local, filing every evening entry
- * under the wrong day tab. Allowed nowhere; use localDay() from server/domain.
+ * SPEC.md §3 — the journal day is a LOCAL calendar date. This expression returns the UTC
+ * date. At UTC+3:30 that is the same day or the one BEFORE, never after, so an entry written
+ * between midnight and 03:30 local lands on yesterday's tab. Allowed nowhere; use localDay()
+ * from shared/time.ts.
  */
 const utcDateSliceSelector = {
   selector:

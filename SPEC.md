@@ -144,7 +144,8 @@ balance_after(account, t) = initial_balance_minor
 ## 6. Acceptance tests — the bar for "done"
 
 **Unit** — money parsing at `.005` boundaries · running balance over a hand-computed fixture ·
-`localDay()` correct at 23:00 Tehran (the UTC-date flip) · deterministic ordering with tied timestamps.
+`localDay()` correct at 01:00 Tehran, where the UTC date is still yesterday · deterministic
+ordering with tied timestamps.
 
 **Integration** (real temp SQLite) —
 1. Deleting an account with 2 cards and 3 images leaves zero rows in all three tables **and** zero

@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest'
+
+import { formatMinor, parseMoneyToMinor } from './money.ts'
+
+describe('parseMoneyToMinor', () => {
+  it.each([
+    { input: '0', expected: 0 },
+    { input: '1', expected: 100 },
+    { input: '125.50', expected: 12_550 },
+    { input: '125.5', expected: 12_550 },
+    { input: '0.07', expected: 7 },
+    { input: '1000000', expected: 100_000_000 },
+    { input: '-42.10', expected: -4_210 },
+    { input: '  12.34  ', expected: 1_234 },
+    { input: '12,34', expected: 1_234 },
+  ])('parses $input to $expected minor units', ({ input, expected }) => {
+    expect(parseMoneyToMinor(input)).toBe(expected)
+  })
+
+  /**
+   * The reason this parses the string instead of `Math.round(parseFloat(x) * 100)`.
+   *
+   * Each of these scales to a value *just below* the exact half-cent — `1.005 * 100` is
+   * `100.49999999999999` — so the float route rounds DOWN and quietly loses a cent, where the
+   * digits plainly say round up. `viaFloat` is computed here rather than hard-coded, so if a
+   * future engine ever changes this the test says so instead of going quietly stale.
+   *
+   * Note the failure is not uniform: `8.615 * 100` lands just *above* the half and comes out
+   * right. That unpredictability is the point — you cannot reason about which values are safe,
+   * so the float route is not used at all.
+   */
+  it.each([
+    { input: '1.005', halfUp: 101 },
+    { input: '1.015', halfUp: 102 },
+    { input: '1.025', halfUp: 103 },
+    { input: '1.035', halfUp: 104 },
+  ])('$input would lose a cent through the float route', ({ input, halfUp }) => {
+    const viaFloat = Math.round(Number.parseFloat(input) * 100)
+    expect(viaFloat).toBe(halfUp - 1)
+
+    // Ours refuses the input instead of picking a cent on the user's behalf.
+    expect(() => parseMoneyToMinor(input)).toThrow(/two decimal/)
+  })
+
+  it.each(['', 'abc', '12.', '.5', '1.2.3', '12.345', '1e3', '٣٤', '12 34', '+5'])(
+    'refuses %p rather than guessing',
+    (input) => {
+      expect(() => parseMoneyToMinor(input)).toThrow()
+    },
+  )
+
+  it('never produces a non-integer', () => {
+    for (const input of ['0.01', '99.99', '-0.01', '123456.78']) {
+      expect(Number.isInteger(parseMoneyToMinor(input))).toBe(true)
+    }
+  })
+
+  it('round-trips through the formatter', () => {
+    for (const input of ['0.00', '125.50', '-42.10', '1000000.00']) {
+      expect(formatMinor(parseMoneyToMinor(input))).toBe(
+        input.replace(/\B(?=(\d{3})+(?!\d))/g, ',').replace('-,', '-'),
+      )
+    }
+  })
+})
+
+describe('formatMinor', () => {
+  it.each([
+    { minor: 0, expected: '0.00' },
+    { minor: 7, expected: '0.07' },
+    { minor: 70, expected: '0.70' },
+    { minor: 12_550, expected: '125.50' },
+    { minor: -4_210, expected: '-42.10' },
+    { minor: 100_000_000, expected: '1,000,000.00' },
+    { minor: -100_000_000, expected: '-1,000,000.00' },
+    { minor: 1, expected: '0.01' },
+    { minor: -1, expected: '-0.01' },
+  ])('formats $minor as $expected', ({ minor, expected }) => {
+    expect(formatMinor(minor)).toBe(expected)
+  })
+
+  it('keeps Latin numerals whatever the ambient locale (UX rule 5)', () => {
+    expect(formatMinor(12_550)).toMatch(/^[\d,.]+$/)
+  })
+
+  it('refuses a non-integer, because that means money went through a float somewhere', () => {
+    expect(() => formatMinor(12.5)).toThrow()
+  })
+})
