@@ -7,6 +7,7 @@ import { createAccount, deleteAccount } from './accounts.ts'
 import { createCardImage, listImagesByCard } from './card-images.ts'
 import { createCard, deleteCard, listResultCards, updateCard } from './cards.ts'
 import { migrate } from '../db/migrate.ts'
+import { currentBalance, runningBalance } from '../domain/balance.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
@@ -133,20 +134,23 @@ describe('2 — deleting a card removes exactly its own images', () => {
   })
 })
 
-describe('3 — editing a Result card moves the total by exactly the delta', () => {
+describe('3 — editing a Result card moves the balance by exactly the delta', () => {
   /**
-   * The balance itself is a pure domain function and arrives on day 3; today the assertion is
-   * over the RESULT rows the repository returns, with the sum computed here in the test as a
-   * hand-written oracle. Day 3 re-asserts the same acceptance test through `runningBalance()`.
+   * Day 2 asserted this with a sum written inline, because the balance function did not exist
+   * yet. It does now, so the acceptance test runs through the real `runningBalance()` — the same
+   * function the API serves from. The expected values are still hand-computed:
+   *
+   *   1,000,000 opening
+   *   +  25,000  ->  1,025,000
+   *   -   7,550  ->  1,017,450
+   *   +   1,025  ->  1,018,475
    */
-  const totalOf = (cards: { profit_minor: number | null; loss_minor: number | null }[]): number =>
-    cards.reduce((total, card) => total + (card.profit_minor ?? 0) - (card.loss_minor ?? 0), 0)
+  const OPENING = 1_000_000
 
-  it('changes the total by the delta and nothing else', () => {
-    const account = makeAccount({ initial_balance_minor: 1_000_000 })
+  it('changes the balance by the delta and nothing else', () => {
+    const account = makeAccount({ initial_balance_minor: OPENING })
     createAccount(temp.db, account)
 
-    // +250.00, then -75.50, then +10.25 → 25_000 - 7_550 + 1_025 = 18_475 minor units.
     const first = makeResultCard(account.id, {
       occurred_at: '2026-09-09T10:00:00+03:30',
       profit_minor: 25_000,
@@ -161,16 +165,29 @@ describe('3 — editing a Result card moves the total by exactly the delta', () 
     })
     for (const card of [first, second, third]) createCard(temp.db, card)
 
-    expect(totalOf(listResultCards(temp.db, account.id))).toBe(18_475)
+    const before = listResultCards(temp.db, account.id)
+    expect(currentBalance(OPENING, before)).toBe(1_018_475)
 
-    // Raise the first result from 250.00 to 300.00: a delta of exactly +5_000.
+    // The running column, in order, straight from the rows the repository returns.
+    expect(runningBalance(OPENING, before).map((point) => point.balance_after_minor)).toEqual([
+      1_025_000, 1_017_450, 1_018_475,
+    ])
+
+    // Raise the first result from 250.00 to 300.00: a delta of exactly +5,000.
     updateCard(temp.db, first.id, { profit_minor: 30_000 }, '2026-09-10T08:00:00+03:30')
 
-    expect(totalOf(listResultCards(temp.db, account.id))).toBe(23_475)
+    const after = listResultCards(temp.db, account.id)
+    expect(currentBalance(OPENING, after)).toBe(1_023_475)
+    expect(currentBalance(OPENING, after) - currentBalance(OPENING, before)).toBe(5_000)
+
+    // Every LATER balance moved too, because none of them was stored.
+    expect(runningBalance(OPENING, after).map((point) => point.balance_after_minor)).toEqual([
+      1_030_000, 1_022_450, 1_023_475,
+    ])
   })
 
-  it('corrects the total when a Result card is deleted, because nothing was cached', () => {
-    const account = makeAccount()
+  it('corrects the balance when a Result card is deleted, because nothing was cached', () => {
+    const account = makeAccount({ initial_balance_minor: OPENING })
     createAccount(temp.db, account)
 
     const kept = makeResultCard(account.id, {
@@ -183,11 +200,11 @@ describe('3 — editing a Result card moves the total by exactly the delta', () 
     })
     createCard(temp.db, kept)
     createCard(temp.db, removed)
-    expect(totalOf(listResultCards(temp.db, account.id))).toBe(30_000)
+    expect(currentBalance(OPENING, listResultCards(temp.db, account.id))).toBe(1_030_000)
 
     deleteCard(temp.db, temp.mediaRoot, removed.id)
 
-    expect(totalOf(listResultCards(temp.db, account.id))).toBe(25_000)
+    expect(currentBalance(OPENING, listResultCards(temp.db, account.id))).toBe(1_025_000)
   })
 
   it('has no stored balance anywhere — the columns simply do not exist', () => {
