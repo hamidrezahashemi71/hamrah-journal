@@ -27,7 +27,7 @@ import {
  * Note there is no `hashtag` column — the hashtag is a fixed rendering of `kind`, declared
  * in the registry (SPEC.md §3).
  */
-const CardRowSchema = z.strictObject({
+export const CardRowSchema = z.strictObject({
   id: IdSchema,
   account_id: IdSchema,
   /** The LOCAL journal day, from the user's own clock — not a UTC date. */
@@ -78,4 +78,35 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   }
 })
 
+/**
+ * What a client may send when creating a card. The server owns the id, the sort index and the
+ * timestamps; `day` and `occurred_at` default to the user's local clock if omitted (UX rule 3).
+ *
+ * The kind-conditional rules are deliberately NOT re-stated here — the assembled row goes
+ * through `CardSchema` before it reaches SQLite, which reads them off the registry.
+ */
+export const CreateCardInputSchema = CardRowSchema.omit({
+  id: true,
+  sort_index: true,
+  created_at: true,
+  updated_at: true,
+}).partial({
+  day: true,
+  occurred_at: true,
+  timeframe: true,
+  body: true,
+  profit_minor: true,
+  loss_minor: true,
+})
+
+/** A patch. `account_id` is not movable: a card belongs to the account it was written in. */
+export const UpdateCardInputSchema = CardRowSchema.omit({
+  id: true,
+  account_id: true,
+  created_at: true,
+  updated_at: true,
+}).partial()
+
 export type Card = z.infer<typeof CardSchema>
+export type CreateCardInput = z.infer<typeof CreateCardInputSchema>
+export type UpdateCardInput = z.infer<typeof UpdateCardInputSchema>

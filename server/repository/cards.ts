@@ -1,4 +1,4 @@
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
 
@@ -96,7 +96,7 @@ export function getMaxSortIndex(db: Db, accountId: string, day: string): number 
 export function updateCard(
   db: Db,
   id: string,
-  patch: Partial<Omit<Card, 'id' | 'account_id' | 'created_at'>>,
+  patch: UpdateCardInput,
   updatedAt: string,
 ): Card | null {
   const current = getCard(db, id)
