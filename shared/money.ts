@@ -61,3 +61,21 @@ export function formatMinor(minor: number): string {
   const grouped = whole.toLocaleString('en-US', { useGrouping: true })
   return `${negative ? '-' : ''}${grouped}.${String(fraction).padStart(2, '0')}`
 }
+
+/**
+ * Minor units as a plain editable decimal — `12550` becomes `'125.50'`.
+ *
+ * Distinct from `formatMinor`, which groups thousands for *reading*: `'10,000.00'` cannot be fed
+ * back to `parseMoneyToMinor`, so seeding an edit form with it would make a saved-then-reopened
+ * account fail to save. This is the input-side counterpart, and a test asserts the round trip.
+ *
+ * The arithmetic is integer division and remainder on an integer, so nothing here is a float.
+ */
+export function formatMinorForInput(minor: number): string {
+  if (!Number.isInteger(minor)) {
+    throw new Error(`money must be an integer number of minor units, got ${String(minor)}`)
+  }
+  const sign = minor < 0 ? '-' : ''
+  const absolute = Math.abs(minor)
+  return `${sign}${String(Math.trunc(absolute / 100))}.${String(absolute % 100).padStart(2, '0')}`
+}

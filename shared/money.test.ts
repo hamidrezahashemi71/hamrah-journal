@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatMinor, parseMoneyToMinor } from './money.ts'
+import { formatMinor, formatMinorForInput, parseMoneyToMinor } from './money.ts'
 
 describe('parseMoneyToMinor', () => {
   it.each([
@@ -92,5 +92,35 @@ describe('formatMinor', () => {
 
   it('refuses a non-integer, because that means money went through a float somewhere', () => {
     expect(() => formatMinor(12.5)).toThrow()
+  })
+})
+
+describe('formatMinorForInput', () => {
+  it.each([
+    { minor: 0, expected: '0.00' },
+    { minor: 7, expected: '0.07' },
+    { minor: 12_550, expected: '125.50' },
+    { minor: 1_000_000, expected: '10000.00' },
+    { minor: -4_210, expected: '-42.10' },
+  ])('renders $minor as $expected, ungrouped', ({ minor, expected }) => {
+    expect(formatMinorForInput(minor)).toBe(expected)
+  })
+
+  /**
+   * The reason this exists at all. `formatMinor` groups thousands for reading, and a grouped
+   * string cannot be parsed back — so seeding an edit form with it would make an account that
+   * saved once fail to save the second time.
+   */
+  it('round-trips through the parser, where the display formatter would not', () => {
+    for (const minor of [0, 1, 99, 12_550, 1_000_000, -4_210, 123_456_789]) {
+      expect(parseMoneyToMinor(formatMinorForInput(minor))).toBe(minor)
+    }
+
+    expect(formatMinor(1_000_000)).toBe('10,000.00')
+    expect(() => parseMoneyToMinor(formatMinor(1_000_000))).toThrow()
+  })
+
+  it('refuses a non-integer, because that means money went through a float somewhere', () => {
+    expect(() => formatMinorForInput(12.5)).toThrow()
   })
 })
