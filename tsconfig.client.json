@@ -1,0 +1,17 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    /* Node types are here only because client/api/client.ts type-imports the Hono app to get
+       AppType, and those server files reference node globals. The import is type-only, so no
+       server code is bundled. The separation that matters is the other direction: the server
+       config above has no DOM. */
+    "types": ["node", "vite/client"],
+    "baseUrl": ".",
+    "paths": {
+      "@shared/*": ["./shared/*"]
+    }
+  },
+  "include": ["client", "shared"]
+}

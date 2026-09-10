@@ -53,7 +53,9 @@ export default tseslint.config(
     languageOptions: {
       globals: globals.node,
       parserOptions: {
-        projectService: true,
+        // Both configs, because the client and the server are separate TypeScript programs:
+        // only the server's forbids the DOM lib.
+        project: ['./tsconfig.json', './tsconfig.client.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },
