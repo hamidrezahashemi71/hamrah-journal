@@ -174,6 +174,10 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-019 | Rows are parsed back through the shared Zod schemas on every read | this is what replaces an ORM's column safety (D-002): a renamed or dropped column turns the integration suite red at once, and DDL/schema agreement is proven rather than assumed | hand-written row interfaces that drift from the DDL |
 | D-020 | Updates read the current row, merge the patch, validate the WHOLE row, then write | cross-field rules (the kind-conditional columns) cannot be checked against a patch alone, so a partial update can never assemble a row the schema would reject | per-field validation that misses cross-field invariants |
 | D-021 | The `schema_migrations` bookkeeping SQL lives in `server/db/migrate.ts`, not in a repository | it is schema infrastructure, not data access; "no SQL outside `server/repository/`" is about the domain's queries | a migrations "repository" that exists only to satisfy the letter of the rule |
+| D-022 | `parseMoneyToMinor`, `formatMinor`, `localDay` and `nowIsoWithOffset` live in `shared/`, not `server/domain/` as §1 sketched | the **client** is the side that needs them — the form where a person types `125.50`, the display that renders it back, the auto-filled time on a new card (UX rule 3). Leaving them server-side means the client grows a second copy, and two money parsers is the exact defect the rule exists to prevent. The working rule: `shared/` = pure functions BOTH sides need; `server/domain/` = pure functions only the server needs | a duplicate money parser or date helper on the client |
+| D-023 | `hono` + `@hono/node-server` + `@hono/zod-validator` | D-007 chose Hono for end-to-end types; the node-server adapter is how it runs under Node, and the validator is what makes request *inputs* typed as well as responses — without it `hc()` types half the contract. All three validate against schemas that already exist rather than introducing rules | tRPC, hand-written API types, a hand-rolled body validator per route |
+| D-024 | The documented reason for banning `toISOString().slice(0,10)` was **backwards** and is corrected in four places | Tehran is UTC+3:30, *ahead* of UTC, so the UTC date is the same or EARLIER — never later. The failing entry is the one written between midnight and 03:30 local, filed under yesterday, which is exactly when the New York close gets journalled. The old wording ("every evening entry under tomorrow") would have sent a future reader hunting the wrong bug | trusting a rule's stated rationale without checking its direction |
+| D-025 | `app.onError` maps `ZodError` and `SQLITE_CONSTRAINT*` to **400**, everything else to 500 | both are deliberate refusals by layers doing their job — the kind-conditional row rules and the DB constraints. Without the mapping, a person putting a profit on a Note saw a 500 and an app that looked broken. Unrecognised errors keep their 500 so real faults stay loud | a catch-all that turns genuine server faults into 400s |
 
 ---
 
@@ -183,7 +187,7 @@ Three layers, each with a different job. None of them chases a coverage number.
 
 | Layer | Runs against | Covers |
 |---|---|---|
-| **Unit** (Vitest) | pure domain functions | money parsing at rounding boundaries, running balance, ordering, `localDay` across the UTC+3:30 date flip |
+| **Unit** (Vitest) | pure domain functions | money parsing at rounding boundaries, running balance, ordering, `localDay` across the UTC+3:30 date flip (the after-midnight case, where the UTC date is still yesterday) |
 | **Integration** (Vitest) | a real temp SQLite file | every repository function, all cascades, every CHECK constraint actually rejecting, orphan-file cleanup |
 | **E2E** (Playwright) | the running app | 4 flows only: create a card with a pasted image · edit it · delete an account and verify the cascade · a Result card moving the balance |
 
