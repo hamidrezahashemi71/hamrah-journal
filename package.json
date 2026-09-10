@@ -14,6 +14,7 @@
     "lint": "eslint .",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
+    "test:smoke": "playwright test",
     "test:watch": "vitest",
     "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm test:integration",
     "db:reset": "node server/db/reset.ts"
@@ -29,6 +30,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.62.1",
     "@types/better-sqlite3": "^9.6.0",
     "@types/node": "^26.5.0",
     "@types/react": "^19.3.0",

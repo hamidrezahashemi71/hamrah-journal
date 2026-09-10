@@ -10,5 +10,5 @@
       "@shared/*": ["./shared/*"]
     }
   },
-  "include": ["shared", "server", "*.config.ts"]
+  "include": ["shared", "server", "e2e", "*.config.ts"]
 }
