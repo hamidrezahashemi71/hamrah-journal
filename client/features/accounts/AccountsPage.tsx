@@ -87,7 +87,9 @@ export function AccountsPage() {
 
         {panel.mode === 'edit' && (
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>Edit {panel.account.name}</h2>
+            <h2 className={styles.panelTitle} dir="auto">
+              Edit {panel.account.name}
+            </h2>
             <AccountForm
               mode="edit"
               account={panel.account}
@@ -113,8 +115,10 @@ export function AccountsPage() {
                     })
                   }}
                 >
-                  <span className={styles.name}>{account.name}</span>
-                  <span className={styles.meta}>
+                  <span className={styles.name} dir="auto">
+                    {account.name}
+                  </span>
+                  <span className={styles.meta} dir="auto">
                     {account.account_type} · {account.broker} · opened {account.opened_on}
                   </span>
                 </button>
