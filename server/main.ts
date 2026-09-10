@@ -15,6 +15,7 @@ import { createApp } from './http/app.ts'
  * schema that is one version behind the code is the failure this prevents.
  */
 const PORT = Number(process.env.PORT ?? 8787)
+const CLIENT_URL = process.env.CLIENT_URL ?? 'http://127.0.0.1:5173'
 
 fs.mkdirSync(MEDIA_ROOT, { recursive: true })
 
@@ -26,8 +27,28 @@ if (applied.length > 0) {
 
 const app = createApp({ db, mediaRoot: MEDIA_ROOT })
 
+/**
+ * This port serves the API and nothing else — the app itself is served by Vite on another port.
+ * Anyone who lands here has almost certainly followed the URL printed below, so say where to go
+ * rather than returning a bare 404 that looks like the app is broken.
+ */
+app.notFound((c) =>
+  c.req.path.startsWith('/api')
+    ? c.json({ error: 'not found' }, 404)
+    : c.text(
+        `This is the hamrah-journal API. It only serves /api.
+
+The app is at ${CLIENT_URL}
+`,
+        404,
+      ),
+)
+
 serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
-  console.log(`hamrah-journal api on http://127.0.0.1:${String(info.port)}`)
+  // Say plainly which of the two URLs is the one to open. Printing only the API's address
+  // invites exactly the wrong click, and the 404 that follows looks like a broken app.
+  console.log(`  app  ${CLIENT_URL}   <- open this`)
+  console.log(`  api  http://127.0.0.1:${String(info.port)}   (serves /api only)`)
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
