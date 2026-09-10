@@ -1,0 +1,22 @@
+.money {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Profit and loss are the only saturated colours in the application. */
+.profit {
+  color: var(--profit);
+}
+
+.loss {
+  color: var(--loss);
+}
+
+.plain {
+  color: inherit;
+}
+
+.currency {
+  color: var(--text-secondary);
+  font-size: 0.85em;
+}

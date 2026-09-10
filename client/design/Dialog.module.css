@@ -1,0 +1,42 @@
+.dialog {
+  padding: 0;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  max-width: min(32rem, calc(100vw - var(--space-8)));
+  width: 100%;
+}
+
+/* The one place depth is real rather than decorative: a modal genuinely sits above the page,
+   so the backdrop says so by dimming what is behind it. */
+.dialog::backdrop {
+  background: rgb(10 9 7 / 70%);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--text-base);
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}

@@ -1,0 +1,85 @@
+/*
+ * A dense scannable row, not an airy card (UX rule 9). The separation between entries comes
+ * from a hairline and the time gutter, not from padding and shadows.
+ */
+
+.row {
+  display: grid;
+  grid-template-columns: 3.5rem 1fr 6.5rem;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 1px solid var(--border);
+}
+
+.row:hover {
+  background: var(--bg-surface);
+}
+
+.row:hover .actions {
+  opacity: 1;
+}
+
+.time {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  padding-top: 0.15rem;
+}
+
+.entry {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+/* The hashtag carries the kind. It is the artifact this app inherits from the Telegram channel
+   it replaces, and it is a fixed rendering of `kind` — never stored, never typed by the user. */
+.hashtag {
+  color: var(--kind-accent);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.meta {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* The amount sits at the trailing edge of the header, so profit and loss form their own column
+   down the page even before the eye reaches the rail. */
+.amount {
+  margin-inline-start: auto;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+/* Keyboard users never get a hover, so the actions must appear on focus too — otherwise the
+   row is operable by mouse only. */
+.actions:focus-within {
+  opacity: 1;
+}
+
+/* ── The balance rail ─────────────────────────────────────────────────────────────────────
+   Empty for most rows. That emptiness is the point: the number appears only where a Result
+   card moved it, so the column reads as a statement rather than as a repeated total. */
+.rail {
+  text-align: end;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  border-inline-start: 1px solid var(--border);
+  padding-inline-start: var(--space-3);
+}

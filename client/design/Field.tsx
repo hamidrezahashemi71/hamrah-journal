@@ -1,0 +1,104 @@
+import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+
+import styles from './Field.module.css'
+
+/**
+ * A labelled control with room for a hint and an error.
+ *
+ * `Field` renders the chrome and hands its children the ids they need through a render prop,
+ * so the label is always really associated with the control and the error is always really
+ * announced — rather than each screen remembering to wire `aria-describedby` by hand.
+ */
+interface FieldProps {
+  label: string
+  hint?: string
+  error?: string
+  children: (ids: { id: string; describedBy: string | undefined; invalid: boolean }) => ReactNode
+}
+
+export function Field({ label, hint, error, children }: FieldProps) {
+  const id = useId()
+  const hintId = `${id}-hint`
+  const errorId = `${id}-error`
+
+  const describedBy =
+    [error !== undefined ? errorId : null, hint !== undefined ? hintId : null]
+      .filter((value) => value !== null)
+      .join(' ') || undefined
+
+  return (
+    <div className={styles.field}>
+      <label className={styles.label} htmlFor={id}>
+        {label}
+      </label>
+      {children({ id, describedBy, invalid: error !== undefined })}
+      {hint !== undefined && (
+        <p className={styles.hint} id={hintId}>
+          {hint}
+        </p>
+      )}
+      {error !== undefined && (
+        <p className={styles.error} id={errorId} role="alert">
+          {error}
+        </p>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Every text control carries `dir="auto"` (UX rule 5).
+ *
+ * Putting it here rather than at each call site is the whole point: Farsi and English align
+ * correctly in the same field everywhere, and day 9 does not have to find twenty inputs and
+ * add it to each one. `spellCheck` is off — trading notes are full of tickers and Farsi, and
+ * a red squiggle under every line is noise.
+ */
+type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'dir'> & {
+  invalid?: boolean
+}
+
+export function TextInput({ invalid = false, ...props }: TextInputProps) {
+  return (
+    <input
+      {...props}
+      dir="auto"
+      spellCheck={false}
+      aria-invalid={invalid || undefined}
+      className={`${styles.control} ${invalid ? styles.invalid : ''}`}
+    />
+  )
+}
+
+type TextAreaProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'className' | 'dir'> & {
+  invalid?: boolean
+}
+
+export function TextArea({ invalid = false, rows = 3, ...props }: TextAreaProps) {
+  return (
+    <textarea
+      {...props}
+      rows={rows}
+      dir="auto"
+      spellCheck={false}
+      aria-invalid={invalid || undefined}
+      className={`${styles.control} ${styles.textarea} ${invalid ? styles.invalid : ''}`}
+    />
+  )
+}
+
+type SelectProps = Omit<SelectHTMLAttributes<HTMLSelectElement>, 'className'> & {
+  invalid?: boolean
+}
+
+export function Select({ invalid = false, children, ...props }: SelectProps) {
+  return (
+    <select
+      {...props}
+      aria-invalid={invalid || undefined}
+      className={`${styles.control} ${styles.select} ${invalid ? styles.invalid : ''}`}
+    >
+      {children}
+    </select>
+  )
+}
