@@ -1,4 +1,5 @@
 import type { Account } from '../../../shared/schemas/account.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -25,6 +26,27 @@ export async function readMonth(
   return unwrap<MonthView>(
     await api.api.accounts[':id'].months[':month'].$get(
       { param: { id: accountId, month } },
+      { init: { signal } },
+    ),
+  )
+}
+
+export interface DayView {
+  day: string
+  cards: Card[]
+  /** Keyed by the id of cards that moved the balance — see CardList. */
+  balances: Record<string, number>
+  balance_minor: number
+}
+
+export async function readDay(
+  accountId: string,
+  day: string,
+  signal: AbortSignal,
+): Promise<DayView> {
+  return unwrap<DayView>(
+    await api.api.accounts[':id'].days[':day'].$get(
+      { param: { id: accountId, day } },
       { init: { signal } },
     ),
   )

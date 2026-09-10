@@ -1,0 +1,9 @@
+/* The one style every kind's body shares. Kept here rather than duplicated four times, because
+   it carries no kind-specific knowledge — it is just "this is a paragraph of journal text". */
+.body {
+  margin: 0;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

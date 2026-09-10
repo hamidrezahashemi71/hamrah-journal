@@ -2,8 +2,9 @@ import { localDay } from '../../../shared/time.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Money, Toolbar } from '../../design/index.ts'
+import { CardList } from '../cards/CardList.tsx'
 import { DayTabs } from './DayTabs.tsx'
-import { readAccount, readMonth } from './api.ts'
+import { readAccount, readDay, readMonth } from './api.ts'
 import { monthLabel, shiftMonth } from './month.ts'
 import styles from './MonthPage.module.css'
 
@@ -23,12 +24,16 @@ interface MonthPageProps {
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const account = useResource((signal) => readAccount(accountId, signal), [accountId])
   const view = useResource((signal) => readMonth(accountId, month, signal), [accountId, month])
+  const dayView = useResource(
+    (signal) =>
+      day === null ? Promise.resolve(null) : readDay(accountId, day, signal),
+    [accountId, day],
+  )
 
   // Derived during render, not copied into state by an effect
   // (`rerender-derived-state-no-effect`).
   const counts = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry.count]))
   const today = localDay()
-  const selectedCount = day === null ? null : (counts.get(day) ?? 0)
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
 
   function goToMonth(delta: number): void {
@@ -53,7 +58,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
   return (
     <div className={styles.page}>
-      <Toolbar title={account.data?.name ?? '…'}>
+      <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" onClick={() => { navigate({ name: 'accounts' }) }}>
           Accounts
         </Button>
@@ -112,12 +117,27 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           </p>
         )}
 
-        {day !== null && (
-          <p className={styles.muted}>
-            {selectedCount === 0
-              ? 'Nothing logged on this day yet.'
-              : `${String(selectedCount)} card${selectedCount === 1 ? '' : 's'} on this day.`}
+        {day !== null && dayView.error !== null && (
+          <p className={styles.error} role="alert">
+            {dayView.error}{' '}
+            <Button variant="ghost" size="sm" onClick={dayView.reload}>
+              Try again
+            </Button>
           </p>
+        )}
+
+        {day !== null && dayView.loading && <p className={styles.muted}>Loading…</p>}
+
+        {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
+          <CardList
+            cards={dayView.data.cards}
+            balances={dayView.data.balances}
+            currency={account.data?.currency ?? 'USD'}
+          />
+        )}
+
+        {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
+          <p className={styles.muted}>Nothing logged on this day yet.</p>
         )}
       </div>
     </div>

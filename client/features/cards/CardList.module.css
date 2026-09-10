@@ -1,0 +1,13 @@
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+/* CardShell draws a bottom rule on every row; the last one would double up with the container. */
+.list > li:last-child > * {
+  border-bottom: none;
+}

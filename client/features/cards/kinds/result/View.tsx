@@ -1,0 +1,41 @@
+import { CardShell, Money } from '../../../../design/index.ts'
+import { clockTime } from '../../time.ts'
+import type { CardViewProps } from '../types.ts'
+import styles from '../shared.module.css'
+
+/**
+ * The only kind that moves the balance, and the only one that fills the rail.
+ *
+ * Profit and loss are separate non-negative columns — the sign lives in which column it is
+ * (SPEC.md §4) — so the amount shown is whichever one is non-zero, in its own colour. A flat
+ * result shows a plain zero rather than a green one.
+ */
+export function ResultView({ card, definition, balanceAfterMinor, currency }: CardViewProps) {
+  const profit = card.profit_minor ?? 0
+  const loss = card.loss_minor ?? 0
+  const net = profit - loss
+
+  return (
+    <CardShell
+      kind={definition}
+      time={clockTime(card.occurred_at)}
+      dateTime={card.occurred_at}
+      amount={
+        net === 0 ? (
+          <Money minor={0} />
+        ) : (
+          <Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : 'loss'} signed />
+        )
+      }
+      balance={
+        balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} currency={currency} />
+      }
+    >
+      {card.body !== '' && (
+        <p className={styles.body} dir="auto">
+          {card.body}
+        </p>
+      )}
+    </CardShell>
+  )
+}
