@@ -1,4 +1,4 @@
-import { api } from '../../api/client.ts'
+import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 

@@ -1,6 +1,6 @@
 import { describe, expectTypeOf, it } from 'vitest'
 
-import { api } from './client.ts'
+import { api } from './rpc.ts'
 
 /**
  * A type-level test. It runs no requests — its job is to fail `pnpm typecheck` the day a route

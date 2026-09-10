@@ -1,5 +1,5 @@
 import type { Account } from '../../../shared/schemas/account.ts'
-import { api } from '../../api/client.ts'
+import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 
 export interface DayCount {
