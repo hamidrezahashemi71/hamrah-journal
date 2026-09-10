@@ -5,7 +5,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../../../shared/time.ts'
 import { Button, Field, TextInput } from '../../design/index.ts'
 import type { CardPayload, CardWriteInput } from './kinds/types.ts'
-import { clockTime, composeOccurredAt } from './time.ts'
+import { clockTime, composeOccurredAt, instantDateOf } from './time.ts'
 import styles from './CardFormFrame.module.css'
 
 /**
@@ -63,6 +63,25 @@ export function CardFormFrame({
   // The time auto-fills from the system clock on a new card (UX rule 3), and shows the digits an
   // existing card was written with — read off the string, never through `Date` (D-041).
   const [time, setTime] = useState(() => clockTime(card?.occurred_at ?? nowIsoWithOffset()))
+  // The date of the instant itself, which is a different question from `day` (D-049).
+  const [instantDate, setInstantDate] = useState(() =>
+    card === undefined ? initialDay : instantDateOf(card.occurred_at, card.day),
+  )
+
+  /**
+   * On a NEW card the tab is when it happened — there is no recorded instant yet to preserve, and
+   * the "Happened on" field is not shown because there is nothing to correct.
+   *
+   * This is the one place a journal day writes to an instant's date, it is guarded, and it exists
+   * only for cards that do not have one yet. On an edit the two are independent and this must not
+   * fire (D-049). Keeping the coupling here rather than in a ternary at the submit site means the
+   * composition below is unconditional — there is no branch there for a later reader to "simplify"
+   * into the defect this whole decision exists to prevent.
+   */
+  function handleDayChange(next: string): void {
+    setDay(next)
+    if (card === undefined) setInstantDate(next)
+  }
 
   const [timeError, setTimeError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -78,7 +97,9 @@ export function CardFormFrame({
 
     let occurredAt: string
     try {
-      occurredAt = composeOccurredAt(day, time, card?.occurred_at)
+      // Unconditional: the instant's date is always `instantDate`. `day` cannot reach it from
+      // here at all — see `handleDayChange` for the one guarded place it seeds a new card.
+      occurredAt = composeOccurredAt(instantDate, time, card?.occurred_at)
     } catch (cause: unknown) {
       setTimeError(cause instanceof Error ? cause.message : 'Enter a time as HH:MM.')
       return
@@ -101,9 +122,10 @@ export function CardFormFrame({
       {children}
 
       <div className={styles.when}>
-        {/* The two are deliberately different questions — see `composeOccurredAt`. The hint says
-            so, because "day" and "time" otherwise read as one datetime split in half. */}
-        <Field label="Day" hint="Which tab it is filed under. Moving it does not change when it happened.">
+        {/* Two dates that mean different things, so each says which it is. Without the hints
+            "Day" and "Happened on" read as one datetime split in half, which is the misreading
+            the whole D-045/D-049 defect class comes from. */}
+        <Field label="Day" hint="Which tab it is filed under.">
           {({ id, describedBy }) => (
             <TextInput
               id={id}
@@ -111,10 +133,28 @@ export function CardFormFrame({
               type="date"
               value={day}
               required
-              onChange={(event) => { setDay(event.target.value) }}
+              onChange={(event) => { handleDayChange(event.target.value) }}
             />
           )}
         </Field>
+
+        {/* Only when editing. A new card's instant is dated by the tab it is written in, which is
+            right by construction — a third date box on the fast path would be a keystroke charged
+            on every entry the journal exists to make quick (UX rule 9). */}
+        {card !== undefined && (
+          <Field label="Happened on" hint="When it actually happened. This is what orders it and moves the balance.">
+            {({ id, describedBy }) => (
+              <TextInput
+                id={id}
+                aria-describedby={describedBy}
+                type="date"
+                value={instantDate}
+                required
+                onChange={(event) => { setInstantDate(event.target.value) }}
+              />
+            )}
+          </Field>
+        )}
 
         <Field label="Time" {...(timeError !== null ? { error: timeError } : {})}>
           {({ id, describedBy, invalid }) => (

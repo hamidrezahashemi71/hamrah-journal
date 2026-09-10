@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import { IsoInstantSchema } from '../../../shared/schemas/primitives.ts'
-import { clockTime, composeOccurredAt, currentOffset, offsetOf } from './time.ts'
+import {
+  clockTime,
+  composeOccurredAt,
+  currentOffset,
+  filedElsewhere,
+  instantDateOf,
+  offsetOf,
+} from './time.ts'
 
 describe('clockTime', () => {
   it.each([
@@ -75,17 +82,29 @@ describe('currentOffset', () => {
 })
 
 /**
- * How a card's instant survives being edited (D-044).
+ * How a card's instant survives being edited (D-044, D-049).
  *
  * `<input type="datetime-local">` has no offset in its value, so a save would either drop the
  * offset or re-derive it through `Date` — the exact re-rendering D-041 forbids. The instant is
- * reassembled instead, from the day tab's date, the clock digits, and the offset the card
+ * reassembled instead, from its own calendar date, the clock digits, and the offset the card
  * already carried.
+ *
+ * **The first argument is the date of the instant, never the journal day.** `day` is which tab a
+ * card is filed under and is not a parameter of this function at all — see D-049. `SPEC.md`
+ * records deriving one of the two from the other as a defect class with three instances, so the
+ * fourth is made unwritable here rather than guarded against.
  */
 describe('composeOccurredAt', () => {
   it('edits an existing card’s clock digits, keeping its date and its offset', () => {
     expect(composeOccurredAt('2026-09-09', '01:05', '2026-09-09T23:30:00+03:30', TEHRAN_NOW)).toBe(
       '2026-09-09T01:05:00+03:30',
+    )
+  })
+
+  it('moves only the date when only the date changes', () => {
+    // The repair path: a card created on the wrong tab, having its instant corrected.
+    expect(composeOccurredAt('2026-09-10', '23:30', '2026-09-09T23:30:45+03:30', TEHRAN_NOW)).toBe(
+      '2026-09-10T23:30:45+03:30',
     )
   })
 
@@ -125,31 +144,47 @@ describe('composeOccurredAt', () => {
   })
 
   /**
-   * `day` is which tab a card is filed under; `occurred_at` is when it happened. Re-filing a card
-   * must not restate the second — which is what the whole New York close case turns on.
+   * The New York close, which is what the whole `day`/`occurred_at` split exists for.
    *
    * An entry written at 00:15 about yesterday's close belongs on yesterday's tab, and it still
-   * happened *after* yesterday's 23:30 card. Dating the instant from the tab would move it to
-   * 00:15 yesterday, ahead of the card it followed, and silently reorder the running balance
-   * printed beside both (D-026, SPEC.md §4). Found by `data-integrity-reviewer` on day 7.
+   * happened *after* yesterday's 23:30 card. Re-filing it must leave the moment alone — dating
+   * the instant from the tab would move it to 00:15 yesterday, ahead of the card it followed, and
+   * silently reorder the running balance printed beside both (D-026, SPEC.md §4). Found by
+   * `data-integrity-reviewer` on day 7.
+   *
+   * Since D-049 this holds *structurally*: the caller passes the instant's own date, and the day
+   * tab is not something this function can see. The test stays as the statement of intent.
    */
   it('does not move the instant when only the day tab changes', () => {
     const afterMidnight = '2026-09-10T00:15:33+03:30'
     const earlierCard = Date.parse('2026-09-09T23:30:00+03:30')
 
-    // Re-filed from the 10th onto the 9th's tab. The moment is untouched, to the second.
-    const composed = composeOccurredAt('2026-09-09', '00:15', afterMidnight, TEHRAN_NOW)
+    // Re-filed onto the 9th's tab. The form still passes the instant's own date — the 10th.
+    const composed = composeOccurredAt(
+      instantDateOf(afterMidnight, '2026-09-09'),
+      '00:15',
+      afterMidnight,
+      TEHRAN_NOW,
+    )
+
     expect(composed).toBe(afterMidnight)
     expect(Date.parse(composed)).toBeGreaterThan(earlierCard)
   })
 
+  /**
+   * The D-044 guarantee, re-asserted under the new signature: reopening a card and saving it
+   * without touching either date or clock returns the stored string unchanged, to the byte —
+   * seconds, offset and all. This is what the form does on every body-only edit.
+   */
   it('leaves an instant byte-identical when only the body was edited', () => {
     for (const stored of [
       '2026-09-09T23:30:45+03:30',
       '2026-09-09T20:00:00Z',
       '2026-09-09T16:00:00-04:00',
+      '2026-09-10T00:15:33+03:30',
     ]) {
-      expect(composeOccurredAt('2026-09-09', clockTime(stored), stored, TEHRAN_NOW)).toBe(stored)
+      const seeded = instantDateOf(stored, '1970-01-01')
+      expect(composeOccurredAt(seeded, clockTime(stored), stored, TEHRAN_NOW)).toBe(stored)
     }
   })
 
@@ -171,5 +206,63 @@ describe('composeOccurredAt', () => {
    */
   it.each(['', '  ', '7:5', 'nonsense', '25:00'])('refuses %o rather than guessing', (time) => {
     expect(() => composeOccurredAt('2026-09-09', time, undefined, TEHRAN_NOW)).toThrow(/HH:MM/)
+  })
+})
+
+describe('instantDateOf', () => {
+  it.each([
+    { at: '2026-09-09T23:30:00+03:30', date: '2026-09-09' },
+    { at: '2026-09-10T00:15:33+03:30', date: '2026-09-10' },
+    { at: '2026-09-09T20:00:00Z', date: '2026-09-09' },
+    { at: '2026-09-09T23:30:00.250-04:00', date: '2026-09-09' },
+  ])('reads $date off $at', ({ at, date }) => {
+    expect(instantDateOf(at, '1970-01-01')).toBe(date)
+  })
+
+  /**
+   * The date as *recorded*, not as `Date` would render it. These two strings are the same instant
+   * on different calendar dates, and each card shows the date it was written on (D-041).
+   */
+  it('reads the date the string carries, not the one a conversion would produce', () => {
+    expect(instantDateOf('2026-09-10T00:15:00+03:30', '1970-01-01')).toBe('2026-09-10')
+    expect(instantDateOf('2026-09-09T20:45:00+00:00', '1970-01-01')).toBe('2026-09-09')
+    expect(Date.parse('2026-09-10T00:15:00+03:30')).toBe(Date.parse('2026-09-09T20:45:00+00:00'))
+  })
+
+  it('falls back rather than returning nothing on something malformed', () => {
+    expect(instantDateOf('nonsense', '2026-09-09')).toBe('2026-09-09')
+    expect(instantDateOf('', '2026-09-09')).toBe('2026-09-09')
+  })
+})
+
+/**
+ * Whether a card is filed under a day other than the one it happened on.
+ *
+ * Not an error — the New York close is exactly this, and correct. It is the one case where the
+ * row has to show the instant's date, because otherwise a card that sorts by a date nobody can
+ * see is indistinguishable from one that is simply in the wrong place.
+ */
+describe('filedElsewhere', () => {
+  it('is false when the tab and the instant agree', () => {
+    expect(filedElsewhere('2026-09-09', '2026-09-09T23:30:00+03:30')).toBe(false)
+  })
+
+  it('is true for the New York close: filed yesterday, happened after midnight', () => {
+    expect(filedElsewhere('2026-09-09', '2026-09-10T00:15:00+03:30')).toBe(true)
+  })
+
+  /**
+   * Compares the recorded dates, never instants converted through `Date`. Two cards written the
+   * same calendar day in different zones agree, however far apart the underlying instants are.
+   */
+  it('compares recorded dates, not converted ones', () => {
+    expect(filedElsewhere('2026-09-09', '2026-09-09T23:30:00+03:30')).toBe(false)
+    expect(filedElsewhere('2026-09-09', '2026-09-09T23:30:00-04:00')).toBe(false)
+    expect(filedElsewhere('2026-09-09', '2026-09-09T00:15:00Z')).toBe(false)
+  })
+
+  it('does not call a malformed instant a disagreement', () => {
+    // Nothing readable to disagree with; `clockTime` already shows '--:--' for these.
+    expect(filedElsewhere('2026-09-09', 'nonsense')).toBe(false)
   })
 })

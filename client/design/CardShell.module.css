@@ -19,10 +19,27 @@
   opacity: 1;
 }
 
+.when {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding-top: 0.15rem;
+}
+
 .time {
   font-size: var(--text-xs);
   color: var(--text-secondary);
-  padding-top: 0.15rem;
+}
+
+/*
+ * The instant's date, on the rare row where it differs from the tab it is filed under. Dimmer
+ * than the time and never coloured: this is information, not a warning — the New York close is
+ * exactly this case and is correct.
+ */
+.dateNote {
+  font-size: var(--text-xs);
+  color: var(--text-disabled);
+  white-space: nowrap;
 }
 
 .entry {

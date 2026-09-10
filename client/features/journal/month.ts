@@ -85,3 +85,25 @@ export function monthLabel(month: string): string {
 export function dayNumber(day: string): number {
   return Number(day.slice(8, 10))
 }
+
+const DAY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
+
+/**
+ * '2026-09-10' -> '10 Sep'. The short form a card row shows when its instant falls on a different
+ * date from the tab it is filed under.
+ *
+ * It has to fit the 3.5rem time gutter, which rules out the full ISO date, and '09-10' would read
+ * as a date either way round. Built from the digits and this file's own month names rather than
+ * through `Intl`, for the same reason `clockTime` is: the value is already a local calendar date,
+ * and pushing it through a formatter that knows about timezones is how it stops being one.
+ */
+export function shortDayLabel(day: string): string {
+  const match = DAY_PATTERN.exec(day)
+  if (match === null) return ''
+
+  const month = MONTH_NAMES[Number(match[2]) - 1]
+  if (month === undefined) return ''
+
+  // Latin numerals and no leading zero — the journal is bilingual (UX rule 5).
+  return `${String(Number(match[3]))} ${month.slice(0, 3)}`
+}

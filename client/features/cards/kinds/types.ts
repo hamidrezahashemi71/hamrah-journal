@@ -18,6 +18,11 @@ export interface CardViewProps {
    * (D-040): where the controls go is the kind's business, what they do is not.
    */
   actions?: React.ReactNode
+  /**
+   * The instant's date, present only when it differs from the day this row is filed under.
+   * Threaded like `actions`: computed once by the list, placed by the kind.
+   */
+  dateNote?: string
 }
 
 /**

@@ -8,6 +8,7 @@ import {
   monthLabel,
   monthOf,
   shiftMonth,
+  shortDayLabel,
 } from './month.ts'
 
 describe('shiftMonth', () => {
@@ -125,4 +126,31 @@ describe('isMonth', () => {
       expect(isMonth(value)).toBe(false)
     },
   )
+})
+
+/**
+ * The label a card row shows when its instant falls on a different date from the tab it is filed
+ * under. It has to fit the 3.5rem time gutter, so it is the shortest form that stays unambiguous —
+ * '10 Sep' rather than '09-10', which reads as a date either way round.
+ */
+describe('shortDayLabel', () => {
+  it.each([
+    { day: '2026-09-10', label: '10 Sep' },
+    { day: '2026-09-01', label: '1 Sep' },
+    { day: '2026-01-31', label: '31 Jan' },
+    { day: '2026-12-25', label: '25 Dec' },
+  ])('renders $day as $label', ({ day, label }) => {
+    expect(shortDayLabel(day)).toBe(label)
+  })
+
+  /** Latin numerals whatever the ambient locale — the journal is bilingual (UX rule 5). */
+  it('never leaves the day number padded or localised', () => {
+    expect(shortDayLabel('2026-09-05')).toBe('5 Sep')
+    expect(shortDayLabel('2026-09-05')).toMatch(/^\d{1,2} [A-Z][a-z]{2}$/)
+  })
+
+  it('degrades rather than throwing on something malformed', () => {
+    expect(shortDayLabel('nonsense')).toBe('')
+    expect(shortDayLabel('')).toBe('')
+  })
 })

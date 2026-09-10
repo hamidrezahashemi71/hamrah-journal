@@ -1,7 +1,9 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { shortDayLabel } from '../journal/month.ts'
 import { CardActions } from './CardActions.tsx'
 import { getCardKindUi } from './kinds/index.ts'
+import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
 
 /**
@@ -48,6 +50,13 @@ export function CardList({ cards, balances, currency, onEdit, onDelete }: CardLi
                   onDelete={() => { onDelete(card) }}
                 />
               }
+              // Only on the rare row whose instant falls on another date than its tab. Ordering
+              // and the balance rail are by instant (D-026), so a date nothing shows is a row
+              // sorted by a value the reader cannot check — which is how a mis-dated card stayed
+              // invisible until it could be seen.
+              {...(filedElsewhere(card.day, card.occurred_at)
+                ? { dateNote: shortDayLabel(instantDateOf(card.occurred_at, card.day)) }
+                : {})}
             />
           </li>
         )

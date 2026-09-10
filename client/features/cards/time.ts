@@ -34,6 +34,30 @@ const STORED_CLOCK = /T(\d{2}):(\d{2}):(\d{2})/
 const STORED_DATE = /^(\d{4}-\d{2}-\d{2})T/
 
 /**
+ * The calendar date an instant records — the digits in the string, not what a conversion would
+ * make of them (D-041). `2026-09-10T00:15+03:30` happened on the 10th, wherever it is read.
+ */
+export function instantDateOf(occurredAt: string, fallback: string): string {
+  return STORED_DATE.exec(occurredAt)?.[1] ?? fallback
+}
+
+/**
+ * Whether a card is filed under a day other than the one it happened on.
+ *
+ * **Not an error.** The New York close is exactly this and is correct: an entry written at 00:15
+ * about yesterday's session belongs on yesterday's tab. It is worth showing, though — a card
+ * ordered by a date nothing on screen displays is indistinguishable from one in the wrong place,
+ * which is how a mis-dated instant stayed invisible until day 7 part 2.
+ *
+ * A malformed instant is not a disagreement: there is nothing readable to disagree with, and
+ * `clockTime` already renders those as `--:--`.
+ */
+export function filedElsewhere(day: string, occurredAt: string): boolean {
+  const date = STORED_DATE.exec(occurredAt)?.[1]
+  return date !== undefined && date !== day
+}
+
+/**
  * This machine's current UTC offset, read from the one helper that writes it (D-022).
  *
  * `nowIsoWithOffset` always ends in `±HH:MM`, so the match cannot fail; the fallback is what
@@ -61,28 +85,29 @@ export function offsetOf(occurredAt: string, now: Date = new Date()): string {
  * re-renders the moment in whatever zone the machine is in now, the exact thing D-041 forbids.
  * So the instant is *reassembled* instead, from parts that are each known exactly.
  *
- * **`day` and `occurred_at` are two different questions and this keeps them independent.**
- * `day` is which tab the card is filed under; `occurred_at` is when it happened, and it alone
- * drives ordering (D-026) and the running balance (SPEC.md §4). So an existing card's instant
- * keeps its own date and only its clock digits are editable: re-filing a card must not restate
- * when it happened.
+ * **The `date` argument is the instant's own calendar date — never the journal day** (D-049).
+ * `day` is which tab a card is filed under; `occurred_at` is when it happened, and it alone drives
+ * ordering (D-026) and the running balance (SPEC.md §4). Deriving either from the other has been
+ * got wrong three times in this codebase in three different disguises (D-024, D-026, D-045), so
+ * the journal day is not a parameter here at all: the fourth instance cannot be written in this
+ * function. The caller passes the date it means.
  *
- * That case is the whole reason the two columns exist. An entry written at 00:15 about the New
- * York close belongs on *yesterday's* tab, and it still happened after yesterday's 23:30 card.
- * Dating the instant from the tab would move it to 00:15 yesterday — before the card it
- * followed — and silently reorder the balance printed beside both. Caught by
- * `data-integrity-reviewer` on day 7.
+ * The case that keeps catching people is the New York close. An entry written at 00:15 about
+ * yesterday's session belongs on *yesterday's* tab, and it still happened after yesterday's 23:30
+ * card. Dating the instant from the tab moves it to 00:15 yesterday — before the card it
+ * followed — and silently reorders the balance printed beside both.
  *
  * Seconds are the other subtle part. `<input type="time">` shows minutes, so a card stored at
  * `:45` would come back as `:00` after an edit that never touched the clock — moving the instant
  * backwards for the same reason. The stored second is kept while the minute is the one already
  * recorded, and a genuinely changed time starts a fresh minute at `:00`.
  *
- * @param day dates the instant of a NEW card. Ignored when `previous` exists — see above.
- * @param previous the card's existing `occurred_at`, or undefined when creating.
+ * @param date the calendar date of the instant itself.
+ * @param previous the card's existing `occurred_at`, or undefined when creating. The source of
+ *                 the offset and of the stored second — nothing else.
  */
 export function composeOccurredAt(
-  day: string,
+  date: string,
   time: string,
   previous: string | undefined,
   now: Date = new Date(),
@@ -96,7 +121,6 @@ export function composeOccurredAt(
 
   const [, hours = '', minutes = '', seconds] = match
   const offset = previous === undefined ? currentOffset(now) : offsetOf(previous, now)
-  const date = previous === undefined ? day : (STORED_DATE.exec(previous)?.[1] ?? day)
 
   return `${date}T${hours}:${minutes}:${seconds ?? keptSeconds(previous, hours, minutes)}${offset}`
 }

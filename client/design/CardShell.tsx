@@ -22,6 +22,16 @@ interface CardShellProps {
   time: string
   /** The full instant behind it, so `<time>` is machine-readable and not just a string. */
   dateTime?: string
+  /**
+   * The instant's date, shown under the time — passed only when it differs from the day this row
+   * is filed under.
+   *
+   * Almost always absent, which is the point: a row whose date disagrees with its tab is either
+   * the New York close (correct, and worth being able to see) or a mistake (which was invisible
+   * and therefore permanent until it could be seen). Ordering is by instant, so a date nothing
+   * displays is a row sorted by a value the reader cannot check.
+   */
+  dateNote?: ReactNode
   meta?: ReactNode
   amount?: ReactNode
   balance?: ReactNode
@@ -29,7 +39,7 @@ interface CardShellProps {
   children: ReactNode
 }
 
-export function CardShell({ kind, time, dateTime, meta, amount, balance, actions, children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, children }: CardShellProps) {
   return (
     <article
       className={styles.row}
@@ -37,9 +47,12 @@ export function CardShell({ kind, time, dateTime, meta, amount, balance, actions
       // is really defined in tokens.css, so a new kind cannot ship with an undefined colour.
       style={{ '--kind-accent': `var(--${kind.accent})` } as CSSProperties}
     >
-      <time className={`${styles.time} tabular`} dateTime={dateTime}>
-        {time}
-      </time>
+      <div className={styles.when}>
+        <time className={`${styles.time} tabular`} dateTime={dateTime}>
+          {time}
+        </time>
+        {dateNote !== undefined && <span className={`${styles.dateNote} tabular`}>{dateNote}</span>}
+      </div>
 
       <div className={styles.entry}>
         <div className={styles.header}>
