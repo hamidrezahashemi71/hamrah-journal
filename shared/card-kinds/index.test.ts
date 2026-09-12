@@ -37,6 +37,38 @@ describe('the card-kind registry', () => {
     expect(movers).toEqual(['RESULT'])
   })
 
+  /**
+   * **`affectsBalance: true` is a promise about columns, and this is what holds it.**
+   *
+   * Day 9 made the balance query read this flag instead of naming RESULT, which is the right
+   * shape — and it opened a gap the old hardcoded query could not have. The arithmetic in
+   * `server/domain/balance.ts` sums `profit_minor ?? 0` and `loss_minor ?? 0`. A fifth kind that
+   * set `affectsBalance: true` but did not declare both money columns in its payload schema would
+   * be *selected* by the query, be forced NULL by the DDL's kind-conditional CHECK, and then move
+   * the balance by exactly zero — no error, no failing test, just a number quietly missing money.
+   *
+   * That is the worst failure this codebase can have (SPEC.md §4, CLAUDE.md priority 2), so the
+   * flag is not allowed to mean less than it says.
+   */
+  it('makes every balance-affecting kind declare both money columns', () => {
+    for (const kind of CARD_KIND_LIST.filter((candidate) => candidate.affectsBalance)) {
+      expect(Object.hasOwn(kind.schema.shape, 'profit_minor'), `${kind.id} declares no profit_minor`).toBe(true)
+      expect(Object.hasOwn(kind.schema.shape, 'loss_minor'), `${kind.id} declares no loss_minor`).toBe(true)
+    }
+  })
+
+  /**
+   * And the converse, which is the cheaper half of the same defect: a kind carrying money columns
+   * that does NOT move the balance would have its profits and losses stored, displayed, and
+   * silently excluded from the figure they belong to.
+   */
+  it('does not let a kind carry money columns without affecting the balance', () => {
+    for (const kind of CARD_KIND_LIST.filter((candidate) => !candidate.affectsBalance)) {
+      expect(Object.hasOwn(kind.schema.shape, 'profit_minor'), `${kind.id} carries money it never moves`).toBe(false)
+      expect(Object.hasOwn(kind.schema.shape, 'loss_minor'), `${kind.id} carries money it never moves`).toBe(false)
+    }
+  })
+
   it('gives every kind a non-empty label', () => {
     for (const kind of CARD_KIND_LIST) {
       expect(kind.label.trim().length).toBeGreaterThan(0)

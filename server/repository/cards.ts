@@ -1,3 +1,4 @@
+import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
@@ -6,9 +7,11 @@ import { deleteMediaFiles } from '../media/storage.ts'
  * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and
  * why ids and timestamps are arguments rather than ambient.
  *
- * Note what this file does NOT do: it never branches on `kind`. A card is a row here; what a
- * kind means is the registry's business (ARCHITECTURE.md §3), which is why a fifth kind needs
- * no change in this file.
+ * Note what this file does NOT do: it never branches on `kind`, and it never names one. A card is
+ * a row here; what a kind *means* is the registry's business (ARCHITECTURE.md §3), which is why a
+ * fifth kind needs no change in this file. The one query that has to know which kinds move the
+ * balance reads `affectsBalance` off the registry — see `BALANCE_KIND_IDS` below. Until day 9 it
+ * spelled the kind out in SQL and this paragraph was not true; a guard test now keeps it true.
  */
 
 const COLUMNS =
@@ -76,13 +79,42 @@ export function countCardsByDayInMonth(db: Db, accountId: string, month: string)
 }
 
 /**
- * The RESULT cards an account's balance is derived from, in the order SPEC.md §4 requires.
- * The arithmetic is not here — it belongs to the pure `server/domain/balance.ts` (day 3).
+ * The kinds the balance is derived from, **read off the registry** rather than named here.
+ *
+ * `affectsBalance` already says this — "only RESULT, today; the balance is derived from exactly
+ * these cards" — so a query that spelled `kind = 'RESULT'` was restating a fact the registry
+ * owns, on the balance path, where being wrong is silent. A fifth kind that moves the balance now
+ * needs no change in this file, which is what ARCHITECTURE.md §3 promises and what SPEC.md §9's
+ * second completion criterion measures.
+ *
+ * Hoisted to module load: the registry is fixed by then, and rebuilding the placeholder string per
+ * call would repeat the work on every month page and every day page.
  */
-export function listResultCards(db: Db, accountId: string): Card[] {
+const BALANCE_KIND_IDS = CARD_KIND_LIST.filter((kind) => kind.affectsBalance).map((kind) => kind.id)
+
+/**
+ * `?, ?, …` — one slot per balance-affecting kind, bound as parameters rather than interpolated.
+ *
+ * **Empty is a legal query, not a crash.** SQLite is one of the few engines that accepts `IN ()`,
+ * and evaluates it to false — so a registry in which nothing affects the balance returns no rows
+ * and the balance is just the opening figure. That is the right answer and it is not obvious, so
+ * an integration test pins it.
+ */
+const BALANCE_KIND_SLOTS = BALANCE_KIND_IDS.map(() => '?').join(', ')
+
+/**
+ * The cards an account's balance is derived from, in the order SPEC.md §4 requires.
+ *
+ * Named for what it does, not for the kind that does it today: `listResultCards` baked the answer
+ * into the API surface, so every caller restated it too. The arithmetic is not here — it belongs
+ * to the pure `server/domain/balance.ts` (day 3).
+ */
+export function listBalanceAffectingCards(db: Db, accountId: string): Card[] {
   const rows: unknown[] = db
-    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND kind = 'RESULT' ${ORDER}`)
-    .all(accountId)
+    .prepare(
+      `SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND kind IN (${BALANCE_KIND_SLOTS}) ${ORDER}`,
+    )
+    .all(accountId, ...BALANCE_KIND_IDS)
   return rows.map((row) => CardSchema.parse(row))
 }
 

@@ -8,11 +8,12 @@ import {
   getMaxSortIndex,
   listCardsByDay,
   listCardsByMonth,
-  listResultCards,
+  listBalanceAffectingCards,
   updateCard,
 } from './cards.ts'
 import { compareCards } from '../domain/ordering.ts'
-import { makeAccount, makeCard, makeResultCard } from '../test-support/fixtures.ts'
+import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { makeAccount, makeCard, makeCardOfKind, makeResultCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 let temp: TempDb
@@ -150,8 +151,8 @@ describe('getMaxSortIndex', () => {
   })
 })
 
-describe('listResultCards', () => {
-  it('returns only RESULT cards, in balance order', () => {
+describe('listBalanceAffectingCards', () => {
+  it('returns only the balance-affecting cards, in balance order', () => {
     createCard(temp.db, makeCard(accountId, { body: 'analysis' }))
     createCard(
       temp.db,
@@ -170,7 +171,59 @@ describe('listResultCards', () => {
       }),
     )
 
-    expect(listResultCards(temp.db, accountId).map((card) => card.body)).toEqual(['first', 'second'])
+    expect(listBalanceAffectingCards(temp.db, accountId).map((card) => card.body)).toEqual([
+      'first',
+      'second',
+    ])
+  })
+
+  /**
+   * The point of the day-9 change, asserted directly: the selected kinds are **exactly** the ones
+   * the registry flags, not a list this test or the query writes down.
+   *
+   * A fifth kind with `affectsBalance: true` makes this pass with no edit here, and a query that
+   * went back to naming a kind fails it — which is what "the balance query no longer names a kind"
+   * has to mean if it is to stay true.
+   */
+  it('selects exactly the kinds the registry flags with affectsBalance', () => {
+    const expected = CARD_KIND_LIST.filter((kind) => kind.affectsBalance).map((kind) => kind.id)
+
+    // One card of every kind the registry declares, built from the kind's own schema so a fifth
+    // kind needs nothing added here either.
+    for (const kind of CARD_KIND_LIST) {
+      createCard(temp.db, makeCardOfKind(accountId, kind))
+    }
+
+    const selected = listBalanceAffectingCards(temp.db, accountId).map((card) => card.kind)
+
+    expect([...new Set(selected)].sort()).toEqual([...expected].sort())
+    expect(selected).toHaveLength(expected.length)
+  })
+
+  /**
+   * **The empty-registry case, pinned as a platform assumption.**
+   *
+   * `BALANCE_KIND_SLOTS` is built by joining one `?` per flagged kind, so a registry in which
+   * nothing affects the balance produces the literal `kind IN ()`. Most SQL engines reject that as
+   * a syntax error; SQLite accepts it and evaluates it to false. The repository is correct *because
+   * of* that, so the assumption is tested rather than trusted — the same reasoning as D-018, where
+   * a CHECK's three-valued logic was load-bearing and invisible.
+   *
+   * **What this proves, precisely:** the SQL primitive, not `listBalanceAffectingCards` itself.
+   * `BALANCE_KIND_IDS` is computed once at import from the real registry, which is never empty, so
+   * the function cannot be driven into this state without injecting a registry — a seam that would
+   * exist only for this test. `data-integrity-reviewer` confirmed the hand-written string here is
+   * byte-for-byte what `BALANCE_KIND_SLOTS` produces when the filter finds nothing, which is what
+   * makes the substitution honest rather than adjacent.
+   */
+  it('is a legal query, returning nothing, when no kind affects the balance', () => {
+    createCard(temp.db, makeResultCard(accountId))
+
+    const rows = temp.db
+      .prepare('SELECT id FROM cards WHERE account_id = ? AND kind IN ()')
+      .all(accountId)
+
+    expect(rows).toEqual([])
   })
 })
 

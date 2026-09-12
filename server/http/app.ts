@@ -130,23 +130,24 @@ export function createApp({ db, mediaRoot, now = () => new Date(), newId = () =>
         days: cards.countCardsByDayInMonth(db, account.id, month),
         balance_minor: currentBalance(
           account.initial_balance_minor,
-          cards.listResultCards(db, account.id),
+          cards.listBalanceAffectingCards(db, account.id),
         ),
       })
     })
 
     /**
-     * A day: its cards, and the running balance after each RESULT card.
+     * A day: its cards, and the running balance after each card that moves it.
      *
-     * The running balance is computed over ALL of the account's results, not just this day's —
-     * the balance after a card depends on everything before it, not on where the day starts.
+     * The running balance is computed over ALL of the account's balance-affecting cards, not just
+     * this day's — the balance after a card depends on everything before it, not on where the day
+     * starts. Which kinds those are is the registry's answer, not this route's.
      */
     .get('/api/accounts/:id/days/:day', (c) => {
       const account = accounts.getAccount(db, c.req.param('id'))
       if (account === null) return c.json(notFound, 404)
 
       const day = c.req.param('day')
-      const results = cards.listResultCards(db, account.id)
+      const results = cards.listBalanceAffectingCards(db, account.id)
       const balances: Record<string, number> = {}
       for (const point of runningBalance(account.initial_balance_minor, results)) {
         balances[point.id] = point.balance_after_minor

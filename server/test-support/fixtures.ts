@@ -1,3 +1,4 @@
+import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -63,6 +64,33 @@ export function makeResultCard(accountId: string, overrides: Partial<Card> = {})
     profit_minor: 0,
     loss_minor: 0,
     body: 'Closed.',
+    ...overrides,
+  })
+}
+
+/**
+ * A valid card of **any** kind, built by reading that kind's payload schema.
+ *
+ * The kind-conditional columns are filled exactly when the kind declares them and nulled when it
+ * does not, which is the same rule the DDL's CHECKs and `CardSchema` (D-015) enforce. So a test
+ * that iterates `CARD_KIND_LIST` gets a legal row for every kind — including a fifth one — without
+ * this file, or the test, learning what any of them are.
+ *
+ * `makeCard` and `makeResultCard` above stay: they name a kind because the tests that use them are
+ * *about* that kind, which is the one place naming it is the point.
+ */
+export function makeCardOfKind(
+  accountId: string,
+  kind: CardKindDefinition,
+  overrides: Partial<Card> = {},
+): Card {
+  const declares = (column: string): boolean => Object.hasOwn(kind.schema.shape, column)
+
+  return makeCard(accountId, {
+    kind: kind.id,
+    timeframe: declares('timeframe') ? 'M15' : null,
+    profit_minor: declares('profit_minor') ? 0 : null,
+    loss_minor: declares('loss_minor') ? 0 : null,
     ...overrides,
   })
 }
