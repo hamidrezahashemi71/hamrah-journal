@@ -46,7 +46,7 @@ The app is at ${CLIENT_URL}
       ),
 )
 
-serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
+const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
   // Say plainly which of the two URLs is the one to open. Printing only the API's address
   // invites exactly the wrong click, and the 404 that follows looks like a broken app.
   console.log(`  app  ${CLIENT_URL}   <- open this`)
@@ -60,6 +60,33 @@ serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
   // he never looks — silently, because a journal with no cards in it is indistinguishable from a
   // new one. One printed line is the whole mitigation.
   console.log(`  data ${DATA_ROOT}${process.env.HAMRAH_DATA_ROOT === undefined ? '' : '   <- HAMRAH_DATA_ROOT is set'}`)
+})
+
+/**
+ * **Refuse to be silently replaced.**
+ *
+ * Without this, a port already in use was a quiet failure: this process gave up, `concurrently`
+ * kept Vite running, and Vite's `/api` proxy went to whatever *did* hold the port — which on day 9
+ * was a stale `node --watch server/main.ts` from an earlier session, still pointed at the real
+ * `data/`. The e2e suite then wrote 71 accounts into the actual journal while every spec passed,
+ * because a perfectly working server was answering; it was just the wrong one.
+ *
+ * That is the same class of bug as D-059, in the other direction: there, the data root was wrong
+ * and invisible; here, the *server* is wrong and invisible. Both are answered the same way — say
+ * which one you are, loudly, and refuse to guess.
+ */
+server.on('error', (cause: NodeJS.ErrnoException) => {
+  if (cause.code !== 'EADDRINUSE') throw cause
+
+  console.error(`
+  Port ${String(PORT)} is already in use, so this server did NOT start.
+
+  Something else is answering on it — almost certainly a 'pnpm dev' left running from an earlier
+  session, writing to whatever data root IT was started with. Stop that one before starting this.
+
+  Refusing to continue rather than letting the other process answer in this one's place.
+`)
+  process.exit(1)
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

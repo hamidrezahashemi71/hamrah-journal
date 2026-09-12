@@ -104,10 +104,21 @@ test('a pasted screenshot lands in a card and survives a reload', async ({ page 
   await expect(afterReload).toBeVisible()
   await expect(afterReload).toHaveAttribute('src', /^\/media\/\d{4}\/\d{2}\//)
 
-  // And it actually decoded — a broken <img> is visible too.
-  expect(
-    await afterReload.evaluate((image: HTMLImageElement) => image.naturalWidth),
-  ).toBeGreaterThan(0)
+  /**
+   * And it actually decoded — a broken `<img>` is "visible" too.
+   *
+   * **Polled, not read once.** `toBeVisible()` above passes as soon as the element has layout, and
+   * this image has layout before it has pixels: `width`/`height` and an inline `aspect-ratio` are
+   * set from the stored columns precisely so the row does not jump while the bytes arrive (D-050).
+   * So "visible" and "decoded" are two different moments, and a single `naturalWidth` read lands
+   * between them often enough to fail roughly one run in three.
+   *
+   * The assertion is unchanged — it is the waiting that was missing. Same family as D-060: an
+   * assertion that looked like it was testing the loaded image was testing the reserved box.
+   */
+  await expect
+    .poll(async () => afterReload.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0)
 })
 
 test('pasting text into the body still pastes text', async ({ page, context }) => {

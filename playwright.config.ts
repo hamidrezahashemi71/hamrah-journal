@@ -34,7 +34,25 @@ export default defineConfig({
      * **`reuseExistingServer` is off for the same reason**: a `pnpm dev` already running on 5173
      * is pointed at the real `data/`, and reusing it would quietly put the tests back there.
      */
-    env: { HAMRAH_DATA_ROOT: fileURLToPath(new URL('./data-e2e', import.meta.url)) },
+    /**
+     * Its own database **and its own API port**.
+     *
+     * The data root alone was not enough, and day 9 found out how. `reuseExistingServer: false`
+     * checks the `url` above — Vite, on 5173 — and `strictPort` makes a clash there loud. But the
+     * API is a second process on a second port, and nothing was watching it. A stale
+     * `node --watch server/main.ts` left over from an earlier `pnpm dev` still held 8787, pointed
+     * at the real `data/`; the new API could not bind, Vite's proxy forwarded to the old one, and
+     * **every e2e write went into the real journal**. Seventy-one junk accounts before it was
+     * noticed — and the specs all passed throughout, because a working server answered them.
+     *
+     * A port of its own removes the meeting point. `server/main.ts` now also exits loudly on
+     * `EADDRINUSE` rather than letting a stranger answer in its place, which is the general fix;
+     * this is the specific one.
+     */
+    env: {
+      HAMRAH_DATA_ROOT: fileURLToPath(new URL('./data-e2e', import.meta.url)),
+      PORT: '8799',
+    },
     reuseExistingServer: false,
     timeout: 60_000,
   },
