@@ -119,6 +119,22 @@ export function listBalanceAffectingCards(db: Db, accountId: string): Card[] {
 }
 
 /**
+ * Every card in the journal, for a backup.
+ *
+ * Ordered by `account_id, day, sort_index, id` rather than by the instant: this is not a reading
+ * order, it is a serialisation order, and it has to be **stable across machines and clocks**. The
+ * user-facing `ORDER` above sorts by `unixepoch(occurred_at)`, which is right for a page and
+ * wrong here — two cards at the same instant could swap between two runs of the same backup, and
+ * a diff of two backup files would then show changes that are not changes.
+ */
+export function listAllCards(db: Db): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards ORDER BY account_id, day, sort_index, id`)
+    .all()
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/**
  * The highest `sort_index` currently in that day, or null if the day is empty.
  * The "+1" is the domain's business, not this layer's.
  */

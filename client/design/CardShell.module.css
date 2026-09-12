@@ -3,9 +3,18 @@
  * from a hairline and the time gutter, not from padding and shadows.
  */
 
+/*
+ * The rail is 8rem, not 6.5rem, and that is a correctness figure rather than a taste one.
+ *
+ * `CardList` clips this grid with `overflow: hidden`, so a rail too narrow for its number does not
+ * scroll or wrap — it silently loses digits, and **a truncated balance is a wrong balance on
+ * screen**. `1,234,567.89` is ~115px against 6.5rem = 104px, and prop accounts routinely run six
+ * figures. Dropping the currency from the rail (result/View.tsx — the header states it once
+ * already) buys the rest of the headroom without widening the column further into the entry text.
+ */
 .row {
   display: grid;
-  grid-template-columns: 3.5rem 1fr 6.5rem;
+  grid-template-columns: 3.5rem 1fr 8rem;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);

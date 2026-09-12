@@ -5,6 +5,7 @@ import { localDay } from '../../../shared/time.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Money, Toolbar } from '../../design/index.ts'
+import { BackupPanel } from '../backup/BackupPanel.tsx'
 import { monthOf } from '../journal/month.ts'
 import { AccountForm } from './AccountForm.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
@@ -160,6 +161,15 @@ export function AccountsPage() {
             ))}
           </ul>
         )}
+
+        {/*
+          Below the accounts, not above them: this screen is about the accounts, and a backup
+          panel at the top would be the first thing read every time for something done once a
+          week. It sits outside the `accounts.data` guard on purpose — a journal with no accounts
+          can still hold a backup worth restoring, and that is exactly the situation after the
+          mistake a restore exists to undo.
+        */}
+        <BackupPanel onRestored={accounts.reload} />
       </div>
 
       {deleting !== null && (

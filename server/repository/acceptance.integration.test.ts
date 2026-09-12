@@ -126,7 +126,12 @@ describe('1 — end to end, through the HTTP routes that actually write the file
   )
 
   function makeApp(): ReturnType<typeof createApp> {
-    return createApp({ db: temp.db, mediaRoot: temp.mediaRoot })
+    return createApp({
+      db: temp.db,
+      mediaRoot: temp.mediaRoot,
+      dataRoot: temp.dataRoot,
+      backupsRoot: temp.backupsRoot,
+    })
   }
 
   async function postJson(app: ReturnType<typeof createApp>, path: string, body: unknown) {

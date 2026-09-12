@@ -1,0 +1,68 @@
+/*
+ * Dense, like everything else on this screen (UX rule 9). This is a utility panel, not a feature
+ * to advertise: it earns a heading, two controls and two lines of text, and nothing more.
+ */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-inline-start: auto;
+}
+
+.status {
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}
+
+.note {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--text-secondary);
+}
+
+/* A folder name is a thing to be typed or found, not prose. Setting it apart makes it copyable
+   by eye — the reason it is named at all is so the off-machine copy is actionable. */
+.path {
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.done {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--profit);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--loss);
+}

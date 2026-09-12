@@ -45,6 +45,9 @@
   --ink-600: #3a342c;
   --ink-500: #554e44;
   --ink-400: #6e665b;
+  /* Added on day 10 for `--border-control`: the quietest ink that still clears the 3:1 non-text
+     rule against `--bg-raised`, the ground every text input is painted on (3.01:1). */
+  --ink-450: #786e60;
   /* Added on day 9: the quietest ink that still clears WCAG AA on every ground we paint on
      (4.66:1 on --bg-page, 4.54:1 on --bg-surface). See --text-faint below. */
   --ink-350: #8d8271;
@@ -73,6 +76,25 @@
 
   --border: var(--ink-600);
   --border-strong: var(--ink-500);
+
+  /*
+   * The edge of an input, which answers to SC 1.4.11 rather than to taste.
+   *
+   * `--border` on `--bg-raised` is **1.22:1**, and the fill does not rescue it either —
+   * `--bg-raised` against `--bg-surface` is 1.14:1. So a text input in a card dialog had no
+   * visible edge at all until it was hovered: the control was there, and nothing said where it
+   * started or that it could be typed in. That is the form he uses every day.
+   *
+   * It comes as a pair, and the pair is the trap. `--border-strong` (`--ink-500`) was the
+   * control's hover step back when its resting edge was `--border` (`--ink-600`) — a lightening.
+   * `--ink-450` is *lighter than `--ink-500`*, so reusing `--border-strong` for the hover would
+   * have made the border go **darker** on hover: a fix for the resting state that quietly
+   * inverts the interactive one. Hence a hover token of its own, one step further up the ramp.
+   *
+   * A guard test holds the 3:1 floor and the direction of the pair.
+   */
+  --border-control: var(--ink-450);
+  --border-control-hover: var(--ink-300);
 
   --text-primary: var(--ink-100);
   --text-secondary: var(--ink-300);

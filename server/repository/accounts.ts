@@ -90,6 +90,48 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   return counts as AccountChildCounts
 }
 
+/** What the whole journal holds, for a restore confirmation to state before it replaces it. */
+export interface JournalCounts {
+  accounts: number
+  cards: number
+  images: number
+}
+
+export function countJournal(db: Db): JournalCounts {
+  const counts: unknown = db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM accounts)    AS accounts,
+              (SELECT COUNT(*) FROM cards)       AS cards,
+              (SELECT COUNT(*) FROM card_images) AS images`,
+    )
+    .get()
+  return counts as JournalCounts
+}
+
+/**
+ * Empty the journal: every account, and by cascade every card and image row.
+ *
+ * **This one deliberately does not touch the disk**, unlike `deleteAccount` below, and the
+ * asymmetry is the point. Its only caller is a restore, and during a restore the files to unlink
+ * are *not* the files whose rows were removed: restoring a backup of the current state removes
+ * rows pointing at files the restore is about to put back, and deleting those would leave the
+ * journal pointing at nothing. The caller computes `old − new` and sweeps. A convenience
+ * `mediaRoot` parameter here would be a loaded gun with the safety off.
+ *
+ * No transaction either — the caller wraps this together with the inserts that replace them, so
+ * a failed restore leaves the journal it started with rather than an empty one.
+ *
+ * **Called only from `server/backup/restore.ts`.** If a second caller ever appears, the question
+ * it has to answer first is what happens to the files — and the honest answer for anything that
+ * is not a restore is probably `deleteAccount` in a loop, which sweeps as it goes. Reviewed and
+ * confirmed harmless in the one direction it can fail: skipping the sweep leaves orphaned
+ * *files*, never a row pointing at a missing one, which is the direction ARCHITECTURE.md §5 says
+ * is sweepable rather than user-visible.
+ */
+export function deleteAllAccounts(db: Db): number {
+  return db.prepare('DELETE FROM accounts').run().changes
+}
+
 /**
  * Delete an account and everything beneath it — rows by cascade, files by hand.
  *

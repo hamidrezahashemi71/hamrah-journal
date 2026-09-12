@@ -1,0 +1,193 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { mediaPathsOf, type Backup } from '../../shared/schemas/backup.ts'
+import type { Db } from '../db/connection.ts'
+import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
+import { countJournal, createAccount, deleteAllAccounts } from '../repository/accounts.ts'
+import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
+import { createCard } from '../repository/cards.ts'
+import { takeBackup } from './export.ts'
+import { BackupRefused } from './refusal.ts'
+import { backupMediaPath, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
+
+/**
+ * Putting a backup back.
+ *
+ * ## Restore is REPLACE, and it says so
+ *
+ * Three semantics were available and two of them are worse:
+ *
+ * - **Merge** has to decide what an id collision means. Every answer is a guess about intent, and
+ *   the wrong guess writes a journal that is neither the backup nor what was there — a state no
+ *   one asked for and nothing can undo.
+ * - **Refuse if the journal is non-empty** is safe and useless. The situation that sends someone
+ *   to a restore is almost never an empty database; it is a database with the *wrong* things in
+ *   it. A restore that only works when it is not needed is a feature-shaped nothing.
+ * - **Replace** is the one that is honest about what it does. It is also the most destructive
+ *   action in the application — more so than deleting an account, because it takes everything —
+ *   so it is confirmed with true counts on both sides (SPEC.md §5, rule 6) and it takes a
+ *   snapshot of what it is about to destroy.
+ *
+ * ## The order, and why each step is where it is
+ *
+ * 1. **Validate the whole file first, touching nothing.** Schema, referential integrity, and
+ *    every media file present in the backup folder. One missing screenshot refuses the entire
+ *    restore. This is the case the feature exists for: rows pointing at files nobody copied would
+ *    restore cleanly, render broken images, and look like a success.
+ * 2. **Snapshot the current journal**, before a row or a file is touched.
+ * 3. **Copy the backup's media into the media root** — files before rows, the mirror of the
+ *    delete order and correct for the same reason (ARCHITECTURE.md §5). A row must never point at
+ *    a file that is not there yet.
+ * 4. **One transaction**: empty the journal, insert the backup's rows. A failure here leaves the
+ *    journal that was there, not an empty one.
+ * 5. **Sweep the files the old rows used** — rows first, then files, and only the ones the new
+ *    journal does not also use. See `sweepable` below; this is the subtle step.
+ */
+
+export interface RestorePreview {
+  /** The newest backup, or null when none has been taken. */
+  backup: { name: string; created_at: string; accounts: number; cards: number; images: number } | null
+  /** What is in the journal right now — what a restore would replace. */
+  journal: { accounts: number; cards: number; images: number }
+}
+
+export interface RestoreResult {
+  restored: { accounts: number; cards: number; images: number }
+  replaced: { accounts: number; cards: number; images: number }
+  /** Where the pre-restore snapshot went, so the report can say it exists. */
+  snapshot: string
+}
+
+/** Pre-restore snapshots live under the backups root but outside the rotation it prunes. */
+export function snapshotRoot(backupsRoot: string): string {
+  return path.join(backupsRoot, '_pre-restore')
+}
+
+/**
+ * What the confirmation needs to state truthfully before it is answered.
+ *
+ * The same pattern as `/api/accounts/:id/counts` (D-048): a real query, read at the moment the
+ * question is asked, rather than a number the client happens to be holding. A confirmation whose
+ * sentence is assembled from stale state is a confirmation for a different action.
+ */
+export function previewRestore(db: Db, backupsRoot: string): RestorePreview {
+  const journal = countJournal(db)
+  const newest = newestBackup(backupsRoot)
+
+  if (newest === null) {
+    return { backup: null, journal }
+  }
+
+  const backup = readBackupJournal(newest)
+  return {
+    backup: {
+      name: newest.name,
+      created_at: backup.created_at,
+      accounts: backup.accounts.length,
+      cards: backup.cards.length,
+      images: backup.card_images.length,
+    },
+    journal,
+  }
+}
+
+/**
+ * Every file the backup claims, checked to actually be in the backup folder.
+ *
+ * Deliberately collects **all** the missing ones rather than throwing on the first. Someone
+ * looking at a damaged backup needs to know whether it lost one file or four hundred — those are
+ * different situations with different answers, and reporting them one restore attempt at a time
+ * would be a cruel way to find out.
+ */
+function missingFiles(backup: StoredBackup, journal: Backup): string[] {
+  return mediaPathsOf(journal.card_images).filter(
+    (relativePath) => !fs.existsSync(backupMediaPath(backup, relativePath)),
+  )
+}
+
+/**
+ * The files to unlink after a restore: the ones the old journal used and the new one does not.
+ *
+ * **Not simply "the old files".** Restoring a backup of the current state — which is exactly what
+ * someone does to undo a mistake made since that backup — produces an old set and a new set that
+ * overlap almost entirely. Unlinking the old set wholesale would delete the very files step 3
+ * had just copied in, leaving every restored row pointing at nothing: a restore that reports
+ * success and destroys the screenshots. The set difference is the whole defence.
+ */
+function sweepable(oldPaths: readonly string[], newPaths: readonly string[]): string[] {
+  const kept = new Set(newPaths)
+  return [...new Set(oldPaths)].filter((relativePath) => !kept.has(relativePath))
+}
+
+export function restoreNewestBackup(
+  db: Db,
+  backupsRoot: string,
+  mediaRoot: string,
+  now: Date,
+): RestoreResult {
+  const stored = newestBackup(backupsRoot)
+  if (stored === null) {
+    throw new BackupRefused('there is no backup to restore — take one first')
+  }
+
+  // ── 1. Validate the whole thing before touching anything ──────────────────────────────────
+  // `readBackupJournal` covers the schema and the internal references; this covers the disk.
+  const journal = readBackupJournal(stored)
+  const missing = missingFiles(stored, journal)
+  if (missing.length > 0) {
+    const examples = missing.slice(0, 3).join(', ')
+    throw new BackupRefused(
+      `${stored.name} is missing ${String(missing.length)} of its ${String(mediaPathsOf(journal.card_images).length)} image files (${examples}${missing.length > 3 ? ', …' : ''}). ` +
+        'Nothing has been changed — a restore that put back rows pointing at files that are not there would look like it worked.',
+    )
+  }
+
+  // Read the current journal's paths BEFORE anything deletes its rows — after the transaction
+  // there is nothing left to ask.
+  const replaced = countJournal(db)
+  const oldPaths = mediaPathsOf(listAllCardImages(db))
+  const newPaths = mediaPathsOf(journal.card_images)
+
+  // ── 2. Snapshot what is about to be destroyed ─────────────────────────────────────────────
+  // Before the first byte moves. If any of what follows goes wrong in a way the transaction
+  // cannot undo, this is the way back.
+  const snapshot = takeBackup(db, snapshotRoot(backupsRoot), mediaRoot, now)
+
+  // ── 3. Files before rows ──────────────────────────────────────────────────────────────────
+  const copied: string[] = []
+  try {
+    for (const relativePath of newPaths) {
+      const target = resolveMediaPath(mediaRoot, relativePath)
+      fs.mkdirSync(path.dirname(target), { recursive: true })
+      fs.copyFileSync(backupMediaPath(stored, relativePath), target)
+      copied.push(relativePath)
+    }
+
+    // ── 4. One transaction: out with the old rows, in with the backup's ─────────────────────
+    db.transaction(() => {
+      deleteAllAccounts(db)
+      for (const account of journal.accounts) createAccount(db, account)
+      for (const card of journal.cards) createCard(db, card)
+      for (const image of journal.card_images) createCardImage(db, image)
+    })()
+  } catch (cause: unknown) {
+    // The rows rolled back; the files did not. Remove the ones this attempt introduced, but not
+    // any that the journal still in place is using — `sweepable` in the other direction.
+    deleteMediaFiles(mediaRoot, sweepable(copied, oldPaths))
+    throw cause
+  }
+
+  // ── 5. Rows first, then files — and only the ones nothing points at any more ───────────────
+  deleteMediaFiles(mediaRoot, sweepable(oldPaths, newPaths))
+
+  return {
+    restored: {
+      accounts: journal.accounts.length,
+      cards: journal.cards.length,
+      images: journal.card_images.length,
+    },
+    replaced,
+    snapshot: snapshot.backup.name,
+  }
+}

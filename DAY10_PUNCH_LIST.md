@@ -31,6 +31,21 @@ dependencies, density is a feature (UX rule 9), and profit/loss stay the only sa
 
 ---
 
+## Done on day 10 — the two that were not cosmetic
+
+Day 10's budget went to backup/restore and the health precondition, so the polish tier moved to
+day 11 (`SPEC.md` §8, fourth amendment). These two did not wait, because neither is polish:
+
+- **A5 (M10)** — the balance rail is `8rem` and the rail `Money` drops its currency. A rail too
+  narrow for its number does not wrap or scroll under `overflow: hidden`; it loses digits, and a
+  truncated balance is a **wrong balance on screen**.
+- **A2 (M1)** — `--border-control` / `--border-control-hover` (D-077), used by `.control`. The trap
+  found on the way: `--border-strong` is *darker* than the new resting value, so reusing it for
+  hover would have inverted the interactive state. The guard test now asserts the 3:1 floor **and**
+  the direction of the step.
+
+Everything below is day 11's.
+
 ## Bucket A — under 15 minutes each
 
 1. **H6 — no `<h1>` and no `<main>` on any screen.** `Toolbar.tsx:19` renders the title as a `<div>`,

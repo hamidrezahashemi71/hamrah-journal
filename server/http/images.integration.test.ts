@@ -28,6 +28,8 @@ beforeEach(() => {
   app = createApp({
     db: temp.db,
     mediaRoot: temp.mediaRoot,
+    dataRoot: temp.dataRoot,
+    backupsRoot: temp.backupsRoot,
     now: () => new Date(AT),
     newId: () => `00000000-0000-4000-8000-${String(++idCounter).padStart(12, '0')}`,
   })

@@ -38,6 +38,20 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
 
+### Phase 2 — approved, deferred, with a trigger
+
+One feature has been approved for **after** this build closes: a fifth card kind, `#plan`, carrying a
+position-size calculator and risk warnings. Its specification is `PHASE2_PLAN_CARD_SPEC.md`.
+
+**Trigger: days 10–11 closed, plus one week of real journal use.** Not a date.
+
+It is recorded here so that `scope-warden` treats it as *deferred and approved* rather than rejected —
+and so that nobody builds it early. Until the trigger fires it is out of scope exactly like everything
+in the OUT list, and "we have the budget now" is not the trigger.
+
+Two things it does **not** unlock: any statistic computed across plans, and any broker integration.
+Both remain OUT.
+
 ---
 
 ## 3. Data model
@@ -233,6 +247,43 @@ Two moves, and one credit.
 rest. Days 10 and 11 carry the remaining work with no slack for a fourth review overrun. `CLAUDE.md`
 orders delivery speed last, so the answer if day 10 overruns is a twelfth day — recorded here now
 rather than discovered at hour 10.
+
+### Amended 2026-09-12, after day 10
+
+Day 10 delivered the data-safety half of its brief and **moved the whole polish tier to day 11**.
+The split was decided in the plan, before the build, rather than discovered at hour ten.
+
+**Shipped on day 10** — cleanup verified (below), backup and restore, the `/api/health`
+precondition, `data-integrity-reviewer` and its fixes, and the two Bucket A items that are not
+cosmetic: M10 (a six-figure balance clipped by a fixed rail — a truncated balance is a wrong
+balance on screen) and M1 (control borders at 1.22:1, on the form he uses daily).
+
+| Moved to day 11 | Why |
+|---|---|
+| Bucket A, the remaining **14** items | Polish. Everything correctness-shaped in that bucket shipped on day 10. |
+| Bucket B, ranked **B3 → B1 → B2 → B5** by `scope-warden` | B3 and B1 are broken keyboard paths, B2 is the paste feature's only non-visual feedback, B5 is daily friction. B5 is the marginal one and slips first. |
+| `web-design-guidelines` closing pass | Nothing to close over until the punch list is worked. |
+| `ARCHITECTURE.md` §1–§5 whole-file coherence read | Day 10's own decisions were appended on day 10 (D-071–D-077); the coherence read is a separate job. |
+
+**B4, B6, B7 and Jalali dates go to day 12, or are dropped.** Jalali has now been deferred three
+times, which is the answer: it is genuinely the first thing to go.
+
+**Why the hand-off in §9 happened at the end of day 10 rather than after the punch list.** The
+completion criterion has never been executed by the person it was written for, and whatever that
+session turns up outranks everything left in Bucket B — so running it *before* day 11 is what lets
+day 11 be ranked by use instead of by review.
+
+**Day 10 ran to roughly 9 h against a planned 8.75.** The review slot was budgeted at 2.0 h from
+days 7–9 actuals rather than the 0.5 h those three days each assumed, and for the first time it
+was close to right: `data-integrity-reviewer` returned PASS with two MODERATEs, both fixed the
+same day. That is the first day in four that did not lose an hour to an underestimated review.
+
+**The 68 test accounts were cleared through the UI before day 10 started**, and the end state was
+asserted: `accounts` 1, `cards` 0, `card_images` 0, and `data/media/` empty of all 14 files. That
+is acceptance test 1 (§6) executed against real data and a real cascade, which no fixture can do.
+Day 8's file cleanup is proven. The restore half was then proven the same way — a scratch account
+with two pasted screenshots, backed up, deleted, restored and deleted again, through the UI,
+against the real journal, with the files checked on disk at every step.
 
 ### A recurring defect class — read before touching dates
 

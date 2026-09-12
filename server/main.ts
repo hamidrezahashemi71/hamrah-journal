@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server'
 
 import { openDb } from './db/connection.ts'
 import { migrate } from './db/migrate.ts'
-import { DATA_ROOT, DB_FILE, MEDIA_ROOT } from './db/paths.ts'
+import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, MEDIA_ROOT } from './db/paths.ts'
 import { createApp } from './http/app.ts'
 
 /**
@@ -25,7 +25,12 @@ if (applied.length > 0) {
   console.log(`migrated: ${applied.join(', ')}`)
 }
 
-const app = createApp({ db, mediaRoot: MEDIA_ROOT })
+const app = createApp({
+  db,
+  mediaRoot: MEDIA_ROOT,
+  dataRoot: DATA_ROOT,
+  backupsRoot: BACKUPS_ROOT,
+})
 
 /**
  * This port serves the API and the stored screenshots — the app itself is served by Vite on

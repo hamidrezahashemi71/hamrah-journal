@@ -16,7 +16,9 @@
   width: 100%;
   min-height: 32px;
   padding: var(--space-2) var(--space-3);
-  border: 1px solid var(--border);
+  /* `--border-control`, not `--border`: the latter is 1.22:1 here and left every text input
+     without a visible edge until it was hovered. See tokens.css. */
+  border: 1px solid var(--border-control);
   border-radius: var(--radius);
   background: var(--bg-raised);
   color: var(--text-primary);
@@ -27,7 +29,7 @@
 }
 
 .control:hover:not(:disabled) {
-  border-color: var(--border-strong);
+  border-color: var(--border-control-hover);
 }
 
 /* `--text-secondary`, not `--text-disabled`: the money placeholders are `10000.00` and `0.00`, and

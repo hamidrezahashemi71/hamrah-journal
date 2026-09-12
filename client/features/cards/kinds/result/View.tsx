@@ -9,8 +9,13 @@ import styles from '../shared.module.css'
  * Profit and loss are separate non-negative columns — the sign lives in which column it is
  * (SPEC.md §4) — so the amount shown is whichever one is non-zero, in its own colour. A flat
  * result shows a plain zero rather than a green one.
+ *
+ * **The rail prints no currency**, though the props carry one. The month header states it once,
+ * and repeating it down the column costs ~40px of a rail that `CardList` clips with
+ * `overflow: hidden` — where the first thing to go is the leading digit of a six-figure balance,
+ * silently. A balance missing a digit is not a cosmetic problem; it is a wrong number on screen.
  */
-export function ResultView({ card, definition, balanceAfterMinor, currency, actions, dateNote, media }: CardViewProps) {
+export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media }: CardViewProps) {
   const profit = card.profit_minor ?? 0
   const loss = card.loss_minor ?? 0
   const net = profit - loss
@@ -30,9 +35,7 @@ export function ResultView({ card, definition, balanceAfterMinor, currency, acti
           <Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : 'loss'} signed />
         )
       }
-      balance={
-        balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} currency={currency} />
-      }
+      balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
     >
       {card.body !== '' && (
         <p className={styles.body} dir="auto">

@@ -8,6 +8,9 @@ import {
 } from '../../shared/schemas/account.ts'
 import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
+import { takeBackup } from '../backup/export.ts'
+import { BackupRefused } from '../backup/refusal.ts'
+import { previewRestore, restoreNewestBackup } from '../backup/restore.ts'
 import type { Db } from '../db/connection.ts'
 import { currentBalance, runningBalance } from '../domain/balance.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
@@ -35,6 +38,9 @@ import {
 export interface AppDeps {
   db: Db
   mediaRoot: string
+  /** The resolved data root — reported by `/api/health`, which is why it is a dependency. */
+  dataRoot: string
+  backupsRoot: string
   now?: () => Date
   newId?: () => string
 }
@@ -53,7 +59,12 @@ const notFound = { error: 'not found' } as const
  */
 function toErrorResponse(error: Error): { status: 400 | 500; body: { error: string } } {
   // Already phrased for a person, and already the answer to "why was that refused?".
-  if (error instanceof RequestRefused) {
+  //
+  // `BackupRefused` is the same thing thrown from a layer that may not import this one
+  // (ARCHITECTURE.md §1) — a damaged backup, a missing screenshot, nothing to restore. It is
+  // listed here rather than being wrapped at the route so that a genuine fault during a restore,
+  // a full disk say, keeps its 500 instead of being dressed up as the user's mistake (D-025).
+  if (error instanceof RequestRefused || error instanceof BackupRefused) {
     return { status: 400, body: { error: error.message } }
   }
 
@@ -74,7 +85,14 @@ function toErrorResponse(error: Error): { status: 400 | 500; body: { error: stri
   return { status: 500, body: { error: 'internal error' } }
 }
 
-export function createApp({ db, mediaRoot, now = () => new Date(), newId = () => crypto.randomUUID() }: AppDeps) {
+export function createApp({
+  db,
+  mediaRoot,
+  dataRoot,
+  backupsRoot,
+  now = () => new Date(),
+  newId = () => crypto.randomUUID(),
+}: AppDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
@@ -82,6 +100,35 @@ export function createApp({ db, mediaRoot, now = () => new Date(), newId = () =>
       const { status, body } = toErrorResponse(error)
       return c.json(body, status)
     })
+
+    /**
+     * **Say which journal you are.**
+     *
+     * This exists to close a defect class that has now cost this project four separate bugs —
+     * D-039, D-053, D-060, D-070 — with one shared root: *the harness's assumption about what it
+     * was talking to was never itself verified.* D-070 is the sharpest. A stale
+     * `node --watch server/main.ts` from an earlier session held the API port, pointed at the
+     * **real** `data/`; the e2e run's own server could not bind and died quietly, Vite's proxy
+     * forwarded every write to the old one, and 71 test accounts went into the actual journal —
+     * while every single spec passed, because a perfectly good server was answering. It was just
+     * the wrong one.
+     *
+     * Nothing in the suite could have caught that, because nothing in the suite ever asked. So
+     * the e2e run now asks, once, before the first spec: is the data root the one I expect? That
+     * is a few lines and it would have caught D-070 on run one.
+     *
+     * These are **resolved** paths, not configured ones — the answer to "where are you actually
+     * writing", not "what were you told". `pid` is here for the same reason: when two servers are
+     * in play, the port cannot tell them apart (they both want the same one) but the pid can.
+     */
+    .get('/api/health', (c) =>
+      c.json({
+        data_root: dataRoot,
+        media_root: mediaRoot,
+        backups_root: backupsRoot,
+        pid: process.pid,
+      }),
+    )
 
     .get('/api/accounts', (c) => c.json(accounts.listAccounts(db)))
 
@@ -315,6 +362,35 @@ export function createApp({ db, mediaRoot, now = () => new Date(), newId = () =>
       const removed = cardImages.deleteCardImage(db, mediaRoot, c.req.param('id'))
       return removed ? c.json({ deleted: true }) : c.json(notFound, 404)
     })
+
+    /**
+     * Backup and restore (SPEC.md §2).
+     *
+     * Three routes, no more. There is deliberately **no listing endpoint and no `:id`**: a
+     * backup manager is a different feature from a backup, and `scope-warden` cut it. `GET`
+     * answers "what would a restore do", which is what the confirmation has to state truthfully
+     * (SPEC.md §5, rule 6) — the same pattern as `/api/accounts/:id/counts` (D-048).
+     */
+    .get('/api/backups', (c) => c.json(previewRestore(db, backupsRoot)))
+
+    .post('/api/backups', (c) => c.json(takeBackup(db, backupsRoot, mediaRoot, now()), 201))
+
+    /**
+     * Replace the journal with the newest backup.
+     *
+     * No try/catch here, deliberately — unlike the image-reorder route above, which rephrases a
+     * repository `Error` as a `RequestRefused`. The restore already throws a **typed** refusal
+     * (`BackupRefused`) for the cases that are a person's problem rather than the server's: a
+     * damaged backup, a missing screenshot, nothing to restore. `toErrorResponse` maps that type
+     * to 400 directly.
+     *
+     * Catching everything here instead would have been the bug: it would dress a genuine fault
+     * mid-restore — a full disk, a permissions error — as the user's mistake, and D-025 exists to
+     * keep real faults loud.
+     */
+    .post('/api/backups/restore', (c) =>
+      c.json(restoreNewestBackup(db, backupsRoot, mediaRoot, now())),
+    )
 
     /**
      * The stored files themselves. A second proxy prefix in dev — see D-039 and the guard test

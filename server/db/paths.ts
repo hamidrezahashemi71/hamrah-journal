@@ -17,3 +17,11 @@ export const DATA_ROOT =
   process.env.HAMRAH_DATA_ROOT ?? fileURLToPath(new URL('../../data', import.meta.url))
 export const DB_FILE = path.join(DATA_ROOT, 'hamrah.db')
 export const MEDIA_ROOT = path.join(DATA_ROOT, 'media')
+
+/**
+ * Backups live inside the data root, which is the whole point: D-004 already promises that a
+ * backup is a folder copy, so keeping them here means copying `data/` to a USB stick carries them
+ * along. It also sets the limit honestly — this protects against a mistake in the app, not
+ * against losing the drive — and the UI says so rather than letting it be assumed.
+ */
+export const BACKUPS_ROOT = path.join(DATA_ROOT, 'backups')

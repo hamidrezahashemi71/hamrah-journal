@@ -57,6 +57,17 @@ export function listImagesByCards(db: Db, cardIds: readonly string[]): Record<st
   return byCard
 }
 
+/**
+ * Every image row in the journal, for a backup. Ordered stably — see `listAllCards` for why a
+ * serialisation order is not the same thing as a reading order.
+ */
+export function listAllCardImages(db: Db): CardImage[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM card_images ORDER BY card_id, sort_index, id`)
+    .all()
+  return rows.map((row) => CardImageSchema.parse(row))
+}
+
 /** The highest `sort_index` among a card's images, or null when it has none. */
 export function getMaxImageSortIndex(db: Db, cardId: string): number | null {
   const row = db

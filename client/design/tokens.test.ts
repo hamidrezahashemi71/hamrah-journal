@@ -108,4 +108,34 @@ describe('contrast clears WCAG AA', () => {
     const page = resolve(properties, '--bg-page') ?? '#000000'
     expect(contrastRatio(border, page)).toBeGreaterThanOrEqual(1.8)
   })
+
+  /**
+   * The edge of a text input is a UI component boundary, so it answers to SC 1.4.11's 3:1 — not
+   * to the 1.8 above, which is for a hairline separating two of our own surfaces.
+   *
+   * This is the one that was actually broken: `--border` on `--bg-raised` is 1.22:1, so every
+   * input in a card dialog had no visible edge until hover. The fill did not rescue it either
+   * (`--bg-raised` vs `--bg-surface` is 1.14:1), which is why the floor is asserted against both.
+   */
+  it('a control has a visible edge before anyone hovers it', () => {
+    const control = resolve(properties, '--border-control') ?? '#000000'
+
+    for (const ground of ['--bg-raised', '--bg-surface'] as const) {
+      const groundHex = resolve(properties, ground) ?? '#000000'
+      expect(contrastRatio(control, groundHex), `--border-control on ${ground}`).toBeGreaterThanOrEqual(3)
+    }
+  })
+
+  /**
+   * The direction of the pair, not just its contrast.
+   *
+   * `--border-control` is lighter than `--border-strong`, which used to be the control's hover
+   * step — so reusing that token for hover would have made the border go *darker* when pointed
+   * at. A contrast floor alone would have passed that happily. This asserts the step brightens.
+   */
+  it('hovering a control brightens its edge rather than dimming it', () => {
+    const resting = resolve(properties, '--border-control') ?? '#000000'
+    const hover = resolve(properties, '--border-control-hover') ?? '#000000'
+    expect(relativeLuminance(hover)).toBeGreaterThan(relativeLuminance(resting))
+  })
 })

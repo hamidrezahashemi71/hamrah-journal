@@ -14,9 +14,10 @@
     "lint": "eslint .",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",
-    "test:smoke": "playwright test",
+    "test:e2e": "playwright test",
+    "test:smoke": "pnpm test:e2e",
     "test:watch": "vitest",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm test:integration",
+    "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm test:integration && pnpm test:e2e",
     "db:reset": "node server/db/reset.ts"
   },
   "dependencies": {

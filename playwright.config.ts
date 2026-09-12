@@ -21,6 +21,28 @@ export default defineConfig({
   use: {
     baseURL: 'http://127.0.0.1:5173',
   },
+
+  /**
+   * A precondition every spec depends on.
+   *
+   * `e2e/health.setup.ts` asks the running server which data root it is actually writing to, and
+   * refuses the run if it is not `data-e2e/`. Four bugs in this project share one root — the
+   * harness's assumption about what it was talking to was never itself verified — and D-070 is
+   * the one this stops: a stale server on the API port put 71 test accounts into the real journal
+   * while every spec passed.
+   *
+   * A **project dependency** rather than `globalSetup`: it has to run against a live server, and
+   * `globalSetup`'s ordering against `webServer` is version-dependent. As a dependency it runs
+   * after the server is up, before any spec, and a failure stops the whole run.
+   */
+  projects: [
+    { name: 'precondition', testMatch: /health\.setup\.ts$/ },
+    {
+      name: 'e2e',
+      testIgnore: /health\.setup\.ts$/,
+      dependencies: ['precondition'],
+    },
+  ],
   webServer: {
     command: 'pnpm dev',
     url: 'http://127.0.0.1:5173',

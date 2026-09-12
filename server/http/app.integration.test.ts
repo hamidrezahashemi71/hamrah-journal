@@ -23,6 +23,8 @@ beforeEach(() => {
   app = createApp({
     db: temp.db,
     mediaRoot: temp.mediaRoot,
+    dataRoot: temp.dataRoot,
+    backupsRoot: temp.backupsRoot,
     now: () => new Date(AT),
     newId: () => `00000000-0000-4000-8000-${String(++idCounter).padStart(12, '0')}`,
   })
@@ -368,4 +370,78 @@ describe('the day view and the balance', () => {
     const response = await app.request(`/api/accounts/${accountId}/months/2026-09`)
     return ((await response.json()) as { balance_minor: number }).balance_minor
   }
+})
+
+/**
+ * `/api/health` and the backup routes, through the real HTTP surface.
+ *
+ * The health assertions are small on purpose. Their value is not in what they check here — it is
+ * that the endpoint exists and answers with a *resolved* path, so the e2e run can ask one
+ * question before its first spec and refuse to talk to the wrong journal (D-039/D-053/D-060/D-070).
+ */
+describe('health', () => {
+  it('reports the resolved data root, not what it was configured with', async () => {
+    const response = await app.request('/api/health')
+    expect(response.status).toBe(200)
+
+    const body = (await response.json()) as Record<string, unknown>
+    expect(body.data_root).toBe(temp.dataRoot)
+    expect(body.media_root).toBe(temp.mediaRoot)
+    expect(body.backups_root).toBe(temp.backupsRoot)
+    // Which process answered. When two servers are fighting over a port, this is the only field
+    // that can tell them apart — they both claim the same port by definition.
+    expect(body.pid).toBe(process.pid)
+  })
+})
+
+describe('the backup routes', () => {
+  it('reports no backup before one is taken, with the journal counts still true', async () => {
+    await createAccount()
+
+    const body = (await (await app.request('/api/backups')).json()) as Record<string, unknown>
+    expect(body.backup).toBeNull()
+    expect(body.journal).toEqual({ accounts: 1, cards: 0, images: 0 })
+  })
+
+  it('takes a backup and then restores it over a diverged journal', async () => {
+    const accountId = await createAccount()
+    await post('/api/cards', { account_id: accountId, kind: 'NOTE', body: 'In the backup' })
+
+    expect((await app.request('/api/backups', { method: 'POST' })).status).toBe(201)
+
+    // Diverge: a card the backup knows nothing about.
+    await post('/api/cards', { account_id: accountId, kind: 'NOTE', body: 'Written afterwards' })
+
+    const preview = (await (await app.request('/api/backups')).json()) as {
+      backup: { cards: number }
+      journal: { cards: number }
+    }
+    expect(preview.backup.cards).toBe(1)
+    expect(preview.journal.cards).toBe(2)
+
+    const restored = await app.request('/api/backups/restore', { method: 'POST' })
+    expect(restored.status).toBe(200)
+    expect(await restored.json()).toMatchObject({
+      restored: { accounts: 1, cards: 1, images: 0 },
+      replaced: { accounts: 1, cards: 2, images: 0 },
+    })
+
+    const day = (await (
+      await app.request(`/api/accounts/${accountId}/days/2026-09-09`)
+    ).json()) as { cards: { body: string }[] }
+    expect(day.cards.map((card) => card.body)).toEqual(['In the backup'])
+  })
+
+  /**
+   * A refusal is a 400 with a sentence, not a 500. `BackupRefused` is what keeps that distinct
+   * from a real fault — a full disk during a restore must stay loud (D-025).
+   */
+  it('refuses a restore with nothing to restore, as a 400 a person can read', async () => {
+    const response = await app.request('/api/backups/restore', { method: 'POST' })
+
+    expect(response.status).toBe(400)
+    expect((await response.json()) as { error: string }).toEqual({
+      error: 'there is no backup to restore — take one first',
+    })
+  })
 })

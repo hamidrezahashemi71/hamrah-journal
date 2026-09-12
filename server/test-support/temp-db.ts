@@ -9,6 +9,13 @@ export interface TempDb {
   db: Db
   /** A real directory. Integration tests write real files into it and count them after. */
   mediaRoot: string
+  /**
+   * The temp equivalent of `DATA_ROOT`, with `media/` and `backups/` under it exactly as
+   * production has them. Kept here rather than recomputed in each test so that a change to the
+   * data layout is made in one place, and so `/api/health` can be asserted against a real value.
+   */
+  dataRoot: string
+  backupsRoot: string
   dbFile: string
   cleanup: () => void
 }
@@ -32,6 +39,8 @@ export function makeTempDb(): TempDb {
   return {
     db,
     mediaRoot,
+    dataRoot: root,
+    backupsRoot: path.join(root, 'backups'),
     dbFile,
     cleanup: () => {
       db.close()
