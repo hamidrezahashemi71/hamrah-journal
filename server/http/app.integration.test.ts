@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createApp } from './app.ts'
 import { createCardImage } from '../repository/card-images.ts'
-import { makeImage } from '../test-support/fixtures.ts'
+import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
+import { makeCardOfKind, makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -275,6 +277,167 @@ describe('cards', () => {
     const response = await app.request(`/api/cards/${id}`, { method: 'DELETE' })
     expect(await response.json()).toEqual({ images: 0 })
     expect((await app.request(`/api/cards/${id}`, { method: 'DELETE' })).status).toBe(404)
+  })
+})
+
+/**
+ * `PHASE2_PLAN_CARD_SPEC.md` Part 3 §14 — the denominator, frozen at the moment of the save.
+ *
+ * The reason it is stored rather than derived like everything else: a plan's risk percentage is a
+ * function of the balance **then**, and recomputing it against today's balance reports a figure
+ * that was never true. Plan at $10,000 risking 1%, and three weeks later at $12,000 the same card
+ * reads 0.83% — a number nobody chose.
+ */
+/**
+ * The columns a client never sends: the id, the position within the day, the timestamps, and the
+ * balance the position was sized against. All four are the server's to assign, and the create
+ * schema omits every one — so a body carrying one is refused rather than honoured.
+ */
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor']
+
+/** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
+function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {
+  const card: Record<string, unknown> = makeCardOfKind(accountId, definition)
+  return Object.fromEntries(Object.entries(card).filter(([key]) => !SERVER_OWNED.includes(key)))
+}
+
+describe('the balance a position was sized against', () => {
+  it('is written from the derived balance at the moment the card is created', async () => {
+    const accountId = await createAccount()
+
+    // +250.00 against an opening 10,000.00, so anything written after it is sized against 10,250.
+    await post('/api/cards', {
+      account_id: accountId,
+      kind: 'RESULT',
+      occurred_at: '2026-09-09T10:00:00+03:30',
+      profit_minor: 25_000,
+      loss_minor: 0,
+    })
+
+    const created = await post('/api/cards', { account_id: accountId, kind: 'TRADE' })
+    const card = (await created.json()) as { balance_at_plan_minor: number | null }
+
+    expect(card.balance_at_plan_minor).toBe(1_025_000)
+  })
+
+  /**
+   * **It cannot be sent by a client.** It is omitted from `CreateCardInput`, and the payload
+   * schemas are strict, so a body carrying it is refused outright rather than quietly overwriting
+   * the figure the server computed. That matters more than it looks: this number is the
+   * denominator of every risk percentage the card will ever display.
+   */
+  it('is refused when a client tries to supply one', async () => {
+    const accountId = await createAccount()
+
+    const response = await post('/api/cards', {
+      account_id: accountId,
+      kind: 'TRADE',
+      balance_at_plan_minor: 5_000_000,
+    })
+
+    expect(response.status).toBe(400)
+  })
+
+  /**
+   * A kind that carries no position gets no balance snapshot, and the CHECK would refuse one.
+   *
+   * **Which kinds those are is read off the registry, not listed here.** The route decides the
+   * same way — a column belongs to a kind exactly when that kind's payload schema declares it
+   * (D-015) — so a test that named three kinds would be a second copy of the rule, and would go
+   * quietly out of date the moment a fifth kind arrived.
+   */
+  it.each(
+    CARD_KIND_LIST.filter((kind) => !Object.hasOwn(kind.schema.shape, 'balance_at_plan_minor')),
+  )('is null on a $id', async (definition) => {
+    const accountId = await createAccount()
+    const created = await post('/api/cards', createBodyFor(accountId, definition))
+    expect(created.status).toBe(201)
+
+    const card = (await created.json()) as { balance_at_plan_minor: number | null }
+    expect(card.balance_at_plan_minor).toBeNull()
+  })
+
+  /**
+   * Written once. An edit that moves the entry must not re-freeze the denominator against today's
+   * balance — that would quietly rewrite what the card says he risked, weeks after the fact.
+   */
+  it('does not move when the card is edited later', async () => {
+    const accountId = await createAccount()
+    const created = await post('/api/cards', { account_id: accountId, kind: 'TRADE' })
+    const { id } = (await created.json()) as { id: string }
+
+    await post('/api/cards', {
+      account_id: accountId,
+      kind: 'RESULT',
+      profit_minor: 50_000,
+      loss_minor: 0,
+    })
+
+    const updated = await patch(`/api/cards/${id}`, { body: 'Corrected the note.' })
+    const card = (await updated.json()) as { balance_at_plan_minor: number | null }
+
+    expect(card.balance_at_plan_minor).toBe(1_000_000)
+  })
+})
+
+/** The position columns, end to end through the routes he will actually use. */
+describe('a trade carrying a position', () => {
+  const POSITION_BODY = {
+    kind: 'TRADE',
+    symbol: 'XAUUSD',
+    direction: 'LONG',
+    entry_price_scaled: 439_412,
+    stop_price_scaled: 438_941,
+    target_price_scaled: 440_354,
+    volume_lots_hundredths: 2,
+    risk_input_mode: 'PERCENT',
+    risk_pct_bp: 100,
+  }
+
+  it('saves and reads back every column', async () => {
+    const accountId = await createAccount()
+    const created = await post('/api/cards', { account_id: accountId, ...POSITION_BODY })
+
+    expect(created.status).toBe(201)
+    expect(await created.json()).toMatchObject(POSITION_BODY)
+  })
+
+  /**
+   * The refusal a person can read, not a `SQLITE_CONSTRAINT` string (D-025). `CardSchema` catches
+   * the reversed stop before SQLite does, and the message names the field it is about.
+   */
+  it('refuses a LONG whose stop is above the entry, in a sentence', async () => {
+    const accountId = await createAccount()
+    const response = await post('/api/cards', {
+      account_id: accountId,
+      ...POSITION_BODY,
+      stop_price_scaled: 439_500,
+    })
+
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error: string }).error).toMatch(/below the entry/)
+  })
+
+  it('refuses a position on a kind that carries none', async () => {
+    const accountId = await createAccount()
+    const response = await post('/api/cards', {
+      account_id: accountId,
+      ...POSITION_BODY,
+      kind: 'NOTE',
+    })
+
+    expect(response.status).toBe(400)
+  })
+
+  it('refuses a symbol that is not in the instruments table', async () => {
+    const accountId = await createAccount()
+    const response = await post('/api/cards', {
+      account_id: accountId,
+      ...POSITION_BODY,
+      symbol: 'BTCUSD',
+    })
+
+    expect(response.status).toBe(400)
   })
 })
 

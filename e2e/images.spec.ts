@@ -58,7 +58,10 @@ async function openADay(page: Page, name: string): Promise<void> {
   await page.getByLabel('Starting balance').fill('10000.00')
   await page.getByRole('button', { name: /^Create/ }).click()
 
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeVisible()
+  // Enabled, not merely visible: `NewCardBar` is `disabled={dayView.loading}`, so it renders
+  // before the day has loaded and a click on it is swallowed. See the longer note on the copy in
+  // `keyboard-and-drafts.spec.ts`, where the race showed up as a flake.
+  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
 }
 
 test('the delete confirmation states the real image count', async ({ page }) => {

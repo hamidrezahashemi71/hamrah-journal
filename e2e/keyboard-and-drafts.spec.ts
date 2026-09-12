@@ -26,7 +26,20 @@ async function openADay(page: Page, name: string): Promise<void> {
   await page.getByLabel('Starting balance').fill('10000.00')
   await page.getByRole('button', { name: /^Create/ }).click()
 
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeVisible()
+  /**
+   * **Enabled, not merely visible** — and this is the whole of a flake that failed about one run
+   * in three.
+   *
+   * `NewCardBar` is `disabled={dayView.loading}`, so the picker renders *before* the day it
+   * belongs to has arrived. `toBeVisible()` passes against that disabled bar, the test carries on,
+   * and then `N` — which moves focus to the first picker button — does nothing, because **a
+   * disabled button cannot take focus**. The assertion that followed failed, pointing at the
+   * keyboard map, which was working correctly the entire time.
+   *
+   * The product is deliberately unchanged. Whether pressing `N` during a load should do something
+   * better than nothing is a real question and a separate one.
+   */
+  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
 }
 
 /** Nothing focused, so a bare keypress belongs to the app rather than to a field. */

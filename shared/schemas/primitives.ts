@@ -33,6 +33,52 @@ export const IsoInstantSchema = z.iso.datetime({ offset: true })
  */
 export const MinorAmountSchema = z.int()
 
+/**
+ * An instrument price, as an integer scaled by that instrument's `price_scale`.
+ *
+ * `PHASE2_PLAN_CARD_SPEC.md` §3: money is integer minor units and a price needs exactly the same
+ * treatment at a different scale, because gold trades at 4394.12 (2 decimals) and EURUSD at
+ * 1.16752 (5). A float here would reintroduce the defect the whole codebase exists to avoid, in a
+ * place the `_minor` guard did not look — it looks at `_scaled` now too (D-080).
+ *
+ * Positive, never merely non-negative: a price is a position on a chart, there is no such thing as
+ * a negative one, and every one of these is a multiplier or a divisor in the position-size
+ * calculation. Matches the DDL CHECK in migration 0002.
+ */
+export const ScaledPriceSchema = z.int().positive()
+
+/** Lot size in hundredths: `1` is 0.01 lot. Positive — a zero-volume trade is not a trade. */
+export const VolumeLotsSchema = z.int().positive()
+
+/** Risk in basis points: `100` is 1.00%. Zero is legal; a negative risk is not a thing. */
+export const RiskPctBpSchema = z.int().nonnegative()
+
+/** Which side of the market. The stop is on the losing side of this, by definition of a stop. */
+export const DirectionSchema = z.enum(['LONG', 'SHORT'])
+
+/**
+ * Which of the two risk boxes a person last typed in. **Display only** — both money and percent
+ * are always shown (Part 2 §11); this records how to show the card the way it was entered.
+ */
+export const RiskInputModeSchema = z.enum(['MONEY', 'PERCENT'])
+
+/**
+ * Where a plan came from. `null` means hand-written, which is every plan today.
+ *
+ * Defined here in 11b although nothing writes it until the MetaTrader fill: its DB CHECK is
+ * kind-conditional, SQLite cannot add one of those by `ALTER`, and deferring it would have cost a
+ * second full rebuild of `cards` — which is the cascade hazard, run again.
+ */
+export const PlanSourceSchema = z.enum(['PENDING_ORDER', 'OPEN_POSITION'])
+
+/**
+ * An instrument symbol, as `instruments.symbol` holds it. Uppercase, no separators.
+ *
+ * The real guarantee is the foreign key; this is the message that arrives first, and it is what
+ * stops `xauusd` reaching a query that would find nothing and report it as "no such instrument".
+ */
+export const SymbolSchema = z.string().regex(/^[A-Z0-9]{3,12}$/, 'expected a symbol like XAUUSD')
+
 export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP'])
 
 export const TimeframeSchema = z.enum(['M1', 'M5', 'M15', 'M45', 'H1', 'H4', 'D1', 'W1'])
@@ -47,3 +93,9 @@ export type MinorAmount = z.infer<typeof MinorAmountSchema>
 export type AccountType = z.infer<typeof AccountTypeSchema>
 export type Timeframe = z.infer<typeof TimeframeSchema>
 export type Currency = z.infer<typeof CurrencySchema>
+export type ScaledPrice = z.infer<typeof ScaledPriceSchema>
+export type Direction = z.infer<typeof DirectionSchema>
+export type RiskInputMode = z.infer<typeof RiskInputModeSchema>
+export type PlanSource = z.infer<typeof PlanSourceSchema>
+/** Not `Symbol` — that name is already the ECMAScript global, and shadowing it reads as a bug. */
+export type InstrumentSymbol = z.infer<typeof SymbolSchema>

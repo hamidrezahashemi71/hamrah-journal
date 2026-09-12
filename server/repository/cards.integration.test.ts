@@ -13,7 +13,13 @@ import {
 } from './cards.ts'
 import { compareCards } from '../domain/ordering.ts'
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
-import { makeAccount, makeCard, makeCardOfKind, makeResultCard } from '../test-support/fixtures.ts'
+import {
+  makeAccount,
+  makeCard,
+  makeCardOfKind,
+  makeResultCard,
+  makeTradeCard,
+} from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 let temp: TempDb
@@ -45,6 +51,41 @@ describe('createCard / getCard', () => {
 
   it('refuses a card whose account does not exist — the foreign key is live', () => {
     expect(() => createCard(temp.db, makeCard(makeAccount().id))).toThrow(/FOREIGN KEY/)
+  })
+
+  /**
+   * Every position column, through the repository, unchanged. This is what D-019 buys in place of
+   * an ORM's compile-time column safety: a column dropped from `COLUMNS`, or misspelled between
+   * the INSERT and the SELECT, turns this red rather than silently returning `undefined` for a
+   * price the whole position size is computed from.
+   */
+  it('round-trips a TRADE carrying a full position', () => {
+    const card = makeTradeCard(accountId)
+    createCard(temp.db, card)
+    expect(getCard(temp.db, card.id)).toEqual(card)
+  })
+
+  /**
+   * **The rows already in his journal.** Migration 0002 copies every existing card across with
+   * NULL in each new column, so this is the exact shape of the two trades he back-filled by hand.
+   *
+   * It has to read back, and reading is where it would break: `CardSchema` parses every row on the
+   * way out (D-019), so a position column that was required rather than nullable would throw here
+   * — which is a 500 on the day view, for data that is perfectly fine.
+   */
+  it('round-trips a TRADE with no position on it, which is what a pre-0002 trade is', () => {
+    const card = makeCard(accountId, { kind: 'TRADE', timeframe: 'H1', body: 'Long off the low.' })
+    createCard(temp.db, card)
+
+    const read = getCard(temp.db, card.id)
+    expect(read).toEqual(card)
+    expect(read?.entry_price_scaled).toBeNull()
+    expect(read?.balance_at_plan_minor).toBeNull()
+  })
+
+  it('refuses a TRADE whose stop is on the winning side, before SQLite sees it', () => {
+    const card = makeTradeCard(accountId, { stop_price_scaled: 439_500 })
+    expect(() => createCard(temp.db, card)).toThrow(/below the entry/)
   })
 })
 

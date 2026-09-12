@@ -14,8 +14,64 @@ import { deleteMediaFiles } from '../media/storage.ts'
  * spelled the kind out in SQL and this paragraph was not true; a guard test now keeps it true.
  */
 
-const COLUMNS =
-  'id, account_id, day, kind, occurred_at, timeframe, body, profit_minor, loss_minor, sort_index, created_at, updated_at'
+/**
+ * Every column of `cards`, in DDL order. One list, used by every read and by the INSERT, so a
+ * column added in a migration is added here once and the row schema (D-019) proves the two agree.
+ */
+const COLUMN_NAMES = [
+  'id',
+  'account_id',
+  'day',
+  'kind',
+  'occurred_at',
+  'timeframe',
+  'body',
+  'profit_minor',
+  'loss_minor',
+  'symbol',
+  'direction',
+  'entry_price_scaled',
+  'stop_price_scaled',
+  'target_price_scaled',
+  'volume_lots_hundredths',
+  'risk_input_mode',
+  'risk_pct_bp',
+  'balance_at_plan_minor',
+  'plan_source',
+  'from_plan_card_id',
+  'sort_index',
+  'created_at',
+  'updated_at',
+] as const
+
+const COLUMNS = COLUMN_NAMES.join(', ')
+
+/**
+ * `@id, @account_id, …` — the named parameters of the INSERT, built from the same list.
+ *
+ * Derived rather than written out beside it: the two lists have to agree in order *and* in
+ * membership, and the failure when they do not is a value silently landing in the wrong column.
+ * The DDL was rebuilt once already today; this is the list that would have to be edited twice.
+ */
+const COLUMN_PLACEHOLDERS = COLUMN_NAMES.map((column) => `@${column}`).join(', ')
+
+/**
+ * What an UPDATE may write.
+ *
+ * Four columns are excluded, and `balance_at_plan_minor` is the one worth explaining. It is the
+ * derived balance frozen at the moment the card was created (Part 3 §14), and "written once" was
+ * previously guaranteed only by `UpdateCardInputSchema` omitting it at the HTTP boundary —
+ * `data-integrity-reviewer` pointed out that a future caller building a patch by hand would not be
+ * stopped by anything down here. Leaving it out of the SET makes the guarantee a property of the
+ * data layer instead of a property of who calls it.
+ *
+ * `kind` stays in because the DDL allows it; nothing in the app offers it.
+ */
+const NEVER_UPDATED = ['id', 'account_id', 'created_at', 'balance_at_plan_minor']
+
+const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
+  .map((column) => `${column} = @${column}`)
+  .join(', ')
 
 /**
  * Deterministic order for everything user-facing: the instant, then position within the day,
@@ -36,11 +92,7 @@ export interface DayCardCount {
 
 export function createCard(db: Db, card: Card): Card {
   const row = CardSchema.parse(card)
-  db.prepare(
-    `INSERT INTO cards (${COLUMNS})
-     VALUES (@id, @account_id, @day, @kind, @occurred_at, @timeframe, @body,
-             @profit_minor, @loss_minor, @sort_index, @created_at, @updated_at)`,
-  ).run(row)
+  db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(row)
   return row
 }
 
@@ -166,13 +218,7 @@ export function updateCard(
 
   const next = CardSchema.parse({ ...current, ...patch, updated_at: updatedAt })
 
-  db.prepare(
-    `UPDATE cards
-        SET day = @day, kind = @kind, occurred_at = @occurred_at, timeframe = @timeframe,
-            body = @body, profit_minor = @profit_minor, loss_minor = @loss_minor,
-            sort_index = @sort_index, updated_at = @updated_at
-      WHERE id = @id`,
-  ).run(next)
+  db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(next)
 
   return next
 }

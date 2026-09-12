@@ -9,8 +9,19 @@ import { createCardImage, listImagesByCard } from './card-images.ts'
 import { createCard, deleteCard, listBalanceAffectingCards, updateCard } from './cards.ts'
 import { migrate } from '../db/migrate.ts'
 import { currentBalance, runningBalance } from '../domain/balance.ts'
-import { makeAccount, makeCard, makeImage, makeResultCard } from '../test-support/fixtures.ts'
-import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import {
+  makeAccount,
+  makeCard,
+  makeImage,
+  makeResultCard,
+  POSITION,
+} from '../test-support/fixtures.ts'
+import {
+  listFilesRecursively,
+  makeTempDb,
+  migrationVersions,
+  type TempDb,
+} from '../test-support/temp-db.ts'
 
 /**
  * SPEC.md §6 — the five integration tests that define "done" for the data layer.
@@ -314,16 +325,22 @@ describe('4 — every CHECK constraint rejects the row it targets', () => {
    * These INSERTs go straight to SQLite, bypassing Zod on purpose. A constraint that was only
    * ever tested through the application layer might simply be missing from the file that ran.
    */
+  /**
+   * The column list comes from the fixture rather than being typed out, so a column added in a
+   * migration is covered here the moment `makeCard` knows about it. The hand-written version had
+   * to be edited in step with the DDL, and a forgotten edit would have meant the new columns were
+   * never inserted at all — every CHECK over them passing against a row of NULLs.
+   */
   function insertCard(values: Record<string, unknown>): void {
     const account = makeAccount()
     createAccount(temp.db, account)
-    const row = { ...makeCard(account.id), ...values }
+    const row: Record<string, unknown> = { ...makeCard(account.id), ...values }
+    const columns = Object.keys(row)
+
     temp.db
       .prepare(
-        `INSERT INTO cards (id, account_id, day, kind, occurred_at, timeframe, body,
-                            profit_minor, loss_minor, sort_index, created_at, updated_at)
-         VALUES (@id, @account_id, @day, @kind, @occurred_at, @timeframe, @body,
-                 @profit_minor, @loss_minor, @sort_index, @created_at, @updated_at)`,
+        `INSERT INTO cards (${columns.join(', ')})
+         VALUES (${columns.map((column) => `@${column}`).join(', ')})`,
       )
       .run(row)
   }
@@ -373,6 +390,115 @@ describe('4 — every CHECK constraint rejects the row it targets', () => {
       why: 'a NOTE may not carry a timeframe',
       values: { kind: 'NOTE', timeframe: 'M15' },
     },
+
+    // Migration 0002 — the position columns. A card that holds no position holds none of them.
+    {
+      why: 'an ANALYSIS may not carry a symbol',
+      values: { symbol: 'XAUUSD' },
+    },
+    {
+      why: 'a NOTE may not carry an entry price',
+      values: { kind: 'NOTE', timeframe: null, entry_price_scaled: 439_412 },
+    },
+    {
+      why: 'a RESULT may not carry a volume',
+      values: {
+        kind: 'RESULT',
+        timeframe: null,
+        profit_minor: 0,
+        loss_minor: 0,
+        volume_lots_hundredths: 2,
+      },
+    },
+    {
+      why: 'an ANALYSIS may not carry the balance a position was sized against',
+      values: { balance_at_plan_minor: 1_000_000 },
+    },
+    {
+      why: 'direction is LONG or SHORT and nothing else',
+      values: { kind: 'TRADE', ...POSITION, direction: 'SIDEWAYS' },
+    },
+    {
+      why: 'risk_input_mode is MONEY or PERCENT and nothing else',
+      values: { kind: 'TRADE', ...POSITION, risk_input_mode: 'LOTS' },
+    },
+    {
+      why: 'a price is a position on a chart — zero is not one',
+      values: { kind: 'TRADE', ...POSITION, entry_price_scaled: 0 },
+    },
+    {
+      why: 'a price is never negative',
+      values: { kind: 'TRADE', ...POSITION, target_price_scaled: -1 },
+    },
+    {
+      why: 'a volume of zero is not a trade',
+      values: { kind: 'TRADE', ...POSITION, volume_lots_hundredths: 0 },
+    },
+    {
+      why: 'risk is never a negative percentage',
+      values: { kind: 'TRADE', ...POSITION, risk_pct_bp: -1 },
+    },
+
+    /**
+     * The two that are not bookkeeping. A stop on the wrong side of the entry is not an unusual
+     * trade — it is two numbers reversed, and `stopDistanceScaled` takes an absolute value, so
+     * every figure derived from them (lot size, money at risk, R:R) comes out confidently wrong
+     * with nothing to show for it. D-082 said this is refused at the schema; 0002 is the first
+     * schema there has been to refuse it in.
+     */
+    {
+      why: 'a LONG stop must be below the entry',
+      values: { kind: 'TRADE', ...POSITION, stop_price_scaled: 439_500 },
+    },
+    {
+      why: 'a SHORT stop must be above the entry',
+      values: {
+        kind: 'TRADE',
+        ...POSITION,
+        direction: 'SHORT',
+        target_price_scaled: 438_500,
+      },
+    },
+    {
+      why: 'a stop at the entry is a trade with no risk defined',
+      values: { kind: 'TRADE', ...POSITION, stop_price_scaled: POSITION.entry_price_scaled },
+    },
+
+    /**
+     * Migration 0003. `439412` is 4394.12 at XAUUSD's scale and 4.39412 at a five-decimal pair's —
+     * so with no symbol the integer has no value at all, not merely no label.
+     */
+    {
+      why: 'a price has no scale without the symbol that gives it one',
+      values: { kind: 'TRADE', ...POSITION, symbol: null },
+    },
+    {
+      why: 'a volume has no lot step without its symbol either',
+      values: {
+        kind: 'TRADE',
+        ...POSITION,
+        symbol: null,
+        direction: null,
+        entry_price_scaled: null,
+        stop_price_scaled: null,
+        target_price_scaled: null,
+      },
+    },
+
+    // Migration 0002 — the two columns no kind declares yet. They are reachable only from SQL
+    // today, which is exactly why they are tested from SQL.
+    {
+      why: 'plan_source belongs to a plan, and a TRADE is not one',
+      values: { kind: 'TRADE', ...POSITION, plan_source: 'PENDING_ORDER' },
+    },
+    {
+      why: 'plan_source is one of the two the terminal can report',
+      values: { kind: 'PLAN', timeframe: 'M15', plan_source: 'GUESSED' },
+    },
+    {
+      why: 'only a trade came from a plan',
+      values: { from_plan_card_id: '00000000-0000-4000-8000-000000000001' },
+    },
   ])('rejects a row where $why', ({ values }) => {
     expect(() => {
       insertCard(values)
@@ -407,7 +533,7 @@ describe('4 — every CHECK constraint rejects the row it targets', () => {
 })
 
 describe('5 — re-running migrations is a no-op', () => {
-  it('applies nothing the second time and leaves one recorded version', () => {
+  it('applies nothing the second time and records each migration exactly once', () => {
     expect(migrate(temp.db)).toEqual([])
 
     const versions = temp.db
@@ -415,7 +541,7 @@ describe('5 — re-running migrations is a no-op', () => {
       .all()
       .map((row) => (row as { version: string }).version)
 
-    expect(versions).toEqual(['0001_init.sql'])
+    expect(versions).toEqual(migrationVersions())
   })
 
   it('leaves existing data alone when it runs again', () => {

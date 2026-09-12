@@ -102,4 +102,139 @@ describe('CardSchema', () => {
   it('has no hashtag column — the hashtag is a rendering of kind (SPEC.md §3)', () => {
     expect(Object.keys(CardSchema.shape)).not.toContain('hashtag')
   })
+
+  /**
+   * **A row written before migration 0002 must still parse**, and the columns it has never heard
+   * of must come back as null.
+   *
+   * `validRow` above is exactly such a row — it names none of the position columns — so every
+   * assertion in this file is already leaning on this. It gets its own test because the property
+   * is one `.default(null)` away from being lost, and the place it would be lost is a restore: a
+   * backup's `journal.json` holds rows written by whatever schema was current when it was taken,
+   * and D-074 validates the whole file before touching anything. Without the defaults, the backup
+   * he reaches for *because* something went wrong would itself be refused.
+   */
+  it('fills a pre-0002 row’s missing columns with null rather than refusing it', () => {
+    const parsed = CardSchema.parse(validRow)
+
+    expect(parsed.symbol).toBeNull()
+    expect(parsed.direction).toBeNull()
+    expect(parsed.entry_price_scaled).toBeNull()
+    expect(parsed.stop_price_scaled).toBeNull()
+    expect(parsed.target_price_scaled).toBeNull()
+    expect(parsed.volume_lots_hundredths).toBeNull()
+    expect(parsed.risk_input_mode).toBeNull()
+    expect(parsed.risk_pct_bp).toBeNull()
+    expect(parsed.balance_at_plan_minor).toBeNull()
+    expect(parsed.plan_source).toBeNull()
+    expect(parsed.from_plan_card_id).toBeNull()
+  })
+
+  /**
+   * The position, and the one rule about it that is not bookkeeping.
+   *
+   * A stop on the wrong side of the entry is not an unusual trade — it is two numbers reversed,
+   * and `stopDistanceScaled` takes an absolute value, so it cannot tell. Every figure derived from
+   * them comes out confidently wrong: the lot size, the money at risk, the R:R.
+   */
+  describe('the position columns', () => {
+    const position = {
+      ...validRow,
+      kind: 'TRADE',
+      symbol: 'XAUUSD',
+      direction: 'LONG',
+      entry_price_scaled: 439_412,
+      stop_price_scaled: 438_941,
+      target_price_scaled: 440_354,
+      volume_lots_hundredths: 2,
+      risk_input_mode: 'PERCENT',
+      risk_pct_bp: 100,
+      balance_at_plan_minor: 1_000_000,
+    }
+
+    it('accepts a complete LONG', () => {
+      expect(CardSchema.safeParse(position).success).toBe(true)
+    })
+
+    it('accepts a complete SHORT', () => {
+      const short = {
+        ...position,
+        direction: 'SHORT',
+        stop_price_scaled: 439_883,
+        target_price_scaled: 438_470,
+      }
+      expect(CardSchema.safeParse(short).success).toBe(true)
+    })
+
+    it('accepts a TRADE with no position at all, which is what a back-filled one is', () => {
+      expect(CardSchema.safeParse({ ...validRow, kind: 'TRADE' }).success).toBe(true)
+    })
+
+    it.each([
+      { why: 'an ANALYSIS carries no symbol', row: { ...validRow, symbol: 'XAUUSD' } },
+      { why: 'a NOTE carries no entry price', row: { ...validRow, kind: 'NOTE', timeframe: null, entry_price_scaled: 1 } },
+      { why: 'no kind carries plan_source yet', row: { ...position, plan_source: 'PENDING_ORDER' } },
+      { why: 'no kind carries from_plan_card_id yet', row: { ...position, from_plan_card_id: validRow.id } },
+      { why: 'a price is never zero', row: { ...position, entry_price_scaled: 0 } },
+      { why: 'a volume is never zero', row: { ...position, volume_lots_hundredths: 0 } },
+      { why: 'a scaled price is an integer', row: { ...position, stop_price_scaled: 438_941.5 } },
+      { why: 'direction is one of two', row: { ...position, direction: 'FLAT' } },
+      { why: 'a price has no scale without its symbol', row: { ...position, symbol: null } },
+      {
+        why: 'a volume has no lot step without its symbol',
+        row: {
+          ...position,
+          symbol: null,
+          entry_price_scaled: null,
+          stop_price_scaled: null,
+          target_price_scaled: null,
+          direction: null,
+        },
+      },
+      { why: 'a LONG stop is below the entry', row: { ...position, stop_price_scaled: 439_500 } },
+      { why: 'a LONG stop is not AT the entry', row: { ...position, stop_price_scaled: 439_412 } },
+      {
+        why: 'a SHORT stop is above the entry',
+        row: { ...position, direction: 'SHORT', target_price_scaled: 438_000 },
+      },
+    ])('rejects a row where $why', ({ row }) => {
+      expect(CardSchema.safeParse(row).success).toBe(false)
+    })
+
+    it('says which way round the stop should have been', () => {
+      const parsed = CardSchema.safeParse({ ...position, stop_price_scaled: 439_500 })
+      expect(parsed.success).toBe(false)
+      expect(parsed.error?.issues[0]?.message).toBe('a LONG stop must be below the entry')
+    })
+
+    /** Half a position is not refused for being half typed in — that is a form, not a defect. */
+    it('says nothing about the stop side while the direction is still unset', () => {
+      const half = { ...position, direction: null, stop_price_scaled: 439_500 }
+      expect(CardSchema.safeParse(half).success).toBe(true)
+    })
+
+    /**
+     * A symbol on its own is fine — that is the first thing the form fills in, and refusing it
+     * would mean the card could never be half-written.
+     */
+    it('accepts a symbol with no prices behind it yet', () => {
+      const justTheSymbol = {
+        ...position,
+        direction: null,
+        entry_price_scaled: null,
+        stop_price_scaled: null,
+        target_price_scaled: null,
+        volume_lots_hundredths: null,
+      }
+      expect(CardSchema.safeParse(justTheSymbol).success).toBe(true)
+    })
+
+    it('says which way round that is, too', () => {
+      const parsed = CardSchema.safeParse({ ...position, symbol: null })
+      expect(parsed.success).toBe(false)
+      expect(parsed.error?.issues[0]?.message).toBe(
+        'a price or volume needs the symbol that gives it a scale',
+      )
+    })
+  })
 })

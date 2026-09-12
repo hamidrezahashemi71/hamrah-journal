@@ -49,11 +49,52 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     body: 'EURUSD sweeping the Asia high.',
     profit_minor: null,
     loss_minor: null,
+    symbol: null,
+    direction: null,
+    entry_price_scaled: null,
+    stop_price_scaled: null,
+    target_price_scaled: null,
+    volume_lots_hundredths: null,
+    risk_input_mode: null,
+    risk_pct_bp: null,
+    balance_at_plan_minor: null,
+    plan_source: null,
+    from_plan_card_id: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
     ...overrides,
   }
+}
+
+/**
+ * A position on XAUUSD, as the columns hold it: long from 4394.12, stop 4389.41, target 4403.54.
+ *
+ * The entry and stop are a **real fill of his** — the one `shared/risk.ts` is checked against, and
+ * the reason `value_per_unit_minor` is 10000 rather than a guess. Prices are scaled by 100, so
+ * `439412` reads 4394.12; the volume is in hundredths, so `2` is 0.02 lot.
+ */
+export const POSITION = {
+  symbol: 'XAUUSD',
+  direction: 'LONG',
+  entry_price_scaled: 439_412,
+  stop_price_scaled: 438_941,
+  target_price_scaled: 440_354,
+  volume_lots_hundredths: 2,
+  risk_input_mode: 'PERCENT',
+  risk_pct_bp: 100,
+  balance_at_plan_minor: 1_000_000,
+} as const satisfies Partial<Card>
+
+/** A TRADE card carrying a full position. */
+export function makeTradeCard(accountId: string, overrides: Partial<Card> = {}): Card {
+  return makeCard(accountId, {
+    kind: 'TRADE',
+    timeframe: 'M15',
+    body: 'Long off the Asia low.',
+    ...POSITION,
+    ...overrides,
+  })
 }
 
 /** A RESULT card, with the two money columns the kind requires. */
@@ -79,20 +120,35 @@ export function makeResultCard(accountId: string, overrides: Partial<Card> = {})
  * `makeCard` and `makeResultCard` above stay: they name a kind because the tests that use them are
  * *about* that kind, which is the one place naming it is the point.
  */
+/**
+ * A legal value for each column that only some kinds carry, so the builder below can fill exactly
+ * the ones a kind declares.
+ *
+ * A column absent from this map falls back to `null`, which every kind-conditional column allows
+ * except the two a RESULT requires — so a future kind-conditional column needs an entry here only
+ * if it is non-nullable for somebody.
+ */
+const SAMPLE_COLUMNS: Record<string, unknown> = {
+  timeframe: 'M15',
+  profit_minor: 0,
+  loss_minor: 0,
+  ...POSITION,
+}
+
 export function makeCardOfKind(
   accountId: string,
   kind: CardKindDefinition,
   overrides: Partial<Card> = {},
 ): Card {
-  const declares = (column: string): boolean => Object.hasOwn(kind.schema.shape, column)
+  const declared = Object.keys(kind.schema.shape)
+  const filled = Object.fromEntries(
+    Object.keys(SAMPLE_COLUMNS).map((column) => [
+      column,
+      declared.includes(column) ? SAMPLE_COLUMNS[column] : null,
+    ]),
+  )
 
-  return makeCard(accountId, {
-    kind: kind.id,
-    timeframe: declares('timeframe') ? 'M15' : null,
-    profit_minor: declares('profit_minor') ? 0 : null,
-    loss_minor: declares('loss_minor') ? 0 : null,
-    ...overrides,
-  })
+  return makeCard(accountId, { kind: kind.id, ...filled, ...overrides })
 }
 
 export function makeImage(cardId: string, overrides: Partial<CardImage> = {}): CardImage {

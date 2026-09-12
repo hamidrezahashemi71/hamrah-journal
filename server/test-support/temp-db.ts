@@ -3,7 +3,7 @@ import os from 'node:os'
 import path from 'node:path'
 
 import { openDb, type Db } from '../db/connection.ts'
-import { migrate } from '../db/migrate.ts'
+import { migrate, MIGRATIONS_DIR } from '../db/migrate.ts'
 
 export interface TempDb {
   db: Db
@@ -47,6 +47,24 @@ export function makeTempDb(): TempDb {
       fs.rmSync(root, { recursive: true, force: true })
     },
   }
+}
+
+/**
+ * Every migration on disk, in apply order — what `schema_migrations` should contain after a run.
+ *
+ * Read from the directory rather than written out, and that is a deliberate distinction from the
+ * table and index assertions in `migrate.integration.test.ts`, which stay hardcoded and exact.
+ * Those two assert what the migrations *produced*, and hardcoding is what catches a forgotten
+ * index recreation on the next table rebuild. These assert that the runner recorded every file
+ * exactly once and re-applies nothing — a statement about the runner, not about any migration, so
+ * a fixed list would only mean editing this file every time another migration is added, which is
+ * how an assertion stops being read.
+ */
+export function migrationVersions(): string[] {
+  return fs
+    .readdirSync(MIGRATIONS_DIR)
+    .filter((file) => file.endsWith('.sql'))
+    .sort()
 }
 
 /** Every file under a directory, as paths relative to it. Used to prove there are no orphans. */

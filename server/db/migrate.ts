@@ -16,6 +16,37 @@ export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.
  *
  * Returns the versions applied by *this* call, so a caller (and the test that re-runs it)
  * can tell an initial migration from a no-op.
+ *
+ * ## Why foreign keys are turned off around the run
+ *
+ * SQLite cannot `ALTER` a CHECK constraint, so widening `kind IN (…)` for a new card kind —
+ * ARCHITECTURE.md §3's recipe, step 3 — means the documented table rebuild, which ends in
+ * `DROP TABLE cards`. Put together with two facts already true of this codebase, that silently
+ * destroys data:
+ *
+ *   1. `openDb` sets `PRAGMA foreign_keys = ON` on **every** connection, so the cascades are real.
+ *   2. `DROP TABLE` with foreign keys on performs an implicit `DELETE FROM` first, which fires
+ *      `card_images.card_id … ON DELETE CASCADE`. Every image row is deleted while the files stay
+ *      on disk, in a migration that reports success.
+ *
+ * And the obvious defence is inert: **`PRAGMA foreign_keys` is a no-op inside a transaction.** A
+ * migration that opened with `PRAGMA foreign_keys = OFF` would look like it had worked, and the
+ * pragma would have done nothing at all. So the protection cannot live in the `.sql` file; it has
+ * to live here, outside the `BEGIN`.
+ *
+ * This is SQLite's own documented procedure, and the shape matters:
+ *
+ *     PRAGMA foreign_keys = OFF      outside, before BEGIN — and asserted to have taken effect
+ *       BEGIN
+ *         …the migration's SQL…
+ *         PRAGMA foreign_key_check   inside — throws on any row, so the transaction unwinds
+ *       COMMIT
+ *     PRAGMA foreign_keys = <before> in a finally, so a throw cannot leave enforcement off
+ *
+ * `foreign_key_check` is **not optional**. Turning enforcement off means a migration can now
+ * create orphans freely and SQLite will not object; that check is the only thing that catches one
+ * while a rollback is still possible. Without it this would have bought a worse failure than the
+ * one it prevents.
  */
 export function migrate(db: Db, dir: string = MIGRATIONS_DIR): string[] {
   db.exec(
@@ -38,15 +69,70 @@ export function migrate(db: Db, dir: string = MIGRATIONS_DIR): string[] {
     .sort()
     .filter((file) => !applied.has(file))
 
-  const record = db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
+  // Nothing to do, so nothing is touched — a no-op migrate must not toggle a connection-wide
+  // pragma on its way through.
+  if (pending.length === 0) return pending
 
-  for (const file of pending) {
-    const sql = fs.readFileSync(path.join(dir, file), 'utf8')
-    db.transaction(() => {
-      db.exec(sql)
-      record.run(file, new Date().toISOString())
-    })()
+  const record = db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
+  const restore = suspendForeignKeys(db)
+
+  try {
+    for (const file of pending) {
+      const sql = fs.readFileSync(path.join(dir, file), 'utf8')
+      db.transaction(() => {
+        db.exec(sql)
+        assertNoForeignKeyViolations(db, file)
+        record.run(file, new Date().toISOString())
+      })()
+    }
+  } finally {
+    restore()
   }
 
   return pending
+}
+
+/**
+ * Turn enforcement off for the duration of the run, and hand back the undo.
+ *
+ * **The assertion is the point.** This is exactly the seam ARCHITECTURE.md §7 is about: if the
+ * pragma silently failed to take effect — because it was issued inside a transaction, say — every
+ * migration would still apply, every test would still pass, and the first `DROP TABLE` would take
+ * the screenshots with it. So it is read back rather than assumed.
+ *
+ * The previous value is captured rather than assumed to be ON, because a caller is entitled to
+ * hand us whatever connection it has; restoring a state we invented would be its own surprise.
+ */
+function suspendForeignKeys(db: Db): () => void {
+  const previous = db.pragma('foreign_keys', { simple: true })
+  db.pragma('foreign_keys = OFF')
+
+  if (db.pragma('foreign_keys', { simple: true }) !== 0) {
+    throw new Error(
+      'migrate: PRAGMA foreign_keys = OFF did not take effect — refusing to run migrations, ' +
+        'because a table rebuild would cascade-delete rows (see the note above this function)',
+    )
+  }
+
+  return () => {
+    db.pragma(previous === 1 ? 'foreign_keys = ON' : 'foreign_keys = OFF')
+  }
+}
+
+/**
+ * Refuse a migration that left a row pointing at nothing.
+ *
+ * Runs **inside** the transaction, so throwing here unwinds the whole migration and nothing is
+ * applied — the only moment an orphan is still undoable. `foreign_key_check` with no argument
+ * covers every table, which is what we want: a rebuild can break a reference in a table it never
+ * mentions.
+ */
+function assertNoForeignKeyViolations(db: Db, file: string): void {
+  const violations = db.pragma('foreign_key_check') as { table: string; rowid: number }[]
+  if (violations.length === 0) return
+
+  const where = [...new Set(violations.map((row) => row.table))].sort().join(', ')
+  throw new Error(
+    `migrate: ${file} would leave ${String(violations.length)} foreign key violation(s) in ${where} — rolled back`,
+  )
 }

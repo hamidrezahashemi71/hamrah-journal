@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ZodType } from 'zod'
 
 import { CARD_KIND_LIST, getCardKind } from '../../../shared/card-kinds/index.ts'
 import { FORM_LEVEL, fieldErrors } from './validation.ts'
@@ -78,14 +79,22 @@ describe('fieldErrors', () => {
    * Driven off the registry, so this still holds for a fifth kind that nobody has written yet:
    * whatever its schema says, an empty object either passes or produces messages — it never
    * throws, and it never silently returns nothing to show.
+   *
+   * **Which fields are required is asked of the schema, not inferred from the key list.** It used
+   * to be "everything except `body`", which was true only while no field had a default. `#trade`'s
+   * position columns do (a trade with no position on it is still a trade), so the old version
+   * demanded a message for a field that is legitimately optional. A field is required exactly when
+   * its own schema refuses `undefined`, which is the question being asked.
    */
   it.each(CARD_KIND_LIST.map((definition) => definition.id))(
     '%s: an empty payload produces messages rather than throwing',
     (id) => {
+      const shape: Record<string, ZodType> = getCardKind(id).schema.shape
       const errors = fieldErrors(getCardKind(id).schema, {})
-      const required = Object.keys(getCardKind(id).schema.shape).filter((key) => key !== 'body')
+      const required = Object.keys(shape).filter((key) => !shape[key]?.safeParse(undefined).success)
 
       expect(() => fieldErrors(getCardKind(id).schema, {})).not.toThrow()
+      expect(required.length).toBeGreaterThan(0)
       for (const field of required) expect(errors[field]).toBeTruthy()
     },
   )

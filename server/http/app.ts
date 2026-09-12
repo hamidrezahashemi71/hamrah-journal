@@ -2,6 +2,8 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { ZodError } from 'zod'
 
+import { getCardKind } from '../../shared/card-kinds/index.ts'
+import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import {
   CreateAccountInputSchema,
   UpdateAccountInputSchema,
@@ -18,6 +20,7 @@ import { deleteMediaFiles, mediaRelativePath, writeMediaFile } from '../media/st
 import * as accounts from '../repository/accounts.ts'
 import * as cardImages from '../repository/card-images.ts'
 import * as cards from '../repository/cards.ts'
+import * as instruments from '../repository/instruments.ts'
 import {
   ImageOrderSchema,
   RequestRefused,
@@ -130,6 +133,16 @@ export function createApp({
       }),
     )
 
+    /**
+     * The instruments a position can be taken in. Read-only: editing them is `§15`'s dialog, a
+     * separate feature with its own session.
+     *
+     * The risk form needs `price_scale` to turn `4394.12` into an integer at all, and
+     * `value_per_unit_minor`, `lot_step` and `min_lot` to size the position — so this is the one
+     * piece of the table the calculator cannot work without.
+     */
+    .get('/api/instruments', (c) => c.json(instruments.listInstruments(db)))
+
     .get('/api/accounts', (c) => c.json(accounts.listAccounts(db)))
 
     .post('/api/accounts', zValidator('json', CreateAccountInputSchema), (c) => {
@@ -213,20 +226,26 @@ export function createApp({
       })
     })
 
+    /**
+     * The position columns ride in on the spread rather than being named one by one, which is
+     * what keeps a column added in a future migration out of this route entirely: they are
+     * already parsed, already defaulted to null by `CardRowSchema`, and this layer holds no rules
+     * about them. Only the four the server owns or defaults are written out below.
+     */
     .post('/api/cards', zValidator('json', CreateCardInputSchema), (c) => {
       const input = c.req.valid('json')
       const at = stamp()
       const day = input.day ?? localDay(now())
 
       const card = cards.createCard(db, {
-        account_id: input.account_id,
-        kind: input.kind,
+        ...input,
         day,
         occurred_at: input.occurred_at ?? at,
         timeframe: input.timeframe ?? null,
         body: input.body ?? '',
         profit_minor: input.profit_minor ?? null,
         loss_minor: input.loss_minor ?? null,
+        balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
         sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
         id: newId(),
         created_at: at,
@@ -398,6 +417,36 @@ export function createApp({
      * ever shadowing it.
      */
     .get('/media/*', (c) => serveMediaFile(mediaRoot, c.req.path.slice('/media/'.length)))
+}
+
+/**
+ * The account's derived balance, frozen onto a card at the moment it is created — or `null` for a
+ * kind that carries no position (`PHASE2_PLAN_CARD_SPEC.md` Part 3 §14).
+ *
+ * **Whether to compute one is read off the registry**, not decided by a `switch (kind)`: a column
+ * belongs to a kind exactly when that kind's payload schema declares it, which is the same rule
+ * `CardSchema` applies to the row (D-015). A fifth kind that carries a position gets this with no
+ * edit here; one that does not never pays for the query.
+ *
+ * Why store it at all, when D-003 says the balance is never stored: the two are different things.
+ * D-003 forbids caching a value that is a function of *current* state. This freezes an **input**
+ * that was current then — the denominator the risk percentage was chosen against. Recomputed
+ * against today's balance, a 1% plan made at $10,000 reads 0.83% once the account reaches
+ * $12,000: a figure that was never true and that nobody chose.
+ *
+ * A missing account returns null and lets the foreign key refuse the insert, rather than
+ * inventing a second "no such account" path that would have to be kept in step with it.
+ */
+function balanceAtPlan(db: Db, kind: CardKindId, accountId: string): number | null {
+  if (!Object.hasOwn(getCardKind(kind).schema.shape, 'balance_at_plan_minor')) return null
+
+  const account = accounts.getAccount(db, accountId)
+  if (account === null) return null
+
+  return currentBalance(
+    account.initial_balance_minor,
+    cards.listBalanceAffectingCards(db, accountId),
+  )
 }
 
 /** `original_name` is metadata and stops at the row — it never reaches a path (D-050, §5). */

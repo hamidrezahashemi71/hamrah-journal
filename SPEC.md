@@ -295,7 +295,8 @@ split was decided **in the plan, before any code**, which is the point of record
 | session | contents | h |
 |---|---|---|
 | **11a** ✅ | 24-hour time · the float guard · `shared/price.ts` · `shared/risk.ts` · the §11 recomputation table | 7.0 |
-| 11b | `instruments` · migration 0002 (the `cards` rebuild) · row schema + repository · `#trade`'s payload schema · the live risk form | ~10.0 |
+| **11b** ✅ | `instruments` · migrations 0002 and 0003 (the `cards` rebuild) · row schema + repository · `#trade`'s payload schema | 9.0 |
+| 11b′ | the live risk form on `#trade` · the `targetTouched` ruling | ~3.5 |
 | 11c | `#plan` · two new registry fields · open plans · "Record the trade" · `TradeView`'s saved-risk display | ~9.25 |
 | 11d | the three warnings (`accounts.standard_risk_pct`, `cards.warnings_fired`, `checkPlan`) | TBD |
 
@@ -314,6 +315,30 @@ Three rulings worth keeping:
   If it runs long the answer is splitting it again, never shortening the reviewer's pass.
 - **Moving the migration forward into 11a was rejected**, so that the riskiest diff gets the reviewer
   on a session with nothing else competing for it.
+
+### Amended 2026-09-12, after 11b — the split that §8 said to make
+
+Planned honestly, 11b measured **12.5 h** against its 10.0. The line above already said what to do —
+*"if it runs long the answer is splitting it again, never shortening the reviewer's pass"* — and
+`scope-warden` drew the cut at the schema/UI boundary, **in the plan, before any code**. 11b closed
+the schema; the live risk form is 11b′.
+
+Three things it also ruled, all of which held:
+
+- **The reviewer's slot went 1.5 → 2.0 h**, from days 7–10 actuals, on the highest-risk diff the
+  project has had. It came back PASS with three MODERATEs and no SEVERE; two were fixed the same
+  session (the untested row-copy, and a scaled price with no instrument to scale it), and the third
+  is inert until 11c can write the column (D-091).
+- **`GET /api/instruments` in, §15's editing dialog out** — §8's 11b line names the table, not the
+  dialog. Unscheduled, not cut.
+- **The stop-side CHECK is not creep**: D-082 recorded it as the design, and a CHECK cannot be
+  `ALTER`ed in, so this rebuild was the only chance to add it before a second one.
+
+**What actually cost the time was not the migration.** It was two discoveries neither the brief nor
+the plan contained: a live `node --watch` applied the migration to the real journal the moment the
+file was saved (D-089), and the rebuild had never been tested against a non-empty table (§7). Both
+came from looking rather than from planning, which is the fourth session running that this has been
+true — see §7's banner.
 
 **Two premises in the brief turned out to be false, and both cost hours rather than minutes.** The
 float guard §6 has claimed since day 1 did not exist, so it was written rather than extended (D-080).

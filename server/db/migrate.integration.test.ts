@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { migrate } from './migrate.ts'
-import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { makeTempDb, migrationVersions, type TempDb } from '../test-support/temp-db.ts'
 
 let temp: TempDb
 
@@ -28,16 +28,35 @@ describe('the connection factory', () => {
 })
 
 describe('migrations', () => {
-  it('created all three tables and no others', () => {
+  /**
+   * **Exact, and it must stay exact.** `instruments` joined the list in 0002, and the reason to
+   * spell the names out rather than assert a subset is the rebuild: 0002 drops and recreates
+   * `cards`, and a rebuild that left `cards_new` behind — or dropped a table it meant to keep —
+   * would pass a `toContain` and be a wrong database.
+   */
+  it('created all four tables and no others', () => {
     const tables = temp.db
       .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`)
       .all()
       .map((row) => (row as { name: string }).name)
       .filter((name) => !name.startsWith('sqlite_'))
 
-    expect(tables).toEqual(['accounts', 'card_images', 'cards', 'schema_migrations'])
+    expect(tables).toEqual([
+      'accounts',
+      'card_images',
+      'cards',
+      'instruments',
+      'schema_migrations',
+    ])
   })
 
+  /**
+   * The index list is exact for a sharper reason than the table list: `DROP TABLE` takes the
+   * table's indexes with it, silently. 0002 rebuilds `cards`, so `idx_cards_account_day` only
+   * survives because that migration recreates it by hand. A forgotten recreation leaves a
+   * database that is correct and slow, with nothing anywhere to say so — this assertion is the
+   * only thing that would notice, and only while it stays exact.
+   */
   it('created the two indexes the month and day views read through', () => {
     const indexes = temp.db
       .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'`)
@@ -58,12 +77,12 @@ describe('migrations', () => {
       .all()
       .map((row) => (row as { version: string }).version)
 
-    expect(versions).toEqual(['0001_init.sql'])
+    expect(versions).toEqual(migrationVersions())
   })
 
   it('records what it applied, so a later file is recognised as pending', () => {
     const rows = temp.db.prepare('SELECT version, applied_at FROM schema_migrations').all()
-    expect(rows).toHaveLength(1)
+    expect(rows).toHaveLength(migrationVersions().length)
     expect((rows[0] as { applied_at: string }).applied_at).toMatch(/^\d{4}-\d{2}-\d{2}T/)
   })
 })
