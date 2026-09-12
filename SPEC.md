@@ -219,6 +219,21 @@ Three moves, made because day 9 was carrying its own scope plus two imports:
 or 10 will not fit, the answer is day 11 — never dropping a correctness item to protect a date. The
 ten-day figure was an estimate; only the §2 scope fence is fixed, and it has not moved.
 
+### Amended 2026-09-12, after day 9
+
+Two moves, and one credit.
+
+| Move | From → to | Why |
+|---|---|---|
+| **`web-design-guidelines` remediation** — the review pass itself ran on day 9 as planned; acting on most of what it found did not | day 9 → **day 10** | Day 9's scope, once the audits were done, measured ~13 h against 8. The pass was run in parallel with the build rather than cut, so it produced a **file:line punch list** (`DAY10_PUNCH_LIST.md`) instead of the line "do a review pass". Everything it found that was *correctness* — a drop handler that navigated the browser away and destroyed an unsaved card, day tabs that went keyboard-dead after a month change, dialogs that dropped focus on close — was fixed on day 9. What moved is the polish tier. |
+| **Jalali dates** | day 10 → **day 11, if hours remain** | Displaced by the row above. Unchanged in status: still the only item that is neither correctness nor daily-logging speed, and still the first thing to go. |
+| **Guard tests** *(credit, not a move)* | day 10 → **done on day 9** | Day 10's "guard tests" line is largely discharged: the kind-literal AST guard (D-062) and the `affectsBalance` registry guards (D-063) shipped today. Roughly what the punch list costs day 10, so the day is close to a wash. |
+
+**The day-11 buffer is now spent.** It was 8 h; days 7 and 8 took 3.5 h of it, and day 9 took the
+rest. Days 10 and 11 carry the remaining work with no slack for a fourth review overrun. `CLAUDE.md`
+orders delivery speed last, so the answer if day 10 overruns is a twelfth day — recorded here now
+rather than discovered at hour 10.
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been

@@ -105,9 +105,18 @@ This should take under an hour. If it takes longer, the registry has leaked and 
 2. Register it in `shared/card-kinds/index.ts`.
 3. Widen the `kind` CHECK constraint in a **new** migration (never edit an applied one).
 4. `client/features/cards/kinds/<new>/{Form.tsx,View.tsx}`, registered in that folder's `index.ts`.
-5. Add the kind to the keyboard-shortcut map (`5`) and to the fixture used by the e2e test.
+5. Add the kind to the fixture used by the e2e test.
 
 Nothing else. No route change, no repository change, no list-rendering change.
+
+> **Day 9 removed a step from this list**, and that is the shape every future change here should
+> take. It used to read *"add the kind to the keyboard-shortcut map (`5`)"*. The map now derives
+> each digit from the kind's index in `CARD_KIND_LIST` (D-064), so the fifth kind gets `5` for
+> free. The same day, the balance query stopped naming a kind and started reading `affectsBalance`
+> off the registry (D-061) — a step that was never written down here but was real all the same.
+>
+> If a change would make this recipe *longer*, that is the signal to look for the registry field
+> it should be reading instead.
 
 ### Recipe — adding a field to an existing kind
 
@@ -246,6 +255,16 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-058 | Closing the dialog after a create whose images failed **refreshes the day** rather than cancelling or rolling back | the card exists by then. Deleting it would be the other way to avoid a surprise row and is worse: it silently throws away the text he typed, in a dialog he is closing because the *screenshots* would not attach. Refreshing shows him the card that is really there, with whatever images did land, instead of letting it appear unannounced on his next visit | a compensating delete that loses an entry; a row that materialises later with no explanation |
 | D-059 | `server/main.ts` prints the active `DATA_ROOT`, and flags it when `HAMRAH_DATA_ROOT` is set | the same review's MODERATE. D-055's env seam fails the other way too: a shell with the variable left over from a debugging session sends a normal `pnpm dev` to a scratch database, and a journal with no cards in it looks exactly like a new one — so a day's entries go somewhere he never looks, silently. One printed line is the whole mitigation | a data root that can only be discovered by reading the source |
 | D-060 | E2E assertions use `ol li img` for the day list and `form img` for the staged strip — never a bare `li img` — and wait for `getByRole('dialog')` to be hidden after every save | `ImageStrip` draws previews in a `<ul><li>` and `CardList` draws the day in an `<ol>`, so `li img` matches both. Asserting on it straight after Save passed *instantly* against the form's own copy while the dialog was still open and the POST still in flight; the test then reloaded, aborted the upload, and the screenshot never reached the server. It presented as a data-loss bug in the app, was reproducible only when the specs ran in a particular order, and cost an hour. The dialog closes only after `onSaved`, which runs only after the images commit — so waiting on it is the honest synchronisation point | an assertion that passes against the form it is supposed to be testing the result of; a reload that races an in-flight write |
+| D-061 | The balance query reads `affectsBalance` off the registry — `kind IN (?, …)` built at module load from `CARD_KIND_LIST` — and `listResultCards` is renamed `listBalanceAffectingCards` | the SQL had spelled `kind = 'RESULT'` since **day 3**, on the balance path, restating a fact `CardKindDefinition` already owns. The rename matters as much as the query: the old name baked the answer into the API surface, so all four call sites restated it too. SQLite accepts an empty `IN ()` and evaluates it false, so a registry with no balance-affecting kind degrades to "no rows" rather than a syntax error — non-obvious, load-bearing, and pinned by an integration test the way D-018 pinned three-valued `CHECK` logic | a fifth kind with `affectsBalance: true` needing a repository change; SPEC.md §9's "one folder plus one migration" being false, which it was |
+| D-062 | The kind-literal guard walks the **TypeScript AST** (`ts.createSourceFile`) rather than grepping text, across `client/ server/ shared/` | `shared/schemas/card.ts` quotes the kinds inside a doc comment that reproduces the DDL — legitimate prose. A regex flags it, and the only ways out are rewording correct documentation or adding a suppression, both of which teach the next person that this guard is something to work around. The AST has no comments in it by construction, and it caught the literal where it actually hid: inside a template string building SQL. `typescript` is already a devDependency (D-013). `data-integrity-reviewer` then probed it and found `/RESULT/` escaping — a `RegularExpressionLiteral` is its own node kind — which is now covered, with the four residual gaps (concatenation, unquoted keys, case, char arithmetic) named in the file rather than left implicit | a guard that argues with prose and gets suppressed; a guard whose docstring claims more than it delivers |
+| D-063 | `affectsBalance: true` must declare both money columns — a registry guard test, not a type | D-061 made the query read the flag, which opened a gap the hardcoded version could not have: a fifth kind flagged `affectsBalance` but not declaring `profit_minor`/`loss_minor` would be *selected* by the query, forced NULL by the kind-conditional `CHECK`, and then move the balance by exactly zero. No error, no failing test, just money quietly missing from the one number the app exists to get right. The reviewer confirmed a test is the right layer: the relationship is between a boolean field and two schema keys, which TypeScript cannot express, and a runtime assertion would be the same check moved into production code for no gain | a flag that means less than it says; the converse too — a kind carrying money it never moves |
+| D-064 | The keyboard digits are derived from each kind's index in `CARD_KIND_LIST`; `N` moves focus to the picker rather than opening anything | §3's recipe said "add the kind to the keyboard-shortcut map (`5`)" — a step that fails *silently* when forgotten, since the kind is simply unreachable by keyboard and nothing says why. Deriving it deletes the step. `N` is the interesting half: UX rule 2 names it, but this app has no "New card" stage to open — `NewCardBar` **is** the picker, one click per kind — so a key that invented one would add back the keystroke that bar exists to remove. It focuses the bar instead, and each button renders its digit, so the key that is easy to remember teaches the keys that are fast. Only the first nine get a digit; a tenth kind has no single keypress and the map says so rather than emitting `"10"` | a keyboard map a fifth kind has to be added to; a modal picker step on the fast path |
+| D-065 | Drafts hold **text and field values only**, keyed by account + opening day + card id (or kind), and the form states what could not come back with them | staged screenshots are `File` objects: they do not survive `JSON.stringify` and have no business in `localStorage` at screenshot sizes. So the draft records the *count* of pending images and the notice says "One screenshot was not saved with this draft — paste it again." Restoring the words of an entry he had already pasted three charts into, silently, is worse than restoring nothing — he does not find out until after saving, by which time the clipboard has moved on. Three more things are load-bearing: the kind's own fields travel as **raw strings as typed** (`"125.5"`, never `12550`) because restoring a *parsed* money value is D-037 one level up; a draft whose `cardUpdatedAt` disagrees with the card is **offered, not applied**, so it can never overwrite newer server state; and a fingerprint against the untouched form means an opened-and-abandoned dialog leaves nothing behind | a draft that silently drops screenshots; a draft that reverts a newer edit; reading `localStorage` anywhere but the form that wrote it, which is SPEC.md §2's state manager arriving through a side door |
+| D-066 | `dir="auto"` resolves on the **first strong directional character**, so it goes on a span wrapping *only* the user's text — and `Dialog.title` became a `ReactNode` to make that possible | the limit is not fixable with a different attribute value, and it has to be written down before it is rediscovered: a note beginning `XAUUSD روند صعودی…` renders left-to-right, because `X` is the first strong character. **Accepted.** What was fixed is the two places the attribute was *inert*: `Edit {account.name}` resolved against the `E` of "Edit", and the account meta row against the `D` of `DEMO` — both counted as done by a grep for `dir=`, which is worse than missing. `Delete ${accountName}?` could not be fixed at all while `title` was a string: a template has no element to hang the attribute on. Image alt text went the other way — the accessible name moved to the link, so the thumbnail is `alt=""` and the user's filename stops being read out as digit soup | a container `dir="auto"` that a hardcoded English word has already decided; a per-card direction override, which would be a stored column and a feature SPEC.md §2 refuses |
+| D-067 | Dropping a non-image file used to **navigate the browser away**, destroying the unsaved card — `preventDefault()` now runs first in `handleDrop`, unconditionally | `onDragOver` already claims every file drag, so the drop always lands in the handler; the handler returned early when nothing was an image, *before* cancelling, and the browser's default action for a dropped file is to open it. One mis-aimed drag replaced the page and took the text and every screenshot pasted into it. Found by the `web-design-guidelines` pass, not by a test — nothing in the suite drives a real drag — and it is exactly the data loss UX rule 4 forbids. The same sweep closed the silent half: paste, drop and the picker now all filter through `imageFilesFrom` and say so out loud when nothing survives, where before a wrong file did visibly nothing at all | a drop target that cancels the default only on its happy path; an `accept=` attribute mistaken for a filter |
+| D-068 | `Dialog` takes an explicit `dismiss` variant, and restores focus to whatever opened it | two defects, one component. Every caller *unmounts* the dialog rather than closing it, and an open `<dialog>` removed from the DOM restores focus to nothing — so saving or cancelling a card left the keyboard user at `<body>`, with the toolbar, the month nav and 31 day tabs to get back through. And backdrop-click-to-close was unconditional: a stray click beside the card form discarded the note *and* the pasted screenshots, which the draft cannot rescue (D-065). `dismiss="explicit"` for the form, `backdrop` for the confirmations — a variant rather than `dismissible={false}`, which would not say which way out it removed | a modal that loses the user's place every time it closes; one mis-aimed click costing an entry |
+| D-069 | `--text-faint` splits off from `--text-disabled` | one token was doing two jobs and only one of them is exempt from the contrast rules. A *disabled control* may be quiet — WCAG excludes it, and looking unavailable is the point. Recessive-but-readable text is not, and three things wearing the token were that: the blank day tabs (interactive buttons), the money-format placeholder, and `.dateNote`. All measured 3.3:1 or worse. The placeholder is the sharp one — `10000.00` exists to *demonstrate the format the parser requires* and was the least readable text in the app. `.dateNote` matters for a different reason: it is the mark that a card's instant disagrees with its tab, and the whole D-045/D-049 class exists because that was invisible | a contrast fix that dims disabled controls too; `.today` losing to `.selected`, which it did, on the one day it is always both |
+| D-070 | The e2e run takes its **own API port** (`PORT=8799`), Vite's proxy target reads `PORT`, and `server/main.ts` **exits on `EADDRINUSE`** instead of letting someone else answer | D-055 gave the tests their own data root and `reuseExistingServer: false`, and it was not enough: that flag checks only the `url` Playwright waits on — **Vite**, on 5173, where `strictPort` also makes a clash loud. The API is a second process on a second port and nothing watched it. A stale `node --watch server/main.ts` from an earlier `pnpm dev` still held 8787 pointed at the real `data/`; the test run's own API could not bind and died quietly, `concurrently` kept Vite alive, and the `/api` proxy forwarded every write to the old server. **71 accounts went into the real journal** — and every spec passed the whole time, because a working server was answering; it was simply the wrong one. Same class as D-059 in the other direction: there the data root was wrong and invisible, here the *server* was. Both answered the same way — say which one you are, and refuse to guess | a test seam that protects the database but not the route to it; a server that cedes its port silently; "the specs pass" being taken as evidence of which database they hit |
 
 ---
 
@@ -265,3 +284,55 @@ wrote it.
 
 Write expected values **by hand first**, then make the code produce them. A fixture generated by the
 implementation only proves the implementation agrees with itself.
+
+---
+
+## 8. Who writes this document
+
+**One writer: the agent working the day.** Not a second copy kept somewhere else, not a summary
+regenerated at the end of a session. This file and the code are edited in the same motion, by
+whoever is making the change, while the reason is still in their head.
+
+### The rule
+
+> **Append. Do not rewrite.**
+>
+> Add a row to §6. Add a paragraph under the section it belongs to. If a whole-file rewrite is ever
+> genuinely unavoidable, **re-read the file from disk first and diff against it before writing** —
+> not against what you remember it saying, and not against the version you were handed at the start
+> of the session.
+
+### Why this section exists at all
+
+On **2026-09-10** a ⚠ banner was added above §6, recording that `day` and `occurred_at` are
+independent and had already been got wrong three times in three different disguises. During day 8
+this file was rewritten wholesale and the banner was **silently lost**. Nothing failed. No test went
+red, no build broke, no reviewer flagged it — because **nothing tests a document.**
+
+That is the whole argument. A deleted function is caught within seconds by a type error or a failing
+test. A deleted paragraph is caught the next time someone rediscovers the bug it was warning about,
+which on current evidence is the fourth time. **Losing a paragraph here costs more than losing a
+function**, precisely because nothing but care is guarding it.
+
+### Written on day 9, and worth recording plainly
+
+This section itself did not exist until today. The banner was restored, and its closing line —
+*"see the note under §8"* — pointed at a section that had never been committed: `git log -S"Who
+writes this document"` returned nothing. The cross-reference had been dangling since the restore.
+
+Which is the failure mode one level up, and the reason the rule above is phrased as a mechanical
+instruction rather than an intention. "Be careful with the docs" is what was already in force when
+the banner was lost.
+
+### What belongs here, and what does not
+
+| Goes in `ARCHITECTURE.md` | Goes elsewhere |
+|---|---|
+| A decision and the alternative it rules out (§6) | What the code does — the code says that, in comments beside it |
+| A structural rule and the defect it prevents | A changelog of what was edited; `git log` holds that |
+| A recipe for a likely future edit (§3) | Task lists and day plans — `SPEC.md` §8 |
+| A trap that has already been fallen into, named | Anything a test could assert instead — write the test |
+
+The last row is the important one. **Prefer a guard test to a paragraph** wherever one is possible:
+D-011's lint rule and D-062's AST guard are both this document refusing to rely on itself. What
+lands here is what no test can hold — a reason, a rejected alternative, a direction of causation.
