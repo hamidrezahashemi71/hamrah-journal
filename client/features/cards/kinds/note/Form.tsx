@@ -11,7 +11,15 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  * a timeframe or a money column. The server would refuse it (D-020) and the DB after that; this
  * is simply the first of the three layers that agree.
  */
-export function NoteForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
+export function NoteForm({
+  card,
+  day,
+  definition,
+  images,
+  draftKey,
+  onSubmit,
+  onCancel,
+}: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -32,6 +40,12 @@ export function NoteForm({ card, day, definition, images, onSubmit, onCancel }: 
       buildPayload={buildPayload}
       onSubmit={onSubmit}
       onCancel={onCancel}
+      // The kind's own fields, for the draft: raw strings as typed, never the parsed payload. The
+      // frame stores and restores them without learning what they are (see `draft.ts`).
+      draftKey={draftKey}
+      draftValues={{ body }}
+      baselineValues={{ body: card?.body ?? '' }}
+      onRestoreDraft={(values) => { setBody(values.body ?? '') }}
     >
       <BodyField
         value={body}

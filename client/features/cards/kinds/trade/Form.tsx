@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
-import { FORM_LEVEL, fieldErrors } from '../../validation.ts'
+import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
 /**
@@ -14,7 +14,15 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  * Analysis does). Sharing a component now would buy a few lines and cost the "one folder per
  * kind" recipe the moment either changes (ARCHITECTURE.md §3, D-040).
  */
-export function TradeForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
+export function TradeForm({
+  card,
+  day,
+  definition,
+  images,
+  draftKey,
+  onSubmit,
+  onCancel,
+}: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -36,6 +44,15 @@ export function TradeForm({ card, day, definition, images, onSubmit, onCancel }:
       buildPayload={buildPayload}
       onSubmit={onSubmit}
       onCancel={onCancel}
+      // The kind's own fields, for the draft — raw strings, restored through `asTimeframe` so a
+      // stale or edited draft cannot set a value the schema does not declare.
+      draftKey={draftKey}
+      draftValues={{ body, timeframe: timeframe ?? '' }}
+      baselineValues={{ body: card?.body ?? '', timeframe: card?.timeframe ?? '' }}
+      onRestoreDraft={(values) => {
+        setBody(values.body ?? '')
+        setTimeframe(asTimeframe(values.timeframe))
+      }}
     >
       <BodyField
         value={body}

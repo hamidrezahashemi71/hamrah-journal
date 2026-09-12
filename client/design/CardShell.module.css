@@ -38,7 +38,10 @@
  */
 .dateNote {
   font-size: var(--text-xs);
-  color: var(--text-disabled);
+  /* `--text-faint`, which clears AA. This is the mark that a card's instant disagrees with the tab
+     it is filed under, and the whole D-045/D-049 defect class exists because that was invisible —
+     printing the fix at 3.3:1 would have been half a fix. */
+  color: var(--text-faint);
   white-space: nowrap;
 }
 

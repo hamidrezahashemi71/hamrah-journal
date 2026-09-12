@@ -23,7 +23,15 @@ import styles from './Form.module.css'
  *    is, which is what makes the balance a plain sum of two columns — so a loss typed as `-50`
  *    is refused by the schema rather than quietly stored as a negative profit.
  */
-export function ResultForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
+export function ResultForm({
+  card,
+  day,
+  definition,
+  images,
+  draftKey,
+  onSubmit,
+  onCancel,
+}: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [profit, setProfit] = useState(() => seedAmount(card?.profit_minor))
   const [loss, setLoss] = useState(() => seedAmount(card?.loss_minor))
@@ -60,6 +68,26 @@ export function ResultForm({ card, day, definition, images, onSubmit, onCancel }
       buildPayload={buildPayload}
       onSubmit={onSubmit}
       onCancel={onCancel}
+      /*
+       * **The money goes into the draft exactly as typed — `"125.5"`, never `12550`.**
+       *
+       * This is D-037 one level over. Drafting the *parsed* minor value would mean restoring it
+       * through a formatter, and the display formatter groups thousands (`10,000.00`) which
+       * `parseMoneyToMinor` then refuses. Storing the raw box contents sidesteps the whole
+       * question: what comes back is what he typed, half-finished (`125.`) included.
+       */
+      draftKey={draftKey}
+      draftValues={{ body, profit, loss }}
+      baselineValues={{
+        body: card?.body ?? '',
+        profit: seedAmount(card?.profit_minor),
+        loss: seedAmount(card?.loss_minor),
+      }}
+      onRestoreDraft={(values) => {
+        setBody(values.body ?? '')
+        setProfit(values.profit ?? '')
+        setLoss(values.loss ?? '')
+      }}
     >
       <div className={styles.money}>
         <MoneyField

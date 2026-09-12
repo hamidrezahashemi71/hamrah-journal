@@ -30,8 +30,11 @@
   border-color: var(--border-strong);
 }
 
+/* `--text-secondary`, not `--text-disabled`: the money placeholders are `10000.00` and `0.00`, and
+   they are there to show the exact format the parser requires. At 2.66:1 the one piece of text in
+   the app whose whole job is to be copied was the hardest to read in it. */
 .control::placeholder {
-  color: var(--text-disabled);
+  color: var(--text-secondary);
 }
 
 .control:disabled {

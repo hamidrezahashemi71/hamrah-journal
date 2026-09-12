@@ -1,7 +1,8 @@
-import type { CSSProperties } from 'react'
+import type { CSSProperties, Ref } from 'react'
 
 import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+import { digitForKind } from './keymap.ts'
 import styles from './NewCardBar.module.css'
 
 /**
@@ -19,26 +20,51 @@ import styles from './NewCardBar.module.css'
 interface NewCardBarProps {
   onPick: (id: CardKindId) => void
   disabled?: boolean
+  /**
+   * Where `N` sends focus. A plain prop, not `forwardRef` — React 19 passes `ref` like anything
+   * else (`react19-no-forwardref`).
+   */
+  ref?: Ref<HTMLDivElement>
 }
 
-export function NewCardBar({ onPick, disabled = false }: NewCardBarProps) {
+export function NewCardBar({ onPick, disabled = false, ref }: NewCardBarProps) {
   return (
-    <div className={styles.bar}>
+    <div className={styles.bar} ref={ref}>
       <span className={styles.label}>New</span>
-      {CARD_KIND_LIST.map((definition) => (
-        <button
-          key={definition.id}
-          type="button"
-          className={styles.kind}
-          disabled={disabled}
-          // The registry names a token; this resolves it — the same contract `CardShell` uses, so
-          // a kind's colour is declared once and read everywhere.
-          style={{ '--kind-accent': `var(--${definition.accent})` } as CSSProperties}
-          onClick={() => { onPick(definition.id) }}
-        >
-          {definition.hashtag}
-        </button>
-      ))}
+      {CARD_KIND_LIST.map((definition) => {
+        const digit = digitForKind(definition.id)
+
+        return (
+          <button
+            key={definition.id}
+            type="button"
+            className={styles.kind}
+            disabled={disabled}
+            // The registry names a token; this resolves it — the same contract `CardShell` uses, so
+            // a kind's colour is declared once and read everywhere.
+            style={{ '--kind-accent': `var(--${definition.accent})` } as CSSProperties}
+            // The visible hashtag stays inside the accessible name (WCAG 2.5.3), with the shortcut
+            // spoken rather than left as a bare digit a screen reader would read as part of it.
+            {...(digit === null ? {} : { 'aria-label': `${definition.hashtag}, shortcut ${digit}` })}
+            onClick={() => { onPick(definition.id) }}
+          >
+            {definition.hashtag}
+            {/*
+              The shortcut, shown rather than hidden — this is what makes `N` worth having: it moves
+              focus here, and here is where the digits are. `aria-hidden` because the key is already
+              spoken as part of the button's accessible name above.
+
+              Null past the ninth kind, which has no digit (see `keymap.ts`). The button still
+              works; it simply has no hint.
+            */}
+            {digit !== null && (
+              <kbd className={styles.shortcut} aria-hidden="true">
+                {digit}
+              </kbd>
+            )}
+          </button>
+        )
+      })}
     </div>
   )
 }

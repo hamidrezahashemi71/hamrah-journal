@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest'
+
+import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
+import {
+  digitForKind,
+  isBareKey,
+  isSaveChord,
+  isTypingIn,
+  kindForDigit,
+  KIND_FOR_DIGIT,
+  NEW_CARD_KEY,
+  type KeyChord,
+} from './keymap.ts'
+
+/** A chord with nothing held. Spread over it to add exactly the modifier a case is about. */
+const bare: KeyChord = { key: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false }
+
+describe('the digits come from the registry', () => {
+  /**
+   * Written by hand, per SPEC.md §6 — the expected values are the four kinds in display order, not
+   * a list read back out of the thing under test.
+   */
+  it('gives 1-4 to the four kinds in display order', () => {
+    expect(kindForDigit('1')).toBe('ANALYSIS')
+    expect(kindForDigit('2')).toBe('TRADE')
+    expect(kindForDigit('3')).toBe('RESULT')
+    expect(kindForDigit('4')).toBe('NOTE')
+  })
+
+  it('reads the same map backwards', () => {
+    expect(digitForKind('ANALYSIS')).toBe('1')
+    expect(digitForKind('TRADE')).toBe('2')
+    expect(digitForKind('RESULT')).toBe('3')
+    expect(digitForKind('NOTE')).toBe('4')
+  })
+
+  /**
+   * **The property that lets ARCHITECTURE.md §3's recipe lose a step.**
+   *
+   * Not "the map has four entries" — that would pass a hardcoded map just as happily. This says the
+   * map is exactly the registry, positionally, so a fifth kind is reachable by `5` the moment it is
+   * registered and nobody has to remember a keyboard file exists.
+   */
+  it('assigns each kind the digit of its position in CARD_KIND_LIST', () => {
+    for (const [index, kind] of CARD_KIND_LIST.entries()) {
+      expect(digitForKind(kind.id), `${kind.id} is kind number ${String(index + 1)}`).toBe(
+        String(index + 1),
+      )
+    }
+    expect(KIND_FOR_DIGIT.size).toBe(CARD_KIND_LIST.length)
+  })
+
+  it('has no shortcut on 0, or on any digit past the registry', () => {
+    expect(kindForDigit('0')).toBeNull()
+    expect(kindForDigit(String(CARD_KIND_LIST.length + 1))).toBeNull()
+  })
+
+  it('is not confused by a letter or an empty key', () => {
+    expect(kindForDigit('n')).toBeNull()
+    expect(kindForDigit('')).toBeNull()
+  })
+
+  /** `N` must not collide with a digit, or it would open a card and move focus at once. */
+  it('keeps the new-card key out of the digit map', () => {
+    expect(kindForDigit(NEW_CARD_KEY)).toBeNull()
+  })
+})
+
+describe('isTypingIn', () => {
+  it.each(['INPUT', 'TEXTAREA', 'SELECT'])('treats %s as typing', (tagName) => {
+    expect(isTypingIn({ tagName })).toBe(true)
+  })
+
+  it('treats a contenteditable element as typing whatever its tag', () => {
+    expect(isTypingIn({ tagName: 'DIV', isContentEditable: true })).toBe(true)
+  })
+
+  it.each(['DIV', 'BUTTON', 'BODY', 'OL', 'A'])('does not treat %s as typing', (tagName) => {
+    expect(isTypingIn({ tagName })).toBe(false)
+  })
+
+  /** `document.activeElement` is null on a page that has just loaded and not been clicked. */
+  it('handles no focused element at all', () => {
+    expect(isTypingIn(null)).toBe(false)
+    expect(isTypingIn(undefined)).toBe(false)
+  })
+
+  /** React gives uppercase tag names; a hand-built element or a test double may not. */
+  it('is case-insensitive about the tag name', () => {
+    expect(isTypingIn({ tagName: 'textarea' })).toBe(true)
+  })
+})
+
+describe('isBareKey', () => {
+  it('accepts an unmodified key', () => {
+    expect(isBareKey({ ...bare, key: '3' })).toBe(true)
+  })
+
+  /**
+   * The three that belong to the browser and the OS. `Ctrl+1` switches tab; taking it would be a
+   * bug a user could not report clearly, because the app would simply seem to have stolen a key.
+   */
+  it.each(['ctrlKey', 'metaKey', 'altKey'] as const)('rejects a key held with %s', (modifier) => {
+    expect(isBareKey({ ...bare, key: '3', [modifier]: true })).toBe(false)
+  })
+
+  /** Shift is ours: caps lock, or coming back from a Farsi layout, must not disable the map. */
+  it('still accepts a key held with shift', () => {
+    expect(isBareKey({ ...bare, key: 'N', shiftKey: true })).toBe(true)
+  })
+})
+
+describe('isSaveChord', () => {
+  it('accepts Ctrl+Enter and Cmd+Enter', () => {
+    expect(isSaveChord({ ...bare, key: 'Enter', ctrlKey: true })).toBe(true)
+    expect(isSaveChord({ ...bare, key: 'Enter', metaKey: true })).toBe(true)
+  })
+
+  /**
+   * A bare Enter must NOT save. In a card form the caret is usually in the body textarea, where
+   * Enter is a newline — he writes multi-line notes. Saving on it would make the textarea unusable
+   * and would submit half-written entries.
+   */
+  it('rejects a bare Enter', () => {
+    expect(isSaveChord({ ...bare, key: 'Enter' })).toBe(false)
+  })
+
+  it('rejects Ctrl with any other key', () => {
+    expect(isSaveChord({ ...bare, key: 's', ctrlKey: true })).toBe(false)
+  })
+})

@@ -1,0 +1,108 @@
+import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
+import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+
+/**
+ * The keyboard map, as pure data and pure predicates. UX rule 2.
+ *
+ * **The digits come from the registry, not from a list written here.**
+ *
+ * ARCHITECTURE.md §3's recipe used to say *"add the kind to the keyboard-shortcut map (`5`)"* —
+ * one more of the eight places a fifth kind has to be remembered, and one that fails silently when
+ * it is forgotten: the kind is simply unreachable by keyboard and nothing says why. Deriving the
+ * digit from the kind's position in `CARD_KIND_LIST` deletes that step. The fifth kind gets `5`
+ * the moment it is registered, and day 9 ends with the recipe shorter than it started.
+ *
+ * Everything here is a value or a pure function, so the whole map is tested without a DOM, a
+ * browser or a component (D-034). What is impure — listening, focusing — lives in
+ * `useCardKeymap.ts` at the edge.
+ */
+
+/**
+ * Only the first nine kinds get a digit, and `0` is not one of them.
+ *
+ * A tenth kind would need `10`, which is not a keypress. Better to have no shortcut than one that
+ * cannot be typed — `digitForKind` returns null and `NewCardBar` simply renders no hint, which is
+ * honest. A test pins this rather than leaving it to be discovered.
+ */
+const MAX_DIGIT_SHORTCUTS = 9
+
+/** The key that starts a new card: focus moves to the picker, where the digits are shown. */
+export const NEW_CARD_KEY = 'n'
+
+/** `'1' -> 'ANALYSIS'`, in registry order. */
+export const KIND_FOR_DIGIT: ReadonlyMap<string, CardKindId> = new Map(
+  CARD_KIND_LIST.slice(0, MAX_DIGIT_SHORTCUTS).map((kind, index) => [String(index + 1), kind.id]),
+)
+
+/** The same map read the other way, for the hint each picker button renders. */
+const DIGIT_FOR_KIND: ReadonlyMap<CardKindId, string> = new Map(
+  [...KIND_FOR_DIGIT].map(([digit, id]) => [id, digit]),
+)
+
+/** The kind a digit opens, or null if that key is not a shortcut. */
+export function kindForDigit(key: string): CardKindId | null {
+  return KIND_FOR_DIGIT.get(key) ?? null
+}
+
+/** The digit that opens a kind, or null if it is past the ninth. */
+export function digitForKind(id: CardKindId): string | null {
+  return DIGIT_FOR_KIND.get(id) ?? null
+}
+
+/**
+ * Just enough of an element to decide whether someone is typing into it.
+ *
+ * Structural rather than `HTMLElement`, so the test describes the cases as plain objects and needs
+ * no DOM — the same reason the ordering rules live in `staged.ts` rather than in the hook.
+ */
+export interface FocusedElement {
+  readonly tagName: string
+  readonly isContentEditable?: boolean
+}
+
+const TYPING_TAGS = new Set(['INPUT', 'TEXTAREA', 'SELECT'])
+
+/**
+ * Whether a keystroke is going into a text field — in which case a bare letter or digit belongs to
+ * the field, not to the app.
+ *
+ * This is the difference between a keyboard map and a keyboard trap. He writes Farsi prose
+ * containing digits into the body textarea; if `3` opened a Result card from there, the feature
+ * that makes the journal fast would make it unusable.
+ */
+export function isTypingIn(element: FocusedElement | null | undefined): boolean {
+  if (element === null || element === undefined) return false
+  if (element.isContentEditable === true) return true
+  return TYPING_TAGS.has(element.tagName.toUpperCase())
+}
+
+/** The parts of a keyboard event these predicates read. Structural, again, so tests need no DOM. */
+export interface KeyChord {
+  readonly key: string
+  readonly ctrlKey: boolean
+  readonly metaKey: boolean
+  readonly altKey: boolean
+  readonly shiftKey: boolean
+}
+
+/**
+ * A bare keystroke — no Ctrl, Alt or Meta.
+ *
+ * Shift is deliberately *not* tested: he may have caps on, or be coming out of a Farsi layout, and
+ * `Shift+N` is still plainly an `N`. The other three are not ours to take — `Ctrl+1` switches
+ * browser tabs and `Alt+…` opens menus, and a journal that swallowed those would be a worse citizen
+ * of the machine than the Telegram window it is replacing.
+ */
+export function isBareKey(event: KeyChord): boolean {
+  return !event.ctrlKey && !event.metaKey && !event.altKey
+}
+
+/**
+ * `Ctrl+Enter` / `Cmd+Enter` — save (UX rule 2).
+ *
+ * Both accelerators, because this is the one chord in the app a person arrives with muscle memory
+ * for, and it is the same gesture under either name.
+ */
+export function isSaveChord(event: KeyChord): boolean {
+  return event.key === 'Enter' && (event.ctrlKey || event.metaKey)
+}

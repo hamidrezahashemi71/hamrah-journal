@@ -37,8 +37,11 @@ export function Field({ label, hint, error, children }: FieldProps) {
           {hint}
         </p>
       )}
+      {/* Field errors quote the user back at himself — `parseMoneyToMinor` throws
+          `not a money value: ${input}`, and the input may be Farsi. Known limit: the message is
+          prefixed with English, so the echoed text will not flip the line. See D-066. */}
       {error !== undefined && (
-        <p className={styles.error} id={errorId} role="alert">
+        <p className={styles.error} id={errorId} role="alert" dir="auto">
           {error}
         </p>
       )}

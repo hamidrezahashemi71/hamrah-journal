@@ -49,10 +49,22 @@ export function DeleteAccountDialog({
     }
   }
 
+  /*
+   * The name is the only user-entered part of the heading, so it is the only part that decides its
+   * own direction. On the whole string `dir="auto"` would have resolved against the `D` of
+   * "Delete" and never reached the name — and as a template string there was no element to put the
+   * attribute on at all, which is why `Dialog.title` became a `ReactNode` (D-066).
+   */
+  const title = (
+    <>
+      Delete <span dir="auto">{accountName}</span>?
+    </>
+  )
+
   return (
     <Dialog
       open={open}
-      title={`Delete ${accountName}?`}
+      title={title}
       onClose={onCancel}
       footer={
         <>
@@ -82,9 +94,15 @@ export function DeleteAccountDialog({
         </>
       )}
 
+      {/* The same dead end as `DeleteCardDialog`, and the same way out: without a retry a failed
+          count left the Delete button disabled forever, in a dialog whose only other exit was
+          "Keep it". */}
       {counts.error !== null && (
         <p className={styles.warning} role="alert">
-          Could not read what this would delete: {counts.error}
+          Could not count what this would remove: {counts.error}{' '}
+          <Button variant="ghost" size="sm" onClick={counts.reload}>
+            Try again
+          </Button>
         </p>
       )}
 

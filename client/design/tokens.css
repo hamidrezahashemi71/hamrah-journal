@@ -45,6 +45,9 @@
   --ink-600: #3a342c;
   --ink-500: #554e44;
   --ink-400: #6e665b;
+  /* Added on day 9: the quietest ink that still clears WCAG AA on every ground we paint on
+     (4.66:1 on --bg-page, 4.54:1 on --bg-surface). See --text-faint below. */
+  --ink-350: #8d8271;
   --ink-300: #9c9287;
   --ink-100: #ede7dd;
 
@@ -73,7 +76,27 @@
 
   --text-primary: var(--ink-100);
   --text-secondary: var(--ink-300);
+
+  /*
+   * `--text-disabled` was doing two unrelated jobs, and only one of them is exempt from the
+   * contrast rules.
+   *
+   * A *disabled control* may be quiet: WCAG excludes inactive controls from 1.4.3, and looking
+   * unavailable is the point. **Recessive but readable text is not exempt** — and three of the
+   * four things wearing this token were that: the blank day tabs (interactive buttons), the
+   * "filed on a different day" note on a card row, and the money-format placeholder. All three
+   * measured 3.3:1 or worse.
+   *
+   * The last is the one that stung: `10000.00` in the money box exists to *demonstrate the format
+   * the parser requires*, and it was the least readable text in the application.
+   *
+   * The `.dateNote` case matters for a different reason — it is the marker that a card's instant
+   * disagrees with the tab it is filed under, and the entire D-045/D-049 defect class exists
+   * because that disagreement was invisible. Making the fix visible and then printing it at
+   * 3.3:1 would have been a thin sort of fix.
+   */
   --text-disabled: var(--ink-400);
+  --text-faint: var(--ink-350);
 
   --profit: var(--jade);
   --loss: var(--clay);

@@ -41,3 +41,21 @@ export function imageFilesFrom(items: DataTransferItemList | undefined): File[] 
 export function carriesFiles(transfer: DataTransfer): boolean {
   return transfer.types.includes('Files')
 }
+
+/** The image files a `<input type="file">` produced, filtered by the same rule as paste and drop. */
+export function imageFilesFromList(files: FileList | null): File[] {
+  return [...(files ?? [])].filter((file) => file.type.startsWith('image/'))
+}
+
+/**
+ * What a person is told when what they pasted, dropped or picked was not an image.
+ *
+ * One sentence, in one place, because all three paths reach it and three wordings for one refusal
+ * would read as three different problems. It names the formats rather than only the refusal, so
+ * the next action is in the message (UX rule 8).
+ *
+ * Kept in step with the server's allow-list in `server/media/storage.ts` — which stays the
+ * authority. This is the client saying the same thing sooner, not a second rule.
+ */
+export const NOT_AN_IMAGE_NOTICE =
+  'That was not an image, so nothing was added. Screenshots only — PNG, JPEG, WebP or GIF.'

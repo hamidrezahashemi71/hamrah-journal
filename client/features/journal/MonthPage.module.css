@@ -62,3 +62,20 @@
   margin: 0;
   color: var(--loss);
 }
+
+.errorActions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/*
+ * The balance could not be read.
+ *
+ * A word, at the same size as the figure it replaces, so the header does not change height — and
+ * in secondary ink rather than the loss colour, because a failed request is not a losing trade and
+ * `--loss` in the balance slot would read as one for the half-second before it registers.
+ */
+.unavailable {
+  color: var(--text-secondary);
+  font-size: var(--text-base);
+}

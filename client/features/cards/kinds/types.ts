@@ -78,6 +78,12 @@ export interface CardFormProps {
    * images at all is `definition.hasImages`, and the frame owns that gate (D-051).
    */
   images?: readonly CardImage[]
+  /**
+   * Where this form's draft is stored, built by the dialog and passed straight through to
+   * `CardFormFrame` — a `Form` neither reads nor writes it. Threaded like `images`, for the same
+   * reason: the frame owns the machinery, the kind owns only its own fields.
+   */
+  draftKey: string
   onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
   onCancel: () => void
 }

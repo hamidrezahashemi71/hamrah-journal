@@ -1,7 +1,7 @@
 import { useRef, useState, type DragEvent, type ReactNode } from 'react'
 
 import { Button } from '../../../design/index.ts'
-import { carriesFiles, imageFilesFrom } from './clipboard.ts'
+import { carriesFiles, imageFilesFrom, imageFilesFromList } from './clipboard.ts'
 import styles from './ImageDropZone.module.css'
 
 /**
@@ -14,20 +14,40 @@ import styles from './ImageDropZone.module.css'
  */
 interface ImageDropZoneProps {
   onFiles: (files: File[]) => void
+  /** Something arrived that was not an image. The frame owns the message; paste reaches it too. */
+  onReject: () => void
+  /** The refusal to show, or null. Rendered here because this is where the images are. */
+  notice?: string | null
   /** The image strip, so the drop target and what it holds are one region. */
   children: ReactNode
 }
 
-export function ImageDropZone({ onFiles, children }: ImageDropZoneProps) {
+export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDropZoneProps) {
   const picker = useRef<HTMLInputElement>(null)
   const [over, setOver] = useState(false)
 
+  /**
+   * **`preventDefault` first, unconditionally — before any test of what was dropped.**
+   *
+   * `onDragOver` below already claims *every* file drag, so the drop always lands here. The first
+   * version of this returned early when nothing was an image, *before* cancelling the event — and
+   * the browser's default action for a dropped file is to navigate to it. So dropping a PDF, a
+   * folder, or a file whose type the OS reports as empty replaced the page: the half-written card,
+   * its text, and every screenshot already pasted into it, gone in one mis-aimed drag.
+   *
+   * It was invisible to every test (nothing drives a real drag) and it is exactly the data loss
+   * UX rule 4 exists to forbid. Found by the `web-design-guidelines` pass on day 9.
+   */
   function handleDrop(event: DragEvent<HTMLDivElement>): void {
-    const files = imageFilesFrom(event.dataTransfer.items)
-    setOver(false)
-    if (files.length === 0) return
-
     event.preventDefault()
+    setOver(false)
+
+    const files = imageFilesFrom(event.dataTransfer.items)
+    if (files.length === 0) {
+      onReject()
+      return
+    }
+
     onFiles(files)
   }
 
@@ -70,12 +90,31 @@ export function ImageDropZone({ onFiles, children }: ImageDropZoneProps) {
           multiple
           hidden
           onChange={(event) => {
-            onFiles([...(event.target.files ?? [])])
+            // Filtered by the same rule as paste and drop. `accept` above is only a hint — the
+            // file dialog lets anyone switch it to "All files" — so without this a chosen PDF was
+            // staged as though it were a screenshot, drew a broken preview, and was refused only
+            // when Save was pressed. Paste and drop had always filtered; the picker had not.
+            const files = imageFilesFromList(event.target.files)
             // Cleared so choosing the same file twice in a row fires `change` the second time.
             event.target.value = ''
+
+            if (files.length === 0) {
+              onReject()
+              return
+            }
+            onFiles(files)
           }}
         />
       </div>
+
+      {/* Where the refusal lands, for all three routes in — this is where the images are, so it is
+          where their absence has to be explained. `role="alert"` because it answers an action the
+          user just took and there is nothing else on screen to show it failed. */}
+      {notice !== null && notice !== undefined && (
+        <p className={styles.notice} role="alert">
+          {notice}
+        </p>
+      )}
 
       {children}
     </div>

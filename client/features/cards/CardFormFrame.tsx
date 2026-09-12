@@ -4,14 +4,19 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../../../shared/time.ts'
-import { Button, Field, TextInput } from '../../design/index.ts'
+import { Button } from '../../design/index.ts'
+import { CardWhenFields } from './CardWhenFields.tsx'
+import { DraftNotice } from './DraftNotice.tsx'
+import type { DraftContent } from './draft.ts'
 import { commitImages } from './images/api.ts'
-import { imageFilesFrom } from './images/clipboard.ts'
+import { imageFilesFrom, NOT_AN_IMAGE_NOTICE } from './images/clipboard.ts'
 import { ImageDropZone } from './images/ImageDropZone.tsx'
 import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
+import { isSaveChord } from './keymap.ts'
 import { clockTime, composeOccurredAt, instantDateOf } from './time.ts'
+import { useCardDraft } from './useCardDraft.ts'
 import styles from './CardFormFrame.module.css'
 
 /**
@@ -57,6 +62,24 @@ interface CardFormFrameProps {
   buildPayload: () => CardPayload | null
   onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
   onCancel: () => void
+  /**
+   * The key this form's draft is stored under, from `draftKey`. The dialog builds it, because it
+   * is the only thing that knows the account and whether this is a create or an edit.
+   */
+  draftKey: string
+  /**
+   * The kind's own field values, **raw — as typed, not as parsed**: `"125.5"`, never `12550`.
+   *
+   * This is how a draft captures a kind's own columns without anything central knowing what they
+   * are. The frame owns `day`, `instantDate` and `time` because every card has them; each `Form`
+   * owns and hands over its own, exactly as it already builds its own payload (D-046). A fifth
+   * kind adds these lines inside its own folder, which §3's recipe already sends you to.
+   */
+  draftValues: Record<string, string>
+  /** The same values as they are with no draft — so "nothing was typed" is distinguishable. */
+  baselineValues: Record<string, string>
+  /** Put a draft's values back. Only the kind's own `Form` knows which setter each one belongs to. */
+  onRestoreDraft: (values: Record<string, string>) => void
   /** The kind's own fields. */
   children: ReactNode
 }
@@ -73,12 +96,23 @@ export function CardFormFrame({
   buildPayload,
   onSubmit,
   onCancel,
+  draftKey,
+  draftValues,
+  baselineValues,
+  onRestoreDraft,
   children,
 }: CardFormFrameProps) {
   const [day, setDay] = useState(card?.day ?? initialDay)
-  // The time auto-fills from the system clock on a new card (UX rule 3), and shows the digits an
-  // existing card was written with — read off the string, never through `Date` (D-041).
-  const [time, setTime] = useState(() => clockTime(card?.occurred_at ?? nowIsoWithOffset()))
+  /**
+   * The time auto-fills from the system clock on a new card (UX rule 3), and shows the digits an
+   * existing card was written with — read off the string, never through `Date` (D-041).
+   *
+   * Captured once, and kept, because the draft baseline needs the *same* value: recomputing
+   * `nowIsoWithOffset()` each render would make the baseline fingerprint change every time the
+   * minute ticked over, and the form would save a draft of an untouched dialog once a minute.
+   */
+  const [initialTime] = useState(() => clockTime(card?.occurred_at ?? nowIsoWithOffset()))
+  const [time, setTime] = useState(initialTime)
   // The date of the instant itself, which is a different question from `day` (D-049).
   const [instantDate, setInstantDate] = useState(() =>
     card === undefined ? initialDay : instantDateOf(card.occurred_at, card.day),
@@ -102,8 +136,47 @@ export function CardFormFrame({
   const [timeError, setTimeError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  /** Something pasted, dropped or picked was not an image. Cleared as soon as one arrives. */
+  const [imageNotice, setImageNotice] = useState<string | null>(null)
 
   const media = useStagedImages(images)
+
+  /**
+   * **A draft holds text and field values. It cannot hold screenshots** — they are `File` objects,
+   * and at screenshot sizes they have no business in `localStorage` even encoded.
+   *
+   * So the count of *pending* ones goes in instead, and the notice admits what did not come back.
+   * Pending only: on an edit the already-stored images are re-fetched from the server with the
+   * card and were never at risk, so counting them would raise an alarm about nothing.
+   */
+  const pendingImageCount = media.staged.filter((entry) => entry.state === 'pending').length
+
+  const content: DraftContent = { day, instantDate, time, values: draftValues, pendingImageCount }
+  const baseline: DraftContent = {
+    day: card?.day ?? initialDay,
+    instantDate: card === undefined ? initialDay : instantDateOf(card.occurred_at, card.day),
+    time: initialTime,
+    values: baselineValues,
+    pendingImageCount: 0,
+  }
+
+  const draft = useCardDraft({
+    key: draftKey,
+    cardUpdatedAt: card?.updated_at ?? null,
+    content,
+    baseline,
+    onApply: (restored) => {
+      setDay(restored.day)
+      setInstantDate(restored.instantDate)
+      setTime(restored.time)
+      onRestoreDraft(restored.values)
+    },
+  })
+
+  function addFiles(files: readonly File[]): void {
+    setImageNotice(null)
+    media.add(files)
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -136,6 +209,16 @@ export function CardFormFrame({
         : () => Promise.resolve()
 
       await onSubmit({ ...payload, day, occurred_at: occurredAt }, attachImages)
+
+      /**
+       * Saved — so there is nothing unsaved left to keep.
+       *
+       * After `onSubmit`, deliberately: it resolves only once the card row *and* its screenshots
+       * are on the server (D-054), and a throw on either skips this line entirely. Clearing before
+       * the request would delete the draft on the exact path — a failed save — that drafts exist
+       * to protect.
+       */
+      draft.clear()
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed, and whatever was pasted is still
       // in the strip — including the message the server itself gave (D-025).
@@ -151,6 +234,25 @@ export function CardFormFrame({
       className={styles.form}
       onSubmit={(event) => void handleSubmit(event)}
       /**
+       * **`Ctrl`/`Cmd`+`Enter` saves** (UX rule 2), and it is on the form for exactly D-053's
+       * reason: the caret is in the body textarea, because he types the note and then saves, and
+       * keydown bubbles *up*. A handler on the submit button would only fire when the button
+       * already had focus — which is precisely when the chord is not needed.
+       *
+       * `requestSubmit()` rather than calling `handleSubmit` directly: it runs native constraint
+       * validation first, so a `required` field that is empty is reported by the browser exactly
+       * as it is when the button is clicked. Calling the handler would skip that and send an
+       * invalid payload to the server to be refused there instead.
+       *
+       * Bare `Enter` deliberately does nothing — it is a newline in the body, and he writes
+       * multi-line entries (see `isSaveChord`).
+       */
+      onKeyDown={(event) => {
+        if (!isSaveChord(event)) return
+        event.preventDefault()
+        event.currentTarget.requestSubmit()
+      }}
+      /**
        * **The paste listener belongs on the form, not on the image box.**
        *
        * A paste arrives at whatever has the caret — the body textarea, almost always, because he
@@ -159,28 +261,53 @@ export function CardFormFrame({
        * nothing, in the one flow it exists for. The form is the common ancestor.
        *
        * **And it must not hijack every paste.** `imageFilesFrom` returns nothing for a text
-       * clipboard, and this returns immediately in that case having touched the event not at all,
-       * so pasting a paragraph of Farsi into the body still pastes Farsi. `preventDefault` is
-       * called only on the branch that actually took an image.
+       * clipboard, so a clipboard carrying no file at all is left entirely alone and pasting a
+       * paragraph of Farsi into the body still pastes Farsi. `preventDefault` is called only on
+       * the branch that actually took an image.
+       *
+       * A clipboard that *does* carry a file which is not an image is a different case: there is
+       * nothing to paste as text either, so it is refused out loud rather than silently. That was
+       * the gap — pasting the wrong thing looked exactly like the app being broken.
        */
       onPaste={
         definition.hasImages
           ? (event) => {
               const files = imageFilesFrom(event.clipboardData.items)
-              if (files.length === 0) return
+              if (files.length > 0) {
+                event.preventDefault()
+                addFiles(files)
+                return
+              }
 
-              event.preventDefault()
-              media.add(files)
+              if (event.clipboardData.files.length > 0) {
+                event.preventDefault()
+                setImageNotice(NOT_AN_IMAGE_NOTICE)
+              }
             }
           : undefined
       }
     >
+      {/*
+        What the form found unsaved, and — the part that matters — what could not come back with
+        it. Above the fields, because it is about every one of them.
+      */}
+      <DraftNotice
+        prompt={draft.prompt}
+        onAccept={draft.accept}
+        onDismiss={draft.dismissNotice}
+        onDiscard={draft.discard}
+      />
+
       {children}
 
       {/* The one gate on the write side (D-051). It reads a registry field; it does not know
           which kinds set it, and it never will. */}
       {definition.hasImages ? (
-        <ImageDropZone onFiles={media.add}>
+        <ImageDropZone
+          onFiles={addFiles}
+          onReject={() => { setImageNotice(NOT_AN_IMAGE_NOTICE) }}
+          notice={imageNotice}
+        >
           <ImageStrip
             staged={media.staged}
             adding={media.adding}
@@ -190,55 +317,15 @@ export function CardFormFrame({
         </ImageDropZone>
       ) : null}
 
-      <div className={styles.when}>
-        {/* Two dates that mean different things, so each says which it is. Without the hints
-            "Day" and "Happened on" read as one datetime split in half, which is the misreading
-            the whole D-045/D-049 defect class comes from. */}
-        <Field label="Day" hint="Which tab it is filed under.">
-          {({ id, describedBy }) => (
-            <TextInput
-              id={id}
-              aria-describedby={describedBy}
-              type="date"
-              value={day}
-              required
-              onChange={(event) => { handleDayChange(event.target.value) }}
-            />
-          )}
-        </Field>
-
-        {/* Only when editing. A new card's instant is dated by the tab it is written in, which is
-            right by construction — a third date box on the fast path would be a keystroke charged
-            on every entry the journal exists to make quick (UX rule 9). */}
-        {card !== undefined && (
-          <Field label="Happened on" hint="When it actually happened. This is what orders it and moves the balance.">
-            {({ id, describedBy }) => (
-              <TextInput
-                id={id}
-                aria-describedby={describedBy}
-                type="date"
-                value={instantDate}
-                required
-                onChange={(event) => { setInstantDate(event.target.value) }}
-              />
-            )}
-          </Field>
-        )}
-
-        <Field label="Time" {...(timeError !== null ? { error: timeError } : {})}>
-          {({ id, describedBy, invalid }) => (
-            <TextInput
-              id={id}
-              aria-describedby={describedBy}
-              invalid={invalid}
-              type="time"
-              value={time}
-              required
-              onChange={(event) => { setTime(event.target.value) }}
-            />
-          )}
-        </Field>
-      </div>
+      <CardWhenFields
+        day={day}
+        onDayChange={handleDayChange}
+        instantDate={card === undefined ? null : instantDate}
+        onInstantDateChange={setInstantDate}
+        time={time}
+        onTimeChange={setTime}
+        timeError={timeError}
+      />
 
       {formError !== undefined && (
         <p className={styles.error} role="alert">

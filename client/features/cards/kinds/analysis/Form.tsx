@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
-import { FORM_LEVEL, fieldErrors } from '../../validation.ts'
+import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
 /**
@@ -11,7 +11,15 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  * `AnalysisPayloadSchema` declares — and that schema is also what judges them below, so the
  * messages shown here are not a second copy of the rules (D-046).
  */
-export function AnalysisForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
+export function AnalysisForm({
+  card,
+  day,
+  definition,
+  images,
+  draftKey,
+  onSubmit,
+  onCancel,
+}: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -33,6 +41,16 @@ export function AnalysisForm({ card, day, definition, images, onSubmit, onCancel
       buildPayload={buildPayload}
       onSubmit={onSubmit}
       onCancel={onCancel}
+      // The kind's own fields, for the draft. `timeframe` goes in as a string and comes back
+      // through `asTimeframe`, which refuses anything the schema does not declare — a draft is
+      // untrusted input like any other (see `draft.ts`).
+      draftKey={draftKey}
+      draftValues={{ body, timeframe: timeframe ?? '' }}
+      baselineValues={{ body: card?.body ?? '', timeframe: card?.timeframe ?? '' }}
+      onRestoreDraft={(values) => {
+        setBody(values.body ?? '')
+        setTimeframe(asTimeframe(values.timeframe))
+      }}
     >
       <BodyField
         value={body}

@@ -25,7 +25,15 @@ export function Money({ minor, tone = 'plain', currency, signed = false }: Money
     <span className={`${styles.money} ${styles[tone]} tabular`}>
       {sign}
       {formatMinor(minor)}
-      {currency !== undefined && <span className={styles.currency}> {currency}</span>}
+      {/* The currency is a free-text field on the account form — `.toUpperCase()` is a no-op on
+          Persian, so `ریال` is storable and therefore renderable. The figure itself stays
+          left-to-right: digits are neutral characters and Latin numerals stay (UX rule 5). */}
+      {currency !== undefined && (
+        <span className={styles.currency} dir="auto">
+          {' '}
+          {currency}
+        </span>
+      )}
     </span>
   )
 }

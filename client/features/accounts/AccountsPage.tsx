@@ -41,7 +41,15 @@ export function AccountsPage() {
   return (
     <div className={styles.page}>
       <Toolbar title="Accounts">
-        {panel.mode === 'none' && accounts.data !== null && accounts.data.length > 0 && (
+        {/*
+          Hidden while the empty state is showing, because that state has its own "Create an
+          account" button and two of them would be one too many.
+
+          It is deliberately NOT hidden when the list failed to load: gating this on
+          `accounts.data !== null` meant a failed read left no way to create an account at all,
+          only to retry the read — and creating one does not depend on having read the others.
+        */}
+        {panel.mode === 'none' && accounts.data?.length !== 0 && (
           <Button variant="primary" onClick={() => { setPanel({ mode: 'create' }) }}>
             New account
           </Button>
@@ -87,8 +95,10 @@ export function AccountsPage() {
 
         {panel.mode === 'edit' && (
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle} dir="auto">
-              Edit {panel.account.name}
+            {/* Same trap as the meta row below: on the heading the attribute resolved against the
+                `E` of "Edit" and never saw the name. It belongs on the name. */}
+            <h2 className={styles.panelTitle}>
+              Edit <span dir="auto">{panel.account.name}</span>
             </h2>
             <AccountForm
               mode="edit"
@@ -118,8 +128,18 @@ export function AccountsPage() {
                   <span className={styles.name} dir="auto">
                     {account.name}
                   </span>
-                  <span className={styles.meta} dir="auto">
-                    {account.account_type} · {account.broker} · opened {account.opened_on}
+                  {/*
+                    `dir="auto"` on the *broker alone*, not on the row.
+
+                    On the whole span it was inert: direction comes from the **first strong
+                    directional character**, and that is the `D`/`L`/`P` of `DEMO`/`LIVE`/`PROP`,
+                    so a Farsi broker name could never flip anything. Worse than missing, because a
+                    grep for `dir=` counted it as done. The row stays left-to-right — it is mostly
+                    Latin — and only the user's own text decides its own direction.
+                  */}
+                  <span className={styles.meta}>
+                    {account.account_type} ·{' '}
+                    <span dir="auto">{account.broker}</span> · opened {account.opened_on}
                   </span>
                 </button>
 

@@ -1,5 +1,7 @@
 import type { ZodObject } from 'zod'
 
+import { TimeframeSchema, type Timeframe } from '../../../shared/schemas/primitives.ts'
+
 /**
  * Client-side validation for a card, taken from the schemas rather than written a second time.
  *
@@ -42,4 +44,17 @@ export function fieldErrors(schema: ZodObject, payload: unknown): Record<string,
   }
 
   return errors
+}
+
+/**
+ * A timeframe restored from a draft, or null.
+ *
+ * Drafts are stored as flat strings so that nothing central has to know a kind's field types — but
+ * that means a value read back out of `localStorage` is untrusted input, exactly like a row read
+ * out of SQLite (D-019). An edited or stale draft claiming `timeframe: "H7"` must become null
+ * here, not be set into state and then refused by the server.
+ */
+export function asTimeframe(value: string | undefined): Timeframe | null {
+  const parsed = TimeframeSchema.safeParse(value)
+  return parsed.success ? parsed.data : null
 }

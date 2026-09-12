@@ -94,9 +94,20 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
         </>
       )}
 
+      {/*
+        **A dead end until day 9.** The confirm button gates on `counts.data === null`, so a failed
+        count left it disabled forever with no way to try again: the dialog could not do the one
+        thing it exists for, and never said so — the only exit was "Keep it".
+
+        That is the right default (never offer to delete before knowing what would go with it), but
+        it needs a way out. Retrying is the way out, and the sentence now says so.
+      */}
       {counts.error !== null && (
         <p className={styles.warning} role="alert">
-          Could not read what this would delete: {counts.error}
+          Could not count what this would remove: {counts.error}{' '}
+          <Button variant="ghost" size="sm" onClick={counts.reload}>
+            Try again
+          </Button>
         </p>
       )}
 

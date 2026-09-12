@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import type { Card } from '../../../shared/schemas/card.ts'
 import { localDay } from '../../../shared/time.ts'
@@ -9,6 +9,7 @@ import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx
 import { CardList } from '../cards/CardList.tsx'
 import { DeleteCardDialog } from '../cards/DeleteCardDialog.tsx'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
+import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { DayTabs } from './DayTabs.tsx'
 import { readAccount, readDay, readMonth } from './api.ts'
 import { monthLabel, shiftMonth } from './month.ts'
@@ -39,6 +40,24 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [deleting, setDeleting] = useState<Card | null>(null)
 
+  const pickerRef = useRef<HTMLDivElement>(null)
+
+  /**
+   * The keyboard map (UX rule 2). The digits come from the registry, so a fifth kind is reachable
+   * by `5` with no edit here or anywhere else — see `keymap.ts`.
+   *
+   * Off unless a day is selected and no dialog is open: with no day there is nothing to write in,
+   * and with a dialog open the keys belong to it.
+   */
+  useCardKeymap({
+    enabled: day !== null && composing === null && deleting === null,
+    onPickKind: (kind) => { setComposing({ mode: 'create', kind }) },
+    // `N` does not open anything — it moves focus to the picker, which is where the digits are
+    // shown. The app has no "New card" step to open (the four buttons *are* the picker), so a key
+    // that invented one would add the keystroke the bar exists to remove.
+    onFocusPicker: () => { pickerRef.current?.querySelector('button')?.focus() },
+  })
+
   // Derived during render, not copied into state by an effect
   // (`rerender-derived-state-no-effect`).
   const counts = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry.count]))
@@ -64,17 +83,30 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     view.reload()
   }
 
+  /**
+   * The account itself could not be read.
+   *
+   * Titled "Could not open this account", not "Not found": a transient 500 or a dropped connection
+   * says nothing about whether the account exists, and the old wording asserted it did not — then
+   * offered no way to find out, because there was no retry. Both ways out are here now, with the
+   * one that keeps him where he is first.
+   */
   if (account.error !== null) {
     return (
       <div className={styles.page}>
-        <Toolbar title="Not found" />
+        <Toolbar title="Could not open this account" />
         <div className={styles.body}>
           <p className={styles.error} role="alert">
             {account.error}
           </p>
-          <Button variant="secondary" onClick={() => { navigate({ name: 'accounts' }) }}>
-            Back to accounts
-          </Button>
+          <div className={styles.errorActions}>
+            <Button variant="primary" onClick={account.reload}>
+              Try again
+            </Button>
+            <Button variant="secondary" onClick={() => { navigate({ name: 'accounts' }) }}>
+              Back to accounts
+            </Button>
+          </div>
         </div>
       </div>
     )
@@ -102,16 +134,30 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           </Button>
         </div>
 
-        {/* The balance is derived on every read — nothing here is a stored total (D-003). */}
+        {/*
+          The balance is derived on every read — nothing here is a stored total (D-003).
+
+          Two fixes live in these few lines. The placeholder is inside `.balanceValue` so the
+          header does not change height when the figure arrives: it was a 15px `…` replaced by a
+          24px number, and every month change grew the header by ~9px and shifted the tabs and the
+          whole list under the cursor.
+
+          And `…` no longer means two things. `view.data === null` is true both while loading and
+          after a failure, so a failed month read printed a patient ellipsis forever. The most
+          important derived number in the app must not look like it is still thinking when it has
+          actually given up.
+        */}
         <div className={styles.balance}>
           <span className={styles.balanceLabel}>Balance</span>
-          {view.data === null ? (
-            <span className={styles.muted}>…</span>
-          ) : (
-            <span className={styles.balanceValue}>
+          <span className={styles.balanceValue}>
+            {view.data !== null ? (
               <Money minor={view.data.balance_minor} currency={account.data?.currency ?? 'USD'} />
-            </span>
-          )}
+            ) : view.error !== null ? (
+              <span className={styles.unavailable}>Unavailable</span>
+            ) : (
+              <span className={styles.muted}>…</span>
+            )}
+          </span>
         </div>
       </header>
 
@@ -120,6 +166,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         counts={counts}
         selected={day}
         today={today}
+        // Before the counts land every day looks blank, which is indistinguishable from a month
+        // he genuinely wrote nothing in.
+        loading={view.loading && view.data === null}
         onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }}
       />
 
@@ -173,6 +222,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
             form, no "New card" button to pass through first. It is generated from the registry. */}
         {day !== null && (
           <NewCardBar
+            ref={pickerRef}
             disabled={dayView.loading}
             onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           />

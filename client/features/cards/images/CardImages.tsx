@@ -27,16 +27,29 @@ export function CardImages({ images }: CardImagesProps) {
           {/* The original opens in a new tab — the "viewer" §5 mentions, at the cost of no
               component. A lightbox is not in SPEC.md §2 and the browser's own image view has
               zoom and pan already. */}
+          {/*
+            The accessible name lives on the LINK, and the thumbnail is `alt=""`.
+
+            It used to be `alt={image.original_name}` — the user's own filename, which is
+            `Screenshot 2026-09-11 at 14.22.03.png` in practice: digit soup read out character by
+            character, and (being user text) it also wanted a `dir` it could never carry, because
+            an attribute has no direction of its own. Naming the link by what it *does* answers
+            both: the position is what distinguishes one screenshot from another in a card, and
+            relative to a link whose purpose is stated the image really is decorative.
+
+            It also says the tab will open, which `target="_blank"` otherwise does silently.
+          */}
           <a
             className={styles.link}
             href={`/media/${image.file_path}`}
             target="_blank"
             rel="noreferrer"
+            aria-label={`Open screenshot ${String(index + 1)} of ${String(images.length)} in a new tab`}
           >
             <img
               className={styles.thumb}
               src={`/media/${image.thumb_path ?? image.file_path}`}
-              alt={image.original_name ?? `Screenshot ${String(index + 1)}`}
+              alt=""
               loading="lazy"
               decoding="async"
               {...(image.width !== null && image.height !== null

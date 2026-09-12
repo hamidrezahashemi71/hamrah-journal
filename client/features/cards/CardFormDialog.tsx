@@ -6,6 +6,7 @@ import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { Dialog } from '../../design/index.ts'
 import { createCard, updateCard } from './api.ts'
+import { draftKey, draftSlot } from './draft.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput } from './kinds/types.ts'
 
@@ -119,6 +120,10 @@ export function CardFormDialog({
     <Dialog
       open
       title={`${card === undefined ? 'New' : 'Edit'} ${definition.label.toLowerCase()}`}
+      // This dialog holds work. A click beside it must not discard the entry and the screenshots
+      // pasted into it — and the draft cannot rescue the screenshots, only the words. `Esc` and
+      // Cancel still close it, because those are decisions.
+      dismiss="explicit"
       onClose={handleClose}
     >
       <Form
@@ -126,6 +131,16 @@ export function CardFormDialog({
         day={day}
         definition={definition}
         {...(images !== undefined ? { images } : {})}
+        /*
+         * Where this form's draft lives. Built here because this is the only component that knows
+         * the account and whether a card is being created or edited.
+         *
+         * On a create the key carries the *kind*, or an abandoned Analysis would be restored into
+         * the next new Note — dropping its text into a form with different fields. On an edit it
+         * carries the card id. `day` is the tab the dialog opened on, never the editable field:
+         * the key has to be stable for the life of the form.
+         */
+        draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId))}
         onSubmit={handleSubmit}
         onCancel={handleClose}
       />
