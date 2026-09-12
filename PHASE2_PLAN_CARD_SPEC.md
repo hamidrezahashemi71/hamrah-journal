@@ -465,3 +465,50 @@ component exists with the right seam, the scratch dialog is a small second paren
 earlier would mean designing the seam before the thing it serves exists.
 
 Touches no schema, so it does not affect migration 0002 and is not urgent.
+
+---
+
+# Part 5 — the arrow points the other way on `#trade`. 2026-09-13
+
+Asked: *should the calculation be automatic on `#trade` and typed by hand on `#plan`?*
+
+It is the reverse, and the reason is what each card is for.
+
+| | `#plan` | `#trade` |
+|---|---|---|
+| entry / stop / target | typed | typed (later, filled from MT5) |
+| **volume** | **computed by the app** | **typed — it is a fact** |
+| risk money · risk % · R:R | computed, shown | computed, shown |
+
+A plan is a commitment not yet executed. He knows the three prices — he reads them off the chart.
+What he does not know is the size, and that is precisely what the calculator answers. **Typing the
+volume by hand on a plan gives up the feature's only job**, and hands back the 71× risk spread the
+whole design exists to close.
+
+A trade is what happened. Entry is the fill, stop is what was actually set, volume is what was
+actually sent — four facts, not four choices. Nothing is left to calculate. What is worth computing
+is the risk and R:R he *actually took*, so that later it can be set beside what he intended.
+
+In one line:
+
+> **`#plan` — give it three prices and a percentage, get a size.**
+> **`#trade` — give it four facts, get the risk you actually ran.**
+
+Same fields, same pure function, the arrow reversed.
+
+## 21. What this means for the component seam
+
+Part 4 §18 requires one component with no `mode` prop. That still holds, because the difference is
+**which fields the parent renders as inputs**, not a branch inside the calculator:
+
+- the plan parent renders a **risk-percent input** and a volume field seeded from it;
+- the trade parent renders a **volume input** and risk percent as a **read-out**.
+
+Part 2 §11's recompute table already covers both directions — *editing volume recomputes risk % and
+risk money* is exactly the trade card's whole behaviour. Nothing new is needed in the calculator.
+
+If a `readOnlyFields` set, an `isPlan` flag or any equivalent appears inside the component, the seam
+has been cut in the wrong place: compose the fields differently instead.
+
+**Volume on a plan is a default, never a constraint.** §11 already says editing it takes manual
+control of size. The app proposes; the human decides — the same advisory rule as the warnings.

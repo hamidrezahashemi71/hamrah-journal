@@ -3,22 +3,45 @@ import { useState } from 'react'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
+import {
+  PositionFields,
+  positionErrors,
+  positionPayload,
+  usePositionForm,
+} from '../../risk/PositionForm.tsx'
+import { NoBalance, RiskGroup, RiskPair, VolumeField } from '../../risk/RiskFields.tsx'
+import { RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
 /**
  * The entry itself — what was taken and why, never what it earned.
  *
- * Structurally the same fields as Analysis today, and deliberately its own file: the two kinds
- * mean different things and will diverge (a Trade wants direction and risk long before an
- * Analysis does). Sharing a component now would buy a few lines and cost the "one folder per
- * kind" recipe the moment either changes (ARCHITECTURE.md §3, D-040).
+ * ## Part 5: on a trade, the arrow points the other way
+ *
+ * > **`#trade` — give it four facts, get the risk you actually ran.**
+ *
+ * A trade is what happened. Entry is the fill, stop is what was actually set, **volume is what was
+ * actually sent** — four facts, not four choices, so there is nothing here for the app to size.
+ * What is worth computing is the risk and R:R he *actually took*, so that later it can be set
+ * beside what he intended.
+ *
+ * That is why this form renders a **volume box** where `PlanForm` renders a risk-percent box, and
+ * reads the risk off the strip instead. Part 4 §18 requires the difference to live in *which fields
+ * the parent renders* rather than in a flag inside the fields — so there is no `mode` prop below,
+ * and everything the two forms genuinely share is one import.
+ *
+ * Editing the volume writes `risk_pct_bp` (D-083): the stored field is the risk he asked for, and
+ * on a trade what he "asked for" is whatever the size he really sent came to.
  */
 export function TradeForm({
   card,
   day,
   definition,
   images,
+  instruments,
+  balanceMinor,
+  currency,
   draftKey,
   onSubmit,
   onCancel,
@@ -27,8 +50,23 @@ export function TradeForm({
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
+  const position = usePositionForm({ card, instruments, balanceMinor })
+
   function buildPayload(): CardPayload | null {
-    const payload = { body, timeframe }
+    /**
+     * **A box with something unreadable in it refuses the save**, before anything is built.
+     *
+     * Text that is not a number parses to null, and a null column is perfectly valid — so without
+     * this the card saves and the value he typed is gone with nothing to say so. `ResultForm` runs
+     * the same guard over its two money boxes, and for the same reason.
+     */
+    const unreadable = positionErrors(position)
+    if (Object.keys(unreadable).length > 0) {
+      setErrors(unreadable)
+      return null
+    }
+
+    const payload = { body, timeframe, ...positionPayload(position) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -44,27 +82,69 @@ export function TradeForm({
       buildPayload={buildPayload}
       onSubmit={onSubmit}
       onCancel={onCancel}
-      // The kind's own fields, for the draft — raw strings, restored through `asTimeframe` so a
-      // stale or edited draft cannot set a value the schema does not declare.
+      // The kind's own fields, for the draft — raw strings as typed (D-065), so `4394.12` comes
+      // back as `4394.12` rather than as the integer it parses to.
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '' }}
-      baselineValues={{ body: card?.body ?? '', timeframe: card?.timeframe ?? '' }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues }}
+      baselineValues={{
+        body: card?.body ?? '',
+        timeframe: card?.timeframe ?? '',
+        ...position.baselineValues,
+      }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
+        position.restoreFromDraft(values)
       }}
     >
+      {/*
+        **"Notes", not `BodyField`'s default "Entry".** This form now has a price field called
+        Entry, and two controls with the same label on one form is an ambiguity for a screen
+        reader and a genuine misread for everyone else — on the card where "entry" already means
+        something specific and numeric.
+      */}
       <BodyField
         value={body}
         onChange={setBody}
+        label="Notes"
         autoFocus
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />
-      <TimeframeField
-        value={timeframe}
-        onChange={setTimeframe}
-        {...(errors.timeframe !== undefined ? { error: errors.timeframe } : {})}
-      />
+
+      <PositionFields position={position} errors={errors}>
+        <TimeframeField
+          value={timeframe}
+          onChange={setTimeframe}
+          {...(errors.timeframe !== undefined ? { error: errors.timeframe } : {})}
+        />
+      </PositionFields>
+
+      {/*
+        The one group that differs from a plan. The volume is a **fact he types**, and the risk it
+        came to is read off the strip rather than typed at all — which is the whole of Part 5,
+        expressed as composition rather than as a branch.
+      */}
+      {position.instruments.length > 0 && position.balanceKnown && (
+        <RiskGroup legend="Size and risk">
+          <RiskPair>
+            <VolumeField
+              label="Volume (lots)"
+              value={position.texts.volume}
+              onChange={(text) => { position.setText('volume', text) }}
+              hint="What was sent"
+              {...(errors.volume_lots_hundredths !== undefined
+                ? { error: errors.volume_lots_hundredths }
+                : {})}
+            />
+          </RiskPair>
+          <RiskReadout
+            derived={position.derived}
+            lots={position.draft.volumeLotsHundredths}
+            currency={currency}
+          />
+        </RiskGroup>
+      )}
+      {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
     </CardFormFrame>
   )
 }

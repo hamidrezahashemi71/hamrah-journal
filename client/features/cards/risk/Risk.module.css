@@ -1,0 +1,121 @@
+/*
+ * The densest form in the app, and the one he fills every day.
+ *
+ * Two things here are not taste. **Tabular figures** on every number: the read-out recomputes on
+ * each keystroke, and with proportional digits `0.19%` becoming `0.21%` shifts the characters
+ * beside it — a form that twitches while being typed into. And **a reserved height** on the
+ * read-out, so the fields below do not jump the moment the first figure appears.
+ */
+
+.row {
+  display: grid;
+  gap: var(--space-3);
+  /* Three across on a dialog, and honest about it at narrow widths rather than squeezing. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.pair {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+@media (max-width: 30rem) {
+  .row,
+  .pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * A group of fields is a group, and says so to a screen reader as well as to the eye — the
+ * `fieldset`/`legend` pair rather than a heading floating above a div.
+ */
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/*
+ * **A section heading, not another field label.**
+ *
+ * Seen in a browser: at the same size, weight and colour as `Field`'s label, "POSITION" sitting
+ * directly above "SYMBOL" read as a stray label rather than as the name of the group under it —
+ * two identical-looking words stacked, one of which labelled nothing. The rule and the wider
+ * tracking are what separate a heading from a label without adding a second type size.
+ */
+.legend {
+  width: 100%;
+  padding: 0 0 var(--space-1);
+  border-bottom: 1px solid var(--border);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  color: var(--text-secondary);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+/*
+ * The read-out. Not a field — nothing here is typed — so it is deliberately not painted as a
+ * disabled input: a read-only value and an unavailable control are different states, and dimming
+ * this one would say the figures were switched off.
+ */
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  align-items: baseline;
+  /* Reserved, so the fields below do not move when the first figure lands. Two lines' worth at
+     narrow widths is what `flex-wrap` costs, and the height holds for one. */
+  min-height: 34px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+}
+
+.figure {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+}
+
+.figureLabel {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.figureValue {
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+/* Nothing to show yet — an em dash rather than a blank, so the slot reads as empty on purpose. */
+.figureEmpty {
+  color: var(--text-faint);
+}
+
+/*
+ * Why there is no size: a refusal is an answer, not a failure. `--loss` matches how every other
+ * field-level refusal in the app is painted (`Field.module.css`), and the sentence carries the
+ * meaning on its own — the colour is not doing the work.
+ */
+.refusal {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}
+
+/* No instruments to price against. Rare enough to be a sentence rather than a design. */
+.unavailable {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

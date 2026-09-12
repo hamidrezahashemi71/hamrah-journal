@@ -42,15 +42,14 @@ const SEED_STOP_PRICE_UNITS = 1
 /**
  * §11's target, in hundredths of R: 2.00R.
  *
- * **Literally 2R, as the table says, and worth flagging.** §11's `stop` row reads "target recomputes
- * to hold 2R" — so a target he had moved to 3R snaps back to 2R the next time he nudges the stop,
- * which sits awkwardly beside the `target` row's "the human is choosing a different reward". Holding
- * the *current* R multiple instead would preserve that choice and agree with the table in every
- * ordinary case, because 2R is the seed and most plans never move the target.
+ * **The seed, and only the seed** — see `targetTouched` in `types.ts` for the ruling that settled
+ * §11's two contradictory rows. 11a implemented the `stop` row literally and recorded the
+ * contradiction (D-082); 11c resolved it the other way, because the card exists to record what he
+ * intended and 2R is a starting value rather than a rule the form enforces on him.
  *
- * Implemented literally anyway: the table is specification, and 2R is his own written minimum rule —
- * the one his data says he broke on 20 of 25 trades, which is the reason this feature exists. One
- * constant, so changing it after real use is a one-line decision.
+ * Still one constant, and still 2R: it is his own written minimum, the one his data says he broke
+ * on 20 of 25 trades, so it is the right thing to *offer*. Changing it after real use stays a
+ * one-line decision.
  */
 const TARGET_R_HUNDREDTHS = 200
 
@@ -63,6 +62,8 @@ export function initialDraft(direction: Direction = 'LONG'): RiskDraft {
     volumeLotsHundredths: null,
     riskPctBp: DEFAULT_RISK_PCT_BP,
     riskInputMode: 'PERCENT',
+    // Nothing has been chosen yet, so the 2R seed is still the app's to offer.
+    targetTouched: false,
   }
 }
 
@@ -79,8 +80,15 @@ function volumeFor(draft: RiskDraft, budgetMinor: number, context: RiskContext):
   return sized.ok ? sized.volume_lots_hundredths : null
 }
 
-/** The volume that holds the risk percentage the draft already records. */
+/**
+ * The volume that holds the risk percentage the draft already records.
+ *
+ * `null` while the balance is unknown, because a percentage of an unknown number is not a budget.
+ * Zero would be worse than nothing: it sizes every position at zero and reports the result as
+ * "even the smallest lot risks more than that", which is a sentence about the stop being too wide.
+ */
 function volumeForRecordedRisk(draft: RiskDraft, context: RiskContext): number | null {
+  if (context.balanceMinor === null) return null
   return volumeFor(draft, riskBudgetMinor(draft.riskPctBp, context.balanceMinor), context)
 }
 
@@ -95,6 +103,19 @@ function volumeForRecordedRisk(draft: RiskDraft, context: RiskContext): number |
 function seedFromEntry(draft: RiskDraft, entryScaled: number, context: RiskContext): RiskDraft {
   const offset = SEED_STOP_PRICE_UNITS * context.instrument.price_scale
   const stopScaled = draft.direction === 'LONG' ? entryScaled - offset : entryScaled + offset
+
+  /**
+   * **A seeded stop at or below zero is not a stop, so nothing is seeded.**
+   *
+   * The entry arrives one keystroke at a time — `4`, `43`, `439`, `4394` — and a LONG entry below
+   * 1.00 price unit puts the seeded stop at zero or negative. `ScaledPriceSchema` requires a
+   * positive price and the DDL CHECK agrees, so the form would be showing him a stop of `-0.96`
+   * that the save is guaranteed to refuse. Leaving the stop empty for one keystroke is the honest
+   * answer, and the next keystroke seeds it — `applyEdit` takes the seeding branch again while the
+   * stop is still null.
+   */
+  if (stopScaled <= 0) return { ...draft, entryScaled }
+
   const seeded: RiskDraft = {
     ...draft,
     entryScaled,
@@ -140,21 +161,38 @@ export function applyEdit(draft: RiskDraft, edit: RiskEdit, context: RiskContext
         : moveWithEntry(draft, edit.entryScaled, context)
     }
 
+    /**
+     * The volume holds the risk percentage, always. The target holds 2R **only while it is still
+     * the app's seed** — see `targetTouched` in `types.ts`.
+     *
+     * §11's `stop` row says the target recomputes to 2R and its `target` row says a target edit is
+     * the human choosing a different reward; the two cannot both hold after he has moved it. The
+     * ruling is that his choice wins: once he has typed in the target, moving the stop changes the
+     * **R:R he is being shown**, not the target he chose. Rewriting a hand-picked 3R target because
+     * he nudged a stop would destroy the one thing a plan card is for.
+     */
     case 'STOP': {
       const next: RiskDraft = { ...draft, stopScaled: edit.stopScaled }
       if (edit.stopScaled === null || next.entryScaled === null) return next
 
-      // The target holds 2R, and the volume holds the risk percentage (§11).
-      const retargeted: RiskDraft = {
-        ...next,
-        targetScaled: targetForR(next.entryScaled, edit.stopScaled, TARGET_R_HUNDREDTHS),
-      }
+      const retargeted: RiskDraft = draft.targetTouched
+        ? next
+        : {
+            ...next,
+            targetScaled: targetForR(next.entryScaled, edit.stopScaled, TARGET_R_HUNDREDTHS),
+          }
       return { ...retargeted, volumeLotsHundredths: volumeForRecordedRisk(retargeted, context) }
     }
 
-    // "nothing but R:R — the human is choosing a different reward", and R:R is derived.
+    /**
+     * "nothing but R:R — the human is choosing a different reward", and R:R is derived.
+     *
+     * **And the target stops following the stop, from here on.** Clearing it counts too: emptying
+     * the box is a decision that this plan has no target, and a later stop edit resurrecting a 2R
+     * one would be the same silent rewrite in a different disguise.
+     */
     case 'TARGET':
-      return { ...draft, targetScaled: edit.targetScaled }
+      return { ...draft, targetScaled: edit.targetScaled, targetTouched: true }
 
     /**
      * He has taken manual control of size, so the recorded risk percentage becomes whatever that
@@ -168,7 +206,9 @@ export function applyEdit(draft: RiskDraft, edit: RiskEdit, context: RiskContext
     case 'VOLUME': {
       const next: RiskDraft = { ...draft, volumeLotsHundredths: edit.volumeLotsHundredths }
       const risked = realisedRiskMinor(next, context)
-      if (risked === null) return next
+      // The volume itself is a fact and is kept regardless; only the percentage it works out to
+      // needs a balance to be a percentage *of*.
+      if (risked === null || context.balanceMinor === null) return next
       return { ...next, riskPctBp: riskPctBpOf(risked, context.balanceMinor) }
     }
 
@@ -183,7 +223,12 @@ export function applyEdit(draft: RiskDraft, edit: RiskEdit, context: RiskContext
       // a record of intent and may not divide exactly, and the budget he named is the real constraint.
       const next: RiskDraft = {
         ...draft,
-        riskPctBp: riskPctBpOf(edit.riskMinor, context.balanceMinor),
+        // A sum of money is its own budget, so the size still works with no balance — it is only
+        // the percentage that has nothing to be a percentage of.
+        riskPctBp:
+          context.balanceMinor === null
+            ? draft.riskPctBp
+            : riskPctBpOf(edit.riskMinor, context.balanceMinor),
         riskInputMode: 'MONEY',
       }
       return { ...next, volumeLotsHundredths: volumeFor(next, edit.riskMinor, context) }
@@ -212,6 +257,9 @@ function realisedRiskMinor(draft: RiskDraft, context: RiskContext): number | nul
 function refusalFor(draft: RiskDraft, context: RiskContext): RiskRefusal | null {
   if (draft.entryScaled === null || draft.stopScaled === null) return null
   if (draft.volumeLotsHundredths !== null) return null
+  // Not a refusal. "This trade cannot be taken at this risk" is a claim about the stop, and saying
+  // it because the balance has not arrived would be a confident answer to a question not yet asked.
+  if (context.balanceMinor === null) return null
 
   const sized = sizeForRisk({
     instrument: context.instrument,
@@ -227,8 +275,11 @@ export function derive(draft: RiskDraft, context: RiskContext): RiskDerived {
 
   return {
     riskActualMinor,
+    // Money and R:R survive an unknown balance; a percentage of an unknown number does not.
     riskActualPctBp:
-      riskActualMinor === null ? null : riskPctBpOf(riskActualMinor, context.balanceMinor),
+      riskActualMinor === null || context.balanceMinor === null
+        ? null
+        : riskPctBpOf(riskActualMinor, context.balanceMinor),
     rrHundredths:
       draft.entryScaled === null || draft.stopScaled === null || draft.targetScaled === null
         ? null

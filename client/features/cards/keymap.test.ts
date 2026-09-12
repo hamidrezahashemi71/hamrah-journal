@@ -17,21 +17,28 @@ const bare: KeyChord = { key: '', ctrlKey: false, metaKey: false, altKey: false,
 
 describe('the digits come from the registry', () => {
   /**
-   * Written by hand, per SPEC.md §6 — the expected values are the four kinds in display order, not
+   * Written by hand, per SPEC.md §6 — the expected values are the five kinds in display order, not
    * a list read back out of the thing under test.
+   *
+   * **These eight assertions are the whole cost of inserting `#plan` at index 1**, and they are
+   * churn from an ordering choice rather than registry leakage: the map itself needed no edit
+   * (D-064), and the property test below is what proves that. They are written out anyway,
+   * because a hand-written expectation is the only kind that can catch the derivation being wrong.
    */
-  it('gives 1-4 to the four kinds in display order', () => {
+  it('gives 1-5 to the five kinds in display order', () => {
     expect(kindForDigit('1')).toBe('ANALYSIS')
-    expect(kindForDigit('2')).toBe('TRADE')
-    expect(kindForDigit('3')).toBe('RESULT')
-    expect(kindForDigit('4')).toBe('NOTE')
+    expect(kindForDigit('2')).toBe('PLAN')
+    expect(kindForDigit('3')).toBe('TRADE')
+    expect(kindForDigit('4')).toBe('RESULT')
+    expect(kindForDigit('5')).toBe('NOTE')
   })
 
   it('reads the same map backwards', () => {
     expect(digitForKind('ANALYSIS')).toBe('1')
-    expect(digitForKind('TRADE')).toBe('2')
-    expect(digitForKind('RESULT')).toBe('3')
-    expect(digitForKind('NOTE')).toBe('4')
+    expect(digitForKind('PLAN')).toBe('2')
+    expect(digitForKind('TRADE')).toBe('3')
+    expect(digitForKind('RESULT')).toBe('4')
+    expect(digitForKind('NOTE')).toBe('5')
   })
 
   /**

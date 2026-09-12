@@ -8,8 +8,9 @@ import { CARD_KIND_IDS } from './types.ts'
  * knowledge it holds has started leaking back into the rest of the app (ARCHITECTURE.md §3).
  */
 describe('the card-kind registry', () => {
-  it('holds exactly the four kinds, in display order', () => {
-    expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'TRADE', 'RESULT', 'NOTE'])
+  /** The order is Part 2 §9's lifecycle, with the catch-all last. See the note in `types.ts`. */
+  it('holds exactly the five kinds, in display order', () => {
+    expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'])
   })
 
   it('registers every id, and every definition knows its own id', () => {
@@ -21,7 +22,7 @@ describe('the card-kind registry', () => {
 
   it('renders each hashtag as the lowercase of its id, and never repeats one', () => {
     const hashtags = CARD_KIND_LIST.map((kind) => kind.hashtag)
-    expect(hashtags).toEqual(['#analysis', '#trade', '#result', '#note'])
+    expect(hashtags).toEqual(['#analysis', '#plan', '#trade', '#result', '#note'])
     expect(new Set(hashtags).size).toBe(hashtags.length)
   })
 

@@ -118,6 +118,19 @@ Nothing else. No route change, no repository change, no list-rendering change.
 > If a change would make this recipe *longer*, that is the signal to look for the registry field
 > it should be reading instead.
 
+> ### ⚠ STOP `pnpm dev` BEFORE YOU CREATE OR EDIT ANY `.sql` FILE
+>
+> **On this machine, saving a migration runs it.** `pnpm dev` runs the server under `node --watch`,
+> which restarts on any file change, and `server/main.ts` migrates at startup — against the **real
+> journal**, because that is what a normal `pnpm dev` points at (D-055, D-059).
+>
+> It has already happened once. On 2026-09-12 writing `0002_plan_and_instruments.sql` migrated the
+> live database before anyone had dry-run it, unrehearsed, and it survived only because the runner
+> fix in `migrate.ts` had landed first (D-089). That ordering was luck dressed as discipline.
+>
+> This is a standing instruction, not a war story: **confirm nothing is listening on the dev ports
+> before the file exists.** `netstat -ano | grep ":8787\|:5173"` is the whole check.
+
 > ### ⚠ Step 3 is not a one-liner, and done naively it destroys every image row
 >
 > Found while planning phase 2, before writing it — recorded here because the recipe reads as though
@@ -164,6 +177,35 @@ Nothing else. No route change, no repository change, no list-rendering change.
 >
 > So the recipe's step 3 is genuinely a one-liner again — for the person who writes the *next* kind.
 > It stopped being one for exactly one session.
+
+> ### The recipe was run for real on 11c, and here is the bill
+>
+> `#plan` is the fifth kind. **Seven files, one of them a colour, and no migration at all** — 0002
+> had already widened the `kind` CHECK, so step 3 was paid a session early and cost nothing here:
+>
+> `shared/card-kinds/types.ts` (one id) · `shared/card-kinds/plan.ts` (new) ·
+> `shared/card-kinds/index.ts` (one line) · `client/features/cards/kinds/plan/{Form,View}.tsx`
+> (new) · `client/features/cards/kinds/index.ts` (one line) · `client/design/tokens.css`
+> (one accent token).
+>
+> **Nothing under `server/` changed.** No route, no repository, no row schema, no picker, no
+> keyboard map, no list rendering. `pnpm test:integration` — 218 tests — passed with no edit,
+> which is the sharpest evidence the registry has: the whole data layer did not notice.
+>
+> Step 5 was also free. `makeCardOfKind` builds a legal row for any kind by reading its payload
+> schema, so the fixtures covered the fifth one before it existed.
+>
+> **What it did cost was test churn, and that is a different number.** Inserting `PLAN` at index 1
+> rather than appending renumbers the digits after it, which touched 19 lines of assertions across
+> four test files — 8 in `keymap.test.ts` (predicted: ~8), 6 of the 14 digit `press()` calls in
+> `e2e/keyboard-and-drafts.spec.ts` (predicted: ~15 — the other 8 press `1` or `2`, which did not
+> move), and 5 elsewhere. That is the price of an **ordering choice**, paid once, and it is worth
+> keeping separate from the recipe: conflating the two would make SPEC.md §9's second completion
+> criterion unmeasurable, which is the one thing this exercise existed to avoid.
+>
+> The feature — the risk form, the calculator wiring, the read-out, the saved-position line — was
+> most of the session. §2 of `PHASE2_PLAN_CARD_SPEC.md` predicted exactly that and said not to
+> count it against the hour. It should not be.
 
 ### Recipe — adding a field to an existing kind
 
@@ -333,6 +375,17 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-089 | The reviewer's extra CHECK landed as **migration 0003, not an edit to the uncommitted 0002** | 0002 had never been committed, which normally means fixing it in place. It had, however, already **run**: a live `pnpm dev` with `node --watch` restarted on save and migrated the real journal before anyone dry-ran it. (It survived — 4 cards, 4 image rows, 0 orphans — only because D-084 had landed first.) Editing 0002 would have left the live database holding a version of it that no longer exists in the repo, repairable only by hand surgery on the one database in this project that must not be touched. §8's rule is about schemas as much as prose: **append, do not rewrite.** The second rebuild is cheap now precisely because D-084 made it so — it has since run clean over 4 image rows in the live journal and 108 in the e2e one. **The operational lesson is the sharper half: on this machine, saving a `.sql` file *is* running it** | a migration edited after it has run somewhere real; a journal repaired by hand |
 | D-090 | The e2e `openADay` helpers wait for the picker to be **enabled**, not visible | `NewCardBar` is `disabled={dayView.loading}`, so it renders before the day arrives, `toBeVisible()` passes against the disabled bar, and then `N` — which moves focus to its first button — does nothing, because a disabled button cannot take focus. The assertion that followed failed, pointing at the keyboard map, which had been working the whole time. ~1 run in 3. Same shape as §7's four: the harness believed something about its own setup and nothing checked it. Fixed in all three copies; the product is deliberately unchanged, because whether `N` should do something better during a load is a real question and a separate one | a suite that fails a third of the time and stops being read; "fixing" a flake by changing the product |
 | D-091 | `plan_source` and `from_plan_card_id` are columns that **no card kind declares**, so D-015's rule forces them NULL on every row | the schema makes room; nothing renders it. Both carry kind-conditional CHECKs, which SQLite cannot add by `ALTER`, so leaving them to 11c would have cost a second full rebuild — and that rebuild is this same cascade, run again against a journal with more in it. 11c gives each to a kind's payload schema in one line and nothing else changes. **One thing 11c must build rather than inherit:** a CHECK cannot look at the referenced row, so nothing in the DDL stops a trade linking to a NOTE, or to a plan in another account. `data-integrity-reviewer` flagged it; it is inert while no kind can write the column, and it becomes an application-layer check the day one can | a second rebuild for a constraint that was foreseeable; assuming a foreign key implies the *kind* of the row it points at |
+| D-092 | `PLAN` is inserted at **index 1** of `CARD_KIND_IDS`, not appended | the picker is read left to right and the digits are learned from it, so the order should be Part 2 §9's lifecycle — the chart read, the commitment, the entry, the outcome, with the catch-all last. Appending would have cost nothing and taught a picker that runs analysis → trade → result → note → plan, with the one card that comes *before* a trade sitting after the result of one. The renumbering is real (`#trade` 2→3, `#result` 3→4, `#note` 4→5) and it is as cheap as it will ever be: four cards had been written when this changed | a keyboard map whose digits are stable but whose order teaches the wrong sequence; renumbering later, when there is muscle memory to break |
+| D-093 | The position columns live in **one shared declaration**, `shared/card-kinds/position.ts`, spread by both `#plan` and `#trade` | Part 2 §10 requires the two kinds to carry identical fields — that symmetry is the only thing that makes *"did I do what I said I would?"* answerable — and 11b held it with a comment in `trade.ts` asking politely. One declaration makes drift impossible instead of discouraged, and `plan.test.ts` asserts the two field lists are equal in both directions, so a column added to one and forgotten on the other is a red test rather than a silent asymmetry discovered a month later | a comment as the guarantee; two lists that agree today; a "position" mixin that non-position kinds could reach for |
+| D-094 | **`targetTouched` resolves §11's contradiction in the human's favour**, and lives in form state rather than in a column | §11's `stop` row recomputes the target to 2R and its `target` row calls a target edit "the human choosing a different reward"; both cannot hold after he has moved it. D-082 implemented the `stop` row literally and flagged it. The ruling: **2R is a seed, not an invariant** — the target tracks it until he types in the target, after which moving the stop changes the displayed **R:R**, not the target. A card exists to record what he intended, and silently rewriting a hand-chosen 3R target because he nudged a stop destroys the one thing the card is for. Not a column, because it describes an editing session and not a plan; it dies with the form. It opens **`true` on a card that already has a target**, which is the half that matters a week later — reopening a saved 3R plan and nudging the stop must not snap it back | a form that overwrites a number the person chose; a column recording how a card was typed rather than what it says; 2R enforced as a rule when it is his own minimum to aim at |
+| D-095 | The risk form is **small components each parent lists**, not one component with a `mode` | Part 4 §18 and Part 5 §21 are explicit: the two cards run the calculation in opposite directions (a plan turns a percentage into a size, a trade turns a size into the risk it ran), and that difference must be *which fields the parent renders*. So `PlanForm` lists a risk-percent box, `TradeForm` lists a volume box, and everything genuinely common — the instrument, the direction, the three prices — is `PositionFields`. §21 names the failure mode by name, so the check is mechanical: `grep` the folder for `mode`, `isPlan`, `readOnlyFields`. It is clean, and 11c′'s scratch calculator is a third parent that lists whichever boxes it likes rather than a fourth branch | a `mode: 'plan' \| 'trade'` prop; a `readOnlyFields` set; building the same form twice |
+| D-096 | The draft owns every box **except the one with the caret in it** | the boxes have to move on screen — the whole of §11 is stop, target and volume recomputing when the entry changes — so their text is re-derived from the draft after every edit. Doing that to the box being typed in is the classic controlled-input defect: `4394.1` parses to `439410` and re-renders as `4394.10`, putting a `0` under his caret that he did not type. One line in `useRiskDraft` (`{...textsFor(next), [field]: text}`) buys both. The same reasoning produced the trailing-separator tolerance: `4394.` is not a mistake, it is someone mid-keystroke, and without it the derived figures blank for exactly one keystroke every time a decimal point is typed | a form that reformats under the caret; derived figures that flicker while a number is being typed |
+| D-097 | **A box with text in it that is not a number refuses the save**, named beside the box (`positionErrors`) | found in a browser, not by a test, on the day it was written: typing `4408.253` into a target on gold — quoted to two decimals — left the digits in the box, **saved the card, and stored no target at all**. Silent, and every test passed, because a null target is a perfectly valid target. Returning null while he types is right; the identical null at submit means the value is being dropped. This is UX rule 4 in its quietest form and CLAUDE.md priority 2 in its most deniable. `ResultForm` already ran exactly this guard over its two money boxes, which is what made it obvious once it was seen. **The sixth session running that a browser found what the suite could not** — see §7's banner | a save that discards what was typed; a parser whose leniency during typing leaks into persistence |
+| D-098 | The `#trade` and `#plan` body field is labelled **"Notes"**, not `BodyField`'s default "Entry" | these forms now have a price field called Entry, and two controls with the same accessible name on one form is an ambiguity a screen reader cannot resolve and a genuine misread for everyone else — on the two cards where "entry" already means something specific and numeric. Caught by the e2e suite going ambiguous, which is the rare case of a test noticing a UX problem rather than the reverse | a form with two "Entry" boxes; a label chosen for the shared component's convenience rather than for the card it appears on |
+| D-099 | `shared/price.ts` grows `parseDecimalToScaled(input, scale, subject)`, and `parsePriceToScaled` delegates to it | a price is not the only decimal typed into this app: a volume is `0.04` lots at a scale of 100 and a risk percentage is `1.00%` into basis points — the same digit-reading operation, three times. D-022's rule is that a second money parser is the defect; three scaled-decimal parsers would be that defect twice over. The only thing that genuinely differs is the noun in the error message, so the noun is an argument. `parsePriceToScaled` keeps its own wrapper because its message has to name the instrument's precision — *"gold is quoted to 2 decimals"* is what he needs when `4394.125` is refused, and it is the message D-097's guard shows him | three near-identical parsers that disagree at the edges; one parser whose error says "price" on a volume field |
+| D-100 | `font-variant-numeric: tabular-nums` goes on the design system's `.control`, not on the risk form's inputs | the risk form recomputes on every keystroke, and with proportional digits `0.19%` becoming `0.21%` shifts every character beside it — the form appears to twitch while it is being filled in. The money boxes have always had the same problem quietly. Putting it on the primitive fixes both and means the next numeric field inherits it; putting it on one feature's inputs would have been the same fix applied narrowly enough to need applying again | a `numeric` boolean on `TextInput`; a jittering read-out; per-feature typography that drifts from the system |
+| D-101 | Whether a card **has a position** is tracked as it happens, never inferred from which boxes ended up full | `data-integrity-reviewer`'s SEVERE, and D-097's defect one layer up — the more insidious layer, because here the values were perfectly valid. `positionPayload` first asked *"are any of entry, stop, target or volume filled in?"*, which never mentions `direction` or `risk_pct_bp` — both of which a person can set with no price typed. Flip the dropdown to SHORT, or type `2.00` into Risk %, save with no prices, and both were nulled on the way out: no error, because a dropdown is never "unparseable" and `positionErrors` had nothing to object to. The general shape: **a value left at its default and a value deliberately set to the default are identical in the data and differ only in what happened**, so what happened is what gets recorded — the same argument as `targetTouched`, and form state for the same reason. An edit of a saved card counts too (`cardHasPosition`), or fixing a typo in a note would strip the position the card arrived with. There was no test for this file at all; there is one now | a phantom `XAUUSD Long` on every words-only plan; a chosen direction discarded by a question that never asked about it; a payload gate reconstructed from values rather than from events |
+| D-102 | `RiskContext.balanceMinor` is `number \| null`, and **`null` is not zero** | the same reviewer's MODERATE. `MonthPage` passed `view.data?.balance_minor ?? 0` while the month request was in flight, and a **prop account can genuinely sit at zero** — so the fallback was indistinguishable from a real balance. Sizing against it produced no volume and reported *"even the smallest lot risks more than that"*, which is a confident claim about the stop being too wide in answer to a request that had not landed. Nothing persisted was wrong (`balance_at_plan_minor` is computed server-side, D-087) but a plan could be saved with no size when it should have had one. Exactly two figures depend on the balance — the **percentage**, and a volume sized **from** a percentage — so those go quiet and say why, while the money at risk, the R:R and a trade's typed volume keep working, because they only ever needed the instrument | `?? 0` on a quantity whose zero is meaningful; a missing input reported as a refusal; hiding the whole form because one derived figure is unavailable |
 
 ---
 
@@ -372,6 +425,21 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 > The same sentence covers all five. **A fixture that is convenient is a fixture that is empty**, and
 > an empty fixture cannot exercise the code that moves data. When a test's subject is a *migration*,
 > ask what state the database was in before it ran, and make that state part of the test.
+>
+> **A sixth, on 11c, and it is the plainest of them.** Typing `4408.253` into a target on gold —
+> quoted to two decimals — left the digits in the box, saved the card, and stored **no target at
+> all**. Nothing said so, on screen or on the card.
+>
+> Every test passed, and they were right to: the payload was valid, because a null target *is* a
+> valid target. Nothing was asserting the thing that had gone wrong, because the thing that had gone
+> wrong was the difference between *"he did not give me a target"* and *"he gave me one I could not
+> read"* — and the code had collapsed those two into one `null` on purpose, correctly, for the
+> keystroke case. It only became data loss at save time. See D-097.
+>
+> The shape it adds to the other five: **a value that is legitimately absent and a value that was
+> lost look identical downstream.** When a parser is deliberately lenient, ask what its leniency
+> means at the moment of persistence, because that is a different question with a different answer.
+> Six for six, every one found by a person looking at a browser or at the data.
 
 Three layers, each with a different job. None of them chases a coverage number.
 

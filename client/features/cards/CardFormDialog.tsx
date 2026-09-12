@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { Dialog } from '../../design/index.ts'
 import { createCard, updateCard } from './api.ts'
@@ -33,6 +34,10 @@ interface CardFormDialogProps {
   day: string
   /** The images the card being edited already has. Empty for a new card. */
   images?: readonly CardImage[]
+  /** The instruments table and the account's figures — passed to the Form, never read here. */
+  instruments: readonly Instrument[]
+  balanceMinor: number | null
+  currency: string
   onSaved: () => void
   onCancel: () => void
 }
@@ -42,6 +47,9 @@ export function CardFormDialog({
   accountId,
   day,
   images,
+  instruments,
+  balanceMinor,
+  currency,
   onSaved,
   onCancel,
 }: CardFormDialogProps) {
@@ -131,6 +139,9 @@ export function CardFormDialog({
         day={day}
         definition={definition}
         {...(images !== undefined ? { images } : {})}
+        instruments={instruments}
+        balanceMinor={balanceMinor}
+        currency={currency}
         /*
          * Where this form's draft lives. Built here because this is the only component that knows
          * the account and whether a card is being created or edited.

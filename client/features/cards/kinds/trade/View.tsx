@@ -1,10 +1,18 @@
 import { CardShell } from '../../../../design/index.ts'
+import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 
-/** The entry itself. Same shape as an Analysis — what it earned is a Result, not a Trade. */
-export function TradeView({ card, definition, actions, dateNote, media }: CardViewProps) {
+/**
+ * The entry itself. What it earned is a Result, not a Trade.
+ *
+ * The position line reads identically to a Plan's, in the same place, and that is deliberate:
+ * Part 2 §10 gives the two kinds the same columns so that *"did I do what I said I would?"* can be
+ * answered — and the first way it gets answered is by his eye, running down a day and comparing
+ * the two lines. The comparison as a computed statistic is a later phase with its own trigger.
+ */
+export function TradeView({ card, definition, actions, dateNote, media, instruments, currency }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -15,6 +23,7 @@ export function TradeView({ card, definition, actions, dateNote, media }: CardVi
       media={media}
       meta={card.timeframe ?? undefined}
     >
+      <PositionSummary card={card} instruments={instruments} currency={currency} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto">
           {card.body}

@@ -1,0 +1,111 @@
+import { formatMinor } from '../../../../shared/money.ts'
+import { formatScaled } from '../../../../shared/price.ts'
+import { plannedRrHundredths, riskForVolumeMinor, riskPctBpOf } from '../../../../shared/risk.ts'
+import type { Instrument } from '../../../../shared/schemas/instrument.ts'
+import type { Card } from '../../../../shared/schemas/card.ts'
+import { formatLots, formatPct, formatRr } from './format.ts'
+import styles from './PositionSummary.module.css'
+
+/**
+ * A saved position, read back — the line `#plan` and `#trade` print under their text.
+ *
+ * ## Why this is not optional
+ *
+ * `SPEC.md` §9 says he must be able to reopen a day a week later "with every image and number
+ * intact", and a number that is stored and never rendered is not intact from the only point of
+ * view that counts. UX rule 9 says the same thing from the other side: a journal is read by
+ * scanning, and a card whose numbers live only inside its edit dialog cannot be scanned at all.
+ *
+ * ## Everything here is derived, and derived the same way the form derives it
+ *
+ * The risk, the percentage and the R:R are computed from the row on every render, out of
+ * `shared/risk.ts` — the same functions the form calls while he types. Storing them would be
+ * D-003's defect one level down, and computing them a second way here would be worse: the card
+ * would disagree with the form that wrote it.
+ *
+ * The percentage is measured against **`balance_at_plan_minor`**, the balance frozen when the card
+ * was saved (Part 3 §14). That column exists for exactly this line: against today's balance a 1%
+ * plan made at $10,000 would read 0.83% once the account reached $12,000 — a figure that was never
+ * true and that nobody chose.
+ *
+ * ## It names no kind
+ *
+ * It takes a card and an instruments list, and shows what it finds. Both kinds that carry a
+ * position use it; a kind that does not never renders it. That is the D-040 pattern — the shell,
+ * and now this, are composed by each View rather than switched on centrally.
+ */
+export function PositionSummary({
+  card,
+  instruments,
+  currency,
+}: {
+  card: Card
+  instruments: readonly Instrument[]
+  currency: string
+}) {
+  const instrument = instruments.find((row) => row.symbol === card.symbol) ?? null
+  // No symbol is a card that is only words, which is a legitimate plan and a legitimate trade.
+  if (card.symbol === null || instrument === null) return null
+
+  const { entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target } = card
+  const scale = instrument.price_scale
+  const price = (value: number | null): string | null =>
+    value === null ? null : formatScaled(value, scale)
+
+  const risk =
+    entry === null || stop === null || card.volume_lots_hundredths === null
+      ? null
+      : riskForVolumeMinor({
+          instrument,
+          entryScaled: entry,
+          stopScaled: stop,
+          volumeLotsHundredths: card.volume_lots_hundredths,
+        })
+
+  const rr =
+    entry === null || stop === null || target === null
+      ? null
+      : plannedRrHundredths(entry, stop, target)
+
+  /**
+   * The denominator, and the one case where falling back is wrong.
+   *
+   * `balance_at_plan_minor` is null only on a card written before migration 0002. For those there
+   * is no honest percentage to print — substituting today's balance would invent one — so the
+   * money is shown and the percentage is simply absent.
+   */
+  const pctBp =
+    risk === null || card.balance_at_plan_minor === null || card.balance_at_plan_minor === 0
+      ? null
+      : riskPctBpOf(risk, card.balance_at_plan_minor)
+
+  return (
+    <p className={styles.position}>
+      <span className={styles.side}>
+        {card.symbol} {card.direction === 'SHORT' ? 'Short' : 'Long'}
+      </span>
+      {card.volume_lots_hundredths !== null && (
+        <Part label="Size">{formatLots(card.volume_lots_hundredths)}</Part>
+      )}
+      {entry !== null && <Part label="Entry">{price(entry)}</Part>}
+      {stop !== null && <Part label="Stop">{price(stop)}</Part>}
+      {target !== null && <Part label="Target">{price(target)}</Part>}
+      {rr !== null && <Part label="R:R">{formatRr(rr)}</Part>}
+      {risk !== null && (
+        <Part label="Risk">
+          {formatMinor(risk)} {currency}
+          {pctBp !== null && ` · ${formatPct(pctBp)}`}
+        </Part>
+      )}
+    </p>
+  )
+}
+
+function Part({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <span className={styles.part}>
+      <span className={styles.label}>{label}</span>
+      <span className={styles.value}>{children}</span>
+    </span>
+  )
+}

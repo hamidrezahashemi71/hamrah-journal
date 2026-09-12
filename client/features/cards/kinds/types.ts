@@ -1,5 +1,6 @@
 import type { CardKindDefinition } from '../../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card, UpdateCardInput } from '../../../../shared/schemas/card.ts'
 
 /**
@@ -13,6 +14,18 @@ export interface CardViewProps {
   /** The account's balance after this card, for kinds that move it. Null for kinds that do not. */
   balanceAfterMinor: number | null
   currency: string
+  /**
+   * The instruments table, for the kinds that show a position back.
+   *
+   * Threaded like `images` and for the same reason: `439412` is 4394.12 at gold's scale and
+   * 4.39412 at a five-decimal pair's, so a stored price cannot be **read** without its instrument
+   * any more than it can be written without one (D-088). The list is passed rather than a resolved
+   * row, so the View looks up its own card's symbol — which keeps `CardList` from reading a
+   * kind-conditional column it has no business knowing about.
+   *
+   * Kinds that carry no position ignore it, exactly as three of the five ignore `images`.
+   */
+  instruments: readonly Instrument[]
   /**
    * The row's edit/delete controls, built once by the list. Each View drops it into its own
    * `CardShell` — the same reason the shell itself is composed per kind rather than centrally
@@ -78,6 +91,26 @@ export interface CardFormProps {
    * images at all is `definition.hasImages`, and the frame owns that gate (D-051).
    */
   images?: readonly CardImage[]
+  /**
+   * The instruments a position can be priced against. See `CardViewProps.instruments`; on the
+   * write side the form additionally cannot turn `4394.12` into an integer without `price_scale`.
+   */
+  instruments: readonly Instrument[]
+  /**
+   * The account's derived balance **now** — the denominator a new card's risk percentage is
+   * measured against.
+   *
+   * An existing card ignores it in favour of its own `balance_at_plan_minor`, which is the whole
+   * reason that column exists (Part 3 §14): a plan made at $10,000 risking 1% must not read 0.83%
+   * once the account reaches $12,000. `usePositionForm` picks between the two, so no kind's form
+   * has to remember the rule.
+   *
+   * **`null` means the balance is not known yet**, which is not the same as zero — a prop account
+   * can really be at zero. The risk form says so rather than sizing against it.
+   */
+  balanceMinor: number | null
+  /** For the read-out, which prints money beside the figures it derives. */
+  currency: string
   /**
    * Where this form's draft is stored, built by the dialog and passed straight through to
    * `CardFormFrame` — a `Form` neither reads nor writes it. Threaded like `images`, for the same

@@ -26,7 +26,7 @@ That is the whole product.
 
 ### In scope
 Account CRUD · month view with a tab per day and month navigation · the four card kinds with full
-CRUD · multiple images per card (paste, drag-drop, picker; reorder, delete) · derived running
+CRUD (**five since 11c** — `#plan` is phase 2's, below, and its trigger fired) · multiple images per card (paste, drag-drop, picker; reorder, delete) · derived running
 balance · confirmed cascade-correct deletion at every level · JSON backup and restore.
 
 ### Explicitly OUT — refuse these
@@ -345,6 +345,40 @@ float guard §6 has claimed since day 1 did not exist, so it was written rather 
 And §3's recipe step 3 — "widen the `kind` CHECK constraint in a new migration" — is not a one-liner:
 SQLite cannot `ALTER` a CHECK, so 11b must rebuild the `cards` table, and `DROP TABLE cards` under
 `PRAGMA foreign_keys = ON` would **cascade-delete every image row**. See the note added to §3's recipe.
+
+### Amended 2026-09-12, after 11c — the split §8 said to make, made again
+
+The brief asked for 11b′ **and** 11c in one session. Planned honestly they measured **14.15 h**
+against an 8-hour day, so `scope-warden` cut them, **in the plan, before any code** — the third
+session running that this has happened, and the third time the cut was drawn at a seam the plan
+could name rather than at the point the day ran out.
+
+| session | contents | h |
+|---|---|---|
+| 11a ✅ | 24-hour time · the float guard · `shared/price.ts` · `shared/risk.ts` · the §11 recomputation table | 7.0 |
+| 11b ✅ | `instruments` · migrations 0002 and 0003 · row schema + repository · `#trade`'s payload schema | 12.5 |
+| **11c** ✅ | the live risk form on `#trade` (11b′) · `#plan` as the fifth kind · the read-out · the saved-position line · the `targetTouched` ruling | ~9 |
+| 11c′ | the linkage: `from_plan_card_id` on `#trade`'s schema · D-091's enforcement · "Record the trade" · the open-plans list · migration 0004's index · the scratch calculator (Part 4 §18) | TBD |
+| 11d | the three warnings (`accounts.standard_risk_pct`, `cards.warnings_fired`, `checkPlan`) | TBD |
+
+**The seam is provable, not convenient**, which is why it was allowed. While `TradePayloadSchema`
+does not declare `from_plan_card_id`, D-015's rule forces the column NULL on every row — so D-091
+stays exactly as inert as it was, by a rule already in `shared/schemas/card.ts` rather than by
+nobody happening to write the column. `trade.test.ts` and `plan.test.ts` assert the absence, so the
+session that adds the field sees a red test at the moment the enforcement becomes its job.
+
+Three things that did not go to plan:
+
+- **`scope-warden` corrected the design, not just the size.** The registry field 11c had planned
+  (naming the kind "Record the trade" creates) is *linkage infrastructure*, so it moved with the
+  linkage. 11c therefore added **zero** new registry fields, against this section's earlier
+  prediction of two. The prediction was a scheduling note; it was wrong about which session.
+- **Migration 0004's index was deferred with the query it serves.** 0002 and 0003 did **not** index
+  `from_plan_card_id` — confirmed, not assumed — so the open-plans join would be a full scan. An
+  index needs no table rebuild, so it is cheap whenever; landing it a session ahead of its only
+  caller is not.
+- **The browser found a defect again** (D-097), for the sixth session running. Budgeted for, and it
+  still cost the time it cost. See §7's banner in `ARCHITECTURE.md`.
 
 ### A recurring defect class — read before touching dates
 

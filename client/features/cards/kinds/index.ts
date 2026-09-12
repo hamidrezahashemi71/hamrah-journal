@@ -3,6 +3,8 @@ import { AnalysisForm } from './analysis/Form.tsx'
 import { AnalysisView } from './analysis/View.tsx'
 import { NoteForm } from './note/Form.tsx'
 import { NoteView } from './note/View.tsx'
+import { PlanForm } from './plan/Form.tsx'
+import { PlanView } from './plan/View.tsx'
 import { ResultForm } from './result/Form.tsx'
 import { ResultView } from './result/View.tsx'
 import { TradeForm } from './trade/Form.tsx'
@@ -26,6 +28,7 @@ import type { CardKindUi } from './types.ts'
  */
 export const CARD_KIND_UI = {
   ANALYSIS: { View: AnalysisView, Form: AnalysisForm },
+  PLAN: { View: PlanView, Form: PlanForm },
   TRADE: { View: TradeView, Form: TradeForm },
   RESULT: { View: ResultView, Form: ResultForm },
   NOTE: { View: NoteView, Form: NoteForm },

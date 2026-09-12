@@ -85,6 +85,101 @@ describe('the defaults table — what a new form opens with', () => {
   })
 })
 
+/**
+ * **An unknown balance is not a balance of zero**, and the difference is not academic: a prop
+ * account really can sit at zero, so the two cannot share a value. `MonthPage` used to pass
+ * `?? 0` while the month view was still loading, which sized every position against an empty
+ * account and then reported the result as *"even the smallest lot risks more than that"* — a
+ * confident sentence about the stop being too wide, in answer to a request that had not landed.
+ * `data-integrity-reviewer` found it.
+ *
+ * Exactly two things depend on the balance. Everything else must keep working.
+ */
+describe('an unknown balance', () => {
+  const UNKNOWN: RiskContext = { instrument: XAUUSD, balanceMinor: null }
+
+  it('produces no volume, because a percentage of an unknown number is not a budget', () => {
+    const draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+
+    expect(draft.stopScaled).toBe(439_312)
+    expect(draft.targetScaled).toBe(439_612)
+    expect(draft.volumeLotsHundredths).toBeNull()
+  })
+
+  /** And it must not be dressed up as a refusal, which is a claim about the stop. */
+  it('is not reported as "this trade cannot be taken at this risk"', () => {
+    const draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+
+    expect(derive(draft, UNKNOWN).refusal).toBeNull()
+  })
+
+  /**
+   * The money at risk and the R:R need only the instrument, so a trade — where the volume is a
+   * fact he types rather than something the app sizes — still reports everything but the
+   * percentage.
+   */
+  it('still computes the money at risk and the R:R from a typed volume', () => {
+    let draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+    draft = applyEdit(draft, { field: 'STOP', stopScaled: 438_941 }, UNKNOWN)
+    draft = applyEdit(draft, { field: 'VOLUME', volumeLotsHundredths: 2 }, UNKNOWN)
+
+    const derived = derive(draft, UNKNOWN)
+    expect(derived.riskActualMinor).toBe(942) // the verified fill: 4.71 x 0.02 x 100 = $9.42
+    expect(derived.rrHundredths).toBe(200)
+    expect(derived.riskActualPctBp).toBeNull()
+  })
+
+  /** A volume edit keeps the percentage it had rather than overwriting it with a wrong one. */
+  it('leaves the recorded percentage alone when a volume is typed', () => {
+    let draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+    draft = applyEdit(draft, { field: 'VOLUME', volumeLotsHundredths: 7 }, UNKNOWN)
+
+    expect(draft.volumeLotsHundredths).toBe(7)
+    expect(draft.riskPctBp).toBe(DEFAULT_RISK_PCT_BP)
+  })
+
+  /** A sum of money is its own budget, so sizing from it works with no balance at all. */
+  it('still sizes from a risk stated in money', () => {
+    let draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+    draft = applyEdit(draft, { field: 'STOP', stopScaled: 438_941 }, UNKNOWN)
+    draft = applyEdit(draft, { field: 'RISK_MONEY', riskMinor: 9_891 }, UNKNOWN)
+
+    expect(draft.volumeLotsHundredths).toBe(21)
+  })
+})
+
+describe('the seeded stop has to be a real price', () => {
+  /**
+   * The entry arrives one keystroke at a time. A LONG entry below 1.00 price unit would seed a stop
+   * at zero or below — which `ScaledPriceSchema` and the DDL both refuse — so the form would be
+   * showing a stop the save is guaranteed to reject. Nothing is seeded instead, and the next
+   * keystroke seeds it properly, because the stop is still null and `applyEdit` takes the seeding
+   * branch again.
+   */
+  it('seeds nothing when the entry is too small to put a stop below it', () => {
+    const tiny = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: 40 }, CONTEXT)
+
+    expect(tiny.entryScaled).toBe(40)
+    expect(tiny.stopScaled).toBeNull()
+    expect(tiny.targetScaled).toBeNull()
+  })
+
+  it('seeds properly on the next keystroke, once there is room below the entry', () => {
+    const tiny = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: 40 }, CONTEXT)
+    const grown = applyEdit(tiny, { field: 'ENTRY', entryScaled: 40_000 }, CONTEXT)
+
+    expect(grown.stopScaled).toBe(39_900)
+    expect(grown.targetScaled).toBe(40_200)
+  })
+
+  /** A SHORT seeds upward, so it is never at risk of this and must not be caught by the guard. */
+  it('still seeds a SHORT from a small entry, where the stop goes up', () => {
+    const short = applyEdit(initialDraft('SHORT'), { field: 'ENTRY', entryScaled: 40 }, CONTEXT)
+
+    expect(short.stopScaled).toBe(140)
+  })
+})
+
 describe('§11 row 1 — editing entry', () => {
   /**
    * "stop and target keep their *distances* and move with it". Entry moves up 2.00; both follow, so
@@ -149,17 +244,55 @@ describe('§11 row 2 — editing stop', () => {
   })
 
   /**
-   * The literal reading of the table, pinned deliberately: a target moved to 3R snaps back to 2R when
-   * the stop is next edited. See `TARGET_R_HUNDREDTHS` in `recompute.ts` for why it is implemented
-   * this way and what the alternative would have been — if real use says this is wrong, this is the
-   * test that should change, as a decision.
+   * **The ruling on §11's contradiction, direction one: an untouched target is a seed and follows.**
+   *
+   * 11a implemented the `stop` row literally and recorded that it fights the `target` row (D-082);
+   * this is the resolution, and it needs one test per direction because the whole rule is which of
+   * the two applies when.
+   *
+   * Nobody has typed in the target, so 2R is still the app's offer and the stop moving re-derives
+   * it. Stop to 4392.12 — 2.00 below entry — puts 2R at 4394.12 + 4.00 = 4398.12.
    */
-  it('snaps a hand-chosen target back to 2R, which is what the table says', () => {
+  it('moves an untouched target with the stop, because 2R is still the seed', () => {
+    const afterStop = applyEdit(seeded(), { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
+
+    expect(afterStop.targetScaled).toBe(439_812)
+    expect(derive(afterStop, CONTEXT).rrHundredths).toBe(200)
+  })
+
+  /**
+   * **Direction two: a target he chose is his, and the stop moving changes the R:R instead.**
+   *
+   * This is the half that matters. A plan card exists to record what he intended; an app that
+   * silently rewrites a hand-chosen 3R target the moment he nudges the stop has destroyed the one
+   * thing the card is for.
+   *
+   * Target parked at 4397.12 — 3.00 above entry, which is 3R against the seeded 1.00 stop. Widening
+   * the stop to 2.00 leaves the target exactly where he put it, and the R:R he is shown falls from
+   * 3.00 to 3.00/2 = 1.50, which is the true reward-to-risk of the trade he has now described.
+   */
+  it('leaves a target he typed alone, and reports the R:R that results', () => {
     const at3R = applyEdit(seeded(), { field: 'TARGET', targetScaled: 439_712 }, CONTEXT)
     expect(derive(at3R, CONTEXT).rrHundredths).toBe(300)
 
     const afterStop = applyEdit(at3R, { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
-    expect(derive(afterStop, CONTEXT).rrHundredths).toBe(200)
+
+    expect(afterStop.targetScaled).toBe(439_712)
+    expect(derive(afterStop, CONTEXT).rrHundredths).toBe(150)
+    // The volume still tracks the risk percentage — only the target opted out (§11).
+    expect(afterStop.volumeLotsHundredths).toBe(50)
+  })
+
+  /**
+   * Clearing the target is a decision too, so a later stop edit must not resurrect a 2R one. The
+   * same silent rewrite in a different disguise, and the easy one to miss.
+   */
+  it('does not resurrect a target he deleted', () => {
+    const cleared = applyEdit(seeded(), { field: 'TARGET', targetScaled: null }, CONTEXT)
+    const afterStop = applyEdit(cleared, { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
+
+    expect(afterStop.targetScaled).toBeNull()
+    expect(derive(afterStop, CONTEXT).rrHundredths).toBeNull()
   })
 
   /** A stop so wide that even 0.01 lot busts the budget leaves no volume, and says why (§5 rule 3). */
@@ -179,14 +312,27 @@ describe('§11 row 2 — editing stop', () => {
 })
 
 describe('§11 row 3 — editing target', () => {
-  /** "nothing but R:R — the human is choosing a different reward." */
-  it('changes the R:R and nothing else at all', () => {
+  /**
+   * "nothing but R:R — the human is choosing a different reward."
+   *
+   * Nothing about the *position* changes — not the prices, not the volume, not the recorded risk.
+   * `targetTouched` does, and it is the exception that proves the rule: it is not a field of the
+   * card, it is the record that the app has stopped offering a target and started respecting one.
+   */
+  it('changes the R:R and nothing else about the position', () => {
     const before = seeded()
     const after = applyEdit(before, { field: 'TARGET', targetScaled: 439_912 }, CONTEXT)
 
-    expect(after).toEqual({ ...before, targetScaled: 439_912 })
+    expect(after).toEqual({ ...before, targetScaled: 439_912, targetTouched: true })
     expect(derive(after, CONTEXT).rrHundredths).toBe(500)
     expect(derive(after, CONTEXT).riskActualMinor).toBe(derive(before, CONTEXT).riskActualMinor)
+  })
+
+  it('is what stops the target following the stop from then on', () => {
+    expect(seeded().targetTouched).toBe(false)
+    expect(
+      applyEdit(seeded(), { field: 'TARGET', targetScaled: 439_912 }, CONTEXT).targetTouched,
+    ).toBe(true)
   })
 })
 

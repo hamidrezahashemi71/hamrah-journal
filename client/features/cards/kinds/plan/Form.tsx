@@ -1,0 +1,163 @@
+import { useState } from 'react'
+
+import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { BodyField, TimeframeField } from '../../CardFields.tsx'
+import { CardFormFrame } from '../../CardFormFrame.tsx'
+import {
+  PositionFields,
+  positionErrors,
+  positionPayload,
+  usePositionForm,
+} from '../../risk/PositionForm.tsx'
+import {
+  NoBalance,
+  RiskGroup,
+  RiskMoneyField,
+  RiskPercentField,
+  RiskRow,
+  VolumeField,
+} from '../../risk/RiskFields.tsx'
+import { RiskReadout } from '../../risk/RiskReadout.tsx'
+import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
+import type { CardFormProps, CardPayload } from '../types.ts'
+
+/**
+ * The commitment: what he intends to do, written before he does it.
+ *
+ * ## Part 5: on a plan, the app supplies the size
+ *
+ * > **`#plan` — give it three prices and a percentage, get a size.**
+ *
+ * He knows the three prices; he reads them off the chart. What he does not know is how big to go,
+ * and that is precisely what the calculator answers. **Typing the volume by hand on a plan gives up
+ * the feature's only job** and hands back the 71× risk spread the whole design exists to close
+ * (Part 1 §1).
+ *
+ * So this form renders a **risk-percent box** where `TradeForm` renders a volume box, and the
+ * volume beside it is seeded from it. Part 4 §18 requires that difference to be *which fields the
+ * parent renders* rather than a flag inside a shared one — so the components below are the same
+ * ones the trade form uses, listed differently, and neither knows the other exists.
+ *
+ * **The seeded volume is a default, never a constraint** (§21). Editing it takes manual control of
+ * size and writes back the percentage that size really risks (D-083): the app proposes, the human
+ * decides — the same advisory rule the warnings will follow.
+ */
+export function PlanForm({
+  card,
+  day,
+  definition,
+  images,
+  instruments,
+  balanceMinor,
+  currency,
+  draftKey,
+  onSubmit,
+  onCancel,
+}: CardFormProps) {
+  const [body, setBody] = useState(card?.body ?? '')
+  const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
+  const [errors, setErrors] = useState<Record<string, string>>({})
+
+  const position = usePositionForm({ card, instruments, balanceMinor })
+
+  function buildPayload(): CardPayload | null {
+    /**
+     * **A box with something unreadable in it refuses the save**, before anything is built.
+     *
+     * Text that is not a number parses to null, and a null column is perfectly valid — so without
+     * this the card saves and the value he typed is gone with nothing to say so. `ResultForm` runs
+     * the same guard over its two money boxes, and for the same reason.
+     */
+    const unreadable = positionErrors(position)
+    if (Object.keys(unreadable).length > 0) {
+      setErrors(unreadable)
+      return null
+    }
+
+    const payload = { body, timeframe, ...positionPayload(position) }
+    const found = fieldErrors(definition.schema, payload)
+    setErrors(found)
+    return Object.keys(found).length === 0 ? payload : null
+  }
+
+  return (
+    <CardFormFrame
+      card={card}
+      day={day}
+      definition={definition}
+      {...(images !== undefined ? { images } : {})}
+      {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
+      buildPayload={buildPayload}
+      onSubmit={onSubmit}
+      onCancel={onCancel}
+      draftKey={draftKey}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues }}
+      baselineValues={{
+        body: card?.body ?? '',
+        timeframe: card?.timeframe ?? '',
+        ...position.baselineValues,
+      }}
+      onRestoreDraft={(values) => {
+        setBody(values.body ?? '')
+        setTimeframe(asTimeframe(values.timeframe))
+        position.restoreFromDraft(values)
+      }}
+    >
+      {/* "Notes" rather than `BodyField`'s default "Entry" — this form has a price field by that
+          name, and the same label twice is an ambiguity a screen reader cannot resolve. */}
+      <BodyField
+        value={body}
+        onChange={setBody}
+        label="Notes"
+        autoFocus
+        {...(errors.body !== undefined ? { error: errors.body } : {})}
+      />
+
+      <PositionFields position={position} errors={errors}>
+        <TimeframeField
+          value={timeframe}
+          onChange={setTimeframe}
+          {...(errors.timeframe !== undefined ? { error: errors.timeframe } : {})}
+        />
+      </PositionFields>
+
+      {/*
+        The group that differs from a trade. Both risk boxes are always shown (§11) — the mode
+        simply records which one he last typed, so reopening the card shows it the way it was
+        entered — and the volume is what the two of them produce.
+      */}
+      {position.instruments.length > 0 && position.balanceKnown && (
+        <RiskGroup legend="Risk and size">
+          <RiskRow>
+            <RiskPercentField
+              value={position.texts.riskPct}
+              onChange={(text) => { position.setText('riskPct', text) }}
+              hint="Of the balance"
+              {...(errors.risk_pct_bp !== undefined ? { error: errors.risk_pct_bp } : {})}
+            />
+            <RiskMoneyField
+              value={position.texts.riskMoney}
+              onChange={(text) => { position.setText('riskMoney', text) }}
+              hint="Or say it in money"
+            />
+            <VolumeField
+              label="Volume (lots)"
+              value={position.texts.volume}
+              onChange={(text) => { position.setText('volume', text) }}
+              hint="Computed"
+              {...(errors.volume_lots_hundredths !== undefined
+                ? { error: errors.volume_lots_hundredths }
+                : {})}
+            />
+          </RiskRow>
+          <RiskReadout
+            derived={position.derived}
+            lots={position.draft.volumeLotsHundredths}
+            currency={currency}
+          />
+        </RiskGroup>
+      )}
+      {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
+    </CardFormFrame>
+  )
+}

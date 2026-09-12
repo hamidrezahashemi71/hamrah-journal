@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
@@ -9,6 +10,7 @@ import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx
 import { CardList } from '../cards/CardList.tsx'
 import { DeleteCardDialog } from '../cards/DeleteCardDialog.tsx'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
+import { readInstruments } from '../cards/risk/api.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { DayTabs } from './DayTabs.tsx'
 import { readAccount, readDay, readMonth } from './api.ts'
@@ -28,6 +30,9 @@ interface MonthPageProps {
   day: string | null
 }
 
+/** Hoisted so the fallback is not a new array on every render (`rerender-memo-with-default-value`). */
+const NO_INSTRUMENTS: readonly Instrument[] = []
+
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const account = useResource((signal) => readAccount(accountId, signal), [accountId])
   const view = useResource((signal) => readMonth(accountId, month, signal), [accountId, month])
@@ -36,6 +41,20 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       day === null ? Promise.resolve(null) : readDay(accountId, day, signal),
     [accountId, day],
   )
+
+  /**
+   * The instruments table, read once for the page and handed to every card form and view.
+   *
+   * It belongs here rather than inside the forms for the reason the day's images do: a day renders
+   * several cards, and fetching the same three-field table per card would be an N+1 the app has no
+   * cache to absorb (D-036). It is also genuinely page-level data — the table changes when a symbol
+   * is added, which is never, so re-reading it per keystroke would be absurd.
+   *
+   * A failure is not fatal. The risk fields say they cannot price a position and the rest of every
+   * card still writes and saves — an instruments table that did not load must not cost him the
+   * entry he was making (UX rule 4).
+   */
+  const instruments = useResource(readInstruments, [])
 
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [deleting, setDeleting] = useState<Card | null>(null)
@@ -207,6 +226,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
             images={dayView.data.images}
             balances={dayView.data.balances}
             currency={account.data?.currency ?? 'USD'}
+            instruments={instruments.data ?? NO_INSTRUMENTS}
             onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
             onDelete={(card) => { setDeleting(card) }}
           />
@@ -240,6 +260,11 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           images={
             composing.mode === 'edit' ? (dayView.data?.images[composing.card.id] ?? []) : []
           }
+          instruments={instruments.data ?? NO_INSTRUMENTS}
+          // The balance a NEW card's risk percentage is measured against. An existing card uses
+          // its own frozen `balance_at_plan_minor` instead (Part 3 §14), which the form picks.
+          balanceMinor={view.data?.balance_minor ?? null}
+          currency={account.data?.currency ?? 'USD'}
           onCancel={() => { setComposing(null) }}
           onSaved={() => {
             setComposing(null)

@@ -68,21 +68,24 @@ async function dialogClosed(page: Page): Promise<void> {
 
 test.describe('the keyboard map', () => {
   /**
-   * The digits come from the registry — `1` is the first kind in `CARD_KIND_LIST`, `4` the fourth.
-   * A fifth kind gets `5` with no edit anywhere, which is why ARCHITECTURE.md §3's recipe lost its
-   * keyboard step today.
+   * The digits come from the registry — `1` is the first kind in `CARD_KIND_LIST`, `5` the fifth.
+   *
+   * **The fifth kind arrived and the map needed no edit** (D-064), which is the property this
+   * test exists for. What did change is the digits themselves: `#plan` went in at index 1, so
+   * Result moved 3→4 and Note 4→5. That is churn from an ordering choice, not from the keyboard
+   * map — the difference matters, and SPEC.md §9's second criterion is measured on it.
    */
-  test('1-4 open the right form, and the digits are shown on the picker', async ({ page }) => {
+  test('1-5 open the right form, and the digits are shown on the picker', async ({ page }) => {
     await openADay(page, 'Keyboard digits')
 
     // The hint that makes the shortcut discoverable at all.
     await expect(page.getByRole('button', { name: '#analysis, shortcut 1' })).toBeVisible()
-    await expect(page.getByRole('button', { name: '#note, shortcut 4' })).toBeVisible()
+    await expect(page.getByRole('button', { name: '#note, shortcut 5' })).toBeVisible()
 
     await blur(page)
-    await page.keyboard.press('3')
+    await page.keyboard.press('4')
 
-    // Kind three is Result — and it is the only form with the two money boxes.
+    // Kind four is Result — and it is the only form with the two money boxes.
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByLabel('Profit')).toBeVisible()
     await expect(page.getByLabel('Loss')).toBeVisible()
@@ -107,7 +110,7 @@ test.describe('the keyboard map', () => {
 
     await page.keyboard.press('Escape')
     await blur(page)
-    await page.keyboard.press('4')
+    await page.keyboard.press('5')
 
     const body = page.getByLabel('Note', { exact: true })
     await body.click()
@@ -152,7 +155,7 @@ test.describe('the keyboard map', () => {
     await openADay(page, 'Keyboard save')
 
     await blur(page)
-    await page.keyboard.press('4')
+    await page.keyboard.press('5')
 
     const body = page.getByLabel('Note', { exact: true })
     await body.click()
@@ -220,14 +223,14 @@ test.describe('drafts survive a reload', () => {
     await openADay(page, 'Draft cleared')
 
     await blur(page)
-    await page.keyboard.press('4')
+    await page.keyboard.press('5')
     await page.getByLabel('Note', { exact: true }).fill('بسته شد')
     await page.keyboard.press('ControlOrMeta+Enter')
     await dialogClosed(page)
 
     await page.reload()
     await blur(page)
-    await page.keyboard.press('4')
+    await page.keyboard.press('5')
 
     await expect(page.getByLabel('Note', { exact: true })).toHaveValue('')
     await expect(page.getByText(/Restored what you had unsaved/)).toHaveCount(0)
@@ -260,7 +263,7 @@ test.describe('drafts survive a reload', () => {
     await page.reload()
 
     await blur(page)
-    await page.keyboard.press('4')
+    await page.keyboard.press('5')
 
     await expect(page.getByLabel('Note', { exact: true })).toHaveValue('')
     await expect(page.getByText(/Restored what you had unsaved/)).toHaveCount(0)

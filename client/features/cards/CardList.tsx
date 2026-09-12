@@ -1,5 +1,6 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { CardActions } from './CardActions.tsx'
@@ -26,11 +27,25 @@ interface CardListProps {
   images: Record<string, CardImage[]>
   balances: Record<string, number>
   currency: string
+  /**
+   * Passed through untouched to every View. Deliberately the whole list rather than the row for
+   * this card's symbol: resolving it here would mean reading `card.symbol`, a column only two of
+   * the five kinds carry, in the one file that must never know which kinds are which.
+   */
+  instruments: readonly Instrument[]
   onEdit: (card: Card) => void
   onDelete: (card: Card) => void
 }
 
-export function CardList({ cards, images, balances, currency, onEdit, onDelete }: CardListProps) {
+export function CardList({
+  cards,
+  images,
+  balances,
+  currency,
+  instruments,
+  onEdit,
+  onDelete,
+}: CardListProps) {
   return (
     // An ordered list, because that is what a day of a journal is: the order carries meaning and
     // the count is worth announcing. Each View renders an <article> inside its <li>.
@@ -52,6 +67,7 @@ export function CardList({ cards, images, balances, currency, onEdit, onDelete }
               definition={definition}
               balanceAfterMinor={balances[card.id] ?? null}
               currency={currency}
+              instruments={instruments}
               // Built here, placed by the kind — the same threading as `actions` (D-040).
               media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
               // Built here, placed by the kind. The list still names no kind; the View still

@@ -25,6 +25,18 @@
   font-family: inherit;
   font-size: var(--text-base);
   line-height: var(--leading-body);
+  /*
+   * **Tabular figures on every control**, added in 11c for the risk form and correct everywhere.
+   *
+   * That form recomputes as he types — the lot size, the risk and the R:R all change on each
+   * keystroke — and with proportional digits `0.19%` becoming `0.21%` shifts every character
+   * beside it, so the form appears to twitch while it is being filled in. The same is true of the
+   * money boxes, which is why this sits on the primitive rather than on one feature's inputs.
+   *
+   * It affects digits only; Farsi and Latin prose are untouched (UX rule 5's numerals stay Latin
+   * regardless).
+   */
+  font-variant-numeric: tabular-nums;
   transition: border-color var(--motion-fast) var(--ease-out);
 }
 

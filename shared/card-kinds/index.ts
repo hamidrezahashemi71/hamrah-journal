@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { analysisKind } from './analysis.ts'
 import { noteKind } from './note.ts'
+import { planKind } from './plan.ts'
 import { resultKind } from './result.ts'
 import { tradeKind } from './trade.ts'
 import { CARD_KIND_IDS, type CardKindDefinition, type CardKindId } from './types.ts'
@@ -19,6 +20,7 @@ import { CARD_KIND_IDS, type CardKindDefinition, type CardKindId } from './types
  */
 export const CARD_KINDS = {
   ANALYSIS: analysisKind,
+  PLAN: planKind,
   TRADE: tradeKind,
   RESULT: resultKind,
   NOTE: noteKind,

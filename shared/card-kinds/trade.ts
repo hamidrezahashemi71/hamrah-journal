@@ -1,68 +1,44 @@
 import { z } from 'zod'
 
-import {
-  DirectionSchema,
-  MinorAmountSchema,
-  RiskInputModeSchema,
-  RiskPctBpSchema,
-  ScaledPriceSchema,
-  SymbolSchema,
-  TimeframeSchema,
-  VolumeLotsSchema,
-} from '../schemas/primitives.ts'
+import { TimeframeSchema } from '../schemas/primitives.ts'
+import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
 /**
  * The entry itself. What was taken and why — never what it earned; that is a RESULT.
  *
- * ## The position columns, and why every one of them is nullable
+ * ## The position columns come from `position.ts`
  *
- * `PHASE2_PLAN_CARD_SPEC.md` Part 2 §10 gives `#trade` and `#plan` **identical** fields — intended
- * on a plan, actual on a trade — and that symmetry is what makes the later question ("did I do
- * what I said I would?") answerable at all. So this list and `#plan`'s must not drift apart when
- * 11c adds the second one.
+ * `PHASE2_PLAN_CARD_SPEC.md` Part 2 §10 gives `#trade` and `#plan` **identical** fields — actual
+ * on a trade, intended on a plan — and that symmetry is what makes the later question ("did I do
+ * what I said I would?") answerable at all. §10 says the two schemas must not drift; 11b wrote the
+ * list out here with a comment saying so, and 11c replaced the comment with one shared
+ * declaration, which is the version that cannot drift. Every note about why each column is
+ * nullable moved there with it.
  *
- * Nullable is **correctness, not laziness**, and there are two separate reasons:
+ * ## What Part 5 says about this kind specifically
  *
- * 1. The trades already in the journal predate these columns. Migration 0002 copies them across
- *    with NULL for every one, and a required field would make `CardSchema.parse` throw on every
- *    read of a row that is perfectly fine — a 500 on the day view, for old data.
- * 2. He back-fills. A trade written up at 23:00 from memory may never get a target price, and a
- *    journal that refuses the entry because one box is empty is a journal he stops writing in.
+ * *A trade is what happened.* Entry is the fill, stop is what was actually set, volume is what was
+ * actually sent — four facts, not four choices, so **the volume is typed and the risk is
+ * computed**. That is a fact about the form, not about this schema: the columns are the same ones
+ * a plan carries, and the difference lives in which of them `TradeForm` renders as inputs.
  *
- * The rules that *are* enforced live where they can be stated without guessing: the DDL CHECKs in
- * 0002 (a price is positive, a volume is not zero, a direction is one of two), and the cross-field
- * stop-side rule in `shared/schemas/card.ts`, which names no kind.
+ * ## `from_plan_card_id` is not declared, and that is load-bearing
  *
- * `risk_pct_bp` is the risk he **asked for**. What is really at risk is a function of the volume
- * after it was floored to the lot step, and it is derived on every render, never stored — exactly
- * like the balance (D-003), and for the same reason.
+ * The column exists (migration 0002) and a trade is the only kind whose DDL CHECK permits it. It
+ * is **not** in this schema, which under D-015's rule — a column belongs to a kind exactly when
+ * that kind's payload schema declares it — means `CardSchema` forces it NULL on every row.
+ *
+ * So D-091's application-layer rule (a trade may link only to a card whose kind is PLAN, in the
+ * same account) is not merely unbuilt, it is **unreachable**: no code path can populate the link.
+ * It is declared, and enforced, in the session that builds the "Record the trade" button.
+ * `trade.test.ts` asserts the absence, so the day that stops being true is a red test rather than
+ * a silent gap.
  */
 export const TradePayloadSchema = z.strictObject({
   body: z.string(),
   timeframe: TimeframeSchema.nullable(),
-
-  /**
-   * `.default(null)` throughout, mirroring `CardRowSchema` and saying the same thing: **a trade
-   * with no position on it is still a trade.** That is not a hypothetical — it is the two he
-   * back-filled by hand before these columns existed, and it is every trade written up from
-   * memory at 23:00 that never gets a target price.
-   */
-  symbol: SymbolSchema.nullable().default(null),
-  direction: DirectionSchema.nullable().default(null),
-  entry_price_scaled: ScaledPriceSchema.nullable().default(null),
-  stop_price_scaled: ScaledPriceSchema.nullable().default(null),
-  target_price_scaled: ScaledPriceSchema.nullable().default(null),
-  volume_lots_hundredths: VolumeLotsSchema.nullable().default(null),
-  risk_input_mode: RiskInputModeSchema.nullable().default(null),
-  risk_pct_bp: RiskPctBpSchema.nullable().default(null),
-  /**
-   * Server-owned and written once, on create — absent from `CreateCardInput` and
-   * `UpdateCardInput`, so no form can send it. Declared **here** regardless, because the registry
-   * is what tells the row schema and the DDL which kinds may carry the column at all (D-015), and
-   * what tells the create route to compute one.
-   */
-  balance_at_plan_minor: MinorAmountSchema.nullable().default(null),
+  ...POSITION_COLUMNS,
 })
 
 export const tradeKind = {

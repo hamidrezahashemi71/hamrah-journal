@@ -90,7 +90,9 @@ test('images can be reordered and removed one at a time', async ({ page }) => {
   await openADay(page, 'Reorder test')
 
   await page.getByRole('button', { name: '#trade' }).click()
-  await page.getByLabel('Entry').fill('entry and exit')
+  // "Notes" on this kind: `#trade` grew a price field called Entry in 11c, and the body was
+  // relabelled rather than left to collide with it.
+  await page.getByLabel('Notes').fill('entry and exit')
   await pasteImage(page, PNG_BASE64, 'image/png', 'first.png')
   await pasteImage(page, GIF_BASE64, 'image/gif', 'second.gif')
 
@@ -190,15 +192,16 @@ test('every registered kind offers the paste affordance', async ({ page }) => {
   await openADay(page, 'Affordance test')
 
   /**
-   * All four kinds carry images today — the owner ruled to keep them on Result — so all four
-   * offer the box. There is deliberately no "and a kind without images does not" case here:
+   * All five kinds carry images today — the owner ruled to keep them on Result, and a plan is
+   * drawn on a chart — so all five offer the box. There is deliberately no "and a kind without
+   * images does not" case here:
    * asserting it would mean inventing a kind that does not exist, and the honest test of that
    * half is the unit level, where `hasImages: false` is a value rather than a fixture.
    *
    * What this does prove is that the affordance follows the registry: the loop is over the
    * hashtags the registry renders, and the form is never told which kinds have pictures.
    */
-  for (const hashtag of ['#analysis', '#trade', '#result', '#note']) {
+  for (const hashtag of ['#analysis', '#plan', '#trade', '#result', '#note']) {
     await page.getByRole('button', { name: hashtag }).click()
     await expect(page.getByText(/Paste a screenshot with/)).toBeVisible()
     await page.getByRole('button', { name: 'Cancel' }).click()

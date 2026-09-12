@@ -55,7 +55,7 @@ export function decimalsFor(priceScale: number): number {
 const PRICE = /^(\d+)(?:[.,](\d+))?$/
 
 /**
- * Parse what a person typed into an integer scaled by the instrument.
+ * Parse what a person typed into an integer at a given scale — the general form.
  *
  * Reads the digits out of the string, exactly as `parseMoneyToMinor` does and for exactly the same
  * reason: `Math.round(Number.parseFloat('4394.125') * 100)` is right almost always and wrong for the
@@ -63,29 +63,67 @@ const PRICE = /^(\d+)(?:[.,](\d+))?$/
  * drift, because no binary fraction is ever involved.
  *
  * More decimals than the scale can hold is an error, never a rounding. Rounding `4394.125` to
- * `4394.12` would be choosing a price on his behalf, on the field that decides the size of his
- * position — and the message he needs is "gold is quoted to 2 decimals", not a number he did not type.
+ * `4394.12` would be choosing a value on his behalf, on a field that decides the size of his
+ * position — and the message he needs names the limit, not a number he did not type.
+ *
+ * ## Why `subject` is a parameter
+ *
+ * A price is not the only decimal a person types into this app. A **volume** is `0.04` lots at a
+ * scale of 100, and a **risk percentage** is `1.00%` at a scale of 100 into basis points — the same
+ * operation, three times. One implementation is D-022's rule (the money parser exists once because
+ * two of them is the defect), and the only thing that genuinely differs between them is the noun in
+ * the error message. So the noun is an argument, rather than the parser being copied twice with the
+ * word changed — which is how three parsers that disagree at the edges get written.
  */
-export function parsePriceToScaled(input: string, priceScale: number): number {
-  const decimals = decimalsFor(priceScale)
+export function parseDecimalToScaled(
+  input: string,
+  scale: number,
+  subject: string,
+  /**
+   * How to word "too many decimals" for this quantity.
+   *
+   * A parameter rather than a second copy of the check: `parsePriceToScaled`'s first cut re-ran the
+   * regex and re-counted the fraction itself so that it could say *"this instrument is quoted to 2
+   * decimal places"*, which left the same limit tested in two places — flagged by
+   * `data-integrity-reviewer` as a drift waiting to happen. The check lives here once; only the
+   * sentence varies.
+   */
+  tooPrecise: (decimals: number, value: string) => string = (decimals, value) =>
+    `a ${subject} here has ${String(decimals)} decimal places: ${value}`,
+): number {
+  const decimals = decimalsFor(scale)
   const trimmed = input.trim()
   const match = PRICE.exec(trimmed)
 
-  if (match === null) throw new Error(`not a price: ${input}`)
+  if (match === null) throw new Error(`not a ${subject}: ${input}`)
 
   const [, whole = '0', fraction = ''] = match
   if (fraction.length > decimals) {
-    throw new Error(`this instrument is quoted to ${String(decimals)} decimal places: ${input}`)
+    throw new Error(tooPrecise(decimals, input))
   }
 
-  const scaled = Number(whole) * priceScale + Number(fraction.padEnd(decimals, '0') || '0')
+  const scaled = Number(whole) * scale + Number(fraction.padEnd(decimals, '0') || '0')
 
   // Not a theoretical limit: the calculator multiplies a scaled price by a volume and a per-unit
-  // value, and a price that is already near the ceiling makes that product silently lossy.
+  // value, and a value that is already near the ceiling makes that product silently lossy.
   if (!Number.isSafeInteger(scaled)) {
-    throw new Error(`price is too large to hold exactly: ${input}`)
+    throw new Error(`${subject} is too large to hold exactly: ${input}`)
   }
   return scaled
+}
+
+/**
+ * A price, scaled by its instrument. The named case of `parseDecimalToScaled`, and the one whose
+ * message has to be exactly right: *"gold is quoted to 2 decimals"* is what he needs to read when
+ * `4394.125` is refused, not a number he did not type.
+ */
+export function parsePriceToScaled(input: string, priceScale: number): number {
+  return parseDecimalToScaled(
+    input,
+    priceScale,
+    'price',
+    (decimals, value) => `this instrument is quoted to ${String(decimals)} decimal places: ${value}`,
+  )
 }
 
 /**

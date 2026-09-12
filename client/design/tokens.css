@@ -62,6 +62,11 @@
   /* Card-kind hues. Low chroma on purpose — these label, they do not shout. The names must
      match the `accent` values in shared/card-kinds/; a guard test proves they do. */
   --kind-analysis: #8aa6c8;
+  /* The fifth kind. A low-chroma teal, chosen for the one hue gap the other four leave: it is
+     clearly not the blue of #analysis and clearly not the sage of #note, and it stays away from
+     the red end, which belongs to `--loss`. 6.44:1 on `--bg-raised`, inside the 5.99–6.46 band
+     the existing four occupy, so it neither shouts nor recedes beside them. */
+  --kind-plan: #7db3b5;
   --kind-trade: #c7a56b;
   --kind-result: #b49ac7;
   --kind-note: #93ae97;

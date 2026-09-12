@@ -176,3 +176,53 @@ cards · plan-versus-trade comparison (a later phase, its own trigger).
 The line to hold: **the human presses the button, reviews what appeared, and saves.** The moment
 anything is written without that press, this has stopped being a journal and become the other
 project, and that is a decision to make deliberately rather than to arrive at.
+
+---
+
+# Amendment 1 — the `#plan` card CAN be filled, from a live order. 2026-09-13
+
+## 11. Correcting §2
+
+§2 said: *"A ticket number does not exist until after the trade is over"*, and therefore forbade
+filling `#plan` at all.
+
+**That is true of deals and false of orders.** A pending order that has been placed and has not
+filled has a ticket **right now**, and `orders_get()` returns it with `price_open`, `sl`, `tp`,
+`volume_initial` and its type (`BUY_LIMIT`, `SELL_STOP`, …). Those are precisely the intended
+numbers a `#plan` card holds.
+
+The reasoning behind the prohibition still stands — it was just aimed at the wrong object. What must
+never happen is a plan filled from a **known outcome**. So the rule is narrowed, not removed:
+
+| MT5 source | Fill a `#plan`? | Why |
+|---|---|---|
+| **Pending order** — `orders_get()` | **Yes.** The ideal case | placed, unfilled, outcome unknown. The numbers are purely intended, and the warnings fire on the real order sitting in the market rather than on something typed into a form |
+| **Open position** — `positions_get()` | **Yes** | entry is now actual, but SL, TP and volume are still the live commitment and the outcome is still unknown, so a warning still measures a decision. Without this the feature is useless for market entries, which is how he often enters |
+| **Closed deal** — `history_deals_get()` | **No — never** | the outcome is known. Filling a plan from it is writing history as prophecy, and every warning would pass by construction |
+
+`history_orders_get()` is likewise off-limits for the plan fill: a historical order is a finished one.
+
+### Record where it came from
+
+```sql
+ALTER TABLE cards ADD COLUMN plan_source TEXT;   -- NULL | 'PENDING_ORDER' | 'OPEN_POSITION'
+CHECK (plan_source IS NULL OR kind = 'PLAN')
+```
+
+`NULL` means hand-written. Without this column a later review cannot tell an intention he typed from
+one the terminal supplied, and those are different evidence about his discipline.
+
+### Enforcement
+
+The read-only guard of §4 gains a second assertion: **the plan-fill path may call only `orders_get`
+and `positions_get`.** If `history_deals_get` or `history_orders_get` appears on that path, the guard
+test fails. The trade and result fills keep the history calls — they are about what happened, which
+is their job.
+
+## 12. Still out, and worth naming because it now looks close
+
+Reconciling the open-plans list against what MT5 actually holds — *"this plan's order is no longer in
+the terminal"* — is **not** in scope. It is a background comparison between two systems, which is the
+line §10 draws. The button stays the only thing that moves data.
+
+If it turns out to be wanted, it is wanted after a month of use, with evidence, like everything else.

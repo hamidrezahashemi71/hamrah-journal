@@ -6,8 +6,16 @@ import type { ZodObject } from 'zod'
  * so they cannot drift apart.
  *
  * Adding a fifth kind starts here — see the recipe in ARCHITECTURE.md §3.
+ *
+ * The order is the **lifecycle** of `PHASE2_PLAN_CARD_SPEC.md` Part 2 §9 — the chart read, the
+ * commitment, the entry, the outcome — with the catch-all last. `PLAN` was inserted at index 1
+ * rather than appended, which renumbers the keyboard digits of the three kinds after it
+ * (`#trade` 2→3, `#result` 3→4, `#note` 4→5). That is a deliberate trade: the picker is read left
+ * to right and the digits are learned from it, so an order that matches how a trading day
+ * actually runs is worth more than never renumbering. It is also as cheap as it will ever be —
+ * four cards had been written when this changed.
  */
-export const CARD_KIND_IDS = ['ANALYSIS', 'TRADE', 'RESULT', 'NOTE'] as const
+export const CARD_KIND_IDS = ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'] as const
 
 export type CardKindId = (typeof CARD_KIND_IDS)[number]
 
