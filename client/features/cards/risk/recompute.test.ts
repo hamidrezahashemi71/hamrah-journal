@@ -1,0 +1,315 @@
+import { describe, expect, it } from 'vitest'
+
+import type { InstrumentSpec } from '../../../../shared/risk.ts'
+import {
+  applyEdit,
+  derive,
+  initialDraft,
+  DEFAULT_RISK_PCT_BP,
+  type RiskContext,
+  type RiskDraft,
+} from './recompute.ts'
+
+/**
+ * **One test per row of `PHASE2_PLAN_CARD_SPEC.md` Part 2 §11**, plus its defaults table.
+ *
+ * The table is the difference between a form that helps and one that fights whoever is typing, so
+ * each rule is asserted on its own and the expected values were worked by hand (SPEC.md §6).
+ */
+const XAUUSD: InstrumentSpec = {
+  price_scale: 100,
+  value_per_unit_minor: 10_000,
+  lot_step: 1,
+  min_lot: 1,
+}
+
+/** $10,000.00. Every figure below is worked against this balance. */
+const CONTEXT: RiskContext = { instrument: XAUUSD, balanceMinor: 1_000_000 }
+
+const ENTRY = 439_412 // 4394.12
+
+/** A filled-in LONG plan: entry 4394.12, stop 4393.12 (1.00 away), target 2R, volume for 1%. */
+function seeded(): RiskDraft {
+  return applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT)
+}
+
+describe('the defaults table — what a new form opens with', () => {
+  it('guesses no entry at all', () => {
+    const draft = initialDraft('LONG')
+    expect(draft.entryScaled).toBeNull()
+    expect(draft.stopScaled).toBeNull()
+    expect(draft.targetScaled).toBeNull()
+    expect(draft.volumeLotsHundredths).toBeNull()
+  })
+
+  it('defaults the risk to 1.00%, which is the whole point of the feature', () => {
+    expect(initialDraft().riskPctBp).toBe(DEFAULT_RISK_PCT_BP)
+    expect(DEFAULT_RISK_PCT_BP).toBe(100)
+  })
+
+  /**
+   * §11's defaults and its `entry` row contradict each other at the moment entry is first typed —
+   * there are no distances to keep yet. This is the resolution: that first edit seeds them.
+   *
+   *   stop   = 4394.12 − 1.00 = 4393.12          (direction-aware)
+   *   target = 2R from entry = 4394.12 + 2.00 = 4396.12
+   *   volume = 1% of $10,000 = $100 budget over a 1.00 stop
+   *            floor(10,000 × 100 × 100 / (100 × 10,000)) = 100 hundredths = 1.00 lot
+   *   risk   = 100 × 100 × 10,000 / 10,000 = $100.00 exactly
+   */
+  it('seeds stop, target and volume from the first entry, LONG', () => {
+    const draft = seeded()
+
+    expect(draft.stopScaled).toBe(439_312)
+    expect(draft.targetScaled).toBe(439_612)
+    expect(draft.volumeLotsHundredths).toBe(100)
+    expect(derive(draft, CONTEXT)).toMatchObject({
+      riskActualMinor: 10_000,
+      riskActualPctBp: 100,
+      rrHundredths: 200,
+      refusal: null,
+    })
+  })
+
+  /** The stop goes the other way for a SHORT — "direction-aware", in §11's words. */
+  it('seeds the other side for SHORT', () => {
+    const draft = applyEdit(
+      initialDraft('SHORT'),
+      { field: 'ENTRY', entryScaled: ENTRY },
+      CONTEXT,
+    )
+
+    expect(draft.stopScaled).toBe(439_512)
+    expect(draft.targetScaled).toBe(439_212)
+    expect(derive(draft, CONTEXT).rrHundredths).toBe(200)
+  })
+})
+
+describe('§11 row 1 — editing entry', () => {
+  /**
+   * "stop and target keep their *distances* and move with it". Entry moves up 2.00; both follow, so
+   * the stop is still 1.00 below and the R:R is still 2.00.
+   */
+  it('moves stop and target with it, keeping their distances', () => {
+    const moved = applyEdit(seeded(), { field: 'ENTRY', entryScaled: 439_612 }, CONTEXT)
+
+    expect(moved.stopScaled).toBe(439_512)
+    expect(moved.targetScaled).toBe(439_812)
+    expect(derive(moved, CONTEXT).rrHundredths).toBe(200)
+  })
+
+  /** It keeps whatever distances are really there, not the ones it seeded. */
+  it('keeps distances a person has already changed', () => {
+    // Stop widened to 5.00 below entry, target left where the 2R seed put it.
+    const widened = applyEdit(seeded(), { field: 'STOP', stopScaled: 438_912 }, CONTEXT)
+    const moved = applyEdit(widened, { field: 'ENTRY', entryScaled: 439_512 }, CONTEXT)
+
+    expect(moved.stopScaled).toBe(439_012) // still 5.00 below
+    expect(moved.targetScaled).toBe(widened.targetScaled! + 100)
+  })
+
+  /**
+   * "volume recomputes to hold the risk %". Entry up, stop following, so the distance is unchanged —
+   * and so is the volume. The assertion that earns its keep is the next one.
+   */
+  it('recomputes the volume to hold the risk percentage', () => {
+    const moved = applyEdit(seeded(), { field: 'ENTRY', entryScaled: 439_612 }, CONTEXT)
+    expect(moved.volumeLotsHundredths).toBe(100)
+    expect(derive(moved, CONTEXT).riskActualPctBp).toBe(100)
+  })
+
+  it('clears only the entry when the field is emptied mid-typing', () => {
+    const cleared = applyEdit(seeded(), { field: 'ENTRY', entryScaled: null }, CONTEXT)
+
+    expect(cleared.entryScaled).toBeNull()
+    expect(cleared.stopScaled).toBe(439_312)
+    expect(derive(cleared, CONTEXT)).toMatchObject({ riskActualMinor: null, rrHundredths: null })
+  })
+})
+
+describe('§11 row 2 — editing stop', () => {
+  /**
+   * "target recomputes to hold 2R; volume recomputes to hold the risk %".
+   *
+   * Stop widened to 4.71 below entry (the verified fill's distance):
+   *   target = 4394.12 + 2 × 4.71 = 4403.54
+   *   volume = floor(10,000 × 100 × 100 / (471 × 10,000)) = floor(21.23) = 21 hundredths
+   *   risk   = 471 × 21 × 10,000 / 10,000 = $98.91 — the realised figure, not the $100 intended
+   */
+  it('re-derives the target at 2R and the volume at the recorded risk', () => {
+    const widened = applyEdit(seeded(), { field: 'STOP', stopScaled: 438_941 }, CONTEXT)
+
+    expect(widened.targetScaled).toBe(440_354)
+    expect(widened.volumeLotsHundredths).toBe(21)
+    expect(derive(widened, CONTEXT)).toMatchObject({
+      riskActualMinor: 9_891,
+      riskActualPctBp: 99,
+      rrHundredths: 200,
+    })
+  })
+
+  /**
+   * The literal reading of the table, pinned deliberately: a target moved to 3R snaps back to 2R when
+   * the stop is next edited. See `TARGET_R_HUNDREDTHS` in `recompute.ts` for why it is implemented
+   * this way and what the alternative would have been — if real use says this is wrong, this is the
+   * test that should change, as a decision.
+   */
+  it('snaps a hand-chosen target back to 2R, which is what the table says', () => {
+    const at3R = applyEdit(seeded(), { field: 'TARGET', targetScaled: 439_712 }, CONTEXT)
+    expect(derive(at3R, CONTEXT).rrHundredths).toBe(300)
+
+    const afterStop = applyEdit(at3R, { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
+    expect(derive(afterStop, CONTEXT).rrHundredths).toBe(200)
+  })
+
+  /** A stop so wide that even 0.01 lot busts the budget leaves no volume, and says why (§5 rule 3). */
+  it('produces no volume, with a reason, when even the minimum lot is too much', () => {
+    const absurd = applyEdit(seeded(), { field: 'STOP', stopScaled: ENTRY - 20_000 }, CONTEXT)
+
+    expect(absurd.volumeLotsHundredths).toBeNull()
+    expect(derive(absurd, CONTEXT).refusal).toBe('BELOW_MIN_LOT')
+  })
+
+  it('produces no volume, with a reason, when the stop sits on the entry', () => {
+    const flat = applyEdit(seeded(), { field: 'STOP', stopScaled: ENTRY }, CONTEXT)
+
+    expect(flat.volumeLotsHundredths).toBeNull()
+    expect(derive(flat, CONTEXT).refusal).toBe('NO_STOP_DISTANCE')
+  })
+})
+
+describe('§11 row 3 — editing target', () => {
+  /** "nothing but R:R — the human is choosing a different reward." */
+  it('changes the R:R and nothing else at all', () => {
+    const before = seeded()
+    const after = applyEdit(before, { field: 'TARGET', targetScaled: 439_912 }, CONTEXT)
+
+    expect(after).toEqual({ ...before, targetScaled: 439_912 })
+    expect(derive(after, CONTEXT).rrHundredths).toBe(500)
+    expect(derive(after, CONTEXT).riskActualMinor).toBe(derive(before, CONTEXT).riskActualMinor)
+  })
+})
+
+describe('§11 row 4 — editing volume', () => {
+  /**
+   * "risk % and risk money — the human has taken manual control of size."
+   *
+   * 0.50 lot over a 1.00 stop risks 100 × 50 × 10,000 / 10,000 = $50.00, which is 0.50% of $10,000.
+   */
+  it('recomputes the risk percentage and money from the volume', () => {
+    const manual = applyEdit(seeded(), { field: 'VOLUME', volumeLotsHundredths: 50 }, CONTEXT)
+
+    expect(manual.riskPctBp).toBe(50)
+    expect(derive(manual, CONTEXT)).toMatchObject({
+      riskActualMinor: 5_000,
+      riskActualPctBp: 50,
+    })
+  })
+
+  it('leaves the prices untouched', () => {
+    const manual = applyEdit(seeded(), { field: 'VOLUME', volumeLotsHundredths: 50 }, CONTEXT)
+
+    expect(manual.entryScaled).toBe(ENTRY)
+    expect(manual.stopScaled).toBe(439_312)
+    expect(manual.targetScaled).toBe(439_612)
+  })
+
+  /**
+   * **Why row 4 has to write `risk_pct_bp` and not merely display a different percentage.**
+   *
+   * Rows 1 and 2 recompute the volume to hold the recorded risk. If a manual volume left the recorded
+   * risk at 1.00%, the very next entry or stop edit would quietly throw that manual size away. This
+   * is the test that keeps the table self-consistent.
+   */
+  it('survives a later entry edit, rather than being snapped back to 1%', () => {
+    const manual = applyEdit(seeded(), { field: 'VOLUME', volumeLotsHundredths: 50 }, CONTEXT)
+    const moved = applyEdit(manual, { field: 'ENTRY', entryScaled: 439_612 }, CONTEXT)
+
+    expect(moved.volumeLotsHundredths).toBe(50)
+    expect(derive(moved, CONTEXT).riskActualPctBp).toBe(50)
+  })
+})
+
+describe('§11 row 5 — editing the risk, either way round', () => {
+  /** "volume recomputes; prices untouched." 2% of $10,000 over a 1.00 stop is 2.00 lot. */
+  it('recomputes the volume from a risk percentage', () => {
+    const doubled = applyEdit(seeded(), { field: 'RISK_PCT', riskPctBp: 200 }, CONTEXT)
+
+    expect(doubled.volumeLotsHundredths).toBe(200)
+    expect(doubled.riskInputMode).toBe('PERCENT')
+    expect(derive(doubled, CONTEXT).riskActualMinor).toBe(20_000)
+  })
+
+  /** And from money: $250.00 over a 1.00 stop is 2.50 lot, and 250/10,000 is 2.50% = 250 bp. */
+  it('recomputes the volume from a money amount', () => {
+    const byMoney = applyEdit(seeded(), { field: 'RISK_MONEY', riskMinor: 25_000 }, CONTEXT)
+
+    expect(byMoney.volumeLotsHundredths).toBe(250)
+    expect(byMoney.riskPctBp).toBe(250)
+    expect(byMoney.riskInputMode).toBe('MONEY')
+    expect(derive(byMoney, CONTEXT).riskActualMinor).toBe(25_000)
+  })
+
+  it('leaves the prices untouched either way', () => {
+    const before = seeded()
+    for (const edit of [
+      { field: 'RISK_PCT', riskPctBp: 200 },
+      { field: 'RISK_MONEY', riskMinor: 25_000 },
+    ] as const) {
+      const after = applyEdit(before, edit, CONTEXT)
+      expect(after.entryScaled).toBe(before.entryScaled)
+      expect(after.stopScaled).toBe(before.stopScaled)
+      expect(after.targetScaled).toBe(before.targetScaled)
+    }
+  })
+
+  /**
+   * The mode records which one he typed so that reopening the card shows it the way it was entered
+   * (§11). It is display only — both figures are always computed.
+   */
+  it('records which of the two was typed, and both are always derived', () => {
+    const byMoney = applyEdit(seeded(), { field: 'RISK_MONEY', riskMinor: 25_000 }, CONTEXT)
+    const derived = derive(byMoney, CONTEXT)
+
+    expect(byMoney.riskInputMode).toBe('MONEY')
+    expect(derived.riskActualMinor).not.toBeNull()
+    expect(derived.riskActualPctBp).not.toBeNull()
+  })
+})
+
+describe('direction', () => {
+  /**
+   * Not a row of §11's table, so it does **not** mirror the prices — see `applyEdit`. Rewriting two
+   * prices he typed because he corrected a dropdown is the form fighting him; a stop on the wrong
+   * side is refused at the schema, where he can see it and fix it.
+   */
+  it('changes nothing but itself', () => {
+    const before = seeded()
+    const after = applyEdit(before, { field: 'DIRECTION', direction: 'SHORT' }, CONTEXT)
+
+    expect(after).toEqual({ ...before, direction: 'SHORT' })
+  })
+})
+
+describe('derive', () => {
+  it('reports nothing, and refuses nothing, on an untouched form', () => {
+    expect(derive(initialDraft(), CONTEXT)).toEqual({
+      riskActualMinor: null,
+      riskActualPctBp: null,
+      rrHundredths: null,
+      refusal: null,
+    })
+  })
+
+  /**
+   * The realised risk, never the intended one (§5 rule 2). Over a 4.71 stop the intended budget is
+   * $100.00 and the floored volume really risks $98.91 — and $98.91 is what a person must be shown.
+   */
+  it('reports the realised risk after flooring, not the budget that was asked for', () => {
+    const widened = applyEdit(seeded(), { field: 'STOP', stopScaled: 438_941 }, CONTEXT)
+    const derived = derive(widened, CONTEXT)
+
+    expect(derived.riskActualMinor).toBe(9_891)
+    expect(derived.riskActualMinor).not.toBe(10_000)
+  })
+})

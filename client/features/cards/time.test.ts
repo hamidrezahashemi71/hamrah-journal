@@ -7,6 +7,7 @@ import {
   currentOffset,
   filedElsewhere,
   instantDateOf,
+  normaliseTimeInput,
   offsetOf,
 } from './time.ts'
 
@@ -233,6 +234,78 @@ describe('instantDateOf', () => {
     expect(instantDateOf('nonsense', '2026-09-09')).toBe('2026-09-09')
     expect(instantDateOf('', '2026-09-09')).toBe('2026-09-09')
   })
+})
+
+/**
+ * The time field's input normaliser (Part 2 §12).
+ *
+ * It exists because going 24-hour cost us `<input type="time">`, which was normalising a
+ * single-digit hour for free. The thing to hold on to in these cases: **what it does not recognise
+ * it leaves alone**, so that `composeOccurredAt` refuses it by name rather than this guessing.
+ */
+describe('normaliseTimeInput', () => {
+  it.each([
+    { typed: '09:30', as: '09:30' },
+    { typed: '23:59', as: '23:59' },
+    { typed: '00:00', as: '00:00' },
+  ])('leaves $typed exactly as it is', ({ typed, as }) => {
+    expect(normaliseTimeInput(typed)).toBe(as)
+  })
+
+  /** The stored second (D-044) must survive a pass through here untouched. */
+  it('leaves an HH:MM:SS value alone, second included', () => {
+    expect(normaliseTimeInput('23:30:45')).toBe('23:30:45')
+  })
+
+  it.each([
+    { typed: '9:30', as: '09:30' },
+    { typed: '0:05', as: '00:05' },
+    { typed: '7:00', as: '07:00' },
+  ])('pads the single-digit hour in $typed to $as', ({ typed, as }) => {
+    expect(normaliseTimeInput(typed)).toBe(as)
+  })
+
+  it.each([
+    { typed: '1430', as: '14:30' },
+    { typed: '0930', as: '09:30' },
+    { typed: '930', as: '09:30' },
+    { typed: '005', as: '00:05' },
+    { typed: '2359', as: '23:59' },
+  ])('reads $typed as $as, so the colon need not be typed', ({ typed, as }) => {
+    expect(normaliseTimeInput(typed)).toBe(as)
+  })
+
+  it('trims, because a pasted value often arrives with a space on it', () => {
+    expect(normaliseTimeInput('  14:30  ')).toBe('14:30')
+  })
+
+  /**
+   * The refusals, and they are the point of the function.
+   *
+   * `7:5` is the sharp one: it could be 07:05 or 07:50 and there is no way to tell. Choosing one
+   * would write a time he did not mean, silently — which is the shape of D-026 and D-045 both. So
+   * it comes back untouched and `composeOccurredAt` says what it got.
+   */
+  it.each(['7:5', '25:00', '24:00', '1299', '99:99', 'nonsense', '', '12:3', '143000'])(
+    'hands %o back unchanged rather than guessing',
+    (typed) => {
+      expect(normaliseTimeInput(typed)).toBe(typed.trim())
+    },
+  )
+
+  /** The contract that actually matters: whatever it does recognise, `composeOccurredAt` accepts. */
+  it.each(['9:30', '1430', '930', '09:30', '005'])(
+    'produces something composeOccurredAt accepts, from %o',
+    (typed) => {
+      const composed = composeOccurredAt(
+        '2026-09-09',
+        normaliseTimeInput(typed),
+        undefined,
+        TEHRAN_NOW,
+      )
+      expect(IsoInstantSchema.safeParse(composed).success).toBe(true)
+    },
+  )
 })
 
 /**

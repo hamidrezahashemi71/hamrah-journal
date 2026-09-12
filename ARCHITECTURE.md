@@ -118,6 +118,30 @@ Nothing else. No route change, no repository change, no list-rendering change.
 > If a change would make this recipe *longer*, that is the signal to look for the registry field
 > it should be reading instead.
 
+> ### ⚠ Step 3 is not a one-liner, and done naively it destroys every image row
+>
+> Found while planning phase 2, before writing it — recorded here because the recipe reads as though
+> it were a single `ALTER`.
+>
+> **SQLite cannot `ALTER` a CHECK constraint.** Widening `kind IN (…)` means the twelve-step table
+> rebuild: create `cards_new`, copy, `DROP TABLE cards`, rename, recreate `idx_cards_account_day`.
+> Two hazards compound in it:
+>
+> - `DROP TABLE cards` **with `PRAGMA foreign_keys = ON` performs an implicit `DELETE FROM`**, which
+>   fires `card_images`' `ON DELETE CASCADE`. Every image row gone, every file on disk orphaned —
+>   silently, in a migration that reports success.
+> - `PRAGMA foreign_keys` is **a no-op inside a transaction**, and `server/db/migrate.ts` wraps every
+>   migration in one. So the migration cannot protect itself; the runner has to.
+>
+> The fix is SQLite's own documented procedure, applied in `migrate.ts`: foreign keys off *around* the
+> run, the pragma **asserted to have taken effect** (§7's rule — a seam that can silently fail needs a
+> test of its own), the previous setting restored in a `finally`, and `PRAGMA foreign_key_check`
+> afterwards, throwing if it reports anything.
+>
+> It is also **not avoidable by adding columns instead of a kind**: SQLite cannot add a table-level
+> CHECK via `ALTER` either, so any kind-conditional column needs the same rebuild. Prove the hazard in
+> a scratch database before writing the migration rather than trusting this paragraph.
+
 ### Recipe — adding a field to an existing kind
 
 1. Add it to that kind's Zod schema in `shared/card-kinds/`.
@@ -272,6 +296,12 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-075 | The post-restore sweep unlinks `oldPaths − newPaths`, never "the old files" | restoring a backup of the current state is not an edge case — it is *the* case, what undoing a mistake made since the last backup looks like — and there the old and new path sets overlap almost entirely. Unlinking the old set wholesale would delete the very files the restore had just copied in, leaving every restored row pointing at nothing: a restore that reports success and destroys the screenshots, which is precisely what this feature exists to prevent. The same subtraction runs in the failure path (`copied − oldPaths`), so a part-way failure removes only what it introduced and keeps what the surviving journal still needs. `data-integrity-reviewer` confirmed both directions and noted that **no test exercised the failure path** — true, and now one does, by failing the second copy into the media root | a sweep that deletes what it just wrote; a cleanup that orphans the journal it was protecting |
 | D-076 | `GET /api/health` returns the **resolved** data root, and the e2e suite asserts it in a setup project every spec depends on | four bugs now share one root: **the harness's assumption about what it was talking to was never itself verified** (D-039, D-053, D-060, D-070). All four were found by a person looking at a browser or at the data; none by the suite, because the suite never asked. D-070 is the sharpest — a stale server on the API port sent 71 test accounts into the real journal while every spec passed — and this one assertion would have caught it on run one. Three details are load-bearing: it is a **setup project**, not `globalSetup`, whose ordering against `webServer` is version-dependent and which cannot assume a live server; it goes through `baseURL` so the request follows the **Vite proxy**, the hop that was actually wrong; and it reports resolved paths plus the **pid**, because when two servers fight over a port the port cannot tell them apart and the pid can. Proven by pointing it at the wrong root: 1 failed, **17 did not run** | a suite that proves only that *something* answered; a green run taken as evidence of which database it hit |
 | D-077 | `--border-control` and `--border-control-hover`, split from `--border`/`--border-strong` | `--border` on `--bg-raised` is **1.22:1**, and the fill does not rescue it either (1.14:1), so every text input in a card dialog had no visible edge until it was hovered — on the form he uses every day. The pair is the trap, and it is why this is a decision rather than a token: `--border-strong` was the control's hover step back when its resting edge was `--border`, and the new resting value is **lighter** than `--border-strong`, so reusing it would have made the border go *darker* on hover — a fix for the resting state that silently inverts the interactive one. A contrast floor alone would have passed that, so the guard test asserts the 3:1 minimum **and** the direction of the step | a control with no edge until hover; a hover state that dims what it should brighten; a contrast test blind to a backwards transition |
+| D-078 | The risk calculator and the price parser live in **`shared/`** (`shared/risk.ts`, `shared/price.ts`), not `server/domain/risk.ts` as `PHASE2_PLAN_CARD_SPEC.md` §5 states | §5 was written before Part 2 §11, which requires the form to show risk and R:R **as he types** — so the browser is a consumer, and D-022 already settles what that means: `shared/` is for pure functions *both* sides need. Left server-side, the client grows a second copy, and two position-size calculators is a worse version of the two-money-parsers defect D-022 exists to prevent. `scope-warden` ruled this a correction rather than drift. The cross-field recomputation (Part 2 §11) went the other way, to `client/features/cards/risk/`, because only the form needs it | a duplicate calculator on the client; `server/domain/` as the default home for anything pure |
+| D-079 | The time field is a **text input with a normaliser**, not `<input type="time">` | Part 2 §12 bans AM/PM from every input, and `type="time"` takes its 12-/24-hour display from the **browser's UI locale** — no attribute overrides it, `lang` does not reliably reach it, and on an en-US machine it renders an AM/PM control. What the native control was silently doing for us is the part worth recording: it normalised `9:30` to `09:30`, and without that `composeOccurredAt` assembles `…T9:30:00+03:30`, which `IsoInstantSchema` refuses — so going 24-hour would have turned a single-digit hour into a refused save. `normaliseTimeInput` replaces it and also takes `1430`, which is fewer keystrokes than the control it lost. It runs on blur **and** on submit, because `Ctrl+Enter` saves from inside the body textarea (D-053) and the time field therefore never blurs. **And there is no `pattern` attribute**, which the first cut had: driving the field in a browser showed `7:5` failing the pattern, so Chrome refused with its own *"Please match the requested format"* and our handler never ran — a generic bubble replacing `Enter a time as HH:MM — got "7:5"`. Two refusal paths, the worse one winning; `composeOccurredAt` refuses the same values synchronously and names them, and `required` still covers the empty case | an AM/PM control on the field he fills on every card; a normaliser that guesses — `7:5` comes back untouched, because choosing between 07:05 and 07:50 is writing a time he did not mean; a native validation message that preempts a better one |
+| D-080 | The float guard is **written, not extended**, and covers `_minor`, `_scaled`, `_bp` and `_hundredths` in both `snake_case` and `camelCase` | `SPEC.md` §6 and §7 have both asserted "no float arithmetic on `_minor` identifiers" since day 1. It did not exist: only the kind-literal half was ever built (D-062). Ten days of green runs, on the rule that protects the one number the app exists to get right. Three things differ from D-062 deliberately: **tests are scanned**, because §6 requires expected values to be written by hand and a float-computed one is a wrong number defended by a passing assertion; exactly **one file is sanctioned** (`shared/money.test.ts`, which contains `parseFloat` *on purpose* to demonstrate the cent it loses at `1.005`); and it parses with `setParentNodes: true`, because distinguishing `balance_minor / 100` from `Math.trunc(x / 100)` is a question about the parent | a guard the documents claim and nothing provides; a blanket `toFixed` ban, which would have argued with `megabytes()` in `server/http/images.ts` — correct, commented, and not money, and a guard that flags correct code is a guard that gets switched off |
+| D-081 | `shared/price.ts` has **one** formatter where `shared/money.ts` needs two | D-037 exists because `formatMinor` groups thousands (`10,000.00`) and `parseMoneyToMinor` then refuses its own output, so a saved account would not save a second time. Here the trap is removed rather than managed: with no grouping there is one function, it round-trips through the parser by construction, and there is no second one to reach for wrongly. A price is read against a chart axis, where grouping is not the convention anyway. The round trip is asserted at every scale, so adding grouping later fails a test rather than a save | a `formatScaledForInput`; the D-037 defect reproduced one module over |
+| D-082 | Part 2 §11's two internal contradictions are resolved **in code, with the resolution named**: the first entry edit *seeds* the defaults, later ones *keep distances*; `direction` recomputes nothing; the 2R target is read literally | §11's defaults table says stop is "entry ∓ 1.00" and target "2R from entry" while its edit table says editing entry makes stop and target keep their distances — and both cannot hold when entry is typed into an empty form, because there are no distances yet. So `applyEdit` branches on whether a stop exists. `direction` is absent from the table, so it changes nothing else: silently mirroring two prices because he corrected a dropdown is the form fighting him, and a stop on the wrong side is refused at the schema where he can see it. The 2R target is the uncomfortable one — §11's `stop` row snaps a hand-chosen 3R target back to 2R, which sits awkwardly beside its `target` row — and is implemented literally because the table is specification and 2R is his own written rule, broken on 20 of 25 trades. One constant, `TARGET_R_HUNDREDTHS`, so real use can move it in one line | a form whose recomputation direction is decided per call site; a silent rewrite of prices a person typed; an "obvious" fix to §11 made without recording that §11 said otherwise |
+| D-083 | Editing the volume **writes** `risk_pct_bp`, rather than only displaying a different percentage | §11 row 4 says a volume edit recomputes risk % and money, and the write is what makes the rest of the table self-consistent: rows 1 and 2 recompute the volume *to hold* `risk_pct_bp`, so a stale 1.00% left sitting there would silently discard the manual size on his very next entry or stop edit. The stored field is the risk he asked for; the realised risk is derived from the volume and never stored, exactly like the balance (D-003) | a manual lot size thrown away by the next keystroke; two fields that disagree about what risk was intended |
 
 ---
 
@@ -312,6 +342,31 @@ Three layers, each with a different job. None of them chases a coverage number.
 Plus one **guard test**: scan the source for float arithmetic on `_minor` identifiers, and for
 `switch (kind)` outside the registry. Guard tests are how a rule stays true after the sprint that
 wrote it.
+
+### The float guard, and the ten days it did not exist
+
+That paragraph was written on day 1 and was **half true until phase 2**. The `switch (kind)` half
+shipped on day 9 (D-062). The float half was never written at all — ten days of green runs on the
+rule protecting the one number the app exists to get right, asserted in two documents and checked by
+nothing. It is `shared/no-float-money.test.ts` now (D-080), and it covers four suffixes rather than
+one: `_minor`, `_scaled`, `_bp`, `_hundredths`, in `snake_case` and `camelCase` both.
+
+Three things about it are worth knowing before touching it:
+
+- **It scans tests**, where D-062 exempts them. The arguments differ. A test naming `RESULT` is
+  legitimately *about* RESULT; a test computing an expected value with a float is not a fixture, it is
+  §6's "write it by hand first" being violated and then defended by a passing assertion.
+- **Exactly one file is sanctioned**, and it is a rule rather than a waiver: `shared/money.test.ts`
+  contains `parseFloat` *on purpose*, to show the cent it loses at `1.005`. `shared/price.test.ts`
+  deliberately does **not** reproduce that demonstration — one rationale, cross-referenced, rather
+  than a second name on the list. Every entry there costs the guard some of its authority.
+- **`ts.Node.kind` collides with D-011's lint selectors.** `node.operatorToken.kind === …` trips the
+  card-kind rule, which has nothing to do with it. The fix is `operatorOf()`, a named read — not a
+  suppression. The next AST-walking guard will hit this; D-062 only escaped it by comparing nothing.
+
+And the limits it does **not** claim are listed in the file itself, in D-062's spirit. The sharpest:
+it answers *"is this an integer"* and never *"is this the right integer"*. What holds `shared/risk.ts`
+correct is its hand-computed table, one row of which is checked against his broker's own figures.
 
 Write expected values **by hand first**, then make the code produce them. A fixture generated by the
 implementation only proves the implementation agrees with itself.

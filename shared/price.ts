@@ -1,0 +1,116 @@
+/**
+ * Instrument prices, at the two edges where they stop being integers.
+ *
+ * The mirror of `shared/money.ts`, and for the same reason: between these two functions a price is
+ * an integer and nothing else. What differs is the scale. Money is always hundredths; a price is
+ * scaled by **its instrument**, because gold trades at 4394.12 and EURUSD at 1.16752, and a single
+ * fixed scale would silently truncate one of them.
+ *
+ *   XAUUSD   price_scale 100      4394.12  ->  439412
+ *   EURUSD   price_scale 100000   1.16752  ->  116752
+ *
+ * `PHASE2_PLAN_CARD_SPEC.md` §3: a float here would reintroduce the defect the whole codebase was
+ * built to avoid, in a place the `_minor` guard did not look. It looks at `_scaled` now too.
+ *
+ * In `shared/` rather than `server/domain/` for D-022's reason, which is the same one that moved the
+ * money parser here: the **client** is the side that needs it — the form where a person types
+ * `4394.12` and the view that renders it back. Leaving it server-side means the client grows a second
+ * copy, and two price parsers is exactly the defect the rule exists to prevent.
+ */
+
+/**
+ * `100 -> 2`, `100000 -> 5`. How many decimal places a scale can represent.
+ *
+ * Counted by dividing, not by `Math.log10`: the logarithm of a power of ten is exact in a double only
+ * by luck of the implementation, and "it happens to be exact for the values we use" is not a property
+ * worth depending on in the one module whose entire job is not depending on floats.
+ *
+ * A scale that is not a power of ten is refused rather than rounded. There is no sensible number of
+ * decimal places for 256, and a seeded instrument row with a typo in it would otherwise silently
+ * store every price for that symbol wrong.
+ */
+export function decimalsFor(priceScale: number): number {
+  if (!Number.isInteger(priceScale) || priceScale < 1) {
+    throw new Error(`price_scale must be a positive integer, got ${String(priceScale)}`)
+  }
+
+  let decimals = 0
+  let remaining = priceScale
+  while (remaining % 10 === 0) {
+    remaining /= 10
+    decimals += 1
+  }
+
+  if (remaining !== 1) {
+    throw new Error(`price_scale must be a power of ten, got ${String(priceScale)}`)
+  }
+  return decimals
+}
+
+/**
+ * Digits, optionally a separator, digits. No sign: a price is a position on a chart, and there is no
+ * such thing as a negative one — so `-5` is refused here rather than stored as something the CHECK
+ * will reject later with a worse message.
+ */
+const PRICE = /^(\d+)(?:[.,](\d+))?$/
+
+/**
+ * Parse what a person typed into an integer scaled by the instrument.
+ *
+ * Reads the digits out of the string, exactly as `parseMoneyToMinor` does and for exactly the same
+ * reason: `Math.round(Number.parseFloat('4394.125') * 100)` is right almost always and wrong for the
+ * values people type by hand, because a decimal fraction is not a binary one. Reading digits cannot
+ * drift, because no binary fraction is ever involved.
+ *
+ * More decimals than the scale can hold is an error, never a rounding. Rounding `4394.125` to
+ * `4394.12` would be choosing a price on his behalf, on the field that decides the size of his
+ * position — and the message he needs is "gold is quoted to 2 decimals", not a number he did not type.
+ */
+export function parsePriceToScaled(input: string, priceScale: number): number {
+  const decimals = decimalsFor(priceScale)
+  const trimmed = input.trim()
+  const match = PRICE.exec(trimmed)
+
+  if (match === null) throw new Error(`not a price: ${input}`)
+
+  const [, whole = '0', fraction = ''] = match
+  if (fraction.length > decimals) {
+    throw new Error(`this instrument is quoted to ${String(decimals)} decimal places: ${input}`)
+  }
+
+  const scaled = Number(whole) * priceScale + Number(fraction.padEnd(decimals, '0') || '0')
+
+  // Not a theoretical limit: the calculator multiplies a scaled price by a volume and a per-unit
+  // value, and a price that is already near the ceiling makes that product silently lossy.
+  if (!Number.isSafeInteger(scaled)) {
+    throw new Error(`price is too large to hold exactly: ${input}`)
+  }
+  return scaled
+}
+
+/**
+ * A scaled integer back to the digits it came from — `439412` at scale 100 is `'4394.12'`.
+ *
+ * **One formatter, and no thousands grouping**, which is a deliberate departure from money's two.
+ * `shared/money.ts` needs both because `formatMinor` groups for reading (`10,000.00`) and
+ * `parseMoneyToMinor` then refuses its own output — the trap D-037 was written about, where a saved
+ * account would not save a second time. Here the problem is avoided rather than managed: with no
+ * grouping there is one function, it round-trips through the parser by construction, and there is no
+ * second one to pick wrongly. A price is read against a chart axis, where grouping is not the
+ * convention anyway.
+ *
+ * The arithmetic is integer division and remainder on an integer, so nothing here is a float.
+ */
+export function formatScaled(scaled: number, priceScale: number): string {
+  if (!Number.isInteger(scaled)) {
+    throw new Error(`a price must be an integer number of scaled units, got ${String(scaled)}`)
+  }
+
+  const decimals = decimalsFor(priceScale)
+  const sign = scaled < 0 ? '-' : ''
+  const absolute = Math.abs(scaled)
+  const whole = String(Math.trunc(absolute / priceScale))
+
+  if (decimals === 0) return `${sign}${whole}`
+  return `${sign}${whole}.${String(absolute % priceScale).padStart(decimals, '0')}`
+}

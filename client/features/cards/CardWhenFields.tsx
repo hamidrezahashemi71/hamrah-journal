@@ -1,4 +1,5 @@
 import { Field, TextInput } from '../../design/index.ts'
+import { normaliseTimeInput } from './time.ts'
 import styles from './CardFormFrame.module.css'
 
 /**
@@ -71,16 +72,44 @@ export function CardWhenFields({
         </Field>
       )}
 
-      <Field label="Time" {...(timeError !== null ? { error: timeError } : {})}>
+      {/*
+        **24-hour, and therefore a text input rather than `type="time"`** (Part 2 §12).
+
+        `<input type="time">` takes its 12-/24-hour display from the browser's UI *locale*; there is
+        no attribute that overrides it, and `lang` does not reliably reach it either. So on an en-US
+        machine it renders an AM/PM control, which the specification forbids outright — and a journal
+        whose times read `2:30 PM` is a journal whose times have to be translated before they can be
+        compared to a chart.
+
+        What the native control was doing for us is replaced, not dropped: `normaliseTimeInput`
+        accepts `9:30` and `1430` and turns both into `HH:MM`, on blur so the correction is visible.
+
+        **There is deliberately no `pattern`.** The first version had one, and driving the field in a
+        browser showed what it cost: `7:5` failed the pattern, so Chrome refused the submit with its
+        own *"Please match the requested format"* bubble and our handler never ran — replacing
+        `Enter a time as HH:MM — got "7:5"` with a sentence that does not say what was wrong or what
+        to type. Two refusal paths, and the less useful one won every time.
+
+        Dropping it loses nothing: `composeOccurredAt` refuses the same values synchronously, before
+        any request, and names them. `required` still covers the empty case, where the native message
+        is perfectly good.
+      */}
+      <Field label="Time" hint="24-hour, e.g. 14:30" {...(timeError !== null ? { error: timeError } : {})}>
         {({ id, describedBy, invalid }) => (
           <TextInput
             id={id}
             aria-describedby={describedBy}
             invalid={invalid}
-            type="time"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            placeholder="HH:MM"
             value={time}
             required
             onChange={(event) => { onTimeChange(event.target.value) }}
+            // Normalising on change would fight the typist: `143`, on the way to `1430`, is itself a
+            // complete `BARE_DIGITS` match, so it would be rewritten to `01:43` under the caret.
+            onBlur={(event) => { onTimeChange(normaliseTimeInput(event.target.value)) }}
           />
         )}
       </Field>

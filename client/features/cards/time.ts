@@ -27,6 +27,53 @@ const OFFSET = /(Z|[+-]\d{2}:\d{2})$/
 /** `HH:MM` or `HH:MM:SS`, with real ranges — `25:00` is not a time. */
 const TIME_FIELD = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/
 
+/** `9:30` — a single-digit hour, which `TIME_FIELD` rightly refuses and a person rightly types. */
+const LOOSE_CLOCK = /^(\d{1,2}):([0-5]\d)$/
+
+/** `1430` or `930` — the clock with no separator, which is how it is typed when typing fast. */
+const BARE_DIGITS = /^\d{3,4}$/
+
+/**
+ * What a person typed, turned into the `HH:MM` the rest of this module requires.
+ *
+ * **This exists because Part 2 §12 cost us a control that was doing real work.** The time field was
+ * `<input type="time">`, which normalised `9:30` to `09:30` itself — and which cannot be made to
+ * show 24-hour time, because it takes that from the browser's UI locale and no attribute overrides
+ * it. A text input is the only way to satisfy "no AM/PM in any input", so the normalising has to be
+ * done here instead. Without it `composeOccurredAt` would assemble `…T9:30:00+03:30`, which
+ * `IsoInstantSchema` refuses — so a single-digit hour would have become a refused save.
+ *
+ * `1430` is the other half, and it is a speed gain rather than a restoration: four keystrokes and no
+ * reach for the colon, on the field he fills on every card (UX rule 2).
+ *
+ * **Anything it does not recognise is returned untouched**, deliberately. Guessing at `7:5` would
+ * mean choosing between 07:05 and 07:50 on his behalf, and a wrong time written silently is exactly
+ * what D-026 and D-045 were each about. Unrecognised text falls through to `composeOccurredAt`,
+ * which refuses it out loud and names what it got.
+ */
+export function normaliseTimeInput(raw: string): string {
+  const trimmed = raw.trim()
+
+  // Already exactly what is wanted — including the `HH:MM:SS` form, which carries a stored second
+  // that must survive (D-044). Checked first so normalising can never disturb a valid value.
+  if (TIME_FIELD.test(trimmed)) return trimmed
+
+  const loose = LOOSE_CLOCK.exec(trimmed)
+  if (loose !== null) {
+    const hours = Number(loose[1])
+    return hours <= 23 ? `${String(hours).padStart(2, '0')}:${loose[2] ?? ''}` : trimmed
+  }
+
+  if (BARE_DIGITS.test(trimmed)) {
+    const padded = trimmed.padStart(4, '0')
+    const hours = padded.slice(0, 2)
+    const minutes = padded.slice(2)
+    if (Number(hours) <= 23 && Number(minutes) <= 59) return `${hours}:${minutes}`
+  }
+
+  return trimmed
+}
+
 /** The stored second, so an edit that does not touch the clock can put it back. */
 const STORED_CLOCK = /T(\d{2}):(\d{2}):(\d{2})/
 

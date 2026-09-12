@@ -285,6 +285,42 @@ Day 8's file cleanup is proven. The restore half was then proven the same way �
 with two pasted screenshots, backed up, deleted, restored and deleted again, through the UI,
 against the real journal, with the files checked on disk at every step.
 
+### Phase 2 — split into four sessions, 2026-09-12, before the build
+
+Phase 2's trigger fired: days 1–10 closed and the owner back-filled real `#trade` cards by hand,
+which produced Part 2 of `PHASE2_PLAN_CARD_SPEC.md`. The brief named seven items as "today". Planned
+honestly they measured **20.0 h of build** against an 8-hour day, so `scope-warden` split them. The
+split was decided **in the plan, before any code**, which is the point of recording it here.
+
+| session | contents | h |
+|---|---|---|
+| **11a** ✅ | 24-hour time · the float guard · `shared/price.ts` · `shared/risk.ts` · the §11 recomputation table | 7.0 |
+| 11b | `instruments` · migration 0002 (the `cards` rebuild) · row schema + repository · `#trade`'s payload schema · the live risk form | ~10.0 |
+| 11c | `#plan` · two new registry fields · open plans · "Record the trade" · `TradeView`'s saved-risk display | ~9.25 |
+| 11d | the three warnings (`accounts.standard_risk_pct`, `cards.warnings_fired`, `checkPlan`) | TBD |
+
+**11a is deliberately the only session that touches no schema**, and therefore the only one needing
+no `data-integrity-reviewer` pass — the slot that cost four of the last five days an hour each. It is
+also the foundation: nothing else can be built safely until the calculator's hand-computed table is
+green.
+
+Three rulings worth keeping:
+
+- **The warnings (Part 1 §6) are in phase 2 but not in 11a–11c.** `RR_BELOW_MIN` is the one his data
+  says matters most — median planned R:R 1.00 against his own 2R rule, broken on 20 of 25 trades —
+  and it is meaningless until R:R is on screen, which is an 11b output. A scheduling deferral under
+  foundation order, not a scope cut.
+- **11b at ~10.0 h is the item at risk.** It carries the table rebuild *and* a live-recompute form.
+  If it runs long the answer is splitting it again, never shortening the reviewer's pass.
+- **Moving the migration forward into 11a was rejected**, so that the riskiest diff gets the reviewer
+  on a session with nothing else competing for it.
+
+**Two premises in the brief turned out to be false, and both cost hours rather than minutes.** The
+float guard §6 has claimed since day 1 did not exist, so it was written rather than extended (D-080).
+And §3's recipe step 3 — "widen the `kind` CHECK constraint in a new migration" — is not a one-liner:
+SQLite cannot `ALTER` a CHECK, so 11b must rebuild the `cards` table, and `DROP TABLE cards` under
+`PRAGMA foreign_keys = ON` would **cascade-delete every image row**. See the note added to §3's recipe.
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been

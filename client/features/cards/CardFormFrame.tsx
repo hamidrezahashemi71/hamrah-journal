@@ -15,7 +15,7 @@ import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
 import { isSaveChord } from './keymap.ts'
-import { clockTime, composeOccurredAt, instantDateOf } from './time.ts'
+import { clockTime, composeOccurredAt, instantDateOf, normaliseTimeInput } from './time.ts'
 import { useCardDraft } from './useCardDraft.ts'
 import styles from './CardFormFrame.module.css'
 
@@ -186,11 +186,22 @@ export function CardFormFrame({
     const payload = buildPayload()
     if (payload === null) return
 
+    /**
+     * The time field normalises on blur — but `Ctrl+Enter` saves from inside the body textarea
+     * (D-053), so the time field never loses focus and never blurs. Without this, typing `1430`
+     * and saving by the chord would refuse a value the same keystrokes save perfectly well when
+     * the button is clicked: correct by accident of where the caret was.
+     *
+     * `setTime` as well as using it, so the field shows what was actually saved.
+     */
+    const normalisedTime = normaliseTimeInput(time)
+    if (normalisedTime !== time) setTime(normalisedTime)
+
     let occurredAt: string
     try {
       // Unconditional: the instant's date is always `instantDate`. `day` cannot reach it from
       // here at all — see `handleDayChange` for the one guarded place it seeds a new card.
-      occurredAt = composeOccurredAt(instantDate, time, card?.occurred_at)
+      occurredAt = composeOccurredAt(instantDate, normalisedTime, card?.occurred_at)
     } catch (cause: unknown) {
       setTimeError(cause instanceof Error ? cause.message : 'Enter a time as HH:MM.')
       return
