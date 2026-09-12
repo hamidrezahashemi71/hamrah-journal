@@ -23,7 +23,7 @@ import styles from './Form.module.css'
  *    is, which is what makes the balance a plain sum of two columns — so a loss typed as `-50`
  *    is refused by the schema rather than quietly stored as a negative profit.
  */
-export function ResultForm({ card, day, definition, onSubmit, onCancel }: CardFormProps) {
+export function ResultForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [profit, setProfit] = useState(() => seedAmount(card?.profit_minor))
   const [loss, setLoss] = useState(() => seedAmount(card?.loss_minor))
@@ -55,6 +55,7 @@ export function ResultForm({ card, day, definition, onSubmit, onCancel }: CardFo
       card={card}
       day={day}
       definition={definition}
+      {...(images !== undefined ? { images } : {})}
       {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
       buildPayload={buildPayload}
       onSubmit={onSubmit}

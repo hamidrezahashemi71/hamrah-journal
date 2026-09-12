@@ -1,7 +1,9 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { CardActions } from './CardActions.tsx'
+import { CardImages } from './images/CardImages.tsx'
 import { getCardKindUi } from './kinds/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
@@ -20,13 +22,15 @@ import styles from './CardList.module.css'
  */
 interface CardListProps {
   cards: Card[]
+  /** Every card's images, keyed by card id — one query for the whole day, not one per card. */
+  images: Record<string, CardImage[]>
   balances: Record<string, number>
   currency: string
   onEdit: (card: Card) => void
   onDelete: (card: Card) => void
 }
 
-export function CardList({ cards, balances, currency, onEdit, onDelete }: CardListProps) {
+export function CardList({ cards, images, balances, currency, onEdit, onDelete }: CardListProps) {
   return (
     // An ordered list, because that is what a day of a journal is: the order carries meaning and
     // the count is worth announcing. Each View renders an <article> inside its <li>.
@@ -35,6 +39,12 @@ export function CardList({ cards, balances, currency, onEdit, onDelete }: CardLi
         const definition = getCardKind(card.kind)
         const { View } = getCardKindUi(card.kind)
 
+        // The one gate on the read side (D-051), the mirror of the one in `CardFormFrame`. It
+        // reads a registry field; it still does not know which kinds set it. A kind with images
+        // turned off shows none even if rows somehow exist, which is the honest reading of the
+        // flag — it says whether this kind *has* images, not whether it once did.
+        const cardImages = definition.hasImages ? (images[card.id] ?? []) : []
+
         return (
           <li key={card.id}>
             <View
@@ -42,6 +52,8 @@ export function CardList({ cards, balances, currency, onEdit, onDelete }: CardLi
               definition={definition}
               balanceAfterMinor={balances[card.id] ?? null}
               currency={currency}
+              // Built here, placed by the kind — the same threading as `actions` (D-040).
+              media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
               // Built here, placed by the kind. The list still names no kind; the View still
               // decides where its controls sit (D-040).
               actions={

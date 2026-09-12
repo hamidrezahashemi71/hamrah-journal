@@ -1,0 +1,46 @@
+/*
+ * The paste target. Quiet by default — it sits in every card form that has images, and a dashed
+ * box shouting "DROP FILES HERE" on every entry would be the loudest thing in a dialog whose job
+ * is a sentence of text.
+ */
+.zone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px dashed var(--border);
+  border-radius: var(--radius);
+  transition: border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+/* Only while something is actually being dragged over it, so the affordance appears exactly
+   when it is true and is invisible the rest of the time. */
+.over {
+  border-color: var(--border-strong);
+  border-style: solid;
+  background: var(--bg-raised);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.hint kbd {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-xs);
+}

@@ -2,9 +2,77 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 /**
- * `server/media/` owns the disk. Today it owns only the deletion half — day 8 adds upload,
- * atomic writes and thumbnails.
+ * `server/media/` owns the disk: what a stored path is allowed to be, how bytes get written,
+ * and how files go away with their rows.
  */
+
+/**
+ * The only image types this app stores, and the extension each one gets.
+ *
+ * This map is doing two jobs on purpose. It is the accept-list, so an upload of anything else is
+ * refused — and it is the *only* source of the extension that reaches a path, so the filename can
+ * never carry a byte the user chose. `original_name` is metadata and stops at the row.
+ *
+ * SVG is deliberately absent. It is an image by MIME type and a scriptable document in practice,
+ * and nothing about a TradingView screenshot needs it.
+ *
+ * Note what this is NOT: a check that the bytes really are a PNG. Sniffing magic numbers defends
+ * against a hostile upload, and D-001 — one user, one machine, no network — is the decision that
+ * says there is no such uploader here. D-050 uses that same argument to decline `sharp`; drawing
+ * the line one way to refuse a dependency and the other way to add a byte parser would be having
+ * it both ways.
+ */
+const ALLOWED_IMAGE_TYPES: Readonly<Record<string, string>> = Object.freeze({
+  'image/png': '.png',
+  'image/jpeg': '.jpg',
+  'image/webp': '.webp',
+  'image/gif': '.gif',
+})
+
+/**
+ * A pasted screenshot is 200–800 KB. This is not a security boundary; it is what stops an
+ * accidentally pasted 20 MB image from being written and making every later scroll worse.
+ */
+export const MAX_UPLOAD_BYTES = 8 * 1024 * 1024
+
+export function isAllowedImageType(mimeType: string): boolean {
+  return Object.hasOwn(ALLOWED_IMAGE_TYPES, mimeType)
+}
+
+/** The extension for a stored image, or a refusal. Never derived from a filename. */
+export function extensionFor(mimeType: string): string {
+  const extension = ALLOWED_IMAGE_TYPES[mimeType]
+  if (extension === undefined) {
+    throw new Error(
+      `unsupported image type "${mimeType}" — expected one of ${Object.keys(ALLOWED_IMAGE_TYPES).join(', ')}`,
+    )
+  }
+  return extension
+}
+
+/** The year and month digits an instant carries, read off the string. */
+const INSTANT_MONTH = /^(\d{4})-(\d{2})-\d{2}T/
+
+/**
+ * Where an image is filed: `YYYY/MM/<uuid><ext>`, relative to the media root
+ * (ARCHITECTURE.md §5).
+ *
+ * The year and month are the **digits of the instant**, not what a conversion makes of them
+ * (D-041). An image created at `2026-01-01T00:30:00+03:30` is 2025-12-31T21:00Z; pushing it
+ * through `Date` in a process running in UTC would file it under `2025/12`, a directory that
+ * disagrees with the `created_at` on its own row — and the folder layout exists precisely so a
+ * human can find a month's screenshots by looking.
+ *
+ * The name is a generated id and the extension comes from the allow-list, so every character of
+ * this path is one the server chose.
+ */
+export function mediaRelativePath(id: string, extension: string, createdAt: string): string {
+  const match = INSTANT_MONTH.exec(createdAt)
+  if (match === null) {
+    throw new Error(`expected an ISO instant to file the image under — got "${createdAt}"`)
+  }
+  return `${match[1] ?? ''}/${match[2] ?? ''}/${id}${extension}`
+}
 
 /**
  * Resolve a stored relative path against the media root, refusing anything that escapes it.
@@ -21,6 +89,37 @@ export function resolveMediaPath(mediaRoot: string, relativePath: string): strin
     throw new Error(`media path escapes the media root: ${relativePath}`)
   }
   return resolved
+}
+
+/**
+ * Write an image, atomically: a temp file first, then a rename into place.
+ *
+ * A rename within a filesystem is atomic, so a reader — or a crash — sees either no file or the
+ * whole file, never a truncated one. That matters because the row is written *after* the file: a
+ * half-written image behind a valid-looking row is a broken picture the user sees, and there is
+ * nothing in the row to say it is broken.
+ *
+ * The temp file is created **in the destination directory**, not in the OS temp directory. A
+ * rename across devices is not a rename at all — Node falls back to a copy, which is exactly the
+ * non-atomic write this function exists to avoid, and `data/` may well sit on a different drive
+ * from `%TEMP%` on this machine.
+ *
+ * `.tmp-<random>` rather than a fixed suffix so two writes cannot collide on the temp name.
+ */
+export function writeMediaFile(mediaRoot: string, relativePath: string, bytes: Uint8Array): void {
+  const destination = resolveMediaPath(mediaRoot, relativePath)
+  const directory = path.dirname(destination)
+  fs.mkdirSync(directory, { recursive: true })
+
+  const temporary = path.join(directory, `.tmp-${crypto.randomUUID()}`)
+  try {
+    fs.writeFileSync(temporary, bytes)
+    fs.renameSync(temporary, destination)
+  } catch (cause: unknown) {
+    // A failed write must not leave its own debris behind for the sweeper to puzzle over.
+    fs.rmSync(temporary, { force: true })
+    throw cause
+  }
 }
 
 /**

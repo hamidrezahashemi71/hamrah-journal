@@ -30,6 +30,79 @@ export function listImagesByCard(db: Db, cardId: string): CardImage[] {
 }
 
 /**
+ * Every image for a set of cards, keyed by card id — what a day page needs in one query.
+ *
+ * A day renders every card it holds, so asking per card is an N+1 that grows with how much was
+ * written that day. This is the same shape the day route already uses for balances.
+ *
+ * An empty list of cards means an empty result, not `IN ()` — which is a syntax error in SQLite.
+ */
+export function listImagesByCards(db: Db, cardIds: readonly string[]): Record<string, CardImage[]> {
+  const byCard: Record<string, CardImage[]> = {}
+  if (cardIds.length === 0) return byCard
+
+  const placeholders = cardIds.map(() => '?').join(', ')
+  const rows: unknown[] = db
+    .prepare(
+      `SELECT ${COLUMNS} FROM card_images
+        WHERE card_id IN (${placeholders})
+        ORDER BY card_id, sort_index, id`,
+    )
+    .all(...cardIds)
+
+  for (const row of rows) {
+    const image = CardImageSchema.parse(row)
+    ;(byCard[image.card_id] ??= []).push(image)
+  }
+  return byCard
+}
+
+/** The highest `sort_index` among a card's images, or null when it has none. */
+export function getMaxImageSortIndex(db: Db, cardId: string): number | null {
+  const row = db
+    .prepare('SELECT MAX(sort_index) AS max_sort_index FROM card_images WHERE card_id = ?')
+    .get(cardId) as { max_sort_index: number | null }
+  return row.max_sort_index
+}
+
+/**
+ * Put a card's images in the given order (SPEC.md §2 — reorder).
+ *
+ * `orderedIds` must be exactly that card's images: same ids, same count. Anything else is
+ * refused rather than partially applied, because the two ways to be lenient are both wrong.
+ * Ignoring an unknown id would silently reorder a *subset* and leave the rest at indexes that
+ * now collide; accepting a foreign id would move an image out of the card it belongs to. A
+ * caller sending the wrong list has a bug, and a 400 says so.
+ *
+ * One transaction, so no reader ever sees two images sharing an index.
+ */
+export function reorderCardImages(db: Db, cardId: string, orderedIds: readonly string[]): CardImage[] {
+  const apply = db.transaction((ids: readonly string[]) => {
+    const current = db
+      .prepare('SELECT id FROM card_images WHERE card_id = ? ORDER BY sort_index, id')
+      .all(cardId) as { id: string }[]
+
+    const held = new Set(current.map((row) => row.id))
+    const wanted = new Set(ids)
+
+    if (wanted.size !== ids.length) {
+      throw new Error('the new image order repeats an id')
+    }
+    if (held.size !== wanted.size || [...wanted].some((id) => !held.has(id))) {
+      throw new Error("the new image order is not exactly this card's images")
+    }
+
+    const reindex = db.prepare('UPDATE card_images SET sort_index = ? WHERE id = ?')
+    ids.forEach((id, index) => {
+      reindex.run(index, id)
+    })
+  })
+
+  apply(orderedIds)
+  return listImagesByCard(db, cardId)
+}
+
+/**
  * How many images a card carries — the number its delete confirmation states (SPEC.md §5).
  *
  * A card that does not exist has no images, so this answers 0 rather than throwing: the caller

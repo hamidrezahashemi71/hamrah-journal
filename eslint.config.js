@@ -55,7 +55,7 @@ export default tseslint.config(
       parserOptions: {
         // Both configs, because the client and the server are separate TypeScript programs:
         // only the server's forbids the DOM lib.
-        project: ['./tsconfig.json', './tsconfig.client.json'],
+        project: ['./tsconfig.json', './tsconfig.client.json', './tsconfig.e2e.json'],
         tsconfigRootDir: import.meta.dirname,
       },
     },

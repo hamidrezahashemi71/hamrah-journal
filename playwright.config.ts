@@ -1,3 +1,5 @@
+import { fileURLToPath } from 'node:url'
+
 import { defineConfig } from '@playwright/test'
 
 /**
@@ -22,7 +24,18 @@ export default defineConfig({
   webServer: {
     command: 'pnpm dev',
     url: 'http://127.0.0.1:5173',
-    reuseExistingServer: true,
+    /**
+     * Its own database and media directory, thrown away between runs.
+     *
+     * Day 8's specs write — an account, a card, a pasted image — where the day-7 smoke test only
+     * read. Against the default path that means every `pnpm test:smoke` leaves junk accounts in
+     * the real journal, which it did six times before this existed.
+     *
+     * **`reuseExistingServer` is off for the same reason**: a `pnpm dev` already running on 5173
+     * is pointed at the real `data/`, and reusing it would quietly put the tests back there.
+     */
+    env: { HAMRAH_DATA_ROOT: fileURLToPath(new URL('./data-e2e', import.meta.url)) },
+    reuseExistingServer: false,
     timeout: 60_000,
   },
 })

@@ -1,4 +1,5 @@
 import type { Account } from '../../../shared/schemas/account.ts'
+import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
@@ -34,6 +35,14 @@ export async function readMonth(
 export interface DayView {
   day: string
   cards: Card[]
+  /**
+   * Every card's images, keyed by card id.
+   *
+   * They ride along with the day rather than being fetched per card: a day renders every card it
+   * holds, so asking per card is an N+1 that grows with how much was written — and the app has
+   * no cache to absorb it by design (D-036).
+   */
+  images: Record<string, CardImage[]>
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

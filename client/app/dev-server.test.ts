@@ -30,9 +30,16 @@ function proxiedPrefixes(): string[] {
 describe('client sources never collide with a dev-server proxy prefix', () => {
   const prefixes = proxiedPrefixes()
 
+  /**
+   * Naming the prefixes is the point of this case, not decoration.
+   *
+   * The `it.each` below generalises over whatever the config happens to say, so on its own it
+   * would go quietly green if a prefix were dropped from `vite.config.ts` — a guard that shrinks
+   * to fit is D-039 wearing a new hat. Listing them here means removing one has to be a
+   * deliberate edit in two places.
+   */
   it('found the proxy configuration, so this test is actually checking something', () => {
-    expect(prefixes.length).toBeGreaterThan(0)
-    expect(prefixes).toContain('/api')
+    expect(prefixes).toEqual(['/api', '/media'])
   })
 
   it.each(proxiedPrefixes())(

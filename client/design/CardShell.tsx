@@ -36,10 +36,18 @@ interface CardShellProps {
   amount?: ReactNode
   balance?: ReactNode
   actions?: ReactNode
+  /**
+   * The card's screenshots, under its text.
+   *
+   * Threaded like `actions` and `dateNote`: built by the list, placed by the kind (D-040). The
+   * shell does not know whether this kind has images — `hasImages` on the definition is what
+   * decides, and the list reads it (D-051).
+   */
+  media?: ReactNode
   children: ReactNode
 }
 
-export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, media, children }: CardShellProps) {
   return (
     <article
       className={styles.row}
@@ -62,6 +70,7 @@ export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balanc
           {actions !== undefined && <span className={styles.actions}>{actions}</span>}
         </div>
         {children}
+        {media}
       </div>
 
       <div className={`${styles.rail} tabular`}>{balance}</div>

@@ -14,7 +14,7 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  * Analysis does). Sharing a component now would buy a few lines and cost the "one folder per
  * kind" recipe the moment either changes (ARCHITECTURE.md §3, D-040).
  */
-export function TradeForm({ card, day, definition, onSubmit, onCancel }: CardFormProps) {
+export function TradeForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -31,6 +31,7 @@ export function TradeForm({ card, day, definition, onSubmit, onCancel }: CardFor
       card={card}
       day={day}
       definition={definition}
+      {...(images !== undefined ? { images } : {})}
       {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
       buildPayload={buildPayload}
       onSubmit={onSubmit}

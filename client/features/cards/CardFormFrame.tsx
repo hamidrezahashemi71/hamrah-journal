@@ -1,10 +1,16 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 
 import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
+import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../../../shared/time.ts'
 import { Button, Field, TextInput } from '../../design/index.ts'
-import type { CardPayload, CardWriteInput } from './kinds/types.ts'
+import { commitImages } from './images/api.ts'
+import { imageFilesFrom } from './images/clipboard.ts'
+import { ImageDropZone } from './images/ImageDropZone.tsx'
+import { ImageStrip } from './images/ImageStrip.tsx'
+import { useStagedImages } from './images/useStagedImages.ts'
+import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
 import { clockTime, composeOccurredAt, instantDateOf } from './time.ts'
 import styles from './CardFormFrame.module.css'
 
@@ -17,20 +23,26 @@ import styles from './CardFormFrame.module.css'
  * a description of the kind's fields, so there is no central place that knows what a kind is
  * made of, and a fifth kind needs no edit here (D-047).
  *
- * Two things it is careful about:
+ * Three things it is careful about:
  *
  * 1. **The instant keeps its offset.** A date field and a time field, reassembled by
  *    `composeOccurredAt` — never a `datetime-local`, whose value has no offset at all (D-044).
  * 2. **A failed save keeps the text on screen** (UX rule 4). The error is displayed and nothing
- *    is cleared, so a 400 costs a correction rather than the whole entry.
+ *    is cleared, so a 400 costs a correction rather than the whole entry — and that now covers
+ *    the pasted screenshots too, which are the expensive thing to lose.
+ * 3. **Images are gated on `definition.hasImages`, here and nowhere else on the write side**
+ *    (D-051). This is the one place a form learns a card can hold pictures; no kind's `Form`
+ *    knows, and a fifth kind declares one boolean.
  */
 interface CardFormFrameProps {
   /** The card being edited, or undefined when creating. */
   card: Card | undefined
   /** The journal day the form opens on. Editable: moving a card re-files it (SPEC.md §5). */
   day: string
-  /** Read for its label, so the submit button names the thing being written. Nothing branches. */
+  /** Read for its label and `hasImages`, never branched on. */
   definition: CardKindDefinition
+  /** The images the card already has. Empty when creating. */
+  images?: readonly CardImage[]
   /**
    * An error about the payload as a whole rather than one field — a kind's Form sending a column
    * its schema does not declare. It has no field to sit beside, and it must not be silent.
@@ -43,16 +55,20 @@ interface CardFormFrameProps {
    * the message belongs beside the field it is about, which only the Form knows.
    */
   buildPayload: () => CardPayload | null
-  onSubmit: (input: CardWriteInput) => Promise<void>
+  onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
   onCancel: () => void
   /** The kind's own fields. */
   children: ReactNode
 }
 
+/** Hoisted so the default is not a new array on every render (`rerender-memo-with-default-value`). */
+const NO_IMAGES: readonly CardImage[] = []
+
 export function CardFormFrame({
   card,
   day: initialDay,
   definition,
+  images = NO_IMAGES,
   formError,
   buildPayload,
   onSubmit,
@@ -87,6 +103,8 @@ export function CardFormFrame({
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
+  const media = useStagedImages(images)
+
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     setSubmitError(null)
@@ -107,19 +125,70 @@ export function CardFormFrame({
 
     setSaving(true)
     try {
-      await onSubmit({ ...payload, day, occurred_at: occurredAt })
+      /**
+       * The images cannot be sent with the card: an upload needs a card id, and on a create
+       * there is no id until the row exists. So the frame hands the caller a closure to run
+       * *after* it has saved and *before* it closes the dialog. If this throws, the caller has
+       * not closed anything, and the catch below still has the strip to show.
+       */
+      const attachImages: AttachImages = definition.hasImages
+        ? (cardId) => commitImages(cardId, media.staged, images, media.markUploaded)
+        : () => Promise.resolve()
+
+      await onSubmit({ ...payload, day, occurred_at: occurredAt }, attachImages)
     } catch (cause: unknown) {
-      // Nothing is cleared. Whatever was typed is still typed — including the message the server
-      // itself gave, which names the field it refused (D-025).
+      // Nothing is cleared. Whatever was typed is still typed, and whatever was pasted is still
+      // in the strip — including the message the server itself gave (D-025).
       setSubmitError(cause instanceof Error ? cause.message : 'Could not save the card.')
+      return
     } finally {
       setSaving(false)
     }
   }
 
   return (
-    <form className={styles.form} onSubmit={(event) => void handleSubmit(event)}>
+    <form
+      className={styles.form}
+      onSubmit={(event) => void handleSubmit(event)}
+      /**
+       * **The paste listener belongs on the form, not on the image box.**
+       *
+       * A paste arrives at whatever has the caret — the body textarea, almost always, because he
+       * types the note and then pastes the chart. Events bubble *up*, so a listener on the image
+       * box below the fields would never see it: the headline feature of the whole app would do
+       * nothing, in the one flow it exists for. The form is the common ancestor.
+       *
+       * **And it must not hijack every paste.** `imageFilesFrom` returns nothing for a text
+       * clipboard, and this returns immediately in that case having touched the event not at all,
+       * so pasting a paragraph of Farsi into the body still pastes Farsi. `preventDefault` is
+       * called only on the branch that actually took an image.
+       */
+      onPaste={
+        definition.hasImages
+          ? (event) => {
+              const files = imageFilesFrom(event.clipboardData.items)
+              if (files.length === 0) return
+
+              event.preventDefault()
+              media.add(files)
+            }
+          : undefined
+      }
+    >
       {children}
+
+      {/* The one gate on the write side (D-051). It reads a registry field; it does not know
+          which kinds set it, and it never will. */}
+      {definition.hasImages ? (
+        <ImageDropZone onFiles={media.add}>
+          <ImageStrip
+            staged={media.staged}
+            adding={media.adding}
+            onRemove={media.remove}
+            onMove={media.move}
+          />
+        </ImageDropZone>
+      ) : null}
 
       <div className={styles.when}>
         {/* Two dates that mean different things, so each says which it is. Without the hints

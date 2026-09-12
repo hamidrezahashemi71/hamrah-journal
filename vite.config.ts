@@ -3,8 +3,13 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 
 /**
- * The client dev server. `/api` is proxied to the Hono server so the browser talks to one
- * origin and the typed client can use plain relative paths.
+ * The client dev server. `/api` and `/media` are proxied to the Hono server so the browser talks
+ * to one origin and the typed client can use plain relative paths.
+ *
+ * **Every prefix added here shadows a client source path** — a module at `client/<prefix>/x.ts`
+ * would be requested as `/<prefix>/x.ts` and forwarded to the API instead of served. That cost a
+ * blank page once (D-039); `client/app/dev-server.test.ts` reads this block and fails if any
+ * client path collides, so the guard grows with the list rather than being remembered.
  */
 export default defineConfig({
   root: 'client',
@@ -22,6 +27,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': 'http://127.0.0.1:8787',
+      // The stored screenshots. Day 8 — see the note above before adding a third.
+      '/media': 'http://127.0.0.1:8787',
     },
   },
   build: {

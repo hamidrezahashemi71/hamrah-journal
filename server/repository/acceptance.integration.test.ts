@@ -4,6 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount, deleteAccount } from './accounts.ts'
+import { createApp } from '../http/app.ts'
 import { createCardImage, listImagesByCard } from './card-images.ts'
 import { createCard, deleteCard, listResultCards, updateCard } from './cards.ts'
 import { migrate } from '../db/migrate.ts'
@@ -102,6 +103,90 @@ describe('1 — deleting an account leaves no row and no file behind', () => {
     expect(listFilesRecursively(temp.mediaRoot)).toEqual(
       [survivingImage.file_path, survivingImage.thumb_path].filter((p) => p !== null).sort(),
     )
+  })
+})
+
+describe('1 — end to end, through the HTTP routes that actually write the files', () => {
+  /**
+   * The same acceptance test, with nothing hand-placed.
+   *
+   * The two above write their media files with `fs.writeFileSync` because on day 2 nothing else
+   * could — no route created a file, so the file half of SPEC.md §6's first test was proving that
+   * cleanup removes files the *test* had put there. Day 8 closes that: the images below are
+   * uploaded through `POST /api/cards/:id/images`, so the paths, the directories, the thumbnails
+   * and the rows are all the ones the running app produces.
+   *
+   * Both versions stay. The repository-level one is the faster, more precise failure when a
+   * cascade breaks; this one is the only thing that would notice the *route* writing a file the
+   * delete path does not know how to find.
+   */
+  const PNG = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64',
+  )
+
+  function makeApp(): ReturnType<typeof createApp> {
+    return createApp({ db: temp.db, mediaRoot: temp.mediaRoot })
+  }
+
+  async function postJson(app: ReturnType<typeof createApp>, path: string, body: unknown) {
+    return app.request(path, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+  }
+
+  async function attachImage(app: ReturnType<typeof createApp>, cardId: string): Promise<void> {
+    const form = new FormData()
+    form.append('file', new File([new Uint8Array(PNG)], 'chart.png', { type: 'image/png' }))
+    form.append('thumb', new File([new Uint8Array(PNG)], 't.webp', { type: 'image/webp' }))
+    const response = await app.request(`/api/cards/${cardId}/images`, { method: 'POST', body: form })
+    expect(response.status).toBe(201)
+  }
+
+  it('uploads 3 images across 2 cards, then deletes the account and leaves nothing', async () => {
+    const app = makeApp()
+
+    const accountResponse = await postJson(app, '/api/accounts', {
+      name: 'Prop challenge',
+      account_type: 'PROP',
+      broker: 'FTMO',
+      opened_on: '2026-09-01',
+      initial_balance_minor: 1_000_000,
+    })
+    const account = (await accountResponse.json()) as { id: string }
+
+    const cardIds: string[] = []
+    for (const kind of ['ANALYSIS', 'TRADE']) {
+      const response = await postJson(app, '/api/cards', {
+        account_id: account.id,
+        kind,
+        day: '2026-09-09',
+      })
+      cardIds.push(((await response.json()) as { id: string }).id)
+    }
+
+    const [first = '', second = ''] = cardIds
+    await attachImage(app, first)
+    await attachImage(app, first)
+    await attachImage(app, second)
+
+    // 3 images x (file + thumbnail) = 6 files, hand-counted — and written by the route, not here.
+    expect(listFilesRecursively(temp.mediaRoot)).toHaveLength(6)
+    expect(countRows(temp, 'card_images')).toBe(3)
+
+    // The confirmation SPEC §5 requires, reading real counts — D-048's plumbing, non-zero at last.
+    const counts = await app.request(`/api/accounts/${account.id}/counts`)
+    expect(await counts.json()).toEqual({ cards: 2, images: 3 })
+
+    const deleted = await app.request(`/api/accounts/${account.id}`, { method: 'DELETE' })
+    expect(await deleted.json()).toEqual({ cards: 2, images: 3 })
+
+    expect(countRows(temp, 'accounts')).toBe(0)
+    expect(countRows(temp, 'cards')).toBe(0)
+    expect(countRows(temp, 'card_images')).toBe(0)
+    expect(listFilesRecursively(temp.mediaRoot)).toEqual([])
   })
 })
 

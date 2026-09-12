@@ -4,7 +4,7 @@ import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 
 /** Chart reading. The timeframe is the one piece of metadata worth the space in the header. */
-export function AnalysisView({ card, definition, actions, dateNote }: CardViewProps) {
+export function AnalysisView({ card, definition, actions, dateNote, media }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -12,6 +12,7 @@ export function AnalysisView({ card, definition, actions, dateNote }: CardViewPr
       dateTime={card.occurred_at}
       actions={actions}
       dateNote={dateNote}
+      media={media}
       meta={card.timeframe ?? undefined}
     >
       {card.body !== '' && (

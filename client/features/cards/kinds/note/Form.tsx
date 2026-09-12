@@ -11,7 +11,7 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  * a timeframe or a money column. The server would refuse it (D-020) and the DB after that; this
  * is simply the first of the three layers that agree.
  */
-export function NoteForm({ card, day, definition, onSubmit, onCancel }: CardFormProps) {
+export function NoteForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -27,6 +27,7 @@ export function NoteForm({ card, day, definition, onSubmit, onCancel }: CardForm
       card={card}
       day={day}
       definition={definition}
+      {...(images !== undefined ? { images } : {})}
       {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
       buildPayload={buildPayload}
       onSubmit={onSubmit}

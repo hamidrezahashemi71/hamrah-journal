@@ -1,4 +1,5 @@
 import type { CardKindDefinition } from '../../../../shared/card-kinds/types.ts'
+import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Card, UpdateCardInput } from '../../../../shared/schemas/card.ts'
 
 /**
@@ -23,6 +24,12 @@ export interface CardViewProps {
    * Threaded like `actions`: computed once by the list, placed by the kind.
    */
   dateNote?: string
+  /**
+   * The card's screenshots, or absent when it has none — or when its kind does not carry them
+   * at all. Threaded the same way, for the same reason: whether a kind has images is
+   * `definition.hasImages`, and the list is the one place on this side that reads it (D-051).
+   */
+  media?: React.ReactNode
 }
 
 /**
@@ -39,6 +46,19 @@ export type CardPayload = Omit<UpdateCardInput, 'day' | 'kind' | 'occurred_at'>
 export type CardWriteInput = CardPayload & { day: string; occurred_at: string }
 
 /**
+ * Attach the staged screenshots to a card that now exists.
+ *
+ * The frame builds this and the *caller* runs it, because the two halves of a save belong to
+ * different owners: only the frame knows what is in the strip, and only the caller knows when it
+ * is safe to close the dialog. An upload needs a card id, and on a create there is no id until
+ * the row is written — so this runs between the save and the close, and a failure leaves the
+ * dialog open with everything still on screen (UX rule 4).
+ *
+ * It resolves immediately for a kind whose `hasImages` is false; the caller never asks.
+ */
+export type AttachImages = (cardId: string) => Promise<void>
+
+/**
  * What every card Form is handed — the writing counterpart of `CardViewProps`.
  *
  * A Form owns its kind's columns completely: it seeds them from `card`, validates them against
@@ -52,7 +72,13 @@ export interface CardFormProps {
   /** The journal day the form opens on: the card's own, or the selected day tab. */
   day: string
   definition: CardKindDefinition
-  onSubmit: (input: CardWriteInput) => Promise<void>
+  /**
+   * The images the card already has — passed straight through to `CardFormFrame`, which is the
+   * only thing that looks at them. A Form neither reads nor renders them: whether a kind has
+   * images at all is `definition.hasImages`, and the frame owns that gate (D-051).
+   */
+  images?: readonly CardImage[]
+  onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
   onCancel: () => void
 }
 

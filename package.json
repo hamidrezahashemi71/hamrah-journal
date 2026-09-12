@@ -10,7 +10,7 @@
   "scripts": {
     "dev": "concurrently -n api,web -c blue,magenta \"node --watch server/main.ts\" \"vite\"",
     "build": "vite build",
-    "typecheck": "tsc --noEmit && tsc -p tsconfig.client.json --noEmit",
+    "typecheck": "tsc --noEmit && tsc -p tsconfig.client.json --noEmit && tsc -p tsconfig.e2e.json --noEmit",
     "lint": "eslint .",
     "test:unit": "vitest run --project unit",
     "test:integration": "vitest run --project integration",

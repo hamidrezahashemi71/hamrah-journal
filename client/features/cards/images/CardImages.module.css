@@ -1,0 +1,51 @@
+/*
+ * Screenshots in the day list.
+ *
+ * Deliberately small. UX rule 9 — a journal is read by scanning, and a full-width chart per card
+ * would turn a day into a slideshow you scroll past to reach the writing. These are big enough to
+ * recognise the pair he took and to click, and no bigger.
+ */
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  width: 9rem;
+  max-width: 100%;
+}
+
+.link {
+  display: block;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+
+.link:hover {
+  border-color: var(--border-strong);
+}
+
+.link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/*
+ * The `aspect-ratio` is set inline from the stored width and height, so the box exists before the
+ * image does. The 16/9 here is only the fallback for a row that never recorded its dimensions —
+ * and `height: auto` is what stops the `width`/`height` attributes from fighting the ratio.
+ */
+.thumb {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--ink-850);
+}

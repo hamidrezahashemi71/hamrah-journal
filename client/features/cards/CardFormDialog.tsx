@@ -1,10 +1,13 @@
+import { useState } from 'react'
+
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { Dialog } from '../../design/index.ts'
 import { createCard, updateCard } from './api.ts'
 import { getCardKindUi } from './kinds/index.ts'
-import type { CardWriteInput } from './kinds/types.ts'
+import type { AttachImages, CardWriteInput } from './kinds/types.ts'
 
 /**
  * Writing a card, in a modal.
@@ -27,11 +30,20 @@ interface CardFormDialogProps {
   accountId: string
   /** The day tab being written in — where a new card is filed unless the form says otherwise. */
   day: string
+  /** The images the card being edited already has. Empty for a new card. */
+  images?: readonly CardImage[]
   onSaved: () => void
   onCancel: () => void
 }
 
-export function CardFormDialog({ target, accountId, day, onSaved, onCancel }: CardFormDialogProps) {
+export function CardFormDialog({
+  target,
+  accountId,
+  day,
+  images,
+  onSaved,
+  onCancel,
+}: CardFormDialogProps) {
   // An existing card already knows its kind; a new one is told. Note the discriminant is `mode`,
   // not `kind` — in this codebase `kind` means *card kind*, and the lint rule that guards the
   // registry rightly objects to the word being borrowed for anything else.
@@ -41,14 +53,64 @@ export function CardFormDialog({ target, accountId, day, onSaved, onCancel }: Ca
   const definition = getCardKind(kindId)
   const { Form } = getCardKindUi(kindId)
 
-  async function handleSubmit(input: CardWriteInput): Promise<void> {
-    // A rejection is deliberately NOT caught here. The frame catches it, shows the server's own
-    // message and keeps everything typed (UX rule 4, D-025) — swallowing it here would close the
-    // dialog on a failed save and lose the entry.
-    if (card === undefined) {
-      await createCard({ ...input, account_id: accountId, kind: kindId })
-    } else {
-      await updateCard(card.id, input)
+  /**
+   * The id of a card this dialog has already written, on a **create** whose images then failed.
+   *
+   * A save is a card row plus N uploads across N+1 requests, and nothing spans them. The dialog
+   * deliberately stays open when the images fail, so that nothing typed or pasted is lost (UX
+   * rule 4) — which means the very next thing that happens is Save being pressed again. Without
+   * remembering this, that second press takes the `card === undefined` branch a second time and
+   * writes a **second card**, leaving the first as a phantom row in the day with whatever images
+   * had already attached to it.
+   *
+   * `data-integrity-reviewer` found it. It is the write-side form of SPEC.md §5's "any orphan row
+   * is a bug", and it was reachable only through the retry that the keep-it-on-screen behaviour
+   * exists to enable — so the feature and the defect arrived together.
+   */
+  const [written, setWritten] = useState<string | null>(null)
+
+  /**
+   * A save is two writes, and the order is forced: the card row, then its screenshots, because
+   * an upload needs a card id and a new card has none until it exists.
+   *
+   * `onSaved` — which closes the dialog — fires only after **both**. That is the whole reason
+   * `attachImages` is a callback the frame hands over rather than something it runs itself: if
+   * the images fail, this function throws before closing anything, and the frame still has the
+   * strip on screen to show alongside the message.
+   *
+   * A rejection is deliberately NOT caught here. The frame catches it, shows the server's own
+   * message and keeps everything typed and pasted (UX rule 4, D-025) — swallowing it here would
+   * close the dialog on a failed save and lose the entry.
+   */
+  async function handleSubmit(input: CardWriteInput, attachImages: AttachImages): Promise<void> {
+    // The row this save is writing to: the card being edited, or — on a retry after the images
+    // failed — the one the previous attempt already created. See `written` below.
+    const existingId = card?.id ?? written
+
+    const saved =
+      existingId === null || existingId === undefined
+        ? await createCard({ ...input, account_id: accountId, kind: kindId })
+        : await updateCard(existingId, input)
+
+    setWritten(saved.id)
+
+    await attachImages(saved.id)
+    onSaved()
+  }
+
+  /**
+   * Closing after a create whose images failed is **not** a cancel — the card exists.
+   *
+   * Deleting it here would be the other way to avoid a surprise row, and it is worse: it throws
+   * away the text he typed, silently, in a dialog he is closing because the *screenshots* would
+   * not attach. So the row stays and the day is refreshed, which is what `onSaved` does. The card
+   * appears now, with whatever images did land, where otherwise it would turn up unannounced on
+   * his next visit to that day.
+   */
+  function handleClose(): void {
+    if (written === null) {
+      onCancel()
+      return
     }
     onSaved()
   }
@@ -57,14 +119,15 @@ export function CardFormDialog({ target, accountId, day, onSaved, onCancel }: Ca
     <Dialog
       open
       title={`${card === undefined ? 'New' : 'Edit'} ${definition.label.toLowerCase()}`}
-      onClose={onCancel}
+      onClose={handleClose}
     >
       <Form
         card={card}
         day={day}
         definition={definition}
+        {...(images !== undefined ? { images } : {})}
         onSubmit={handleSubmit}
-        onCancel={onCancel}
+        onCancel={handleClose}
       />
     </Dialog>
   )

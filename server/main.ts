@@ -4,7 +4,7 @@ import { serve } from '@hono/node-server'
 
 import { openDb } from './db/connection.ts'
 import { migrate } from './db/migrate.ts'
-import { DB_FILE, MEDIA_ROOT } from './db/paths.ts'
+import { DATA_ROOT, DB_FILE, MEDIA_ROOT } from './db/paths.ts'
 import { createApp } from './http/app.ts'
 
 /**
@@ -28,15 +28,17 @@ if (applied.length > 0) {
 const app = createApp({ db, mediaRoot: MEDIA_ROOT })
 
 /**
- * This port serves the API and nothing else — the app itself is served by Vite on another port.
- * Anyone who lands here has almost certainly followed the URL printed below, so say where to go
- * rather than returning a bare 404 that looks like the app is broken.
+ * This port serves the API and the stored screenshots — the app itself is served by Vite on
+ * another port. Anyone who lands here has almost certainly followed the URL printed below, so say
+ * where to go rather than returning a bare 404 that looks like the app is broken.
  */
+const SERVED = ['/api', '/media']
+
 app.notFound((c) =>
-  c.req.path.startsWith('/api')
+  SERVED.some((prefix) => c.req.path.startsWith(prefix))
     ? c.json({ error: 'not found' }, 404)
     : c.text(
-        `This is the hamrah-journal API. It only serves /api.
+        `This is the hamrah-journal API. It only serves ${SERVED.join(' and ')}.
 
 The app is at ${CLIENT_URL}
 `,
@@ -48,7 +50,16 @@ serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (info) => {
   // Say plainly which of the two URLs is the one to open. Printing only the API's address
   // invites exactly the wrong click, and the 404 that follows looks like a broken app.
   console.log(`  app  ${CLIENT_URL}   <- open this`)
-  console.log(`  api  http://127.0.0.1:${String(info.port)}   (serves /api only)`)
+  console.log(`  api  http://127.0.0.1:${String(info.port)}   (serves ${SERVED.join(' and ')})`)
+
+  // Which journal this is writing to.
+  //
+  // `HAMRAH_DATA_ROOT` exists for the Playwright run (D-055), and the failure it introduces runs
+  // the other way: a shell with that variable left set from a debugging session would send a
+  // normal `pnpm dev` to a scratch database, and every entry written that day would go somewhere
+  // he never looks — silently, because a journal with no cards in it is indistinguishable from a
+  // new one. One printed line is the whole mitigation.
+  console.log(`  data ${DATA_ROOT}${process.env.HAMRAH_DATA_ROOT === undefined ? '' : '   <- HAMRAH_DATA_ROOT is set'}`)
 })
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {

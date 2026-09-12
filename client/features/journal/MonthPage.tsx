@@ -155,6 +155,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
           <CardList
             cards={dayView.data.cards}
+            images={dayView.data.images}
             balances={dayView.data.balances}
             currency={account.data?.currency ?? 'USD'}
             onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
@@ -183,6 +184,12 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           target={composing}
           accountId={accountId}
           day={day}
+          // The images the card being edited already has, from the day the list is showing. A
+          // new card has none, and the dialog is opened from this same data, so there is nothing
+          // to fetch.
+          images={
+            composing.mode === 'edit' ? (dayView.data?.images[composing.card.id] ?? []) : []
+          }
           onCancel={() => { setComposing(null) }}
           onSaved={() => {
             setComposing(null)

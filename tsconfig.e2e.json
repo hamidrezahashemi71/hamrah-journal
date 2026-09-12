@@ -1,0 +1,19 @@
+{
+  /*
+   * The Playwright specs.
+   *
+   * They need the DOM lib, and that is not a hole in D-028 — it is the reason D-028 draws the
+   * line where it does. A `page.evaluate()` body really is executed in a browser, so `document`
+   * and `ClipboardEvent` are exactly the right names to have there. Day 8's paste spec cannot be
+   * written at all without them, and day 10 adds four more flows.
+   *
+   * The split stays honest because this config covers `e2e/` alone: `server/` still compiles with
+   * no DOM, so server code that reaches for `document` still fails to build.
+   */
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["e2e"]
+}

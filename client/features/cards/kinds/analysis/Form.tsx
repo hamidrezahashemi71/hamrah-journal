@@ -11,7 +11,7 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  * `AnalysisPayloadSchema` declares — and that schema is also what judges them below, so the
  * messages shown here are not a second copy of the rules (D-046).
  */
-export function AnalysisForm({ card, day, definition, onSubmit, onCancel }: CardFormProps) {
+export function AnalysisForm({ card, day, definition, images, onSubmit, onCancel }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -28,6 +28,7 @@ export function AnalysisForm({ card, day, definition, onSubmit, onCancel }: Card
       card={card}
       day={day}
       definition={definition}
+      {...(images !== undefined ? { images } : {})}
       {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
       buildPayload={buildPayload}
       onSubmit={onSubmit}

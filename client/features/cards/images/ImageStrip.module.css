@@ -1,0 +1,107 @@
+/*
+ * A row of thumbnails. It wraps rather than scrolls: a card carries two to four screenshots, and
+ * a horizontal scroller for four items hides things behind a gesture for no gain.
+ */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  position: relative;
+  width: 7.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-page);
+  overflow: hidden;
+}
+
+/*
+ * `aspect-ratio` comes from the row's own width/height, set inline. Without it the strip reflows
+ * as each preview decodes — which is exactly the jump the two columns exist to prevent.
+ * The fallback ratio only applies to a row that never recorded its dimensions.
+ */
+.preview {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--ink-850);
+}
+
+/*
+ * The controls sit over the image, revealed on hover or focus.
+ *
+ * `:focus-within` is the half that matters: without it the buttons are unreachable by keyboard
+ * even though they are perfectly focusable, which is the usual way an image control ends up
+ * mouse-only by accident.
+ */
+.controls {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: center;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  background: color-mix(in srgb, var(--ink-900) 82%, transparent);
+  opacity: 0;
+  transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.item:hover .controls,
+.item:focus-within .controls {
+  opacity: 1;
+}
+
+/* Touch and pen have no hover, so there would be nothing to reveal. */
+@media (hover: none) {
+  .controls {
+    opacity: 1;
+  }
+}
+
+.control {
+  min-width: 1.75rem;
+  padding: var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+}
+
+.control:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.control:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.control:disabled {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.remove:hover {
+  color: var(--loss);
+}
+
+/* While a paste is being decoded and thumbnailed. Same box, so nothing shifts when it resolves. */
+.placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  aspect-ratio: 16 / 9;
+  border-style: dashed;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
