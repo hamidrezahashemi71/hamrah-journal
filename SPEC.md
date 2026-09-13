@@ -447,6 +447,46 @@ Three things found that the brief did not contain:
   same session with their tests run red first. The pass was optional under rule 16; `scope-warden`
   recommended it anyway because every earlier defect of this shape was found the same way.
 
+### Amended 2026-09-13, after 11d — the screen and the row made to agree, then the viewer
+
+Planned at **~10.75 h** (Part A 5.75, Part B 4.0, review and documents 1.0). `scope-warden` approved it with
+no cuts, named A1 as the item most likely to overrun and set its checkpoint; A1 landed inside it, so the
+A/B seam was not used and Part B shipped this session. Hours were not separately timed; no actual is claimed.
+
+| session | contents | h |
+|---|---|---|
+| **11d** ✅ | the display-vs-record guard (D-123) · open plans are positions (D-124) · D-120 closed (D-125) · Risk amount holds the request (D-126) · money snaps to a basis point (D-127) · the save chord leaves the box (D-128) · account size and the hint (D-129) · the screenshot viewer (D-130) · click-to-open (D-131) · keys ignored under any dialog (D-132) · the rail collapses (D-133) · mode travels with risk (D-134) | ~10.75 planned |
+| 11e | the three warnings (risk over threshold, R:R under threshold, `warnings_fired`) and the margin check below | TBD |
+| unscheduled | a `CHECK` tying `risk_input_mode` to `risk_pct_bp` (D-134) · storing typed risk money, if snapping proves wrong in use (D-127) · the order two back-to-back pastes are stored in | — |
+
+What the brief did not contain:
+
+- **Two premises did not match the repo, and the repo won.** The "empty image column" was the balance rail
+  (D-133). The day-10 punch list's B1 and B3 keyboard paths the spec asks to re-check **were never built** —
+  no `#day-panel`, no `aria-disabled` in `ImageStrip` — so the paths that do exist were protected instead,
+  and those two items remain open in `DAY10_PUNCH_LIST.md`.
+- **A1 found a defect the addendum did not list**: money that is not a whole basis point cannot be recorded.
+  The owner ruled for snapping on leaving the box. That ruling also removed a draft field `scope-warden`
+  had approved (`riskBudgetMinor`): once the box always shows the recorded request after it is left, sizing
+  from the percentage already agrees with it.
+- **D-120 was not only a plan's.** A words-only `#trade` displayed `Long` and saved nothing too.
+- **The owner ruled twice on Part B**: the Edit button is the keyboard opener, not a new timestamp control
+  (D-131); the rail collapses where a row has no balance (D-133).
+- **`data-integrity-reviewer` failed the first cut** — SEVERE on the `Ctrl+Enter` path — after the new guard
+  was green. The third build in a row it has failed on a money or risk path. Its second pass returned
+  **PASS** and found one older defect worth fixing on the way out — two save chords during a slow save
+  wrote two cards (D-135) — and one it was right to leave recorded rather than patched in passing: a
+  partial `PATCH` can store a risk mode with no risk (D-134), whose guard must first check the real
+  journal for rows that already break it.
+- **Margin, recorded not built** (the brief's instruction): a 1.00 stop on gold sizes ~0.99 lot on a 10k
+  account, about $435k notional that the account cannot open. That is margin, not risk, and belongs with
+  11e's warnings.
+- **Files over the ~250-line rule, grown not created**: `risk/recompute.ts` (290 → 310), `risk/RiskFields.tsx`
+  (293 → 312), `server/repository/cards.ts` (330 → 361) and `CardFormFrame.tsx` (364 → 396, D-128 and
+  D-135 with their comments) were each already over it before this session; each grew by what this work
+  needed. Splitting them is a D-119-shaped job for a session that has room for it, not one done in passing. `design:ux-copy` and `design:accessibility-review` are not installed
+  skills; the copy was checked against the parser and the interaction against `ui-ux-pro-max` instead.
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been

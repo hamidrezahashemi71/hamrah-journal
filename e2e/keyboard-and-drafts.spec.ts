@@ -118,6 +118,36 @@ test.describe('the keyboard map', () => {
     await dialogClosed(page)
     await expect(page.getByText('جلسه لندن')).toBeVisible()
   })
+
+  /**
+   * **Two chords during one save write one card** — `data-integrity-reviewer`, 11d second pass, a
+   * MODERATE that predates the session. The Save button is disabled while saving, but `requestSubmit()`
+   * from the chord ignores that, and a create that has not answered yet leaves nothing to say a card
+   * already exists: a second press — or a held key repeating — wrote a second row and uploaded the
+   * staged screenshots again. The create is held for a moment here, as pasted screenshots hold it.
+   */
+  test('a second Ctrl+Enter while the save is in flight writes nothing twice', async ({ page }) => {
+    await openADay(page, 'Keyboard double save')
+
+    await blur(page)
+    await page.keyboard.press('5')
+    const body = page.getByLabel('Note', { exact: true })
+    await body.fill('Saved once')
+
+    await page.route('**/api/cards', async (route) => {
+      if (route.request().method() === 'POST') await new Promise((resolve) => setTimeout(resolve, 800))
+      await route.continue()
+    })
+
+    await body.press('ControlOrMeta+Enter')
+    await body.press('ControlOrMeta+Enter')
+    await dialogClosed(page)
+    await page.unroute('**/api/cards')
+
+    // From the server, not the list the dialog refreshed: exactly one card.
+    await page.reload()
+    await expect(page.locator('ol > li')).toHaveCount(1)
+  })
 })
 
 test.describe('drafts survive a reload', () => {

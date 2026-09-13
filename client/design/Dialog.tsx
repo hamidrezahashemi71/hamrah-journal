@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 
 import styles from './Dialog.module.css'
 
@@ -44,6 +44,16 @@ interface DialogProps {
    *   meant; a mis-aimed click is not a decision.
    */
   dismiss?: 'backdrop' | 'explicit'
+  /**
+   * How wide, as an explicit variant (11d).
+   *
+   * - `standard` — a form or a question, capped at 32rem.
+   * - `viewer` — as wide as what it shows, up to the window. A screenshot held to a form's width is a
+   *   thumbnail again, which is the one thing the screenshot viewer exists not to be.
+   */
+  size?: 'standard' | 'viewer'
+  /** Keys for the dialog's own content — the viewer's ← and →. `Esc` stays the element's own. */
+  onKeyDown?: (event: KeyboardEvent<HTMLDialogElement>) => void
   children: ReactNode
   footer?: ReactNode
 }
@@ -54,6 +64,8 @@ export function Dialog({
   label,
   onClose,
   dismiss = 'backdrop',
+  size = 'standard',
+  onKeyDown,
   children,
   footer,
 }: DialogProps) {
@@ -94,7 +106,8 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={`${styles.dialog} ${size === 'viewer' ? styles.viewer : ''}`}
+      onKeyDown={onKeyDown}
       // Pointing at the heading rather than repeating it: `aria-label` duplicating a visible `<h2>`
       // is announced twice. `label` is the fallback for a title whose nodes have no readable text
       // of their own — no caller needs it today, and having it keeps the escape hatch honest.

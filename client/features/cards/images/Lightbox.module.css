@@ -1,0 +1,23 @@
+/*
+ * The screenshot viewer. Natural size, capped to the window, never upscaled past 100%: `width: auto`
+ * with only maximums, so a chart smaller than the window shows at its own pixels rather than
+ * stretched — a stretched chart is blurry exactly where he is reading a level.
+ */
+.image {
+  display: block;
+  margin-inline: auto;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  /* The dialog's heading and footer, and the dialog's own margin, come out of the window's height. */
+  max-height: calc(100vh - 11rem);
+  background: var(--ink-850);
+}
+
+/* "2 of 3", pushed to the start of the footer so the buttons stay where the thumb expects them. */
+.position {
+  margin-inline-end: auto;
+  align-self: center;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

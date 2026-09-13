@@ -8,6 +8,12 @@
   width: 100%;
 }
 
+/* A viewer is as wide as what it shows, up to the window — never the form's 32rem (11d). */
+.viewer {
+  max-width: calc(100vw - var(--space-8));
+  width: auto;
+}
+
 /* The one place depth is real rather than decorative: a modal genuinely sits above the page,
    so the backdrop says so by dimming what is behind it. */
 .dialog::backdrop {

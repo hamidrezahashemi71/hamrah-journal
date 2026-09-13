@@ -1,5 +1,6 @@
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import { planLinkRefusal } from '../../shared/card-kinds/link.ts'
+import { POSITION_FACT_COLUMNS } from '../../shared/card-kinds/position.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
@@ -223,8 +224,21 @@ const LINK_SOURCE_SLOTS = LINK_SOURCE_KIND_IDS.map(() => '?').join(', ')
 const SOURCE_COLUMNS = COLUMN_NAMES.map((column) => `source.${column}`).join(', ')
 
 /**
- * **The open plans**: every plan in the account that no trade has been recorded from yet
- * (`PHASE2_PLAN_CARD_SPEC.md` Part 2 §9).
+ * `(source.symbol IS NOT NULL OR …)` — *"this card carries a position"*, in SQL, **built from the same
+ * `POSITION_FACT_COLUMNS` the form reads** (11d). Written out by hand it would be the second copy of a
+ * rule whose first copy is in `shared/`, and the day one of them gained a column the strip and the
+ * form would disagree about which plans have a position. The names come from a constant, never input.
+ */
+const SOURCE_HAS_POSITION = `(${POSITION_FACT_COLUMNS.map((column) => `source.${column} IS NOT NULL`).join(' OR ')})`
+
+/**
+ * **The open plans**: every plan in the account **that has a position** and that no trade has been
+ * recorded from yet (`PHASE2_PLAN_CARD_SPEC.md` Part 2 §9, narrowed on 11d).
+ *
+ * The strip answers *"what do I have working right now?"*, and a plan that is still only words —
+ * *"waiting for London"* — has nothing working. Listed, it cluttered that answer and offered a "Record
+ * the trade" button that could only create an empty `#trade`. The owner's browser pass found it.
+ * Still a predicate, not a status: this narrows what the query asks, and adds no state.
  *
  * Derived at query time by a left join, never stored. A `PLACED / FILLED / CANCELLED` column would be
  * a second source of truth kept in step with the link by hand, and the day it drifted the list would
@@ -237,18 +251,27 @@ const SOURCE_COLUMNS = COLUMN_NAMES.map((column) => `source.${column}`).join(', 
  * `idx_cards_from_plan` (migration 0004) is what keeps the join off a full scan.
  */
 export function listOpenPlans(db: Db, accountId: string): Card[] {
-  const rows: unknown[] = db
-    .prepare(
-      `SELECT ${SOURCE_COLUMNS}
+  const rows: unknown[] = db.prepare(OPEN_PLANS_SQL).all(...openPlansParameters(accountId))
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/**
+ * The statement `listOpenPlans` runs, and its parameters — exported for the one test that must look at
+ * **this** query rather than a copy of it: the `EXPLAIN QUERY PLAN` check that `idx_cards_from_plan` is
+ * used. It used to explain a hand-written copy of the join, which said nothing once the real query grew
+ * a predicate (`data-integrity-reviewer`, 11d).
+ */
+export const OPEN_PLANS_SQL = `SELECT ${SOURCE_COLUMNS}
          FROM cards AS source
          LEFT JOIN cards AS recorded ON recorded.from_plan_card_id = source.id
         WHERE source.account_id = ?
           AND source.kind IN (${LINK_SOURCE_SLOTS})
+          AND ${SOURCE_HAS_POSITION}
           AND recorded.id IS NULL
-        ORDER BY unixepoch(source.occurred_at, 'subsec'), source.sort_index, source.id`,
-    )
-    .all(accountId, ...LINK_SOURCE_KIND_IDS)
-  return rows.map((row) => CardSchema.parse(row))
+        ORDER BY unixepoch(source.occurred_at, 'subsec'), source.sort_index, source.id`
+
+export function openPlansParameters(accountId: string): string[] {
+  return [accountId, ...LINK_SOURCE_KIND_IDS]
 }
 
 /**

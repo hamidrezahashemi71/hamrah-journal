@@ -36,6 +36,8 @@ interface NumberFieldProps {
   label: string
   value: string
   onChange: (text: string) => void
+  /** Leaving the box — for the one box whose text settles when the caret goes (`RiskMoneyField`). */
+  onBlur?: () => void
   hint?: string
   error?: string
   autoFocus?: boolean
@@ -109,14 +111,18 @@ export function RiskPercentField({ value, onChange, hint, error }: Omit<NumberFi
  *
  * Labelled "Risk amount" rather than "Risk", so the two boxes cannot be mistaken for each other by
  * eye or read out identically — they sit side by side and mean the same quantity twice.
+ *
+ * **It holds the request, never the realised risk** (11d, A4), and on `onBlur` it settles to the amount
+ * the card can record — a whole basis point of the balance (`settleMoneyRequest`).
  */
-export function RiskMoneyField({ value, onChange, hint, error }: Omit<NumberFieldProps, 'label'>) {
+export function RiskMoneyField({ value, onChange, onBlur, hint, error }: Omit<NumberFieldProps, 'label'>) {
   return (
     <NumberBox
       label="Risk amount"
       value={value}
       onChange={onChange}
       placeholder="0.00"
+      {...(onBlur !== undefined ? { onBlur } : {})}
       {...(hint !== undefined ? { hint } : {})}
       {...(error !== undefined ? { error } : {})}
     />
@@ -127,6 +133,7 @@ function NumberBox({
   label,
   value,
   onChange,
+  onBlur,
   placeholder,
   hint,
   error,
@@ -150,6 +157,7 @@ function NumberBox({
           placeholder={placeholder}
           autoFocus={autoFocus}
           onChange={(event) => { onChange(event.target.value) }}
+          {...(onBlur !== undefined ? { onBlur: () => { onBlur() } } : {})}
         />
       )}
     </Field>
@@ -166,13 +174,20 @@ function placeholderFor(priceScale: number): string {
  * Which side of the market. The stop is on the losing side of this by definition, and choosing it
  * changes nothing else on the form (D-082) — a stop left on the wrong side is refused at the
  * schema, where he can read why.
+ *
+ * **`null` is a real value: no direction has been said** (D-120, 11d). A card with no position shows
+ * `—`, because a toggle sitting on `Long` for a plan that is only words is the app asserting something
+ * the trader never said — and saving nothing, so the screen and the row disagreed. The `—` is
+ * `disabled`: it is what an unset card shows, never something to choose. Taking a position back off a
+ * card is the Symbol box's `—` (D-114), which also empties the prices; two ways to do it would be one
+ * too many.
  */
 export function DirectionField({
   value,
   onChange,
   error,
 }: {
-  value: Direction
+  value: Direction | null
   onChange: (direction: Direction) => void
   error?: string
 }) {
@@ -183,13 +198,18 @@ export function DirectionField({
           id={id}
           aria-describedby={describedBy}
           invalid={invalid}
-          value={value}
+          value={value ?? ''}
           onChange={(event) => {
             // Parsed rather than cast, so only the two the schema declares can get through.
             const parsed = DirectionSchema.safeParse(event.target.value)
             if (parsed.success) onChange(parsed.data)
           }}
         >
+          {value === null && (
+            <option value="" disabled>
+              —
+            </option>
+          )}
           {DirectionSchema.options.map((option) => (
             <option key={option} value={option}>
               {option === 'LONG' ? 'Long' : 'Short'}

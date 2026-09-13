@@ -56,6 +56,14 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalcul
      */
     if (!enabled) return
 
+    /**
+     * **And not while any dialog is open, whoever opened it** (11d). `enabled` covers the dialogs the
+     * page owns; the screenshot viewer is opened by the card holding the image, and the page never
+     * hears of it — so `1` pressed over a screenshot started a new card behind a modal. Asking the DOM
+     * covers that dialog and every later one, without each having to be threaded up to `MonthPage`.
+     */
+    if (document.querySelector('dialog[open]') !== null) return
+
     // A key held with Ctrl, Alt or Meta belongs to the browser or the OS, not to us.
     if (!isBareKey(event)) return
 

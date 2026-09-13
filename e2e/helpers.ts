@@ -48,6 +48,35 @@ export async function openADay(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
 }
 
+/** A 1x1 PNG — a screenshot that exists, for any spec that needs one. */
+export const PNG_BASE64 =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+
+/** A distinct 1x1 GIF, so two staged images are told apart by more than their position. */
+export const GIF_BASE64 = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
+
+/**
+ * Paste an image into the open card form, as `Ctrl+V` does — dispatched on the textarea, where the
+ * caret is, because the listener is on the form and a paste bubbles up to it (D-053).
+ *
+ * Moved here from `images.spec.ts` on 11d, when the card-interaction spec would have been its second
+ * copy. `paste.spec.ts` keeps its own, which takes a target selector because the target is its subject.
+ */
+export async function pasteImage(page: Page, base64: string, type: string, name: string): Promise<void> {
+  await page.evaluate(
+    ([data, mime, filename]) => {
+      const binary = atob(data ?? '')
+      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
+      const transfer = new DataTransfer()
+      transfer.items.add(new File([bytes], filename ?? '', { type: mime ?? '' }))
+      document
+        .querySelector('textarea')
+        ?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true }))
+    },
+    [base64, type, name],
+  )
+}
+
 /** Nothing focused, so a bare keypress belongs to the app rather than to a field. */
 export async function blur(page: Page): Promise<void> {
   await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur() })

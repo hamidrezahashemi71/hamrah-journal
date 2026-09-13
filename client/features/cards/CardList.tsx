@@ -4,6 +4,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { CardActions } from './CardActions.tsx'
+import { clickOpensCard } from './cardClick.ts'
 import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
 import { getCardKindUi } from './kinds/index.ts'
@@ -73,7 +74,15 @@ export function CardList({
         const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
 
         return (
-          <li key={card.id}>
+          <li
+            key={card.id}
+            className={styles.item}
+            // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
+            // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
+            onClick={(event) => {
+              if (clickOpensCard(event.target, window.getSelection())) onEdit(card)
+            }}
+          >
             <View
               card={card}
               definition={definition}

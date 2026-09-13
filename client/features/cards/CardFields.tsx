@@ -97,10 +97,14 @@ interface MoneyFieldProps {
  * A `type="number"` input would hand back a float and put `parseFloat` on the path money takes
  * into the app — the one thing CLAUDE.md rule 1 forbids. What leaves this field is a string, and
  * the only thing that turns it into a number is `parseMoneyToMinor` (D-022).
+ *
+ * **The hint says what the parser accepts** (11d): whole amounts and up to two decimals. It used to say
+ * "Two decimals", under a box that took `20000` — a hint describing a rule the field does not enforce
+ * is one more place the screen disagrees with the app.
  */
 export function MoneyField({ label, value, onChange, error, autoFocus = false }: MoneyFieldProps) {
   return (
-    <Field label={label} hint="Two decimals, e.g. 125.50" {...(error !== undefined ? { error } : {})}>
+    <Field label={label} hint="Up to two decimals, e.g. 125.50" {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <TextInput
           id={id}

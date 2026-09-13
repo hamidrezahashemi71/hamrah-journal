@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { PositionForm } from './PositionForm.tsx'
-import { blankRiskError, positionPayload, resolveSymbol, riskOfTheSizeSent } from './positionRules.ts'
+import { blankRiskError, positionPayload, resolveSymbol, riskOfTheSizeSent, shownPosition, valuesOf } from './positionRules.ts'
+import { parseRiskPctBp } from './format.ts'
 import { initialDraft } from './recompute.ts'
 import type { RiskDraft } from './types.ts'
 
@@ -223,6 +224,48 @@ describe('the symbol shown is the symbol written', () => {
     expect(positionPayload(form({ entryScaled: 439_412 }, { symbol: shown })).symbol).toBe('XAUUSD')
     const none = resolveSymbol({ hasPosition: false, chosen: null, instruments: gold })
     expect(positionPayload(form({}, { symbol: none.shown, hasPosition: false })).symbol).toBeNull()
+  })
+})
+
+/**
+ * **D-120: the boxes show nothing until the card has a position, and then exactly what saves.**
+ * `display-vs-record.spec.ts` found both halves in a browser — Direction `LONG` and Risk % `1.00` on
+ * screen, `null` in the row — on a words-only plan and on a words-only trade.
+ */
+describe('the position boxes show what the save writes', () => {
+  const seeded = {
+    draft: { direction: 'LONG' as const },
+    texts: { entry: '', stop: '', target: '', volume: '', riskPct: '1.00', riskMoney: '100.00' },
+  }
+
+  it('shows no direction and empty risk boxes on a card with no position', () => {
+    const shown = shownPosition(seeded, false)
+    expect(shown.direction).toBeNull()
+    expect(shown.texts.riskPct).toBe('')
+    expect(shown.texts.riskMoney).toBe('')
+  })
+
+  it('shows the seeds, unchanged, the moment the card has a position', () => {
+    expect(shownPosition(seeded, true)).toEqual({ direction: 'LONG', texts: seeded.texts })
+  })
+
+  /**
+   * One fixture on both sides, and the shown text parsed rather than assumed — the first cut compared
+   * against a hard-coded 100 and a second fixture, and would have stayed green if either drifted
+   * (`data-integrity-reviewer`, 11d).
+   */
+  it('matches what positionPayload writes, in both states', () => {
+    for (const has of [false, true]) {
+      const position = form({ direction: 'SHORT', riskPctBp: 150 }, { hasPosition: has, texts: { ...seeded.texts, riskPct: '1.50' } })
+      const shown = shownPosition(position, has)
+      const payload = positionPayload(position)
+      expect(shown.direction).toBe(payload.direction)
+      expect(parseRiskPctBp(shown.texts.riskPct)).toBe(payload.risk_pct_bp)
+    }
+  })
+
+  it('drafts an unset direction as an empty box, not as LONG', () => {
+    expect(valuesOf(shownPosition(seeded, false).texts, null, null).direction).toBe('')
   })
 })
 

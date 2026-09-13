@@ -1,4 +1,5 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useRef, useState, type FormEvent, type ReactNode } from 'react'
+import { flushSync } from 'react-dom'
 
 import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
@@ -136,6 +137,13 @@ export function CardFormFrame({
   const [timeError, setTimeError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  /**
+   * **One save at a time, decided synchronously** (11d, D-135). `saving` disables the button, but a
+   * disabled button does not stop `requestSubmit()` from the chord, and state is only seen after a render:
+   * a second `Ctrl+Enter` — or a held key repeating — before the create answered wrote a second card and
+   * uploaded the staged screenshots again. A ref is read the instant the second submit arrives.
+   */
+  const inFlight = useRef(false)
   /** Something pasted, dropped or picked was not an image. Cleared as soon as one arrives. */
   const [imageNotice, setImageNotice] = useState<string | null>(null)
 
@@ -180,6 +188,7 @@ export function CardFormFrame({
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
+    if (inFlight.current) return
     setSubmitError(null)
     setTimeError(null)
 
@@ -207,6 +216,7 @@ export function CardFormFrame({
       return
     }
 
+    inFlight.current = true
     setSaving(true)
     try {
       /**
@@ -236,6 +246,7 @@ export function CardFormFrame({
       setSubmitError(cause instanceof Error ? cause.message : 'Could not save the card.')
       return
     } finally {
+      inFlight.current = false
       setSaving(false)
     }
   }
@@ -261,7 +272,29 @@ export function CardFormFrame({
       onKeyDown={(event) => {
         if (!isSaveChord(event)) return
         event.preventDefault()
-        event.currentTarget.requestSubmit()
+        // A held chord repeats; one press is one save (D-135).
+        if (event.repeat) return
+        const form = event.currentTarget
+
+        /**
+         * **Leave the box first, exactly as a click on the Save button does** (11d).
+         *
+         * A click moves focus off the field, so every `onBlur` has run and committed before the save
+         * reads the form. The chord never leaves the box. `data-integrity-reviewer` found what that cost:
+         * money typed into Risk amount settles on leaving it (`settleMoneyRequest`), so `159.99` saved by
+         * the chord stored 1.60% beside the 0.15 lot sized from the typed amount — a size that does not
+         * hold the percentage recorded next to it — while a click saved 0.16.
+         *
+         * `flushSync` commits whatever the blur changed before `requestSubmit` reads it; React reads the
+         * form's current handlers at dispatch, so the save sees the settled form. Focus goes back
+         * afterwards, so a refused save leaves the caret where he left it.
+         */
+        const active = document.activeElement
+        if (active instanceof HTMLElement && form.contains(active)) {
+          flushSync(() => { active.blur() })
+        }
+        form.requestSubmit()
+        if (active instanceof HTMLElement && active.isConnected) active.focus()
       }}
       /**
        * **The paste listener belongs on the form, not on the image box.**

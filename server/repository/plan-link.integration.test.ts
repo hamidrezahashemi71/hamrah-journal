@@ -8,6 +8,8 @@ import {
   deleteCard,
   getCard,
   listOpenPlans,
+  OPEN_PLANS_SQL,
+  openPlansParameters,
   updateCard,
   type CardUpdate,
 } from './cards.ts'
@@ -43,6 +45,21 @@ function aPlan(account = accountId) {
 function aTradeFrom(planId: string, account = accountId) {
   return makeCardOfKind(account, CARD_KINDS.TRADE, { from_plan_card_id: planId })
 }
+
+/**
+ * A plan with every position column empty. `balance_at_plan_minor` stays: the create route writes it on
+ * every plan, words-only included (D-087), which is exactly why it is not a sign of a position.
+ */
+const WORDS_ONLY = {
+  symbol: null,
+  direction: null,
+  entry_price_scaled: null,
+  stop_price_scaled: null,
+  target_price_scaled: null,
+  volume_lots_hundredths: null,
+  risk_input_mode: null,
+  risk_pct_bp: null,
+} as const
 
 const cardCount = (): number =>
   (temp.db.prepare('SELECT COUNT(*) AS n FROM cards').get() as { n: number }).n
@@ -216,23 +233,40 @@ describe('the open plans', () => {
 
   /**
    * **Migration 0004 is actually used.** An index the planner ignores is a migration that costs a
-   * row in `schema_migrations` and buys nothing, and nothing else would notice. The join below is the
-   * shape of `listOpenPlans`' — the probe from each plan into its recorded trades — and it must go
+   * row in `schema_migrations` and buys nothing, and nothing else would notice. The statement explained
+   * is **the one `listOpenPlans` runs** (since 11d — it used to be a hand-written copy, which the
+   * position predicate then left behind), and its probe from each plan into its recorded trades must go
    * through `idx_cards_from_plan` rather than scanning `cards` once per plan.
    */
   it('reads the recorded trades through idx_cards_from_plan, not a scan', () => {
     const plan = temp.db
-      .prepare(
-        `EXPLAIN QUERY PLAN
-         SELECT source.id
-           FROM cards AS source
-           LEFT JOIN cards AS recorded ON recorded.from_plan_card_id = source.id
-          WHERE source.account_id = ? AND recorded.id IS NULL`,
-      )
-      .all(accountId) as { detail: string }[]
+      .prepare(`EXPLAIN QUERY PLAN ${OPEN_PLANS_SQL}`)
+      .all(...openPlansParameters(accountId)) as { detail: string }[]
 
     const probe = plan.find((step) => step.detail.includes('recorded'))
     expect(probe?.detail).toMatch(/USING (COVERING )?INDEX idx_cards_from_plan/)
+  })
+
+  /**
+   * **An open plan is an open position** (11d). A plan that is still only words has nothing working,
+   * and listed it offered a button that could only record an empty trade — found in the owner's browser.
+   */
+  it('does not list a plan that is only words', () => {
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, WORDS_ONLY))
+    expect(listOpenPlans(temp.db, accountId)).toEqual([])
+  })
+
+  /**
+   * D-101's rule, read by the query: a direction with no price is a position. So is a risk percentage
+   * alone. Neither is a column the SQL could skip without the form and the strip disagreeing.
+   */
+  it('lists a plan whose only position is a direction, or only a risk percentage', () => {
+    const direction = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { ...WORDS_ONLY, direction: 'SHORT' }))
+    const risk = createCard(
+      temp.db,
+      makeCardOfKind(accountId, CARD_KINDS.PLAN, { ...WORDS_ONLY, risk_pct_bp: 200, occurred_at: '2026-09-10T09:00:00+03:30' }),
+    )
+    expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([direction.id, risk.id])
   })
 
   it('orders them by when they happened, not by when they were written', () => {

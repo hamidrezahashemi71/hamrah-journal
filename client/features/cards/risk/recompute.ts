@@ -236,6 +236,27 @@ export function applyEdit(draft: RiskDraft, edit: RiskEdit, context: RiskContext
   }
 }
 
+/**
+ * **A risk said in money, settled to what the card can record.** 11d — the owner's ruling on A1's
+ * fifth finding.
+ *
+ * The card stores the request as basis points of the balance. Money that is not a whole basis point
+ * cannot come back: 150.37 of 10,000.00 is 1.5037%, it is stored as 1.50%, and it reopened as a
+ * different number with nothing on screen to say why. On a 19,900 account a basis point is $1.99, so
+ * nearly every round amount he types lands between two.
+ *
+ * So when he **leaves** the Risk amount box, the request becomes the percentage `RISK_MONEY` already
+ * recorded, and the size follows it — §11's row 5, replayed at the precision the card holds. While the
+ * caret is in the box nothing moves (D-096). On a card, what he sees after leaving is exactly what saves —
+ * a card shows the risk boxes only once the balance is known. With no balance (the calculator's empty
+ * account size) there is no percentage to settle to, and the typed money stays as it is.
+ *
+ * The mode stays `MONEY`: he still said it in money, and the card still records that (§11).
+ */
+export function settleMoneyRequest(draft: RiskDraft, context: RiskContext): RiskDraft {
+  return { ...draft, volumeLotsHundredths: volumeForRecordedRisk(draft, context) }
+}
+
 function realisedRiskMinor(draft: RiskDraft, context: RiskContext): number | null {
   if (draft.entryScaled === null || draft.stopScaled === null) return null
   if (draft.volumeLotsHundredths === null) return null

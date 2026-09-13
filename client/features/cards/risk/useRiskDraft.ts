@@ -4,15 +4,14 @@ import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
 import {
-  formatMoneyOrEmpty,
-  formatScaledOrEmpty,
   HUNDREDTHS_SCALE,
   parsePositiveScaled,
   parseRiskMoneyMinor,
   parseRiskPctBp,
 } from './format.ts'
-import { applyEdit, derive, initialDraft } from './recompute.ts'
+import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
 import { draftFromTexts, openingDraft } from './draftFrom.ts'
+import { textsFor } from './texts.ts'
 import type { Direction, RiskContext, RiskDerived, RiskDraft, RiskEdit } from './types.ts'
 
 /**
@@ -61,6 +60,18 @@ export interface RiskForm {
   /** Everything empty again — what a change of instrument leaves behind. See `RiskFields`. */
   readonly reset: () => void
   /**
+   * **He has left the Risk amount box**: show the request the card can record, and size to it — see
+   * `settleMoneyRequest`.
+   *
+   * **A no-op unless he typed in that box since it last settled** — recorded as it happens, never
+   * inferred. The first cut asked whether the box's text differed from the request, and that text is
+   * stale on two paths `data-integrity-reviewer` found: a restored draft (drafts do not store it) and a
+   * form opened before the instruments loaded. On both, merely tabbing through the box re-sized a
+   * volume he had typed himself. D-101's lesson, once more: what he did is a fact about this session,
+   * not something to reconstruct from the values left behind.
+   */
+  readonly settleRiskMoney: () => void
+  /**
    * **The balance under the percentage changed**: hold the risk he typed — in percent or in money,
    * whichever he typed last — and resize against the new one.
    *
@@ -96,8 +107,18 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
 
   const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, context))
   const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context), scale, context))
+  /** Whether the Risk amount box holds money he typed and has not left yet. See `settleRiskMoney`. */
+  const [moneyTyped, setMoneyTyped] = useState(false)
+
+  /**
+   * **The Risk amount box is derived at render, except while he is typing in it.** It is a function of
+   * the draft and the balance (`textsFor`), so a stored copy could only ever be stale — and it was: a
+   * restored draft left it blank, and a form opened before the instruments arrived never filled it in.
+   */
+  const shownTexts: RiskTexts = moneyTyped ? texts : { ...texts, riskMoney: textsFor(draft, scale, context).riskMoney }
 
   function apply(field: RiskFieldName, text: string): void {
+    setMoneyTyped(field === 'riskMoney')
     // No instrument means no scale, so there is nothing to parse the text into. The box still
     // accepts what he types; it simply cannot become a number yet.
     if (context === null) {
@@ -113,7 +134,7 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
 
   return {
     draft,
-    texts,
+    texts: shownTexts,
     derived: context === null ? null : derive(draft, context),
     setText: apply,
     setDirection: (direction) => {
@@ -123,19 +144,33 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       setDraft((current) => ({ ...current, direction }))
     },
     restore: (restored, direction) => {
+      setMoneyTyped(false)
       const merged = { ...EMPTY_TEXTS, ...restored }
       setDraft(draftFromTexts(merged, direction, scale))
       setTexts(merged)
     },
     reset: () => {
+      setMoneyTyped(false)
       const empty = initialDraft(draft.direction)
       setDraft(empty)
       setTexts(textsFor(empty, scale, context))
     },
+    settleRiskMoney: () => {
+      if (!moneyTyped) return
+      // With no balance there is no percentage to settle to: the typed money is its own budget, so the
+      // box keeps showing it — clearing the flag here first blanked it, and the next account size typed
+      // into the calculator then re-sized at 1.00% instead of his money (`data-integrity-reviewer`, 11d).
+      if (context === null || context.balanceMinor === null) return
+      setMoneyTyped(false)
+      const settled = settleMoneyRequest(draft, context)
+      setDraft(settled)
+      setTexts(textsFor(settled, context.instrument.price_scale, context))
+    },
     rebase: (nextBalanceMinor) => {
       if (instrument === null) return
+      setMoneyTyped(false)
       const next: RiskContext = { instrument, balanceMinor: nextBalanceMinor }
-      const typedMoneyMinor = parseRiskMoneyMinor(texts.riskMoney)
+      const typedMoneyMinor = parseRiskMoneyMinor(shownTexts.riskMoney)
       // §11's own rows, replayed against the new balance: the one he typed stays, the size moves.
       const edit: RiskEdit =
         draft.riskInputMode === 'MONEY' && typedMoneyMinor !== null
@@ -145,26 +180,6 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       setDraft(rebased)
       setTexts(textsFor(rebased, instrument.price_scale, next))
     },
-  }
-}
-
-/**
- * What each box shows, given the draft. The inverse of the parsers in `format.ts`.
- *
- * The money box is the interesting one: it shows the **realised** risk — what the volume actually
- * puts at stake after it was floored to the lot step — never the budget that was asked for (§5
- * rule 2). The two differ by the rounding, and the intended figure is the one that would mislead.
- */
-function textsFor(draft: RiskDraft, scale: number, context: RiskContext | null): RiskTexts {
-  const riskActualMinor = context === null ? null : derive(draft, context).riskActualMinor
-
-  return {
-    entry: formatScaledOrEmpty(draft.entryScaled, scale),
-    stop: formatScaledOrEmpty(draft.stopScaled, scale),
-    target: formatScaledOrEmpty(draft.targetScaled, scale),
-    volume: formatScaledOrEmpty(draft.volumeLotsHundredths, HUNDREDTHS_SCALE),
-    riskPct: formatScaledOrEmpty(draft.riskPctBp, HUNDREDTHS_SCALE),
-    riskMoney: formatMoneyOrEmpty(riskActualMinor),
   }
 }
 

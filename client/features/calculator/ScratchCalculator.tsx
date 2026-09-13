@@ -5,7 +5,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { Button, Dialog } from '../../design/index.ts'
 import { MoneyField } from '../cards/CardFields.tsx'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
-import { RiskGroup, RiskMoneyField, RiskPercentField, RiskRow, VolumeField } from '../cards/risk/RiskFields.tsx'
+import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
 import { RiskReadout } from '../cards/risk/RiskReadout.tsx'
 import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
 import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
@@ -68,6 +68,9 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, onClose
       if (next !== symbol) risk.reset()
       setChosen(next)
     },
+    // A question always has a position — there is nothing else to ask — so the defaults are shown.
+    // D-120's blank state is about a record disagreeing with its screen, and nothing here is recorded.
+    direction: risk.draft.direction,
     draft: risk.draft,
     texts: risk.texts,
     setText: risk.setText,
@@ -88,31 +91,39 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, onClose
     >
       <p className={styles.note}>Nothing here is saved. Closing clears it.</p>
 
-      <PositionFields position={position} errors={NO_ERRORS}>
-        <MoneyField
-          label="Account size"
-          value={accountText}
-          onChange={(text) => {
-            setAccountText(text)
-            risk.rebase(accountOf(text))
-          }}
-          {...(accountText.trim() !== '' && accountMinor === null
-            ? { error: 'Enter the account size as an amount above zero, e.g. 10000.00.' }
-            : {})}
-        />
-      </PositionFields>
+      <PositionFields position={position} errors={NO_ERRORS} />
 
       {instruments.length > 0 && (
         <RiskGroup legend="Risk and size">
-          <RiskRow>
+          {/*
+            **The account size sits beside Risk %, not beside Symbol** (11d, A5). It is not a property of
+            the position — it is the denominator that gives `1.00%` its meaning, so it lives with the
+            number it divides. Two pairs rather than four across: the dialog is 32rem, and four labels
+            with their hints in a quarter of that each would wrap into noise.
+          */}
+          <RiskPair>
+            <MoneyField
+              label="Account size"
+              value={accountText}
+              onChange={(text) => {
+                setAccountText(text)
+                risk.rebase(accountOf(text))
+              }}
+              {...(accountText.trim() !== '' && accountMinor === null
+                ? { error: 'Enter the account size as an amount above zero, e.g. 10000.00.' }
+                : {})}
+            />
             <RiskPercentField
               value={risk.texts.riskPct}
               onChange={(text) => { risk.setText('riskPct', text) }}
               hint="Of the account"
             />
+          </RiskPair>
+          <RiskPair>
             <RiskMoneyField
               value={risk.texts.riskMoney}
               onChange={(text) => { risk.setText('riskMoney', text) }}
+              onBlur={risk.settleRiskMoney}
               hint="Or say it in money"
             />
             <VolumeField
@@ -121,7 +132,7 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, onClose
               onChange={(text) => { risk.setText('volume', text) }}
               hint="Computed"
             />
-          </RiskRow>
+          </RiskPair>
           <RiskReadout derived={risk.derived} lots={risk.draft.volumeLotsHundredths} currency={currency} />
         </RiskGroup>
       )}

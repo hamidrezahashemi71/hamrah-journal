@@ -43,12 +43,13 @@ import {
  */
 export type PositionFieldsSource = Pick<
   PositionForm,
-  'instruments' | 'instrument' | 'symbol' | 'setSymbol' | 'draft' | 'texts' | 'setText' | 'setDirection'
+  'instruments' | 'instrument' | 'symbol' | 'setSymbol' | 'direction' | 'draft' | 'texts' | 'setText' | 'setDirection'
 >
 
 /**
  * The five boxes both kinds share. The third slot of the top row is the parent's — a timeframe on
- * either card, the account size in the calculator.
+ * either card, and nothing in the calculator, whose account size moved to its risk group on 11d
+ * because it describes the account rather than the position.
  */
 export function PositionFields({
   position,
@@ -73,7 +74,7 @@ export function PositionFields({
           {...(errors.symbol !== undefined ? { error: errors.symbol } : {})}
         />
         <DirectionField
-          value={position.draft.direction}
+          value={position.direction}
           onChange={position.setDirection}
           {...(errors.direction !== undefined ? { error: errors.direction } : {})}
         />

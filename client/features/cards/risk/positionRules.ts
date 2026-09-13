@@ -1,9 +1,10 @@
+import { hasPosition } from '../../../../shared/card-kinds/position.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardPayload, CardSeed } from '../kinds/types.ts'
 import { explainPrice, explainScaled, HUNDREDTHS_SCALE } from './format.ts'
 import type { PositionForm } from './PositionForm.tsx'
-import type { Direction } from './types.ts'
+import type { Direction, RiskDraft } from './types.ts'
 import type { RiskTexts } from './useRiskDraft.ts'
 
 /**
@@ -49,24 +50,44 @@ export function resolveSymbol({
  * Every column is checked, not just the prices, for the same reason `hasPosition` is tracked rather
  * than inferred: a card saved with a direction and no prices is a card with a direction, and the
  * edit that fixes a typo in its note must not be what deletes it.
+ *
+ * **The list is `POSITION_FACT_COLUMNS`, shared with `listOpenPlans`** (11d) — so the form's "this
+ * card has a position" and the strip's "this plan is working" cannot come to mean different things.
  */
 export function cardHasPosition(card: Card | CardSeed): boolean {
-  // A seed may omit a column entirely; absent and null are the same empty box here.
-  return [
-    card.symbol,
-    card.direction,
-    card.entry_price_scaled,
-    card.stop_price_scaled,
-    card.target_price_scaled,
-    card.volume_lots_hundredths,
-    card.risk_pct_bp,
-  ].some((value) => value !== null && value !== undefined)
+  return hasPosition(card)
 }
 
-export function valuesOf(texts: RiskTexts, symbol: string | null, direction: Direction): Record<string, string> {
+/**
+ * **What the position boxes show: nothing, until the card has a position — then exactly what saves.**
+ * D-120, decided in `ADDENDUM_display_vs_record.md` §3.
+ *
+ * D-114 settled this for Symbol; this is the same rule for the two fields that carry a default of
+ * their own. On a card with no position the Direction box sat on `Long` and the Risk % box on `1.00`,
+ * and the save wrote neither — the screen asserting something the trader never said. The moment any
+ * position field takes a value, `hasPosition` flips and the seeds appear, and they are what is written.
+ *
+ * - `direction` — null, shown as `—`.
+ * - `riskPct` and `riskMoney` — empty. Both describe the same request, so both are blank together.
+ *
+ * **The draft is not touched**, only what is shown of it: the first keystroke in Entry still needs the
+ * 1.00% seed to size from, and has it. The prices are not blanked here because an untouched card has
+ * none, and a card whose position was taken off by Symbol's `—` had them emptied by `reset` already.
+ *
+ * Pure, so the rule is a unit test rather than something only a browser can see (D-034).
+ */
+export function shownPosition(
+  risk: { readonly draft: Pick<RiskDraft, 'direction'>; readonly texts: RiskTexts },
+  hasPosition: boolean,
+): { direction: Direction | null; texts: RiskTexts } {
+  if (hasPosition) return { direction: risk.draft.direction, texts: risk.texts }
+  return { direction: null, texts: { ...risk.texts, riskPct: '', riskMoney: '' } }
+}
+
+export function valuesOf(texts: RiskTexts, symbol: string | null, direction: Direction | null): Record<string, string> {
   return {
     symbol: symbol ?? '',
-    direction,
+    direction: direction ?? '',
     entry: texts.entry,
     stop: texts.stop,
     target: texts.target,

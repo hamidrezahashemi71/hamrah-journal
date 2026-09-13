@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
-import { cardHasPosition, resolveSymbol, valuesOf } from './positionRules.ts'
+import { cardHasPosition, resolveSymbol, shownPosition, valuesOf } from './positionRules.ts'
+import type { Direction } from './types.ts'
 import { useRiskDraft, type RiskForm } from './useRiskDraft.ts'
 
 /**
@@ -22,6 +23,12 @@ export interface PositionForm extends RiskForm {
    */
   readonly symbol: string | null
   readonly setSymbol: (symbol: string | null) => void
+  /**
+   * **The direction the box shows, which is always the direction the save writes** — see
+   * `shownPosition`. Null exactly when the card has no position (D-120). `texts` is the shown text in
+   * the same sense: the risk boxes are empty until the card has a position.
+   */
+  readonly direction: Direction | null
   /** The resolved row, or null when no symbol is chosen or the table is empty. */
   readonly instrument: Instrument | null
   readonly instruments: readonly Instrument[]
@@ -111,14 +118,19 @@ export function usePositionForm({
     card: opening,
   })
 
+  // What the boxes show — the draft's own values once there is a position, blanks before (D-120).
+  const shown = shownPosition(risk, hasPosition)
+
   // Captured once. Recomputing it each render would make the draft's "has anything been typed?"
   // fingerprint chase the form's own state around (see `CardFormFrame`'s `initialTime`).
   const [baselineValues] = useState<Record<string, string>>(() => ({
-    ...valuesOf(risk.texts, symbol, risk.draft.direction),
+    ...valuesOf(shown.texts, symbol, shown.direction),
   }))
 
   return {
     ...risk,
+    texts: shown.texts,
+    direction: shown.direction,
     setText: (field, text) => {
       setIntent('SET')
       risk.setText(field, text)
@@ -150,7 +162,7 @@ export function usePositionForm({
     },
     instrument,
     instruments,
-    draftValues: valuesOf(risk.texts, symbol, risk.draft.direction),
+    draftValues: valuesOf(shown.texts, symbol, shown.direction),
     baselineValues,
     restoreFromDraft: (values) => {
       /**

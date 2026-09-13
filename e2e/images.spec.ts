@@ -1,6 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
 
-import { openADay } from './helpers.ts'
+import { GIF_BASE64, openADay, pasteImage, PNG_BASE64 } from './helpers.ts'
 
 /**
  * The rest of the image surface, in a browser: reorder, per-image delete, and the delete
@@ -12,12 +12,6 @@ import { openADay } from './helpers.ts'
  * the day images landed. Today is that day, and the only way to know the sentence actually reads
  * correctly is to read it.
  */
-
-const PNG_BASE64 =
-  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
-
-/** A distinct 1x1 GIF, so two staged images are told apart by more than their position. */
-const GIF_BASE64 = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
 
 /**
  * **`ol li img` for the day list, `form img` for the staged strip — never a bare `li img`.**
@@ -31,21 +25,6 @@ const GIF_BASE64 = 'R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'
  * Hence `await expect(page.getByRole('dialog')).toBeHidden()` after every save: the dialog closes
  * only after `onSaved`, which runs only after the images have committed.
  */
-
-async function pasteImage(page: Page, base64: string, type: string, name: string): Promise<void> {
-  await page.evaluate(
-    ([data, mime, filename]) => {
-      const binary = atob(data ?? '')
-      const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
-      const transfer = new DataTransfer()
-      transfer.items.add(new File([bytes], filename ?? '', { type: mime ?? '' }))
-      document
-        .querySelector('textarea')
-        ?.dispatchEvent(new ClipboardEvent('paste', { clipboardData: transfer, bubbles: true }))
-    },
-    [base64, type, name],
-  )
-}
 
 test('the delete confirmation states the real image count', async ({ page }) => {
   await openADay(page, 'Counts test')

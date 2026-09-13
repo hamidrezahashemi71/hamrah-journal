@@ -50,7 +50,10 @@ interface CardShellProps {
 export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, media, children }: CardShellProps) {
   return (
     <article
-      className={styles.row}
+      // A row with no balance gives the rail's width back to its text (11d, the owner's ruling). Beside
+      // TradingView the window is narrow, and an empty ruled column cost most of a note's line length.
+      // Decided by the slot, never the kind: whichever card is handed a balance keeps the rail.
+      className={`${styles.row} ${balance === undefined ? styles.noRail : ''}`}
       // The registry names a token; this resolves it. A guard test proves every kind's accent
       // is really defined in tokens.css, so a new kind cannot ship with an undefined colour.
       style={{ '--kind-accent': `var(--${kind.accent})` } as CSSProperties}
@@ -73,7 +76,7 @@ export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balanc
         {media}
       </div>
 
-      <div className={`${styles.rail} tabular`}>{balance}</div>
+      {balance !== undefined && <div className={`${styles.rail} tabular`}>{balance}</div>}
     </article>
   )
 }

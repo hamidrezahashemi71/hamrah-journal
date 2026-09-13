@@ -72,3 +72,36 @@ export const POSITION_COLUMN_NAMES = Object.keys(POSITION_COLUMNS)
 
 /** The shape a form works in: the position columns and nothing else. */
 export type PositionColumns = z.infer<z.ZodObject<typeof POSITION_COLUMNS>>
+
+/**
+ * **The columns whose presence means a card carries a position.** The one answer to *"does this card
+ * have a position?"* — read by the form, to choose between showing nothing and showing the defaults
+ * (D-120), and by `listOpenPlans`, to keep a plan that is only words out of the strip (11d). Two
+ * copies of this list would drift, which is D-003's argument about the balance at the size of a set.
+ *
+ * Every column a person can set is here, not just the prices: a direction or a risk percentage with no
+ * price is a position, and treating it as none is D-101. Two are deliberately absent:
+ *
+ * - `risk_input_mode` — it never travels without `risk_pct_bp`, so it can add nothing to the answer.
+ * - `balance_at_plan_minor` — the create route writes it on **every** card of a kind that declares it
+ *   (D-087), a words-only plan included. It says what the balance was, not that he described a trade.
+ */
+export const POSITION_FACT_COLUMNS = [
+  'symbol',
+  'direction',
+  'entry_price_scaled',
+  'stop_price_scaled',
+  'target_price_scaled',
+  'volume_lots_hundredths',
+  'risk_pct_bp',
+] as const satisfies readonly (keyof PositionColumns)[]
+
+export type PositionFactColumn = (typeof POSITION_FACT_COLUMNS)[number]
+
+/**
+ * Whether a card carries a position. A seed may omit a column entirely; absent and null are the same
+ * empty box here.
+ */
+export function hasPosition(card: Partial<Pick<PositionColumns, PositionFactColumn>>): boolean {
+  return POSITION_FACT_COLUMNS.some((column) => card[column] !== null && card[column] !== undefined)
+}

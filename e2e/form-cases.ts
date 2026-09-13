@@ -1,0 +1,222 @@
+import type { Page } from '@playwright/test'
+
+import type { CardKindId } from '../shared/card-kinds/types.ts'
+
+/**
+ * **What each form spec types, and how it reads the screen back.** Shared by `round-trip.spec.ts`
+ * (screen → reload → screen) and `display-vs-record.spec.ts` (screen → the row the server holds).
+ *
+ * Moved out of the round-trip spec on 11d, not reshaped: the two specs ask different questions of the
+ * same recipes, and two copies of the recipes would drift the way four copies of `openADay` did
+ * (D-111). The new cases at the end are the ones the display-vs-record rule needed — cases where a
+ * field is **never touched**, which is where all four defects in `ADDENDUM_display_vs_record.md` lived.
+ */
+
+export type Step = { readonly label: string; readonly fill: string } | { readonly label: string; readonly select: string }
+
+export interface FormCase {
+  readonly kind: CardKindId
+  readonly name: string
+  readonly steps: readonly Step[]
+}
+
+/** Every kind's time box is typed as bare digits, so `normaliseTimeInput` is in the loop too. */
+export const TIME: Step = { label: 'Time', fill: '1430' }
+
+/**
+ * One entry per case, **at least one per kind** — asserted against `CARD_KIND_IDS`, so a sixth kind
+ * with no recipe fails rather than arriving uncovered.
+ *
+ * Values are typed in the format the form writes back (`0.50`, not `0.5`). A reformatted number is
+ * not data loss, and a test that flagged it would be a test people learn to ignore.
+ */
+export const CASES: readonly FormCase[] = [
+  {
+    kind: 'ANALYSIS',
+    name: 'every field',
+    steps: [
+      { label: 'Entry', fill: 'XAUUSD روند صعودی، منتظر پولبک' },
+      { label: 'Timeframe', select: 'H4' },
+      TIME,
+    ],
+  },
+  {
+    kind: 'PLAN',
+    name: 'every field, sized by risk and then by hand',
+    steps: [
+      { label: 'Notes', fill: 'فروش در مقاومت لندن' },
+      { label: 'Symbol', select: 'XAUUSD' },
+      { label: 'Direction', select: 'SHORT' },
+      { label: 'Timeframe', select: 'M15' },
+      { label: 'Entry', fill: '4394.12' },
+      { label: 'Stop', fill: '4399.12' },
+      { label: 'Target', fill: '4380.00' },
+      { label: 'Risk %', fill: '0.50' },
+      { label: 'Risk amount', fill: '30.00' },
+      // Last, so D-083 is in the loop: a typed volume writes back the percentage it really risks.
+      { label: 'Volume (lots)', fill: '0.08' },
+      TIME,
+    ],
+  },
+  {
+    /**
+     * D-101's exact shape: a direction and a percentage, and no price at all. The first cut of
+     * `positionPayload` nulled both on the way out, with no error, because neither is ever
+     * "unparseable". This case is what would have caught it.
+     */
+    kind: 'PLAN',
+    name: 'a direction and a risk, no prices yet',
+    steps: [
+      { label: 'Notes', fill: 'منتظر لندن' },
+      { label: 'Direction', select: 'SHORT' },
+      { label: 'Risk %', fill: '2.00' },
+      TIME,
+    ],
+  },
+  {
+    /**
+     * **The Symbol box must never show what the save will not write** (11c″). Neither of these two
+     * cases touches Symbol, which is exactly what every case above did — and why none of them could
+     * see that a new plan displayed `XAUUSD` and saved no symbol at all, reopening as `—`.
+     *
+     * Words only: no position, so no symbol — on screen at save, and after the reload.
+     */
+    kind: 'PLAN',
+    name: 'words only, Symbol never touched',
+    steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, TIME],
+  },
+  {
+    /** One price and nothing else: a position, so the symbol is the single instrument, and is written. */
+    kind: 'PLAN',
+    name: 'an entry only, Symbol never touched',
+    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Entry', fill: '4394.12' }, TIME],
+  },
+  {
+    /**
+     * 11d, A4's shape on a card. A 13.00 stop at 1% of 10,000 sizes to 0.07 lot, which risks 91.00 —
+     * not the 100.00 asked for. Only one of those two numbers is a request, and a box he can type in
+     * is where requests live.
+     */
+    kind: 'PLAN',
+    name: 'a stop the lot step does not divide, risk never touched',
+    steps: [{ label: 'Notes', fill: 'Buy the dip' }, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, TIME],
+  },
+  {
+    /**
+     * 11d. Risk said in money that is not a whole basis point of the balance: 150.37 of 10,000 is
+     * 1.5037%, and the row stores basis points. Whether what he typed can come back is the question.
+     */
+    kind: 'PLAN',
+    name: 'risk said in money that is not a whole basis point',
+    steps: [
+      { label: 'Notes', fill: 'Sized in dollars' },
+      { label: 'Entry', fill: '4394.12' },
+      { label: 'Stop', fill: '4381.12' },
+      { label: 'Risk amount', fill: '150.37' },
+      TIME,
+    ],
+  },
+  {
+    kind: 'TRADE',
+    name: 'every field',
+    steps: [
+      { label: 'Notes', fill: 'Filled on the retest' },
+      { label: 'Symbol', select: 'XAUUSD' },
+      { label: 'Direction', select: 'SHORT' },
+      { label: 'Timeframe', select: 'M5' },
+      { label: 'Entry', fill: '4394.12' },
+      { label: 'Stop', fill: '4399.12' },
+      { label: 'Target', fill: '4380.00' },
+      { label: 'Volume (lots)', fill: '0.03' },
+      TIME,
+    ],
+  },
+  {
+    /** 11d. D-120's twin on the other position kind: nothing about the position was said. */
+    kind: 'TRADE',
+    name: 'words only, no position touched',
+    steps: [{ label: 'Notes', fill: 'Missed it — no fill' }, TIME],
+  },
+  {
+    kind: 'RESULT',
+    name: 'every field',
+    steps: [
+      { label: 'Profit', fill: '125.50' },
+      { label: 'Loss', fill: '12.25' },
+      { label: 'Entry', fill: 'بسته شد در تارگت اول' },
+      TIME,
+    ],
+  },
+  {
+    kind: 'NOTE',
+    name: 'every field',
+    steps: [{ label: 'Note', fill: 'جلسه نیویورک آرام بود' }, TIME],
+  },
+]
+
+/** The dialog as it stands: every labelled control, and every figure in a read-out. */
+export interface ScreenState {
+  /** `label → value`, read through `label[for]`. */
+  readonly values: Record<string, string>
+  /** Labels seen twice — two boxes with one name make half of any comparison meaningless (D-098). */
+  readonly duplicates: readonly string[]
+  /**
+   * `figure label → text` for every figure in a live read-out (`RiskReadout`): `Risk`, `R:R`, `Size`.
+   *
+   * Read because a trade's `risk_pct_bp` is shown **only** here, and that is exactly where 11c″'s
+   * reviewer finding lived — a stored 1.00% beside a read-out saying no risk could be computed.
+   */
+  readonly figures: Record<string, string>
+}
+
+/**
+ * Every labelled control in the dialog, plus the read-out figures.
+ *
+ * Read through `label[for]`, which is how `Field` associates every control it renders, so a new box
+ * added to any form is swept in without this file being edited — the point of reading the screen
+ * rather than a list. A figure is any child of a live region that is exactly two spans, label then
+ * value, which is how `RiskReadout` draws one; a new figure is swept in the same way.
+ */
+export async function readForm(page: Page): Promise<ScreenState> {
+  return page.getByRole('dialog').evaluate((dialog) => {
+    const values: Record<string, string> = {}
+    const duplicates: string[] = []
+    const figures: Record<string, string> = {}
+
+    for (const label of Array.from(dialog.querySelectorAll('label'))) {
+      const control = label.htmlFor === '' ? null : document.getElementById(label.htmlFor)
+      const readable =
+        control instanceof HTMLInputElement ||
+        control instanceof HTMLTextAreaElement ||
+        control instanceof HTMLSelectElement
+      if (!readable || control.type === 'file') continue
+
+      const name = (label.textContent ?? '').trim()
+      if (Object.hasOwn(values, name)) duplicates.push(name)
+      values[name] = control.value
+    }
+
+    for (const region of Array.from(dialog.querySelectorAll('[aria-live]'))) {
+      for (const figure of Array.from(region.children)) {
+        const parts = Array.from(figure.children)
+        const [name, value] = parts
+        if (parts.length !== 2 || name?.tagName !== 'SPAN' || value?.tagName !== 'SPAN') continue
+        figures[(name.textContent ?? '').trim()] = (value.textContent ?? '').trim()
+      }
+    }
+
+    return { values, duplicates, figures }
+  })
+}
+
+/** One recipe step, as a person does it: fill and move on, or pick an option. */
+export async function apply(page: Page, step: Step): Promise<void> {
+  const control = page.getByRole('dialog').getByLabel(step.label, { exact: true })
+  if ('select' in step) {
+    await control.selectOption(step.select)
+    return
+  }
+  await control.fill(step.fill)
+  // Blur, as a person moving to the next box does — the time field normalises on blur (D-079).
+  await control.press('Tab')
+}

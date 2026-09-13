@@ -142,6 +142,7 @@ export function PlanForm({
             <RiskMoneyField
               value={position.texts.riskMoney}
               onChange={(text) => { position.setText('riskMoney', text) }}
+              onBlur={position.settleRiskMoney}
               hint="Or say it in money"
             />
             <VolumeField

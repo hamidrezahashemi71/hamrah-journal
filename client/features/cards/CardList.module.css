@@ -7,6 +7,12 @@
   overflow: hidden;
 }
 
+/* Clicking a card opens it (11d), so the pointer says so. Honest rather than a lie about focus: the
+   surface is a mouse convenience, and the Edit button is the control the keyboard reaches. */
+.item {
+  cursor: pointer;
+}
+
 /* CardShell draws a bottom rule on every row; the last one would double up with the container. */
 .list > li:last-child > * {
   border-bottom: none;

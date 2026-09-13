@@ -20,6 +20,12 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* No balance on this row, so no rail: the entry takes its width (11d). Rows that do carry a balance
+   keep the 8rem column, so the balances still line up with one another down the day. */
+.noRail {
+  grid-template-columns: 3.5rem 1fr;
+}
+
 .row:hover {
   background: var(--bg-surface);
 }

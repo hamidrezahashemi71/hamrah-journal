@@ -60,6 +60,13 @@ async function anAccount(): Promise<string> {
   return account.id
 }
 
+/**
+ * **A plan that is open has a position** (11d): the strip lists what he has working, and a plan that is
+ * only words has nothing working. A direction is the smallest position there is (D-101), and it needs no
+ * symbol, because a direction is not a scaled price (D-088).
+ */
+const A_POSITION = { direction: 'SHORT' } as const
+
 const openPlanIds = async (accountId: string): Promise<string[]> => {
   const response = await app.request(`/api/accounts/${accountId}/open-plans`)
   expect(response.status).toBe(200)
@@ -69,7 +76,7 @@ const openPlanIds = async (accountId: string): Promise<string[]> => {
 describe('POST /api/cards with a link', () => {
   it('records a trade from a plan, and the plan leaves the open list', async () => {
     const accountId = await anAccount()
-    const plan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: 'Sell London', timeframe: null })
+    const plan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: 'Sell London', timeframe: null, ...A_POSITION })
     expect(await openPlanIds(accountId)).toEqual([plan.id])
 
     const trade = await created('/api/cards', {
@@ -106,7 +113,7 @@ describe('POST /api/cards with a link', () => {
   it('refuses another account’s plan with a 400', async () => {
     const mine = await anAccount()
     const theirs = await anAccount()
-    const theirPlan = await created('/api/cards', { account_id: theirs, kind: 'PLAN', body: '', timeframe: null })
+    const theirPlan = await created('/api/cards', { account_id: theirs, kind: 'PLAN', body: '', timeframe: null, ...A_POSITION })
 
     const response = await send('POST', '/api/cards', {
       account_id: mine,
@@ -128,8 +135,8 @@ describe('PATCH /api/cards/:id cannot carry a link', () => {
    */
   it('refuses a patch that names from_plan_card_id, and the link is unchanged', async () => {
     const accountId = await anAccount()
-    const plan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: '', timeframe: null })
-    const otherPlan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: '', timeframe: null })
+    const plan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: '', timeframe: null, ...A_POSITION })
+    const otherPlan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: '', timeframe: null, ...A_POSITION })
     const trade = await created('/api/cards', {
       account_id: accountId,
       kind: 'TRADE',

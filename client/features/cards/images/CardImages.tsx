@@ -1,4 +1,7 @@
+import { useState } from 'react'
+
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import { Lightbox } from './Lightbox.tsx'
 import styles from './CardImages.module.css'
 
 /**
@@ -14,58 +17,68 @@ import styles from './CardImages.module.css'
  *    decode, and a list you are scanning re-flows under the eye.
  *
  * `loading="lazy"` on top of both, so a day far down the page costs nothing until it is reached.
+ *
+ * ## Opening one (11d)
+ *
+ * A click opens the screenshot **in a dialog, full size** (`Lightbox`), where it used to open a new
+ * browser tab. The journal is screenshots; one he cannot enlarge without leaving the app is one he will
+ * not look at. The thumbnail is a `<button>` — which is also what keeps the click from opening the card
+ * it sits in (`clickOpensCard`).
  */
 interface CardImagesProps {
   images: readonly CardImage[]
 }
 
 export function CardImages({ images }: CardImagesProps) {
+  /** Which screenshot is open, by position in this card. Null when the viewer is closed. */
+  const [opened, setOpened] = useState<number | null>(null)
+
   return (
-    <ul className={styles.grid}>
-      {images.map((image, index) => (
-        <li key={image.id} className={styles.item}>
-          {/* The original opens in a new tab — the "viewer" §5 mentions, at the cost of no
-              component. A lightbox is not in SPEC.md §2 and the browser's own image view has
-              zoom and pan already. */}
-          {/*
-            The accessible name lives on the LINK, and the thumbnail is `alt=""`.
+    <>
+      <ul className={styles.grid}>
+        {images.map((image, index) => (
+          <li key={image.id} className={styles.item}>
+            {/*
+              The accessible name lives on the BUTTON, and the thumbnail is `alt=""` — the user's own
+              filename is `Screenshot 2026-09-11 at 14.22.03.png` in practice, digit soup read out
+              character by character. The position is what tells one screenshot from another here.
+            */}
+            <button
+              type="button"
+              className={styles.link}
+              aria-label={`Open screenshot ${String(index + 1)} of ${String(images.length)}`}
+              onClick={() => { setOpened(index) }}
+            >
+              <img
+                className={styles.thumb}
+                src={`/media/${image.thumb_path ?? image.file_path}`}
+                alt=""
+                loading="lazy"
+                decoding="async"
+                {...(image.width !== null && image.height !== null
+                  ? { width: image.width, height: image.height }
+                  : {})}
+                style={
+                  image.width !== null && image.height !== null
+                    ? ({
+                        aspectRatio: `${String(image.width)} / ${String(image.height)}`,
+                      })
+                    : undefined
+                }
+              />
+            </button>
+          </li>
+        ))}
+      </ul>
 
-            It used to be `alt={image.original_name}` — the user's own filename, which is
-            `Screenshot 2026-09-11 at 14.22.03.png` in practice: digit soup read out character by
-            character, and (being user text) it also wanted a `dir` it could never carry, because
-            an attribute has no direction of its own. Naming the link by what it *does* answers
-            both: the position is what distinguishes one screenshot from another in a card, and
-            relative to a link whose purpose is stated the image really is decorative.
-
-            It also says the tab will open, which `target="_blank"` otherwise does silently.
-          */}
-          <a
-            className={styles.link}
-            href={`/media/${image.file_path}`}
-            target="_blank"
-            rel="noreferrer"
-            aria-label={`Open screenshot ${String(index + 1)} of ${String(images.length)} in a new tab`}
-          >
-            <img
-              className={styles.thumb}
-              src={`/media/${image.thumb_path ?? image.file_path}`}
-              alt=""
-              loading="lazy"
-              decoding="async"
-              {...(image.width !== null && image.height !== null
-                ? { width: image.width, height: image.height }
-                : {})}
-              style={
-                image.width !== null && image.height !== null
-                  ? ({
-                      aspectRatio: `${String(image.width)} / ${String(image.height)}`,
-                    })
-                  : undefined
-              }
-            />
-          </a>
-        </li>
-      ))}
-    </ul>
+      {opened !== null && (
+        <Lightbox
+          images={images}
+          index={opened}
+          onIndexChange={setOpened}
+          onClose={() => { setOpened(null) }}
+        />
+      )}
+    </>
   )
 }

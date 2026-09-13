@@ -20,6 +20,10 @@ test('C opens a calculator that sizes a position, follows the account size, and 
 
   // Starts from the account's derived balance, and on the single instrument.
   await expect(box('Account size')).toHaveValue('10000.00')
+  // 11d, A5: the account size is the denominator that gives Risk % its meaning, not a property of the
+  // position — so it sits with the risk. And its hint says what the box really accepts: `20000` is fine.
+  await expect(dialog.getByRole('group', { name: 'Risk and size' }).getByLabel('Account size', { exact: true })).toBeVisible()
+  await expect(box('Account size')).toHaveAccessibleDescription(/^Up to two decimals/)
   await expect(box('Symbol')).toHaveValue('XAUUSD')
 
   await box('Entry').fill('4394.12')
@@ -32,6 +36,16 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   await box('Account size').fill('20000.00')
   await expect(volume).not.toHaveValue(sizedAtTenThousand)
   await expect(box('Risk %')).toHaveValue('1.00')
+
+  // The owner's 19,900 screenshot (11d, A4): the boxes hold what he asked for — 1.00%, which is 199.00 —
+  // and the read-out is the one place that reports what 0.19 lot really risks. Worked by hand in
+  // `client/features/cards/risk/texts.test.ts`.
+  await box('Account size').fill('19900.00')
+  await box('Stop').fill('4384.12')
+  await expect(box('Risk %')).toHaveValue('1.00')
+  await expect(box('Risk amount')).toHaveValue('199.00')
+  await expect(volume).toHaveValue('0.19')
+  await expect(dialog.getByText('190.00 USD · 0.95%')).toBeVisible()
 
   await page.keyboard.press('Escape')
   await dialogClosed(page)
