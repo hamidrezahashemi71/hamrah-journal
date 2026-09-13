@@ -79,9 +79,22 @@ export type AttachImages = (cardId: string) => Promise<void>
  * card columns, which is how the third "which kind?" question of a create flow gets answered
  * without a `switch` (D-046).
  */
+/**
+ * Starting values for a **new** card, taken from another one — a trade recorded from a plan
+ * (`record.ts`). Only the columns being carried are present; everything else opens as it would on
+ * any new card.
+ */
+export type CardSeed = Partial<Card>
+
 export interface CardFormProps {
   /** The card being edited, or undefined when creating. Seeds every field. */
   card: Card | undefined
+  /**
+   * Values a new card opens with instead of blanks — the plan's numbers when recording the trade.
+   * Ignored when `card` is set, and by every kind whose form has no field for them. It is data, not
+   * a mode: a seeded form is an ordinary new card whose boxes are already filled in.
+   */
+  seed?: CardSeed
   /** The journal day the form opens on: the card's own, or the selected day tab. */
   day: string
   definition: CardKindDefinition

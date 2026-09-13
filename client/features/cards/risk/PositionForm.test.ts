@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../../../../shared/schemas/card.ts'
-import { blankRiskError, positionPayload, riskOfTheSizeSent, type PositionForm } from './PositionForm.tsx'
+import type { PositionForm } from './PositionForm.tsx'
+import { blankRiskError, positionPayload, resolveSymbol, riskOfTheSizeSent } from './positionRules.ts'
 import { initialDraft } from './recompute.ts'
 import type { RiskDraft } from './types.ts'
 
@@ -188,6 +189,43 @@ describe('an empty risk box on a plan refuses the save', () => {
   })
 })
 
+/**
+ * **The Symbol box shows what the save writes** (11c″, D-101's twin). A new plan displayed `XAUUSD`
+ * and, with no position control touched, saved no symbol. Both directions are pinned, because either
+ * one alone could be satisfied by a box that is always blank or always full.
+ */
+describe('the symbol shown is the symbol written', () => {
+  const gold = [{ symbol: 'XAUUSD' }]
+
+  it('shows no symbol on a card with no position, even with an instrument to offer', () => {
+    expect(resolveSymbol({ hasPosition: false, chosen: null, instruments: gold }).shown).toBeNull()
+  })
+
+  it('still has an instrument to parse against before anything is touched', () => {
+    expect(resolveSymbol({ hasPosition: false, chosen: null, instruments: gold }).working).toBe('XAUUSD')
+  })
+
+  it('defaults to the single instrument the moment a position exists', () => {
+    expect(resolveSymbol({ hasPosition: true, chosen: null, instruments: gold }).shown).toBe('XAUUSD')
+  })
+
+  it('keeps the symbol he chose over the default', () => {
+    const two = [{ symbol: 'XAUUSD' }, { symbol: 'EURUSD' }]
+    expect(resolveSymbol({ hasPosition: true, chosen: 'EURUSD', instruments: two }).shown).toBe('EURUSD')
+  })
+
+  it('shows nothing rather than inventing a symbol when the table has not loaded', () => {
+    expect(resolveSymbol({ hasPosition: true, chosen: null, instruments: [] }).shown).toBeNull()
+  })
+
+  it('writes the value it shows', () => {
+    const { shown } = resolveSymbol({ hasPosition: true, chosen: null, instruments: gold })
+    expect(positionPayload(form({ entryScaled: 439_412 }, { symbol: shown })).symbol).toBe('XAUUSD')
+    const none = resolveSymbol({ hasPosition: false, chosen: null, instruments: gold })
+    expect(positionPayload(form({}, { symbol: none.shown, hasPosition: false })).symbol).toBeNull()
+  })
+})
+
 describe('a trade stores the risk of the size it sent', () => {
   const sent = { symbol: 'XAUUSD', entry_price_scaled: 439_412, risk_input_mode: 'PERCENT', risk_pct_bp: 100 } as const
 
@@ -201,8 +239,29 @@ describe('a trade stores the risk of the size it sent', () => {
   })
 
   it('keeps the risk the typed volume came to', () => {
-    const payload = { ...sent, volume_lots_hundredths: 4, risk_pct_bp: 42 }
+    const payload = { ...sent, stop_price_scaled: 438_941, volume_lots_hundredths: 4, risk_pct_bp: 42 }
     expect(riskOfTheSizeSent(payload)).toEqual(payload)
+  })
+
+  /**
+   * **`data-integrity-reviewer`'s SEVERE, 11c″.** A volume being present does not mean the percentage
+   * was ever worked out from it: with no stop there is no risk to measure, `applyEdit`'s VOLUME row
+   * leaves the percentage where it was — the 1.00% seed — and the read-out correctly shows none. The
+   * save used to write that 1.00% anyway. Reachable by clearing a seeded stop on a trade, and by
+   * recording the trade from a plan saved without one.
+   */
+  it('drops the risk when the size was sent but there is no stop to measure it against', () => {
+    expect(riskOfTheSizeSent({ ...sent, volume_lots_hundredths: 4, stop_price_scaled: null })).toMatchObject({
+      volume_lots_hundredths: 4,
+      risk_pct_bp: null,
+      risk_input_mode: null,
+    })
+  })
+
+  it('drops the risk when the size was sent but there is no entry to measure it from', () => {
+    expect(
+      riskOfTheSizeSent({ ...sent, entry_price_scaled: null, stop_price_scaled: 438_941, volume_lots_hundredths: 4 }),
+    ).toMatchObject({ risk_pct_bp: null, risk_input_mode: null })
   })
 
   it('leaves a card with no position exactly as it was', () => {

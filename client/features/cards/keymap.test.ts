@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import {
+  CALCULATOR_KEY,
   digitForKind,
   isBareKey,
   isSaveChord,
@@ -14,6 +15,18 @@ import {
 
 /** A chord with nothing held. Spread over it to add exactly the modifier a case is about. */
 const bare: KeyChord = { key: '', ctrlKey: false, metaKey: false, altKey: false, shiftKey: false }
+
+describe('the calculator key', () => {
+  it('is C', () => {
+    expect(CALCULATOR_KEY).toBe('c')
+  })
+
+  /** A key that also opened a card, or also moved focus, would do two things at once. */
+  it('is neither a card shortcut nor the new-card key', () => {
+    expect(kindForDigit(CALCULATOR_KEY)).toBeNull()
+    expect(CALCULATOR_KEY).not.toBe(NEW_CARD_KEY)
+  })
+})
 
 describe('the digits come from the registry', () => {
   /**

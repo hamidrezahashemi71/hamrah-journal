@@ -1,0 +1,6 @@
+/* Said once, at the top, in the quietest ink: it is the one thing that differs from the card form. */
+.note {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

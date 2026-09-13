@@ -91,6 +91,24 @@ const CASES: readonly RoundTripCase[] = [
     ],
   },
   {
+    /**
+     * **The Symbol box must never show what the save will not write** (11c″). Neither of these two
+     * cases touches Symbol, which is exactly what every case above did — and why none of them could
+     * see that a new plan displayed `XAUUSD` and saved no symbol at all, reopening as `—`.
+     *
+     * Words only: no position, so no symbol — on screen at save, and after the reload.
+     */
+    kind: 'PLAN',
+    name: 'words only, Symbol never touched',
+    steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, TIME],
+  },
+  {
+    /** One price and nothing else: a position, so the symbol is the single instrument, and is written. */
+    kind: 'PLAN',
+    name: 'an entry only, Symbol never touched',
+    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Entry', fill: '4394.12' }, TIME],
+  },
+  {
     kind: 'TRADE',
     name: 'every field',
     steps: [

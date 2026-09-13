@@ -1,9 +1,10 @@
-import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { CardActions } from './CardActions.tsx'
+import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
 import { getCardKindUi } from './kinds/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
@@ -33,8 +34,16 @@ interface CardListProps {
    * the five kinds carry, in the one file that must never know which kinds are which.
    */
   instruments: readonly Instrument[]
+  /**
+   * The ids of cards a new card may be recorded from right now — the open plans, which the server
+   * derives from `linkedFrom` (D-107). Membership is the whole test: this file still reads no kind,
+   * and a plan that already has its trade is simply not in the set, so it offers no second one.
+   * Empty while the list is loading or the balance is unknown, so the button never appears early.
+   */
+  recordable: ReadonlySet<string>
   onEdit: (card: Card) => void
   onDelete: (card: Card) => void
+  onRecord: (card: Card) => void
 }
 
 export function CardList({
@@ -43,8 +52,10 @@ export function CardList({
   balances,
   currency,
   instruments,
+  recordable,
   onEdit,
   onDelete,
+  onRecord,
 }: CardListProps) {
   return (
     // An ordered list, because that is what a day of a journal is: the order carries meaning and
@@ -59,6 +70,7 @@ export function CardList({
         // turned off shows none even if rows somehow exist, which is the honest reading of the
         // flag — it says whether this kind *has* images, not whether it once did.
         const cardImages = definition.hasImages ? (images[card.id] ?? []) : []
+        const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
 
         return (
           <li key={card.id}>
@@ -76,7 +88,11 @@ export function CardList({
                 <CardActions
                   onEdit={() => { onEdit(card) }}
                   onDelete={() => { onDelete(card) }}
-                />
+                >
+                  {recordsAs !== null && (
+                    <RecordButton label={recordsAs.label} onRecord={() => { onRecord(card) }} />
+                  )}
+                </CardActions>
               }
               // Only on the rare row whose instant falls on another date than its tab. Ordering
               // and the balance rail are by instant (D-026), so a date nothing shows is a row

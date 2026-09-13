@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { Button } from '../../design/index.ts'
 
 /**
@@ -9,15 +11,20 @@ import { Button } from '../../design/index.ts'
  *
  * `size="sm"` and `variant="ghost"`: a journal is read by scanning (UX rule 9), and two buttons
  * competing with the entry on every row would be the loudest thing on the page.
+ *
+ * `children` go first, for an action only some rows have — "Record the trade" on an open plan. A
+ * slot rather than an `onRecord` prop, so this component stays ignorant of what the extra action is.
  */
 interface CardActionsProps {
   onEdit: () => void
   onDelete: () => void
+  children?: ReactNode
 }
 
-export function CardActions({ onEdit, onDelete }: CardActionsProps) {
+export function CardActions({ onEdit, onDelete, children }: CardActionsProps) {
   return (
     <>
+      {children}
       <Button size="sm" variant="ghost" onClick={onEdit}>
         Edit
       </Button>

@@ -36,6 +36,15 @@ export function getCardKind(id: CardKindId): CardKindDefinition {
   return CARD_KINDS[id]
 }
 
+/**
+ * **The kind that is recorded from a card of this kind** — a trade, from a plan — or null when
+ * nothing is. `linkedFrom` read backwards, so the "Record the trade" button knows which form to open
+ * and what to call itself without anything outside this folder naming either kind (D-103).
+ */
+export function kindRecordedFrom(sourceId: CardKindId): CardKindDefinition | null {
+  return CARD_KIND_LIST.find((definition) => definition.linkedFrom === sourceId) ?? null
+}
+
 export function isCardKindId(value: unknown): value is CardKindId {
   return CardKindIdSchema.safeParse(value).success
 }

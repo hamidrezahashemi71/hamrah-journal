@@ -1,0 +1,108 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { dialogClosed, openADay } from './helpers.ts'
+
+/**
+ * **The whole of 11c″'s "done means", pressed through the browser.**
+ *
+ * He writes a `#plan` before the open, sees it in the open-plans strip, presses one button when he
+ * takes the trade, corrects the new `#trade` to what actually filled — and the plan still says what he
+ * intended. `PHASE2_PLAN_CARD_SPEC.md` Part 2 §9: the button creates, it never converts.
+ *
+ * Every assertion reads the screen or the API, never what the spec itself typed back to itself: the
+ * plan's volume is *computed* by the form (Part 5), so it is read off the dialog before saving and
+ * compared with what the plan reopens with and what the trade was seeded with.
+ */
+
+const strip = (page: Page) => page.getByRole('region', { name: /^Open plans/ })
+const dialog = (page: Page) => page.getByRole('dialog')
+const box = (page: Page, label: string) => dialog(page).getByLabel(label, { exact: true })
+
+async function fill(page: Page, label: string, value: string): Promise<void> {
+  await box(page, label).fill(value)
+  await box(page, label).press('Tab')
+}
+
+/** Reopen the day's card of this hashtag, hand the check its dialog, and close it untouched. */
+async function reopen(page: Page, hashtag: string, check: () => Promise<void>): Promise<void> {
+  await page.locator('ol > li').filter({ hasText: hashtag }).getByRole('button', { name: 'Edit' }).click()
+  await expect(dialog(page)).toBeVisible()
+  await check()
+  await dialog(page).getByRole('button', { name: 'Cancel' }).click()
+  await dialogClosed(page)
+}
+
+test('a plan, recorded as the trade that filled, keeps what it intended', async ({ page }) => {
+  await openADay(page, 'Plan to trade')
+  await expect(strip(page).getByText(/^Nothing open/)).toBeVisible()
+
+  // --- The plan, before the open. Three prices and a percentage; the app supplies the size.
+  await page.getByRole('button', { name: '#plan' }).click()
+  await fill(page, 'Notes', 'فروش در مقاومت لندن')
+  await box(page, 'Direction').selectOption('SHORT')
+  await box(page, 'Timeframe').selectOption('M15')
+  await fill(page, 'Entry', '4394.12')
+  await fill(page, 'Stop', '4399.12')
+  await fill(page, 'Target', '4380.00')
+  const plannedVolume = await box(page, 'Volume (lots)').inputValue()
+  expect(plannedVolume, 'the form sized the plan').not.toBe('')
+  await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
+  await dialogClosed(page)
+
+  // --- It is working, and says so without a day being opened.
+  const row = strip(page).getByRole('listitem')
+  await expect(row).toHaveCount(1)
+  await expect(row).toContainText('XAUUSD Short')
+
+  // --- He takes it. One press, from the strip.
+  await row.getByRole('button', { name: 'Record the trade' }).click()
+  await expect(dialog(page).getByRole('heading', { name: 'Record the trade' })).toBeVisible()
+
+  // Seeded with the plan's numbers — a starting point, not a copy of its words.
+  await expect(box(page, 'Symbol')).toHaveValue('XAUUSD')
+  await expect(box(page, 'Direction')).toHaveValue('SHORT')
+  await expect(box(page, 'Timeframe')).toHaveValue('M15')
+  await expect(box(page, 'Entry')).toHaveValue('4394.12')
+  await expect(box(page, 'Stop')).toHaveValue('4399.12')
+  await expect(box(page, 'Target')).toHaveValue('4380.00')
+  await expect(box(page, 'Volume (lots)')).toHaveValue(plannedVolume)
+  await expect(box(page, 'Notes')).toHaveValue('')
+
+  // --- Corrected to what actually filled: a worse entry, and a smaller size sent.
+  await fill(page, 'Notes', 'Filled late on the retest')
+  await fill(page, 'Entry', '4394.50')
+  await fill(page, 'Volume (lots)', '0.05')
+  await dialog(page).getByRole('button', { name: 'Add Trade' }).click()
+  await dialogClosed(page)
+
+  // --- The plan is no longer open, and its card no longer offers a second trade.
+  await expect(strip(page).getByText(/^Nothing open/)).toBeVisible()
+  await expect(page.locator('ol > li')).toHaveCount(2)
+  await expect(page.locator('ol > li').getByRole('button', { name: 'Record the trade' })).toHaveCount(0)
+
+  // --- The plan still says what he intended.
+  await reopen(page, '#plan', async () => {
+    await expect(box(page, 'Notes')).toHaveValue('فروش در مقاومت لندن')
+    await expect(box(page, 'Entry')).toHaveValue('4394.12')
+    await expect(box(page, 'Stop')).toHaveValue('4399.12')
+    await expect(box(page, 'Volume (lots)')).toHaveValue(plannedVolume)
+  })
+
+  // --- The trade says what happened.
+  await reopen(page, '#trade', async () => {
+    await expect(box(page, 'Notes')).toHaveValue('Filled late on the retest')
+    await expect(box(page, 'Entry')).toHaveValue('4394.50')
+    await expect(box(page, 'Volume (lots)')).toHaveValue('0.05')
+  })
+
+  // --- And the link is real, on the row the server holds — not inferred from the screen.
+  const [, accountId, day] = /accounts\/([^/]+)\/.*?(\d{4}-\d{2}-\d{2})/.exec(page.url()) ?? []
+  expect(accountId, `account and day in ${page.url()}`).toBeTruthy()
+  const response = await page.request.get(`/api/accounts/${String(accountId)}/days/${String(day)}`)
+  const { cards } = (await response.json()) as { cards: { id: string; body: string; from_plan_card_id: string | null }[] }
+  // Found by what each one says rather than by kind: a spec names no kind outside the registry either (D-062).
+  const plan = cards.find((entry) => entry.body === 'فروش در مقاومت لندن')
+  const trade = cards.find((entry) => entry.body === 'Filled late on the retest')
+  expect(plan, 'the plan is on the day').toBeDefined()
+  expect(trade?.from_plan_card_id).toBe(plan?.id)
+})

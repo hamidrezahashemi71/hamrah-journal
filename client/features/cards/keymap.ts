@@ -29,6 +29,14 @@ const MAX_DIGIT_SHORTCUTS = 9
 /** The key that starts a new card: focus moves to the picker, where the digits are shown. */
 export const NEW_CARD_KEY = 'n'
 
+/**
+ * The key that opens the scratch calculator (Part 4 §18). Unlike `N` and the digits it needs **no day
+ * selected** — the calculator writes nothing, so there is nowhere it has to be written to.
+ *
+ * An in-app key only: a global OS hotkey needs the desktop shell D-006 deferred.
+ */
+export const CALCULATOR_KEY = 'c'
+
 /** `'1' -> 'ANALYSIS'`, in registry order. */
 export const KIND_FOR_DIGIT: ReadonlyMap<string, CardKindId> = new Map(
   CARD_KIND_LIST.slice(0, MAX_DIGIT_SHORTCUTS).map((kind, index) => [String(index + 1), kind.id]),

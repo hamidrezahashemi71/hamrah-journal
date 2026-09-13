@@ -1,0 +1,142 @@
+import { useState } from 'react'
+
+import { formatMinorForInput } from '../../../shared/money.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { Button, Dialog } from '../../design/index.ts'
+import { MoneyField } from '../cards/CardFields.tsx'
+import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
+import { RiskGroup, RiskMoneyField, RiskPercentField, RiskRow, VolumeField } from '../cards/risk/RiskFields.tsx'
+import { RiskReadout } from '../cards/risk/RiskReadout.tsx'
+import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
+import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
+import styles from './ScratchCalculator.module.css'
+
+/**
+ * **"What size should I take?" — answered, and nothing saved.** `PHASE2_PLAN_CARD_SPEC.md` Part 4 §18.
+ *
+ * ## The same component, a second parent
+ *
+ * The boxes, the recomputation and the read-out are the ones `PlanForm` uses — `PositionFields`, the
+ * risk fields, `useRiskDraft`, `RiskReadout` — listed by a different parent. There is no `mode` prop
+ * and no branch anywhere below: the differences are all things this file supplies rather than things
+ * the components ask about (§18's table).
+ *
+ * | | on a `#plan` card | here |
+ * |---|---|---|
+ * | Account size | the derived balance, frozen on save | **typed** — what-ifs are the point |
+ * | Saving | the card's save | none; closing discards |
+ *
+ * The one thing that had to move to make that true was `PositionFields`' prop type, which asked for a
+ * whole card form it never read (see `PositionFieldsSource`).
+ *
+ * No draft either: a draft protects work, and nothing here is work — it is a question, and closing
+ * the dialog is how he says he has his answer.
+ */
+interface ScratchCalculatorProps {
+  instruments: readonly Instrument[]
+  /** The account's derived balance, as a starting account size. `null` leaves the box empty. */
+  balanceMinor: number | null
+  currency: string
+  onClose: () => void
+}
+
+/** Hoisted: nothing here is ever refused, so there are never field errors to place. */
+const NO_ERRORS: Record<string, string> = {}
+
+export function ScratchCalculator({ instruments, balanceMinor, currency, onClose }: ScratchCalculatorProps) {
+  /**
+   * `undefined` until he picks, so the single instrument is offered; `null` once he picks "—", which
+   * is then what the box shows rather than snapping back to the default he just moved away from.
+   */
+  const [chosen, setChosen] = useState<string | null | undefined>(undefined)
+  const symbol = chosen === undefined ? (instruments[0]?.symbol ?? null) : chosen
+  const instrument = instruments.find((row) => row.symbol === symbol) ?? null
+
+  const [accountText, setAccountText] = useState(() =>
+    balanceMinor === null ? '' : formatMinorForInput(balanceMinor),
+  )
+  const accountMinor = accountOf(accountText)
+
+  const risk = useRiskDraft({ instrument, balanceMinor: accountMinor, card: undefined })
+
+  const position: PositionFieldsSource = {
+    instruments,
+    instrument,
+    symbol,
+    setSymbol: (next) => {
+      // Same reason as on a card: one integer is a different price at a different scale.
+      if (next !== symbol) risk.reset()
+      setChosen(next)
+    },
+    draft: risk.draft,
+    texts: risk.texts,
+    setText: risk.setText,
+    setDirection: risk.setDirection,
+  }
+
+  return (
+    <Dialog
+      open
+      title="Position size"
+      // Nothing to lose, so a click beside it may close it — unlike the card form (D-033's `explicit`).
+      onClose={onClose}
+      footer={
+        <Button variant="secondary" onClick={onClose}>
+          Close
+        </Button>
+      }
+    >
+      <p className={styles.note}>Nothing here is saved. Closing clears it.</p>
+
+      <PositionFields position={position} errors={NO_ERRORS}>
+        <MoneyField
+          label="Account size"
+          value={accountText}
+          onChange={(text) => {
+            setAccountText(text)
+            risk.rebase(accountOf(text))
+          }}
+          {...(accountText.trim() !== '' && accountMinor === null
+            ? { error: 'Enter the account size as an amount above zero, e.g. 10000.00.' }
+            : {})}
+        />
+      </PositionFields>
+
+      {instruments.length > 0 && (
+        <RiskGroup legend="Risk and size">
+          <RiskRow>
+            <RiskPercentField
+              value={risk.texts.riskPct}
+              onChange={(text) => { risk.setText('riskPct', text) }}
+              hint="Of the account"
+            />
+            <RiskMoneyField
+              value={risk.texts.riskMoney}
+              onChange={(text) => { risk.setText('riskMoney', text) }}
+              hint="Or say it in money"
+            />
+            <VolumeField
+              label="Volume (lots)"
+              value={risk.texts.volume}
+              onChange={(text) => { risk.setText('volume', text) }}
+              hint="Computed"
+            />
+          </RiskRow>
+          <RiskReadout derived={risk.derived} lots={risk.draft.volumeLotsHundredths} currency={currency} />
+        </RiskGroup>
+      )}
+    </Dialog>
+  )
+}
+
+/**
+ * The account size he typed, or `null` when there is no usable one — empty, unreadable, or zero.
+ *
+ * Zero is refused here where a card's derived balance keeps it (D-102): a *typed* account of zero is
+ * a slip of the keyboard, and a percentage of it is not a size — it would only produce "even the
+ * smallest lot risks more than that", a sentence about the stop in answer to a typo.
+ */
+function accountOf(text: string): number | null {
+  const minor = parseRiskMoneyMinor(text)
+  return minor !== null && minor > 0 ? minor : null
+}

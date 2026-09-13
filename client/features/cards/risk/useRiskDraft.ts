@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
+import type { CardSeed } from '../kinds/types.ts'
 import {
   formatMoneyOrEmpty,
   formatScaledOrEmpty,
@@ -11,6 +12,7 @@ import {
   parseRiskPctBp,
 } from './format.ts'
 import { applyEdit, derive, initialDraft } from './recompute.ts'
+import { draftFromTexts, openingDraft } from './draftFrom.ts'
 import type { Direction, RiskContext, RiskDerived, RiskDraft, RiskEdit } from './types.ts'
 
 /**
@@ -58,6 +60,16 @@ export interface RiskForm {
   readonly restore: (texts: Partial<RiskTexts>, direction: Direction) => void
   /** Everything empty again — what a change of instrument leaves behind. See `RiskFields`. */
   readonly reset: () => void
+  /**
+   * **The balance under the percentage changed**: hold the risk he typed — in percent or in money,
+   * whichever he typed last — and resize against the new one.
+   *
+   * Only a parent whose balance is typed needs this: the scratch calculator, where *"what if the
+   * account were 20,000?"* is the point (Part 4 §18). A card's balance is the derived one, or the one
+   * frozen on it, and never moves while the form is open. Without it the Size shown would still be
+   * the size for the previous account — the screen disagreeing with the boxes above it.
+   */
+  readonly rebase: (balanceMinor: number | null) => void
 }
 
 interface UseRiskDraftOptions {
@@ -74,15 +86,16 @@ interface UseRiskDraftOptions {
    * `RiskContext.balanceMinor` for which figures go quiet when it is unknown.
    */
   readonly balanceMinor: number | null
-  readonly card: Card | undefined
+  /** The saved card being edited, or a new card's seed (`record.ts`), or undefined for a blank one. */
+  readonly card: Card | CardSeed | undefined
 }
 
 export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOptions): RiskForm {
   const scale = instrument?.price_scale ?? HUNDREDTHS_SCALE
   const context: RiskContext | null = instrument === null ? null : { instrument, balanceMinor }
 
-  const [draft, setDraft] = useState<RiskDraft>(() => draftFromCard(card))
-  const [texts, setTexts] = useState<RiskTexts>(() => textsFor(draftFromCard(card), scale, context))
+  const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, context))
+  const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context), scale, context))
 
   function apply(field: RiskFieldName, text: string): void {
     // No instrument means no scale, so there is nothing to parse the text into. The box still
@@ -118,6 +131,19 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       const empty = initialDraft(draft.direction)
       setDraft(empty)
       setTexts(textsFor(empty, scale, context))
+    },
+    rebase: (nextBalanceMinor) => {
+      if (instrument === null) return
+      const next: RiskContext = { instrument, balanceMinor: nextBalanceMinor }
+      const typedMoneyMinor = parseRiskMoneyMinor(texts.riskMoney)
+      // §11's own rows, replayed against the new balance: the one he typed stays, the size moves.
+      const edit: RiskEdit =
+        draft.riskInputMode === 'MONEY' && typedMoneyMinor !== null
+          ? { field: 'RISK_MONEY', riskMinor: typedMoneyMinor }
+          : { field: 'RISK_PCT', riskPctBp: draft.riskPctBp }
+      const rebased = applyEdit(draft, edit, next)
+      setDraft(rebased)
+      setTexts(textsFor(rebased, instrument.price_scale, next))
     },
   }
 }
@@ -162,55 +188,5 @@ function editFor(field: RiskFieldName, text: string, scale: number): RiskEdit {
       return { field: 'RISK_PCT', riskPctBp: parseRiskPctBp(text) ?? 0 }
     case 'riskMoney':
       return { field: 'RISK_MONEY', riskMinor: parseRiskMoneyMinor(text) ?? 0 }
-  }
-}
-
-/**
- * The draft a card opens with.
- *
- * `targetTouched` starts **true whenever the card already has a target**, and that is the ruling
- * rather than a detail: reopening a saved 3R plan a week later and nudging the stop must not snap
- * the target back to 2R. The app offers a target to someone who has not chosen one; it does not
- * re-offer one to someone who has.
- */
-function draftFromCard(card: Card | undefined): RiskDraft {
-  const base = initialDraft(card?.direction ?? 'LONG')
-  if (card === undefined) return base
-
-  return {
-    ...base,
-    entryScaled: card.entry_price_scaled,
-    stopScaled: card.stop_price_scaled,
-    targetScaled: card.target_price_scaled,
-    volumeLotsHundredths: card.volume_lots_hundredths,
-    riskPctBp: card.risk_pct_bp ?? base.riskPctBp,
-    riskInputMode: card.risk_input_mode ?? base.riskInputMode,
-    targetTouched: card.target_price_scaled !== null,
-  }
-}
-
-/**
- * A draft rebuilt from restored text, **parsed rather than replayed**.
- *
- * Replaying the boxes through `applyEdit` would re-run §11's recomputation and hand back numbers he
- * never saw — the entry alone would re-seed a stop. What was on screen when he closed the tab is
- * what has to come back.
- *
- * `targetTouched` is true whenever a target came back, for `draftFromCard`'s reason and erring the
- * same way: the cost of being wrong here is a target that stops following the stop, which is never
- * data loss.
- */
-function draftFromTexts(texts: RiskTexts, direction: Direction, scale: number): RiskDraft {
-  const base = initialDraft(direction)
-  const targetScaled = parsePositiveScaled(texts.target, scale, 'price')
-
-  return {
-    ...base,
-    entryScaled: parsePositiveScaled(texts.entry, scale, 'price'),
-    stopScaled: parsePositiveScaled(texts.stop, scale, 'price'),
-    targetScaled,
-    volumeLotsHundredths: parsePositiveScaled(texts.volume, HUNDREDTHS_SCALE, 'volume'),
-    riskPctBp: parseRiskPctBp(texts.riskPct) ?? base.riskPctBp,
-    targetTouched: targetScaled !== null,
   }
 }

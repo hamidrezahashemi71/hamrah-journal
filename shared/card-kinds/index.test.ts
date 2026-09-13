@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { CARD_KIND_LIST, CARD_KINDS, CardKindIdSchema, getCardKind, isCardKindId } from './index.ts'
+import {
+  CARD_KIND_LIST,
+  CARD_KINDS,
+  CardKindIdSchema,
+  getCardKind,
+  isCardKindId,
+  kindRecordedFrom,
+} from './index.ts'
 import { CARD_KIND_IDS } from './types.ts'
 
 /**
@@ -111,6 +118,18 @@ describe('the card-kind registry', () => {
 
   it('lists the kinds in the same order as the ids', () => {
     expect(CARD_KIND_LIST.map((kind) => kind.id)).toEqual([...CARD_KIND_IDS])
+  })
+})
+
+describe('kindRecordedFrom', () => {
+  it('answers TRADE for a PLAN, which is what the button opens', () => {
+    expect(kindRecordedFrom('PLAN')?.id).toBe('TRADE')
+  })
+
+  it('answers null for every kind nothing is recorded from', () => {
+    for (const id of ['ANALYSIS', 'TRADE', 'RESULT', 'NOTE'] as const) {
+      expect(kindRecordedFrom(id), id).toBeNull()
+    }
   })
 })
 

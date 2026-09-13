@@ -3,13 +3,9 @@ import { useState } from 'react'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
-import {
-  PositionFields,
-  positionErrors,
-  positionPayload,
-  riskOfTheSizeSent,
-  usePositionForm,
-} from '../../risk/PositionForm.tsx'
+import { PositionFields } from '../../risk/PositionFields.tsx'
+import { usePositionForm } from '../../risk/PositionForm.tsx'
+import { positionErrors, positionPayload, riskOfTheSizeSent } from '../../risk/positionRules.ts'
 import { NoBalance, RiskGroup, RiskPair, VolumeField } from '../../risk/RiskFields.tsx'
 import { RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
@@ -37,6 +33,7 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  */
 export function TradeForm({
   card,
+  seed,
   day,
   definition,
   images,
@@ -48,10 +45,12 @@ export function TradeForm({
   onCancel,
 }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
-  const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
+  // The timeframe a recorded trade opens with is its plan's — a starting point, like its numbers.
+  const openingTimeframe = (card ?? seed)?.timeframe ?? null
+  const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const position = usePositionForm({ card, instruments, balanceMinor })
+  const position = usePositionForm({ card, seed, instruments, balanceMinor })
 
   function buildPayload(): CardPayload | null {
     /**
@@ -91,7 +90,7 @@ export function TradeForm({
       draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues }}
       baselineValues={{
         body: card?.body ?? '',
-        timeframe: card?.timeframe ?? '',
+        timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
       }}
       onRestoreDraft={(values) => {

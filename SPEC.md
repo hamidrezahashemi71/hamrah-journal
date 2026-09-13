@@ -413,6 +413,40 @@ Three things found that the brief did not contain:
   back differ. The button session touches exactly this form, so it is the place to decide whether the
   default should be shown blank.
 
+### Amended 2026-09-13, after 11c″ — the plan becomes something he presses
+
+Planned at **5.75 h** against this section's ~4.5 — the Symbol defect (~1 h) joined the brief after
+that estimate. `scope-warden` approved it with cuts, ruled the day well under budget, and said not to
+fill it; the slack went to the `data-integrity-reviewer` pass it recommended and to splitting the files
+this session was growing (D-119), not to scope. Hours were not separately timed, so no actual is
+claimed here.
+
+| session | contents | h |
+|---|---|---|
+| **11c″** ✅ | the Symbol box shows what it writes (D-114) · "Record the trade" (D-115, D-116) · the open-plans strip (D-117) · the scratch calculator (D-118) · three files split (D-119) · the §7 standing rule | 5.75 planned |
+| 11d | the lightbox and click-to-open (`PHASE2_CARD_INTERACTION_SPEC.md`) — one interaction model, built together | TBD |
+| 11e | the three warnings (risk over threshold, R:R under threshold, `warnings_fired`) | TBD |
+| unscheduled | D-120: Direction / Risk % defaults displayed on an untouched plan — needs design first | — |
+
+Three things found that the brief did not contain:
+
+- **Migration 0004 had already been applied to the real journal** — `applied_at 2026-09-13T12:09:09Z`,
+  three minutes after 11c′'s commit, so a `pnpm dev` ran after that commit. The brief expected this
+  session to apply it. Verified unchanged: 1 account · 4 cards · 4 image rows · 8 media files ·
+  migrations 0001–0004 · `foreign_key_check` clean · `idx_cards_from_plan` present. The backup
+  (`backup-20260913T121418Z`) was therefore taken *after* 0004 rather than before it. The migration is
+  index-only, so no row could have moved — but the order asked for is not the order that happened, and
+  that is written here rather than smoothed over.
+- **The plan card has no footer.** Edit and Delete sit in `CardShell`'s header slot (D-040), so the
+  button went beside them there.
+- **The Symbol defect has a twin that stays** (D-120), deferred by ruling rather than missed.
+- **`data-integrity-reviewer` failed the first cut** — after `pnpm verify` had passed it. SEVERE: a
+  trade with a volume and no stop stored a 1.00% risk its own read-out said could not be computed,
+  reachable through the new button from a plan saved without a stop (D-121). MODERATE: a draft saved
+  before this build would have given a words-only plan a position on restore (D-122). Both fixed the
+  same session with their tests run red first. The pass was optional under rule 16; `scope-warden`
+  recommended it anyway because every earlier defect of this shape was found the same way.
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been

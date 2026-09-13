@@ -28,8 +28,16 @@ import type { CardKindId } from '../../../shared/card-kinds/types.ts'
  * SPEC.md §2 rules out, arriving through a side door.
  */
 
-/** Bumped when the stored shape changes; an older draft simply fails to parse and is discarded. */
-export const DRAFT_VERSION = 1
+/**
+ * Bumped when the stored shape changes — **or when what a stored value means does** — and an older
+ * draft simply fails to parse and is discarded.
+ *
+ * **2, on 11c″.** A draft's `symbol` now records whether the card had a position (D-114). A version-1
+ * draft of a words-only plan holds `XAUUSD` too, because the old form displayed it regardless, so
+ * restoring one would give that plan a position he never chose. `data-integrity-reviewer` found it. A
+ * version-1 draft cannot be read safely under the new meaning, so it is not read at all.
+ */
+export const DRAFT_VERSION = 2
 
 /**
  * A stored draft, validated on the way back in.
@@ -75,8 +83,11 @@ const KEY_PREFIX = `hamrah:card-draft:v${String(DRAFT_VERSION)}`
  * The kind is in the key for new cards because it has to be — without it, a half-written Analysis
  * would be restored into the next new Note, dropping its text into a form with different fields.
  */
-export function draftSlot(cardId: string | undefined, kindId: CardKindId): string {
-  return cardId ?? `new:${kindId}`
+export function draftSlot(cardId: string | undefined, kindId: CardKindId, fromCardId?: string): string {
+  if (cardId !== undefined) return cardId
+  // A trade being recorded from a plan is seeded with that plan's numbers, so its draft must not be
+  // restored into a plain new trade — or into one recorded from a different plan.
+  return fromCardId === undefined ? `new:${kindId}` : `new:${kindId}:from:${fromCardId}`
 }
 
 /**

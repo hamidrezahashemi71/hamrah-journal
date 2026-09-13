@@ -1,0 +1,112 @@
+import type { ReactNode } from 'react'
+
+import type { PositionForm } from './PositionForm.tsx'
+import {
+  DirectionField,
+  NoInstruments,
+  PriceField,
+  RiskGroup,
+  RiskRow,
+  SymbolField,
+} from './RiskFields.tsx'
+
+/**
+ * The half of a position form that is **identical on `#plan` and `#trade`** — the instrument, the
+ * direction, and the three prices.
+ *
+ * Part 2 §10 gives the two kinds the same columns, intended on one and actual on the other, and
+ * these five boxes mean the same thing on both: this instrument, this way round, in at this price,
+ * out at these two. There is nothing for a parent to vary about them.
+ *
+ * **What is deliberately NOT here is the size row**, because that is the one thing the two cards
+ * disagree about (Part 5):
+ *
+ * - `PlanForm` renders a risk-percent box and a volume seeded from it — *give it a percentage, get
+ *   a size.*
+ * - `TradeForm` renders a volume box and reads the risk off the strip — *give it the size you
+ *   really sent, get the risk you really ran.*
+ *
+ * §21 requires that difference to be expressed by **which fields each parent renders**, never by a
+ * flag inside a shared one. So this file has no `mode`, no `isPlan` and no `readOnlyFields`, and
+ * the seam is checkable by reading its props: everything it takes describes a position, and
+ * nothing describes a caller.
+ */
+
+/**
+ * **Exactly what `PositionFields` reads — and nothing about saving.**
+ *
+ * It used to take a whole `PositionForm`, which is a *card's* form: a draft fingerprint, a baseline, a
+ * restore, whether the card has a position. None of that is read here, and a parent that saves nothing
+ * — the scratch calculator, Part 4 §18 — has none of it to give. Part 4 says that if the component
+ * cannot serve both parents without a flag, the seam is wrong; this narrowing is the seam moved, so
+ * that a card form and a calculator each supply the same eight things and the boxes cannot tell which.
+ */
+export type PositionFieldsSource = Pick<
+  PositionForm,
+  'instruments' | 'instrument' | 'symbol' | 'setSymbol' | 'draft' | 'texts' | 'setText' | 'setDirection'
+>
+
+/**
+ * The five boxes both kinds share. The third slot of the top row is the parent's — a timeframe on
+ * either card, the account size in the calculator.
+ */
+export function PositionFields({
+  position,
+  errors,
+  children,
+}: {
+  position: PositionFieldsSource
+  errors: Record<string, string>
+  children?: ReactNode
+}) {
+  if (position.instruments.length === 0) return <NoInstruments />
+
+  const scale = position.instrument?.price_scale ?? 100
+
+  return (
+    <RiskGroup legend="Position">
+      <RiskRow>
+        <SymbolField
+          value={position.symbol}
+          onChange={position.setSymbol}
+          instruments={position.instruments}
+          {...(errors.symbol !== undefined ? { error: errors.symbol } : {})}
+        />
+        <DirectionField
+          value={position.draft.direction}
+          onChange={position.setDirection}
+          {...(errors.direction !== undefined ? { error: errors.direction } : {})}
+        />
+        {children}
+      </RiskRow>
+
+      <RiskRow>
+        <PriceField
+          label="Entry"
+          priceScale={scale}
+          value={position.texts.entry}
+          onChange={(text) => { position.setText('entry', text) }}
+          {...(errors.entry_price_scaled !== undefined
+            ? { error: errors.entry_price_scaled }
+            : {})}
+        />
+        <PriceField
+          label="Stop"
+          priceScale={scale}
+          value={position.texts.stop}
+          onChange={(text) => { position.setText('stop', text) }}
+          {...(errors.stop_price_scaled !== undefined ? { error: errors.stop_price_scaled } : {})}
+        />
+        <PriceField
+          label="Target"
+          priceScale={scale}
+          value={position.texts.target}
+          onChange={(text) => { position.setText('target', text) }}
+          {...(errors.target_price_scaled !== undefined
+            ? { error: errors.target_price_scaled }
+            : {})}
+        />
+      </RiskRow>
+    </RiskGroup>
+  )
+}

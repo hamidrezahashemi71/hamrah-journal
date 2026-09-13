@@ -3,13 +3,9 @@ import { useState } from 'react'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
-import {
-  blankRiskError,
-  PositionFields,
-  positionErrors,
-  positionPayload,
-  usePositionForm,
-} from '../../risk/PositionForm.tsx'
+import { PositionFields } from '../../risk/PositionFields.tsx'
+import { usePositionForm } from '../../risk/PositionForm.tsx'
+import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
 import {
   NoBalance,
   RiskGroup,
@@ -45,6 +41,7 @@ import type { CardFormProps, CardPayload } from '../types.ts'
  */
 export function PlanForm({
   card,
+  seed,
   day,
   definition,
   images,
@@ -56,10 +53,13 @@ export function PlanForm({
   onCancel,
 }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
-  const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
+  // Nothing is recorded *as* a plan today, but a seed means the same thing on any form that has the
+  // fields for it — honouring it here costs a line and keeps the two forms symmetrical (§10).
+  const openingTimeframe = (card ?? seed)?.timeframe ?? null
+  const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  const position = usePositionForm({ card, instruments, balanceMinor })
+  const position = usePositionForm({ card, seed, instruments, balanceMinor })
 
   function buildPayload(): CardPayload | null {
     /**
@@ -98,7 +98,7 @@ export function PlanForm({
       draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues }}
       baselineValues={{
         body: card?.body ?? '',
-        timeframe: card?.timeframe ?? '',
+        timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
       }}
       onRestoreDraft={(values) => {

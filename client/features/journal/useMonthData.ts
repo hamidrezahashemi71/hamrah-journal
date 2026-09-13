@@ -1,0 +1,55 @@
+import { useResource } from '../../app/useResource.ts'
+import { readInstruments } from '../cards/risk/api.ts'
+import { readOpenPlans } from '../open-plans/api.ts'
+import { readAccount, readDay, readMonth } from './api.ts'
+
+/**
+ * Everything the month page reads, and the one rule about when it is stale.
+ *
+ * Moved out of `MonthPage` on 11c″, with its notes, when the open-plans strip and the calculator would
+ * have taken that file past the ~250-line rule. A hook rather than a provider: one page reads it, and
+ * a context would be the state manager SPEC.md §2 rules out, arriving by another name.
+ */
+export function useMonthData(accountId: string, month: string, day: string | null) {
+  const account = useResource((signal) => readAccount(accountId, signal), [accountId])
+  const view = useResource((signal) => readMonth(accountId, month, signal), [accountId, month])
+  const dayView = useResource(
+    (signal) =>
+      day === null ? Promise.resolve(null) : readDay(accountId, day, signal),
+    [accountId, day],
+  )
+  /** Account-wide, so it does not change with the month or the day — only with a write. */
+  const openPlans = useResource((signal) => readOpenPlans(accountId, signal), [accountId])
+
+  /**
+   * The instruments table, read once for the page and handed to every card form and view.
+   *
+   * It belongs here rather than inside the forms for the reason the day's images do: a day renders
+   * several cards, and fetching the same three-field table per card would be an N+1 the app has no
+   * cache to absorb (D-036). It is also genuinely page-level data — the table changes when a symbol
+   * is added, which is never, so re-reading it per keystroke would be absurd.
+   *
+   * A failure is not fatal. The risk fields say they cannot price a position and the rest of every
+   * card still writes and saves — an instruments table that did not load must not cost him the
+   * entry he was making (UX rule 4).
+   */
+  const instruments = useResource(readInstruments, [])
+
+  /**
+   * Re-read after a write. **All three**, always: a new card changes the day's list and the count on
+   * its tab, a Result also moves the balance in the header, and a recorded trade takes its plan out of
+   * the open list — four things derived from three requests.
+   *
+   * This is what `useResource` having no cache costs and buys (D-036): the caller says when data
+   * is stale, because it is the only thing that knows. The alternative is cache keys and
+   * invalidation, which is where a hand-rolled data layer becomes the state manager SPEC.md §2
+   * rules out.
+   */
+  function reloadAfterWrite(): void {
+    dayView.reload()
+    view.reload()
+    openPlans.reload()
+  }
+
+  return { account, view, dayView, openPlans, instruments, reloadAfterWrite }
+}

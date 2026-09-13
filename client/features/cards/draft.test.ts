@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  DRAFT_VERSION,
   decideDraft,
   draftFingerprint,
   draftKey,
@@ -23,8 +24,29 @@ const CONTENT: DraftContent = {
 const SAVED_AT = '2026-09-09T23:31:00+03:30'
 
 function makeDraft(overrides: Partial<CardDraft> = {}): CardDraft {
-  return { v: 1, savedAt: SAVED_AT, cardUpdatedAt: null, ...CONTENT, ...overrides }
+  return { v: DRAFT_VERSION, savedAt: SAVED_AT, cardUpdatedAt: null, ...CONTENT, ...overrides }
 }
+
+/**
+ * **A version-1 draft is not restored** (11c″, D-114). Its `symbol` was written by a form that showed
+ * `XAUUSD` on every new plan, so under the new meaning — a symbol means a position — it would give a
+ * words-only plan a position. This is exactly that draft, and it must come back as nothing.
+ */
+describe('drafts from before the symbol rule', () => {
+  it('refuses a version-1 draft of a words-only plan', () => {
+    const legacy = JSON.stringify({
+      v: 1,
+      savedAt: SAVED_AT,
+      cardUpdatedAt: null,
+      day: '2026-09-13',
+      instantDate: '2026-09-13',
+      time: '09:30',
+      values: { body: 'منتظر لندن', symbol: 'XAUUSD', direction: 'LONG', riskPct: '1.00', entry: '', stop: '', target: '', volume: '' },
+      pendingImageCount: 0,
+    })
+    expect(parseDraft(legacy)).toBeNull()
+  })
+})
 
 describe('draftSlot', () => {
   it('uses the card id when editing', () => {
@@ -37,6 +59,12 @@ describe('draftSlot', () => {
    */
   it('distinguishes a new card of one kind from a new card of another', () => {
     expect(draftSlot(undefined, 'ANALYSIS')).not.toBe(draftSlot(undefined, 'NOTE'))
+  })
+
+  it('keeps a trade recorded from a plan apart from a plain new trade, and from another plan', () => {
+    expect(draftSlot(undefined, 'TRADE', 'plan-1')).toBe('new:TRADE:from:plan-1')
+    expect(draftSlot(undefined, 'TRADE', 'plan-1')).not.toBe(draftSlot(undefined, 'TRADE'))
+    expect(draftSlot(undefined, 'TRADE', 'plan-1')).not.toBe(draftSlot(undefined, 'TRADE', 'plan-2'))
   })
 })
 
@@ -51,7 +79,7 @@ describe('draftKey', () => {
 
   /** Versioned, so a future shape change cannot read an old draft into a form that has moved on. */
   it('carries the schema version', () => {
-    expect(draftKey('acc-1', '2026-09-09', 'new:NOTE')).toContain('v1')
+    expect(draftKey('acc-1', '2026-09-09', 'new:NOTE')).toContain(`:v${String(DRAFT_VERSION)}:`)
   })
 })
 
@@ -76,10 +104,12 @@ describe('serialiseDraft / parseDraft', () => {
     ['nothing stored', null],
     ['not JSON at all', '{oh no'],
     ['JSON that is not an object', '42'],
-    ['a draft from a future version', '{"v":2,"savedAt":"x","day":"d","instantDate":"d","time":"t","values":{},"pendingImageCount":0,"cardUpdatedAt":null}'],
-    ['a missing field', '{"v":1,"savedAt":"x","day":"d"}'],
-    ['values that are not strings', '{"v":1,"savedAt":"x","day":"d","instantDate":"d","time":"t","values":{"body":7},"pendingImageCount":0,"cardUpdatedAt":null}'],
-    ['a negative image count', '{"v":1,"savedAt":"x","day":"d","instantDate":"d","time":"t","values":{},"pendingImageCount":-1,"cardUpdatedAt":null}'],
+    // One past the current version, whatever that is — a literal here became the *current* version on 11c″.
+    ['a draft from a future version', `{"v":${String(DRAFT_VERSION + 1)},"savedAt":"x","day":"d","instantDate":"d","time":"t","values":{},"pendingImageCount":0,"cardUpdatedAt":null}`],
+    // At the current version, so each one is refused for the defect it names and not for its `v`.
+    ['a missing field', `{"v":${String(DRAFT_VERSION)},"savedAt":"x","day":"d"}`],
+    ['values that are not strings', `{"v":${String(DRAFT_VERSION)},"savedAt":"x","day":"d","instantDate":"d","time":"t","values":{"body":7},"pendingImageCount":0,"cardUpdatedAt":null}`],
+    ['a negative image count', `{"v":${String(DRAFT_VERSION)},"savedAt":"x","day":"d","instantDate":"d","time":"t","values":{},"pendingImageCount":-1,"cardUpdatedAt":null}`],
   ])('refuses %s', (_label, raw) => {
     expect(parseDraft(raw)).toBeNull()
   })

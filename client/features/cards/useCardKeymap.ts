@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
-import { isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY } from './keymap.ts'
+import { CALCULATOR_KEY, isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY } from './keymap.ts'
 
 /**
  * The impure half of the keyboard map: one `keydown` listener on the window.
@@ -28,13 +28,19 @@ interface CardKeymapOptions {
    * behind an inert backdrop — opening a second card form over the first would be nonsense.
    */
   enabled: boolean
-  /** A digit was pressed: start a card of that kind. */
-  onPickKind: (id: CardKindId) => void
-  /** `N` was pressed: move focus to the picker, where the digits are shown. */
-  onFocusPicker: () => void
+  /**
+   * A digit was pressed: start a card of that kind. **Absent when there is no day to write in** — the
+   * digit then does nothing, as it did before the calculator key made the map worth having with no
+   * day selected.
+   */
+  onPickKind?: (id: CardKindId) => void
+  /** `N` was pressed: move focus to the picker, where the digits are shown. Absent with no day. */
+  onFocusPicker?: () => void
+  /** `C` was pressed: open the scratch calculator. Needs no day — it writes nothing. */
+  onOpenCalculator: () => void
 }
 
-export function useCardKeymap({ enabled, onPickKind, onFocusPicker }: CardKeymapOptions): void {
+export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalculator }: CardKeymapOptions): void {
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     /**
      * `enabled` is tested **here**, not in the effect's dependencies.
@@ -62,7 +68,14 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker }: CardKeymap
      */
     if (isTypingIn(document.activeElement)) return
 
+    if (event.key === CALCULATOR_KEY || event.key === CALCULATOR_KEY.toUpperCase()) {
+      event.preventDefault()
+      onOpenCalculator()
+      return
+    }
+
     if (event.key === NEW_CARD_KEY || event.key === NEW_CARD_KEY.toUpperCase()) {
+      if (onFocusPicker === undefined) return
       event.preventDefault()
       onFocusPicker()
       return
@@ -71,7 +84,7 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker }: CardKeymap
     // `picked`, not `kind`: the word means *card kind* in this codebase and the registry lint rule
     // rightly objects to it being borrowed — even for a value that really is one.
     const picked = kindForDigit(event.key)
-    if (picked === null) return
+    if (picked === null || onPickKind === undefined) return
 
     event.preventDefault()
     onPickKind(picked)

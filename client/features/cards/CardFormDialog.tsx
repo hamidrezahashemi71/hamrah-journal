@@ -10,6 +10,7 @@ import { createCard, updateCard } from './api.ts'
 import { draftKey, draftSlot } from './draft.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput } from './kinds/types.ts'
+import { seedFrom, type RecordTarget } from './record.ts'
 
 /**
  * Writing a card, in a modal.
@@ -25,7 +26,11 @@ import type { AttachImages, CardWriteInput } from './kinds/types.ts'
  * `Dialog` wraps the native `<dialog>` (D-033), so `Esc`, focus trapping and an inert background
  * are already correct here and cost nothing.
  */
-export type CardFormTarget = { mode: 'create'; kind: CardKindId } | { mode: 'edit'; card: Card }
+export type CardFormTarget =
+  | { mode: 'create'; kind: CardKindId }
+  | { mode: 'edit'; card: Card }
+  /** A new card recorded from another — "Record the trade" (`record.ts`). */
+  | RecordTarget
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -58,9 +63,16 @@ export function CardFormDialog({
   // registry rightly objects to the word being borrowed for anything else.
   const card = target.mode === 'edit' ? target.card : undefined
   const kindId = target.mode === 'edit' ? target.card.kind : target.kind
+  const source = target.mode === 'record' ? target.from : undefined
 
   const definition = getCardKind(kindId)
   const { Form } = getCardKindUi(kindId)
+
+  /**
+   * The plan's numbers, captured once — the form reads them only when it opens, and the plan itself
+   * is never written to by anything in this dialog.
+   */
+  const [seed] = useState(() => (source === undefined ? undefined : seedFrom(source, definition)))
 
   /**
    * The id of a card this dialog has already written, on a **create** whose images then failed.
@@ -96,9 +108,16 @@ export function CardFormDialog({
     // failed — the one the previous attempt already created. See `written` below.
     const existingId = card?.id ?? written
 
+    /**
+     * **The link is written here, on create, and only here.** The form never sees it: it is not a
+     * field he edits, and `from_plan_card_id` is write-once (D-104), so the retry below — an update —
+     * correctly does not send it. Whether the source may be linked to is the repository's to refuse
+     * (D-105), and its sentence comes back through the frame like any other refusal.
+     */
+    const link = source === undefined ? {} : { from_plan_card_id: source.id }
     const saved =
       existingId === null || existingId === undefined
-        ? await createCard({ ...input, account_id: accountId, kind: kindId })
+        ? await createCard({ ...input, ...link, account_id: accountId, kind: kindId })
         : await updateCard(existingId, input)
 
     setWritten(saved.id)
@@ -127,7 +146,7 @@ export function CardFormDialog({
   return (
     <Dialog
       open
-      title={`${card === undefined ? 'New' : 'Edit'} ${definition.label.toLowerCase()}`}
+      title={`${card !== undefined ? 'Edit' : source !== undefined ? 'Record the' : 'New'} ${definition.label.toLowerCase()}`}
       // This dialog holds work. A click beside it must not discard the entry and the screenshots
       // pasted into it — and the draft cannot rescue the screenshots, only the words. `Esc` and
       // Cancel still close it, because those are decisions.
@@ -139,6 +158,7 @@ export function CardFormDialog({
         day={day}
         definition={definition}
         {...(images !== undefined ? { images } : {})}
+        {...(seed !== undefined ? { seed } : {})}
         instruments={instruments}
         balanceMinor={balanceMinor}
         currency={currency}
@@ -151,7 +171,7 @@ export function CardFormDialog({
          * carries the card id. `day` is the tab the dialog opened on, never the editable field:
          * the key has to be stable for the life of the form.
          */
-        draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId))}
+        draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id))}
         onSubmit={handleSubmit}
         onCancel={handleClose}
       />
