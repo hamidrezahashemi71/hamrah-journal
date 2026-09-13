@@ -170,11 +170,23 @@ describe('CardSchema', () => {
       expect(CardSchema.safeParse({ ...validRow, kind: 'TRADE' }).success).toBe(true)
     })
 
+    /**
+     * The row shape allows the link. *Which* card it may point at — a plan, in the same account — is
+     * a question about another row, which neither this schema nor a CHECK can see: `link.ts`.
+     */
+    it('accepts a TRADE naming the plan it was recorded from', () => {
+      const parsed = CardSchema.parse({ ...position, from_plan_card_id: validRow.account_id })
+      expect(parsed.from_plan_card_id).toBe(validRow.account_id)
+    })
+
     it.each([
       { why: 'an ANALYSIS carries no symbol', row: { ...validRow, symbol: 'XAUUSD' } },
       { why: 'a NOTE carries no entry price', row: { ...validRow, kind: 'NOTE', timeframe: null, entry_price_scaled: 1 } },
       { why: 'no kind carries plan_source yet', row: { ...position, plan_source: 'PENDING_ORDER' } },
-      { why: 'no kind carries from_plan_card_id yet', row: { ...position, from_plan_card_id: validRow.id } },
+      // Was "no kind carries from_plan_card_id yet" until 11c′ declared it on TRADE. The rule that
+      // remains is the DDL CHECK's: only a trade names the plan it was recorded from.
+      { why: 'an ANALYSIS names no plan', row: { ...validRow, from_plan_card_id: validRow.id } },
+      { why: 'a link is a card id', row: { ...position, from_plan_card_id: 'plan-1' } },
       { why: 'a price is never zero', row: { ...position, entry_price_scaled: 0 } },
       { why: 'a volume is never zero', row: { ...position, volume_lots_hundredths: 0 } },
       { why: 'a scaled price is an integer', row: { ...position, stop_price_scaled: 438_941.5 } },

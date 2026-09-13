@@ -1,4 +1,6 @@
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { planLinkRefusal } from '../../shared/card-kinds/link.ts'
+import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
@@ -65,9 +67,18 @@ const COLUMN_PLACEHOLDERS = COLUMN_NAMES.map((column) => `@${column}`).join(', '
  * stopped by anything down here. Leaving it out of the SET makes the guarantee a property of the
  * data layer instead of a property of who calls it.
  *
- * `kind` stays in because the DDL allows it; nothing in the app offers it.
+ * `from_plan_card_id` is out for the same reason, from 11c′: the link is written once, when the
+ * trade is recorded, and a patch built by hand must not be able to re-point it at another plan — or
+ * at another account's, which is the check `createCard` makes and an UPDATE would skip. `ON DELETE
+ * SET NULL` still clears it, because that is the DDL acting, not this statement.
+ *
+ * `kind` is out as well, since 11c′ (D-112). It used to stay in "because the DDL allows it; nothing in
+ * the app offers it" — which is exactly the caller-property argument above. `data-integrity-reviewer`
+ * showed what it cost once links exist: a plan patched to TRADE or NOTE left its recorded trades
+ * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
+ * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'account_id', 'created_at', 'balance_at_plan_minor']
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id']
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -90,10 +101,39 @@ export interface DayCardCount {
   count: number
 }
 
+/**
+ * A link a card may not have — to the wrong kind, to another account, or to nothing.
+ *
+ * A type of its own so the http layer can map it to a 400 by `instanceof` (D-025) without this file
+ * importing anything from above it, the same arrangement as `BackupRefused`.
+ */
+export class CardLinkRefused extends Error {
+  override name = 'CardLinkRefused'
+}
+
 export function createCard(db: Db, card: Card): Card {
   const row = CardSchema.parse(card)
+  assertLinkAllowed(db, row)
   db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(row)
   return row
+}
+
+/**
+ * **D-091, enforced where every write passes** — the route, a restore, and whatever calls this next.
+ *
+ * A CHECK cannot look at the row a foreign key points to, so the kind and the account of the linked
+ * card are checked here, against the rule in `shared/card-kinds/link.ts`. In the repository rather
+ * than the route for D-087's reason: a guarantee that lives in the caller is a property of who calls,
+ * and `restoreNewestBackup` calls `createCard` directly.
+ *
+ * Only on create. The link is write-once — `from_plan_card_id` is outside the UPDATE's SET clause —
+ * so there is no second path to check.
+ */
+function assertLinkAllowed(db: Db, row: Card): void {
+  if (row.from_plan_card_id === null) return
+
+  const refusal = planLinkRefusal(row, getCard(db, row.from_plan_card_id))
+  if (refusal !== null) throw new CardLinkRefused(refusal)
 }
 
 export function getCard(db: Db, id: string): Card | null {
@@ -171,6 +211,47 @@ export function listBalanceAffectingCards(db: Db, accountId: string): Card[] {
 }
 
 /**
+ * The kinds a card can be recorded **from** — PLAN, today — read off `linkedFrom` rather than named,
+ * for exactly the reason `BALANCE_KIND_IDS` is (D-061).
+ */
+const LINK_SOURCE_KIND_IDS: CardKindId[] = [
+  ...new Set(CARD_KIND_LIST.flatMap((kind) => (kind.linkedFrom === null ? [] : [kind.linkedFrom]))),
+]
+const LINK_SOURCE_SLOTS = LINK_SOURCE_KIND_IDS.map(() => '?').join(', ')
+
+/** `source.id, source.account_id, …` — the join below has two copies of every column. */
+const SOURCE_COLUMNS = COLUMN_NAMES.map((column) => `source.${column}`).join(', ')
+
+/**
+ * **The open plans**: every plan in the account that no trade has been recorded from yet
+ * (`PHASE2_PLAN_CARD_SPEC.md` Part 2 §9).
+ *
+ * Derived at query time by a left join, never stored. A `PLACED / FILLED / CANCELLED` column would be
+ * a second source of truth kept in step with the link by hand, and the day it drifted the list would
+ * be wrong with nothing to show for it — D-003's reasoning, applied to a status instead of a balance.
+ * Delete the trade and the plan is open again; delete the plan and it is simply gone, while the trade
+ * it produced survives with its link cleared (`ON DELETE SET NULL`).
+ *
+ * "Plan" is the feature's name, from the spec; which kinds count is `linkedFrom`'s answer. Ordered as
+ * a day is — by the instant, then position, then id — so the list reads in the order he wrote them.
+ * `idx_cards_from_plan` (migration 0004) is what keeps the join off a full scan.
+ */
+export function listOpenPlans(db: Db, accountId: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(
+      `SELECT ${SOURCE_COLUMNS}
+         FROM cards AS source
+         LEFT JOIN cards AS recorded ON recorded.from_plan_card_id = source.id
+        WHERE source.account_id = ?
+          AND source.kind IN (${LINK_SOURCE_SLOTS})
+          AND recorded.id IS NULL
+        ORDER BY unixepoch(source.occurred_at, 'subsec'), source.sort_index, source.id`,
+    )
+    .all(accountId, ...LINK_SOURCE_KIND_IDS)
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/**
  * Every card in the journal, for a backup.
  *
  * Ordered by `account_id, day, sort_index, id` rather than by the instant: this is not a reading
@@ -216,7 +297,19 @@ export function updateCard(
   const current = getCard(db, id)
   if (current === null) return null
 
-  const next = CardSchema.parse({ ...current, ...patch, updated_at: updatedAt })
+  /**
+   * **The never-updated columns are dropped from the patch before the merge**, not only from the SET.
+   *
+   * Leaving them out of the SET alone kept the database right and made this function lie: a patch
+   * naming `kind` was validated *as if* the kind had changed — refused outright for a plan with a
+   * position, and for a words-only plan accepted and returned as a NOTE while the row stayed a PLAN.
+   * Stripped here, the row that is validated, the row that is written and the row that is returned
+   * are the same row (11c′, found by the test for D-112).
+   */
+  const writable = Object.fromEntries(
+    Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
+  )
+  const next = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
 
   db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(next)
 

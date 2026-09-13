@@ -7,6 +7,7 @@ import {
   PositionFields,
   positionErrors,
   positionPayload,
+  riskOfTheSizeSent,
   usePositionForm,
 } from '../../risk/PositionForm.tsx'
 import { NoBalance, RiskGroup, RiskPair, VolumeField } from '../../risk/RiskFields.tsx'
@@ -66,7 +67,9 @@ export function TradeForm({
       return null
     }
 
-    const payload = { body, timeframe, ...positionPayload(position) }
+    // No volume, no risk: a trade's percentage is what the size it sent came to (D-083), and the
+    // draft's 1.00% seed is not that. See `riskOfTheSizeSent`.
+    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null

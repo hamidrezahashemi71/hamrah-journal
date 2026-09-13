@@ -1,3 +1,4 @@
+import { netMinor } from '../../shared/money.ts'
 import { compareCards } from './ordering.ts'
 
 /**
@@ -41,7 +42,8 @@ export function runningBalance(
   let balance = initialBalanceMinor
 
   return [...results].sort(compareCards).map((card) => {
-    balance += (card.profit_minor ?? 0) - (card.loss_minor ?? 0)
+    // `netMinor` throws on a card with no money rather than counting it as zero — see its note.
+    balance += netMinor(card)
     return { id: card.id, balance_after_minor: balance }
   })
 }
@@ -52,7 +54,7 @@ export function currentBalance(
   results: readonly BalanceInput[],
 ): number {
   return results.reduce(
-    (balance, card) => balance + (card.profit_minor ?? 0) - (card.loss_minor ?? 0),
+    (balance, card) => balance + netMinor(card),
     initialBalanceMinor,
   )
 }

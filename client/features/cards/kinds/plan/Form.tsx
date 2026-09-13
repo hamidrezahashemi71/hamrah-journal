@@ -4,6 +4,7 @@ import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import {
+  blankRiskError,
   PositionFields,
   positionErrors,
   positionPayload,
@@ -67,8 +68,11 @@ export function PlanForm({
      * Text that is not a number parses to null, and a null column is perfectly valid — so without
      * this the card saves and the value he typed is gone with nothing to say so. `ResultForm` runs
      * the same guard over its two money boxes, and for the same reason.
+     *
+     * A plan also refuses an **empty** Risk % box, which would otherwise save as 0% (see
+     * `blankRiskError`). Only this form renders that box, so only this form asks.
      */
-    const unreadable = positionErrors(position)
+    const unreadable = { ...positionErrors(position), ...blankRiskError(position) }
     if (Object.keys(unreadable).length > 0) {
       setErrors(unreadable)
       return null

@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { openADay } from './helpers.ts'
+
 /**
  * The rest of the image surface, in a browser: reorder, per-image delete, and the delete
  * confirmation finally stating a number that is not zero.
@@ -43,25 +45,6 @@ async function pasteImage(page: Page, base64: string, type: string, name: string
     },
     [base64, type, name],
   )
-}
-
-async function openADay(page: Page, name: string): Promise<void> {
-  await page.goto('/#/accounts')
-
-  const start = page.getByRole('button', { name: 'Create an account' })
-  const add = page.getByRole('button', { name: 'New account' })
-  await expect(start.or(add).first()).toBeVisible()
-  await ((await start.count()) > 0 ? start : add).first().click()
-
-  await page.getByLabel('Name').fill(name)
-  await page.getByLabel('Broker').fill('FTMO')
-  await page.getByLabel('Starting balance').fill('10000.00')
-  await page.getByRole('button', { name: /^Create/ }).click()
-
-  // Enabled, not merely visible: `NewCardBar` is `disabled={dayView.loading}`, so it renders
-  // before the day has loaded and a click on it is swallowed. See the longer note on the copy in
-  // `keyboard-and-drafts.spec.ts`, where the race showed up as a flake.
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
 }
 
 test('the delete confirmation states the real image count', async ({ page }) => {

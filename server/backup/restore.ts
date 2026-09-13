@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { mediaPathsOf, type Backup } from '../../shared/schemas/backup.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
 import { countJournal, createAccount, deleteAllAccounts } from '../repository/accounts.ts'
@@ -120,6 +121,28 @@ function sweepable(oldPaths: readonly string[], newPaths: readonly string[]): st
   return [...new Set(oldPaths)].filter((relativePath) => !kept.has(relativePath))
 }
 
+/**
+ * **Every card with no link, then every card with one.** Found while planning 11c′, before the link
+ * could be written by anything.
+ *
+ * `journal.json` lists cards in `listAllCards` order — account, day, position, id — which is a
+ * serialisation order and knows nothing about references. `from_plan_card_id` is a foreign key to
+ * `cards` itself, checked on every INSERT, and a trade is free to sit *before* its plan in that order:
+ * moved to an earlier day tab, or back-filled onto one. Inserted as listed, that trade's INSERT meets
+ * a plan that is not there yet and the whole restore refuses — **a valid backup that cannot be put
+ * back**, which is the one thing a backup must never be.
+ *
+ * Two passes are enough, and not by luck: a card that is linked *to* never itself carries a link, and
+ * `shared/card-kinds/index.test.ts` holds that as a registry rule. If a chain ever became possible,
+ * this would need a real topological sort and that test would say so first.
+ */
+function linkedCardsLast(cards: readonly Card[]): Card[] {
+  return [
+    ...cards.filter((card) => card.from_plan_card_id === null),
+    ...cards.filter((card) => card.from_plan_card_id !== null),
+  ]
+}
+
 export function restoreNewestBackup(
   db: Db,
   backupsRoot: string,
@@ -168,7 +191,7 @@ export function restoreNewestBackup(
     db.transaction(() => {
       deleteAllAccounts(db)
       for (const account of journal.accounts) createAccount(db, account)
-      for (const card of journal.cards) createCard(db, card)
+      for (const card of linkedCardsLast(journal.cards)) createCard(db, card)
       for (const image of journal.card_images) createCardImage(db, image)
     })()
   } catch (cause: unknown) {

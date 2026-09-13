@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatMinor, formatMinorForInput, parseMoneyToMinor } from './money.ts'
+import { formatMinor, formatMinorForInput, netMinor, parseMoneyToMinor } from './money.ts'
 
 describe('parseMoneyToMinor', () => {
   it.each([
@@ -122,5 +122,28 @@ describe('formatMinorForInput', () => {
 
   it('refuses a non-integer, because that means money went through a float somewhere', () => {
     expect(() => formatMinorForInput(12.5)).toThrow()
+  })
+})
+
+describe('netMinor', () => {
+  it.each([
+    { profit_minor: 12_550, loss_minor: 0, expected: 12_550 },
+    { profit_minor: 0, loss_minor: 4_210, expected: -4_210 },
+    { profit_minor: 1_000, loss_minor: 250, expected: 750 },
+    { profit_minor: 0, loss_minor: 0, expected: 0 },
+  ])('nets $profit_minor − $loss_minor to $expected', ({ profit_minor, loss_minor, expected }) => {
+    expect(netMinor({ id: 'r', profit_minor, loss_minor })).toBe(expected)
+  })
+
+  /**
+   * **A balance-affecting card with no money is not worth zero.** It was, as `profit_minor ?? 0`, and
+   * that turned a row three layers refuse into a card silently absent from the balance. Now it says so.
+   */
+  it.each([
+    { profit_minor: null, loss_minor: 0 },
+    { profit_minor: 0, loss_minor: null },
+    { profit_minor: null, loss_minor: null },
+  ])('throws on profit $profit_minor / loss $loss_minor rather than counting it as zero', (columns) => {
+    expect(() => netMinor({ id: 'r-1', ...columns })).toThrow(/r-1 moves the balance but carries no profit or loss/)
   })
 })

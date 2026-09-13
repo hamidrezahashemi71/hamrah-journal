@@ -57,14 +57,15 @@ describe('migrations', () => {
    * database that is correct and slow, with nothing anywhere to say so — this assertion is the
    * only thing that would notice, and only while it stays exact.
    */
-  it('created the two indexes the month and day views read through', () => {
+  it('created the indexes the month view, the day view and the open-plans list read through', () => {
     const indexes = temp.db
       .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND name NOT LIKE 'sqlite_%'`)
       .all()
       .map((row) => (row as { name: string }).name)
       .sort()
 
-    expect(indexes).toEqual(['idx_cards_account_day', 'idx_images_card'])
+    // `idx_cards_from_plan` arrived with migration 0004 (11c′), beside the query it serves.
+    expect(indexes).toEqual(['idx_cards_account_day', 'idx_cards_from_plan', 'idx_images_card'])
   })
 
   /** SPEC.md §6, integration test 5. */

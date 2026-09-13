@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { openADay } from './helpers.ts'
+
 /**
  * The claim the whole app rests on: `Ctrl+V` puts a screenshot into a card, in one motion.
  *
@@ -40,35 +42,6 @@ async function pasteImage(page: Page, selector: string): Promise<void> {
     },
     [selector, PNG_BASE64],
   )
-}
-
-/**
- * A fresh account, which lands on today's day tab by itself.
- *
- * Two entry points because the button depends on whether any account exists yet: the empty state
- * offers "Create an account", the toolbar offers "New account". Creating one navigates straight
- * into its current month and day (`AccountsPage.handleCreate`), so there is no tab to click.
- */
-async function openADay(page: Page, name: string): Promise<void> {
-  // `#/accounts` explicitly, not `/`: this runs against the real dev database, which usually
-  // already holds an account — and the hash router would otherwise leave us wherever the last
-  // session was.
-  await page.goto('/#/accounts')
-
-  const start = page.getByRole('button', { name: 'Create an account' })
-  const add = page.getByRole('button', { name: 'New account' })
-  await expect(start.or(add).first()).toBeVisible()
-  await (await start.count() > 0 ? start : add).first().click()
-
-  await page.getByLabel('Name').fill(name)
-  await page.getByLabel('Broker').fill('FTMO')
-  await page.getByLabel('Starting balance').fill('10000.00')
-  await page.getByRole('button', { name: /^Create/ }).click()
-
-  // Enabled, not merely visible: `NewCardBar` is `disabled={dayView.loading}`, so it renders
-  // before the day has loaded and a click on it is swallowed. See the longer note on the copy in
-  // `keyboard-and-drafts.spec.ts`, where the race showed up as a flake.
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
 }
 
 test('a pasted screenshot lands in a card and survives a reload', async ({ page }) => {

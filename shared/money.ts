@@ -79,3 +79,36 @@ export function formatMinorForInput(minor: number): string {
   const absolute = Math.abs(minor)
   return `${sign}${String(Math.trunc(absolute / 100))}.${String(absolute % 100).padStart(2, '0')}`
 }
+
+/** Just enough of a balance-affecting card to say what it did to the balance. */
+export interface MoneyColumns {
+  readonly id: string
+  readonly profit_minor: number | null
+  readonly loss_minor: number | null
+}
+
+/**
+ * **What a balance-affecting card did to the balance** — profit minus loss, in minor units.
+ *
+ * Both columns are nullable in the row type only because other kinds share the row. On a card that
+ * moves the balance they cannot be null: `CardSchema` refuses such a row on every read (D-015), the
+ * DDL refuses it on every write (D-018), and the registry guard refuses a kind that could produce one
+ * (D-063). So a null here is not "no money" — it is a state three layers say cannot exist.
+ *
+ * It used to be `profit_minor ?? 0`, in `server/domain/balance.ts` and again in `ResultView`, which
+ * turns that impossible state into a card silently worth zero in the one figure the app exists to get
+ * right. The absence-as-zero guard (11c′) flagged both. **It throws instead**: a loud failure on a
+ * state that should never happen is better than a quiet wrong balance on one that somehow did.
+ *
+ * In `shared/` because both sides need it — the balance on the server, the amount on the Result row
+ * on the client (D-022).
+ */
+export function netMinor(card: MoneyColumns): number {
+  if (card.profit_minor === null || card.loss_minor === null) {
+    throw new Error(
+      `card ${card.id} moves the balance but carries no profit or loss — the row schema, the DDL ` +
+        'and the registry guard should all have refused it',
+    )
+  }
+  return card.profit_minor - card.loss_minor
+}

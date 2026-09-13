@@ -1,10 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
 
+import { ROOT, SCANNED_DIRECTORIES, sourceFilesUnder } from '../source-files.ts'
 import { CARD_KIND_IDS } from './types.ts'
 
 /**
@@ -39,11 +39,6 @@ import { CARD_KIND_IDS } from './types.ts'
  * `typescript` is already a devDependency (D-013); this adds nothing to install.
  */
 
-const ROOT = fileURLToPath(new URL('../..', import.meta.url))
-
-/** The three source trees. Scanning `shared/` too: the leak could just as easily land here. */
-const SCANNED_DIRECTORIES = ['client', 'server', 'shared']
-
 /**
  * Where naming a kind is legitimate. Every entry is a rule, not a waiver for a file that happened
  * to fail — if this list grows, the registry is leaking and the entry is the evidence.
@@ -75,34 +70,8 @@ const isTestFile = (path: string): boolean =>
   path.endsWith('.spec.ts') ||
   path.startsWith('server/test-support/')
 
-/**
- * Note what needs no exemption: `server/db/migrations/*.sql`.
- *
- * A migration names every kind in its `kind` CHECK, and §3's recipe step 3 *requires* a fifth kind
- * to add a new one — an applied migration is frozen history and may never be edited. It is not a
- * `.ts` file, so it is outside this scan without a rule having to say so.
- */
-const SCANNED_EXTENSIONS = ['.ts', '.tsx']
-
-function sourceFilesUnder(directory: string): string[] {
-  const found: string[] = []
-
-  const walk = (absolute: string): void => {
-    for (const entry of readdirSync(absolute, { withFileTypes: true })) {
-      const child = join(absolute, entry.name)
-      if (entry.isDirectory()) {
-        walk(child)
-        continue
-      }
-      if (SCANNED_EXTENSIONS.some((extension) => entry.name.endsWith(extension))) {
-        found.push(relative(ROOT, child).split(sep).join('/'))
-      }
-    }
-  }
-
-  walk(join(ROOT, directory))
-  return found
-}
+// `server/db/migrations/*.sql` needs no exemption: the walk in `shared/source-files.ts` reads
+// `.ts`/`.tsx` only, and its note says why that is the right boundary for this guard.
 
 /**
  * Every piece of literal *text* in a file: plain strings, each fixed chunk of a template, and

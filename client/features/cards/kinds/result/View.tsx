@@ -1,3 +1,4 @@
+import { netMinor } from '../../../../../shared/money.ts'
 import { CardShell, Money } from '../../../../design/index.ts'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
@@ -16,9 +17,9 @@ import styles from '../shared.module.css'
  * silently. A balance missing a digit is not a cosmetic problem; it is a wrong number on screen.
  */
 export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media }: CardViewProps) {
-  const profit = card.profit_minor ?? 0
-  const loss = card.loss_minor ?? 0
-  const net = profit - loss
+  // Not `profit_minor ?? 0`: a Result with no money is a row three layers refuse, and showing it as
+  // a flat zero would hide that it exists. `netMinor` says so instead.
+  const net = netMinor(card)
 
   return (
     <CardShell

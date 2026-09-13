@@ -1,4 +1,6 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test } from '@playwright/test'
+
+import { blur, dialogClosed, openADay } from './helpers.ts'
 
 /**
  * Day 9's two features, in a real browser — because neither can be proven anywhere else.
@@ -11,60 +13,6 @@ import { expect, test, type Page } from '@playwright/test'
  *
  * So these run against the real server, and they assert the things a person would check by hand.
  */
-
-/** A fresh account, which lands on today's day tab by itself. See the note in `paste.spec.ts`. */
-async function openADay(page: Page, name: string): Promise<void> {
-  await page.goto('/#/accounts')
-
-  const start = page.getByRole('button', { name: 'Create an account' })
-  const add = page.getByRole('button', { name: 'New account' })
-  await expect(start.or(add).first()).toBeVisible()
-  await ((await start.count()) > 0 ? start : add).first().click()
-
-  await page.getByLabel('Name').fill(name)
-  await page.getByLabel('Broker').fill('FTMO')
-  await page.getByLabel('Starting balance').fill('10000.00')
-  await page.getByRole('button', { name: /^Create/ }).click()
-
-  /**
-   * **Enabled, not merely visible** — and this is the whole of a flake that failed about one run
-   * in three.
-   *
-   * `NewCardBar` is `disabled={dayView.loading}`, so the picker renders *before* the day it
-   * belongs to has arrived. `toBeVisible()` passes against that disabled bar, the test carries on,
-   * and then `N` — which moves focus to the first picker button — does nothing, because **a
-   * disabled button cannot take focus**. The assertion that followed failed, pointing at the
-   * keyboard map, which was working correctly the entire time.
-   *
-   * The product is deliberately unchanged. Whether pressing `N` during a load should do something
-   * better than nothing is a real question and a separate one.
-   */
-  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
-}
-
-/** Nothing focused, so a bare keypress belongs to the app rather than to a field. */
-async function blur(page: Page): Promise<void> {
-  await page.evaluate(() => { (document.activeElement as HTMLElement | null)?.blur() })
-}
-
-/**
- * Wait until the dialog is really gone — **detached**, not merely hidden.
- *
- * `expect(getByRole('dialog')).toBeHidden()` is not the same thing and is the trap here. Closing a
- * native `<dialog>` removes its `open` attribute *synchronously*, which makes the element
- * `display: none` and drops it out of the accessibility tree at once — so the role query goes to
- * zero while React has still not processed the `close` event into `setComposing(null)`.
- *
- * A test that carried on at that point was acting on a page that still considered a dialog open,
- * so the keyboard map correctly ignored the next keypress and the failure looked like a bug in the
- * app. Exactly D-060's shape: an assertion that passes against the wrong thing.
- *
- * `locator('dialog')` is a CSS query, so it counts attached elements whether visible or not, and
- * reaching zero means React has committed the unmount.
- */
-async function dialogClosed(page: Page): Promise<void> {
-  await expect(page.locator('dialog')).toHaveCount(0)
-}
 
 test.describe('the keyboard map', () => {
   /**

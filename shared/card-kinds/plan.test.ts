@@ -80,10 +80,19 @@ describe('#plan and #trade carry the same position', () => {
   /**
    * Both directions. The loop above would pass if a kind grew an *extra* position column the other
    * did not have, which is drift wearing the other hat.
+   *
+   * **They differ by exactly one field, and the test names it.** Until 11c′ this asserted identical
+   * lists; declaring `from_plan_card_id` on `#trade` turned it red, as it should have. The link is
+   * not part of the symmetry — it points from the trade to the plan and never back — so the honest
+   * version of the rule is "identical, except for the link", written out rather than loosened to
+   * "the position columns match", which would let any other extra field through unremarked.
    */
-  it('gives the two kinds identical field lists', () => {
+  it('gives the two kinds identical field lists, except that a trade names its plan', () => {
     expect(Object.keys(PlanPayloadSchema.shape).sort()).toEqual(
-      Object.keys(TradePayloadSchema.shape).sort(),
+      Object.keys(TradePayloadSchema.shape)
+        .filter((key) => key !== 'from_plan_card_id')
+        .sort(),
     )
+    expect(Object.hasOwn(PlanPayloadSchema.shape, 'from_plan_card_id')).toBe(false)
   })
 })

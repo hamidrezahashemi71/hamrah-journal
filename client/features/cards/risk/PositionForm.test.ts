@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../../../../shared/schemas/card.ts'
-import { positionPayload, type PositionForm } from './PositionForm.tsx'
+import { blankRiskError, positionPayload, riskOfTheSizeSent, type PositionForm } from './PositionForm.tsx'
 import { initialDraft } from './recompute.ts'
 import type { RiskDraft } from './types.ts'
 
@@ -147,5 +147,66 @@ describe('editing a saved card keeps what it came with', () => {
   it('still sends the position of a card that had one, with nothing touched', () => {
     expect(saved({ direction: 'SHORT' }).draft.direction).toBe('SHORT')
     expect(positionPayload(saved({ direction: 'SHORT' })).direction).toBe('SHORT')
+  })
+})
+
+/**
+ * **An empty Risk % box is not 0%.** The reducer reads it as zero so the form can keep computing
+ * while the number is retyped; at save that zero would be stored as a plan to risk nothing. Found by
+ * the absence-as-zero guard (11c′), which flagged the `?? 0` that produces it.
+ */
+describe('an empty risk box on a plan refuses the save', () => {
+  const withRiskText = (riskPct: string, hasPosition = true): PositionForm =>
+    form({ riskPctBp: 0 }, { hasPosition, texts: { entry: '', stop: '', target: '', volume: '', riskPct, riskMoney: '' } })
+
+  it('refuses a card with a position and nothing in the box', () => {
+    expect(blankRiskError(withRiskText(''))).toHaveProperty('risk_pct_bp')
+  })
+
+  it('refuses a box holding only spaces, which is the same nothing', () => {
+    expect(blankRiskError(withRiskText('   '))).toHaveProperty('risk_pct_bp')
+  })
+
+  it('says nothing about a card with no position — there is no risk to state', () => {
+    expect(blankRiskError(withRiskText('', false))).toEqual({})
+  })
+
+  it('accepts a zero he actually typed, which is a real answer', () => {
+    expect(blankRiskError(withRiskText('0.00'))).toEqual({})
+  })
+
+  /**
+   * **An emptied Risk amount box does store 0% — through a box that shows it.** The reducer reads the
+   * empty money box as zero, writes `riskPctBp = 0`, and the Risk % box re-renders as `0.00` before he
+   * saves. A visible zero is a value on screen he can read and correct, so it is not refused; this pins
+   * that it is the *percentage* box that carries it, which is what the guard's sanction relies on.
+   */
+  it('lets a zero through when the Risk % box shows it, as it does after the money box is emptied', () => {
+    const cleared = withRiskText('0.00')
+    expect(blankRiskError(cleared)).toEqual({})
+    expect(positionPayload(cleared).risk_pct_bp).toBe(0)
+  })
+})
+
+describe('a trade stores the risk of the size it sent', () => {
+  const sent = { symbol: 'XAUUSD', entry_price_scaled: 439_412, risk_input_mode: 'PERCENT', risk_pct_bp: 100 } as const
+
+  it('drops the seeded risk when no volume was sent', () => {
+    expect(riskOfTheSizeSent({ ...sent, volume_lots_hundredths: null })).toEqual({
+      ...sent,
+      volume_lots_hundredths: null,
+      risk_pct_bp: null,
+      risk_input_mode: null,
+    })
+  })
+
+  it('keeps the risk the typed volume came to', () => {
+    const payload = { ...sent, volume_lots_hundredths: 4, risk_pct_bp: 42 }
+    expect(riskOfTheSizeSent(payload)).toEqual(payload)
+  })
+
+  it('leaves a card with no position exactly as it was', () => {
+    const none = { symbol: null, volume_lots_hundredths: null, risk_input_mode: null, risk_pct_bp: null }
+    expect(riskOfTheSizeSent(none)).toEqual(none)
   })
 })

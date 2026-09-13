@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { TimeframeSchema } from '../schemas/primitives.ts'
+import { IdSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -23,22 +23,30 @@ import type { CardKindDefinition } from './types.ts'
  * computed**. That is a fact about the form, not about this schema: the columns are the same ones
  * a plan carries, and the difference lives in which of them `TradeForm` renders as inputs.
  *
- * ## `from_plan_card_id` is not declared, and that is load-bearing
+ * ## `from_plan_card_id` — declared on 11c′, and enforced the same day
  *
- * The column exists (migration 0002) and a trade is the only kind whose DDL CHECK permits it. It
- * is **not** in this schema, which under D-015's rule — a column belongs to a kind exactly when
- * that kind's payload schema declares it — means `CardSchema` forces it NULL on every row.
+ * The plan this trade was recorded from (Part 2 §9). Until 11c′ it was deliberately **not** declared,
+ * which under D-015's rule forced it NULL on every row and kept D-091's rule unreachable; a test
+ * asserted the absence so that declaring it would go red at the moment the enforcement became due.
+ * It did, and the enforcement arrived with it:
  *
- * So D-091's application-layer rule (a trade may link only to a card whose kind is PLAN, in the
- * same account) is not merely unbuilt, it is **unreachable**: no code path can populate the link.
- * It is declared, and enforced, in the session that builds the "Record the trade" button.
- * `trade.test.ts` asserts the absence, so the day that stops being true is a red test rather than
- * a silent gap.
+ * - **the kind it may point at is `linkedFrom`** below, read by `link.ts` — never PLAN written out
+ *   anywhere else;
+ * - **the plan must be in the same account**, which a CHECK cannot see and `link.ts` refuses;
+ * - **write-once**: absent from `UpdateCardInputSchema` and from the repository's UPDATE, like
+ *   `balance_at_plan_minor` (D-087). A patch can never re-point a trade at a different plan, and
+ *   editing the trade's notes cannot strip it;
+ * - `ON DELETE SET NULL` in the DDL: deleting a plan never takes the executed trade with it.
+ *
+ * Not in `POSITION_COLUMNS`, because the symmetry that list holds is between what a plan intended
+ * and what a trade did. The link is the one thing that is asymmetric by nature — it points from the
+ * trade to the plan, never back.
  */
 export const TradePayloadSchema = z.strictObject({
   body: z.string(),
   timeframe: TimeframeSchema.nullable(),
   ...POSITION_COLUMNS,
+  from_plan_card_id: IdSchema.nullable().default(null),
 })
 
 export const tradeKind = {
@@ -49,6 +57,8 @@ export const tradeKind = {
   schema: TradePayloadSchema,
   hasImages: true,
   affectsBalance: false,
+  /** A trade is recorded from a plan — the one link in the lifecycle that is a column (Part 2 §9). */
+  linkedFrom: 'PLAN',
 } as const satisfies CardKindDefinition
 
 export type TradePayload = z.infer<typeof TradePayloadSchema>

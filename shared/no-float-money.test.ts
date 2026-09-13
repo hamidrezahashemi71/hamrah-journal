@@ -1,9 +1,10 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join, relative, sep } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 
 import ts from 'typescript'
 import { describe, expect, it } from 'vitest'
+
+import { ROOT, SCANNED_DIRECTORIES, sourceFilesUnder } from './source-files.ts'
 
 /**
  * **The guard `SPEC.md` §6 has promised since day 1 and nobody had written.**
@@ -39,17 +40,12 @@ import { describe, expect, it } from 'vitest'
  * rewording correct documentation or adding suppressions — both of which teach the next person that
  * this guard is a thing to work around. `ts.createSourceFile` has no comments in it by construction.
  *
- * ## A note for whoever writes the third guard
+ * ## The file walk is shared
  *
- * `sourceFilesUnder` below is a second copy of the walk in `shared/card-kinds/no-kind-literals.test.ts`.
- * Deliberate at two: each guard stays readable and deletable on its own, and the walk is fifteen
- * lines. At three, extract it — two copies is duplication, three is a pattern nobody owns.
+ * This file carried the second copy of the walk in `shared/card-kinds/no-kind-literals.test.ts`, with
+ * a note saying to extract it at three. The third guard — `no-absence-as-zero.test.ts`, 11c′ — was
+ * that moment, and the walk is `shared/source-files.ts` now.
  */
-
-const ROOT = fileURLToPath(new URL('..', import.meta.url))
-
-const SCANNED_DIRECTORIES = ['client', 'server', 'shared']
-const SCANNED_EXTENSIONS = ['.ts', '.tsx']
 
 /**
  * **Tests are scanned, unlike in D-062, and that is the more important half.**
@@ -65,26 +61,6 @@ const SCANNED_EXTENSIONS = ['.ts', '.tsx']
  * satisfy this guard would delete the evidence for why `parseMoneyToMinor` is written the way it is.
  */
 const SANCTIONED = ['shared/money.test.ts']
-
-function sourceFilesUnder(directory: string): string[] {
-  const found: string[] = []
-
-  const walk = (absolute: string): void => {
-    for (const entry of readdirSync(absolute, { withFileTypes: true })) {
-      const child = join(absolute, entry.name)
-      if (entry.isDirectory()) {
-        walk(child)
-        continue
-      }
-      if (SCANNED_EXTENSIONS.some((extension) => entry.name.endsWith(extension))) {
-        found.push(relative(ROOT, child).split(sep).join('/'))
-      }
-    }
-  }
-
-  walk(join(ROOT, directory))
-  return found
-}
 
 /**
  * An identifier that holds one of the four scaled integers.

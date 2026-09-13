@@ -67,7 +67,14 @@ function toErrorResponse(error: Error): { status: 400 | 500; body: { error: stri
   // (ARCHITECTURE.md §1) — a damaged backup, a missing screenshot, nothing to restore. It is
   // listed here rather than being wrapped at the route so that a genuine fault during a restore,
   // a full disk say, keeps its 500 instead of being dressed up as the user's mistake (D-025).
-  if (error instanceof RequestRefused || error instanceof BackupRefused) {
+  //
+  // `CardLinkRefused` likewise: a trade recorded from a note, or from another account's plan, is
+  // refused by the repository (D-091) in a sentence that says which rule it broke.
+  if (
+    error instanceof RequestRefused ||
+    error instanceof BackupRefused ||
+    error instanceof cards.CardLinkRefused
+  ) {
     return { status: 400, body: { error: error.message } }
   }
 
@@ -224,6 +231,17 @@ export function createApp({
         balances,
         balance_minor: currentBalance(account.initial_balance_minor, results),
       })
+    })
+
+    /**
+     * The plans no trade has been recorded from yet — derived by a join, never a status column
+     * (Part 2 §9). Account-wide rather than per day: a plan written before the open is still open
+     * when the day tab moves on.
+     */
+    .get('/api/accounts/:id/open-plans', (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      return c.json(cards.listOpenPlans(db, account.id))
     })
 
     /**

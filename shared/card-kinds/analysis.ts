@@ -17,6 +17,7 @@ export const analysisKind = {
   schema: AnalysisPayloadSchema,
   hasImages: true,
   affectsBalance: false,
+  linkedFrom: null,
 } as const satisfies CardKindDefinition
 
 export type AnalysisPayload = z.infer<typeof AnalysisPayloadSchema>

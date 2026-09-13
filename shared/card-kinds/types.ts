@@ -43,4 +43,19 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
   readonly hasImages: boolean
   /** Only RESULT, today. The balance is derived from exactly these cards. */
   readonly affectsBalance: boolean
+  /**
+   * **The kind a card of this kind may be recorded from**, through `from_plan_card_id` — or null for a
+   * kind that links to nothing. PLAN on TRADE, today (`PHASE2_PLAN_CARD_SPEC.md` Part 2 §9).
+   *
+   * Everything that has to know "a trade comes from a plan" reads this instead of naming either:
+   * the rule that refuses a link to the wrong kind (`link.ts`, D-091), the open-plans query, and the
+   * "Record the trade" button. Without it each of those would spell a kind outside the registry,
+   * which is the leak D-062's guard exists to catch.
+   *
+   * Two invariants are held by `index.test.ts` rather than by the type: a kind with a `linkedFrom`
+   * declares the column and a kind without one does not (D-015's rule, as D-063 held it for money),
+   * and **a kind that is linked from never itself carries a link** — one level, which is what lets a
+   * restore insert every unlinked card before every linked one and be done.
+   */
+  readonly linkedFrom: CardKindId | null
 }

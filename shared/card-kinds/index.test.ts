@@ -70,6 +70,39 @@ describe('the card-kind registry', () => {
     }
   })
 
+  it('lets exactly one kind be recorded from another: a TRADE, from a PLAN', () => {
+    const links = CARD_KIND_LIST.filter((kind) => kind.linkedFrom !== null).map((kind) => [kind.id, kind.linkedFrom])
+    expect(links).toEqual([['TRADE', 'PLAN']])
+  })
+
+  /**
+   * **`linkedFrom` is a promise about a column**, exactly as `affectsBalance` is a promise about two
+   * (D-063). A kind that named a source but did not declare `from_plan_card_id` would have its link
+   * forced NULL by `CardSchema` and the DDL — the button would appear to work and record nothing. The
+   * converse is a kind carrying a link nothing is allowed to check.
+   */
+  it('makes a kind declare from_plan_card_id exactly when it names a kind it is linked from', () => {
+    for (const kind of CARD_KIND_LIST) {
+      expect(
+        Object.hasOwn(kind.schema.shape, 'from_plan_card_id'),
+        `${kind.id}: linkedFrom is ${String(kind.linkedFrom)}`,
+      ).toBe(kind.linkedFrom !== null)
+    }
+  })
+
+  /**
+   * **One level, and a restore depends on it.** The self-referencing foreign key is checked on every
+   * insert, and `restoreNewestBackup` inserts every card with no link before every card with one. That
+   * order is sufficient only if a card that is *linked to* never itself *links* — otherwise a chain
+   * would need a real topological sort, and a two-pass restore would refuse a valid backup.
+   */
+  it('never lets a kind that is linked from carry a link of its own', () => {
+    const sources = new Set(CARD_KIND_LIST.map((kind) => kind.linkedFrom).filter((id) => id !== null))
+    for (const id of sources) {
+      expect(CARD_KINDS[id].linkedFrom, `${id} is linked from and also links`).toBeNull()
+    }
+  })
+
   it('gives every kind a non-empty label', () => {
     for (const kind of CARD_KIND_LIST) {
       expect(kind.label.trim().length).toBeGreaterThan(0)

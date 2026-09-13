@@ -306,6 +306,43 @@ export function positionErrors(position: PositionForm): Record<string, string> {
 }
 
 /**
+ * **A trade stores the risk of the size it sent — and when no size was sent, no risk.**
+ *
+ * `data-integrity-reviewer`, 11c′. A trade's `risk_pct_bp` means *what the volume he really sent came
+ * to* (D-083), and the form keeps it in step as the volume is typed. But the draft opens seeded at the
+ * plan default of 1.00%, so a trade saved with an entry and a stop and **no volume** stored
+ * `risk_pct_bp = 100` and `risk_input_mode = PERCENT` — a risk nobody chose and no trade ran, on a
+ * form that never shows either value. It is the non-zero cousin of absence-as-zero, which the guard
+ * names as outside its reach, and it is exactly the column the plan-versus-trade comparison will read.
+ *
+ * `TradeForm` runs this and `PlanForm` does not: on a plan the same 1.00% is on screen in the Risk %
+ * box, so it is a value he can see and change rather than one invented behind his back.
+ */
+export function riskOfTheSizeSent(payload: Partial<CardPayload>): Partial<CardPayload> {
+  if (payload.volume_lots_hundredths !== null && payload.volume_lots_hundredths !== undefined) return payload
+  return { ...payload, risk_pct_bp: null, risk_input_mode: null }
+}
+
+/**
+ * **An empty Risk % box on a card that has a position refuses the save** — for the form that
+ * renders that box, which is why this is its own function rather than a line in `positionErrors`.
+ *
+ * While he types, `useRiskDraft` reads an empty box as zero: the recomputation needs a number, and
+ * the box with the caret keeps its own (empty) text, so nothing false is on screen. At save the same
+ * zero would be stored as *"planned to risk 0%"* — a number he never typed, and the reopened card
+ * would show `0.00` where he left a blank. That is D-101's class exactly: absence wearing a value
+ * the schema accepts (`RiskPctBpSchema` allows zero, legitimately). Found by the absence-as-zero
+ * guard on 11c′, which is the only reason it was looked at.
+ *
+ * `PlanForm` runs it and `TradeForm` does not: a trade has no risk box — its percentage is derived
+ * from the volume he typed (D-083) — so a refusal there would name a field that is not on screen.
+ */
+export function blankRiskError(position: PositionForm): Record<string, string> {
+  if (!position.hasPosition || position.texts.riskPct.trim() !== '') return {}
+  return { risk_pct_bp: 'Enter the risk as a percentage — an empty box would be saved as 0%.' }
+}
+
+/**
  * The five boxes both kinds share. The third slot of the top row is the parent's — a timeframe on
  * either card, nothing at all in a calculator that saves nothing.
  */

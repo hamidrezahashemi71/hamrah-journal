@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { planLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema, type CardImage } from './card-image.ts'
@@ -92,6 +93,27 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
         code: 'custom',
         path: ['cards', index, 'account_id'],
         message: `card ${card.id} belongs to account ${card.account_id}, which is not in this backup`,
+      })
+    }
+  })
+
+  /**
+   * **The link from a trade to its plan**, judged by the same rule the repository applies (D-091).
+   *
+   * Added on 11c′ with the link itself. Without it a hand-damaged file whose trade points at a
+   * missing plan, a note, or another account's plan would be refused at step 4 — after the files
+   * were copied — as a raw constraint string, or as a `CardLinkRefused` mid-transaction. Same *when*
+   * argument as the references above.
+   */
+  const cardsById = new Map(backup.cards.map((card) => [card.id, card]))
+  backup.cards.forEach((card, index) => {
+    if (card.from_plan_card_id === null) return
+    const refusal = planLinkRefusal(card, cardsById.get(card.from_plan_card_id) ?? null)
+    if (refusal !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cards', index, 'from_plan_card_id'],
+        message: `card ${card.id}: ${refusal} — this backup is damaged`,
       })
     }
   })

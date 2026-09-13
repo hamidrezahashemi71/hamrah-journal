@@ -24,26 +24,32 @@ describe('the TRADE payload', () => {
   })
 
   /**
-   * **The link to a plan is not declared yet, and that is what keeps D-091 unreachable.**
+   * **The link to a plan is declared — since 11c′, and not before.**
    *
-   * The column exists in the DDL and a trade is the only kind whose CHECK permits it. D-091's
-   * other half — that a trade may link only to a card whose kind is PLAN, in the same account —
-   * is an application-layer rule a CHECK cannot express, and it is not built. It does not need to
-   * be, because D-015's rule forces a column NULL on every row of a kind whose payload schema
-   * does not declare it: **nothing can write the link.**
-   *
-   * That argument is only as good as the premise, so the premise is a test. The session that adds
-   * the field will see this go red, which is exactly the moment the enforcement has to arrive
-   * with it.
+   * Until then this test asserted the opposite, on purpose: while the field was undeclared, D-015's
+   * rule forced the column NULL on every row and D-091's rule (a trade links only to a PLAN, in the
+   * same account) was unreachable. It went red the moment the field was added, which was the moment
+   * the enforcement in `link.ts` had to arrive with it. It did; see `link.test.ts` and the repository.
    */
-  it('does not declare from_plan_card_id, so nothing can write a link to a plan', () => {
-    expect(Object.hasOwn(TradePayloadSchema.shape, 'from_plan_card_id')).toBe(false)
+  it('declares from_plan_card_id — a trade may say which plan it was recorded from', () => {
+    expect(Object.hasOwn(TradePayloadSchema.shape, 'from_plan_card_id')).toBe(true)
     expect(
       TradePayloadSchema.safeParse({
         body: '',
         timeframe: null,
         from_plan_card_id: '0195b0d3-4a1e-7000-8000-000000000000',
       }).success,
+    ).toBe(true)
+  })
+
+  it('treats a missing link as none — most trades were never planned in the app', () => {
+    const parsed = TradePayloadSchema.parse({ body: '', timeframe: null })
+    expect(parsed.from_plan_card_id).toBeNull()
+  })
+
+  it('refuses a link that is not a card id', () => {
+    expect(
+      TradePayloadSchema.safeParse({ body: '', timeframe: null, from_plan_card_id: 'plan-1' }).success,
     ).toBe(false)
   })
 })

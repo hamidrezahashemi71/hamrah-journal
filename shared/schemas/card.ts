@@ -268,14 +268,28 @@ export const CreateCardInputSchema = CardRowSchema.omit({
  * A patch. `account_id` is not movable — a card belongs to the account it was written in — and
  * `sort_index` is the server's to assign, like the id and the timestamps: moving a card to
  * another day puts it at the end of that day (SPEC.md §5), which is not the client's decision.
+ *
+ * `from_plan_card_id` is **write-once**, set when the trade is recorded and never patched (11c′).
+ * A patch that could re-point a trade at a different plan would rewrite the one fact the link exists
+ * to preserve — *which* intention this execution answers — and the trade's edit form, which sends no
+ * link, would otherwise be one refactor away from stripping it. The repository's UPDATE leaves the
+ * column out as well, so the guarantee does not depend on this schema being the only caller (D-087).
+ *
+ * `kind` is write-once too, from the same session (D-112). A card does not change what it is, and a
+ * patchable kind was the one write path left that could break D-091 after the fact: a plan patched
+ * into a note or a trade leaves every trade recorded from it pointing at something that is no longer
+ * a plan — and then every backup refuses to be taken. Nothing in the app offered it; that was a
+ * property of the callers, which is the argument D-087 rejects.
  */
 export const UpdateCardInputSchema = CardRowSchema.omit({
   id: true,
+  kind: true,
   account_id: true,
   sort_index: true,
   created_at: true,
   updated_at: true,
   balance_at_plan_minor: true,
+  from_plan_card_id: true,
 }).partial()
 
 export type Card = z.infer<typeof CardSchema>

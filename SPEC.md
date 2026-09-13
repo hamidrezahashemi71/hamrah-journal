@@ -380,6 +380,39 @@ Three things that did not go to plan:
 - **The browser found a defect again** (D-097), for the sixth session running. Budgeted for, and it
   still cost the time it cost. See §7's banner in `ARCHITECTURE.md`.
 
+### Amended 2026-09-13, after 11c′ — the linkage split at the data/UI seam
+
+The brief for 11c′ named eight items. Planned honestly they measured **14.5 h**, or 13.0 h with the scratch
+calculator cut. `scope-warden` cut twice, **in the plan, before any code**, which makes four sessions
+running:
+
+- **The calculator first.** It is the brief's own first cut.
+- **Then the seam between data and UI**, for the same reason 11b/11b′ used it. With the column
+  writable and nothing in the UI writing it, every rule is still provable by integration tests.
+
+| session | contents | h |
+|---|---|---|
+| **11c′** ✅ | the DOM round-trip e2e spec · the absence-as-zero guard · `from_plan_card_id` declared, write-once · `linkedFrom` · D-091 enforced in the repository · restore ordering + backup link validation · `listOpenPlans` + route · migration 0004 + its query-plan test | ~10 |
+| 11c″ | "Record the trade" (a linked `#trade` seeded from the plan) · the open-plans list UI · the plan → trade e2e · the scratch calculator (Part 4 §18) | ~4.5 |
+| 11d | the lightbox + click-to-open (`PHASE2_CARD_INTERACTION_SPEC.md`) · the three warnings | TBD |
+
+**This also splits "Done means".** 11c′ proves the link is correct, enforced, restorable and indexed.
+11c″ makes it something he presses.
+
+Three things found that the brief did not contain:
+
+- **A valid backup would have become unrestorable** the day the button shipped. Cards restore in
+  serialisation order, the self-FK is checked immediately, and a trade can sort before its plan.
+  This was found while reading `restore.ts` during planning, and fixed before the link could be written (D-106).
+- **The guard found real hits, not only D-102's shape.**
+  - Two were on the balance path, a null silently worth zero. It now throws (D-108).
+  - One was a genuine silent 0% plan when the Risk % box was left empty (D-109).
+- **Not fixed, recorded for 11c″.** On a new `#plan` or `#trade` the Symbol box *shows* the first instrument, but a
+  card whose position controls were never touched saves `symbol` NULL (D-101 records only what he did).
+  Reopened, it reads `—`. Nothing he chose is lost, but what the form displayed at save and what came
+  back differ. The button session touches exactly this form, so it is the place to decide whether the
+  default should be shown blank.
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been
@@ -397,3 +430,25 @@ Hamidreza can log a full trading day — two analyses with screenshots, a trade,
 And: **adding a fifth card kind takes under an hour**, touching one folder plus one migration.
 
 Those two sentences are the completion criteria. Not coverage, not feature count.
+
+### The second criterion, measured on 11c — and the caveat, written as it happened
+
+`#plan` was the first real exercise of it. **It passed**: seven files, no migration (0002 had already
+widened the `kind` CHECK), nothing under `server/` touched, and the 218 integration tests green without
+an edit.
+
+**But "one folder" was "one folder plus a token".** Six of the seven files were the kind's own —
+`shared/card-kinds/{types,plan,index}.ts` and `client/features/cards/kinds/{plan/Form,plan/View,index}` —
+and the seventh was an accent colour in `client/design/tokens.css`. That is arguably correct, since design
+tokens belong in the design system, but a round number should not stand in for what actually happened.
+The honest statement of the criterion is: **one kind folder, one line in each registry index, and one
+design token — plus a migration only when the `kind` CHECK has not already been widened.**
+
+Two predictions were made in advance and are recorded beside what happened:
+
+- **Test churn from inserting `PLAN` at index 1** was predicted at ~8 lines in `keymap.test.ts` and ~15
+  digit presses in the keyboard e2e spec. The actual was **8 and 6**. That churn is the price of an
+  ordering choice (D-092), not of the recipe.
+- **Registry fields.** §8 predicted 11c would add two. `scope-warden` **removed** both instead, ruling
+  that the one naming what "Record the trade" creates was linkage infrastructure. It landed on 11c′ as
+  `linkedFrom` (D-103), with the linkage it serves.

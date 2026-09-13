@@ -31,7 +31,11 @@ import type { CardKindDefinition } from './types.ts'
  * kind-conditional DDL CHECK already (migration 0002), because that CHECK could not be added by
  * `ALTER` later. Nothing writes it until the MetaTrader fill, so it is not declared here: leaving
  * it out keeps Zod **stricter** than the DDL, which is the safe direction, and the fill's own
- * session adds the one line. Same for `#trade`'s `from_plan_card_id` — see D-091 and `trade.ts`.
+ * session adds the one line.
+ *
+ * `from_plan_card_id` is absent too, and permanently rather than for now: the link points from a
+ * trade *to* a plan, so a plan never carries one. `index.test.ts` holds that as a registry rule —
+ * a kind that is linked from never links — because a restore relies on it (see `linkedFrom`).
  */
 export const PlanPayloadSchema = z.strictObject({
   body: z.string(),
@@ -49,6 +53,7 @@ export const planKind = {
   /** A plan is drawn on a chart before it is taken, so it carries screenshots like the rest. */
   hasImages: true,
   affectsBalance: false,
+  linkedFrom: null,
 } as const satisfies CardKindDefinition
 
 export type PlanPayload = z.infer<typeof PlanPayloadSchema>
