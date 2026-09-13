@@ -1,5 +1,7 @@
 node_modules/
-backup/
+# Anchored to the root: the hand-made copy of data/ lives there. Unanchored, this also matched
+# server/backup/, and a new test in that folder was silently left out of a commit (11c′).
+/backup/
 data/
 data-e2e/
 dist/
