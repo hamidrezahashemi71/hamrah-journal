@@ -1,13 +1,23 @@
 import type { CardKindId } from '../../../../shared/card-kinds/types.ts'
 import { AnalysisForm } from './analysis/Form.tsx'
+import analysisEn from './analysis/locale/en.ts'
+import analysisFa from './analysis/locale/fa.ts'
 import { AnalysisView } from './analysis/View.tsx'
 import { NoteForm } from './note/Form.tsx'
+import noteEn from './note/locale/en.ts'
+import noteFa from './note/locale/fa.ts'
 import { NoteView } from './note/View.tsx'
 import { PlanForm } from './plan/Form.tsx'
+import planEn from './plan/locale/en.ts'
+import planFa from './plan/locale/fa.ts'
 import { PlanView } from './plan/View.tsx'
 import { ResultForm } from './result/Form.tsx'
+import resultEn from './result/locale/en.ts'
+import resultFa from './result/locale/fa.ts'
 import { ResultView } from './result/View.tsx'
 import { TradeForm } from './trade/Form.tsx'
+import tradeEn from './trade/locale/en.ts'
+import tradeFa from './trade/locale/fa.ts'
 import { TradeView } from './trade/View.tsx'
 import type { CardKindUi } from './types.ts'
 
@@ -20,18 +30,19 @@ import type { CardKindUi } from './types.ts'
  *
  * `Record<CardKindId, CardKindUi>` makes a missing registration a compile error, and a guard test
  * proves every registered kind really has a View and a Form. Adding a fifth kind is: a folder
- * here, a line below, and the shared definition — nothing else.
+ * here, a line below, and the shared definition — nothing else. The folder now holds the kind's
+ * words too, in `locale/en.ts` and `locale/fa.ts` (D-163), so it is still one folder.
  *
  * The `Form` half is what answers the second of the three "which kind?" questions a create flow
  * asks. The other two are answered by iterating the shared registry (the kind picker) and by each
  * Form building its own payload (D-046) — so none of the three is a `switch`.
  */
 export const CARD_KIND_UI = {
-  ANALYSIS: { View: AnalysisView, Form: AnalysisForm },
-  PLAN: { View: PlanView, Form: PlanForm },
-  TRADE: { View: TradeView, Form: TradeForm },
-  RESULT: { View: ResultView, Form: ResultForm },
-  NOTE: { View: NoteView, Form: NoteForm },
+  ANALYSIS: { View: AnalysisView, Form: AnalysisForm, words: { en: analysisEn, fa: analysisFa } },
+  PLAN: { View: PlanView, Form: PlanForm, words: { en: planEn, fa: planFa } },
+  TRADE: { View: TradeView, Form: TradeForm, words: { en: tradeEn, fa: tradeFa } },
+  RESULT: { View: ResultView, Form: ResultForm, words: { en: resultEn, fa: resultFa } },
+  NOTE: { View: NoteView, Form: NoteForm, words: { en: noteEn, fa: noteFa } },
 } as const satisfies Record<CardKindId, CardKindUi>
 
 export function getCardKindUi(id: CardKindId): CardKindUi {

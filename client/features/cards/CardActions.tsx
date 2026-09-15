@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react'
 
+import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 
 /**
  * The edit and delete controls on a card row.
@@ -22,14 +24,16 @@ interface CardActionsProps {
 }
 
 export function CardActions({ onEdit, onDelete, children }: CardActionsProps) {
+  const words = useWords(CARDS_WORDS).actions
+
   return (
     <>
       {children}
       <Button size="sm" variant="ghost" onClick={onEdit}>
-        Edit
+        {words.edit}
       </Button>
       <Button size="sm" variant="ghost" onClick={onDelete}>
-        Delete
+        {words.delete}
       </Button>
     </>
   )

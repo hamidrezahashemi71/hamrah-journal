@@ -2,10 +2,17 @@ import { hasPosition } from '../../../../shared/card-kinds/position.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardPayload, CardSeed } from '../kinds/types.ts'
-import { explainPrice, explainScaled, HUNDREDTHS_SCALE } from './format.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type riskEn from './locale/en.ts'
 import type { PositionForm } from './PositionForm.tsx'
 import type { Direction, RiskDraft } from './types.ts'
 import type { RiskTexts } from './useRiskDraft.ts'
+
+/**
+ * How each box refuses, in the page's language (D-164) — the risk locale's `refuse` words, handed in by
+ * the form that renders the boxes, so this file stays pure and says nothing in any language itself.
+ */
+type Refusals = Words<typeof riskEn>['refuse']
 
 /**
  * **What a position form shows, sends and refuses** — the pure half of `PositionForm.tsx`, moved here
@@ -169,7 +176,7 @@ export function positionPayload(position: PositionForm): Partial<CardPayload> {
  * Keyed by **column name**, so the message lands beside the box that caused it — the same shape
  * `fieldErrors` produces, and the same guard `ResultForm` already runs over its two money boxes.
  */
-export function positionErrors(position: PositionForm): Record<string, string> {
+export function positionErrors(position: PositionForm, refuse: Refusals): Record<string, string> {
   const scale = position.instrument?.price_scale ?? 100
   const { texts } = position
 
@@ -178,13 +185,13 @@ export function positionErrors(position: PositionForm): Record<string, string> {
     if (message !== null) found[column] = message
   }
 
-  note('entry_price_scaled', explainPrice(texts.entry, scale))
-  note('stop_price_scaled', explainPrice(texts.stop, scale))
-  note('target_price_scaled', explainPrice(texts.target, scale))
-  note('volume_lots_hundredths', explainScaled(texts.volume, HUNDREDTHS_SCALE, 'volume'))
+  note('entry_price_scaled', refuse.price(texts.entry, scale))
+  note('stop_price_scaled', refuse.price(texts.stop, scale))
+  note('target_price_scaled', refuse.price(texts.target, scale))
+  note('volume_lots_hundredths', refuse.volume(texts.volume))
   // A risk percentage that will not parse is stored as 0% otherwise — a card recording that he
   // planned to risk nothing, which is not what he typed.
-  note('risk_pct_bp', explainScaled(texts.riskPct, HUNDREDTHS_SCALE, 'percentage'))
+  note('risk_pct_bp', refuse.percentage(texts.riskPct))
 
   return found
 }
@@ -233,7 +240,9 @@ export function riskOfTheSizeSent(payload: Partial<CardPayload>): Partial<CardPa
  * `PlanForm` runs it and `TradeForm` does not: a trade has no risk box — its percentage is derived
  * from the volume he typed (D-083) — so a refusal there would name a field that is not on screen.
  */
+export const BLANK_RISK_REFUSAL = 'Enter the risk as a percentage — an empty box would be saved as 0%.'
+
 export function blankRiskError(position: PositionForm): Record<string, string> {
   if (!position.hasPosition || position.texts.riskPct.trim() !== '') return {}
-  return { risk_pct_bp: 'Enter the risk as a percentage — an empty box would be saved as 0%.' }
+  return { risk_pct_bp: BLANK_RISK_REFUSAL }
 }

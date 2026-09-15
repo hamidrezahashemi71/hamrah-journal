@@ -125,6 +125,14 @@ export function offsetOf(occurredAt: string, now: Date = new Date()): string {
 }
 
 /**
+ * The sentence a time that will not read is refused with — written once, here, where the refusal is made,
+ * so the English locale says exactly this and the Farsi one says its own (D-163).
+ */
+export function timeRefusal(time: string): string {
+  return `Enter a time as HH:MM — got "${time}".`
+}
+
+/**
  * The instant a card is saved with (D-044).
  *
  * A plain `<input type="datetime-local">` cannot do this job: its value carries no offset, so
@@ -163,7 +171,7 @@ export function composeOccurredAt(
   if (match === null) {
     // The alternative to refusing is filing the card at midnight on a day nobody chose — a wrong
     // number, written silently. The field is `required`, so this is the belt to that brace.
-    throw new Error(`Enter a time as HH:MM — got "${time}".`)
+    throw new Error(timeRefusal(time))
   }
 
   const [, hours = '', minutes = '', seconds] = match

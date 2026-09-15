@@ -6,9 +6,8 @@ import { openADay } from './helpers.ts'
 /**
  * **One preference sets the direction of the whole app** — `PHASE3_LOCALIZATION_AND_UI_SPEC.md` §5, §7.
  *
- * The rest of the suite is pinned to English in `playwright.config.ts`; these override it. Nothing is
- * translated yet (12b), so this is the plumbing with English text: the document's `dir`, the stylesheet
- * mirroring from it, and Radix reading the same value.
+ * The rest of the suite is pinned to English in `playwright.config.ts`; these override it. The document's
+ * `dir`, the stylesheet mirroring from it, and Radix reading the same value.
  *
  * **The arrow key is the assertion that matters.** CSS mirrors from `<html dir>` on its own, but Radix
  * decides which arrow means "next" from its `DirectionProvider`, whose default is `ltr` and which says
@@ -16,6 +15,10 @@ import { openADay } from './helpers.ts'
  * that fails silently, so it is asserted by behaviour rather than by an attribute. Selection only: whether
  * focus follows it is `day-tabs.spec.ts`'s question, and asking it here too would let a B1 failure pass
  * itself off as a direction one.
+ *
+ * **Elements are found by role and hashtag, not by their words** (12b-2). From 12b-2 the Farsi case shows
+ * Farsi — the strip is `روزها`, the picker's name `#analysis، میانبر 1` — and this spec is about direction,
+ * not wording. Each describe block names its own direction and presses its own arrow on purpose (D-156).
  */
 
 /** Must match `baseURL` in `playwright.config.ts` — localStorage is seeded per origin. */
@@ -25,7 +28,8 @@ const preferring = (language: Language) => ({
   storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: language }] }] },
 })
 
-const tabs = (page: Page) => page.getByRole('tablist', { name: 'Days' }).getByRole('tab')
+/** The day strip — the page's one tablist, whatever its accessible name is in this language. */
+const tabs = (page: Page) => page.getByRole('tablist').getByRole('tab')
 
 async function leftEdges(page: Page): Promise<{ first: number; second: number }> {
   const [first, second] = await Promise.all([tabs(page).nth(0).boundingBox(), tabs(page).nth(1).boundingBox()])
@@ -36,7 +40,7 @@ async function leftEdges(page: Page): Promise<{ first: number; second: number }>
 
 /** The kind accent on the picker button — `border-inline-start`, so it is the leading edge either way. */
 async function accentSide(page: Page): Promise<'left' | 'right'> {
-  return page.getByRole('button', { name: '#analysis, shortcut 1' }).evaluate((button) => {
+  return page.getByRole('button', { name: /^#analysis/ }).evaluate((button) => {
     const style = getComputedStyle(button)
     return style.borderRightWidth === '2px' && style.borderLeftWidth !== '2px' ? 'right' : 'left'
   })

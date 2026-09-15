@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import './design/tokens.css'
 import { App } from './app/App.tsx'
 import { readDirection, readLanguage } from './app/language.ts'
+import { LanguageContext } from './app/locale/useWords.ts'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('no #root element')
@@ -22,7 +23,10 @@ document.documentElement.dir = direction
 createRoot(root).render(
   <StrictMode>
     <DirectionProvider dir={direction}>
-      <App />
+      {/* The words follow the same one read as `<html lang>` (D-163). */}
+      <LanguageContext value={language}>
+        <App />
+      </LanguageContext>
     </DirectionProvider>
   </StrictMode>,
 )

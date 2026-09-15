@@ -88,7 +88,7 @@ export function OpenPlans({ plans, instruments, currency, canRecord, onRecord, o
                   )}
                 </div>
                 {canRecord && recordsAs !== null && (
-                  <RecordButton label={recordsAs.label} onRecord={() => { onRecord(plan) }} />
+                  <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(plan) }} />
                 )}
               </li>
             )

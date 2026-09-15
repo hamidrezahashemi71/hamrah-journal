@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §1 (D-162). The Latin month label sits inside a Farsi
+ * sentence, so it is isolated — the sentence runs right to left around a figure that reads left to right.
+ */
+const fa = {
+  toolbar: {
+    positionSize: 'محاسبهٔ حجم',
+    accounts: 'حساب‌ها',
+  },
+  header: {
+    previousMonth: 'ماه قبل',
+    nextMonth: 'ماه بعد',
+    today: 'امروز',
+    balance: 'موجودی',
+    unavailable: 'در دسترس نیست',
+  },
+  days: {
+    label: 'روزها',
+    tab: (day: string, count: number): string => `${day}، ${String(count)} کارت`,
+  },
+  page: {
+    emptyMonth: (month: string): ReactNode =>
+      sentence('در ', ltr(month), ' هنوز چیزی ثبت نشده. برای شروع یک روز را انتخاب کنید.'),
+    monthCount: (total: number): ReactNode => `${String(total)} کارت در این ماه. یک روز را انتخاب کنید.`,
+    emptyDay: 'برای این روز هنوز چیزی ثبت نشده. با یک کارت شروع کنید.',
+  },
+  unavailable: {
+    title: 'این حساب باز نشد',
+  },
+} satisfies Words<typeof en>
+
+export default fa

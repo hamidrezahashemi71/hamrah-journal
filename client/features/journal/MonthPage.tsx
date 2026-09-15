@@ -4,8 +4,11 @@ import { thresholdsOf } from '../../../shared/position-checks.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { Button, Toolbar } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
 import { CardList } from '../cards/CardList.tsx'
@@ -37,6 +40,8 @@ const NO_INSTRUMENTS: readonly Instrument[] = []
 
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const { account, view, dayView, openPlans, instruments, reloadAfterWrite } = useMonthData(accountId, month, day)
+  const words = useWords(JOURNAL_WORDS)
+  const common = useWords(COMMON_WORDS)
 
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [deleting, setDeleting] = useState<Card | null>(null)
@@ -92,10 +97,10 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     <div className={styles.page}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
-          Position size
+          {words.toolbar.positionSize}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => { navigate({ name: 'accounts' }) }}>
-          Accounts
+          {words.toolbar.accounts}
         </Button>
       </Toolbar>
 
@@ -132,16 +137,14 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
             <p className={styles.error} role="alert">
               {view.error}{' '}
               <Button variant="ghost" size="sm" onClick={view.reload}>
-                Try again
+                {common.tryAgain}
               </Button>
             </p>
           )}
 
           {day === null && !view.loading && (
             <p className={styles.muted}>
-              {total === 0
-                ? `Nothing logged in ${monthLabel(month)} yet. Pick a day to start.`
-                : `${String(total)} cards this month. Pick a day.`}
+              {total === 0 ? words.page.emptyMonth(monthLabel(month)) : words.page.monthCount(total)}
             </p>
           )}
 
@@ -149,12 +152,12 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
             <p className={styles.error} role="alert">
               {dayView.error}{' '}
               <Button variant="ghost" size="sm" onClick={dayView.reload}>
-                Try again
+                {common.tryAgain}
               </Button>
             </p>
           )}
 
-          {day !== null && dayView.loading && <p className={styles.muted}>Loading…</p>}
+          {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
 
           {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
             <CardList
@@ -173,7 +176,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
               screen below, so it says it in one line rather than repeating them. */}
           {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
-            <p className={styles.muted}>Nothing logged on this day yet. Start with a card.</p>
+            <p className={styles.muted}>{words.page.emptyDay}</p>
           )}
 
           {/* The picker sits under the day, where the next card goes — one click to the right

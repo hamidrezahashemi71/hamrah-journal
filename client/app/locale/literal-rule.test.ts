@@ -63,6 +63,12 @@ describe('what the rule lets through', () => {
     ['a single letter, as a key name', '<kbd>N</kbd>'],
     ['a prop that carries no words', '<input inputMode="decimal" type="text" />'],
     ['user text in a variable', '<p dir="auto" title={plan.body}>{plan.body}</p>'],
+    /**
+     * 12b-2, D-163: the first cut matched any literal *anywhere* inside a word prop's expression, so an element
+     * placed in `title` had its own `dir="auto"` flagged as user text — `MonthPage`'s toolbar, on the day it
+     * left the allow-list. A prop is read like a child: the literal itself, or a `?:` / `&&` branch of it.
+     */
+    ['an element inside a word prop, with its own attributes', '<Toolbar title={<span dir="auto">{name}</span>} />'],
   ])('%s', async (_name, jsx) => {
     expect(await hits(`const element = ${jsx}`)).toBe(0)
   })

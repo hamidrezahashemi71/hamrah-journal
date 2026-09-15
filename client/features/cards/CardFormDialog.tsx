@@ -6,11 +6,14 @@ import type { Thresholds } from '../../../shared/position-checks.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { Dialog } from '../../design/index.ts'
 import { createCard, updateCard } from './api.ts'
 import { draftKey, draftSlot } from './draft.ts'
+import { KindLabelContext } from './kindLabel.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput } from './kinds/types.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
 
 /**
@@ -69,7 +72,15 @@ export function CardFormDialog({
   const source = target.mode === 'record' ? target.from : undefined
 
   const definition = getCardKind(kindId)
-  const { Form } = getCardKindUi(kindId)
+  const { Form, words: kindWords } = getCardKindUi(kindId)
+  const kindLabel = useWords(kindWords).label
+  const words = useWords(CARDS_WORDS).kinds
+  const title =
+    card !== undefined
+      ? words.editTitle(kindLabel)
+      : source !== undefined
+        ? words.recordTitle(kindLabel)
+        : words.newTitle(kindLabel)
 
   /**
    * The plan's numbers, captured once — the form reads them only when it opens, and the plan itself
@@ -149,36 +160,39 @@ export function CardFormDialog({
   return (
     <Dialog
       open
-      title={`${card !== undefined ? 'Edit' : source !== undefined ? 'Record the' : 'New'} ${definition.label.toLowerCase()}`}
+      title={title}
       // This dialog holds work. A click beside it must not discard the entry and the screenshots
       // pasted into it — and the draft cannot rescue the screenshots, only the words. `Esc` and
       // Cancel still close it, because those are decisions.
       dismiss="explicit"
       onClose={handleClose}
     >
-      <Form
-        card={card}
-        day={day}
-        definition={definition}
-        {...(images !== undefined ? { images } : {})}
-        {...(seed !== undefined ? { seed } : {})}
-        instruments={instruments}
-        balanceMinor={balanceMinor}
-        currency={currency}
-        thresholds={thresholds}
-        /*
-         * Where this form's draft lives. Built here because this is the only component that knows
-         * the account and whether a card is being created or edited.
-         *
-         * On a create the key carries the *kind*, or an abandoned Analysis would be restored into
-         * the next new Note — dropping its text into a form with different fields. On an edit it
-         * carries the card id. `day` is the tab the dialog opened on, never the editable field:
-         * the key has to be stable for the life of the form.
-         */
-        draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id))}
-        onSubmit={handleSubmit}
-        onCancel={handleClose}
-      />
+      {/* The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`. */}
+      <KindLabelContext value={kindLabel}>
+        <Form
+          card={card}
+          day={day}
+          definition={definition}
+          {...(images !== undefined ? { images } : {})}
+          {...(seed !== undefined ? { seed } : {})}
+          instruments={instruments}
+          balanceMinor={balanceMinor}
+          currency={currency}
+          thresholds={thresholds}
+          /*
+           * Where this form's draft lives. Built here because this is the only component that knows
+           * the account and whether a card is being created or edited.
+           *
+           * On a create the key carries the *kind*, or an abandoned Analysis would be restored into
+           * the next new Note — dropping its text into a form with different fields. On an edit it
+           * carries the card id. `day` is the tab the dialog opened on, never the editable field:
+           * the key has to be stable for the life of the form.
+           */
+          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id))}
+          onSubmit={handleSubmit}
+          onCancel={handleClose}
+        />
+      </KindLabelContext>
     </Dialog>
   )
 }

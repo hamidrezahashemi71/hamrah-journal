@@ -91,25 +91,56 @@ export function parseDecimalToScaled(
   tooPrecise: (decimals: number, value: string) => string = (decimals, value) =>
     `a ${subject} here has ${String(decimals)} decimal places: ${value}`,
 ): number {
-  const decimals = decimalsFor(scale)
-  const trimmed = input.trim()
-  const match = PRICE.exec(trimmed)
+  const read = readDecimal(input, scale)
+  if (read.ok) return read.scaled
 
-  if (match === null) throw new Error(`not a ${subject}: ${input}`)
+  if (read.problem === 'notNumber') throw new Error(`not a ${subject}: ${input}`)
+  if (read.problem === 'tooPrecise') throw new Error(tooPrecise(read.decimals, input))
+  throw new Error(`${subject} is too large to hold exactly: ${input}`)
+}
+
+/** The three ways a typed decimal fails to be a value at a scale (12b-2, D-164). */
+export type DecimalProblemKind = 'notNumber' | 'tooPrecise' | 'tooLarge'
+
+export interface DecimalProblem {
+  readonly problem: DecimalProblemKind
+  /** The decimal places the scale holds — what a "too precise" refusal has to name. */
+  readonly decimals: number
+}
+
+/**
+ * **What is wrong with a typed decimal, as a fact rather than a sentence** — or `null` when it reads.
+ *
+ * `parseDecimalToScaled` asks exactly this and words its own English; the client asks it to word the same
+ * refusal in Farsi, so no language has to be read back out of another's message (D-164). Empty is
+ * `notNumber`, as the parser has always thrown for it: whether an empty *box* refuses is its caller's call.
+ *
+ * **A scale that is not a power of ten throws**, from `decimalsFor`, exactly as the parser does — it is a
+ * broken instrument row, not something a person typed, and the server refuses such a row before it is ever
+ * sent (`PriceScaleSchema`). `data-integrity-reviewer`, 12b-2: said here because "or `null`" read as total.
+ */
+export function decimalProblem(input: string, scale: number): DecimalProblem | null {
+  const read = readDecimal(input, scale)
+  return read.ok ? null : { problem: read.problem, decimals: read.decimals }
+}
+
+type DecimalRead = { readonly ok: true; readonly scaled: number } | ({ readonly ok: false } & DecimalProblem)
+
+/** The one place a typed decimal is checked — the regex, the scale's decimals, and the exact-integer ceiling. */
+function readDecimal(input: string, scale: number): DecimalRead {
+  const decimals = decimalsFor(scale)
+  const match = PRICE.exec(input.trim())
+  if (match === null) return { ok: false, problem: 'notNumber', decimals }
 
   const [, whole = '0', fraction = ''] = match
-  if (fraction.length > decimals) {
-    throw new Error(tooPrecise(decimals, input))
-  }
+  if (fraction.length > decimals) return { ok: false, problem: 'tooPrecise', decimals }
 
   const scaled = Number(whole) * scale + Number(fraction.padEnd(decimals, '0') || '0')
 
   // Not a theoretical limit: the calculator multiplies a scaled price by a volume and a per-unit
   // value, and a value that is already near the ceiling makes that product silently lossy.
-  if (!Number.isSafeInteger(scaled)) {
-    throw new Error(`${subject} is too large to hold exactly: ${input}`)
-  }
-  return scaled
+  if (!Number.isSafeInteger(scaled)) return { ok: false, problem: 'tooLarge', decimals }
+  return { ok: true, scaled }
 }
 
 /**

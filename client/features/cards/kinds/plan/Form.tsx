@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { useWords } from '../../../../app/locale/useWords.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
+import { RISK_WORDS } from '../../risk/locale/index.ts'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
 import { checksOf, RiskAdvice, RrAdvice } from '../../risk/PositionNotes.tsx'
@@ -60,6 +62,7 @@ export function PlanForm({
   const openingTimeframe = (card ?? seed)?.timeframe ?? null
   const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const words = useWords(RISK_WORDS)
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
   // A plan is advice, before the fact (D-140). Read by the read-out below and by nothing that saves.
@@ -74,9 +77,11 @@ export function PlanForm({
      * the same guard over its two money boxes, and for the same reason.
      *
      * A plan also refuses an **empty** Risk % box, which would otherwise save as 0% (see
-     * `blankRiskError`). Only this form renders that box, so only this form asks.
+     * `blankRiskError`). Only this form renders that box, so only this form asks — and says it in the
+     * page's language, from the rule's answer rather than its English sentence (D-163).
      */
-    const unreadable = { ...positionErrors(position), ...blankRiskError(position) }
+    const blank = 'risk_pct_bp' in blankRiskError(position) ? { risk_pct_bp: words.fields.blankRisk } : {}
+    const unreadable = { ...positionErrors(position, words.refuse), ...blank }
     if (Object.keys(unreadable).length > 0) {
       setErrors(unreadable)
       return null
@@ -116,7 +121,7 @@ export function PlanForm({
       <BodyField
         value={body}
         onChange={setBody}
-        label="Notes"
+        label={words.fields.notes}
         autoFocus
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />
@@ -135,25 +140,25 @@ export function PlanForm({
         entered — and the volume is what the two of them produce.
       */}
       {position.instruments.length > 0 && position.balanceKnown && (
-        <RiskGroup legend="Risk and size">
+        <RiskGroup legend={words.groups.plan}>
           <RiskRow>
             <RiskPercentField
               value={position.texts.riskPct}
               onChange={(text) => { position.setText('riskPct', text) }}
-              hint="Of the balance"
+              hint={words.hints.ofBalance}
               {...(errors.risk_pct_bp !== undefined ? { error: errors.risk_pct_bp } : {})}
             />
             <RiskMoneyField
               value={position.texts.riskMoney}
               onChange={(text) => { position.setText('riskMoney', text) }}
               onBlur={position.settleRiskMoney}
-              hint="Or say it in money"
+              hint={words.hints.inMoney}
             />
             <VolumeField
-              label="Volume (lots)"
+              label={words.fields.volumeLots}
               value={position.texts.volume}
               onChange={(text) => { position.setText('volume', text) }}
-              hint="Computed"
+              hint={words.hints.computed}
               {...(errors.volume_lots_hundredths !== undefined
                 ? { error: errors.volume_lots_hundredths }
                 : {})}

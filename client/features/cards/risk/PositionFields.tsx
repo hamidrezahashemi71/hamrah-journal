@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { useWords } from '../../../app/locale/useWords.ts'
+import { RISK_WORDS } from './locale/index.ts'
 import type { PositionForm } from './PositionForm.tsx'
 import {
   DirectionField,
@@ -60,12 +62,13 @@ export function PositionFields({
   errors: Record<string, string>
   children?: ReactNode
 }) {
+  const words = useWords(RISK_WORDS).position
   if (position.instruments.length === 0) return <NoInstruments />
 
   const scale = position.instrument?.price_scale ?? 100
 
   return (
-    <RiskGroup legend="Position">
+    <RiskGroup legend={words.legend}>
       <RiskRow>
         <SymbolField
           value={position.symbol}
@@ -83,7 +86,7 @@ export function PositionFields({
 
       <RiskRow>
         <PriceField
-          label="Entry"
+          label={words.entry}
           priceScale={scale}
           value={position.texts.entry}
           onChange={(text) => { position.setText('entry', text) }}
@@ -92,14 +95,14 @@ export function PositionFields({
             : {})}
         />
         <PriceField
-          label="Stop"
+          label={words.stop}
           priceScale={scale}
           value={position.texts.stop}
           onChange={(text) => { position.setText('stop', text) }}
           {...(errors.stop_price_scaled !== undefined ? { error: errors.stop_price_scaled } : {})}
         />
         <PriceField
-          label="Target"
+          label={words.target}
           priceScale={scale}
           value={position.texts.target}
           onChange={(text) => { position.setText('target', text) }}

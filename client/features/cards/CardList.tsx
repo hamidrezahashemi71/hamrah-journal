@@ -99,7 +99,7 @@ export function CardList({
                   onDelete={() => { onDelete(card) }}
                 >
                   {recordsAs !== null && (
-                    <RecordButton label={recordsAs.label} onRecord={() => { onRecord(card) }} />
+                    <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} />
                   )}
                 </CardActions>
               }

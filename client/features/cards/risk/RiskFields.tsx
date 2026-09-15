@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { decimalsFor } from '../../../../shared/price.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { DirectionSchema } from '../../../../shared/schemas/primitives.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
 import { Field, Select, TextInput } from '../../../design/index.ts'
+import { RISK_WORDS } from './locale/index.ts'
 import type { Direction } from './types.ts'
 import styles from './Risk.module.css'
 
@@ -15,19 +17,13 @@ import styles from './Risk.module.css'
  * > The risk fields are a self-contained component that receives values and emits changes. Whether
  * > those values are persisted is the parent's business, not the component's.
  *
- * Part 5 then adds that the two cards run the calculation in **opposite directions** — a plan is
- * three prices and a percentage that produce a size; a trade is four facts that produce the risk
- * that was actually run — and §21 is explicit about how that difference is expressed:
+ * Part 5 adds that the two cards run the calculation in **opposite directions** — a plan is three prices
+ * and a percentage that produce a size; a trade is four facts that produce the risk actually run — and
+ * §21 says the difference is **which fields the parent renders as inputs**, never a `readOnlyFields`
+ * set, an `isPlan` flag or any equivalent inside the component.
  *
- * > the difference is **which fields the parent renders as inputs**, not a branch inside the
- * > calculator. If a `readOnlyFields` set, an `isPlan` flag or any equivalent appears inside the
- * > component, the seam has been cut in the wrong place: compose the fields differently instead.
- *
- * So there is no `mode` prop here, and there is nothing to add one to: every export below is a
- * single box or a single row of them, and `PlanForm` and `TradeForm` each list the ones they want.
- * The plan lists a risk-percent box; the trade lists a volume box. Neither component knows the
- * other exists, and the scratch calculator is a third parent that lists whichever it likes.
- *
+ * So there is no `mode` prop here, and nothing to add one to: every export below is a single box or a
+ * single row of them, and `PlanForm`, `TradeForm` and the scratch calculator each list the ones they want.
  * The one thing that would break this is a component here that renders *the whole form*. There
  * deliberately is not one.
  */
@@ -73,15 +69,16 @@ export function PriceField({
 
 /** Lots, in the hundredths the column stores: `0.04` is `4`. */
 export function VolumeField({
-  label = 'Volume',
+  label,
   value,
   onChange,
   hint,
   error,
 }: Omit<NumberFieldProps, 'label'> & { label?: string }) {
+  const words = useWords(RISK_WORDS).fields
   return (
     <NumberBox
-      label={label}
+      label={label ?? words.volume}
       value={value}
       onChange={onChange}
       placeholder="0.00"
@@ -93,9 +90,10 @@ export function VolumeField({
 
 /** The risk he is asking for, as a percentage of the balance. `1.00` is one percent. */
 export function RiskPercentField({ value, onChange, hint, error }: Omit<NumberFieldProps, 'label'>) {
+  const words = useWords(RISK_WORDS).fields
   return (
     <NumberBox
-      label="Risk %"
+      label={words.riskPct}
       value={value}
       onChange={onChange}
       placeholder="1.00"
@@ -109,16 +107,15 @@ export function RiskPercentField({ value, onChange, hint, error }: Omit<NumberFi
  * The same risk, in money. §11: both are always shown, and the mode records which one he typed, so
  * reopening the card shows it the way it was entered.
  *
- * Labelled "Risk amount" rather than "Risk", so the two boxes cannot be mistaken for each other by
- * eye or read out identically — they sit side by side and mean the same quantity twice.
- *
- * **It holds the request, never the realised risk** (11d, A4), and on `onBlur` it settles to the amount
- * the card can record — a whole basis point of the balance (`settleMoneyRequest`).
+ * Labelled "Risk amount" rather than "Risk", so the two boxes cannot be mistaken for each other by eye or
+ * read out identically. **It holds the request, never the realised risk** (11d, A4), and on `onBlur` it
+ * settles to the amount the card can record — a whole basis point of the balance (`settleMoneyRequest`).
  */
 export function RiskMoneyField({ value, onChange, onBlur, hint, error }: Omit<NumberFieldProps, 'label'>) {
+  const words = useWords(RISK_WORDS).fields
   return (
     <NumberBox
-      label="Risk amount"
+      label={words.riskAmount}
       value={value}
       onChange={onChange}
       placeholder="0.00"
@@ -191,8 +188,9 @@ export function DirectionField({
   onChange: (direction: Direction) => void
   error?: string
 }) {
+  const words = useWords(RISK_WORDS).fields
   return (
-    <Field label="Direction" {...(error !== undefined ? { error } : {})}>
+    <Field label={words.direction} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <Select
           id={id}
@@ -212,7 +210,7 @@ export function DirectionField({
           )}
           {DirectionSchema.options.map((option) => (
             <option key={option} value={option}>
-              {option === 'LONG' ? 'Long' : 'Short'}
+              {option === 'LONG' ? words.long : words.short}
             </option>
           ))}
         </Select>
@@ -239,8 +237,9 @@ export function SymbolField({
   instruments: readonly Instrument[]
   error?: string
 }) {
+  const words = useWords(RISK_WORDS).fields
   return (
-    <Field label="Symbol" {...(error !== undefined ? { error } : {})}>
+    <Field label={words.symbol} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <Select
           id={id}
@@ -287,11 +286,8 @@ export function RiskGroup({ legend, children }: { legend: string; children: Reac
 
 /** There is no instrument to price against. A sentence, because it should never happen. */
 export function NoInstruments() {
-  return (
-    <p className={styles.unavailable}>
-      No instruments are set up, so a position cannot be priced. The rest of the card still saves.
-    </p>
-  )
+  const words = useWords(RISK_WORDS).fields
+  return <p className={styles.unavailable}>{words.noInstruments}</p>
 }
 
 /**
@@ -303,10 +299,6 @@ export function NoInstruments() {
  * The prices above still work and still save; only the sizing waits.
  */
 export function NoBalance() {
-  return (
-    <p className={styles.unavailable}>
-      The account balance has not loaded, so a risk percentage and a size cannot be worked out yet.
-      Everything else on this card still saves.
-    </p>
-  )
+  const words = useWords(RISK_WORDS).fields
+  return <p className={styles.unavailable}>{words.noBalance}</p>
 }

@@ -3,7 +3,9 @@ import { formatScaled } from '../../../../shared/price.ts'
 import { plannedRrHundredths, riskForVolumeMinor, riskPctBpOf } from '../../../../shared/risk.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
 import { formatLots, formatPct, formatRr } from './format.ts'
+import { RISK_WORDS } from './locale/index.ts'
 import styles from './PositionSummary.module.css'
 
 /**
@@ -43,6 +45,9 @@ export function PositionSummary({
   instruments: readonly Instrument[]
   currency: string
 }) {
+  const position = useWords(RISK_WORDS).position
+  const fields = useWords(RISK_WORDS).fields
+  const readout = useWords(RISK_WORDS).readout
   const instrument = instruments.find((row) => row.symbol === card.symbol) ?? null
   // No symbol is a card that is only words, which is a legitimate plan and a legitimate trade.
   if (card.symbol === null || instrument === null) return null
@@ -82,17 +87,17 @@ export function PositionSummary({
   return (
     <p className={styles.position}>
       <span className={styles.side}>
-        {card.symbol} {card.direction === 'SHORT' ? 'Short' : 'Long'}
+        {card.symbol} {card.direction === 'SHORT' ? fields.short : fields.long}
       </span>
       {card.volume_lots_hundredths !== null && (
-        <Part label="Size">{formatLots(card.volume_lots_hundredths)}</Part>
+        <Part label={readout.size}>{formatLots(card.volume_lots_hundredths)}</Part>
       )}
-      {entry !== null && <Part label="Entry">{price(entry)}</Part>}
-      {stop !== null && <Part label="Stop">{price(stop)}</Part>}
-      {target !== null && <Part label="Target">{price(target)}</Part>}
-      {rr !== null && <Part label="R:R">{formatRr(rr)}</Part>}
+      {entry !== null && <Part label={position.entry}>{price(entry)}</Part>}
+      {stop !== null && <Part label={position.stop}>{price(stop)}</Part>}
+      {target !== null && <Part label={position.target}>{price(target)}</Part>}
+      {rr !== null && <Part label={readout.rr}>{formatRr(rr)}</Part>}
       {risk !== null && (
-        <Part label="Risk">
+        <Part label={readout.risk}>
           {formatMinor(risk)} {currency}
           {pctBp !== null && ` · ${formatPct(pctBp)}`}
         </Part>

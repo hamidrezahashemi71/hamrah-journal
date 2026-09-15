@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { useWords } from '../../../../app/locale/useWords.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
+import { RISK_WORDS } from '../../risk/locale/index.ts'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
 import { checksOf, RiskMark, RrMark } from '../../risk/PositionNotes.tsx'
@@ -51,6 +53,7 @@ export function TradeForm({
   const openingTimeframe = (card ?? seed)?.timeframe ?? null
   const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const words = useWords(RISK_WORDS)
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
   // A trade is a fact, so the rules leave a mark rather than advice (D-140). Nothing that saves reads it.
@@ -64,7 +67,7 @@ export function TradeForm({
      * this the card saves and the value he typed is gone with nothing to say so. `ResultForm` runs
      * the same guard over its two money boxes, and for the same reason.
      */
-    const unreadable = positionErrors(position)
+    const unreadable = positionErrors(position, words.refuse)
     if (Object.keys(unreadable).length > 0) {
       setErrors(unreadable)
       return null
@@ -112,7 +115,7 @@ export function TradeForm({
       <BodyField
         value={body}
         onChange={setBody}
-        label="Notes"
+        label={words.fields.notes}
         autoFocus
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />
@@ -131,13 +134,13 @@ export function TradeForm({
         expressed as composition rather than as a branch.
       */}
       {position.instruments.length > 0 && position.balanceKnown && (
-        <RiskGroup legend="Size and risk">
+        <RiskGroup legend={words.groups.trade}>
           <RiskPair>
             <VolumeField
-              label="Volume (lots)"
+              label={words.fields.volumeLots}
               value={position.texts.volume}
               onChange={(text) => { position.setText('volume', text) }}
-              hint="What was sent"
+              hint={words.hints.sent}
               {...(errors.volume_lots_hundredths !== undefined
                 ? { error: errors.volume_lots_hundredths }
                 : {})}

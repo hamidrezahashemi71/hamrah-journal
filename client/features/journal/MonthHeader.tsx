@@ -1,6 +1,8 @@
+import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
 import type { MonthView } from './api.ts'
+import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthHeader.module.css'
 
@@ -17,18 +19,20 @@ interface MonthHeaderProps {
 }
 
 export function MonthHeader({ month, view, currency, onShiftMonth, onToday }: MonthHeaderProps) {
+  const words = useWords(JOURNAL_WORDS).header
+
   return (
     <header className={styles.header}>
       <div className={styles.monthNav}>
-        <Button variant="ghost" size="sm" aria-label="Previous month" onClick={() => { onShiftMonth(-1) }}>
+        <Button variant="ghost" size="sm" aria-label={words.previousMonth} onClick={() => { onShiftMonth(-1) }}>
           ←
         </Button>
         <h2 className={styles.month}>{monthLabel(month)}</h2>
-        <Button variant="ghost" size="sm" aria-label="Next month" onClick={() => { onShiftMonth(1) }}>
+        <Button variant="ghost" size="sm" aria-label={words.nextMonth} onClick={() => { onShiftMonth(1) }}>
           →
         </Button>
         <Button variant="ghost" size="sm" onClick={onToday}>
-          Today
+          {words.today}
         </Button>
       </div>
 
@@ -46,12 +50,12 @@ export function MonthHeader({ month, view, currency, onShiftMonth, onToday }: Mo
         actually given up.
       */}
       <div className={styles.balance}>
-        <span className={styles.balanceLabel}>Balance</span>
+        <span className={styles.balanceLabel}>{words.balance}</span>
         <span className={styles.balanceValue}>
           {view.data !== null ? (
             <Money minor={view.data.balance_minor} currency={currency} />
           ) : view.error !== null ? (
-            <span className={styles.unavailable}>Unavailable</span>
+            <span className={styles.unavailable}>{words.unavailable}</span>
           ) : (
             <span className={styles.muted}>…</span>
           )}

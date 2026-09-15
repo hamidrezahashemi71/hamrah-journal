@@ -55,8 +55,12 @@ for (const entry of CASES) {
     await page.getByRole('dialog').getByRole('button', { name: `Add ${definition.label}` }).click()
     await dialogClosed(page)
 
-    // The draft would restore the same values from the browser. Gone, so only the server can.
-    await page.evaluate(() => { localStorage.clear() })
+    // The draft would restore the same values from the browser. Gone, so only the server can — the drafts
+    // alone. Clearing all of `localStorage` also cleared the run's language and direction pins, so from
+    // 12b-2 the reloaded half ran in Farsi, and in `e2e-rtl` it had been running left to right (D-166).
+    await page.evaluate(() => {
+      for (const key of Object.keys(localStorage)) if (key.startsWith('hamrah:card-draft:')) localStorage.removeItem(key)
+    })
     await page.reload()
 
     await expect(page.locator('ol > li')).toHaveCount(1)

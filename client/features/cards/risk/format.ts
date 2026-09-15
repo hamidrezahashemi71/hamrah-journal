@@ -1,5 +1,11 @@
 import { formatMinorForInput, parseMoneyToMinor } from '../../../../shared/money.ts'
-import { formatScaled, parseDecimalToScaled, parsePriceToScaled } from '../../../../shared/price.ts'
+import {
+  decimalProblem,
+  formatScaled,
+  parseDecimalToScaled,
+  parsePriceToScaled,
+  type DecimalProblem,
+} from '../../../../shared/price.ts'
 
 /**
  * The edge where the risk form's text becomes integers, and back.
@@ -119,6 +125,20 @@ export function explainPrice(text: string, priceScale: number): string | null {
   } catch (cause: unknown) {
     return cause instanceof Error ? cause.message : `Not a price: ${text}`
   }
+}
+
+/**
+ * **The same refusal as a fact**, for a language other than the parser's (D-164): what is wrong with the
+ * box, and the text as the refusal should quote it. `null` exactly when `explainPrice`/`explainScaled`
+ * would say nothing — empty, or a number that reads — because it asks the same question of the same
+ * trimmed text. Unlike them it does not catch a broken scale: `decimalProblem` throws for one, and the
+ * instruments table cannot hold one (`PriceScaleSchema`).
+ */
+export function refusalOf(text: string, scale: number): (DecimalProblem & { readonly text: string }) | null {
+  const trimmed = withoutTrailingSeparator(text)
+  if (trimmed === '') return null
+  const found = decimalProblem(trimmed, scale)
+  return found === null ? null : { ...found, text: trimmed }
 }
 
 /** A stored integer back into the box it came from. `null` is an empty box, not a zero. */

@@ -2,9 +2,13 @@ import { useState } from 'react'
 
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Dialog } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { deleteCard, readCardCounts } from './api.ts'
+import { getCardKindUi } from './kinds/index.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import { clockTime } from './time.ts'
 import styles from './DeleteCardDialog.module.css'
 
@@ -34,6 +38,9 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
   const [error, setError] = useState<string | null>(null)
 
   const definition = getCardKind(card.kind)
+  const kindLabel = useWords(getCardKindUi(card.kind).words).label
+  const words = useWords(CARDS_WORDS)
+  const common = useWords(COMMON_WORDS)
 
   async function handleDelete(): Promise<void> {
     setDeleting(true)
@@ -42,7 +49,7 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       await deleteCard(card.id)
       onDeleted()
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not delete the card.')
+      setError(cause instanceof Error ? cause.message : words.delete.error)
     } finally {
       setDeleting(false)
     }
@@ -51,19 +58,19 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
   return (
     <Dialog
       open
-      title={`Delete this ${definition.label.toLowerCase()}?`}
+      title={words.kinds.deleteTitle(kindLabel)}
       onClose={onCancel}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Keep it
+            {words.delete.keep}
           </Button>
           <Button
             variant="danger"
             disabled={counts.data === null || deleting}
             onClick={() => void handleDelete()}
           >
-            {deleting ? 'Deleting…' : 'Delete card'}
+            {deleting ? words.delete.deleting : words.delete.button}
           </Button>
         </>
       }
@@ -84,15 +91,14 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
         </p>
       )}
 
-      {counts.loading && <p className={styles.line}>Counting what this would remove…</p>}
+      {counts.loading && <p className={styles.line}>{words.delete.counting}</p>}
 
       {counts.data !== null && (
         <>
-          <p className={styles.line}>
-            This deletes the card and <strong>{describe(counts.data.images, 'image')}</strong>,
-            including the image files on disk.
-          </p>
-          <p className={styles.warning}>This cannot be undone.</p>
+          {/* With no images it says so plainly — "and no images, including the image files on disk"
+              was the owner's correction, made to the English to match its Farsi (D-162). */}
+          <p className={styles.line}>{words.delete.body(counts.data.images)}</p>
+          <p className={styles.warning}>{words.delete.cannotUndo}</p>
         </>
       )}
 
@@ -106,9 +112,9 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       */}
       {counts.error !== null && (
         <p className={styles.warning} role="alert">
-          Could not count what this would remove: {counts.error}{' '}
+          {words.delete.countError} {counts.error}{' '}
           <Button variant="ghost" size="sm" onClick={counts.reload}>
-            Try again
+            {common.tryAgain}
           </Button>
         </p>
       )}
@@ -120,10 +126,4 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       )}
     </Dialog>
   )
-}
-
-/** "1 image" / "2 images" / "no images" — the counts are the point, so they read as language. */
-function describe(count: number, noun: string): string {
-  if (count === 0) return `no ${noun}s`
-  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`
 }

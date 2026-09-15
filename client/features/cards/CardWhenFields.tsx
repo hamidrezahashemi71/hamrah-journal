@@ -1,4 +1,6 @@
+import { useWords } from '../../app/locale/useWords.ts'
 import { Field, TextInput } from '../../design/index.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import { normaliseTimeInput } from './time.ts'
 import styles from './CardFormFrame.module.css'
 
@@ -13,7 +15,8 @@ import styles from './CardFormFrame.module.css'
  * 23:30 card. D-024, D-026 and D-045 were each a version of deriving one from the other.
  *
  * Which is why each field says which it is, in its own hint. Without them, "Day" and a time box
- * read as one datetime split in half — and that misreading is the defect.
+ * read as one datetime split in half — and that misreading is the defect. In Farsi "Happened on" is
+ * `زمان وقوع`, an instant, never `تاریخ` — the owner's correction, for exactly this reason (D-162).
  *
  * All three boxes are `dir="ltr"`: a date and a clock time are figures, and in a right-to-left page an
  * `auto` box starts empty on the right and jumps left on the first digit (PHASE3 spec §3, D-155).
@@ -42,9 +45,11 @@ export function CardWhenFields({
   onTimeChange,
   timeError,
 }: CardWhenFieldsProps) {
+  const words = useWords(CARDS_WORDS).when
+
   return (
     <div className={styles.when}>
-      <Field label="Day" hint="Which tab it is filed under.">
+      <Field label={words.day} hint={words.dayHint}>
         {({ id, describedBy }) => (
           <TextInput
             id={id}
@@ -59,10 +64,7 @@ export function CardWhenFields({
       </Field>
 
       {instantDate !== null && (
-        <Field
-          label="Happened on"
-          hint="When it actually happened. This is what orders it and moves the balance."
-        >
+        <Field label={words.happenedOn} hint={words.happenedOnHint}>
           {({ id, describedBy }) => (
             <TextInput
               id={id}
@@ -99,7 +101,7 @@ export function CardWhenFields({
         any request, and names them. `required` still covers the empty case, where the native message
         is perfectly good.
       */}
-      <Field label="Time" hint="24-hour, e.g. 14:30" {...(timeError !== null ? { error: timeError } : {})}>
+      <Field label={words.time} hint={words.timeHint} {...(timeError !== null ? { error: timeError } : {})}>
         {({ id, describedBy, invalid }) => (
           <TextInput
             id={id}
@@ -109,7 +111,7 @@ export function CardWhenFields({
             inputMode="numeric"
             dir="ltr"
             autoComplete="off"
-            placeholder="HH:MM"
+            placeholder={words.timePlaceholder}
             value={time}
             required
             onChange={(event) => { onTimeChange(event.target.value) }}

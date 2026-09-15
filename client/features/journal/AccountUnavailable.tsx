@@ -1,5 +1,8 @@
+import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { Button, Toolbar } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { JOURNAL_WORDS } from './locale/index.ts'
 import styles from './MonthPage.module.css'
 
 /**
@@ -14,19 +17,22 @@ import styles from './MonthPage.module.css'
  * it still wears that page's styles.
  */
 export function AccountUnavailable({ message, onRetry }: { message: string; onRetry: () => void }) {
+  const words = useWords(JOURNAL_WORDS).unavailable
+  const common = useWords(COMMON_WORDS)
+
   return (
     <div className={styles.page}>
-      <Toolbar title="Could not open this account" />
+      <Toolbar title={words.title} />
       <div className={styles.body}>
         <p className={styles.error} role="alert">
           {message}
         </p>
         <div className={styles.errorActions}>
           <Button variant="primary" onClick={onRetry}>
-            Try again
+            {common.tryAgain}
           </Button>
           <Button variant="secondary" onClick={() => { navigate({ name: 'accounts' }) }}>
-            Back to accounts
+            {common.backToAccounts}
           </Button>
         </div>
       </div>

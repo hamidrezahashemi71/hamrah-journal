@@ -3,7 +3,9 @@ import type { ReactNode } from 'react'
 import { positionChecks, type PositionChecks, type Thresholds } from '../../../../shared/position-checks.ts'
 import { formatScaled } from '../../../../shared/price.ts'
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
 import { formatLots, formatPct, formatRr } from './format.ts'
+import { RISK_WORDS } from './locale/index.ts'
 import type { RiskDerived, RiskDraft } from './types.ts'
 import styles from './Risk.module.css'
 
@@ -23,7 +25,8 @@ import styles from './Risk.module.css'
  *
  * The words carry the meaning, never the colour (WCAG 1.4.1), and neither tone uses a saturated colour:
  * profit and loss keep those (D-031). The R:R note fires on most of his trades (Part 1 §1, 20 of 25), so
- * it names the number that fixes it rather than raising its voice.
+ * it names the number that fixes it rather than raising its voice. Its figures are handed to the words
+ * already formatted, and each language places them — and isolates them — where its sentence puts them.
  */
 
 /** The figures the read-out already shows, handed to the rules with the account's thresholds. */
@@ -51,41 +54,35 @@ export function checksOf(
 
 /** Advice beside the R:R: the floor, and the target that reaches it. */
 export function RrAdvice({ checks, priceScale }: { checks: PositionChecks; priceScale: number | null }) {
+  const words = useWords(RISK_WORDS).advice
   const found = checks.rrBelowMin
   if (found === null) return null
   const target =
     found.targetAtLimitScaled === null || priceScale === null ? null : formatScaled(found.targetAtLimitScaled, priceScale)
-  return (
-    <Note variant="advice">
-      Under your {formatRr(found.limitHundredths)} minimum.{target === null ? null : ` Target ${target} reaches it.`}
-    </Note>
-  )
+  return <Note variant="advice">{words.rrUnder(formatRr(found.limitHundredths), target)}</Note>
 }
 
 /** Advice beside the risk: the ceiling, and the size that keeps within it. */
 export function RiskAdvice({ checks }: { checks: PositionChecks }) {
+  const words = useWords(RISK_WORDS).advice
   const found = checks.riskOverMax
   if (found === null) return null
-  return (
-    <Note variant="advice">
-      Over your {formatPct(found.limitBp)} limit.
-      {found.lotsAtLimitHundredths === null
-        ? ' No lot size keeps within it at this stop.'
-        : ` ${formatLots(found.lotsAtLimitHundredths)} lot keeps within it.`}
-    </Note>
-  )
+  const lots = found.lotsAtLimitHundredths === null ? null : formatLots(found.lotsAtLimitHundredths)
+  return <Note variant="advice">{words.riskOver(formatPct(found.limitBp), lots)}</Note>
 }
 
 /** The mark beside a trade's R:R. */
 export function RrMark({ checks }: { checks: PositionChecks }) {
+  const words = useWords(RISK_WORDS).mark
   const found = checks.rrBelowMin
-  return found === null ? null : <Note variant="mark">under {formatRr(found.limitHundredths)} min</Note>
+  return found === null ? null : <Note variant="mark">{words.rrUnder(formatRr(found.limitHundredths))}</Note>
 }
 
 /** The mark beside a trade's risk. */
 export function RiskMark({ checks }: { checks: PositionChecks }) {
+  const words = useWords(RISK_WORDS).mark
   const found = checks.riskOverMax
-  return found === null ? null : <Note variant="mark">over {formatPct(found.limitBp)} max</Note>
+  return found === null ? null : <Note variant="mark">{words.riskOver(formatPct(found.limitBp))}</Note>
 }
 
 function Note({ variant, children }: { variant: 'advice' | 'mark'; children: ReactNode }) {

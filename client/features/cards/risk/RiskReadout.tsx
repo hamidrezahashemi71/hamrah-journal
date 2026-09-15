@@ -2,7 +2,10 @@ import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
 import type { RiskRefusal } from '../../../../shared/risk.ts'
+import { ltr } from '../../../app/locale/isolate.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
 import { formatLots, formatPct, formatRr } from './format.ts'
+import { RISK_WORDS } from './locale/index.ts'
 import type { RiskDerived } from './types.ts'
 import styles from './Risk.module.css'
 
@@ -47,7 +50,14 @@ interface RiskReadoutProps {
   rrNote?: ReactNode
 }
 
+/** Which of the read-out's words says each refusal — a lookup, so the refusal's name never becomes a sentence. */
+const REFUSAL_WORD: Record<RiskRefusal, 'noStop' | 'belowMinLot'> = {
+  NO_STOP_DISTANCE: 'noStop',
+  BELOW_MIN_LOT: 'belowMinLot',
+}
+
 export function RiskReadout({ derived, lots, currency, riskNote, rrNote }: RiskReadoutProps) {
+  const words = useWords(RISK_WORDS).readout
   const money = derived?.riskActualMinor ?? null
   const pct = derived?.riskActualPctBp ?? null
   const rr = derived?.rrHundredths ?? null
@@ -59,34 +69,37 @@ export function RiskReadout({ derived, lots, currency, riskNote, rrNote }: RiskR
         The money and the percentage are **one figure**, not two. They are the same fact said twice
         — "$100.00, which is 1.00% of the account" — and splitting them cost a second label ("of
         balance") that read as a heading for a number standing on its own.
+
+        Each value isolates what is Latin and leaves the rest to the page (D-163, amending D-155): the
+        risk figure and the R:R are all figures, so all of each is isolated; the size is a number and a
+        unit, and only the number is — `0.08 لات` reads right to left with `0.08` whole.
       */}
       <Figure
-        label="Risk"
+        label={words.risk}
         value={
           money === null
             ? null
-            : `${formatMinor(money)} ${currency}${pct === null ? '' : ` · ${formatPct(pct)}`}`
+            : ltr(`${formatMinor(money)} ${currency}${pct === null ? '' : ` · ${formatPct(pct)}`}`)
         }
         note={riskNote}
       />
-      <Figure label="R:R" value={rr === null ? null : formatRr(rr)} note={rrNote} />
-      <Figure label="Size" value={lots === null ? null : `${formatLots(lots)} lot`} />
+      <Figure label={words.rr} value={rr === null ? null : ltr(formatRr(rr))} note={rrNote} />
+      <Figure label={words.size} value={lots === null ? null : words.lots(formatLots(lots))} />
       {refusal !== null && (
         <p className={styles.refusal} role="status">
-          {REFUSAL_TEXT[refusal]}
+          {words[REFUSAL_WORD[refusal]]}
         </p>
       )}
     </div>
   )
 }
 
-function Figure({ label, value, note }: { label: string; value: string | null; note?: ReactNode }) {
+function Figure({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
   return (
     <span className={styles.figure}>
       <span className={styles.figureLabel}>{label}</span>
-      {/* `dir="ltr"` isolates the composed figure — `100.00 USD · 1.00%` read `USD · 1.00% 100.00` in a
-          right-to-left page (D-155). It stays a `<span>`: `readForm` reads a figure as two spans. */}
-      <span className={`${styles.figureValue} ${value === null ? styles.figureEmpty : ''}`} dir="ltr">
+      {/* It stays a `<span>`: `readForm` reads a figure as two spans, label then value (D-151). */}
+      <span className={`${styles.figureValue} ${value === null ? styles.figureEmpty : ''}`}>
         {/* An em dash rather than a blank: the slot is empty on purpose, not broken. */}
         {value ?? '—'}
       </span>
@@ -94,17 +107,4 @@ function Figure({ label, value, note }: { label: string; value: string | null; n
       {note}
     </span>
   )
-}
-
-/**
- * **A refusal is an answer** (§5 rule 3). A stop so wide that even the minimum lot busts the budget
- * has a real thing to say — *this trade cannot be taken at this risk* — and that is more useful
- * than a number arrived at by relaxing the constraint the feature exists to hold.
- *
- * The sentence carries the meaning on its own; the colour is not doing the work (WCAG 1.4.1).
- */
-const REFUSAL_TEXT: Record<RiskRefusal, string> = {
-  NO_STOP_DISTANCE: 'The stop is at the entry, so there is no risk to size against.',
-  BELOW_MIN_LOT:
-    'Even the smallest lot risks more than that, so this trade cannot be taken at this risk.',
 }

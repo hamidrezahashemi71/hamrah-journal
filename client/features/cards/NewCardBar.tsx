@@ -2,7 +2,9 @@ import type { CSSProperties, Ref } from 'react'
 
 import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { digitForKind } from './keymap.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import styles from './NewCardBar.module.css'
 
 /**
@@ -28,9 +30,11 @@ interface NewCardBarProps {
 }
 
 export function NewCardBar({ onPick, disabled = false, ref }: NewCardBarProps) {
+  const words = useWords(CARDS_WORDS).picker
+
   return (
     <div className={styles.bar} ref={ref}>
-      <span className={styles.label}>New</span>
+      <span className={styles.label}>{words.new}</span>
       {CARD_KIND_LIST.map((definition) => {
         const digit = digitForKind(definition.id)
 
@@ -45,7 +49,7 @@ export function NewCardBar({ onPick, disabled = false, ref }: NewCardBarProps) {
             style={{ '--kind-accent': `var(--${definition.accent})` } as CSSProperties}
             // The visible hashtag stays inside the accessible name (WCAG 2.5.3), with the shortcut
             // spoken rather than left as a bare digit a screen reader would read as part of it.
-            {...(digit === null ? {} : { 'aria-label': `${definition.hashtag}, shortcut ${digit}` })}
+            {...(digit === null ? {} : { 'aria-label': words.shortcut(definition.hashtag, digit) })}
             onClick={() => { onPick(definition.id) }}
           >
             {/* Isolated, so `#plan` does not read `plan#` in a right-to-left page (D-155). */}

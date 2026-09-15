@@ -23,12 +23,17 @@ const WORD_PROPS = '/^(aria-label|aria-description|placeholder|title|alt|label|h
 export const LITERAL_MESSAGE =
   "User-visible text belongs in the feature's locale/en.ts and locale/fa.ts (PHASE3 spec §8, D-154), read by property."
 
+/**
+ * A word prop's expression is read the way a child is — the literal itself, or a `?:` / `&&` branch — and not
+ * as "any literal anywhere inside". The first cut used a descendant match, which reached into an element
+ * placed in the prop and flagged its own `dir="auto"` as user text (12b-2, D-163).
+ */
+const WORD_PROP = `JSXAttribute[name.name=${WORD_PROPS}]`
+
 export const literalTextSelectors: readonly { selector: string; message: string }[] = [
   `JSXText[value=/${LETTERS}/]`,
-  `JSXAttribute[name.name=${WORD_PROPS}] > Literal[value=/${LETTERS}/]`,
-  `JSXAttribute[name.name=${WORD_PROPS}] > JSXExpressionContainer Literal[value=/${LETTERS}/]`,
-  `JSXAttribute[name.name=${WORD_PROPS}] > JSXExpressionContainer TemplateElement[value.raw=/${LETTERS}/]`,
-  ...['JSXElement', 'JSXFragment'].flatMap((parent) => [
+  `${WORD_PROP} > Literal[value=/${LETTERS}/]`,
+  ...[WORD_PROP, 'JSXElement', 'JSXFragment'].flatMap((parent) => [
     `${parent} > JSXExpressionContainer > Literal[value=/${LETTERS}/]`,
     `${parent} > JSXExpressionContainer > TemplateLiteral > TemplateElement[value.raw=/${LETTERS}/]`,
     `${parent} > JSXExpressionContainer > ConditionalExpression > Literal[value=/${LETTERS}/]`,
@@ -56,31 +61,11 @@ export const LITERAL_ALLOWLIST: readonly string[] = [
   'client/features/backup/BackupPanel.tsx',
   'client/features/backup/RestoreDialog.tsx',
   'client/features/calculator/ScratchCalculator.tsx',
-  'client/features/cards/CardActions.tsx',
-  'client/features/cards/CardFields.tsx',
-  'client/features/cards/CardFormDialog.tsx',
-  'client/features/cards/CardFormFrame.tsx',
-  'client/features/cards/CardWhenFields.tsx',
-  'client/features/cards/DeleteCardDialog.tsx',
-  'client/features/cards/DraftNotice.tsx',
   'client/features/cards/images/CardImages.tsx',
   'client/features/cards/images/ImageDropZone.tsx',
   'client/features/cards/images/ImageStrip.tsx',
   'client/features/cards/images/Lightbox.tsx',
   'client/features/cards/kinds/note/Form.tsx',
-  'client/features/cards/kinds/plan/Form.tsx',
   'client/features/cards/kinds/result/Form.tsx',
-  'client/features/cards/kinds/trade/Form.tsx',
-  'client/features/cards/NewCardBar.tsx',
-  'client/features/cards/RecordButton.tsx',
-  'client/features/cards/risk/PositionFields.tsx',
-  'client/features/cards/risk/PositionNotes.tsx',
-  'client/features/cards/risk/PositionSummary.tsx',
-  'client/features/cards/risk/RiskFields.tsx',
-  'client/features/cards/risk/RiskReadout.tsx',
-  'client/features/journal/AccountUnavailable.tsx',
-  'client/features/journal/DayTabs.tsx',
-  'client/features/journal/MonthHeader.tsx',
-  'client/features/journal/MonthPage.tsx',
   'client/features/open-plans/OpenPlans.tsx',
 ]

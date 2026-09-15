@@ -1,6 +1,8 @@
 import * as Tabs from '@radix-ui/react-tabs'
 import type { ReactElement } from 'react'
 
+import { useWords } from '../../app/locale/useWords.ts'
+import { JOURNAL_WORDS } from './locale/index.ts'
 import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
 import styles from './DayTabs.module.css'
 
@@ -49,13 +51,14 @@ interface DayTabsProps {
 
 export function DayTabs({ month, counts, selected, today, loading = false, onSelect, children }: DayTabsProps) {
   const days = daysOfMonth(month)
+  const words = useWords(JOURNAL_WORDS).days
 
   return (
     // `''` is Radix's "nothing selected": no day is a valid empty string, so no trigger matches it.
     <Tabs.Root value={selected ?? ''} onValueChange={onSelect} activationMode="automatic">
       <Tabs.List
         className={loading ? `${styles.tabs} ${styles.loading}` : styles.tabs}
-        aria-label="Days"
+        aria-label={words.label}
         // While the counts are in flight the strip says so rather than claiming every day is empty.
         aria-busy={loading}
         loop={false}
@@ -69,7 +72,7 @@ export function DayTabs({ month, counts, selected, today, loading = false, onSel
               value={day}
               // "9 Sep, 1 card" — the label the row list already uses, and the right plural. The raw
               // ISO date read as digit soup, and every day announced "0 cards" or "1 cards".
-              aria-label={`${shortDayLabel(day)}, ${count === 1 ? '1 card' : `${String(count)} cards`}`}
+              aria-label={words.tab(shortDayLabel(day), count)}
               className={[
                 styles.tab,
                 count > 0 ? styles.written : styles.blank,

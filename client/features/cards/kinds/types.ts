@@ -1,4 +1,5 @@
 import type { CardKindDefinition } from '../../../../shared/card-kinds/types.ts'
+import type { LocalePair } from '../../../app/locale/useWords.ts'
 import type { Thresholds } from '../../../../shared/position-checks.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
@@ -141,10 +142,21 @@ export interface CardFormProps {
 }
 
 /**
- * What a kind registers on the client. A missing half is a compile error, and a guard test
- * proves both are really components.
+ * A kind's own words (D-163): its label, in each language. The sentences that embed a label — "New plan",
+ * "Add Plan", "Delete this plan?" — are the cards locale's, and take the label as a figure takes a number.
+ *
+ * The shared registry keeps its English `label` for the server, which builds refusals from it (D-159).
+ */
+export interface KindWords {
+  readonly label: string
+}
+
+/**
+ * What a kind registers on the client. A missing half — or missing words — is a compile error, and a
+ * guard test proves both components are really components.
  */
 export interface CardKindUi {
   View: (props: CardViewProps) => React.ReactNode
   Form: (props: CardFormProps) => React.ReactNode
+  words: LocalePair<KindWords>
 }

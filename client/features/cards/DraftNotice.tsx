@@ -1,5 +1,6 @@
+import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
-import { lostImagesNotice } from './draft.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import { clockTime } from './time.ts'
 import type { DraftPrompt } from './useCardDraft.ts'
 import styles from './DraftNotice.module.css'
@@ -27,25 +28,23 @@ interface DraftNoticeProps {
 }
 
 export function DraftNotice({ prompt, onAccept, onDismiss, onDiscard }: DraftNoticeProps) {
+  const words = useWords(CARDS_WORDS).draft
   if (prompt.state === 'none') return null
 
   const at = clockTime(prompt.draft.savedAt)
-  const lostImages = lostImagesNotice(prompt.draft.pendingImageCount)
+  const lostImages = words.lostImages(prompt.draft.pendingImageCount)
 
   if (prompt.state === 'offered') {
     return (
       <div className={styles.notice} role="status">
-        <p className={styles.line}>
-          You have an unsaved draft from {at}, written before this card changed somewhere else.
-          Showing the saved card.
-        </p>
+        <p className={styles.line}>{words.offered(at)}</p>
         {lostImages !== null && <p className={styles.lost}>{lostImages}</p>}
         <div className={styles.actions}>
           <Button size="sm" variant="secondary" onClick={onAccept}>
-            Use my draft
+            {words.useMine}
           </Button>
           <Button size="sm" variant="ghost" onClick={onDiscard}>
-            Discard it
+            {words.discard}
           </Button>
         </div>
       </div>
@@ -54,11 +53,11 @@ export function DraftNotice({ prompt, onAccept, onDismiss, onDiscard }: DraftNot
 
   return (
     <div className={styles.notice} role="status">
-      <p className={styles.line}>Restored what you had unsaved at {at}.</p>
+      <p className={styles.line}>{words.restored(at)}</p>
       {lostImages !== null && <p className={styles.lost}>{lostImages}</p>}
       <div className={styles.actions}>
         <Button size="sm" variant="ghost" onClick={onDismiss}>
-          Dismiss
+          {words.dismiss}
         </Button>
       </div>
     </div>

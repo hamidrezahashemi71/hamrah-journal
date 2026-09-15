@@ -1,5 +1,7 @@
 import { TimeframeSchema, type Timeframe } from '../../../shared/schemas/primitives.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { Field, Select, TextArea, TextInput } from '../../design/index.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 
 /**
  * Fields a card form is built out of.
@@ -15,6 +17,7 @@ interface BodyFieldProps {
   value: string
   onChange: (value: string) => void
   error?: string
+  /** Absent: the entry's own name, "Entry" (`متن`) — a journal entry, not the entry price (R8). */
   label?: string
   autoFocus?: boolean
 }
@@ -23,9 +26,11 @@ interface BodyFieldProps {
  * The entry itself. `TextArea` already carries `dir="auto"`, so Farsi and English align
  * correctly in the same box (UX rule 5).
  */
-export function BodyField({ value, onChange, error, label = 'Entry', autoFocus = false }: BodyFieldProps) {
+export function BodyField({ value, onChange, error, label, autoFocus = false }: BodyFieldProps) {
+  const words = useWords(CARDS_WORDS).fields
+
   return (
-    <Field label={label} {...(error !== undefined ? { error } : {})}>
+    <Field label={label ?? words.entry} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <TextArea
           id={id}
@@ -56,8 +61,10 @@ interface TimeframeFieldProps {
  * schema (`TimeframeSchema.nullable()`), so the field offers it rather than forcing a guess.
  */
 export function TimeframeField({ value, onChange, error }: TimeframeFieldProps) {
+  const words = useWords(CARDS_WORDS).fields
+
   return (
-    <Field label="Timeframe" {...(error !== undefined ? { error } : {})}>
+    <Field label={words.timeframe} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <Select
           id={id}
@@ -103,8 +110,10 @@ interface MoneyFieldProps {
  * is one more place the screen disagrees with the app.
  */
 export function MoneyField({ label, value, onChange, error, autoFocus = false }: MoneyFieldProps) {
+  const words = useWords(CARDS_WORDS).fields
+
   return (
-    <Field label={label} hint="Up to two decimals, e.g. 125.50" {...(error !== undefined ? { error } : {})}>
+    <Field label={label} hint={words.moneyHint} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <TextInput
           id={id}

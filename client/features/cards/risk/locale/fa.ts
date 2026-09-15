@@ -1,0 +1,96 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../../app/locale/isolate.ts'
+import type { Words } from '../../../../app/locale/words.ts'
+import { HUNDREDTHS_SCALE, refusalOf } from '../format.ts'
+import type en from './en.ts'
+
+/**
+ * A box that will not read, said in Farsi from the fact rather than from the English sentence (D-164):
+ * `decimalProblem` in `shared/price.ts` names what is wrong, and only the wording is decided here.
+ */
+function refusal(text: string, scale: number, notNumber: string, tooPrecise: (decimals: number) => string): string | null {
+  const found = refusalOf(text, scale)
+  if (found === null) return null
+  if (found.problem === 'notNumber') return `${notNumber}: ${found.text}`
+  if (found.problem === 'tooPrecise') return `${tooPrecise(found.decimals)}: ${found.text}`
+  return `این عدد برای ثبت دقیق بیش از حد بزرگ است: ${found.text}`
+}
+
+/**
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §4 (D-162). Every figure inside a Farsi sentence is
+ * isolated, so `2.00` and `4402.00` read as MetaTrader prints them while the sentence runs right to left.
+ */
+const fa = {
+  position: {
+    legend: 'پوزیشن',
+    entry: 'قیمت ورود',
+    stop: 'حد ضرر',
+    target: 'حد سود',
+  },
+  fields: {
+    symbol: 'نماد',
+    direction: 'جهت',
+    long: 'خرید',
+    short: 'فروش',
+    riskPct: 'ریسک %',
+    riskAmount: 'مبلغ ریسک',
+    volume: 'حجم',
+    volumeLots: 'حجم (لات)',
+    notes: 'توضیحات',
+    noInstruments: 'هیچ نمادی تعریف نشده، پس پوزیشن قیمت‌گذاری نمی‌شود. بقیهٔ کارت ذخیره می‌شود.',
+    noBalance: 'موجودی حساب هنوز بارگذاری نشده، پس درصد ریسک و حجم هنوز محاسبه نمی‌شود. بقیهٔ این کارت ذخیره می‌شود.',
+    blankRisk: 'ریسک را به درصد وارد کنید — خانهٔ خالی 0% ذخیره می‌شود.',
+  },
+  groups: {
+    plan: 'ریسک و حجم',
+    trade: 'حجم و ریسک',
+  },
+  hints: {
+    ofBalance: 'از موجودی',
+    inMoney: 'یا به مبلغ بنویسید',
+    computed: 'محاسبه‌شده',
+    sent: 'حجمی که ارسال شد',
+  },
+  readout: {
+    risk: 'ریسک',
+    rr: 'R:R',
+    size: 'حجم',
+    lots: (lots: string): ReactNode => sentence(ltr(lots), ' لات'),
+    noStop: 'حد ضرر روی قیمت ورود است، پس ریسکی برای محاسبهٔ حجم وجود ندارد.',
+    belowMinLot: 'حتی کمترین حجم هم بیش از این ریسک دارد، پس این معامله با این ریسک ممکن نیست.',
+  },
+  advice: {
+    rrUnder: (limit: string, target: string | null): ReactNode =>
+      sentence(
+        'کمتر از حداقل R:R شما (',
+        ltr(limit),
+        ').',
+        target === null ? null : sentence(' حد سود ', ltr(target), ' به آن می‌رسد.'),
+      ),
+    riskOver: (limit: string, lots: string | null): ReactNode =>
+      sentence(
+        'بیشتر از سقف ریسک شما (',
+        ltr(limit),
+        ').',
+        lots === null
+          ? ' با این حد ضرر هیچ حجمی در محدوده نمی‌ماند.'
+          : sentence(' با ', ltr(lots), ' لات در محدوده می‌مانید.'),
+      ),
+  },
+  mark: {
+    rrUnder: (limit: string): ReactNode => sentence('زیر حداقل ', ltr(limit)),
+    riskOver: (limit: string): ReactNode => sentence('بالای سقف ', ltr(limit)),
+  },
+  /** The same scales the English refusals pass — `HUNDREDTHS_SCALE`, never a copy of its value. */
+  refuse: {
+    price: (text: string, priceScale: number): string | null =>
+      refusal(text, priceScale, 'قیمت معتبر نیست', (decimals) => `قیمت این نماد ${String(decimals)} رقم اعشار دارد`),
+    volume: (text: string): string | null =>
+      refusal(text, HUNDREDTHS_SCALE, 'حجم معتبر نیست', (decimals) => `حجم اینجا ${String(decimals)} رقم اعشار دارد`),
+    percentage: (text: string): string | null =>
+      refusal(text, HUNDREDTHS_SCALE, 'درصد معتبر نیست', (decimals) => `درصد اینجا ${String(decimals)} رقم اعشار دارد`),
+  },
+} satisfies Words<typeof en>
+
+export default fa

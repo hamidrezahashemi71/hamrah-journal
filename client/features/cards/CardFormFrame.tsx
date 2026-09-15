@@ -5,7 +5,9 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../../../shared/time.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { CardWhenFields } from './CardWhenFields.tsx'
 import { DraftNotice } from './DraftNotice.tsx'
 import type { DraftContent } from './draft.ts'
@@ -14,8 +16,10 @@ import { imageFilesFrom, NOT_AN_IMAGE_NOTICE, STILL_SAVING_NOTICE } from './imag
 import { ImageDropZone } from './images/ImageDropZone.tsx'
 import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
+import { useKindLabel } from './kindLabel.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
 import { isSaveChord } from './keymap.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import { clockTime, composeOccurredAt, instantDateOf, normaliseTimeInput } from './time.ts'
 import { useCardDraft } from './useCardDraft.ts'
 import styles from './CardFormFrame.module.css'
@@ -103,6 +107,9 @@ export function CardFormFrame({
   onRestoreDraft,
   children,
 }: CardFormFrameProps) {
+  const words = useWords(CARDS_WORDS)
+  const common = useWords(COMMON_WORDS)
+  const kindLabel = useKindLabel()
   const [day, setDay] = useState(card?.day ?? initialDay)
   /**
    * The time auto-fills from the system clock on a new card (UX rule 3), and shows the digits an
@@ -195,12 +202,9 @@ export function CardFormFrame({
     if (payload === null) return
 
     /**
-     * The time field normalises on blur — but `Ctrl+Enter` saves from inside the body textarea
-     * (D-053), so the time field never loses focus and never blurs. Without this, typing `1430`
-     * and saving by the chord would refuse a value the same keystrokes save perfectly well when
-     * the button is clicked: correct by accident of where the caret was.
-     *
-     * `setTime` as well as using it, so the field shows what was actually saved.
+     * The time field normalises on blur — but `Ctrl+Enter` saves from inside the body textarea (D-053),
+     * so without this `1430` saved by the chord would be refused where a click saves it: correct by
+     * accident of where the caret was. `setTime` too, so the field shows what was actually saved.
      */
     const normalisedTime = normaliseTimeInput(time)
     if (normalisedTime !== time) setTime(normalisedTime)
@@ -210,8 +214,8 @@ export function CardFormFrame({
       // Unconditional: the instant's date is always `instantDate`. `day` cannot reach it from
       // here at all — see `handleDayChange` for the one guarded place it seeds a new card.
       occurredAt = composeOccurredAt(instantDate, normalisedTime, card?.occurred_at)
-    } catch (cause: unknown) {
-      setTimeError(cause instanceof Error ? cause.message : 'Enter a time as HH:MM.')
+    } catch {
+      setTimeError(words.when.timeRefusal(normalisedTime))
       return
     }
 
@@ -220,10 +224,9 @@ export function CardFormFrame({
     try {
       const staged = await media.settled()
       /**
-       * The images cannot be sent with the card: an upload needs a card id, and on a create
-       * there is no id until the row exists. So the frame hands the caller a closure to run
-       * *after* it has saved and *before* it closes the dialog. If this throws, the caller has
-       * not closed anything, and the catch below still has the strip to show.
+       * The images cannot be sent with the card: an upload needs a card id, which a create has only
+       * once the row exists. So the caller gets a closure to run after saving and before closing; if it
+       * throws, nothing has closed, and the catch below still has the strip to show.
        */
       const attachImages: AttachImages = definition.hasImages
         ? (cardId) => commitImages(cardId, staged, images, media.markUploaded)
@@ -232,18 +235,15 @@ export function CardFormFrame({
       await onSubmit({ ...payload, day, occurred_at: occurredAt }, attachImages)
 
       /**
-       * Saved — so there is nothing unsaved left to keep.
-       *
-       * After `onSubmit`, deliberately: it resolves only once the card row *and* its screenshots
-       * are on the server (D-054), and a throw on either skips this line entirely. Clearing before
-       * the request would delete the draft on the exact path — a failed save — that drafts exist
-       * to protect.
+       * Saved — nothing unsaved is left to keep. After `onSubmit`, deliberately: it resolves only once the
+       * row *and* its screenshots are on the server (D-054), and a throw on either skips this line. Clearing
+       * earlier would delete the draft on the exact path — a failed save — that drafts exist to protect.
        */
       draft.clear()
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed, and whatever was pasted is still
       // in the strip — including the message the server itself gave (D-025).
-      setSubmitError(cause instanceof Error ? cause.message : 'Could not save the card.')
+      setSubmitError(cause instanceof Error ? cause.message : words.form.saveError)
       return
     } finally {
       inFlight.current = false
@@ -385,10 +385,10 @@ export function CardFormFrame({
 
       <div className={styles.actions}>
         <Button variant="secondary" onClick={onCancel}>
-          Cancel
+          {common.cancel}
         </Button>
         <Button variant="primary" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : card === undefined ? `Add ${definition.label}` : 'Save changes'}
+          {saving ? words.form.saving : card === undefined ? words.kinds.add(kindLabel) : words.form.saveChanges}
         </Button>
       </div>
     </form>
