@@ -1,0 +1,7 @@
+/* The pair sits as one unit at the toolbar's trailing edge, with a little more air between the two
+   groups than inside either, so "theme" and "language" read as two settings rather than four buttons. */
+.preferences {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}

@@ -1,5 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
+import COMMON_EN from '../client/design/locale/en.ts'
 import type { CardImage } from '../shared/schemas/card-image.ts'
 
 /**
@@ -12,22 +13,45 @@ import type { CardImage } from '../shared/schemas/card-image.ts'
  */
 
 /**
- * A fresh account, which lands on today's day tab by itself.
+ * The account form, opened from the accounts screen **once its list has settled** (13b).
  *
  * Two entry points because the button depends on whether any account exists yet: the empty state
- * offers "Create an account", the toolbar offers "New account". Creating one navigates straight
- * into its current month and day (`AccountsPage.handleCreate`), so there is no tab to click.
+ * offers "Create an account", the toolbar offers "New account".
+ *
+ * **Chosen after the list has loaded, never during.** While the list loads, `AccountsPage` shows "New
+ * account" (`accounts.data?.length !== 0` is true of `null`), then swaps it for "Create an account" when the
+ * list arrives empty. The first cut chose by count the moment either was visible, so against an empty
+ * journal it could pick "New account" and click a button that had just gone — 13a's first run on a new
+ * `data-e2e/`. Proven red with the list served empty after a swept delay: 2 of 21 attempts, both on that
+ * button; none after this fix.
+ *
+ * The order is what makes it unambiguous. The response is awaited, which cannot happen before the first
+ * render has put `Loading…` on screen, so waiting for no `Loading…` after it cannot pass early. Then exactly
+ * one of the two buttons is asserted, so a screen showing both — or neither — fails here, by name.
  *
  * `#/accounts` explicitly, not `/`: the hash router would otherwise leave us wherever the last
  * session was.
  */
-export async function openADay(page: Page, name: string): Promise<void> {
+export async function openAccountForm(page: Page): Promise<void> {
+  const listed = page.waitForResponse(
+    (response) => response.request().method() === 'GET' && new URL(response.url()).pathname === '/api/accounts',
+  )
   await page.goto('/#/accounts')
+  await listed
+  await expect(page.getByText(COMMON_EN.loading, { exact: true }), 'the accounts list has settled').toHaveCount(0)
 
-  const start = page.getByRole('button', { name: 'Create an account' })
-  const add = page.getByRole('button', { name: 'New account' })
-  await expect(start.or(add).first()).toBeVisible()
-  await ((await start.count()) > 0 ? start : add).first().click()
+  const start = page.getByRole('button', { name: 'Create an account', exact: true })
+  const add = page.getByRole('button', { name: 'New account', exact: true })
+  await expect(start.or(add), 'exactly one way to create an account is offered').toHaveCount(1)
+  await ((await start.isVisible()) ? start : add).click()
+}
+
+/**
+ * A fresh account, which lands on today's day tab by itself. Creating one navigates straight into its
+ * current month and day (`AccountsPage.handleCreate`), so there is no tab to click.
+ */
+export async function openADay(page: Page, name: string): Promise<void> {
+  await openAccountForm(page)
 
   await page.getByLabel('Name').fill(name)
   await page.getByLabel('Broker').fill('FTMO')

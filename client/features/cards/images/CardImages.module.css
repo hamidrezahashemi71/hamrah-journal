@@ -53,5 +53,5 @@
   height: auto;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  background: var(--ink-850);
+  background: var(--bg-media);
 }

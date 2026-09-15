@@ -5,9 +5,16 @@ import { listAccounts } from '../features/accounts/api.ts'
 import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
-import { Button, Toolbar } from '../design/index.ts'
+import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
+import { Preferences } from './Preferences.tsx'
 import { navigateReplacing, useRoute } from './useRoute.ts'
 import styles from './App.module.css'
+
+/**
+ * The preferences, filled into every toolbar's slot from here (13b). Hoisted so it is not a new element on
+ * every render, and written once so no screen decides for itself whether to offer them.
+ */
+const PREFERENCES = <Preferences />
 
 /**
  * The whole app is three routes. Rendering is a plain match on the parsed route — no route
@@ -48,22 +55,24 @@ export function App() {
   return (
     // Every screen sits in one centred column, whatever the window's width (PHASE4 spec §3). One wrapper here
     // rather than a width on each page, so a fourth route cannot forget it.
-    <div className={styles.column}>
-      {route.name === 'month' ? (
-        <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
-      ) : route.name === 'unknown' ? (
-        <div className={styles.page}>
-          <Toolbar title="Not found" />
-          <div className={styles.body}>
-            <p className={styles.muted}>That address does not point anywhere in this journal.</p>
-            <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>
-              Back to accounts
-            </Button>
+    <ToolbarEndContext value={PREFERENCES}>
+      <div className={styles.column}>
+        {route.name === 'month' ? (
+          <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
+        ) : route.name === 'unknown' ? (
+          <div className={styles.page}>
+            <Toolbar title="Not found" />
+            <div className={styles.body}>
+              <p className={styles.muted}>That address does not point anywhere in this journal.</p>
+              <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>
+                Back to accounts
+              </Button>
+            </div>
           </div>
-        </div>
-      ) : (
-        <AccountsPage />
-      )}
-    </div>
+        ) : (
+          <AccountsPage />
+        )}
+      </div>
+    </ToolbarEndContext>
   )
 }

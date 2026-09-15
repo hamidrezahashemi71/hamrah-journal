@@ -55,6 +55,17 @@ export default defineConfig({
       cookies: [],
       origins: [{ origin: BASE_URL, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }] }],
     },
+
+    /**
+     * **The theme is pinned, for the same reason the language is** (13b).
+     *
+     * Playwright's own default is `light`, so the moment a light palette existed the whole suite quietly
+     * moved into it — 152 specs written and read against dark, now exercising a theme nobody chose. That is
+     * not a failure, since a theme is custom properties and no behaviour follows from it, but it is the
+     * harness deciding something about the app without saying so (§7's banner). Dark is what he uses and what
+     * these specs were written against. `theme.spec.ts` emulates light explicitly where that is its subject.
+     */
+    colorScheme: 'dark',
   },
 
   /**

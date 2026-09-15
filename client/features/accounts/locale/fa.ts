@@ -14,7 +14,6 @@ const strong = (text: string): ReactNode => createElement('strong', null, text)
 const fa = {
   title: 'حساب‌ها',
   new: 'حساب جدید',
-  language: 'زبان',
   empty: {
     title: 'با یک حساب شروع کنید',
     body: 'هر حساب معاملاتی روزهایی را که برایش ثبت می‌کنید در خود دارد. بعداً می‌توانید حساب‌های دیگری هم اضافه کنید.',

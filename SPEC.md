@@ -32,8 +32,18 @@ balance · confirmed cascade-correct deletion at every level · JSON backup and 
 ### Explicitly OUT — refuse these
 MetaTrader or broker integration · statistics, analytics, charts, equity curves, win rates ·
 tags beyond the four fixed hashtags · authentication or users · cloud sync, sharing, multi-device ·
-PDF/HTML export · rich-text editor · light theme · mobile layout · Docker · CI · i18n framework ·
+PDF/HTML export · rich-text editor · mobile layout · Docker · CI · i18n framework ·
 undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` D-006).
+
+> **A light theme left this list on 2026-09-16**, by the owner's approval of
+> `PHASE4_SHELL_AND_POLISH_SPEC.md` §4 — he asked for it, and that spec rules it in. It is edited here rather
+> than recorded only in the decision log because this list is the fence `scope-warden` enforces and the
+> document `CLAUDE.md` makes the tie-breaker: a scope change written anywhere else leaves the next session
+> reading a fence that is no longer true. Built on 13b as one more block in `tokens.css`, held to the same
+> contrast assertions as the dark palette, plus a toolbar toggle — see D-183.
+>
+> **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
+> layout. And the budget did not move either — this cost hours that came out of the same day.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

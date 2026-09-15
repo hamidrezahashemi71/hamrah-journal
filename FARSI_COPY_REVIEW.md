@@ -321,3 +321,24 @@ The other boxes and hints are the ones in section 4.
 |---|---|---|---|
 | `errors.somethingWrong` | any screen, when nothing better is known | Something went wrong. | مشکلی پیش آمد. |
 | `errors.requestFailed` | any screen | Request failed (400) | درخواست ناموفق بود (400) |
+
+## 13. Preferences — the toolbar pair (13b)
+
+Added after the 2026-09-15 approval, so ruled on before the code was written, as the note at the top of this
+file requires. The theme control is **two-way**: with nothing chosen it follows the operating system, and the
+first press is a choice that sticks.
+
+**`accounts.language` moved here** — the language switch left the Accounts page for the toolbar, where it sits
+beside the theme on every screen (phase 4 spec §5). The Farsi is unchanged; only its key moved, to
+`common.preferences.language`.
+
+| key | where | English (on a sample) | Farsi (on a sample) | note |
+|---|---|---|---|---|
+| `preferences.language` | toolbar, the group's name | Language | زبان | moved from `accounts.language` |
+| `preferences.theme` | toolbar, the group's name | Theme | ظاهر | new |
+| `preferences.light` | toolbar button | Light | روشن | new |
+| `preferences.dark` | toolbar button | Dark | تیره | new |
+
+The two group names are read aloud but not printed: two captions beside four small buttons is a labelled row,
+where the spec asks for a compact control in a 600px toolbar. The language names stay `فارسی` / `English`,
+each in its own script (R4's reasoning, D-170).

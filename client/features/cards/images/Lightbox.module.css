@@ -11,7 +11,7 @@
   max-width: 100%;
   /* The dialog's heading and footer, and the dialog's own margin, come out of the window's height. */
   max-height: calc(100vh - 11rem);
-  background: var(--ink-850);
+  background: var(--bg-media);
 }
 
 /* "2 of 3", pushed to the start of the footer so the buttons stay where the thumb expects them. */

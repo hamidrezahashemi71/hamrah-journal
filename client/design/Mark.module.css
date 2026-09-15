@@ -1,0 +1,21 @@
+/*
+ * The mark's colours live here rather than on the `<rect>` elements: a presentation attribute cannot hold
+ * `var(--token)`, so painting it in CSS is what lets the stroke follow the theme at all.
+ */
+
+.mark {
+  flex: none;
+  display: block;
+}
+
+/* The plan: intended, still open. */
+.plan {
+  fill: none;
+  stroke: var(--mark-stroke);
+  stroke-width: 3;
+}
+
+/* The trade: what actually happened. The gold is the same on both themes. */
+.trade {
+  fill: var(--mark-fill);
+}

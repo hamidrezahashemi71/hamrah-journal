@@ -11,6 +11,16 @@ const en = {
   close: 'Close',
   backToAccounts: 'Back to accounts',
   somethingWrong: 'Something went wrong.',
+  /**
+   * The two app preferences, together in every toolbar (13b, PHASE4 spec §5). Here rather than in the
+   * accounts locale because they are no longer one screen's words — `accounts.language` moved out.
+   */
+  preferences: {
+    language: 'Language',
+    theme: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
+  },
   requestFailed: (status: number): string => `Request failed (${String(status)})`,
   delete: {
     keep: 'Keep it',

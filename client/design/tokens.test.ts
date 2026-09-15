@@ -4,138 +4,160 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { contrastRatio, paletteOf, readTokenSheet, resolveColour, themedTokenNames, type ThemeName } from './token-sheet.ts'
 
 /**
  * Guard tests for the design system. Pure Node — they read the stylesheet as text, so there is
  * no jsdom and no component-test layer (ARCHITECTURE.md §7 has three layers and none of them is
  * component-level).
+ *
+ * **Every assertion runs against both palettes** (13b, PHASE4 spec §4). Extended before the light palette
+ * was written, and seen to fail for its missing values first: a light theme that fails day 10's contrast
+ * floors is not shipped, and writing the palette first then adjusting this file to suit is how a contrast
+ * guarantee becomes a comment. The reader moved to `token-sheet.ts`, which says why a whole-file read would
+ * have checked the wrong theme without a word.
  */
 
 const CSS = fs.readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8')
+const sheet = readTokenSheet(CSS)
+const ACCENTS = CARD_KIND_LIST.map((kind) => `--${kind.accent}`)
+const THEMES: readonly { theme: ThemeName }[] = [{ theme: 'dark' }, { theme: 'light' }]
 
-/** Every `--name: value;` declaration, with `var(--other)` references followed to a real colour. */
-function readCustomProperties(css: string): Map<string, string> {
-  const declared = new Map<string, string>()
-  for (const match of css.matchAll(/^\s*(--[\w-]+)\s*:\s*([^;]+);/gm)) {
-    const [, name, value] = match
-    if (name !== undefined && value !== undefined) declared.set(name, value.trim())
-  }
-  return declared
-}
+describe.each(THEMES)('the $theme palette', ({ theme }) => {
+  const properties = paletteOf(sheet, theme)
+  const colour = (name: string): string => resolveColour(properties, name) ?? '#000000'
 
-function resolve(properties: Map<string, string>, name: string, depth = 0): string | null {
-  if (depth > 10) return null
-  const value = properties.get(name)
-  if (value === undefined) return null
+  /**
+   * The registry declares an accent as a token NAME (ARCHITECTURE.md §3). Nothing else checks
+   * that the token exists, so without this test a fifth card kind could ship with an accent that
+   * resolves to nothing and render in the inherited colour — a silent, easy-to-miss defect that
+   * would make the "adding a kind takes one folder" recipe quietly untrue.
+   */
+  describe('every card kind resolves to a real colour', () => {
+    it.each(CARD_KIND_LIST.map((kind) => ({ id: kind.id, accent: kind.accent })))(
+      '$id declares accent $accent, and tokens.css defines it',
+      ({ accent }) => {
+        expect(resolveColour(properties, `--${accent}`)).toMatch(/^#[0-9a-f]{6}$/i)
+      },
+    )
 
-  const reference = /^var\((--[\w-]+)\)$/.exec(value)
-  if (reference?.[1] !== undefined) return resolve(properties, reference[1], depth + 1)
+    it('covers every registered kind, so a new one cannot slip past this test', () => {
+      expect(CARD_KIND_LIST.length).toBeGreaterThan(0)
+    })
+  })
 
-  return /^#[0-9a-f]{6}$/i.test(value) ? value : null
-}
+  /**
+   * Contrast. The accessibility floor is a failing test rather than something I looked at once.
+   * A journal is read by scanning (UX rule 9), and secondary text at 13px on a dark ground is
+   * exactly where contrast quietly slips below usable.
+   */
+  const BACKGROUNDS = ['--bg-page', '--bg-surface', '--bg-raised'] as const
+  const TEXT_ON_TOP = ['--text-primary', '--text-secondary', '--profit', '--loss', ...ACCENTS] as const
 
-const properties = readCustomProperties(CSS)
+  describe('contrast clears WCAG AA', () => {
+    const pairs = BACKGROUNDS.flatMap((background) => TEXT_ON_TOP.map((text) => ({ background, text })))
 
-/**
- * The registry declares an accent as a token NAME (ARCHITECTURE.md §3). Nothing else checks
- * that the token exists, so without this test a fifth card kind could ship with an accent that
- * resolves to nothing and render in the inherited colour — a silent, easy-to-miss defect that
- * would make the "adding a kind takes one folder" recipe quietly untrue.
- */
-describe('every card kind resolves to a real colour', () => {
-  it.each(CARD_KIND_LIST.map((kind) => ({ id: kind.id, accent: kind.accent })))(
-    '$id declares accent $accent, and tokens.css defines it',
-    ({ accent }) => {
-      expect(resolve(properties, `--${accent}`)).toMatch(/^#[0-9a-f]{6}$/i)
-    },
-  )
+    it.each(pairs)('$text on $background is at least 4.5:1', ({ background, text }) => {
+      const backgroundHex = resolveColour(properties, background)
+      const textHex = resolveColour(properties, text)
 
-  it('covers every registered kind, so a new one cannot slip past this test', () => {
-    expect(CARD_KIND_LIST.length).toBeGreaterThan(0)
+      expect(backgroundHex, `${background} must resolve to a colour`).not.toBeNull()
+      expect(textHex, `${text} must resolve to a colour`).not.toBeNull()
+
+      expect(contrastRatio(textHex ?? '#000000', backgroundHex ?? '#000000')).toBeGreaterThanOrEqual(4.5)
+    })
+
+    /** Borders are not text, so they answer to the 3:1 non-text rule instead. */
+    it('the border is visible against the surfaces it separates', () => {
+      expect(contrastRatio(colour('--border-strong'), colour('--bg-page'))).toBeGreaterThanOrEqual(1.8)
+    })
+
+    /**
+     * The edge of a text input is a UI component boundary, so it answers to SC 1.4.11's 3:1 — not
+     * to the 1.8 above, which is for a hairline separating two of our own surfaces.
+     *
+     * This is the one that was actually broken: `--border` on `--bg-raised` is 1.22:1, so every
+     * input in a card dialog had no visible edge until hover. The fill did not rescue it either
+     * (`--bg-raised` vs `--bg-surface` is 1.14:1), which is why the floor is asserted against both.
+     */
+    it('a control has a visible edge before anyone hovers it', () => {
+      for (const ground of ['--bg-raised', '--bg-surface'] as const) {
+        expect(contrastRatio(colour('--border-control'), colour(ground)), `--border-control on ${ground}`).toBeGreaterThanOrEqual(3)
+      }
+    })
+
+    /**
+     * The direction of the pair, not just its contrast.
+     *
+     * `--border-control` is lighter than `--border-strong`, which used to be the control's hover
+     * step — so reusing that token for hover would have made the border go *darker* when pointed
+     * at. A contrast floor alone would have passed that happily. This asserts the step brightens.
+     *
+     * **Restated for two themes on 13b**: the hover step moves the edge *away from the ground*. On a dark
+     * ground both edges are lighter than it, so more contrast is exactly "brighter" — the day-10 assertion
+     * unchanged in meaning. On a light ground it means darker, which "brighter" would have got backwards.
+     */
+    it('hovering a control moves its edge further from the ground rather than closer', () => {
+      const ground = colour('--bg-raised')
+      expect(contrastRatio(colour('--border-control-hover'), ground)).toBeGreaterThan(contrastRatio(colour('--border-control'), ground))
+    })
+  })
+
+  /**
+   * **What 13b's two themes put on screen that no assertion covered.** Each was safe on dark by accident
+   * of a raw ink value in a component; once the colour is a token that changes with the theme, the floor
+   * has to be written down or the light theme can break it silently.
+   */
+  describe('the tokens a second theme moved out of the components', () => {
+    it.each(['--bg-page', '--bg-surface', '--bg-raised'])('the focus ring is at least 3:1 on %s', (ground) => {
+      expect(contrastRatio(colour('--focus-ring'), colour(ground))).toBeGreaterThanOrEqual(3)
+    })
+
+    it.each(['--accent-fill', '--accent-fill-hover'])('a primary button reads at 4.5:1 on %s', (fill) => {
+      expect(resolveColour(properties, fill), `${fill} must resolve to a colour`).not.toBeNull()
+      expect(contrastRatio(colour('--on-accent-fill'), colour(fill))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('a secondary button still reads at 4.5:1 when hovered', () => {
+      expect(resolveColour(properties, '--bg-raised-hover'), '--bg-raised-hover must resolve').not.toBeNull()
+      expect(contrastRatio(colour('--text-primary'), colour('--bg-raised-hover'))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    /** Today's rule under its tab is the only thing marking today: a non-text indicator, on either tab ground. */
+    it.each(['--bg-surface', '--bg-raised'])("today's mark is at least 3:1 on %s", (ground) => {
+      expect(resolveColour(properties, '--today-mark'), '--today-mark must resolve').not.toBeNull()
+      expect(contrastRatio(colour('--today-mark'), colour(ground))).toBeGreaterThanOrEqual(3)
+    })
+
+    /**
+     * The mark's hollow bar is a stroke and nothing else — `brand/preview.png` draws it bone on dark and
+     * near-black on light because on the wrong ground it disappears. The toolbar is `--bg-surface`.
+     */
+    it("the mark's stroke is at least 3:1 on the toolbar", () => {
+      expect(resolveColour(properties, '--mark-stroke'), '--mark-stroke must resolve').not.toBeNull()
+      expect(contrastRatio(colour('--mark-stroke'), colour('--bg-surface'))).toBeGreaterThanOrEqual(3)
+    })
   })
 })
 
 /**
- * Contrast. The accessibility floor is a failing test rather than something I looked at once.
- * A journal is read by scanning (UX rule 9), and secondary text at 13px on a dark ground is
- * exactly where contrast quietly slips below usable.
+ * **Light is a whole palette, not a patch over dark.** The cascade fills any token the light block forgets
+ * with the dark value, so a missing one is not an error on screen — it is dark ink on a light page, in
+ * whatever corner uses it. Every token that points straight at the raw ramp, and every kind accent, is
+ * therefore said again for light. Aliases of another semantic token follow on their own (`token-sheet.ts`).
  */
-function relativeLuminance(hex: string): number {
-  const value = Number.parseInt(hex.slice(1), 16)
-  const channel = (raw: number): number => {
-    const c = raw / 255
-    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
-  }
-  return (
-    0.2126 * channel((value >> 16) & 255) +
-    0.7152 * channel((value >> 8) & 255) +
-    0.0722 * channel(value & 255)
-  )
-}
-
-function contrastRatio(a: string, b: string): number {
-  const [lighter, darker] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
-  return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05)
-}
-
-const BACKGROUNDS = ['--bg-page', '--bg-surface', '--bg-raised'] as const
-const TEXT_ON_TOP = [
-  '--text-primary',
-  '--text-secondary',
-  '--profit',
-  '--loss',
-  ...CARD_KIND_LIST.map((kind) => `--${kind.accent}`),
-] as const
-
-describe('contrast clears WCAG AA', () => {
-  const pairs = BACKGROUNDS.flatMap((background) =>
-    TEXT_ON_TOP.map((text) => ({ background, text })),
-  )
-
-  it.each(pairs)('$text on $background is at least 4.5:1', ({ background, text }) => {
-    const backgroundHex = resolve(properties, background)
-    const textHex = resolve(properties, text)
-
-    expect(backgroundHex, `${background} must resolve to a colour`).not.toBeNull()
-    expect(textHex, `${text} must resolve to a colour`).not.toBeNull()
-
-    expect(contrastRatio(textHex ?? '#000000', backgroundHex ?? '#000000')).toBeGreaterThanOrEqual(4.5)
+describe('the light palette says every themed token for itself', () => {
+  it('there is a light block', () => {
+    expect(sheet.lightBody, 'tokens.css has a :root[data-theme="light"] block').not.toBeNull()
   })
 
-  /** Borders are not text, so they answer to the 3:1 non-text rule instead. */
-  it('the border is visible against the surfaces it separates', () => {
-    const border = resolve(properties, '--border-strong') ?? '#000000'
-    const page = resolve(properties, '--bg-page') ?? '#000000'
-    expect(contrastRatio(border, page)).toBeGreaterThanOrEqual(1.8)
+  it.each(themedTokenNames(sheet, ACCENTS))('%s is declared for light', (name) => {
+    expect(sheet.light.has(name), `${name} is inherited from the dark palette`).toBe(true)
   })
 
-  /**
-   * The edge of a text input is a UI component boundary, so it answers to SC 1.4.11's 3:1 — not
-   * to the 1.8 above, which is for a hairline separating two of our own surfaces.
-   *
-   * This is the one that was actually broken: `--border` on `--bg-raised` is 1.22:1, so every
-   * input in a card dialog had no visible edge until hover. The fill did not rescue it either
-   * (`--bg-raised` vs `--bg-surface` is 1.14:1), which is why the floor is asserted against both.
-   */
-  it('a control has a visible edge before anyone hovers it', () => {
-    const control = resolve(properties, '--border-control') ?? '#000000'
-
-    for (const ground of ['--bg-raised', '--bg-surface'] as const) {
-      const groundHex = resolve(properties, ground) ?? '#000000'
-      expect(contrastRatio(control, groundHex), `--border-control on ${ground}`).toBeGreaterThanOrEqual(3)
-    }
-  })
-
-  /**
-   * The direction of the pair, not just its contrast.
-   *
-   * `--border-control` is lighter than `--border-strong`, which used to be the control's hover
-   * step — so reusing that token for hover would have made the border go *darker* when pointed
-   * at. A contrast floor alone would have passed that happily. This asserts the step brightens.
-   */
-  it('hovering a control brightens its edge rather than dimming it', () => {
-    const resting = resolve(properties, '--border-control') ?? '#000000'
-    const hover = resolve(properties, '--border-control-hover') ?? '#000000'
-    expect(relativeLuminance(hover)).toBeGreaterThan(relativeLuminance(resting))
+  /** `color-scheme` is what the browser's own parts follow — a scrollbar, a date picker, a select's list. */
+  it('each palette names its colour scheme', () => {
+    expect(sheet.rootBody).toMatch(/color-scheme\s*:\s*dark\s*;/)
+    expect(sheet.lightBody ?? '').toMatch(/color-scheme\s*:\s*light\s*;/)
   })
 })

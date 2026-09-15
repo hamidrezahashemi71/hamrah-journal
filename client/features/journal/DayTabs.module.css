@@ -71,7 +71,7 @@
  * state it occurs in most. A shadow is a different property, so the two now coexist as intended.
  */
 .today {
-  box-shadow: inset 0 -2px 0 var(--ink-350);
+  box-shadow: inset 0 -2px 0 var(--today-mark);
 }
 
 .selected {

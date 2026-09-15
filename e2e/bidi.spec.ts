@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { apply } from './form-cases.ts'
-import { blur, dialogClosed } from './helpers.ts'
+import { blur, dialogClosed, openAccountForm } from './helpers.ts'
 
 /**
  * **Numbers read the way MetaTrader prints them, whichever way the page runs** — PHASE3 spec §3 and §4.
@@ -60,14 +60,6 @@ async function readsLeftToRight(target: Locator): Promise<void> {
 async function isLeftToRightBox(box: Locator, label: string): Promise<void> {
   await expect.soft(box, `${label} carries dir="ltr"`).toHaveAttribute('dir', 'ltr', { timeout: 1_000 })
   expect.soft(await box.evaluate((element) => element.matches(':dir(ltr)')), `${label} lays out left to right`).toBe(true)
-}
-
-async function openAccountForm(page: Page): Promise<void> {
-  await page.goto('/#/accounts')
-  const start = page.getByRole('button', { name: 'Create an account' })
-  const add = page.getByRole('button', { name: 'New account' })
-  await expect(start.or(add).first()).toBeVisible()
-  await ((await start.count()) > 0 ? start : add).first().click()
 }
 
 /** `openADay`'s steps from an open account form, split so the boxes spec can look at the form first. */

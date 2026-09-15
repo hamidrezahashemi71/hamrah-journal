@@ -30,7 +30,7 @@
   width: 100%;
   aspect-ratio: 16 / 9;
   object-fit: cover;
-  background: var(--ink-850);
+  background: var(--bg-media);
 }
 
 /*
@@ -47,7 +47,7 @@
   justify-content: center;
   gap: var(--space-1);
   padding: var(--space-1);
-  background: color-mix(in srgb, var(--ink-900) 82%, transparent);
+  background: var(--scrim);
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease-out);
 }

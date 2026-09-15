@@ -21,7 +21,6 @@ function describe(count: number, noun: string): string {
 const en = {
   title: 'Accounts',
   new: 'New account',
-  language: 'Language',
   empty: {
     title: 'Start with an account',
     body: 'A trading account holds the days you log against it. You can add more later.',

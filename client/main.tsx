@@ -5,6 +5,7 @@ import { createRoot } from 'react-dom/client'
 import './design/tokens.css'
 import { App } from './app/App.tsx'
 import { readDirection, readLanguage } from './app/language.ts'
+import { applyTheme, prefersLight, readTheme, resolveTheme } from './app/theme.ts'
 import { LanguageContext } from './app/locale/useWords.ts'
 
 const root = document.getElementById('root')
@@ -19,6 +20,15 @@ const language = readLanguage(() => window.localStorage)
 const direction = readDirection(() => window.localStorage, language)
 document.documentElement.lang = language
 document.documentElement.dir = direction
+
+/**
+ * The theme, before the first render for the same reason as the direction: so nothing flashes in the wrong
+ * one (13b, PHASE4 spec §4). His choice when he has made one, the operating system's when he has not.
+ *
+ * `ThemeToggle` keeps following the system afterwards and re-applies through this same one writer, so the
+ * attribute never has two authors.
+ */
+applyTheme(resolveTheme(readTheme(() => window.localStorage), prefersLight()))
 
 createRoot(root).render(
   <StrictMode>

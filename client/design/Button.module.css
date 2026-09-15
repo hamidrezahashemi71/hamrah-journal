@@ -45,14 +45,14 @@
 /* ── Variants ─────────────────────────────────────────────────────────────────────────── */
 
 .primary {
-  background: var(--ink-100);
-  color: var(--ink-900);
-  border-color: var(--ink-100);
+  background: var(--accent-fill);
+  color: var(--on-accent-fill);
+  border-color: var(--accent-fill);
 }
 
 .primary:hover:not(:disabled) {
-  background: #fffaf2;
-  border-color: #fffaf2;
+  background: var(--accent-fill-hover);
+  border-color: var(--accent-fill-hover);
 }
 
 .secondary {
@@ -62,7 +62,7 @@
 }
 
 .secondary:hover:not(:disabled) {
-  background: var(--ink-600);
+  background: var(--bg-raised-hover);
   border-color: var(--border-strong);
 }
 

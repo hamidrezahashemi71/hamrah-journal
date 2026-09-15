@@ -2,7 +2,6 @@ import { useState } from 'react'
 
 import type { Account } from '../../../shared/schemas/account.ts'
 import { localDay } from '../../../shared/time.ts'
-import { LanguageToggle } from '../../app/LanguageToggle.tsx'
 import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
@@ -48,8 +47,11 @@ export function AccountsPage() {
   return (
     <div className={styles.page}>
       <Toolbar title={words.title}>
-        {/* Here until 13b moves it into the journal's toolbar beside the theme toggle (12b-3). */}
-        <LanguageToggle label={words.language} />
+        {/*
+          The language control is no longer here: 13b moved it into every toolbar beside the theme, as one
+          pair of app preferences (`app/Preferences.tsx`). Two controls for one setting would be a second
+          source of truth, which is D-003's argument applied to the interface.
+        */}
         {/*
           Hidden while the empty state is showing, because that state has its own "Create an
           account" button and two of them would be one too many.

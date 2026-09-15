@@ -10,8 +10,12 @@ const LANGUAGES: readonly Language[] = ['fa', 'en']
  * **The language control** — `accounts.language` in `FARSI_COPY_REVIEW.md` §10, built on 12b-3 by the owner's
  * ruling after planning found that 12b-2 had not built it (D-158).
  *
- * On the accounts toolbar until 13b moves it beside the theme toggle (phase 4 spec, Part B §5). It takes its label
- * from the caller, so moving it takes no feature's words with it.
+ * **Moved on 13b** out of the Accounts page and into `Preferences`, which puts it beside the theme control in every
+ * toolbar (phase 4 spec §5). It takes its label from the caller, so the move took no feature's words with it — only
+ * the key moved, from `accounts.language` to `common.preferences.language`.
+ *
+ * The label is the group's accessible name and is no longer printed beside the buttons: two preferences, each with a
+ * visible caption, is a labelled row where the spec asks for a compact control.
  *
  * **Choosing writes the preference and reloads.** The language is one value, read once before the first render,
  * that sets `<html lang dir>`, Radix's direction and every word together (D-145, D-163); switching it live would
@@ -30,7 +34,6 @@ export function LanguageToggle({ label }: { label: string }) {
 
   return (
     <span role="group" aria-label={label}>
-      <span aria-hidden="true">{label}: </span>
       {LANGUAGES.map((language, index) => (
         <Fragment key={language}>
           {index > 0 && ' / '}

@@ -1,0 +1,30 @@
+import { COMMON_WORDS } from '../design/locale/index.ts'
+import { LanguageToggle } from './LanguageToggle.tsx'
+import { ThemeToggle } from './ThemeToggle.tsx'
+import { useWords } from './locale/useWords.ts'
+import styles from './Preferences.module.css'
+
+/**
+ * **The two app preferences, together** — `PHASE4_SHELL_AND_POLISH_SPEC.md` §5.
+ *
+ * The language control worked and he still could not find it (*«هنوز نمیبینم»*): it was inside the Accounts
+ * page, which is a screen you visit, not a place you look for a setting. Theme and language are one pair of
+ * app preferences, so they sit together, in the toolbar, on every screen.
+ *
+ * **Provided once, through `ToolbarEndContext` in `App.tsx`, rather than passed to four toolbars.** A fifth
+ * screen cannot forget it — D-176's argument for the column wrapper, applied to the pair. And it is in
+ * *every* toolbar rather than only the journal's for a plain reason: with no accounts yet the app lands on
+ * the accounts screen, and a first-run journal must not be a journal whose language cannot be changed.
+ *
+ * Compact by design: two small groups, no labelled rows. The column is 600px and the toolbar lives inside it.
+ */
+export function Preferences() {
+  const words = useWords(COMMON_WORDS).preferences
+
+  return (
+    <span className={styles.preferences}>
+      <ThemeToggle label={words.theme} names={{ dark: words.dark, light: words.light }} />
+      <LanguageToggle label={words.language} />
+    </span>
+  )
+}

@@ -53,11 +53,17 @@
   --ink-350: #8d8271;
   --ink-300: #9c9287;
   --ink-100: #ede7dd;
+  /* The primary button's hover step. A literal inside `Button.module.css` until 13b, where a second
+     theme made every raw colour in a component unreachable — see `palette-use.test.ts`. */
+  --ink-50: #fffaf2;
 
   /* The only saturated colours in the app. Muted jade and clay: green and red in spirit, but
      desaturated enough to sit calmly on ink and stay legible at 13px. */
   --jade: #5fbfa0;
   --clay: #d98366;
+
+  /* The mark's filled bar — the brand gold, the same on both themes (`brand/preview.png`). */
+  --gold: #c8a45c;
 
   /* Card-kind hues. Low chroma on purpose — these label, they do not shout. The names must
      match the `accent` values in shared/card-kinds/; a guard test proves they do. */
@@ -78,6 +84,8 @@
   --bg-surface: var(--ink-800);
   --bg-raised: var(--ink-700);
   --bg-hover: var(--ink-700);
+  /* A raised surface pointed at — the secondary button's hover. One step on from `--bg-raised`. */
+  --bg-raised-hover: var(--ink-600);
 
   --border: var(--ink-600);
   --border-strong: var(--ink-500);
@@ -133,6 +141,38 @@
      ring available anyway. */
   --focus-ring: var(--ink-100);
 
+  /*
+   * ── What the components used to name for themselves (13b) ───────────────────────────
+   *
+   * Each of these was a raw palette value inside a stylesheet, which is invisible until there is a
+   * second theme and then wrong in one corner of it: an `--ink-850` behind a screenshot stays dark
+   * on a light page, and no contrast test notices, because every token it checks is still correct.
+   *
+   * Most are aliases of another semantic token, so they follow it into the light palette on their
+   * own and are not repeated there — `token-sheet.ts` says which must be said twice and why.
+   */
+
+  /* The primary button: the fill, the text on it, and the fill when pointed at. On light these
+     inverts of themselves — a dark button on paper — because they follow the two tokens below. */
+  --accent-fill: var(--text-primary);
+  --on-accent-fill: var(--bg-page);
+  --accent-fill-hover: var(--ink-50);
+
+  /* Behind an image that has not decoded yet, and the wash the strip's controls sit on. The scrim
+     is mixed from the page, so it darkens on dark and lightens on light with nothing to keep in step. */
+  --bg-media: var(--bg-rail);
+  --scrim: color-mix(in srgb, var(--bg-page) 82%, transparent);
+
+  /* The rule under today's tab — the only thing marking today, so it answers to the 3:1 non-text rule. */
+  --today-mark: var(--text-faint);
+
+  /* The mark (`design/Mark.tsx`). The hollow bar is a stroke and nothing else, so on the wrong ground
+     it disappears: `brand/logo.svg` draws it bone for dark, and `brand/preview.png` near-black for light.
+     Following `--text-primary` is what makes it swap by itself. (`logo.svg`'s #EDE8E0 and `--ink-100`
+     differ by less than a shade; the token is worth more than the exact value.) */
+  --mark-stroke: var(--text-primary);
+  --mark-fill: var(--gold);
+
   /* ── Type ───────────────────────────────────────────────────────────────────────────── */
 
   /* Vazirmatn: one face for Persian and English, harmonised, with Latin numerals by default —
@@ -175,9 +215,96 @@
   color-scheme: dark;
 }
 
-/* Dark is the only theme (SPEC §2 rules out a light one), so there is no toggle and no second
-   palette to keep in sync — but the media query is honoured so the OS setting is not ignored
-   outright on a machine that asks for light. */
+/*
+ * ── The light palette (13b, PHASE4 spec §4) ───────────────────────────────────────────────
+ *
+ * He will probably keep dark, beside dark charts. It is built properly anyway: the token system
+ * either supports a second theme or it was never a token system. SPEC.md §2 listed a light theme as
+ * out until the phase 4 spec added it — see D-183.
+ *
+ * **One block, keyed on the attribute**, because `main.tsx` resolves the theme before the first render
+ * and always writes `<html data-theme>` — the stored choice when there is one, `prefers-color-scheme`
+ * when there is not. A second copy of this palette inside a media query is the alternative, and two
+ * copies of one palette is what D-003's argument says about any second source of truth. With no
+ * script at all the app is dark, which is the honest default rather than a half-themed page.
+ *
+ * **Warm paper, not white**, to the same rule as the ink: every step carries a brown cast. Profit and
+ * loss stay the only saturated colours, darkened to clear 4.5:1 on paper the way they clear it on ink.
+ * Every value here is held by the same assertions the dark ones are (`tokens.test.ts`), which were
+ * extended to run against both palettes before any of this existed.
+ */
+
+:root[data-theme='light'] {
+  /* ── Raw paper. Higher number, darker step — the ink ramp's convention. ─────────────── */
+
+  --paper-50: #ffffff;
+  --paper-100: #faf8f4;
+  --paper-150: #f6f4ef;
+  --paper-200: #f3f0ea;
+  --paper-250: #efece5;
+  --paper-300: #ece8e0;
+  --paper-400: #ddd7cc;
+  --paper-500: #b9b2a0;
+  --paper-525: #938a7b;
+  --paper-550: #8a8172;
+  --paper-600: #746a5b;
+  --paper-650: #6f6656;
+  --paper-700: #5f5849;
+  --paper-800: #3c342a;
+  --paper-900: #241f19;
+
+  /* Deeper than the ink theme's jade and clay: the same colours read against paper only when they
+     are dark enough to clear AA on it. */
+  --jade-deep: #1f7a5e;
+  --clay-deep: #b8431f;
+
+  /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
+
+  /* A raised surface is *lighter* than the page here and darker on dark — the roles hold, the
+     direction inverts, which is the whole reason components name roles rather than steps. */
+  --bg-page: var(--paper-100);
+  --bg-rail: var(--paper-150);
+  --bg-surface: var(--paper-200);
+  --bg-raised: var(--paper-50);
+  --bg-raised-hover: var(--paper-250);
+  --bg-hover: var(--paper-300);
+
+  --border: var(--paper-400);
+  --border-strong: var(--paper-500);
+  /* The control edge and its hover step, to SC 1.4.11's 3:1 against both grounds — and the hover
+     step goes *darker* here, which is the same move away from the ground that lightening is on ink. */
+  --border-control: var(--paper-550);
+  --border-control-hover: var(--paper-700);
+
+  --text-primary: var(--paper-900);
+  --text-secondary: var(--paper-650);
+  --text-disabled: var(--paper-525);
+  --text-faint: var(--paper-600);
+
+  --profit: var(--jade-deep);
+  --loss: var(--clay-deep);
+
+  /* Dark ink on paper, for the same reason the dark theme's ring is off-white on ink: the most
+     visible neutral available, so the ring never has to borrow an accent. */
+  --focus-ring: var(--paper-900);
+
+  /* The primary button is dark on paper; its fill and text follow `--text-primary` and `--bg-page`
+     above, so only the hover step is said again. */
+  --accent-fill-hover: var(--paper-800);
+
+  /* The same gold on both themes, as the preview shows; only the stroke changes ground. */
+  --mark-fill: var(--gold);
+
+  /* The card kinds, darkened to the same job they do on ink: label, never shout. Each clears 4.5:1
+     on all three grounds, and they stay within one band of each other so none of the five recedes. */
+  --kind-analysis: #3a5c86;
+  --kind-plan: #2c6b6d;
+  --kind-trade: #7a5a1e;
+  --kind-result: #5c4a80;
+  --kind-note: #3f6b48;
+
+  color-scheme: light;
+}
 
 @media (prefers-reduced-motion: reduce) {
   :root {
