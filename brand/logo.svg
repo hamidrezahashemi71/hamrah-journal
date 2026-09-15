@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Hamrah">
+  <!-- The plan: intended, still open. -->
+  <rect x="15.5" y="11.5" width="11" height="41" rx="1"
+        fill="none" stroke="#EDE8E0" stroke-width="3"/>
+  <!-- The trade: what actually happened. -->
+  <rect x="36" y="10" width="14" height="44" rx="1"
+        fill="#C8A45C"/>
+</svg>

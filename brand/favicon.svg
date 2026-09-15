@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Hamrah">
+  <rect width="32" height="32" rx="6" fill="#0E0E0E"/>
+  <!-- Small-size variant: the left bar is solid but dimmed, so it never
+       smudges shut the way a 1px hole would in a browser tab. -->
+  <rect x="9"  y="7" width="6" height="18" rx="0.5" fill="#EDE8E0" opacity="0.58"/>
+  <rect x="18" y="7" width="6" height="18" rx="0.5" fill="#C8A45C"/>
+</svg>
