@@ -48,7 +48,8 @@ export function NewCardBar({ onPick, disabled = false, ref }: NewCardBarProps) {
             {...(digit === null ? {} : { 'aria-label': `${definition.hashtag}, shortcut ${digit}` })}
             onClick={() => { onPick(definition.id) }}
           >
-            {definition.hashtag}
+            {/* Isolated, so `#plan` does not read `plan#` in a right-to-left page (D-155). */}
+            <bdi dir="ltr">{definition.hashtag}</bdi>
             {/*
               The shortcut, shown rather than hidden — this is what makes `N` worth having: it moves
               focus here, and here is where the digits are. `aria-hidden` because the key is already

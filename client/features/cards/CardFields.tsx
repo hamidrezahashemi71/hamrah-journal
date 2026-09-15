@@ -111,6 +111,7 @@ export function MoneyField({ label, value, onChange, error, autoFocus = false }:
           aria-describedby={describedBy}
           invalid={invalid}
           inputMode="decimal"
+          dir="ltr"
           value={value}
           placeholder="0.00"
           autoFocus={autoFocus}

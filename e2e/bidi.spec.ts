@@ -1,0 +1,171 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import { apply } from './form-cases.ts'
+import { blur, dialogClosed } from './helpers.ts'
+
+/**
+ * **Numbers read the way MetaTrader prints them, whichever way the page runs** — PHASE3 spec §3 and §4.
+ *
+ * 12a's flip walk found the layout mirrored and the figures scrambled (D-150): `USD10,125.50`,
+ * `USD · 1.00% 100.00`, `Sep 13:32 15`, `125.50+`, `plan#`. In a right-to-left paragraph the Unicode bidi
+ * algorithm moves a Latin run and its neutral punctuation — a sign, a `#`, a `·` — to wherever the paragraph
+ * puts them. Beside a terminal printing `4400.00`, a reordered figure is a misread trade.
+ *
+ * Runs in **both** projects: in `e2e` it holds that nothing regresses left-to-right; in `e2e-rtl` it is the
+ * test (D-153). It asserts what is on screen, not an attribute alone: a figure reads left to right when its
+ * first character is laid out left of its last, measured through a DOM `Range` over its own text.
+ *
+ * **Cannot see:** whether a Farsi *sentence* around a figure reads well — that is 12b-2's copy and the
+ * owner's eye; and the arrow glyphs, which point but do not read (spec §6, 12c).
+ */
+
+/** Where a figure's first and last visible characters are laid out, left edge in CSS pixels. */
+async function edges(target: Locator): Promise<{ first: number; last: number; text: string }> {
+  return target.evaluate((element) => {
+    const nodes: Text[] = []
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      if (node instanceof Text && node.data.trim() !== '') nodes.push(node)
+    }
+    const [firstNode] = nodes
+    const lastNode = nodes.at(-1)
+    if (firstNode === undefined || lastNode === undefined) throw new Error('no text to measure')
+
+    const xOf = (node: Text, index: number): number => {
+      const range = document.createRange()
+      range.setStart(node, index)
+      range.setEnd(node, index + 1)
+      return range.getBoundingClientRect().x
+    }
+    return {
+      first: xOf(firstNode, firstNode.data.search(/\S/)),
+      last: xOf(lastNode, lastNode.data.trimEnd().length - 1),
+      text: (element.textContent ?? '').trim(),
+    }
+  })
+}
+
+/**
+ * Soft, as is every check below: each figure and each box is its own finding, and one run should name them
+ * all rather than stop at the first — a report of "the balance" that hides "and the risk figure" is half one.
+ */
+async function readsLeftToRight(target: Locator): Promise<void> {
+  await expect(target).toBeVisible()
+  const { first, last, text } = await edges(target)
+  expect.soft(first, `"${text}" reads left to right: its first character is left of its last`).toBeLessThan(last)
+}
+
+/** A box a number, a date or a time is typed into: left-to-right by attribute, and laid out that way. */
+async function isLeftToRightBox(box: Locator, label: string): Promise<void> {
+  await expect.soft(box, `${label} carries dir="ltr"`).toHaveAttribute('dir', 'ltr', { timeout: 1_000 })
+  expect.soft(await box.evaluate((element) => element.matches(':dir(ltr)')), `${label} lays out left to right`).toBe(true)
+}
+
+async function openAccountForm(page: Page): Promise<void> {
+  await page.goto('/#/accounts')
+  const start = page.getByRole('button', { name: 'Create an account' })
+  const add = page.getByRole('button', { name: 'New account' })
+  await expect(start.or(add).first()).toBeVisible()
+  await ((await start.count()) > 0 ? start : add).first().click()
+}
+
+/** `openADay`'s steps from an open account form, split so the boxes spec can look at the form first. */
+async function createAccount(page: Page, name: string): Promise<void> {
+  await page.getByLabel('Name').fill(name)
+  await page.getByLabel('Broker').fill('FTMO')
+  await page.getByLabel('Starting balance').fill('10000.00')
+  await page.getByRole('button', { name: /^Create/ }).click()
+  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
+}
+
+test('every box that holds a number, a date or a time is left-to-right, and -4400.00 types as written', async ({ page }) => {
+  await openAccountForm(page)
+  for (const label of ['Opened on', 'Starting balance', 'Max risk per trade (%)', 'Minimum R:R']) {
+    await isLeftToRightBox(page.getByLabel(label, { exact: true }), label)
+  }
+  await createAccount(page, 'Bidi boxes')
+  const dialog = page.getByRole('dialog')
+  const box = (label: string) => dialog.getByLabel(label, { exact: true })
+
+  await page.getByRole('button', { name: '#plan' }).click()
+  for (const label of ['Day', 'Time', 'Entry', 'Stop', 'Target', 'Risk %', 'Risk amount', 'Volume (lots)']) {
+    await isLeftToRightBox(box(label), label)
+  }
+  // A leading sign is where an RTL box goes wrong first. Typed a key at a time, as a person does.
+  await box('Entry').pressSequentially('-4400.00')
+  await expect(box('Entry')).toHaveValue('-4400.00')
+  await isLeftToRightBox(box('Entry'), 'Entry holding -4400.00')
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
+
+  await page.getByRole('button', { name: '#result' }).click()
+  for (const label of ['Profit', 'Loss']) await isLeftToRightBox(box(label), label)
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
+
+  await blur(page)
+  await page.keyboard.press('c')
+  await expect(dialog.getByRole('heading', { name: 'Position size' })).toBeVisible()
+  for (const label of ['Account size', 'Entry', 'Stop', 'Risk %', 'Risk amount', 'Volume (lots)']) {
+    await isLeftToRightBox(box(label), label)
+  }
+})
+
+test('every figure reads in the order it is written — money, risk, the strip date, a sign, a hashtag', async ({ page }) => {
+  await openAccountForm(page)
+  await createAccount(page, 'Bidi figures')
+  const dialog = page.getByRole('dialog')
+
+  // His kind of line: Farsi words, a symbol and two prices in one sentence.
+  const sentence = 'فروش XAUUSD در 4400.00 با حد ضرر 4410.00'
+  await page.getByRole('button', { name: '#plan' }).click()
+  await apply(page, { label: 'Notes', fill: sentence })
+  await apply(page, { label: 'Entry', fill: '4400.00' })
+  await apply(page, { label: 'Stop', fill: '4399.00' })
+  await apply(page, { label: 'Time', fill: '1332' })
+  // 1.00% of 10,000.00 over a 1.00 stop on gold: 1.00 lot, which risks 100.00.
+  await readsLeftToRight(dialog.getByText('100.00 USD · 1.00%'))
+  await dialog.getByRole('button', { name: 'Add Plan' }).click()
+  await dialogClosed(page)
+
+  await readsLeftToRight(page.getByRole('region', { name: /^Open plans/ }).getByText(/^\d{1,2} [A-Z][a-z]{2} 13:32$/))
+
+  const planRow = page.locator('ol > li').filter({ hasText: '#plan' })
+  await readsLeftToRight(planRow.getByText('#plan', { exact: true }))
+
+  // The sentence is Farsi, so its paragraph runs right to left: each part sits left of the one before it,
+  // and each figure inside it still reads left to right on its own.
+  const prose = planRow.locator('[data-prose]')
+  await expect(prose).toHaveText(sentence)
+  const parts = ['فروش', 'XAUUSD', 'در', '4400.00', 'با', 'حد ضرر', '4410.00']
+  const centres = await prose.evaluate((element, words) => {
+    const node = element.firstChild
+    if (!(node instanceof Text)) throw new Error('the body is not a single text node')
+    let from = 0
+    return words.map((word) => {
+      const start = node.data.indexOf(word, from)
+      from = start + word.length
+      const range = document.createRange()
+      range.setStart(node, start)
+      range.setEnd(node, start + word.length)
+      const rect = range.getBoundingClientRect()
+      return rect.x + rect.width / 2
+    })
+  }, parts)
+  for (let index = 1; index < parts.length; index += 1) {
+    expect(centres[index], `"${String(parts[index])}" sits left of "${String(parts[index - 1])}"`).toBeLessThan(
+      centres[index - 1] ?? Number.NaN,
+    )
+  }
+
+  await page.getByRole('button', { name: '#result' }).click()
+  await apply(page, { label: 'Profit', fill: '125.50' })
+  await apply(page, { label: 'Time', fill: '1400' })
+  await dialog.getByRole('button', { name: 'Add Result' }).click()
+  await dialogClosed(page)
+
+  await readsLeftToRight(page.locator('ol > li').filter({ hasText: '#result' }).getByText(/^\+125\.50/))
+  const balances = page.getByText('10,125.50 USD')
+  await expect(balances.first()).toBeVisible()
+  for (const balance of await balances.all()) await readsLeftToRight(balance)
+})

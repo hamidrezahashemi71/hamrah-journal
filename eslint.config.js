@@ -3,6 +3,8 @@ import js from '@eslint/js'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
+import { LITERAL_ALLOWLIST, literalTextSelectors } from './client/app/locale/literal-rule.ts'
+
 /**
  * ARCHITECTURE.md §3 — the binding rule.
  *
@@ -61,6 +63,20 @@ export default tseslint.config(
     },
     rules: {
       'no-restricted-syntax': ['error', ...kindBranchSelectors, utcDateSliceSelector],
+    },
+  },
+
+  /**
+   * PHASE3 spec §8 — no literal user text in a component (D-154). The selectors, and the ratchet of files
+   * still holding text before 12b-2's extraction, are in `client/app/locale/literal-rule.ts`, where their
+   * test reads the same values. A later `no-restricted-syntax` replaces an earlier one's options rather than
+   * adding to them, so the card-kind and local-day selectors are repeated here.
+   */
+  {
+    files: ['client/**/*.tsx'],
+    ignores: ['**/*.test.tsx', '**/locale/**', ...LITERAL_ALLOWLIST],
+    rules: {
+      'no-restricted-syntax': ['error', ...kindBranchSelectors, utcDateSliceSelector, ...literalTextSelectors],
     },
   },
 

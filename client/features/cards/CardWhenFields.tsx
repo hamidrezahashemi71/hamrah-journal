@@ -14,6 +14,9 @@ import styles from './CardFormFrame.module.css'
  *
  * Which is why each field says which it is, in its own hint. Without them, "Day" and a time box
  * read as one datetime split in half — and that misreading is the defect.
+ *
+ * All three boxes are `dir="ltr"`: a date and a clock time are figures, and in a right-to-left page an
+ * `auto` box starts empty on the right and jumps left on the first digit (PHASE3 spec §3, D-155).
  */
 interface CardWhenFieldsProps {
   day: string
@@ -47,6 +50,7 @@ export function CardWhenFields({
             id={id}
             aria-describedby={describedBy}
             type="date"
+            dir="ltr"
             value={day}
             required
             onChange={(event) => { onDayChange(event.target.value) }}
@@ -64,6 +68,7 @@ export function CardWhenFields({
               id={id}
               aria-describedby={describedBy}
               type="date"
+              dir="ltr"
               value={instantDate}
               required
               onChange={(event) => { onInstantDateChange(event.target.value) }}
@@ -102,6 +107,7 @@ export function CardWhenFields({
             invalid={invalid}
             type="text"
             inputMode="numeric"
+            dir="ltr"
             autoComplete="off"
             placeholder="HH:MM"
             value={time}

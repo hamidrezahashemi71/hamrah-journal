@@ -62,12 +62,23 @@ export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balanc
         <time className={`${styles.time} tabular`} dateTime={dateTime}>
           {time}
         </time>
-        {dateNote !== undefined && <span className={`${styles.dateNote} tabular`}>{dateNote}</span>}
+        {dateNote !== undefined && (
+          <span className={`${styles.dateNote} tabular`} dir="ltr">
+            {dateNote}
+          </span>
+        )}
       </div>
 
       <div className={styles.entry}>
         <div className={styles.header}>
-          <span className={styles.hashtag}>{kind.hashtag}</span>
+          {/*
+            A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
+            `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
+            isolates it and adds no character to the text (D-155).
+          */}
+          <span className={styles.hashtag}>
+            <bdi dir="ltr">{kind.hashtag}</bdi>
+          </span>
           {meta !== undefined && <span className={styles.meta}>{meta}</span>}
           {amount !== undefined && <span className={styles.amount}>{amount}</span>}
           {actions !== undefined && <span className={styles.actions}>{actions}</span>}

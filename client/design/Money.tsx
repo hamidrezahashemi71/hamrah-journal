@@ -22,12 +22,15 @@ interface MoneyProps {
 export function Money({ minor, tone = 'plain', currency, signed = false }: MoneyProps) {
   const sign = signed ? (tone === 'loss' ? '−' : '+') : ''
   return (
-    <span className={`${styles.money} ${styles[tone]} tabular`}>
+    // `dir="ltr"` isolates the figure from the paragraph around it (PHASE3 spec §4, D-155). Without it, in a
+    // right-to-left page the sign, the digits and the currency are separate bidi runs and the page reorders
+    // them: `+125.50` read `125.50+`, and `10,125.50 USD` read `USD10,125.50` beside MetaTrader.
+    <span className={`${styles.money} ${styles[tone]} tabular`} dir="ltr">
       {sign}
       {formatMinor(minor)}
       {/* The currency is a free-text field on the account form — `.toUpperCase()` is a no-op on
-          Persian, so `ریال` is storable and therefore renderable. The figure itself stays
-          left-to-right: digits are neutral characters and Latin numerals stay (UX rule 5). */}
+          Persian, so `ریال` is storable and therefore renderable. It keeps `dir="auto"` inside the
+          isolated figure, so a Persian currency still shapes and sits after the amount. */}
       {currency !== undefined && (
         <span className={styles.currency} dir="auto">
           {' '}

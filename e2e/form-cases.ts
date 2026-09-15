@@ -174,39 +174,65 @@ export interface ScreenState {
  *
  * Read through `label[for]`, which is how `Field` associates every control it renders, so a new box
  * added to any form is swept in without this file being edited — the point of reading the screen
- * rather than a list. A figure is any child of a live region that is exactly two spans, label then
- * value, which is how `RiskReadout` draws one; a new figure is swept in the same way.
+ * rather than a list. A figure is any `<span>` child of a live region: a label span, a value span, and
+ * whatever notes follow them — which is how `RiskReadout` draws one; a new figure is swept in the same way.
+ *
+ * ## It throws on anything it cannot read — it never skips (12b, D-151)
+ *
+ * The first cut `continue`d past a control that was not an input, textarea or select, and past a figure
+ * that was not exactly two spans. So a component swap — Radix Select renders a `<button>` (D-149) — or a
+ * warning note beside a figure (D-140, a third span) would have **silently removed that field from every
+ * comparison** in `display-vs-record.spec.ts` and `round-trip.spec.ts`, and both would have gone on
+ * passing: §7's banner in its fifth form, a suite green while testing less than it claims.
+ *
+ * Throwing here, rather than returning a list a spec must remember to assert, fails every caller without
+ * any spec file being edited. Two exemptions, each by name: a file input (a screenshot is not a field
+ * the row records), and a live region's non-span children (the refusal `<p>`, a sentence and not a figure).
  */
 export async function readForm(page: Page): Promise<ScreenState> {
-  return page.getByRole('dialog').evaluate((dialog) => {
+  const { unreadable, ...state } = await page.getByRole('dialog').evaluate((dialog) => {
     const values: Record<string, string> = {}
     const duplicates: string[] = []
     const figures: Record<string, string> = {}
+    const unreadable: string[] = []
 
     for (const label of Array.from(dialog.querySelectorAll('label'))) {
+      const name = (label.textContent ?? '').trim()
       const control = label.htmlFor === '' ? null : document.getElementById(label.htmlFor)
+      if (control instanceof HTMLInputElement && control.type === 'file') continue
+
       const readable =
         control instanceof HTMLInputElement ||
         control instanceof HTMLTextAreaElement ||
         control instanceof HTMLSelectElement
-      if (!readable || control.type === 'file') continue
+      if (!readable) {
+        unreadable.push(`label "${name}" is for ${control === null ? 'no element' : `a <${control.tagName.toLowerCase()}>`}, which has no value to read`)
+        continue
+      }
 
-      const name = (label.textContent ?? '').trim()
       if (Object.hasOwn(values, name)) duplicates.push(name)
       values[name] = control.value
     }
 
     for (const region of Array.from(dialog.querySelectorAll('[aria-live]'))) {
       for (const figure of Array.from(region.children)) {
-        const parts = Array.from(figure.children)
-        const [name, value] = parts
-        if (parts.length !== 2 || name?.tagName !== 'SPAN' || value?.tagName !== 'SPAN') continue
+        if (figure.tagName !== 'SPAN') continue
+        const [name, value] = Array.from(figure.children)
+        if (name?.tagName !== 'SPAN' || value?.tagName !== 'SPAN') {
+          unreadable.push(`a figure reading ${JSON.stringify((figure.textContent ?? '').trim())} is not a label span then a value span`)
+          continue
+        }
         figures[(name.textContent ?? '').trim()] = (value.textContent ?? '').trim()
       }
     }
 
-    return { values, duplicates, figures }
+    return { values, duplicates, figures, unreadable }
   })
+
+  if (unreadable.length > 0) {
+    throw new Error(`readForm cannot read everything on this form, so a comparison would silently skip it:\n  ${unreadable.join('\n  ')}`)
+  }
+  return state
 }
 
 /** One recipe step, as a person does it: fill and move on, or pick an option. */

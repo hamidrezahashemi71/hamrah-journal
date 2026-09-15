@@ -84,7 +84,9 @@ function Figure({ label, value, note }: { label: string; value: string | null; n
   return (
     <span className={styles.figure}>
       <span className={styles.figureLabel}>{label}</span>
-      <span className={`${styles.figureValue} ${value === null ? styles.figureEmpty : ''}`}>
+      {/* `dir="ltr"` isolates the composed figure — `100.00 USD · 1.00%` read `USD · 1.00% 100.00` in a
+          right-to-left page (D-155). It stays a `<span>`: `readForm` reads a figure as two spans. */}
+      <span className={`${styles.figureValue} ${value === null ? styles.figureEmpty : ''}`} dir="ltr">
         {/* An em dash rather than a blank: the slot is empty on purpose, not broken. */}
         {value ?? '—'}
       </span>

@@ -50,22 +50,29 @@ export function Field({ label, hint, error, children }: FieldProps) {
 }
 
 /**
- * Every text control carries `dir="auto"` (UX rule 5).
+ * Every text control carries `dir="auto"` (UX rule 5) — **except a box that holds a number** (12b, D-155).
  *
  * Putting it here rather than at each call site is the whole point: Farsi and English align
  * correctly in the same field everywhere, and day 9 does not have to find twenty inputs and
  * add it to each one. `spellCheck` is off — trading notes are full of tickers and Farsi, and
  * a red squiggle under every line is noise.
+ *
+ * `dir="ltr"` is for a price, a volume, a percentage, money, a date or a clock time (PHASE3 spec §3).
+ * Digits carry no direction, so `auto` has nothing to decide by: an **empty** box takes the page's
+ * direction — in Farsi its placeholder and caret start at the right — and the first digit flips it to
+ * the left under the caret, with a leading `-` landing on the wrong side on the way. The choice is only
+ * `auto` or `ltr`: nothing in this app is typed right-to-left on purpose, so `rtl` is not offered.
  */
 type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'dir'> & {
   invalid?: boolean
+  dir?: 'auto' | 'ltr'
 }
 
-export function TextInput({ invalid = false, ...props }: TextInputProps) {
+export function TextInput({ invalid = false, dir = 'auto', ...props }: TextInputProps) {
   return (
     <input
       {...props}
-      dir="auto"
+      dir={dir}
       spellCheck={false}
       aria-invalid={invalid || undefined}
       className={`${styles.control} ${invalid ? styles.invalid : ''}`}

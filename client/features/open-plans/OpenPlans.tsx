@@ -74,7 +74,8 @@ export function OpenPlans({ plans, instruments, currency, canRecord, onRecord, o
             return (
               <li key={plan.id} className={styles.row}>
                 <Button variant="ghost" size="sm" onClick={() => { onOpenDay(plan.day) }}>
-                  <span className={styles.when}>
+                  {/* `15 Sep 13:32` read `Sep 13:32 15` in a right-to-left page until isolated (D-155). */}
+                  <span className={styles.when} dir="ltr">
                     {shortDayLabel(plan.day)} {clockTime(plan.occurred_at)}
                   </span>
                 </Button>

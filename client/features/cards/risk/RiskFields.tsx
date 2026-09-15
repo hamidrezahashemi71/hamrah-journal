@@ -152,7 +152,7 @@ function NumberBox({
           invalid={invalid}
           // `decimal` rather than `numeric`: the separator has to be reachable, and this is the
           // hint that gets it there without turning the control into a number input.
-          inputMode="decimal"
+          inputMode="decimal" dir="ltr"
           value={value}
           placeholder={placeholder}
           autoFocus={autoFocus}

@@ -47,3 +47,27 @@ export function readLanguage(storage: () => ReadableStorage): Language {
 export function directionOf(language: Language): TextDirection {
   return language === 'fa' ? 'rtl' : 'ltr'
 }
+
+/**
+ * **A direction override that only the test harness writes** (12b, D-153).
+ *
+ * The e2e suite selects by English text, so once the interface is Farsi it cannot run under `fa` — yet the
+ * whole suite in RTL is the net that caught 12a's LTR-assumption test. So the `e2e-rtl` Playwright project
+ * seeds English plus `rtl` here, and every spec runs in both directions.
+ *
+ * **The app never writes this key**, and nothing a person does sets it: absent, the direction is the
+ * language's. It is read wherever the direction is — one value for `<html dir>` and Radix's provider (D-145)
+ * — so an override cannot mirror the CSS without the arrow keys. That it takes effect at all is asserted
+ * before the RTL run starts (`e2e/rtl.setup.ts`, §7's banner).
+ */
+export const DIRECTION_STORAGE_KEY = 'hamrah.direction'
+
+/** The direction to lay out in: the stored override when it is a real one, else the language's. */
+export function readDirection(storage: () => ReadableStorage, language: Language): TextDirection {
+  try {
+    const stored = storage().getItem(DIRECTION_STORAGE_KEY)
+    return stored === 'rtl' || stored === 'ltr' ? stored : directionOf(language)
+  } catch {
+    return directionOf(language)
+  }
+}

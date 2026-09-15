@@ -72,6 +72,7 @@ export function ThresholdFields({
             aria-describedby={describedBy}
             invalid={invalid}
             inputMode="decimal"
+            dir="ltr"
             value={texts.riskPctMax}
             placeholder="1.00"
             onChange={(event) => { onChange({ ...texts, riskPctMax: event.target.value }) }}
@@ -90,6 +91,7 @@ export function ThresholdFields({
             aria-describedby={describedBy}
             invalid={invalid}
             inputMode="decimal"
+            dir="ltr"
             value={texts.rrMin}
             placeholder="2.00"
             onChange={(event) => { onChange({ ...texts, rrMin: event.target.value }) }}

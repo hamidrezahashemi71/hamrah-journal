@@ -70,7 +70,11 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
 
         {backup !== null && (
           <>
-            Last backup <span className="tabular">{takenAtLabel(backup.created_at)}</span> —{' '}
+            Last backup{' '}
+            <span className="tabular" dir="ltr">
+              {takenAtLabel(backup.created_at)}
+            </span>{' '}
+            —{' '}
             {describe(backup.accounts, 'account')}, {describe(backup.cards, 'card')},{' '}
             {describe(backup.images, 'screenshot')}.
           </>

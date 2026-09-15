@@ -157,6 +157,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
               id={id}
               aria-describedby={describedBy}
               type="date"
+              dir="ltr"
               value={openedOn}
               required
               onChange={(event) => { setOpenedOn(event.target.value) }}
@@ -175,6 +176,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
               aria-describedby={describedBy}
               invalid={invalid}
               inputMode="decimal"
+              dir="ltr"
               value={balance}
               required
               placeholder="10000.00"

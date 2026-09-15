@@ -2,9 +2,29 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from '@playwright/test'
 
-import { LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
+import { DIRECTION_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
 
 const BASE_URL = 'http://127.0.0.1:5173'
+
+/**
+ * **English text in a right-to-left document** — what the `e2e-rtl` project runs every spec in (D-153).
+ *
+ * Once the interface is Farsi, the suite cannot run under `fa`: it selects by English text. The override
+ * keeps the text English and flips only the direction, so every spec still asks its own question, now
+ * in RTL — the net that found 12a's direction-blind tab test.
+ */
+const RTL_ENGLISH = {
+  cookies: [],
+  origins: [
+    {
+      origin: BASE_URL,
+      localStorage: [
+        { name: LANGUAGE_STORAGE_KEY, value: 'en' },
+        { name: DIRECTION_STORAGE_KEY, value: 'rtl' },
+      ],
+    },
+  ],
+}
 
 /**
  * The tripwire, not the test suite.
@@ -54,8 +74,26 @@ export default defineConfig({
     { name: 'precondition', testMatch: /health\.setup\.ts$/ },
     {
       name: 'e2e',
-      testIgnore: /health\.setup\.ts$/,
+      testIgnore: /\.setup\.ts$/,
       dependencies: ['precondition'],
+    },
+    /**
+     * The same specs, right-to-left (D-153). Its precondition proves the override took effect before any
+     * spec runs, the way `health.setup.ts` proves which journal answers. `direction.spec.ts` sets its own
+     * language with `test.use` — it asks a question about the language itself — so it runs once, in the
+     * default project.
+     */
+    {
+      name: 'precondition-rtl',
+      testMatch: /rtl\.setup\.ts$/,
+      dependencies: ['precondition'],
+      use: { storageState: RTL_ENGLISH },
+    },
+    {
+      name: 'e2e-rtl',
+      testIgnore: [/\.setup\.ts$/, /direction\.spec\.ts$/],
+      dependencies: ['precondition-rtl'],
+      use: { storageState: RTL_ENGLISH },
     },
   ],
   webServer: {

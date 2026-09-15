@@ -71,7 +71,9 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       {/* Which card, in its own words — a confirmation that does not show what it is about is
           asking someone to trust that the right row was clicked. */}
       <p className={styles.subject}>
-        <span className={styles.hashtag}>{definition.hashtag}</span>
+        <span className={styles.hashtag}>
+          <bdi dir="ltr">{definition.hashtag}</bdi>
+        </span>
         <span className={`${styles.time} tabular`}>{clockTime(card.occurred_at)}</span>
         <span className={styles.day}>{card.day}</span>
       </p>

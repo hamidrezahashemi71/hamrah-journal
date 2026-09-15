@@ -105,7 +105,10 @@ function Part({ label, children }: { label: string; children: React.ReactNode })
   return (
     <span className={styles.part}>
       <span className={styles.label}>{label}</span>
-      <span className={styles.value}>{children}</span>
+      {/* Isolated left-to-right, like every figure on a card: `100.00 USD · 1.00%` must not reorder (D-155). */}
+      <span className={styles.value} dir="ltr">
+        {children}
+      </span>
     </span>
   )
 }
