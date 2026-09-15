@@ -49,6 +49,7 @@ keyboard paths repaired in day 10's punch list (B1, B3) break.
 | a click on an **image** | opens the lightbox instead — §4 |
 | a click on any **button, link or drag handle** | it has its own job |
 | a click that ends a **text selection** | he was reading, not opening |
+| a click inside the card's **prose body** | a double-click selects a word, and its first click must not open the card. Added after 11d, D-136 |
 
 The selection case is the one that gets skipped and is the most annoying in practice: select a few
 words of an analysis, release the mouse, and the card opens. Guard it — either

@@ -15,7 +15,7 @@ export function NoteView({ card, definition, actions, dateNote, media }: CardVie
       media={media}
     >
       {card.body !== '' && (
-        <p className={styles.body} dir="auto">
+        <p className={styles.body} dir="auto" data-prose>
           {card.body}
         </p>
       )}

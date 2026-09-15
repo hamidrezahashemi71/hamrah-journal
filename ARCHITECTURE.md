@@ -444,6 +444,7 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-133 | **A row with no balance drops the rail and gives its width to the text**; rows handed a balance keep the 8rem column — an amendment to D-032, the owner's ruling | the brief called it "an empty image column"; in the repo it is the balance rail, empty on every card but a #result, with a visible rule. Beside TradingView the window is narrow and the empty column cost most of a note's line. Decided by the `balance` slot, never the kind, so #result rows still line up with one another down the day | an empty ruled column on four kinds of card; a kind check in `CardShell` |
 | D-134 | **`risk_input_mode` travels with `risk_pct_bp`, asserted by the display-vs-record guard on every row it saves — not yet by the DDL** | `data-integrity-reviewer`'s MODERATE on the 11d diff. D-124 leaves the mode out of `POSITION_FACT_COLUMNS` on the promise that it never appears without a risk, and nothing enforced the promise: a words-only row holding `PERCENT` would have passed the schema and the spec. No path writes one today (`positionPayload` and `riskOfTheSizeSent` null both together). The assertion was **proven red** with `PERCENT` put into the no-position payload. **Not closed, and one path can break it today**: the reviewer's second pass showed a partial `PATCH` of `{"risk_pct_bp": null}` onto a PERCENT plan stores a mode with no risk — API-only, no screen reaches it. The cheap guard is a `CardSchema` refinement and needs no migration; it was deliberately **not** added in passing, because `CardSchema` parses every read, and a row already breaking the rule would turn its day into a 500. The session that adds it first counts existing violations in the real journal, then adds the refinement, then the `CHECK ((risk_input_mode IS NULL) = (risk_pct_bp IS NULL))` in a migration |
 | D-135 | **A card form saves once at a time**: `CardFormFrame` guards `handleSubmit` with a synchronous in-flight ref, and the save chord ignores key repeats | `data-integrity-reviewer`'s second pass, a MODERATE that predates 11d and was found by reading code. `saving` disables the Save button, but `requestSubmit()` from `Ctrl+Enter` does not care, and a create that has not answered leaves nothing saying a card exists — so a second chord, or a held key, wrote a second card and uploaded the staged screenshots twice. A ref rather than the `saving` state, because state is seen only after a render and the second submit can arrive before one. **Proven red** first: a held create and two chords left two cards on the server | a disabled button taken as a guarantee against a second submit; a duplicate card and duplicate files from one keystroke held too long | a promise in a comment standing in for an invariant; a migration written to close a finding with no dry run |
+| D-136 | **The card's prose body is not part of the click-to-open surface**. Each kind's body `<p>` carries `data-prose`, which is one more entry in `clickOpensCard`'s one selector, and the shared `.body` style sets `cursor: auto`. This amends D-131 | `DECISIONS_after_11d.md` §1, the owner's ruling on D-131's recorded limit: a double-click to select a word opened the card on its first click. He reads Farsi analysis in these cards daily, and double-clicking is how anyone selects a word. The header, metadata row, padding and empty space still open the card. The selection check stays, because a drag from the prose onto the header clicks the card rather than the prose, and the e2e drag case now ends there so the check still has a case that only it catches | a double-click timer, which would delay every open to save one edge case; a fourth special case beside the selector |
 
 ---
 
@@ -515,6 +516,13 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 > examined (the banner above, six times over). Two minutes, and it is the difference between a test
 > and a comment.
 >
+> **A red run counts only when it has been verified red for the reason it states.** Read the failure,
+> not just the colour: the assertion that fired must be the one naming the defect, and the step before
+> it must have really happened. 11d's restored-draft probe typed `0.07` into a box that already held
+> `0.07`, so nothing changed, the test failed for an unrelated reason, and that red proved nothing. A
+> red that fails on a precondition, a timeout or a different assertion is a red for another reason. It
+> goes in the report as that, never as "went red".
+>
 > The other half is the same honesty: **say what the guard cannot see.** 11c′ recorded that the
 > round-trip spec would not have caught D-097, because an over-precise price is now refused at save
 > rather than dropped. Keep writing that sentence.
@@ -574,6 +582,20 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 > - **Cannot see** — a double-click that selects a word opens the card on its first click (D-131); the
 >   display-vs-record table checks the recipes in `form-cases.ts` and three dedicated flows, not every path
 >   a person can take; D-134's invariant only on rows the spec saves.
+>
+> **After 11d — D-136, the first report under the sentence added above:**
+>
+> - **Went red, for its stated reason** — the new double-click case with `[data-prose]` taken out of the
+>   selector: it failed on *"a double-click on a word opened the card"* (0 expected, 1 received), and nothing else failed.
+> - **Went red, for its stated reason** — the drag case with the selection check removed: it failed on *"a click
+>   that ended a selection opened something"*. That proves the reworked drag still guards something only the
+>   selection check catches.
+> - **A red for another reason, said plainly** — the drag case's first cut ended on the time. The drag
+>   selected it, and the closing click on the still-selected time opened nothing (the Chromium behaviour
+>   `cardClick.ts` records), so it failed at the final `toBeVisible`. The drag now ends on the hashtag.
+> - **Closed** — 11d's *cannot see* above: a double-click on a word no longer opens the card.
+> - **Cannot see** — a drag that starts and ends inside the prose is now stopped by `[data-prose]` before
+>   the selection check is reached, so no case exercises both on the same click.
 
 Three layers, each with a different job. None of them chases a coverage number.
 

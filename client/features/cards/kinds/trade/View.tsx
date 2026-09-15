@@ -25,7 +25,7 @@ export function TradeView({ card, definition, actions, dateNote, media, instrume
     >
       <PositionSummary card={card} instruments={instruments} currency={currency} />
       {card.body !== '' && (
-        <p className={styles.body} dir="auto">
+        <p className={styles.body} dir="auto" data-prose>
           {card.body}
         </p>
       )}

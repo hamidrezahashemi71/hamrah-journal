@@ -39,7 +39,7 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
     >
       {card.body !== '' && (
-        <p className={styles.body} dir="auto">
+        <p className={styles.body} dir="auto" data-prose>
           {card.body}
         </p>
       )}

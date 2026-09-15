@@ -98,14 +98,19 @@ test('a digit pressed over the viewer starts nothing behind it', async ({ page }
 
 test('a click on the card opens it — and a click that ends a text selection opens nothing', async ({ page }) => {
   await aCardWithTwoScreenshots(page)
-  const words = page.locator('ol > li').getByText(BODY)
-  const box = await words.boundingBox()
-  if (box === null) throw new Error('the body text is not on screen')
+  const box = await page.locator('ol > li').getByText(BODY).boundingBox()
+  const hashtag = await page.locator('ol > li').getByText('#analysis', { exact: true }).boundingBox()
+  if (box === null || hashtag === null) throw new Error('the body text or the hashtag is not on screen')
 
-  // Select part of the analysis with the mouse, as he does when reading.
-  await page.mouse.move(box.x + 2, box.y + box.height / 2)
+  // Select from the analysis up onto its hashtag, as he does when reading. The drag ends outside the prose
+  // on purpose. A click whose press and release land on different elements is dispatched to their common
+  // ancestor, the entry, so only the selection check stands between this drag and an opened card. A drag
+  // that stays inside the prose would be stopped by `[data-prose]` and prove nothing (D-136). It stops on
+  // the hashtag rather than the time: the time comes first in the row, so it stays unselected for the
+  // click below.
+  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2)
   await page.mouse.down()
-  await page.mouse.move(box.x + box.width - 2, box.y + box.height / 2, { steps: 8 })
+  await page.mouse.move(hashtag.x + hashtag.width / 2, hashtag.y + hashtag.height / 2, { steps: 8 })
   await page.mouse.up()
 
   // Both read in one round trip, which is also the synchronisation point: the click handler runs in the
@@ -122,6 +127,28 @@ test('a click on the card opens it — and a click that ends a text selection op
   // A plain click elsewhere on the card opens it: pressing down outside the selection collapses it first.
   // (A click back ON the selected words does not collapse it before `click` fires in Chromium, so that
   // click opens nothing either — he is still reading — and the next one opens the card.)
+  await page.locator('ol > li time').first().click()
+  await expect(cardForm(page)).toBeVisible()
+})
+
+test('a double-click on a word in the body selects it and opens nothing', async ({ page }) => {
+  await aCardWithTwoScreenshots(page)
+  const words = page.locator('ol > li [data-prose]').getByText(BODY)
+  const box = await words.boundingBox()
+  if (box === null) throw new Error('the body text is not on screen')
+
+  // On the first word, not the paragraph's centre, which may be empty line past the end of the text.
+  await words.dblclick({ position: { x: 12, y: box.height / 2 } })
+
+  // Same order as the selection test: the defect first, then the precondition that makes it mean something.
+  const after = await page.evaluate(() => ({
+    dialogs: document.querySelectorAll('dialog').length,
+    selected: window.getSelection()?.toString().trim() ?? '',
+  }))
+  expect(after.dialogs, 'a double-click on a word opened the card').toBe(0)
+  expect(after.selected, 'the double-click selected the word').toBe('London')
+
+  // The rest of the card is still the opening surface.
   await page.locator('ol > li time').first().click()
   await expect(cardForm(page)).toBeVisible()
 })

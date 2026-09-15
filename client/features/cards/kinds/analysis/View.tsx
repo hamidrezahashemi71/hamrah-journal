@@ -16,7 +16,7 @@ export function AnalysisView({ card, definition, actions, dateNote, media }: Car
       meta={card.timeframe ?? undefined}
     >
       {card.body !== '' && (
-        <p className={styles.body} dir="auto">
+        <p className={styles.body} dir="auto" data-prose>
           {card.body}
         </p>
       )}

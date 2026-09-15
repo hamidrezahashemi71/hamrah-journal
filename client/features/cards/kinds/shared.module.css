@@ -1,6 +1,10 @@
 /* The one style every kind's body shares. Kept here rather than duplicated four times, because
    it carries no kind-specific knowledge — it is just "this is a paragraph of journal text". */
+/* Every body carries `data-prose`: a click inside the words selects text and does not open the card
+   (D-136). `cursor: auto` overrides the card's inherited pointer, so the text shows an I-beam and
+   the pointer never promises a click that will not happen. */
 .body {
+  cursor: auto;
   margin: 0;
   font-size: var(--text-base);
   line-height: var(--leading-body);
