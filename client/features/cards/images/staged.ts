@@ -33,16 +33,42 @@ export interface PendingImage {
   readonly thumbnail: Blob | null
 }
 
-export type StagedImage = KeptImage | PendingImage
+/**
+ * A file whose place in the strip is taken, still being measured and thumbnailed (11e, D-137).
+ *
+ * **The slot is the fix.** A paste used to join the list only when its thumbnail pass resolved, so
+ * the list held *completion* order: a large chart pasted first and a small one second went in, uploaded
+ * and stored second-first, with nothing on screen to say so. The paste event is the one moment the
+ * order is known for certain, so the place is reserved then, and the measurement fills it later.
+ */
+export interface MeasuringImage {
+  readonly key: string
+  readonly state: 'measuring'
+}
+
+export type StagedImage = KeptImage | PendingImage | MeasuringImage
 
 /** The images a card already has, in the order the server returned them. */
 export function stageExisting(images: readonly CardImage[]): StagedImage[] {
   return images.map((image) => ({ key: image.id, state: 'kept', image }))
 }
 
-/** New files go on the end, in the order they arrived — paste order is meaningful. */
-export function append(staged: readonly StagedImage[], added: readonly PendingImage[]): StagedImage[] {
-  return [...staged, ...added]
+/** Take a place on the end for each new file, in the order they arrived — paste order is meaningful. */
+export function reserve(staged: readonly StagedImage[], keys: readonly string[]): StagedImage[] {
+  return [...staged, ...keys.map((key) => ({ key, state: 'measuring' as const }))]
+}
+
+/**
+ * Put a measured file into the place reserved for it — wherever that place now is, since he may have
+ * moved it. A place that was removed while measuring stays removed.
+ */
+export function fill(staged: readonly StagedImage[], measured: PendingImage): StagedImage[] {
+  return staged.map((entry) => (entry.key === measured.key && entry.state === 'measuring' ? measured : entry))
+}
+
+/** Whether any file is still being measured — a list a commit must not be planned from. */
+export function isMeasuring(staged: readonly StagedImage[]): boolean {
+  return staged.some((entry) => entry.state === 'measuring')
 }
 
 export function removeAt(staged: readonly StagedImage[], index: number): StagedImage[] {
@@ -121,6 +147,10 @@ export function planCommit(
   staged: readonly StagedImage[],
   original: readonly CardImage[],
 ): ImageCommit {
+  // Unreachable from the form, which waits for every measurement before it commits (`settled`). A
+  // throw rather than a silent skip, because skipping is exactly how a pasted screenshot was lost.
+  if (isMeasuring(staged)) throw new Error('A screenshot is still being added.')
+
   const keptIds = new Set(
     staged.filter((entry): entry is KeptImage => entry.state === 'kept').map((entry) => entry.image.id),
   )

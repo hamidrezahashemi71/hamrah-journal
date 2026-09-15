@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { thresholdsOf } from '../../../shared/position-checks.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
@@ -70,6 +71,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const today = localDay()
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
   const currency = account.data?.currency ?? 'USD'
+  const thresholds = thresholdsOf(account.data)
   const instrumentRows = instruments.data ?? NO_INSTRUMENTS
 
   /**
@@ -203,6 +205,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           // its own frozen `balance_at_plan_minor` instead (Part 3 §14), which the form picks.
           balanceMinor={view.data?.balance_minor ?? null}
           currency={currency}
+          thresholds={thresholds}
           onCancel={() => { setComposing(null) }}
           onSaved={() => {
             setComposing(null)
@@ -229,6 +232,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           instruments={instrumentRows}
           balanceMinor={view.data?.balance_minor ?? null}
           currency={currency}
+          thresholds={thresholds}
           onClose={() => { setCalculating(false) }}
         />
       )}

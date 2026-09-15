@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react'
+
 import { formatMinor } from '../../../../shared/money.ts'
 import type { RiskRefusal } from '../../../../shared/risk.ts'
 import { formatLots, formatPct, formatRr } from './format.ts'
@@ -17,9 +19,9 @@ import styles from './Risk.module.css'
  * floored to the lot step the two differ, and the intended one is the number that would mislead —
  * he would read $100.00 on a position that risks $98.91.
  *
- * **It judges nothing.** Risk over 1% and R:R under 2 are `checkPlan`'s job in a later session
- * (Part 1 §6), and both are advisory even then. Today this reports; a figure being high is
- * something he reads, not something the app says.
+ * **It judges nothing itself.** Whether a figure breaks the account's rules is `positionChecks`'
+ * question (D-140), and what is said about it arrives through `riskNote` / `rrNote` from the parent —
+ * advisory, and never able to stop a save.
  *
  * **It is not a disabled field.** Nothing here is typed, so it is painted as a surface rather than
  * as a greyed-out input — a read-only value and an unavailable control are different states, and
@@ -37,9 +39,15 @@ interface RiskReadoutProps {
    */
   lots: number | null
   currency: string
+  /**
+   * What the account's rules say beside the Risk and the R:R — slots rather than a flag, so the parent
+   * decides the tone by what it puts here (`PositionNotes.tsx`, D-140). Absent is silence.
+   */
+  riskNote?: ReactNode
+  rrNote?: ReactNode
 }
 
-export function RiskReadout({ derived, lots, currency }: RiskReadoutProps) {
+export function RiskReadout({ derived, lots, currency, riskNote, rrNote }: RiskReadoutProps) {
   const money = derived?.riskActualMinor ?? null
   const pct = derived?.riskActualPctBp ?? null
   const rr = derived?.rrHundredths ?? null
@@ -59,8 +67,9 @@ export function RiskReadout({ derived, lots, currency }: RiskReadoutProps) {
             ? null
             : `${formatMinor(money)} ${currency}${pct === null ? '' : ` · ${formatPct(pct)}`}`
         }
+        note={riskNote}
       />
-      <Figure label="R:R" value={rr === null ? null : formatRr(rr)} />
+      <Figure label="R:R" value={rr === null ? null : formatRr(rr)} note={rrNote} />
       <Figure label="Size" value={lots === null ? null : `${formatLots(lots)} lot`} />
       {refusal !== null && (
         <p className={styles.refusal} role="status">
@@ -71,7 +80,7 @@ export function RiskReadout({ derived, lots, currency }: RiskReadoutProps) {
   )
 }
 
-function Figure({ label, value }: { label: string; value: string | null }) {
+function Figure({ label, value, note }: { label: string; value: string | null; note?: ReactNode }) {
   return (
     <span className={styles.figure}>
       <span className={styles.figureLabel}>{label}</span>
@@ -79,6 +88,8 @@ function Figure({ label, value }: { label: string; value: string | null }) {
         {/* An em dash rather than a blank: the slot is empty on purpose, not broken. */}
         {value ?? '—'}
       </span>
+      {/* Beside the number it is about — his eyes are on the figure, not on a banner (B5). */}
+      {note}
     </span>
   )
 }

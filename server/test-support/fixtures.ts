@@ -32,6 +32,8 @@ export function makeAccount(overrides: Partial<Account> = {}): Account {
     currency: 'USD',
     opened_on: '2026-09-01',
     initial_balance_minor: 1_000_000,
+    risk_pct_max_bp: null,
+    rr_min_hundredths: null,
     created_at: INSTANT,
     updated_at: INSTANT,
     ...overrides,

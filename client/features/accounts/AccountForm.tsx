@@ -1,10 +1,12 @@
 import { useState, type FormEvent } from 'react'
 
 import { formatMinorForInput, parseMoneyToMinor } from '../../../shared/money.ts'
+import { formatScaled } from '../../../shared/price.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 import { localDay } from '../../../shared/time.ts'
 import { Button, Field, Select, TextInput } from '../../design/index.ts'
 import type { AccountInput } from './api.ts'
+import { parseThresholds, ThresholdFields, type ThresholdTexts } from './ThresholdFields.tsx'
 import styles from './AccountForm.module.css'
 
 /**
@@ -44,6 +46,12 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
     account === undefined ? '' : formatMinorForInput(account.initial_balance_minor),
   )
 
+  const [thresholds, setThresholds] = useState<ThresholdTexts>(() => ({
+    riskPctMax: account?.risk_pct_max_bp == null ? '' : formatScaled(account.risk_pct_max_bp, 100),
+    rrMin: account?.rr_min_hundredths == null ? '' : formatScaled(account.rr_min_hundredths, 100),
+  }))
+  const [thresholdErrors, setThresholdErrors] = useState<Partial<Record<keyof ThresholdTexts, string>>>({})
+
   const [balanceError, setBalanceError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -53,6 +61,9 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
     setSubmitError(null)
     setBalanceError(null)
 
+    const rules = parseThresholds(thresholds)
+    setThresholdErrors(rules.ok ? {} : rules.errors)
+
     let initialBalanceMinor: number
     try {
       initialBalanceMinor = parseMoneyToMinor(balance)
@@ -60,6 +71,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
       setBalanceError('Enter an amount like 10000.00 — at most two decimal places.')
       return
     }
+    if (!rules.ok) return
 
     setSaving(true)
     try {
@@ -70,6 +82,8 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
         currency,
         opened_on: openedOn,
         initial_balance_minor: initialBalanceMinor,
+        risk_pct_max_bp: rules.risk_pct_max_bp,
+        rr_min_hundredths: rules.rr_min_hundredths,
       })
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.
@@ -168,6 +182,8 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
             />
           )}
         </Field>
+
+        <ThresholdFields texts={thresholds} onChange={setThresholds} errors={thresholdErrors} />
       </div>
 
       {submitError !== null && (

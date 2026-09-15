@@ -1,5 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
+import type { CardImage } from '../shared/schemas/card-image.ts'
+
 /**
  * The three helpers every flow spec was carrying its own copy of.
  *
@@ -75,6 +77,20 @@ export async function pasteImage(page: Page, base64: string, type: string, name:
     },
     [base64, type, name],
   )
+}
+
+/**
+ * The image rows the server stored for the selected day's first card, in the order it returns them —
+ * which is the order every view shows them. Read off the API, never the screen: the strip in an open
+ * form is the client's own copy (D-060).
+ *
+ * Moved here on 11e, when the paste-order spec would have been its second copy.
+ */
+export async function storedImagesOfFirstCard(page: Page): Promise<CardImage[]> {
+  const [, accountId, day] = /accounts\/([^/]+)\/.*?(\d{4}-\d{2}-\d{2})/.exec(page.url()) ?? []
+  const response = await page.request.get(`/api/accounts/${String(accountId)}/days/${String(day)}`)
+  const { cards, images } = (await response.json()) as { cards: { id: string }[]; images: Record<string, CardImage[]> }
+  return images[cards[0]?.id ?? ''] ?? []
 }
 
 /** Nothing focused, so a bare keypress belongs to the app rather than to a field. */

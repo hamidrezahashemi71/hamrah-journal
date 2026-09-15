@@ -1,4 +1,5 @@
 import type { CardKindDefinition } from '../../../../shared/card-kinds/types.ts'
+import type { Thresholds } from '../../../../shared/position-checks.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card, UpdateCardInput } from '../../../../shared/schemas/card.ts'
@@ -124,6 +125,11 @@ export interface CardFormProps {
   balanceMinor: number | null
   /** For the read-out, which prints money beside the figures it derives. */
   currency: string
+  /**
+   * The account's two rules (D-138), read by the forms that show a position and ignored by the rest —
+   * exactly as `instruments` is. What they say is advice or a mark, never a refusal (D-140).
+   */
+  thresholds: Thresholds
   /**
    * Where this form's draft is stored, built by the dialog and passed straight through to
    * `CardFormFrame` — a `Form` neither reads nor writes it. Threaded like `images`, for the same

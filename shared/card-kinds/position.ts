@@ -53,9 +53,15 @@ export const POSITION_COLUMNS = {
   volume_lots_hundredths: VolumeLotsSchema.nullable().default(null),
   risk_input_mode: RiskInputModeSchema.nullable().default(null),
   /**
-   * The risk he **asked for**. What is really at risk is a function of the volume after it was
-   * floored to the lot step, and it is derived on every render, never stored — exactly like the
-   * balance (D-003), and for the same reason.
+   * **Intent, not outcome** — the risk he *asked for*, as a percentage of `balance_at_plan_minor`.
+   *
+   * Do not read it as the risk he ran. That is a function of the volume after it was floored to the
+   * lot step, derived on every render and never stored — exactly like the balance (D-003). A request
+   * typed in money is snapped to a whole basis point of the balance (D-127), which loses nothing real:
+   * nobody intends 1.5037%. `DECISIONS_after_11d.md` §2.
+   *
+   * Carried to the next `cards` rebuild, not built: `risk_amount_minor` for a request typed in money,
+   * and a CHECK tying `risk_input_mode` to this column (D-134).
    */
   risk_pct_bp: RiskPctBpSchema.nullable().default(null),
   /**

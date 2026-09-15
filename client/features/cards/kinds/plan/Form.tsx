@@ -5,6 +5,7 @@ import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
+import { checksOf, RiskAdvice, RrAdvice } from '../../risk/PositionNotes.tsx'
 import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
 import {
   NoBalance,
@@ -48,6 +49,7 @@ export function PlanForm({
   instruments,
   balanceMinor,
   currency,
+  thresholds,
   draftKey,
   onSubmit,
   onCancel,
@@ -60,6 +62,8 @@ export function PlanForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
+  // A plan is advice, before the fact (D-140). Read by the read-out below and by nothing that saves.
+  const checks = checksOf(position, thresholds)
 
   function buildPayload(): CardPayload | null {
     /**
@@ -159,6 +163,8 @@ export function PlanForm({
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}
             currency={currency}
+            riskNote={<RiskAdvice checks={checks} />}
+            rrNote={<RrAdvice checks={checks} priceScale={position.instrument?.price_scale ?? null} />}
           />
         </RiskGroup>
       )}

@@ -1,16 +1,26 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  append,
+  fill,
+  isMeasuring,
   markUploaded,
   moveBy,
   planCommit,
   removeAt,
+  reserve,
   stageExisting,
   type PendingImage,
   type StagedImage,
 } from './staged.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+
+/** Measured files on the end — what a paste amounts to once every slot is filled. */
+function append(staged: readonly StagedImage[], added: readonly PendingImage[]): StagedImage[] {
+  return added.reduce(
+    (list, entry) => fill(list, entry),
+    reserve(staged, added.map((entry) => entry.key)),
+  )
+}
 
 /**
  * The staging model, tested as plain values. No DOM, no fetch, no card — which is the point of
@@ -239,5 +249,49 @@ describe('planCommit', () => {
       uploads: [p1],
       reordered: false,
     })
+  })
+
+  /** The save-while-decoding loss, as the plan's own refusal: a strip still measuring is not a strip. */
+  it('refuses a list with a file still being measured', () => {
+    const staged = reserve(append([], [pending('p1')]), ['p2'])
+
+    expect(() => planCommit(staged, [])).toThrow('still being added')
+  })
+})
+
+/**
+ * **Paste order is decided when the paste arrives, not when its thumbnail is ready** (11e, D-137).
+ *
+ * The 11d defect, as values: two pastes whose measurements finish in the opposite order. Before the
+ * slot existed, the list held whichever finished first.
+ */
+describe('reserve and fill — the order of arrival', () => {
+  it('keeps paste order when the second paste finishes measuring first', () => {
+    const reserved = reserve(reserve(stageExisting([A]), ['large']), ['small'])
+
+    const afterSmall = fill(reserved, pending('small'))
+    const afterBoth = fill(afterSmall, pending('large'))
+
+    expect(keys(afterBoth)).toEqual([A.id, 'large', 'small'])
+    expect(afterBoth.map((entry) => entry.state)).toEqual(['kept', 'pending', 'pending'])
+  })
+
+  it('fills a place he moved while it was measuring, where it now is', () => {
+    const moved = moveBy(reserve(stageExisting([A]), ['p1']), 1, -1)
+
+    expect(keys(fill(moved, pending('p1')))).toEqual(['p1', A.id])
+  })
+
+  it('does not bring back a place removed while it was measuring', () => {
+    const removed = removeAt(reserve(stageExisting([A]), ['p1']), 1)
+
+    expect(keys(fill(removed, pending('p1')))).toEqual([A.id])
+  })
+
+  it('says whether anything is still measuring', () => {
+    const reserved = reserve([], ['p1'])
+
+    expect(isMeasuring(reserved)).toBe(true)
+    expect(isMeasuring(fill(reserved, pending('p1')))).toBe(false)
   })
 })

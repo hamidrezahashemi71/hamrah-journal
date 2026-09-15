@@ -59,3 +59,9 @@ export function imageFilesFromList(files: FileList | null): File[] {
  */
 export const NOT_AN_IMAGE_NOTICE =
   'That was not an image, so nothing was added. Screenshots only — PNG, JPEG, WebP or GIF.'
+
+/**
+ * A screenshot arrived while the card was saving. The save has already taken its list, so the file is
+ * refused out loud rather than shown in a strip it would silently not be saved from (11e review, D-137).
+ */
+export const STILL_SAVING_NOTICE = 'The card is saving, so that screenshot was not added. Add it again once it has saved.'

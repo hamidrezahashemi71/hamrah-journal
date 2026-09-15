@@ -214,6 +214,19 @@ function insertLegacyCard(db: Db, card: Card): void {
   ).run(row)
 }
 
+/**
+ * An account as 0001 wrote it. Raw SQL for the same reason as `insertLegacyCard`: the repository
+ * writes today's columns, and 0005 gave `accounts` two that a first-migration table does not have.
+ */
+function insertLegacyAccount(db: Db, account: ReturnType<typeof makeAccount>): void {
+  db.prepare(
+    `INSERT INTO accounts (id, name, account_type, broker, currency, opened_on,
+                           initial_balance_minor, created_at, updated_at)
+     VALUES (@id, @name, @account_type, @broker, @currency, @opened_on,
+             @initial_balance_minor, @created_at, @updated_at)`,
+  ).run(account)
+}
+
 describe('the real migrations, applied to a journal that already exists', () => {
   let legacy: Db
   let seeded: { account: string; card: Card; images: string[] }
@@ -228,11 +241,12 @@ describe('the real migrations, applied to a journal that already exists', () => 
     legacy = openDb(path.join(temp.dataRoot, 'legacy.db'))
     expect(migrate(legacy, scratch)).toEqual([first])
 
-    const account = createAccount(legacy, makeAccount())
+    const account = makeAccount()
+    insertLegacyAccount(legacy, account)
     const card = makeCard(account.id, { kind: 'TRADE', timeframe: 'M5' })
     insertLegacyCard(legacy, card)
 
-    // `accounts` and `card_images` were not rebuilt, so their repositories still fit the old table.
+    // `card_images` has never changed shape, so its repository still fits the old table.
     const images = [
       createCardImage(legacy, makeImage(card.id, { sort_index: 0 })).id,
       createCardImage(legacy, makeImage(card.id, { sort_index: 1 })).id,

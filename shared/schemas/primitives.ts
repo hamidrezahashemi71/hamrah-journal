@@ -54,6 +54,15 @@ export const VolumeLotsSchema = z.int().positive()
 export const RiskPctBpSchema = z.int().nonnegative()
 
 /** Which side of the market. The stop is on the losing side of this, by definition of a stop. */
+/**
+ * An account's risk ceiling in basis points — `100` is 1.00%. Above zero, because a ceiling of 0% is
+ * not a rule anyone keeps, and at most 100%. The DDL CHECK in 0005 says the same (D-138).
+ */
+export const RiskPctMaxBpSchema = z.int().min(1).max(10_000)
+
+/** An account's R:R floor in hundredths of R — `200` is 2.00, the unit `plannedRrHundredths` returns. */
+export const RrMinHundredthsSchema = z.int().positive()
+
 export const DirectionSchema = z.enum(['LONG', 'SHORT'])
 
 /**

@@ -102,6 +102,64 @@ describe('updateAccount', () => {
   it('returns null for an account that does not exist', () => {
     expect(updateAccount(temp.db, makeAccount().id, { broker: 'x' }, '2026-09-10T08:00:00+03:30')).toBeNull()
   })
+
+  /**
+   * **A patch that does not name a field leaves it alone — including a field with a default** (D-139).
+   *
+   * Zod 4 applies `.default()` inside `.partial()`, so an update schema derived from the create schema
+   * filled `currency: 'USD'` into every patch. With 0005's thresholds defaulting to null, renaming the
+   * account would have erased his 1.00% and 2.00 with nothing on screen to say so.
+   */
+  it('keeps the currency and both thresholds when a patch names only something else', () => {
+    const account = makeAccount({ currency: 'EUR', risk_pct_max_bp: 100, rr_min_hundredths: 200 })
+    createAccount(temp.db, account)
+
+    updateAccount(temp.db, account.id, { name: 'Renamed' }, '2026-09-10T08:00:00+03:30')
+
+    const stored = getAccount(temp.db, account.id)
+    expect(stored?.currency).toBe('EUR')
+    expect(stored?.risk_pct_max_bp).toBe(100)
+    expect(stored?.rr_min_hundredths).toBe(200)
+  })
+
+  it('sets and clears a threshold when a patch names it', () => {
+    const account = makeAccount({ risk_pct_max_bp: 100, rr_min_hundredths: 200 })
+    createAccount(temp.db, account)
+
+    updateAccount(temp.db, account.id, { risk_pct_max_bp: 50, rr_min_hundredths: null }, account.updated_at)
+
+    const stored = getAccount(temp.db, account.id)
+    expect(stored?.risk_pct_max_bp).toBe(50)
+    expect(stored?.rr_min_hundredths).toBeNull()
+  })
+})
+
+describe('the thresholds (migration 0005, D-138)', () => {
+  it('round-trip, and start empty when not given', () => {
+    const ruled = makeAccount({ risk_pct_max_bp: 100, rr_min_hundredths: 200 })
+    createAccount(temp.db, ruled)
+    expect(getAccount(temp.db, ruled.id)).toEqual(ruled)
+
+    const plain = makeAccount()
+    createAccount(temp.db, plain)
+    expect(getAccount(temp.db, plain.id)?.risk_pct_max_bp).toBeNull()
+    expect(getAccount(temp.db, plain.id)?.rr_min_hundredths).toBeNull()
+  })
+
+  // Bypassing the Zod layer on purpose, as above: the constraint must be in the file that ran.
+  it.each([
+    ['a ceiling of 0%', 'risk_pct_max_bp', 0],
+    ['a ceiling above 100%', 'risk_pct_max_bp', 10_001],
+    ['a floor of 0 R', 'rr_min_hundredths', 0],
+    ['a negative floor', 'rr_min_hundredths', -200],
+  ])('the CHECK refuses %s', (_what, column, value) => {
+    const account = makeAccount()
+    createAccount(temp.db, account)
+
+    expect(() =>
+      temp.db.prepare(`UPDATE accounts SET ${column} = ? WHERE id = ?`).run(value, account.id),
+    ).toThrow(/CHECK/)
+  })
 })
 
 describe('countAccountChildren', () => {

@@ -69,7 +69,8 @@ test('images can be reordered and removed one at a time', async ({ page }) => {
         // A 1x1 PNG and a 1x1 GIF differ in their alpha: the PNG here is transparent.
         image.complete && image.naturalWidth === 1,
     )
-  expect(await firstIsPng()).toBe(true)
+  // Polled: read once, this passed or failed on whether the preview had decoded yet, not on the order.
+  await expect.poll(firstIsPng).toBe(true)
 
   // Move the second one to the front.
   await page.getByRole('button', { name: 'Move screenshot 2 of 2 earlier' }).click()

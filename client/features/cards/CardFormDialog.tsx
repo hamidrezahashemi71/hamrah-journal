@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+import type { Thresholds } from '../../../shared/position-checks.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -43,6 +44,7 @@ interface CardFormDialogProps {
   instruments: readonly Instrument[]
   balanceMinor: number | null
   currency: string
+  thresholds: Thresholds
   onSaved: () => void
   onCancel: () => void
 }
@@ -55,6 +57,7 @@ export function CardFormDialog({
   instruments,
   balanceMinor,
   currency,
+  thresholds,
   onSaved,
   onCancel,
 }: CardFormDialogProps) {
@@ -162,6 +165,7 @@ export function CardFormDialog({
         instruments={instruments}
         balanceMinor={balanceMinor}
         currency={currency}
+        thresholds={thresholds}
         /*
          * Where this form's draft lives. Built here because this is the only component that knows
          * the account and whether a card is being created or edited.

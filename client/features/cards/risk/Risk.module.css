@@ -113,6 +113,32 @@
   color: var(--loss);
 }
 
+/*
+ * What the account's rules say beside a figure (D-140). Two variants, and neither saturated: profit and
+ * loss are the only saturated colours in the app (D-031), and the sentence carries the meaning.
+ *
+ * **Advice** — a plan, before the fact: primary text behind a rule, readable at a glance and worth
+ * reading the twentieth time. **Mark** — a trade, after it: a small outlined tag in secondary text, a
+ * fact noted rather than an alarm.
+ */
+.note {
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.advice {
+  padding-left: var(--space-2);
+  border-left: 2px solid var(--border-control-hover);
+  color: var(--text-primary);
+}
+
+.mark {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
 /* No instruments to price against. Rare enough to be a sentence rather than a design. */
 .unavailable {
   margin: 0;

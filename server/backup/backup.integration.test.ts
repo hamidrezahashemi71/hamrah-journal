@@ -168,6 +168,44 @@ describe('restoring', () => {
     expect(listAccounts(temp.db).map((row) => row.name)).toEqual(['In the backup'])
   })
 
+  /** The thresholds are rows like any other: taken out, deleted, put back, unchanged (D-138). */
+  it('carries an account’s thresholds through a backup and a restore', () => {
+    const account = createAccount(temp.db, makeAccount({ risk_pct_max_bp: 150, rr_min_hundredths: 250 }))
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+    deleteAccount(temp.db, temp.mediaRoot, account.id)
+
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    expect(listAccounts(temp.db)).toEqual([account])
+  })
+
+  /**
+   * **A backup written before migration 0005 still restores** (D-138). Its accounts carry no threshold
+   * keys, and the format version did not move — so the row schema's `default(null)` is the only thing
+   * standing between an older backup and a refusal. Absent reads as "no threshold", which is the truth
+   * of a journal that had none.
+   */
+  it('restores a backup from before the thresholds existed, with none set', () => {
+    createAccount(temp.db, makeAccount({ name: 'Older backup', risk_pct_max_bp: 100, rr_min_hundredths: 200 }))
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+
+    const [folder] = fs.readdirSync(backupsRoot)
+    const file = path.join(backupsRoot, String(folder), 'journal.json')
+    const written = JSON.parse(fs.readFileSync(file, 'utf8')) as { accounts: Record<string, unknown>[] }
+    for (const account of written.accounts) {
+      delete account.risk_pct_max_bp
+      delete account.rr_min_hundredths
+    }
+    fs.writeFileSync(file, JSON.stringify(written), 'utf8')
+
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    const [restored] = listAccounts(temp.db)
+    expect(restored?.name).toBe('Older backup')
+    expect(restored?.risk_pct_max_bp).toBeNull()
+    expect(restored?.rr_min_hundredths).toBeNull()
+  })
+
   it('brings back the image files, not just the rows', () => {
     const { paths } = seedJournalWithImage()
     takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)

@@ -1,4 +1,4 @@
-import type { StagedImage } from './staged.ts'
+import type { KeptImage, PendingImage, StagedImage } from './staged.ts'
 import styles from './ImageStrip.module.css'
 
 /**
@@ -10,13 +10,12 @@ import styles from './ImageStrip.module.css'
  */
 interface ImageStripProps {
   staged: readonly StagedImage[]
-  adding: boolean
   onRemove: (index: number) => void
   onMove: (index: number, delta: number) => void
 }
 
-/** What to show for an entry, and the box to reserve for it. */
-function previewOf(entry: StagedImage): { src: string; width: number; height: number } {
+/** What to show for an entry that has an image, and the box to reserve for it. */
+function previewOf(entry: KeptImage | PendingImage): { src: string; width: number; height: number } {
   if (entry.state === 'pending') {
     return { src: entry.previewUrl, width: entry.width, height: entry.height }
   }
@@ -29,12 +28,22 @@ function previewOf(entry: StagedImage): { src: string; width: number; height: nu
   }
 }
 
-export function ImageStrip({ staged, adding, onRemove, onMove }: ImageStripProps) {
-  if (staged.length === 0 && !adding) return null
+export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
+  if (staged.length === 0) return null
 
   return (
     <ul className={styles.strip}>
       {staged.map((entry, index) => {
+        // Pasting a large screenshot takes a moment to decode and encode. Its place is already taken
+        // (D-137), so it says so there, in the position it will fill, rather than at the end.
+        if (entry.state === 'measuring') {
+          return (
+            <li key={entry.key} className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
+              Adding…
+            </li>
+          )
+        }
+
         const { src, width, height } = previewOf(entry)
         const position = `${String(index + 1)} of ${String(staged.length)}`
 
@@ -84,14 +93,6 @@ export function ImageStrip({ staged, adding, onRemove, onMove }: ImageStripProps
           </li>
         )
       })}
-
-      {/* Pasting a large screenshot takes a moment to decode and encode. Saying so beats a strip
-          that appears not to have noticed the paste at all. */}
-      {adding && (
-        <li className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
-          Adding…
-        </li>
-      )}
     </ul>
   )
 }

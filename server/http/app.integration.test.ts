@@ -72,9 +72,32 @@ describe('accounts', () => {
     expect(await response.json()).toEqual({
       ...validAccount,
       currency: 'USD', // the schema default, applied on the way in
+      risk_pct_max_bp: null, // no thresholds unless he sets them (D-138)
+      rr_min_hundredths: null,
       id: '00000000-0000-4000-8000-000000000001',
       created_at: AT,
       updated_at: AT,
+    })
+  })
+
+  /** D-139, through the route: `zValidator` parses the patch too, so the defaults had two ways in. */
+  it('a patch naming only the name leaves the currency and the thresholds as they were', async () => {
+    const created = (await (
+      await post('/api/accounts', { ...validAccount, currency: 'EUR', risk_pct_max_bp: 100, rr_min_hundredths: 200 })
+    ).json()) as { id: string }
+
+    const response = await app.request(`/api/accounts/${created.id}`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: 'Renamed' }),
+    })
+
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({
+      name: 'Renamed',
+      currency: 'EUR',
+      risk_pct_max_bp: 100,
+      rr_min_hundredths: 200,
     })
   })
 

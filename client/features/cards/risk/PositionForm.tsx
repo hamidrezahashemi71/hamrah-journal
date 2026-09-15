@@ -49,6 +49,8 @@ export interface PositionForm extends RiskForm {
    * (and, for a prop account, possible) balance.
    */
   readonly balanceKnown: boolean
+  /** The balance the percentage is measured against — the card's frozen one, else the current one. */
+  readonly balanceMinor: number | null
   /** The boxes as raw text, for the card draft (D-065). */
   readonly draftValues: Record<string, string>
   /** The same values as the form opened with, so "nothing was typed" stays distinguishable. */
@@ -112,11 +114,8 @@ export function usePositionForm({
    * made at $10,000 risking 1% must not read 0.83% once the account reaches $12,000 — a figure that
    * was never true and that nobody chose.
    */
-  const risk = useRiskDraft({
-    instrument,
-    balanceMinor: card?.balance_at_plan_minor ?? balanceMinor,
-    card: opening,
-  })
+  const denominatorMinor = card?.balance_at_plan_minor ?? balanceMinor
+  const risk = useRiskDraft({ instrument, balanceMinor: denominatorMinor, card: opening })
 
   // What the boxes show — the draft's own values once there is a position, blanks before (D-120).
   const shown = shownPosition(risk, hasPosition)
@@ -140,7 +139,8 @@ export function usePositionForm({
       risk.setDirection(direction)
     },
     hasPosition,
-    balanceKnown: (card?.balance_at_plan_minor ?? balanceMinor) !== null,
+    balanceKnown: denominatorMinor !== null,
+    balanceMinor: denominatorMinor,
     symbol,
     setSymbol: (next) => {
       // "—" is "no position on this card", not "a position with no instrument" — which would be

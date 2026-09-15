@@ -21,6 +21,10 @@ export interface AccountInput {
   currency: string
   opened_on: string
   initial_balance_minor: number
+  /** Basis points, `100` = 1.00%; `null` for no warning (D-138). */
+  risk_pct_max_bp: number | null
+  /** Hundredths of R, `200` = 2.00; `null` for no warning. */
+  rr_min_hundredths: number | null
 }
 
 export async function listAccounts(signal: AbortSignal): Promise<Account[]> {

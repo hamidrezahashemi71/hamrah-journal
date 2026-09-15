@@ -20,7 +20,7 @@ import { deleteMediaFiles } from '../media/storage.ts'
  */
 
 const COLUMNS =
-  'id, name, account_type, broker, currency, opened_on, initial_balance_minor, created_at, updated_at'
+  'id, name, account_type, broker, currency, opened_on, initial_balance_minor, risk_pct_max_bp, rr_min_hundredths, created_at, updated_at'
 
 export interface AccountChildCounts {
   cards: number
@@ -32,7 +32,7 @@ export function createAccount(db: Db, account: Account): Account {
   db.prepare(
     `INSERT INTO accounts (${COLUMNS})
      VALUES (@id, @name, @account_type, @broker, @currency, @opened_on,
-             @initial_balance_minor, @created_at, @updated_at)`,
+             @initial_balance_minor, @risk_pct_max_bp, @rr_min_hundredths, @created_at, @updated_at)`,
   ).run(row)
   return row
 }
@@ -70,6 +70,7 @@ export function updateAccount(
     `UPDATE accounts
         SET name = @name, account_type = @account_type, broker = @broker, currency = @currency,
             opened_on = @opened_on, initial_balance_minor = @initial_balance_minor,
+            risk_pct_max_bp = @risk_pct_max_bp, rr_min_hundredths = @rr_min_hundredths,
             updated_at = @updated_at
       WHERE id = @id`,
   ).run(next)

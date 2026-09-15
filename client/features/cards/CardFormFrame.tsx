@@ -10,7 +10,7 @@ import { CardWhenFields } from './CardWhenFields.tsx'
 import { DraftNotice } from './DraftNotice.tsx'
 import type { DraftContent } from './draft.ts'
 import { commitImages } from './images/api.ts'
-import { imageFilesFrom, NOT_AN_IMAGE_NOTICE } from './images/clipboard.ts'
+import { imageFilesFrom, NOT_AN_IMAGE_NOTICE, STILL_SAVING_NOTICE } from './images/clipboard.ts'
 import { ImageDropZone } from './images/ImageDropZone.tsx'
 import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
@@ -154,10 +154,10 @@ export function CardFormFrame({
    * and at screenshot sizes they have no business in `localStorage` even encoded.
    *
    * So the count of *pending* ones goes in instead, and the notice admits what did not come back.
-   * Pending only: on an edit the already-stored images are re-fetched from the server with the
+   * Not yet stored only: on an edit the already-stored images are re-fetched from the server with the
    * card and were never at risk, so counting them would raise an alarm about nothing.
    */
-  const pendingImageCount = media.staged.filter((entry) => entry.state === 'pending').length
+  const pendingImageCount = media.staged.filter((entry) => entry.state !== 'kept').length
 
   const content: DraftContent = { day, instantDate, time, values: draftValues, pendingImageCount }
   const baseline: DraftContent = {
@@ -182,8 +182,7 @@ export function CardFormFrame({
   })
 
   function addFiles(files: readonly File[]): void {
-    setImageNotice(null)
-    media.add(files)
+    setImageNotice(media.add(files) ? null : STILL_SAVING_NOTICE)
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -219,6 +218,7 @@ export function CardFormFrame({
     inFlight.current = true
     setSaving(true)
     try {
+      const staged = await media.settled()
       /**
        * The images cannot be sent with the card: an upload needs a card id, and on a create
        * there is no id until the row exists. So the frame hands the caller a closure to run
@@ -226,7 +226,7 @@ export function CardFormFrame({
        * not closed anything, and the catch below still has the strip to show.
        */
       const attachImages: AttachImages = definition.hasImages
-        ? (cardId) => commitImages(cardId, media.staged, images, media.markUploaded)
+        ? (cardId) => commitImages(cardId, staged, images, media.markUploaded)
         : () => Promise.resolve()
 
       await onSubmit({ ...payload, day, occurred_at: occurredAt }, attachImages)
@@ -247,6 +247,7 @@ export function CardFormFrame({
       return
     } finally {
       inFlight.current = false
+      media.release()
       setSaving(false)
     }
   }
@@ -354,7 +355,6 @@ export function CardFormFrame({
         >
           <ImageStrip
             staged={media.staged}
-            adding={media.adding}
             onRemove={media.remove}
             onMove={media.move}
           />

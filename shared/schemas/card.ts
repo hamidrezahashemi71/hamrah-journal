@@ -16,6 +16,7 @@ import {
   TimeframeSchema,
   VolumeLotsSchema,
 } from './primitives.ts'
+import { patchOf } from './patch.ts'
 
 /**
  * The `cards` row, field for field with SPEC.md §3.
@@ -279,9 +280,9 @@ export const CreateCardInputSchema = CardRowSchema.omit({
  * patchable kind was the one write path left that could break D-091 after the fact: a plan patched
  * into a note or a trade leaves every trade recorded from it pointing at something that is no longer
  * a plan — and then every backup refuses to be taken. Nothing in the app offered it; that was a
- * property of the callers, which is the argument D-087 rejects.
+ * property of the callers, which is the argument D-087 rejects. `patchOf` strips the row's defaults (D-139).
  */
-export const UpdateCardInputSchema = CardRowSchema.omit({
+export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   id: true,
   kind: true,
   account_id: true,
@@ -290,7 +291,7 @@ export const UpdateCardInputSchema = CardRowSchema.omit({
   updated_at: true,
   balance_at_plan_minor: true,
   from_plan_card_id: true,
-}).partial()
+}))
 
 export type Card = z.infer<typeof CardSchema>
 
@@ -300,8 +301,7 @@ export type Card = z.infer<typeof CardSchema>
  * The two diverged the moment the position columns took `.default(null)`: on the way *out* of the
  * parser every one of them is present, which is exactly what the create route wants, and on the
  * way *in* every one is optional, which is what a form posting four fields actually sends. This
- * schema's whole job is to describe the request body, so it is the input side that carries its
- * name; the route reads the parsed output from `zValidator` and never names this type.
+ * schema's whole job is to describe the request body, so it is the input side that carries its name.
  */
 export type CreateCardInput = z.input<typeof CreateCardInputSchema>
 export type UpdateCardInput = z.infer<typeof UpdateCardInputSchema>

@@ -487,6 +487,38 @@ What the brief did not contain:
   needed. Splitting them is a D-119-shaped job for a session that has room for it, not one done in passing. `design:ux-copy` and `design:accessibility-review` are not installed
   skills; the copy was checked against the parser and the interaction against `ui-ux-pro-max` instead.
 
+### Amended 2026-09-15, after 11e — the warnings, the paste order, and two cuts said out loud
+
+The brief measured over a day. Planned at **16.0 h** uncut. `scope-warden` approved **11.5 h** with three cuts,
+**in the plan, before any code**, following the brief's own cutting order.
+
+| session | contents | h |
+|---|---|---|
+| **11e** ✅ | paste order fixed at the paste, plus the save-while-decoding loss (D-137) · account thresholds, migration 0005 (D-138) · the update schema's hidden defaults (D-139) · warnings: advice on a plan, a mark on a trade, never stored and never blocking (D-140) · the 250-line ratchet (D-141) · `risk_pct_bp` documented as intent | 11.5 planned |
+| **next** | **Day-10 B1 (the tablist contract) and B3 (focus on the last reorder press), first item** — cut from 11e second in the brief's order, and now six sessions old | ~2.5 |
+| unscheduled | marks on saved cards and the open-plans strip (B-e, cut: statistics groundwork before its trigger) · margin: `accounts.leverage` and "this size needs more margin than the account has" (B6, cut first) | — |
+
+What the brief did not contain:
+
+- **The paste race was not on the server.** The server's `MAX+1` read and insert are one synchronous tick. The
+  flake was the client appending each paste on thumbnail completion, and the same seam silently dropped a
+  screenshot saved by `Ctrl+Enter` mid-decode. The owner ruled for the client fix and no server index.
+- **R:R is hundredths in this codebase**, so the column is `rr_min_hundredths` (owner's ruling).
+- **Zod 4 applies defaults inside `.partial()`.** Every account `PATCH` had been resetting `currency` to USD.
+  It would have erased the new thresholds on the first rename (D-139).
+- **Six files over 250 lines, not four.**
+- **`balance_at_plan_minor` on older rows**, checked read-only on the real journal: all 7 plans populated, and 2
+  of 5 trades NULL. Both predate 0002 and carry no position at all, so nothing on them can warn.
+- **`pnpm dev` was running at session start.** It was stopped and the ports confirmed clear before 0005 existed (D-089).
+- `design:ux-copy` and `design:accessibility-review` still do not load. `ui-ux-pro-max` substituted for both.
+- **`data-integrity-reviewer` returned PASS**, the first time in four builds that its first pass did not fail. Two
+  MODERATEs were fixed the same session, each red first:
+  - The card update schema carried D-139's defect.
+  - A paste during an upload was shown and then dropped.
+  
+  One NOTE was fixed too: a suggested target could print below the floor. The rest are recorded in
+  ARCHITECTURE.md §7, and none can store a wrong number (D-142).
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been

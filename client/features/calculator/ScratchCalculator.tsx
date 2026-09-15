@@ -7,6 +7,8 @@ import { MoneyField } from '../cards/CardFields.tsx'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
 import { RiskReadout } from '../cards/risk/RiskReadout.tsx'
+import { checksOf, RiskAdvice, RrAdvice } from '../cards/risk/PositionNotes.tsx'
+import type { Thresholds } from '../../../shared/position-checks.ts'
 import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
 import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
 import styles from './ScratchCalculator.module.css'
@@ -37,13 +39,15 @@ interface ScratchCalculatorProps {
   /** The account's derived balance, as a starting account size. `null` leaves the box empty. */
   balanceMinor: number | null
   currency: string
+  /** The account's rules — a what-if is still advice before the fact, so it gets the plan's notes (D-140). */
+  thresholds: Thresholds
   onClose: () => void
 }
 
 /** Hoisted: nothing here is ever refused, so there are never field errors to place. */
 const NO_ERRORS: Record<string, string> = {}
 
-export function ScratchCalculator({ instruments, balanceMinor, currency, onClose }: ScratchCalculatorProps) {
+export function ScratchCalculator({ instruments, balanceMinor, currency, thresholds, onClose }: ScratchCalculatorProps) {
   /**
    * `undefined` until he picks, so the single instrument is offered; `null` once he picks "—", which
    * is then what the box shows rather than snapping back to the default he just moved away from.
@@ -58,6 +62,7 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, onClose
   const accountMinor = accountOf(accountText)
 
   const risk = useRiskDraft({ instrument, balanceMinor: accountMinor, card: undefined })
+  const checks = checksOf({ instrument, draft: risk.draft, derived: risk.derived, balanceMinor: accountMinor }, thresholds)
 
   const position: PositionFieldsSource = {
     instruments,
@@ -133,7 +138,13 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, onClose
               hint="Computed"
             />
           </RiskPair>
-          <RiskReadout derived={risk.derived} lots={risk.draft.volumeLotsHundredths} currency={currency} />
+          <RiskReadout
+            derived={risk.derived}
+            lots={risk.draft.volumeLotsHundredths}
+            currency={currency}
+            riskNote={<RiskAdvice checks={checks} />}
+            rrNote={<RrAdvice checks={checks} priceScale={instrument?.price_scale ?? null} />}
+          />
         </RiskGroup>
       )}
     </Dialog>

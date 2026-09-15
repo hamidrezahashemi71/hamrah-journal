@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import type { CardImage } from '../shared/schemas/card-image.ts'
-import { blur, dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64 } from './helpers.ts'
+import { blur, dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64, storedImagesOfFirstCard } from './helpers.ts'
 
 /**
  * **The screenshot viewer and click-to-open — one interaction model.** `PHASE2_CARD_INTERACTION_SPEC.md`.
@@ -15,12 +15,13 @@ import { blur, dialogClosed, GIF_BASE64, openADay, pasteImage, PNG_BASE64 } from
 const BODY = 'London swept the Asia high, then reclaimed it'
 
 /**
- * A fresh day with one #analysis carrying two screenshots, and the image rows the server stored — **in
- * the order it stored them**, which is the order the card shows them.
+ * A fresh day with one #analysis carrying two screenshots, and the image rows the server stored — in
+ * the order it stored them, which is the order the card shows them.
  *
- * Not the order they were pasted in. Two pastes back to back are decoded asynchronously, and in the
- * 11d full run the second one was stored first: the viewer opened on `reclaim.gif` while this spec
- * waited for `london-sweep.png`. So every name below is read off the stored rows, never assumed.
+ * In the 11d full run the second paste was stored first, and this spec was changed to read names off
+ * the rows rather than assume. That was the defect, not a quirk: 11e stores pastes in paste order
+ * (D-137, proven by `paste-order.spec.ts`). The rows are still read here, because the viewer is found
+ * by their stored names.
  */
 async function aCardWithTwoScreenshots(page: Page): Promise<[CardImage, CardImage]> {
   await openADay(page, 'Card interaction')
@@ -33,11 +34,9 @@ async function aCardWithTwoScreenshots(page: Page): Promise<[CardImage, CardImag
   await dialogClosed(page)
   await expect(page.locator('ol li img')).toHaveCount(2)
 
-  const [, accountId, day] = /accounts\/([^/]+)\/.*?(\d{4}-\d{2}-\d{2})/.exec(page.url()) ?? []
-  const response = await page.request.get(`/api/accounts/${String(accountId)}/days/${String(day)}`)
-  const { cards, images } = (await response.json()) as { cards: { id: string }[]; images: Record<string, CardImage[]> }
-  const [first, second] = images[cards[0]?.id ?? ''] ?? []
+  const [first, second] = await storedImagesOfFirstCard(page)
   if (first === undefined || second === undefined) throw new Error('the two screenshots are not on the server')
+  expect([first.original_name, second.original_name], 'stored in paste order').toEqual(['london-sweep.png', 'reclaim.gif'])
 
   // §7: the source assertion below can only fail if a thumbnail exists and is a different file.
   expect(first.thumb_path, 'a thumbnail was stored').not.toBeNull()

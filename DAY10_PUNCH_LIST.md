@@ -93,6 +93,11 @@ Everything below is day 11's.
 
 ## Bucket B — larger
 
+> **Still open after 11e, and first in line.** Items 1 and 3 below were planned for 11e (~2.5 h, design in
+> the 11e plan) and cut by `scope-warden`, second in the brief's cutting order, behind margin. They are
+> not built: no `#day-panel`, no focus-follows-selection, and `ImageStrip` still uses `disabled`. That makes
+> six sessions. `SPEC.md` §8's 11e amendment schedules them as the next session's first item.
+
 1. **M2 + M3 — the tablist contract, done properly.** One coherent piece:
    - `DayTabs.tsx:25` `handleKeyDown` changes the selection but **does not move DOM focus**, so
      focus is left on a now-`tabIndex={-1}` element and nothing is announced. Focus must follow

@@ -5,6 +5,7 @@ import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
+import { checksOf, RiskMark, RrMark } from '../../risk/PositionNotes.tsx'
 import { positionErrors, positionPayload, riskOfTheSizeSent } from '../../risk/positionRules.ts'
 import { NoBalance, RiskGroup, RiskPair, VolumeField } from '../../risk/RiskFields.tsx'
 import { RiskReadout } from '../../risk/RiskReadout.tsx'
@@ -40,6 +41,7 @@ export function TradeForm({
   instruments,
   balanceMinor,
   currency,
+  thresholds,
   draftKey,
   onSubmit,
   onCancel,
@@ -51,6 +53,8 @@ export function TradeForm({
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
+  // A trade is a fact, so the rules leave a mark rather than advice (D-140). Nothing that saves reads it.
+  const checks = checksOf(position, thresholds)
 
   function buildPayload(): CardPayload | null {
     /**
@@ -143,6 +147,8 @@ export function TradeForm({
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}
             currency={currency}
+            riskNote={<RiskMark checks={checks} />}
+            rrNote={<RrMark checks={checks} />}
           />
         </RiskGroup>
       )}
