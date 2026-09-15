@@ -1,0 +1,7 @@
+/* A label for the day, not a heading: quiet, and the size of the card rows' secondary text. */
+.caption {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

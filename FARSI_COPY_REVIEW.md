@@ -47,6 +47,9 @@
 | `journal.header.unavailable` | header, when the balance fails | Unavailable | در دسترس نیست | |
 | `journal.month.label` | header | September 2026 | September 2026 | R2 — same in both |
 | `journal.day.short` | card row, open plans | 10 Sep | 10 Sep | R2 — same in both |
+| `journal.month.jalali` | header, after the month (13a) | September 2026 · شهریور–مهر 1405 | September 2026 · شهریور–مهر 1405 | R2 — same in both; across Nowruz both years: `اسفند 1404–فروردین 1405` |
+| `journal.day.caption` | above the selected day's cards (13a) | 2 Sep · 11 شهریور | 2 Sep · 11 شهریور | R2 — same in both |
+| Jalali month names | inside the two rows above (13a) | — | فروردین · اردیبهشت · خرداد · تیر · مرداد · شهریور · مهر · آبان · آذر · دی · بهمن · اسفند | listed in 13a's plan and approved with it; data in `jalali.ts`, not locale words (D-162) |
 | `journal.days.label` | day strip, read aloud | Days | روزها | |
 | `journal.days.tab` | each day, read aloud | 9 Sep, 1 card · 9 Sep, 3 cards | 9 Sep، 1 کارت · 9 Sep، 3 کارت | no plural after a number |
 | `journal.page.emptyMonth` | no day selected, empty month | Nothing logged in September 2026 yet. Pick a day to start. | در September 2026 هنوز چیزی ثبت نشده. برای شروع یک روز را انتخاب کنید. | |

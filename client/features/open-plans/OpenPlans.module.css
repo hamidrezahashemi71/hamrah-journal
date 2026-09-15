@@ -1,6 +1,6 @@
 /*
  * A strip, not a panel: it sits between the month header and the day tabs on every visit, so it has
- * to cost one line when there is nothing in it and a line per plan when there is.
+ * to cost one line when there is nothing in it and a row per plan when there is.
  */
 .strip {
   display: flex;
@@ -33,18 +33,39 @@
   padding: 0;
 }
 
-/* The day, the plan, the button — the button last, where the eye ends the row. */
+/*
+ * Two lines inside the 600px column (13a): the day and the Record button on the first, the plan beneath at the
+ * column's full width. Side by side, the plan had ~340px between the two and its figures wrapped wherever the
+ * values fell; beneath, its block has the same room as a card row's, so its ledger lines up with theirs.
+ *
+ * This replaced a `@media (max-width: 40rem)` that dropped the button under the plan in a narrow *window* — a
+ * window is never narrow enough to trip it once the column holds the page at 600px.
+ */
 .row {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    'when record'
+    'content content';
   align-items: center;
-  gap: var(--space-3);
-  padding-block: var(--space-1);
+  gap: var(--space-1) var(--space-3);
+  padding-block: var(--space-2);
   border-top: 1px solid var(--border);
 }
 
 .row:first-child {
   border-top: none;
+}
+
+/* The day's button is the row's first child; the Record button, when the plan offers one, its last. */
+.row > :first-child {
+  grid-area: when;
+  justify-self: start;
+}
+
+.row > :last-child:not(.content) {
+  grid-area: record;
+  justify-self: end;
 }
 
 .when {
@@ -53,21 +74,20 @@
 }
 
 .content {
+  grid-area: content;
   min-width: 0;
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 0 var(--space-3);
+  flex-direction: column;
+  gap: var(--space-1);
 }
 
-/* `PositionSummary` spaces itself for a card body; in a one-line row that margin is a gap. */
-.content > p {
+/* `PositionSummary` spaces itself for a card body; in a strip row the gap above does that job. */
+.content > * {
   margin: 0;
 }
 
 /* The words, one line: the full text is on the card, and in the tooltip. */
 .body {
-  max-width: 48ch;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -85,11 +105,4 @@
   margin: 0;
   font-size: var(--text-sm);
   color: var(--loss);
-}
-
-/* A narrow window beside two charting apps: the button drops under the plan rather than squeezing it. */
-@media (max-width: 40rem) {
-  .row {
-    grid-template-columns: auto minmax(0, 1fr);
-  }
 }

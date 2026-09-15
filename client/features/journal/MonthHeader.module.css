@@ -1,7 +1,13 @@
+/*
+ * It wraps (13a). Inside the 600px column the month, its Jalali label and a six-figure balance can outgrow one
+ * line; the balance then drops to its own line rather than being squeezed — a balance that loses a digit is a
+ * wrong number on screen (CardShell's rail note says the same about the rail).
+ */
 .header {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-4);
+  gap: var(--space-2) var(--space-4);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
 }
@@ -18,6 +24,13 @@
   text-align: center;
   font-size: var(--text-lg);
   font-weight: var(--weight-medium);
+}
+
+/* The Jalali months: secondary, a step smaller, so the Gregorian month the page is built on reads first. */
+.jalali {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  color: var(--text-secondary);
 }
 
 /* The balance sits at the trailing edge, above where the rail runs, so the eye finds it in the

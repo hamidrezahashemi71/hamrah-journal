@@ -1,7 +1,8 @@
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Money } from '../../design/index.ts'
+import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
 import type { MonthView } from './api.ts'
+import { jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthHeader.module.css'
@@ -24,12 +25,25 @@ export function MonthHeader({ month, view, currency, onShiftMonth, onToday }: Mo
   return (
     <header className={styles.header}>
       <div className={styles.monthNav}>
+        {/* The arrows point the way the screen runs: the earlier month is at the start edge (13a, spec Part E). */}
         <Button variant="ghost" size="sm" aria-label={words.previousMonth} onClick={() => { onShiftMonth(-1) }}>
-          ←
+          <Arrow towards="start" />
         </Button>
-        <h2 className={styles.month}>{monthLabel(month)}</h2>
+        <h2 className={styles.month}>
+          {monthLabel(month)}
+          {/*
+            Jalali as a second label, never the structure — the month is still a Gregorian query (PHASE3 §11).
+            Persian words with Latin digits, so the calendars tell themselves apart by script (D-161).
+          */}
+          <span className={styles.jalali}>
+            {' · '}
+            <bdi dir="rtl" lang="fa">
+              {jalaliMonthRange(month)}
+            </bdi>
+          </span>
+        </h2>
         <Button variant="ghost" size="sm" aria-label={words.nextMonth} onClick={() => { onShiftMonth(1) }}>
-          →
+          <Arrow towards="end" />
         </Button>
         <Button variant="ghost" size="sm" onClick={onToday}>
           {words.today}

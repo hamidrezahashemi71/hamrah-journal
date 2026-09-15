@@ -71,12 +71,18 @@ test('← and → move within the card, Esc closes, and focus returns to the scr
   await page.getByRole('button', { name: 'Open screenshot 1 of 2' }).click()
   await expect(viewerOf(page, first)).toBeVisible()
 
-  await page.keyboard.press('ArrowRight')
+  // "Next" is the arrow toward the end edge: → left to right, ← right to left (13a, PHASE3 spec §6). Derived from
+  // the document, D-156's way — the first cut pressed → and so asserted left to right without saying so, in a spec
+  // that `e2e-rtl` runs too.
+  const rtl = (await page.locator('html').getAttribute('dir')) === 'rtl'
+  const [next, previous] = rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft']
+
+  await page.keyboard.press(next)
   await expect(viewerOf(page, second)).toHaveAttribute('src', `/media/${second.file_path}`)
   // The last one stays: the arrows stay inside this card, and do not wrap past its end.
-  await page.keyboard.press('ArrowRight')
+  await page.keyboard.press(next)
   await expect(viewerOf(page, second)).toBeVisible()
-  await page.keyboard.press('ArrowLeft')
+  await page.keyboard.press(previous)
   await expect(viewerOf(page, first)).toHaveAttribute('src', `/media/${first.file_path}`)
 
   await page.keyboard.press('Escape')

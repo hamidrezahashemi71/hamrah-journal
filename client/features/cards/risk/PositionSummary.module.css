@@ -1,36 +1,105 @@
 /*
- * One dense line under a card's text. It is read by scanning (UX rule 9), so it is laid out as a
- * run of small label/value pairs rather than as a table — a table of one row costs three times the
- * vertical space and says nothing extra.
+ * A saved position as a block of two lines (13a). It is read by scanning (UX rule 9).
  *
- * It wraps rather than truncating: a position has at most six figures on it and losing one behind
- * an ellipsis would defeat the point of printing it.
+ * - **The headline**: the instrument and side at the start, and **risk then R:R at the trailing edge**, a step
+ *   larger and heavier than anything else in the block. The trailing edge is where `CardShell` already puts a
+ *   Result's amount, so down a day the money a card risks and the money a card made sit in one column. Size and
+ *   weight only: saturated colour belongs to profit and loss alone (D-031).
+ * - **The ledger**: size, entry, stop and target in a fixed four-column grid, each pinned to its own column
+ *   whether its neighbours are present or not — so a plan and the trade recorded from it line up down a day,
+ *   and "did I do what I said I would?" (Part 2 §10) can be answered by running an eye down one column.
+ *
+ * Nothing truncates: a figure too wide for its cell wraps inside it, because losing a digit behind an
+ * ellipsis would defeat the point of printing it.
  */
 .position {
+  /* The ledger's column count answers to the room this block has, not to the window (it lives in a card row
+     and in the open-plans strip, both inside the 600px column). */
+  container-type: inline-size;
   margin: 0 0 var(--space-2);
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: var(--space-1) var(--space-3);
-  font-size: var(--text-sm);
+  flex-direction: column;
+  gap: var(--space-1);
   /* The figures change between cards and line up down the day when they are the same width. */
   font-variant-numeric: tabular-nums;
 }
 
-/* The instrument and the side, which is what the eye lands on first. */
+.headline {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+}
+
 .side {
+  font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   color: var(--text-primary);
 }
 
+/* Risk and R:R. `margin-inline-start: auto` holds them at the trailing edge — of the next line too, when a large
+   figure pushes them off the first. */
+.lead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-4);
+  margin-inline-start: auto;
+  font-size: var(--text-base);
+  font-weight: var(--weight-semibold);
+}
+
+.ledger {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-1) var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.size {
+  grid-column: 1;
+}
+
+.entry {
+  grid-column: 2;
+}
+
+.stop {
+  grid-column: 3;
+}
+
+.target {
+  grid-column: 4;
+}
+
+/* A narrow host: two across, same order, still pinned — size and stop on the start side. */
+@container (max-width: 26rem) {
+  .ledger {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stop {
+    grid-column: 1;
+  }
+
+  .target {
+    grid-column: 2;
+  }
+}
+
 .part {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-1);
+  gap: 0 var(--space-1);
+  min-width: 0;
 }
 
 .label {
   font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
   color: var(--text-secondary);
   letter-spacing: 0.02em;
   text-transform: uppercase;

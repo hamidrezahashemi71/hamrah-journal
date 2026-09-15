@@ -9,7 +9,7 @@ import { RISK_WORDS } from './locale/index.ts'
 import styles from './PositionSummary.module.css'
 
 /**
- * A saved position, read back — the line `#plan` and `#trade` print under their text.
+ * A saved position, read back — the block `#plan` and `#trade` print under their hashtag.
  *
  * ## Why this is not optional
  *
@@ -17,6 +17,14 @@ import styles from './PositionSummary.module.css'
  * intact", and a number that is stored and never rendered is not intact from the only point of
  * view that counts. UX rule 9 says the same thing from the other side: a journal is read by
  * scanning, and a card whose numbers live only inside its edit dialog cannot be scanned at all.
+ *
+ * ## Two lines, and the order is the point (13a)
+ *
+ * It was one run of six label/value pairs with risk and R:R last — the two figures he is checking when
+ * he scans a day, and inside the 600px column the run wrapped wherever the values happened to fall. The
+ * headline now carries the instrument and side, then **risk and R:R**; the ledger carries size, entry,
+ * stop and target in fixed columns. Reading order is the visual order, so a screen reader meets risk
+ * first too. Every figure that was here still is (`PositionSummary.module.css` has the layout's reasons).
  *
  * ## Everything here is derived, and derived the same way the form derives it
  *
@@ -53,18 +61,19 @@ export function PositionSummary({
   if (card.symbol === null || instrument === null) return null
 
   const { entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target } = card
+  const volume = card.volume_lots_hundredths
   const scale = instrument.price_scale
   const price = (value: number | null): string | null =>
     value === null ? null : formatScaled(value, scale)
 
   const risk =
-    entry === null || stop === null || card.volume_lots_hundredths === null
+    entry === null || stop === null || volume === null
       ? null
       : riskForVolumeMinor({
           instrument,
           entryScaled: entry,
           stopScaled: stop,
-          volumeLotsHundredths: card.volume_lots_hundredths,
+          volumeLotsHundredths: volume,
         })
 
   const rr =
@@ -85,30 +94,46 @@ export function PositionSummary({
       : riskPctBpOf(risk, card.balance_at_plan_minor)
 
   return (
-    <p className={styles.position}>
-      <span className={styles.side}>
-        {card.symbol} {card.direction === 'SHORT' ? fields.short : fields.long}
-      </span>
-      {card.volume_lots_hundredths !== null && (
-        <Part label={readout.size}>{formatLots(card.volume_lots_hundredths)}</Part>
+    <div className={styles.position}>
+      <p className={styles.headline}>
+        <span className={styles.side}>
+          {card.symbol} {card.direction === 'SHORT' ? fields.short : fields.long}
+        </span>
+        {(risk !== null || rr !== null) && (
+          <span className={styles.lead}>
+            {risk !== null && (
+              <Part label={readout.risk}>
+                {formatMinor(risk)} {currency}
+                {pctBp !== null && ` · ${formatPct(pctBp)}`}
+              </Part>
+            )}
+            {rr !== null && <Part label={readout.rr}>{formatRr(rr)}</Part>}
+          </span>
+        )}
+      </p>
+      {[volume, entry, stop, target].some((value) => value !== null) && (
+        <p className={styles.ledger}>
+          {volume !== null && (
+            <Part label={readout.size} column={styles.size}>
+              {formatLots(volume)}
+            </Part>
+          )}
+          {entry !== null && <Part label={position.entry} column={styles.entry}>{price(entry)}</Part>}
+          {stop !== null && <Part label={position.stop} column={styles.stop}>{price(stop)}</Part>}
+          {target !== null && <Part label={position.target} column={styles.target}>{price(target)}</Part>}
+        </p>
       )}
-      {entry !== null && <Part label={position.entry}>{price(entry)}</Part>}
-      {stop !== null && <Part label={position.stop}>{price(stop)}</Part>}
-      {target !== null && <Part label={position.target}>{price(target)}</Part>}
-      {rr !== null && <Part label={readout.rr}>{formatRr(rr)}</Part>}
-      {risk !== null && (
-        <Part label={readout.risk}>
-          {formatMinor(risk)} {currency}
-          {pctBp !== null && ` · ${formatPct(pctBp)}`}
-        </Part>
-      )}
-    </p>
+    </div>
   )
 }
 
-function Part({ label, children }: { label: string; children: React.ReactNode }) {
+/**
+ * A label, then its value — two adjacent spans with nothing between them, which `warnings.spec.ts` reads as
+ * `R:R1.50`. `column` pins a ledger figure to its own grid column, so an absent neighbour moves nothing.
+ */
+function Part({ label, column, children }: { label: string; column?: string | undefined; children: React.ReactNode }) {
   return (
-    <span className={styles.part}>
+    <span className={column === undefined ? styles.part : `${styles.part} ${column}`}>
       <span className={styles.label}>{label}</span>
       {/* Isolated left-to-right, like every figure on a card: `100.00 USD · 1.00%` must not reorder (D-155). */}
       <span className={styles.value} dir="ltr">

@@ -18,6 +18,7 @@ import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
+import { DayCaption } from './DayCaption.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthLabel, monthOf, shiftMonth } from './month.ts'
@@ -133,6 +134,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       >
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <div className={styles.body}>
+          {day !== null && <DayCaption day={day} />}
           {view.error !== null && (
             <p className={styles.error} role="alert">
               {view.error}{' '}

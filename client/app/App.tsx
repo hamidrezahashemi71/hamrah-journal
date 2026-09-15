@@ -45,23 +45,25 @@ export function App() {
     return () => { controller.abort() }
   }, [])
 
-  if (route.name === 'month') {
-    return <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
-  }
-
-  if (route.name === 'unknown') {
-    return (
-      <div className={styles.page}>
-        <Toolbar title="Not found" />
-        <div className={styles.body}>
-          <p className={styles.muted}>That address does not point anywhere in this journal.</p>
-          <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>
-            Back to accounts
-          </Button>
+  return (
+    // Every screen sits in one centred column, whatever the window's width (PHASE4 spec §3). One wrapper here
+    // rather than a width on each page, so a fourth route cannot forget it.
+    <div className={styles.column}>
+      {route.name === 'month' ? (
+        <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
+      ) : route.name === 'unknown' ? (
+        <div className={styles.page}>
+          <Toolbar title="Not found" />
+          <div className={styles.body}>
+            <p className={styles.muted}>That address does not point anywhere in this journal.</p>
+            <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>
+              Back to accounts
+            </Button>
+          </div>
         </div>
-      </div>
-    )
-  }
-
-  return <AccountsPage />
+      ) : (
+        <AccountsPage />
+      )}
+    </div>
+  )
 }

@@ -2,6 +2,7 @@ import { use, useRef } from 'react'
 import { flushSync } from 'react-dom'
 
 import { useWords } from '../../../app/locale/useWords.ts'
+import { Arrow } from '../../../design/index.ts'
 import { ImageZoneContext } from './ImageDropZone.tsx'
 import { IMAGES_WORDS } from './locale/index.ts'
 import type { KeptImage, PendingImage, StagedImage } from './staged.ts'
@@ -129,7 +130,8 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
                 aria-label={words.earlier(place, count)}
                 onClick={() => { move(index, -1, 'earlier') }}
               >
-                ←
+                {/* Earlier is toward the strip's start edge, which is the right in a right-to-left form (13a). */}
+                <Arrow towards="start" />
               </button>
               <button
                 type="button"
@@ -139,7 +141,7 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
                 aria-label={words.later(place, count)}
                 onClick={() => { move(index, 1, 'later') }}
               >
-                →
+                <Arrow towards="end" />
               </button>
               <button
                 type="button"

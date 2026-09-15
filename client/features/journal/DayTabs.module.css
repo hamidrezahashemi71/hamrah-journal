@@ -1,7 +1,13 @@
+/*
+ * Two even rows of sixteen (13a). Inside the 600px column a month's 28–31 tabs no longer fit on one line, and a
+ * wrapping flex row broke them into three ragged rows with a lone 31st. A grid keeps the tabs in their
+ * horizontal order — which Radix's arrow keys and the direction checks in `rtl.setup.ts` and
+ * `direction.spec.ts` depend on — and in a right-to-left page its columns run from the right on their own.
+ */
 .tabs {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
+  display: grid;
+  grid-template-columns: repeat(16, minmax(0, 1fr));
+  gap: 2px;
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
 }
@@ -9,10 +15,11 @@
 .tab {
   display: flex;
   align-items: baseline;
-  gap: 3px;
-  min-width: 2rem;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
   min-height: 1.75rem;
-  padding: 0 var(--space-1);
+  padding: 0 2px;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: none;

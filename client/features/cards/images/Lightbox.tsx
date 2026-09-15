@@ -1,3 +1,5 @@
+import { useDirection } from '@radix-ui/react-direction'
+
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../../design/index.ts'
@@ -16,7 +18,7 @@ import styles from './Lightbox.module.css'
  * |---|---|
  * | source | **`file_path`, never `thumb_path`** — see below |
  * | size | natural, capped to the window, never upscaled (`Lightbox.module.css`) |
- * | ← / → | the screenshots **of this card**, in card order; stops at either end |
+ * | arrow keys | the screenshots **of this card**, in card order; stops at either end. The key toward the end edge is "next": `→` left to right, `←` right to left (13a) |
  * | caption | the file's original name, as the heading; its position when it has none |
  *
  * **The thumbnail trap, because it is silent.** The list renders the ~400px WebP. A viewer that reused
@@ -36,6 +38,10 @@ interface LightboxProps {
 export function Lightbox({ images, index, onIndexChange, onClose }: LightboxProps) {
   const words = useWords(IMAGES_WORDS).viewer
   const common = useWords(COMMON_WORDS)
+  // The same one value as `<html dir>` (D-145): in a right-to-left page the card's screenshots run from the
+  // right, so the next one is to the left, and `←` goes to it (PHASE3 spec §6).
+  const nextKey = useDirection() === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
+  const previousKey = nextKey === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft'
   const image = images[index]
   if (image === undefined) return null
 
@@ -58,10 +64,10 @@ export function Lightbox({ images, index, onIndexChange, onClose }: LightboxProp
       title={name === null ? position : <span dir="auto">{name}</span>}
       onClose={onClose}
       onKeyDown={(event) => {
-        if (event.key === 'ArrowRight') {
+        if (event.key === nextKey) {
           event.preventDefault()
           step(1)
-        } else if (event.key === 'ArrowLeft') {
+        } else if (event.key === previousKey) {
           event.preventDefault()
           step(-1)
         }

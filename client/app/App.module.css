@@ -1,3 +1,21 @@
+/*
+ * **The content column** — PHASE4 spec §3, and the owner's reason for it: rows spanned ~1900px, so the eye
+ * travelled the whole width back at the end of every line (*«چشم دو دو میکنه»*) and the figures that matter
+ * sat strung out among the ones that do not.
+ *
+ * 600px, the balance rail included; the window may be any width and the column does not grow. A literal
+ * rather than a token, because phase 4's token work is 13b's and `tokens.css` is not touched on 13a.
+ *
+ * The hairlines give the column an edge, so the toolbar's and header's rules end where the content does rather
+ * than stopping in mid-air (D-031: separation by rule, not by shadow).
+ */
+.column {
+  max-inline-size: 600px;
+  min-block-size: 100vh;
+  margin-inline: auto;
+  border-inline: 1px solid var(--border);
+}
+
 .page {
   min-height: 100vh;
 }
