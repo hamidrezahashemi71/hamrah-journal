@@ -125,67 +125,68 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         // he genuinely wrote nothing in.
         loading={view.loading && view.data === null}
         onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }}
-      />
+      >
+        {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
+        <div className={styles.body}>
+          {view.error !== null && (
+            <p className={styles.error} role="alert">
+              {view.error}{' '}
+              <Button variant="ghost" size="sm" onClick={view.reload}>
+                Try again
+              </Button>
+            </p>
+          )}
 
-      <div className={styles.body}>
-        {view.error !== null && (
-          <p className={styles.error} role="alert">
-            {view.error}{' '}
-            <Button variant="ghost" size="sm" onClick={view.reload}>
-              Try again
-            </Button>
-          </p>
-        )}
+          {day === null && !view.loading && (
+            <p className={styles.muted}>
+              {total === 0
+                ? `Nothing logged in ${monthLabel(month)} yet. Pick a day to start.`
+                : `${String(total)} cards this month. Pick a day.`}
+            </p>
+          )}
 
-        {day === null && !view.loading && (
-          <p className={styles.muted}>
-            {total === 0
-              ? `Nothing logged in ${monthLabel(month)} yet. Pick a day to start.`
-              : `${String(total)} cards this month. Pick a day.`}
-          </p>
-        )}
+          {day !== null && dayView.error !== null && (
+            <p className={styles.error} role="alert">
+              {dayView.error}{' '}
+              <Button variant="ghost" size="sm" onClick={dayView.reload}>
+                Try again
+              </Button>
+            </p>
+          )}
 
-        {day !== null && dayView.error !== null && (
-          <p className={styles.error} role="alert">
-            {dayView.error}{' '}
-            <Button variant="ghost" size="sm" onClick={dayView.reload}>
-              Try again
-            </Button>
-          </p>
-        )}
+          {day !== null && dayView.loading && <p className={styles.muted}>Loading…</p>}
 
-        {day !== null && dayView.loading && <p className={styles.muted}>Loading…</p>}
+          {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
+            <CardList
+              cards={dayView.data.cards}
+              images={dayView.data.images}
+              balances={dayView.data.balances}
+              currency={currency}
+              instruments={instrumentRows}
+              recordable={recordable}
+              onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
+              onDelete={(card) => { setDeleting(card) }}
+              onRecord={startRecording}
+            />
+          )}
 
-        {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
-          <CardList
-            cards={dayView.data.cards}
-            images={dayView.data.images}
-            balances={dayView.data.balances}
-            currency={currency}
-            instruments={instrumentRows}
-            recordable={recordable}
-            onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
-            onDelete={(card) => { setDeleting(card) }}
-            onRecord={startRecording}
-          />
-        )}
+          {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
+              screen below, so it says it in one line rather than repeating them. */}
+          {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
+            <p className={styles.muted}>Nothing logged on this day yet. Start with a card.</p>
+          )}
 
-        {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
-            screen below, so it says it in one line rather than repeating them. */}
-        {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
-          <p className={styles.muted}>Nothing logged on this day yet. Start with a card.</p>
-        )}
-
-        {/* The picker sits under the day, where the next card goes — one click to the right
-            form, no "New card" button to pass through first. It is generated from the registry. */}
-        {day !== null && (
-          <NewCardBar
-            ref={pickerRef}
-            disabled={dayView.loading}
-            onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
-          />
-        )}
-      </div>
+          {/* The picker sits under the day, where the next card goes — one click to the right
+              form, no "New card" button to pass through first. It is generated from the registry. */}
+          {day !== null && (
+            <NewCardBar
+              ref={pickerRef}
+              disabled={dayView.loading}
+              onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
+            />
+          )}
+        </div>
+      </DayTabs>
 
       {composing !== null && (
         <CardFormDialog

@@ -1,7 +1,7 @@
 /*
  * A row of hashtags, reading as the things they create rather than as four identical buttons.
- * Each carries its kind's accent on the left edge — the same mark its card wears in the list, so
- * the button and the row it produces are visibly the same thing.
+ * Each carries its kind's accent on the leading edge — the same mark its card wears in the list, so
+ * the button and the row it produces are visibly the same thing. Left in English, right in Farsi.
  */
 .bar {
   display: flex;
@@ -24,7 +24,7 @@
   gap: var(--space-2);
   padding: var(--space-2) var(--space-3);
   border: 1px solid var(--border);
-  border-left: 2px solid var(--kind-accent);
+  border-inline-start: 2px solid var(--kind-accent);
   border-radius: var(--radius);
   background: var(--bg-surface);
   color: var(--text-primary);

@@ -2,6 +2,10 @@ import { fileURLToPath } from 'node:url'
 
 import { defineConfig } from '@playwright/test'
 
+import { LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
+
+const BASE_URL = 'http://127.0.0.1:5173'
+
 /**
  * The tripwire, not the test suite.
  *
@@ -19,7 +23,18 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: 'http://127.0.0.1:5173',
+    baseURL: BASE_URL,
+    /**
+     * **The test locale is pinned to English** — `PHASE3_LOCALIZATION_AND_UI_SPEC.md` §1's corollary.
+     *
+     * The specs select by visible English text, and the app now defaults to Farsi. Seeding the preference
+     * here keeps all of them reading the app they were written against, with no spec edited to do it.
+     * Direction and, from 12b, Farsi get their own specs, which override this with `test.use`.
+     */
+    storageState: {
+      cookies: [],
+      origins: [{ origin: BASE_URL, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }] }],
+    },
   },
 
   /**

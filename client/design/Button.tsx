@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import styles from './Button.module.css'
 
@@ -14,6 +14,8 @@ export type ButtonSize = 'sm' | 'md'
 interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className'> {
   variant?: ButtonVariant
   size?: ButtonSize
+  /** A plain prop in React 19 (`react19-no-forwardref`), spread onto the element with the rest. */
+  ref?: Ref<HTMLButtonElement>
   children: ReactNode
 }
 

@@ -93,6 +93,11 @@ Everything below is day 11's.
 
 ## Bucket B — larger
 
+> **Closed on 12a: items 1 and 3.** B1 by `@radix-ui/react-tabs` with the day's body as its `tabpanel`
+> (D-147, `e2e/day-tabs.spec.ts`); B3 by `aria-disabled` and focus placed after each move and removal
+> (D-148, `e2e/strip-focus.spec.ts`). Both specs went red against the old code first. The note below is kept
+> as it was written.
+>
 > **Still open after 11e, and first in line.** Items 1 and 3 below were planned for 11e (~2.5 h, design in
 > the 11e plan) and cut by `scope-warden`, second in the brief's cutting order, behind margin. They are
 > not built: no `#day-panel`, no focus-follows-selection, and `ImageStrip` still uses `disabled`. That makes

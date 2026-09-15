@@ -1,3 +1,6 @@
+import * as Tabs from '@radix-ui/react-tabs'
+import type { ReactElement } from 'react'
+
 import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
 import styles from './DayTabs.module.css'
 
@@ -8,8 +11,19 @@ import styles from './DayTabs.module.css'
  * hide the thing worth noticing. So days with cards are bright and carry a count, empty days are
  * dim but still present and still selectable, and today is marked.
  *
- * It is a real tablist: arrow keys move between days, which matters because this is the control
- * used most often in the app.
+ * **A real tablist, on `@radix-ui/react-tabs`** (12a, punch-list B1). The hand-rolled strip moved the
+ * selection on an arrow but left focus behind on a tab that had just become `tabIndex={-1}`, had no
+ * `Home`/`End`, and controlled no panel. It had been patched twice — the day-9 fix for a month with no
+ * day selected, whose Tab stop had vanished, was the second — and was still broken on day 10. Radix
+ * implements the WAI-ARIA contract whole, including the no-selection entry point, and is tested by its
+ * authors against the screen readers this app never will be. `e2e/day-tabs.spec.ts` holds the contract.
+ *
+ * Choices on top of Radix's defaults, each a decision-log line: automatic activation (an arrow selects,
+ * as it always did here); `loop={false}` (the month's ends stop, as they always did). Direction comes from
+ * the `DirectionProvider` in `main.tsx`, so `←` is the next day in Farsi.
+ *
+ * The digit keys are not the strip's: `useCardKeymap` listens on the window, and Radix neither prevents
+ * nor stops a key it does not map.
  */
 interface DayTabsProps {
   month: string
@@ -26,75 +40,62 @@ interface DayTabsProps {
    */
   loading?: boolean
   onSelect: (day: string) => void
+  /**
+   * What the selected day shows — one element, which becomes the tab panel the selected tab controls.
+   * With no day selected there is no tab to control it, so it is rendered as it is.
+   */
+  children: ReactElement
 }
 
-export function DayTabs({ month, counts, selected, today, loading = false, onSelect }: DayTabsProps) {
+export function DayTabs({ month, counts, selected, today, loading = false, onSelect, children }: DayTabsProps) {
   const days = daysOfMonth(month)
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLDivElement>): void {
-    const offset = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
-    if (offset === 0) return
-
-    event.preventDefault()
-    const current = selected === null ? -1 : days.indexOf(selected)
-    const next = days[Math.min(Math.max(current + offset, 0), days.length - 1)]
-    if (next !== undefined) onSelect(next)
-  }
-
-  /**
-   * **Where Tab lands when no day is selected.**
-   *
-   * The roving tabindex gives the tab order to the selected day and takes it from every other —
-   * which is correct, right up to the moment nothing is selected. `goToMonth` navigates with
-   * `day: null`, so changing month left all 31 tabs at `tabIndex={-1}` and the container with no
-   * tab stop of its own: focus could not get *into* the tablist, and the arrow keys are on the
-   * container, so they could not rescue it either. The most-used control in the app became
-   * unreachable by keyboard through its most ordinary route in.
-   *
-   * Falling back to the first tab restores the one stop the roving contract requires. Found by the
-   * `web-design-guidelines` pass on day 9.
-   */
-  const fallbackIndex = selected === null ? 0 : -1
-
   return (
-    <div
-      className={loading ? `${styles.tabs} ${styles.loading}` : styles.tabs}
-      role="tablist"
-      aria-label="Days"
-      // While the counts are in flight the strip says so rather than claiming every day is empty.
-      aria-busy={loading}
-      onKeyDown={handleKeyDown}
-    >
-      {days.map((day, index) => {
-        const count = counts.get(day) ?? 0
-        const isSelected = day === selected
+    // `''` is Radix's "nothing selected": no day is a valid empty string, so no trigger matches it.
+    <Tabs.Root value={selected ?? ''} onValueChange={onSelect} activationMode="automatic">
+      <Tabs.List
+        className={loading ? `${styles.tabs} ${styles.loading}` : styles.tabs}
+        aria-label="Days"
+        // While the counts are in flight the strip says so rather than claiming every day is empty.
+        aria-busy={loading}
+        loop={false}
+      >
+        {days.map((day) => {
+          const count = counts.get(day) ?? 0
 
-        return (
-          <button
-            key={day}
-            type="button"
-            role="tab"
-            aria-selected={isSelected}
-            // "9 Sep, 1 card" — the label the row list already uses, and the right plural. The raw
-            // ISO date read as digit soup, and every day announced "0 cards" or "1 cards".
-            aria-label={`${shortDayLabel(day)}, ${count === 1 ? '1 card' : `${String(count)} cards`}`}
-            // Exactly one tab stop: the selected day, or the first when none is selected.
-            tabIndex={isSelected || index === fallbackIndex ? 0 : -1}
-            className={[
-              styles.tab,
-              count > 0 ? styles.written : styles.blank,
-              isSelected ? styles.selected : '',
-              day === today ? styles.today : '',
-            ]
-              .filter(Boolean)
-              .join(' ')}
-            onClick={() => { onSelect(day) }}
-          >
-            <span className="tabular">{dayNumber(day)}</span>
-            {count > 0 && <span className={styles.count}>{count}</span>}
-          </button>
-        )
-      })}
-    </div>
+          return (
+            <Tabs.Trigger
+              key={day}
+              value={day}
+              // "9 Sep, 1 card" — the label the row list already uses, and the right plural. The raw
+              // ISO date read as digit soup, and every day announced "0 cards" or "1 cards".
+              aria-label={`${shortDayLabel(day)}, ${count === 1 ? '1 card' : `${String(count)} cards`}`}
+              className={[
+                styles.tab,
+                count > 0 ? styles.written : styles.blank,
+                day === selected ? styles.selected : '',
+                day === today ? styles.today : '',
+              ]
+                .filter(Boolean)
+                .join(' ')}
+            >
+              <span className="tabular">{dayNumber(day)}</span>
+              {count > 0 && <span className={styles.count}>{count}</span>}
+            </Tabs.Trigger>
+          )
+        })}
+      </Tabs.List>
+
+      {selected === null ? (
+        children
+      ) : (
+        // `asChild`, so the page's own element is the panel and no wrapper enters the layout. `tabIndex`
+        // -1 rather than Radix's 0: a panel in the Tab order would put a stop between the strip and the
+        // first thing in the day, where there has never been one.
+        <Tabs.Content value={selected} asChild tabIndex={-1}>
+          {children}
+        </Tabs.Content>
+      )}
+    </Tabs.Root>
   )
 }

@@ -31,6 +31,16 @@ const SCANNED_EXTENSIONS = ['.ts', '.tsx']
 
 /** Every source file under one of the trees, as a root-relative path with forward slashes. */
 export function sourceFilesUnder(directory: string): string[] {
+  return filesUnder(directory, SCANNED_EXTENSIONS)
+}
+
+/**
+ * The same walk for other extensions — the logical-property guard reads `.css` (12a).
+ *
+ * A second function rather than a second parameter on `sourceFilesUnder`, because two guards pass that
+ * one straight to `flatMap`, which hands its callback the index as the second argument.
+ */
+export function filesUnder(directory: string, extensions: readonly string[]): string[] {
   const found: string[] = []
 
   const walk = (absolute: string): void => {
@@ -40,7 +50,7 @@ export function sourceFilesUnder(directory: string): string[] {
         walk(child)
         continue
       }
-      if (SCANNED_EXTENSIONS.some((extension) => entry.name.endsWith(extension))) {
+      if (extensions.some((extension) => entry.name.endsWith(extension))) {
         found.push(relative(ROOT, child).split(sep).join('/'))
       }
     }

@@ -1,8 +1,17 @@
-import { useRef, useState, type DragEvent, type ReactNode } from 'react'
+import { createContext, useRef, useState, type DragEvent, type ReactNode } from 'react'
 
 import { Button } from '../../../design/index.ts'
 import { carriesFiles, imageFilesFrom, imageFilesFromList } from './clipboard.ts'
 import styles from './ImageDropZone.module.css'
+
+/**
+ * What the zone offers the strip inside it: a way to put focus on **Add image**.
+ *
+ * The strip needs it when its last screenshot is removed — there is no neighbour left to land on, and
+ * the strip itself unmounts (B3, 12a). A context rather than a prop, because the strip is this zone's
+ * `children` and is rendered by `CardFormFrame`, which would otherwise carry a callback it has no use for.
+ */
+export const ImageZoneContext = createContext<{ focusPicker: () => void } | null>(null)
 
 /**
  * Where images live in a card form: the drop target, the picker, and the strip.
@@ -24,7 +33,10 @@ interface ImageDropZoneProps {
 
 export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDropZoneProps) {
   const picker = useRef<HTMLInputElement>(null)
+  const addImage = useRef<HTMLButtonElement>(null)
   const [over, setOver] = useState(false)
+  // One object for the life of the zone, so the strip does not re-render because this one did.
+  const [zone] = useState(() => ({ focusPicker: () => { addImage.current?.focus() } }))
 
   /**
    * **`preventDefault` first, unconditionally — before any test of what was dropped.**
@@ -72,6 +84,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
           Paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or drop one here.
         </p>
         <Button
+          ref={addImage}
           variant="secondary"
           size="sm"
           onClick={() => {
@@ -116,7 +129,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
         </p>
       )}
 
-      {children}
+      <ImageZoneContext value={zone}>{children}</ImageZoneContext>
     </div>
   )
 }

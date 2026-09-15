@@ -1,3 +1,7 @@
+import { use, useRef } from 'react'
+import { flushSync } from 'react-dom'
+
+import { ImageZoneContext } from './ImageDropZone.tsx'
 import type { KeptImage, PendingImage, StagedImage } from './staged.ts'
 import styles from './ImageStrip.module.css'
 
@@ -14,6 +18,8 @@ interface ImageStripProps {
   onMove: (index: number, delta: number) => void
 }
 
+type Control = 'earlier' | 'later' | 'remove'
+
 /** What to show for an entry that has an image, and the box to reserve for it. */
 function previewOf(entry: KeptImage | PendingImage): { src: string; width: number; height: number } {
   if (entry.state === 'pending') {
@@ -29,16 +35,63 @@ function previewOf(entry: KeptImage | PendingImage): { src: string; width: numbe
 }
 
 export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
+  const list = useRef<HTMLUListElement>(null)
+  const zone = use(ImageZoneContext)
+
+  const controlOf = (key: string, control: Control): HTMLButtonElement | null =>
+    list.current?.querySelector<HTMLButtonElement>(`[data-key="${CSS.escape(key)}"] [data-control="${control}"]`) ??
+    null
+
+  /**
+   * **Focus stays on the control that was pressed, wherever its image went** — punch-list B3 (12a).
+   *
+   * The end buttons used to be `disabled`, and a button that becomes disabled under the focus drops it to
+   * `<body>`. So the press that finished a reorder — the last `→`, the one every reorder ends on — threw
+   * the keyboard out of the dialog. They are `aria-disabled` now, with this no-op at the ends (D-130's
+   * pattern in the viewer), and the moved image's same control is focused after the list has re-rendered.
+   *
+   * `flushSync` so the move has committed before focus is placed, rather than a pending-focus ref an
+   * effect acts on later — a move refused while a save holds the strip changes nothing, and a ref left
+   * waiting would fire on some unrelated render afterwards (D-128 uses it for the same reason).
+   */
+  function move(index: number, delta: number, control: Control): void {
+    const entry = staged[index]
+    const target = index + delta
+    if (entry === undefined || target < 0 || target >= staged.length) return
+
+    flushSync(() => { onMove(index, delta) })
+    controlOf(entry.key, control)?.focus()
+  }
+
+  /**
+   * After a removal, focus goes to the image that took its place, else the one before it, else — nothing
+   * left — to **Add image**. A screenshot still being measured has no controls, so it is passed over.
+   */
+  function remove(index: number): void {
+    const entry = staged[index]
+    if (entry === undefined) return
+    const neighbour = [...staged.slice(index + 1), ...staged.slice(0, index).reverse()].find(
+      (candidate) => candidate.state !== 'measuring',
+    )
+
+    flushSync(() => { onRemove(index) })
+    // Still there: a save holds the strip and refused it (D-142), so focus stays where it is.
+    if (list.current?.querySelector(`[data-key="${CSS.escape(entry.key)}"]`)) return
+
+    if (neighbour === undefined) zone?.focusPicker()
+    else controlOf(neighbour.key, 'remove')?.focus()
+  }
+
   if (staged.length === 0) return null
 
   return (
-    <ul className={styles.strip}>
+    <ul className={styles.strip} ref={list}>
       {staged.map((entry, index) => {
         // Pasting a large screenshot takes a moment to decode and encode. Its place is already taken
         // (D-137), so it says so there, in the position it will fill, rather than at the end.
         if (entry.state === 'measuring') {
           return (
-            <li key={entry.key} className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
+            <li key={entry.key} data-key={entry.key} className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
               Adding…
             </li>
           )
@@ -46,9 +99,11 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
 
         const { src, width, height } = previewOf(entry)
         const position = `${String(index + 1)} of ${String(staged.length)}`
+        const first = index === 0
+        const last = index === staged.length - 1
 
         return (
-          <li key={entry.key} className={styles.item}>
+          <li key={entry.key} data-key={entry.key} className={styles.item}>
             <img
               className={styles.preview}
               src={src}
@@ -66,26 +121,29 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
               <button
                 type="button"
                 className={styles.control}
-                disabled={index === 0}
+                data-control="earlier"
+                aria-disabled={first}
                 aria-label={`Move screenshot ${position} earlier`}
-                onClick={() => { onMove(index, -1) }}
+                onClick={() => { move(index, -1, 'earlier') }}
               >
                 ←
               </button>
               <button
                 type="button"
                 className={styles.control}
-                disabled={index === staged.length - 1}
+                data-control="later"
+                aria-disabled={last}
                 aria-label={`Move screenshot ${position} later`}
-                onClick={() => { onMove(index, 1) }}
+                onClick={() => { move(index, 1, 'later') }}
               >
                 →
               </button>
               <button
                 type="button"
                 className={`${styles.control} ${styles.remove}`}
+                data-control="remove"
                 aria-label={`Remove screenshot ${position}`}
-                onClick={() => { onRemove(index) }}
+                onClick={() => { remove(index) }}
               >
                 ✕
               </button>

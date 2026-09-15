@@ -47,6 +47,11 @@ export function parseMoneyToMinor(input: string): number {
  * Latin numerals always, whatever the ambient locale: the journal is bilingual and the numbers
  * stay readable in both halves of it (UX rule 5). The currency is rendered by the caller, which
  * knows which account it belongs to.
+ *
+ * **The thousands are grouped from the digit string, not by `toLocaleString`** (12a). It used to be
+ * `whole.toLocaleString('en-US')` — pinned to a locale, so right, but through the one API the digits
+ * guard (`shared/no-locale-digits.test.ts`) exists to keep out of this app. Grouping three digits at a
+ * time needs no locale at all.
  */
 export function formatMinor(minor: number): string {
   if (!Number.isInteger(minor)) {
@@ -58,8 +63,12 @@ export function formatMinor(minor: number): string {
   const whole = Math.trunc(absolute / 100)
   const fraction = absolute % 100
 
-  const grouped = whole.toLocaleString('en-US', { useGrouping: true })
-  return `${negative ? '-' : ''}${grouped}.${String(fraction).padStart(2, '0')}`
+  return `${negative ? '-' : ''}${groupThousands(String(whole))}.${String(fraction).padStart(2, '0')}`
+}
+
+/** `'1234567'` → `'1,234,567'`: a comma before every run of three digits that reaches the end. */
+function groupThousands(digits: string): string {
+  return digits.replaceAll(/\B(?=(?:\d{3})+$)/g, ',')
 }
 
 /**

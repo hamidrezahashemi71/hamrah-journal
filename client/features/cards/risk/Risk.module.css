@@ -127,8 +127,8 @@
 }
 
 .advice {
-  padding-left: var(--space-2);
-  border-left: 2px solid var(--border-control-hover);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-control-hover);
   color: var(--text-primary);
 }
 
