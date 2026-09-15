@@ -20,6 +20,7 @@
 | R7 | The app's name in the browser tab | `همراه` (the name only) |
 | R8 | The note box on #analysis and #result, "Entry" in English | `متن` |
 | R9 | "Keep it" on the delete dialogs | `نگه‌داشتن` |
+| R10 | Deleting an account that has cards and no images — a case this list did not have (12b-3 planning) | `این کار 12 کارت را حذف می‌کند؛ تصویری ندارد.` — the shape of the card correction; English unchanged |
 
 ## Stays English, on purpose
 
@@ -245,6 +246,7 @@ The other boxes and hints are the ones in section 4.
 | `delete.account.title` | title | Delete ‹name›? | ‹name› حذف شود؟ | |
 | `delete.account.button` | button | Delete account | حذف حساب | |
 | `delete.account.body` | body | This deletes 12 cards and 4 images, including the image files on disk. | این کار 12 کارت و 4 تصویر را، همراه با فایل تصویرها روی دیسک، حذف می‌کند. | |
+| `delete.account.body` (cards, no images) | body | This deletes 12 cards and no images, including the image files on disk. | این کار 12 کارت را حذف می‌کند؛ تصویری ندارد. | R10 |
 | `delete.account.body` (empty) | body | This deletes no cards and no images, including the image files on disk. | این حساب کارت یا تصویری ندارد؛ فقط خود حساب حذف می‌شود. | |
 | `delete.account.error` | on failure | Could not delete the account. | حساب حذف نشد. | |
 

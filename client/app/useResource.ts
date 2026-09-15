@@ -1,5 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
 
+import { COMMON_WORDS } from '../design/locale/index.ts'
+import { ClientRefusal } from './errors.ts'
+import { useErrorText, useWords } from './locale/useWords.ts'
+
 /**
  * Reading from the API, with nothing between the component and `fetch` but a request that knows
  * how to cancel itself.
@@ -33,6 +37,8 @@ export function useResource<T>(
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [nonce, setNonce] = useState(0)
+  const errorText = useErrorText()
+  const common = useWords(COMMON_WORDS)
 
   const reload = useCallback(() => {
     setNonce((value) => value + 1)
@@ -53,7 +59,7 @@ export function useResource<T>(
       .catch((cause: unknown) => {
         // An abort is this hook doing its job, not a failure worth showing anyone.
         if (superseded || controller.signal.aborted) return
-        setError(cause instanceof Error ? cause.message : 'Something went wrong.')
+        setError(errorText(cause, common.somethingWrong))
       })
       .finally(() => {
         if (!superseded) setLoading(false)
@@ -75,16 +81,15 @@ export function useResource<T>(
  *
  * The API answers a rejected write with `{ error }` (D-025), so the message a person sees is the
  * one the server actually gave — "profit_minor: a NOTE card carries no profit_minor" — rather
- * than "Request failed with status 400".
+ * than "Request failed with status 400". That sentence stays the server's, and English (D-159); only the
+ * fallback for a response with none is the client's own, and so is said in the language in force (12b-3).
  */
 export async function unwrap<T>(response: Response): Promise<T> {
   if (response.ok) return (await response.json()) as T
 
   const body: unknown = await response.json().catch(() => null)
-  const message =
-    typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
-      ? body.error
-      : `Request failed (${String(response.status)})`
-
-  throw new Error(message)
+  if (typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string') {
+    throw new Error(body.error)
+  }
+  throw ClientRefusal.of(COMMON_WORDS, (words) => words.requestFailed(response.status))
 }

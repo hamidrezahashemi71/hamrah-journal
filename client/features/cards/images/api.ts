@@ -1,6 +1,8 @@
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import { ClientRefusal } from '../../../app/errors.ts'
 import { api } from '../../../app/rpc.ts'
 import { unwrap } from '../../../app/useResource.ts'
+import { IMAGES_WORDS } from './locale/index.ts'
 import { finalOrder, planCommit, type PendingImage, type StagedImage } from './staged.ts'
 
 /**
@@ -24,9 +26,11 @@ export async function uploadCardImage(cardId: string, pending: PendingImage): Pr
 
   const response = await fetch(`/api/cards/${cardId}/images`, { method: 'POST', body: form })
   if (!response.ok) {
-    // The server's own sentence — it names the file and says what was wrong with it (D-025).
+    // The server's own sentence — it names the file and says what was wrong with it (D-025), in English (D-159).
+    // Without one, the client's own, in the language in force (12b-3).
     const body = (await response.json().catch(() => null)) as { error?: string } | null
-    throw new Error(body?.error ?? 'Could not attach that image.')
+    if (body?.error !== undefined) throw new Error(body.error)
+    throw ClientRefusal.of(IMAGES_WORDS, (words) => words.notice.attach)
   }
   return (await response.json()) as CardImage
 }

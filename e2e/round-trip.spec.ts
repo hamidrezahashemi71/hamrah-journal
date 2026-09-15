@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 
 import { getCardKind } from '../shared/card-kinds/index.ts'
 import { CARD_KIND_IDS } from '../shared/card-kinds/types.ts'
@@ -34,6 +34,17 @@ import { dialogClosed, openADay } from './helpers.ts'
  * draft notice is absent — the values provably came back from the API.
  */
 
+/**
+ * **The direction and language the page is in — asserted where they matter, not only at the gate** (12b-3, §7's
+ * third standing rule). D-166: clearing all of `localStorage` before the reload also cleared the run's pins, so the
+ * reloaded half of every `e2e-rtl` case ran left to right from 12b, while `rtl.setup.ts` — checked once, before the
+ * first spec — stayed green. The comparison below now includes the document's mode, so a case that loses its
+ * direction fails on the spot instead of passing in the wrong one.
+ */
+async function documentMode(page: Page): Promise<{ dir: string | null; lang: string | null }> {
+  return page.locator('html').evaluate((html) => ({ dir: html.getAttribute('dir'), lang: html.getAttribute('lang') }))
+}
+
 test('every card kind has a round-trip case', () => {
   expect([...new Set(CASES.map((entry) => entry.kind))].sort()).toEqual([...CARD_KIND_IDS].sort())
 })
@@ -47,6 +58,7 @@ for (const entry of CASES) {
     for (const step of entry.steps) await apply(page, step)
 
     const typed = await readForm(page)
+    const savedIn = await documentMode(page)
     expect(typed.duplicates, 'two controls share a label').toEqual([])
     // Every box the recipe touched is really on the form — otherwise a renamed label would make
     // the comparison below pass by comparing nothing.
@@ -64,6 +76,9 @@ for (const entry of CASES) {
     await page.reload()
 
     await expect(page.locator('ol > li')).toHaveCount(1)
+    expect(await documentMode(page), 'the reloaded page is in the direction and language the card was saved in').toEqual(
+      savedIn,
+    )
     await page.locator('ol > li').getByRole('button', { name: 'Edit' }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByText(/Restored what you had unsaved/)).toHaveCount(0)

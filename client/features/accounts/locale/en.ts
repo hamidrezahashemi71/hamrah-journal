@@ -1,0 +1,74 @@
+import { createElement, type ReactNode } from 'react'
+
+import { sentence } from '../../../app/locale/isolate.ts'
+
+/**
+ * The accounts screen, the account form and its two rules, and deleting an account — `FARSI_COPY_REVIEW.md` §9
+ * and §10. Byte-identical to what the components said before 12b-3: `e2e/helpers.ts` and `e2e/bidi.spec.ts`
+ * find the form's boxes by these labels.
+ *
+ * **Not here, on purpose:** `Demo`/`Live`/`Prop` (R4) and the two language names, each written in its own
+ * script. They read the same in both languages, so they are not words to translate — the way month names are
+ * not (D-162) — and a locale entry identical in both files is exactly what parity refuses.
+ */
+
+/** "1 card" / "2 cards" / "no cards" — the counts are the point, so they read as language. */
+function describe(count: number, noun: string): string {
+  if (count === 0) return `no ${noun}s`
+  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`
+}
+
+const en = {
+  title: 'Accounts',
+  new: 'New account',
+  language: 'Language',
+  empty: {
+    title: 'Start with an account',
+    body: 'A trading account holds the days you log against it. You can add more later.',
+    create: 'Create an account',
+  },
+  /** The name arrives as an element with its own `dir="auto"`: it is his text, and decides its own direction (D-066). */
+  editTitle: (name: ReactNode): ReactNode => sentence('Edit ', name),
+  row: {
+    meta: (type: string, broker: ReactNode, openedOn: string): ReactNode =>
+      sentence(`${type} · `, broker, ` · opened ${openedOn}`),
+    starting: 'starting',
+    edit: 'Edit',
+    delete: 'Delete',
+  },
+  form: {
+    name: 'Name',
+    type: 'Type',
+    broker: 'Broker',
+    currency: 'Currency',
+    openedOn: 'Opened on',
+    startingBalance: 'Starting balance',
+    balanceHint: 'Two decimal places, e.g. 10000.00',
+    balanceError: 'Enter an amount like 10000.00 — at most two decimal places.',
+    maxRisk: 'Max risk per trade (%)',
+    maxRiskHint: 'A plan above this is flagged. Empty for no warning.',
+    maxRiskError: 'Enter a percentage from 0.01 to 100.00, like 1.00 — or leave it empty for no warning.',
+    minRr: 'Minimum R:R',
+    minRrHint: 'A plan below this is flagged. Empty for no warning.',
+    minRrError: 'Enter an R:R above zero, like 2.00 — or leave it empty for no warning.',
+    create: 'Create account',
+    saveChanges: 'Save changes',
+    saving: 'Saving…',
+    saveError: 'Could not save the account.',
+  },
+  delete: {
+    title: (name: ReactNode): ReactNode => sentence('Delete ', name, '?'),
+    button: 'Delete account',
+    body: (cards: number, images: number): ReactNode =>
+      sentence(
+        'This deletes ',
+        createElement('strong', null, describe(cards, 'card')),
+        ' and ',
+        createElement('strong', null, describe(images, 'image')),
+        ', including the image files on disk.',
+      ),
+    error: 'Could not delete the account.',
+  },
+}
+
+export default en

@@ -4,9 +4,12 @@ import { formatMinorForInput, parseMoneyToMinor } from '../../../shared/money.ts
 import { formatScaled } from '../../../shared/price.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 import { localDay } from '../../../shared/time.ts'
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, Select, TextInput } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import type { AccountInput } from './api.ts'
-import { parseThresholds, ThresholdFields, type ThresholdTexts } from './ThresholdFields.tsx'
+import { ACCOUNTS_WORDS } from './locale/index.ts'
+import { parseThresholds, ThresholdFields, type ThresholdRefusals, type ThresholdTexts } from './ThresholdFields.tsx'
 import styles from './AccountForm.module.css'
 
 /**
@@ -28,6 +31,7 @@ interface AccountFormProps {
   onCancel?: () => void
 }
 
+/** Latin in both languages (R4), so these are values with a name, not locale words. */
 const ACCOUNT_TYPES = [
   { value: 'DEMO', label: 'Demo' },
   { value: 'LIVE', label: 'Live' },
@@ -35,6 +39,10 @@ const ACCOUNT_TYPES = [
 ] as const
 
 export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormProps) {
+  const words = useWords(ACCOUNTS_WORDS).form
+  const common = useWords(COMMON_WORDS)
+  const errorText = useErrorText()
+
   const [name, setName] = useState(account?.name ?? '')
   const [accountType, setAccountType] = useState<Account['account_type']>(
     account?.account_type ?? 'PROP',
@@ -50,25 +58,25 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
     riskPctMax: account?.risk_pct_max_bp == null ? '' : formatScaled(account.risk_pct_max_bp, 100),
     rrMin: account?.rr_min_hundredths == null ? '' : formatScaled(account.rr_min_hundredths, 100),
   }))
-  const [thresholdErrors, setThresholdErrors] = useState<Partial<Record<keyof ThresholdTexts, string>>>({})
+  const [thresholdRefusals, setThresholdRefusals] = useState<ThresholdRefusals>({})
 
-  const [balanceError, setBalanceError] = useState<string | null>(null)
+  const [balanceRefused, setBalanceRefused] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     setSubmitError(null)
-    setBalanceError(null)
+    setBalanceRefused(false)
 
     const rules = parseThresholds(thresholds)
-    setThresholdErrors(rules.ok ? {} : rules.errors)
+    setThresholdRefusals(rules.ok ? {} : rules.refused)
 
     let initialBalanceMinor: number
     try {
       initialBalanceMinor = parseMoneyToMinor(balance)
     } catch {
-      setBalanceError('Enter an amount like 10000.00 — at most two decimal places.')
+      setBalanceRefused(true)
       return
     }
     if (!rules.ok) return
@@ -87,7 +95,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
       })
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.
-      setSubmitError(cause instanceof Error ? cause.message : 'Could not save the account.')
+      setSubmitError(errorText(cause, words.saveError))
     } finally {
       setSaving(false)
     }
@@ -96,7 +104,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
   return (
     <form className={styles.form} onSubmit={(event) => void handleSubmit(event)}>
       <div className={styles.grid}>
-        <Field label="Name">
+        <Field label={words.name}>
           {({ id, describedBy }) => (
             <TextInput
               id={id}
@@ -109,7 +117,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
           )}
         </Field>
 
-        <Field label="Type">
+        <Field label={words.type}>
           {({ id, describedBy }) => (
             <Select
               id={id}
@@ -126,7 +134,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
           )}
         </Field>
 
-        <Field label="Broker">
+        <Field label={words.broker}>
           {({ id, describedBy }) => (
             <TextInput
               id={id}
@@ -138,7 +146,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
           )}
         </Field>
 
-        <Field label="Currency">
+        <Field label={words.currency}>
           {({ id, describedBy }) => (
             <TextInput
               id={id}
@@ -146,12 +154,13 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
               value={currency}
               required
               maxLength={3}
+              dir="ltr"
               onChange={(event) => { setCurrency(event.target.value.toUpperCase()) }}
             />
           )}
         </Field>
 
-        <Field label="Opened on">
+        <Field label={words.openedOn}>
           {({ id, describedBy }) => (
             <TextInput
               id={id}
@@ -166,9 +175,9 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
         </Field>
 
         <Field
-          label="Starting balance"
-          hint="Two decimal places, e.g. 10000.00"
-          {...(balanceError !== null ? { error: balanceError } : {})}
+          label={words.startingBalance}
+          hint={words.balanceHint}
+          {...(balanceRefused ? { error: words.balanceError } : {})}
         >
           {({ id, describedBy, invalid }) => (
             <TextInput
@@ -185,7 +194,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
           )}
         </Field>
 
-        <ThresholdFields texts={thresholds} onChange={setThresholds} errors={thresholdErrors} />
+        <ThresholdFields texts={thresholds} onChange={setThresholds} refused={thresholdRefusals} />
       </div>
 
       {submitError !== null && (
@@ -197,11 +206,11 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
       <div className={styles.actions}>
         {onCancel !== undefined && (
           <Button variant="secondary" onClick={onCancel}>
-            Cancel
+            {common.cancel}
           </Button>
         )}
         <Button variant="primary" type="submit" disabled={saving}>
-          {saving ? 'Saving…' : mode === 'create' ? 'Create account' : 'Save changes'}
+          {saving ? words.saving : mode === 'create' ? words.create : words.saveChanges}
         </Button>
       </div>
     </form>

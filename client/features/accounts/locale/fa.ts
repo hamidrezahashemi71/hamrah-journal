@@ -1,0 +1,69 @@
+import { createElement, type ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §9 and §10 (D-162), plus R10 — an account with cards and no
+ * images, ruled in 12b-3's planning. The account type and the opening date are Latin inside a Farsi line, so
+ * each is isolated; the broker arrives with its own `dir="auto"`.
+ */
+const strong = (text: string): ReactNode => createElement('strong', null, text)
+
+const fa = {
+  title: 'حساب‌ها',
+  new: 'حساب جدید',
+  language: 'زبان',
+  empty: {
+    title: 'با یک حساب شروع کنید',
+    body: 'هر حساب معاملاتی روزهایی را که برایش ثبت می‌کنید در خود دارد. بعداً می‌توانید حساب‌های دیگری هم اضافه کنید.',
+    create: 'ساختن حساب',
+  },
+  editTitle: (name: ReactNode): ReactNode => sentence('ویرایش ', name),
+  row: {
+    meta: (type: string, broker: ReactNode, openedOn: string): ReactNode =>
+      sentence(ltr(type), ' · ', broker, ' · افتتاح ', ltr(openedOn)),
+    starting: 'اولیه',
+    edit: 'ویرایش',
+    delete: 'حذف',
+  },
+  form: {
+    name: 'نام',
+    type: 'نوع',
+    broker: 'بروکر',
+    currency: 'ارز',
+    openedOn: 'تاریخ افتتاح',
+    startingBalance: 'موجودی اولیه',
+    balanceHint: 'دو رقم اعشار، مثلاً 10000.00',
+    balanceError: 'مبلغی مثل 10000.00 وارد کنید — حداکثر دو رقم اعشار.',
+    maxRisk: 'حداکثر ریسک هر معامله (%)',
+    maxRiskHint: 'پلنی که بالاتر از این باشد هشدار می‌گیرد. خالی یعنی بدون هشدار.',
+    maxRiskError: 'درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 1.00 — یا برای بدون هشدار خالی بگذارید.',
+    minRr: 'حداقل R:R',
+    minRrHint: 'پلنی که پایین‌تر از این باشد هشدار می‌گیرد. خالی یعنی بدون هشدار.',
+    minRrError: 'R:R بیشتر از صفر وارد کنید، مثلاً 2.00 — یا برای بدون هشدار خالی بگذارید.',
+    create: 'ساختن حساب',
+    saveChanges: 'ذخیرهٔ تغییرات',
+    saving: 'در حال ذخیره…',
+    saveError: 'حساب ذخیره نشد.',
+  },
+  delete: {
+    title: (name: ReactNode): ReactNode => sentence(name, ' حذف شود؟'),
+    button: 'حذف حساب',
+    body: (cards: number, images: number): ReactNode => {
+      if (cards === 0 && images === 0) return 'این حساب کارت یا تصویری ندارد؛ فقط خود حساب حذف می‌شود.'
+      if (images === 0) return sentence('این کار ', strong(`${String(cards)} کارت`), ' را حذف می‌کند؛ تصویری ندارد.')
+      return sentence(
+        'این کار ',
+        strong(`${String(cards)} کارت`),
+        ' و ',
+        strong(`${String(images)} تصویر`),
+        ' را، همراه با فایل تصویرها روی دیسک، حذف می‌کند.',
+      )
+    },
+    error: 'حساب حذف نشد.',
+  },
+} satisfies Words<typeof en>
+
+export default fa

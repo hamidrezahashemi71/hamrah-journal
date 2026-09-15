@@ -1,7 +1,8 @@
 import { createContext, useContext } from 'react'
 
+import { errorText } from '../errors.ts'
 import type { Language } from '../language.ts'
-import type { Words } from './words.ts'
+import { wordsFor, type Words } from './words.ts'
 
 /**
  * **How a component reads its words** — PHASE3 spec §8, D-163.
@@ -15,7 +16,7 @@ import type { Words } from './words.ts'
  *
  * **No provider is an error, never a default.** A context defaulting to a language would render a
  * forgotten provider in that language silently — English under `fa` is exactly the missing-translation
- * failure spec §8 forbids — so the default is `null` and `useWords` throws.
+ * failure spec §8 forbids — so the default is `null` and `useLanguage` throws.
  */
 
 /** A feature's two locales. `fa` is held to the English shape, so a missing word is a type error. */
@@ -24,17 +25,29 @@ export interface LocalePair<T> {
   readonly fa: Words<T>
 }
 
-/** Pure, so which language answers is a unit test rather than a render. */
-export function wordsFor<T>(pair: LocalePair<T>, language: Language): Words<T> {
-  return language === 'fa' ? pair.fa : (pair.en as Words<T>)
-}
+export { wordsFor }
 
 export const LanguageContext = createContext<Language | null>(null)
 
-export function useWords<T>(pair: LocalePair<T>): Words<T> {
+/** The language in force. Read by the words below, and by the one control that changes it (12b-3). */
+export function useLanguage(): Language {
   const language = useContext(LanguageContext)
   if (language === null) {
     throw new Error('useWords was called outside LanguageContext — main.tsx provides the language once, for the whole app')
   }
-  return wordsFor(pair, language)
+  return language
+}
+
+export function useWords<T>(pair: LocalePair<T>): Words<T> {
+  return wordsFor(pair, useLanguage())
+}
+
+/**
+ * What went wrong, said where it is shown: a refusal the client wrote itself (`ClientRefusal`) in the language in
+ * force; any other error in its own words — a server's sentence stays English (D-159); the fallback when there is
+ * no error to read.
+ */
+export function useErrorText(): (cause: unknown, fallback: string) => string {
+  const language = useLanguage()
+  return (cause, fallback) => errorText(cause, language, fallback)
 }

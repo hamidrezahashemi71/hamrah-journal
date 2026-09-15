@@ -1,0 +1,38 @@
+import type { ReactNode } from 'react'
+
+import { sentence } from '../../../../app/locale/isolate.ts'
+import type { Words } from '../../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/** Approved by the owner in `FARSI_COPY_REVIEW.md` §6 (D-162). `پیست` by R6. */
+const of = (index: number, count: number): string => `${String(index)} از ${String(count)}`
+
+const fa = {
+  drop: {
+    hint: (keys: ReactNode): ReactNode => sentence('اسکرین‌شات را با ', keys, ' پیست کنید، یا اینجا رها کنید.'),
+    add: 'افزودن تصویر',
+  },
+  strip: {
+    adding: 'در حال افزودن…',
+    alt: (index: number, count: number): string => `اسکرین‌شات ${of(index, count)}`,
+    earlier: (index: number, count: number): string => `انتقال اسکرین‌شات ${of(index, count)} به قبل`,
+    later: (index: number, count: number): string => `انتقال اسکرین‌شات ${of(index, count)} به بعد`,
+    remove: (index: number, count: number): string => `حذف اسکرین‌شات ${of(index, count)}`,
+  },
+  card: {
+    open: (index: number, count: number): string => `باز کردن اسکرین‌شات ${of(index, count)}`,
+  },
+  viewer: {
+    title: (index: number, count: number): string => `اسکرین‌شات ${of(index, count)}`,
+    previous: 'قبلی',
+    next: 'بعدی',
+  },
+  notice: {
+    notAnImage: 'این تصویر نبود، پس چیزی اضافه نشد. فقط اسکرین‌شات — PNG، JPEG، WebP یا GIF.',
+    stillSaving: 'کارت در حال ذخیره است، پس آن اسکرین‌شات اضافه نشد. بعد از ذخیره دوباره اضافه‌اش کنید.',
+    stillAdding: 'یک اسکرین‌شات هنوز در حال افزودن است.',
+    attach: 'آن تصویر پیوست نشد.',
+  },
+} satisfies Words<typeof en>
+
+export default fa

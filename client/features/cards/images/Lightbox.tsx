@@ -1,5 +1,8 @@
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../../design/index.ts'
+import { COMMON_WORDS } from '../../../design/locale/index.ts'
+import { IMAGES_WORDS } from './locale/index.ts'
 import styles from './Lightbox.module.css'
 
 /**
@@ -31,11 +34,13 @@ interface LightboxProps {
 }
 
 export function Lightbox({ images, index, onIndexChange, onClose }: LightboxProps) {
+  const words = useWords(IMAGES_WORDS).viewer
+  const common = useWords(COMMON_WORDS)
   const image = images[index]
   if (image === undefined) return null
 
   const count = images.length
-  const position = `Screenshot ${String(index + 1)} of ${String(count)}`
+  const position = words.title(index + 1, count)
   const name = image.original_name === null || image.original_name.trim() === '' ? null : image.original_name
   const atStart = index === 0
   const atEnd = index === count - 1
@@ -71,15 +76,15 @@ export function Lightbox({ images, index, onIndexChange, onClose }: LightboxProp
                 a modal that leaves the arrow keys with nowhere to land (day-10 punch list, M5).
               */}
               <Button variant="ghost" size="sm" aria-disabled={atStart} onClick={() => { step(-1) }}>
-                Previous
+                {words.previous}
               </Button>
               <Button variant="ghost" size="sm" aria-disabled={atEnd} onClick={() => { step(1) }}>
-                Next
+                {words.next}
               </Button>
             </>
           )}
           <Button variant="secondary" size="sm" onClick={onClose}>
-            Close
+            {common.close}
           </Button>
         </>
       }

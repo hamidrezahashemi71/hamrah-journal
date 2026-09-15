@@ -2,8 +2,12 @@ import { useState } from 'react'
 
 import { formatMinorForInput } from '../../../shared/money.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { MoneyField } from '../cards/CardFields.tsx'
+import { RISK_WORDS } from '../cards/risk/locale/index.ts'
+import { CALCULATOR_WORDS } from './locale/index.ts'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
 import { RiskReadout } from '../cards/risk/RiskReadout.tsx'
@@ -48,6 +52,11 @@ interface ScratchCalculatorProps {
 const NO_ERRORS: Record<string, string> = {}
 
 export function ScratchCalculator({ instruments, balanceMinor, currency, thresholds, onClose }: ScratchCalculatorProps) {
+  // The boxes and hints a plan card also has are the risk form's words; only the calculator's own are its own.
+  const words = useWords(CALCULATOR_WORDS)
+  const riskWords = useWords(RISK_WORDS)
+  const common = useWords(COMMON_WORDS)
+
   /**
    * `undefined` until he picks, so the single instrument is offered; `null` once he picks "—", which
    * is then what the box shows rather than snapping back to the default he just moved away from.
@@ -85,21 +94,21 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
   return (
     <Dialog
       open
-      title="Position size"
+      title={words.title}
       // Nothing to lose, so a click beside it may close it — unlike the card form (D-033's `explicit`).
       onClose={onClose}
       footer={
         <Button variant="secondary" onClick={onClose}>
-          Close
+          {common.close}
         </Button>
       }
     >
-      <p className={styles.note}>Nothing here is saved. Closing clears it.</p>
+      <p className={styles.note}>{words.note}</p>
 
       <PositionFields position={position} errors={NO_ERRORS} />
 
       {instruments.length > 0 && (
-        <RiskGroup legend="Risk and size">
+        <RiskGroup legend={riskWords.groups.plan}>
           {/*
             **The account size sits beside Risk %, not beside Symbol** (11d, A5). It is not a property of
             the position — it is the denominator that gives `1.00%` its meaning, so it lives with the
@@ -108,20 +117,20 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
           */}
           <RiskPair>
             <MoneyField
-              label="Account size"
+              label={words.accountSize}
               value={accountText}
               onChange={(text) => {
                 setAccountText(text)
                 risk.rebase(accountOf(text))
               }}
               {...(accountText.trim() !== '' && accountMinor === null
-                ? { error: 'Enter the account size as an amount above zero, e.g. 10000.00.' }
+                ? { error: words.accountSizeError }
                 : {})}
             />
             <RiskPercentField
               value={risk.texts.riskPct}
               onChange={(text) => { risk.setText('riskPct', text) }}
-              hint="Of the account"
+              hint={words.ofAccount}
             />
           </RiskPair>
           <RiskPair>
@@ -129,13 +138,13 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
               value={risk.texts.riskMoney}
               onChange={(text) => { risk.setText('riskMoney', text) }}
               onBlur={risk.settleRiskMoney}
-              hint="Or say it in money"
+              hint={riskWords.hints.inMoney}
             />
             <VolumeField
-              label="Volume (lots)"
+              label={riskWords.fields.volumeLots}
               value={risk.texts.volume}
               onChange={(text) => { risk.setText('volume', text) }}
-              hint="Computed"
+              hint={riskWords.hints.computed}
             />
           </RiskPair>
           <RiskReadout

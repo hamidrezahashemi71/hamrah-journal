@@ -1,11 +1,18 @@
 import { useState } from 'react'
 
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { RestoreDialog } from './RestoreDialog.tsx'
 import { readBackupState, takeBackup, type BackupResult } from './api.ts'
-import { describe, takenAtLabel } from './labels.ts'
+import { takenAtLabel } from './labels.ts'
+import { BACKUP_WORDS } from './locale/index.ts'
 import styles from './BackupPanel.module.css'
+
+/** Folder names, the same in both languages — paths are not words. */
+const BACKUPS_FOLDER = 'data/backups'
+const DATA_FOLDER = 'data'
 
 /**
  * Backup and restore (SPEC.md §2), on the accounts screen — the one page that is about the
@@ -26,6 +33,9 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const [saved, setSaved] = useState<BackupResult | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [restoring, setRestoring] = useState(false)
+  const words = useWords(BACKUP_WORDS)
+  const common = useWords(COMMON_WORDS)
+  const errorText = useErrorText()
 
   async function handleBackup(): Promise<void> {
     setSaving(true)
@@ -34,7 +44,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
       setSaved(await takeBackup())
       state.reload()
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not write the backup.')
+      setError(errorText(cause, words.writeError))
     } finally {
       setSaving(false)
     }
@@ -46,39 +56,31 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
     <section className={styles.panel} aria-labelledby="backup-heading">
       <div className={styles.header}>
         <h2 className={styles.title} id="backup-heading">
-          Backup
+          {words.title}
         </h2>
 
         <div className={styles.actions}>
           <Button variant="secondary" disabled={saving} onClick={() => void handleBackup()}>
-            {saving ? 'Backing up…' : 'Back up now'}
+            {saving ? words.saving : words.now}
           </Button>
           {/* Offered only when there is something to restore. A button that exists in order to
               explain that it cannot work is worse than no button. */}
           {backup !== null && (
             <Button variant="ghost" onClick={() => { setRestoring(true) }}>
-              Restore
+              {words.restore}
             </Button>
           )}
         </div>
       </div>
 
       <p className={styles.status}>
-        {state.loading && 'Checking for a backup…'}
+        {state.loading && words.checking}
 
-        {!state.loading && backup === null && 'No backup yet.'}
+        {!state.loading && backup === null && words.none}
 
-        {backup !== null && (
-          <>
-            Last backup{' '}
-            <span className="tabular" dir="ltr">
-              {takenAtLabel(backup.created_at)}
-            </span>{' '}
-            —{' '}
-            {describe(backup.accounts, 'account')}, {describe(backup.cards, 'card')},{' '}
-            {describe(backup.images, 'screenshot')}.
-          </>
-        )}
+        {/* The time isolates its own figures (`takenAt`), so the span only sets the digits' width. */}
+        {backup !== null &&
+          words.last(<span className="tabular">{takenAtLabel(backup.created_at, words.takenAt)}</span>, backup)}
       </p>
 
       {/*
@@ -88,15 +90,19 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         folder makes that actionable rather than a vague warning.
       */}
       <p className={styles.note}>
-        Backups are kept in <span className={styles.path}>data/backups</span>, and the three most
-        recent are kept. That protects you from a mistake in the app, not from losing the drive —
-        for that, copy the whole <span className={styles.path}>data</span> folder somewhere else.
+        {words.note(
+          <span className={styles.path} dir="ltr">
+            {BACKUPS_FOLDER}
+          </span>,
+          <span className={styles.path} dir="ltr">
+            {DATA_FOLDER}
+          </span>,
+        )}
       </p>
 
       {saved !== null && (
         <p className={styles.done} role="status">
-          Saved {describe(saved.accounts, 'account')}, {describe(saved.cards, 'card')} and{' '}
-          {describe(saved.images, 'screenshot')}.
+          {words.saved(saved)}
         </p>
       )}
 
@@ -108,9 +114,9 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
 
       {state.error !== null && (
         <p className={styles.error} role="alert">
-          Could not check for a backup: {state.error}{' '}
+          {words.checkError} {state.error}{' '}
           <Button variant="ghost" size="sm" onClick={state.reload}>
-            Try again
+            {common.tryAgain}
           </Button>
         </p>
       )}

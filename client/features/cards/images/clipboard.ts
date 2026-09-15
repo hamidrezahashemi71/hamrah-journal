@@ -48,20 +48,14 @@ export function imageFilesFromList(files: FileList | null): File[] {
 }
 
 /**
- * What a person is told when what they pasted, dropped or picked was not an image.
+ * Which refusal the image area shows. The sentences are the images locale's `notice.*` (12b-3); this names the
+ * two situations, so the form that notices one never holds a language's text.
  *
- * One sentence, in one place, because all three paths reach it and three wordings for one refusal
- * would read as three different problems. It names the formats rather than only the refusal, so
- * the next action is in the message (UX rule 8).
- *
- * Kept in step with the server's allow-list in `server/media/storage.ts` — which stays the
- * authority. This is the client saying the same thing sooner, not a second rule.
+ * - **`notAnImage`** — what was pasted, dropped or picked was not an image. One refusal, because all three paths
+ *   reach it and three wordings would read as three different problems. It names the formats, so the next action
+ *   is in the message (UX rule 8). Kept in step with the server's allow-list in `server/media/storage.ts`, which
+ *   stays the authority: this is the client saying the same thing sooner, not a second rule.
+ * - **`stillSaving`** — a screenshot arrived while the card was saving. The save has already taken its list, so
+ *   the file is refused out loud rather than shown in a strip it would silently not be saved from (D-137).
  */
-export const NOT_AN_IMAGE_NOTICE =
-  'That was not an image, so nothing was added. Screenshots only — PNG, JPEG, WebP or GIF.'
-
-/**
- * A screenshot arrived while the card was saving. The save has already taken its list, so the file is
- * refused out loud rather than shown in a strip it would silently not be saved from (11e review, D-137).
- */
-export const STILL_SAVING_NOTICE = 'The card is saving, so that screenshot was not added. Add it again once it has saved.'
+export type ImageNotice = 'notAnImage' | 'stillSaving'

@@ -1,5 +1,6 @@
 import { createElement, type ReactNode } from 'react'
 
+import { parseMoneyToMinor } from '../../../../shared/money.ts'
 import { sentence } from '../../../app/locale/isolate.ts'
 import { lostImagesNotice } from '../draft.ts'
 import { timeRefusal } from '../time.ts'
@@ -11,7 +12,22 @@ import { timeRefusal } from '../time.ts'
  *
  * Where an existing unit test pins a sentence, the sentence stays where the test reads it and this file
  * points at it — `lostImagesNotice`, `timeRefusal` — so nothing is written twice.
+ *
+ * 12b-3 added `#note`'s and `#result`'s own labels and the money refusal (§3, §5), and moved the delete dialogs'
+ * shared words to `design/locale`.
  */
+
+/** Why a money box will not read, or `null` when it reads or is empty — the parser's own sentence (D-022). */
+function moneyRefusal(text: string): string | null {
+  if (text.trim() === '') return null
+  try {
+    parseMoneyToMinor(text)
+    return null
+  } catch (cause: unknown) {
+    return cause instanceof Error ? cause.message : `Not a money value: ${text}`
+  }
+}
+
 const en = {
   actions: {
     edit: 'Edit',
@@ -38,8 +54,16 @@ const en = {
   },
   fields: {
     entry: 'Entry',
+    note: 'Note',
     timeframe: 'Timeframe',
     moneyHint: 'Up to two decimals, e.g. 125.50',
+  },
+  result: {
+    profit: 'Profit',
+    loss: 'Loss',
+  },
+  refuse: {
+    money: (text: string): string | null => moneyRefusal(text),
   },
   when: {
     day: 'Day',
@@ -61,10 +85,7 @@ const en = {
     lostImages: (count: number): string | null => lostImagesNotice(count),
   },
   delete: {
-    keep: 'Keep it',
-    deleting: 'Deleting…',
     button: 'Delete card',
-    counting: 'Counting what this would remove…',
     body: (images: number): ReactNode =>
       images === 0
         ? 'This deletes the card. It has no images.'
@@ -73,8 +94,6 @@ const en = {
             createElement('strong', null, `${String(images)} image${images === 1 ? '' : 's'}`),
             ', including the image files on disk.',
           ),
-    cannotUndo: 'This cannot be undone.',
-    countError: 'Could not count what this would remove:',
     error: 'Could not delete the card.',
   },
 }

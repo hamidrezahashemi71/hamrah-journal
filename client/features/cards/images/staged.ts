@@ -1,4 +1,6 @@
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import { ClientRefusal } from '../../../app/errors.ts'
+import { IMAGES_WORDS } from './locale/index.ts'
 
 /**
  * What the image strip is showing while a card is being written.
@@ -149,7 +151,7 @@ export function planCommit(
 ): ImageCommit {
   // Unreachable from the form, which waits for every measurement before it commits (`settled`). A
   // throw rather than a silent skip, because skipping is exactly how a pasted screenshot was lost.
-  if (isMeasuring(staged)) throw new Error('A screenshot is still being added.')
+  if (isMeasuring(staged)) throw ClientRefusal.of(IMAGES_WORDS, (words) => words.notice.stillAdding)
 
   const keptIds = new Set(
     staged.filter((entry): entry is KeptImage => entry.state === 'kept').map((entry) => entry.image.id),

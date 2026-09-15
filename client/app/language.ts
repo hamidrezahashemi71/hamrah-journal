@@ -10,8 +10,11 @@
  * no place in a backup. The trade-off, named: clearing the browser's site data loses the setting, and it
  * comes back as Farsi, which costs one change to restore. Nothing he wrote is touched.
  *
- * **Farsi by default**, because that is the owner's language and the reason phase 3 exists. Nothing is
- * translated yet (12b), so today the default mirrors the layout with English text in it.
+ * **Farsi by default**, because that is the owner's language and the reason phase 3 exists.
+ *
+ * **Changed by one control, and the page reloads** (12b-3): the value is read once, before the first render, and
+ * provided to everything by context. A switch without a reload would need a second reader to keep `<html dir>`,
+ * Radix and the words in step — the disagreement D-145 exists to prevent.
  */
 
 export type Language = 'fa' | 'en'
@@ -43,6 +46,29 @@ export function readLanguage(storage: () => ReadableStorage): Language {
     return DEFAULT_LANGUAGE
   }
 }
+
+/** Just enough of `Storage` to write one key. */
+export interface WritableStorage {
+  setItem: (key: string, value: string) => void
+}
+
+/**
+ * Store the language for the next load. **`false` when the browser refused** — a private window, blocked site data,
+ * a full quota — so the caller does not reload into the language it just failed to leave. The same getter-in-`try`
+ * as `readLanguage`, for the same reason. It writes the one key the app owns and never the test harness's
+ * direction override.
+ */
+export function writeLanguage(storage: () => WritableStorage, language: Language): boolean {
+  try {
+    storage().setItem(LANGUAGE_STORAGE_KEY, language)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Each language named in its own script, as a language menu does — the same in both, so not locale words. */
+export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { fa: 'فارسی', en: 'English' }
 
 export function directionOf(language: Language): TextDirection {
   return language === 'fa' ? 'rtl' : 'ltr'

@@ -1,13 +1,34 @@
 import { createElement, type ReactNode } from 'react'
 
+import { parseMoneyToMinor } from '../../../../shared/money.ts'
+import { decimalProblem } from '../../../../shared/price.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * Approved by the owner in `FARSI_COPY_REVIEW.md` §2, §3 and §9 (D-162). A figure inside a Farsi sentence —
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §2, §3, §5 and §9 (D-162). A figure inside a Farsi sentence —
  * a clock time, a count — is isolated, so the sentence runs right to left around it.
  */
+
+/**
+ * A money box that will not read, said in Farsi from the fact (D-164's shape). **Whether it reads is the money
+ * parser's question**, exactly as in English; `decimalProblem` only chooses the words, over the digits with the
+ * sign and a comma separator normalised, because the money parser accepts both and the price reader does not.
+ */
+function moneyRefusal(text: string): string | null {
+  if (text.trim() === '') return null
+  try {
+    parseMoneyToMinor(text)
+    return null
+  } catch {
+    const found = decimalProblem(text.trim().replace(/^-/, '').replace(',', '.'), 100)
+    if (found?.problem === 'tooPrecise') return `مبلغ حداکثر دو رقم اعشار دارد: ${text}`
+    if (found?.problem === 'tooLarge') return `این عدد برای ثبت دقیق بیش از حد بزرگ است: ${text}`
+    return `این مبلغ معتبر نیست: ${text}`
+  }
+}
+
 const fa = {
   actions: {
     edit: 'ویرایش',
@@ -32,8 +53,16 @@ const fa = {
   },
   fields: {
     entry: 'متن',
+    note: 'یادداشت',
     timeframe: 'تایم‌فریم',
     moneyHint: 'حداکثر دو رقم اعشار، مثلاً 125.50',
+  },
+  result: {
+    profit: 'سود',
+    loss: 'ضرر',
+  },
+  refuse: {
+    money: (text: string): string | null => moneyRefusal(text),
   },
   when: {
     day: 'روز',
@@ -63,10 +92,7 @@ const fa = {
     },
   },
   delete: {
-    keep: 'نگه‌داشتن',
-    deleting: 'در حال حذف…',
     button: 'حذف کارت',
-    counting: 'در حال شمارش آنچه حذف می‌شود…',
     body: (images: number): ReactNode =>
       images === 0
         ? 'این کار کارت را حذف می‌کند؛ تصویری ندارد.'
@@ -75,8 +101,6 @@ const fa = {
             createElement('strong', null, `${String(images)} تصویر`),
             ' را، همراه با فایل تصویرها روی دیسک، حذف می‌کند.',
           ),
-    cannotUndo: 'این کار برگشت‌پذیر نیست.',
-    countError: 'شمارش آنچه حذف می‌شود ممکن نشد:',
     error: 'کارت حذف نشد.',
   },
 } satisfies Words<typeof en>

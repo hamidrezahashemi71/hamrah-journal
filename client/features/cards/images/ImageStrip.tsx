@@ -1,7 +1,9 @@
 import { use, useRef } from 'react'
 import { flushSync } from 'react-dom'
 
+import { useWords } from '../../../app/locale/useWords.ts'
 import { ImageZoneContext } from './ImageDropZone.tsx'
+import { IMAGES_WORDS } from './locale/index.ts'
 import type { KeptImage, PendingImage, StagedImage } from './staged.ts'
 import styles from './ImageStrip.module.css'
 
@@ -35,6 +37,7 @@ function previewOf(entry: KeptImage | PendingImage): { src: string; width: numbe
 }
 
 export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
+  const words = useWords(IMAGES_WORDS).strip
   const list = useRef<HTMLUListElement>(null)
   const zone = use(ImageZoneContext)
 
@@ -92,13 +95,13 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
         if (entry.state === 'measuring') {
           return (
             <li key={entry.key} data-key={entry.key} className={`${styles.item} ${styles.placeholder}`} aria-live="polite">
-              Adding…
+              {words.adding}
             </li>
           )
         }
 
         const { src, width, height } = previewOf(entry)
-        const position = `${String(index + 1)} of ${String(staged.length)}`
+        const [place, count] = [index + 1, staged.length]
         const first = index === 0
         const last = index === staged.length - 1
 
@@ -107,7 +110,7 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
             <img
               className={styles.preview}
               src={src}
-              alt={`Screenshot ${position}`}
+              alt={words.alt(place, count)}
               // The reserved box. Known before the bytes arrive, which is why the columns are
               // populated at all — without it the dialog jumps as each preview decodes.
               style={
@@ -123,7 +126,7 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
                 className={styles.control}
                 data-control="earlier"
                 aria-disabled={first}
-                aria-label={`Move screenshot ${position} earlier`}
+                aria-label={words.earlier(place, count)}
                 onClick={() => { move(index, -1, 'earlier') }}
               >
                 ←
@@ -133,7 +136,7 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
                 className={styles.control}
                 data-control="later"
                 aria-disabled={last}
-                aria-label={`Move screenshot ${position} later`}
+                aria-label={words.later(place, count)}
                 onClick={() => { move(index, 1, 'later') }}
               >
                 →
@@ -142,7 +145,7 @@ export function ImageStrip({ staged, onRemove, onMove }: ImageStripProps) {
                 type="button"
                 className={`${styles.control} ${styles.remove}`}
                 data-control="remove"
-                aria-label={`Remove screenshot ${position}`}
+                aria-label={words.remove(place, count)}
                 onClick={() => { remove(index) }}
               >
                 ✕

@@ -49,23 +49,9 @@ export const literalTextSelectors: readonly { selector: string; message: string 
  * `scope-warden` ruled that the rule lands live on 12b although the strings move on 12b-2. So every file that
  * held a hit when the rule arrived is listed, and nothing else: a file not listed fails lint on its first
  * literal, and `literal-rule.test.ts` fails a listed file that no longer holds one — so the list only shrinks,
- * D-141's discipline. **Adding an entry is the one move this exists to make visible in a diff.** It is empty
- * when 12b-2 is done.
+ * D-141's discipline. **Adding an entry is the one move this exists to make visible in a diff.**
+ *
+ * 35 after 12b, 15 after 12b-2, **1 after 12b-3**: `App.tsx`, the not-found screen, cut from 12b-3 by `scope-warden`
+ * together with the browser tab title — the "12b-3 remainder". Empty when that lands.
  */
-export const LITERAL_ALLOWLIST: readonly string[] = [
-  'client/app/App.tsx',
-  'client/features/accounts/AccountForm.tsx',
-  'client/features/accounts/AccountsPage.tsx',
-  'client/features/accounts/DeleteAccountDialog.tsx',
-  'client/features/accounts/ThresholdFields.tsx',
-  'client/features/backup/BackupPanel.tsx',
-  'client/features/backup/RestoreDialog.tsx',
-  'client/features/calculator/ScratchCalculator.tsx',
-  'client/features/cards/images/CardImages.tsx',
-  'client/features/cards/images/ImageDropZone.tsx',
-  'client/features/cards/images/ImageStrip.tsx',
-  'client/features/cards/images/Lightbox.tsx',
-  'client/features/cards/kinds/note/Form.tsx',
-  'client/features/cards/kinds/result/Form.tsx',
-  'client/features/open-plans/OpenPlans.tsx',
-]
+export const LITERAL_ALLOWLIST: readonly string[] = ['client/app/App.tsx']

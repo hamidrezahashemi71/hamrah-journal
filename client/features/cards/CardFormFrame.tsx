@@ -5,14 +5,14 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { nowIsoWithOffset } from '../../../shared/time.ts'
-import { useWords } from '../../app/locale/useWords.ts'
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { CardWhenFields } from './CardWhenFields.tsx'
 import { DraftNotice } from './DraftNotice.tsx'
 import type { DraftContent } from './draft.ts'
 import { commitImages } from './images/api.ts'
-import { imageFilesFrom, NOT_AN_IMAGE_NOTICE, STILL_SAVING_NOTICE } from './images/clipboard.ts'
+import { imageFilesFrom, type ImageNotice } from './images/clipboard.ts'
 import { ImageDropZone } from './images/ImageDropZone.tsx'
 import { ImageStrip } from './images/ImageStrip.tsx'
 import { useStagedImages } from './images/useStagedImages.ts'
@@ -109,6 +109,7 @@ export function CardFormFrame({
 }: CardFormFrameProps) {
   const words = useWords(CARDS_WORDS)
   const common = useWords(COMMON_WORDS)
+  const errorText = useErrorText()
   const kindLabel = useKindLabel()
   const [day, setDay] = useState(card?.day ?? initialDay)
   /**
@@ -152,7 +153,7 @@ export function CardFormFrame({
    */
   const inFlight = useRef(false)
   /** Something pasted, dropped or picked was not an image. Cleared as soon as one arrives. */
-  const [imageNotice, setImageNotice] = useState<string | null>(null)
+  const [imageNotice, setImageNotice] = useState<ImageNotice | null>(null)
 
   const media = useStagedImages(images)
 
@@ -189,7 +190,7 @@ export function CardFormFrame({
   })
 
   function addFiles(files: readonly File[]): void {
-    setImageNotice(media.add(files) ? null : STILL_SAVING_NOTICE)
+    setImageNotice(media.add(files) ? null : 'stillSaving')
   }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
@@ -241,9 +242,8 @@ export function CardFormFrame({
        */
       draft.clear()
     } catch (cause: unknown) {
-      // Nothing is cleared. Whatever was typed is still typed, and whatever was pasted is still
-      // in the strip — including the message the server itself gave (D-025).
-      setSubmitError(cause instanceof Error ? cause.message : words.form.saveError)
+      // Nothing is cleared: what was typed and pasted stays, beside the server's own message (D-025).
+      setSubmitError(errorText(cause, words.form.saveError))
       return
     } finally {
       inFlight.current = false
@@ -326,7 +326,7 @@ export function CardFormFrame({
 
               if (event.clipboardData.files.length > 0) {
                 event.preventDefault()
-                setImageNotice(NOT_AN_IMAGE_NOTICE)
+                setImageNotice('notAnImage')
               }
             }
           : undefined
@@ -350,7 +350,7 @@ export function CardFormFrame({
       {definition.hasImages ? (
         <ImageDropZone
           onFiles={addFiles}
-          onReject={() => { setImageNotice(NOT_AN_IMAGE_NOTICE) }}
+          onReject={() => { setImageNotice('notAnImage') }}
           notice={imageNotice}
         >
           <ImageStrip

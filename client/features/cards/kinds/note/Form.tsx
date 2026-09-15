@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
+import { useWords } from '../../../../app/locale/useWords.ts'
 import { BodyField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
+import { CARDS_WORDS } from '../../locale/index.ts'
 import { FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
@@ -22,6 +24,7 @@ export function NoteForm({
 }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const words = useWords(CARDS_WORDS).fields
 
   function buildPayload(): CardPayload | null {
     const payload = { body }
@@ -50,7 +53,7 @@ export function NoteForm({
       <BodyField
         value={body}
         onChange={setBody}
-        label="Note"
+        label={words.note}
         autoFocus
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />

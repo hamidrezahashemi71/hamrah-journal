@@ -18,6 +18,17 @@
  * Nothing is extracted into a pair yet: that is 12b-2 (D-152). This file and the parity guard are the part
  * that has to exist first, so the first pair is checked the moment it is written.
  */
+import type { Language } from '../language.ts'
+import type { LocalePair } from './useWords.ts'
+
+/**
+ * Pure, so which language answers is a unit test rather than a render. Here rather than in `useWords.ts` (which
+ * re-exports it) so that `errors.ts` can read it without importing the hook module that imports `errors.ts` (12b-3).
+ */
+export function wordsFor<T>(pair: LocalePair<T>, language: Language): Words<T> {
+  return language === 'fa' ? pair.fa : (pair.en as Words<T>)
+}
+
 export type Words<T> = T extends string
   ? string
   : T extends (...parameters: infer P) => infer R

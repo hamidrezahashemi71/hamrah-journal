@@ -1,7 +1,9 @@
 import { useState } from 'react'
 
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
 import { Lightbox } from './Lightbox.tsx'
+import { IMAGES_WORDS } from './locale/index.ts'
 import styles from './CardImages.module.css'
 
 /**
@@ -32,6 +34,7 @@ interface CardImagesProps {
 export function CardImages({ images }: CardImagesProps) {
   /** Which screenshot is open, by position in this card. Null when the viewer is closed. */
   const [opened, setOpened] = useState<number | null>(null)
+  const words = useWords(IMAGES_WORDS).card
 
   return (
     <>
@@ -46,7 +49,7 @@ export function CardImages({ images }: CardImagesProps) {
             <button
               type="button"
               className={styles.link}
-              aria-label={`Open screenshot ${String(index + 1)} of ${String(images.length)}`}
+              aria-label={words.open(index + 1, images.length)}
               onClick={() => { setOpened(index) }}
             >
               <img

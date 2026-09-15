@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY, type Language } from '../client/app/language.ts'
+import { localDay } from '../shared/time.ts'
 import { openADay } from './helpers.ts'
 
 /**
@@ -46,11 +47,37 @@ async function accentSide(page: Page): Promise<'left' | 'right'> {
   })
 }
 
+/**
+ * **A fresh account's day, reached without reading the accounts screen** (12b-3, D-175). `openADay` drives that
+ * screen by its English words, which it no longer shows under `fa` — and this spec asks about direction, not
+ * wording. The account is created through the API the form posts to, and the page opened at its day.
+ */
+async function openADayByApi(page: Page, name: string): Promise<void> {
+  const today = localDay()
+  const response = await page.request.post('/api/accounts', {
+    data: {
+      name,
+      account_type: 'PROP',
+      broker: 'FTMO',
+      currency: 'USD',
+      opened_on: today,
+      initial_balance_minor: 1_000_000,
+      risk_pct_max_bp: null,
+      rr_min_hundredths: null,
+    },
+  })
+  expect(response.ok(), 'the account was created').toBe(true)
+  const { id } = (await response.json()) as { id: string }
+  await page.goto(`/#/accounts/${id}/${today.slice(0, 7)}?day=${today}`)
+  // Enabled, not merely visible — D-090. The name matches `#analysis، میانبر 1` too.
+  await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
+}
+
 test.describe('in Farsi', () => {
   test.use(preferring('fa'))
 
   test('the app is right-to-left, the strip starts at the right, and ← is the next day', async ({ page }) => {
-    await openADay(page, 'Direction fa')
+    await openADayByApi(page, 'Direction fa')
 
     await expect(page.locator('html')).toHaveAttribute('dir', 'rtl')
     await expect(page.locator('html')).toHaveAttribute('lang', 'fa')

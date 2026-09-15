@@ -2,14 +2,18 @@ import { useState } from 'react'
 
 import type { Account } from '../../../shared/schemas/account.ts'
 import { localDay } from '../../../shared/time.ts'
+import { LanguageToggle } from '../../app/LanguageToggle.tsx'
+import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Money, Toolbar } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { BackupPanel } from '../backup/BackupPanel.tsx'
 import { monthOf } from '../journal/month.ts'
 import { AccountForm } from './AccountForm.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
 import { createAccount, listAccounts, updateAccount, type AccountInput } from './api.ts'
+import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './AccountsPage.module.css'
 
 /**
@@ -25,6 +29,8 @@ export function AccountsPage() {
   const accounts = useResource(listAccounts, [])
   const [panel, setPanel] = useState<Panel>({ mode: 'none' })
   const [deleting, setDeleting] = useState<Account | null>(null)
+  const words = useWords(ACCOUNTS_WORDS)
+  const common = useWords(COMMON_WORDS)
 
   async function handleCreate(input: AccountInput): Promise<void> {
     const created = await createAccount(input)
@@ -41,7 +47,9 @@ export function AccountsPage() {
 
   return (
     <div className={styles.page}>
-      <Toolbar title="Accounts">
+      <Toolbar title={words.title}>
+        {/* Here until 13b moves it into the journal's toolbar beside the theme toggle (12b-3). */}
+        <LanguageToggle label={words.language} />
         {/*
           Hidden while the empty state is showing, because that state has its own "Create an
           account" button and two of them would be one too many.
@@ -52,19 +60,19 @@ export function AccountsPage() {
         */}
         {panel.mode === 'none' && accounts.data?.length !== 0 && (
           <Button variant="primary" onClick={() => { setPanel({ mode: 'create' }) }}>
-            New account
+            {words.new}
           </Button>
         )}
       </Toolbar>
 
       <div className={styles.body}>
-        {accounts.loading && <p className={styles.muted}>Loading…</p>}
+        {accounts.loading && <p className={styles.muted}>{common.loading}</p>}
 
         {accounts.error !== null && (
           <p className={styles.error} role="alert">
             {accounts.error}{' '}
             <Button variant="ghost" size="sm" onClick={accounts.reload}>
-              Try again
+              {common.tryAgain}
             </Button>
           </p>
         )}
@@ -73,19 +81,17 @@ export function AccountsPage() {
             rather than behind a button — there is exactly one thing to do here. */}
         {accounts.data?.length === 0 && panel.mode === 'none' && (
           <div className={styles.empty}>
-            <h2 className={styles.emptyTitle}>Start with an account</h2>
-            <p className={styles.muted}>
-              A trading account holds the days you log against it. You can add more later.
-            </p>
+            <h2 className={styles.emptyTitle}>{words.empty.title}</h2>
+            <p className={styles.muted}>{words.empty.body}</p>
             <Button variant="primary" onClick={() => { setPanel({ mode: 'create' }) }}>
-              Create an account
+              {words.empty.create}
             </Button>
           </div>
         )}
 
         {panel.mode === 'create' && (
           <section className={styles.panel}>
-            <h2 className={styles.panelTitle}>New account</h2>
+            <h2 className={styles.panelTitle}>{words.new}</h2>
             <AccountForm
               mode="create"
               onSubmit={handleCreate}
@@ -98,9 +104,7 @@ export function AccountsPage() {
           <section className={styles.panel}>
             {/* Same trap as the meta row below: on the heading the attribute resolved against the
                 `E` of "Edit" and never saw the name. It belongs on the name. */}
-            <h2 className={styles.panelTitle}>
-              Edit <span dir="auto">{panel.account.name}</span>
-            </h2>
+            <h2 className={styles.panelTitle}>{words.editTitle(<span dir="auto">{panel.account.name}</span>)}</h2>
             <AccountForm
               mode="edit"
               account={panel.account}
@@ -135,26 +139,25 @@ export function AccountsPage() {
                     On the whole span it was inert: direction comes from the **first strong
                     directional character**, and that is the `D`/`L`/`P` of `DEMO`/`LIVE`/`PROP`,
                     so a Farsi broker name could never flip anything. Worse than missing, because a
-                    grep for `dir=` counted it as done. The row stays left-to-right — it is mostly
-                    Latin — and only the user's own text decides its own direction.
+                    grep for `dir=` counted it as done. Only the user's own text decides its own
+                    direction; the type and the date are isolated by the locale (12b-3).
                   */}
                   <span className={styles.meta}>
-                    {account.account_type} ·{' '}
-                    <span dir="auto">{account.broker}</span> · opened {account.opened_on}
+                    {words.row.meta(account.account_type, <span dir="auto">{account.broker}</span>, account.opened_on)}
                   </span>
                 </button>
 
                 <span className={styles.balance}>
                   <Money minor={account.initial_balance_minor} currency={account.currency} />
-                  <span className={styles.balanceLabel}>starting</span>
+                  <span className={styles.balanceLabel}>{words.row.starting}</span>
                 </span>
 
                 <span className={styles.rowActions}>
                   <Button size="sm" variant="ghost" onClick={() => { setPanel({ mode: 'edit', account }) }}>
-                    Edit
+                    {words.row.edit}
                   </Button>
                   <Button size="sm" variant="danger" onClick={() => { setDeleting(account) }}>
-                    Delete
+                    {words.row.delete}
                   </Button>
                 </span>
               </li>

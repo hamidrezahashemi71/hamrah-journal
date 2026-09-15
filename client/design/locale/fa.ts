@@ -1,12 +1,22 @@
 import type { Words } from '../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** Approved by the owner in `FARSI_COPY_REVIEW.md` (D-162). */
+/** Approved by the owner in `FARSI_COPY_REVIEW.md` (D-162). `نگه‌داشتن` by R9. */
 const fa = {
   loading: 'در حال بارگذاری…',
   tryAgain: 'دوباره امتحان کنید',
   cancel: 'انصراف',
+  close: 'بستن',
   backToAccounts: 'بازگشت به حساب‌ها',
+  somethingWrong: 'مشکلی پیش آمد.',
+  requestFailed: (status: number): string => `درخواست ناموفق بود (${String(status)})`,
+  delete: {
+    keep: 'نگه‌داشتن',
+    deleting: 'در حال حذف…',
+    counting: 'در حال شمارش آنچه حذف می‌شود…',
+    cannotUndo: 'این کار برگشت‌پذیر نیست.',
+    countError: 'شمارش آنچه حذف می‌شود ممکن نشد:',
+  },
 } satisfies Words<typeof en>
 
 export default fa

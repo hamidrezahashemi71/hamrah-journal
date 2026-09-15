@@ -3,12 +3,15 @@ import { useId } from 'react'
 import { kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { RecordButton } from '../cards/RecordButton.tsx'
 import { PositionSummary } from '../cards/risk/PositionSummary.tsx'
 import { clockTime } from '../cards/time.ts'
 import { shortDayLabel } from '../journal/month.ts'
+import { OPEN_PLANS_WORDS } from './locale/index.ts'
 import styles from './OpenPlans.module.css'
 
 /**
@@ -46,12 +49,14 @@ interface OpenPlansProps {
 
 export function OpenPlans({ plans, instruments, currency, canRecord, onRecord, onOpenDay }: OpenPlansProps) {
   const headingId = useId()
+  const words = useWords(OPEN_PLANS_WORDS)
+  const common = useWords(COMMON_WORDS)
   const list = plans.data ?? []
 
   return (
     <section className={styles.strip} aria-labelledby={headingId}>
       <h2 className={styles.heading} id={headingId}>
-        Open plans
+        {words.heading}
         {plans.data !== null && <span className={styles.count}>{list.length}</span>}
       </h2>
 
@@ -59,14 +64,14 @@ export function OpenPlans({ plans, instruments, currency, canRecord, onRecord, o
         <p className={styles.error} role="alert">
           {plans.error}{' '}
           <Button variant="ghost" size="sm" onClick={plans.reload}>
-            Try again
+            {common.tryAgain}
           </Button>
         </p>
       ) : plans.data === null ? (
         <p className={styles.muted}>…</p>
       ) : list.length === 0 ? (
         // UX rule 8: say what puts something here.
-        <p className={styles.muted}>Nothing open. A plan stays here until a trade is recorded from it.</p>
+        <p className={styles.muted}>{words.empty}</p>
       ) : (
         <ul className={styles.list}>
           {list.map((plan) => {

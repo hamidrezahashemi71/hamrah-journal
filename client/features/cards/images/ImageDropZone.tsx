@@ -1,8 +1,13 @@
 import { createContext, useRef, useState, type DragEvent, type ReactNode } from 'react'
 
+import { useWords } from '../../../app/locale/useWords.ts'
 import { Button } from '../../../design/index.ts'
-import { carriesFiles, imageFilesFrom, imageFilesFromList } from './clipboard.ts'
+import { carriesFiles, imageFilesFrom, imageFilesFromList, type ImageNotice } from './clipboard.ts'
+import { IMAGES_WORDS } from './locale/index.ts'
 import styles from './ImageDropZone.module.css'
+
+/** A key's name, as printed on the keyboard — the same in both languages, so not a locale word. */
+const CTRL_KEY = 'Ctrl'
 
 /**
  * What the zone offers the strip inside it: a way to put focus on **Add image**.
@@ -26,12 +31,13 @@ interface ImageDropZoneProps {
   /** Something arrived that was not an image. The frame owns the message; paste reaches it too. */
   onReject: () => void
   /** The refusal to show, or null. Rendered here because this is where the images are. */
-  notice?: string | null
+  notice?: ImageNotice | null
   /** The image strip, so the drop target and what it holds are one region. */
   children: ReactNode
 }
 
 export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDropZoneProps) {
+  const words = useWords(IMAGES_WORDS)
   const picker = useRef<HTMLInputElement>(null)
   const addImage = useRef<HTMLButtonElement>(null)
   const [over, setOver] = useState(false)
@@ -80,8 +86,13 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
       }}
     >
       <div className={styles.head}>
+        {/* The chord is one left-to-right run, so `Ctrl+V` does not read `V+Ctrl` inside a Farsi sentence. */}
         <p className={styles.hint}>
-          Paste a screenshot with <kbd>Ctrl</kbd>+<kbd>V</kbd>, or drop one here.
+          {words.drop.hint(
+            <bdi dir="ltr">
+              <kbd>{CTRL_KEY}</kbd>+<kbd>V</kbd>
+            </bdi>,
+          )}
         </p>
         <Button
           ref={addImage}
@@ -91,7 +102,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
             picker.current?.click()
           }}
         >
-          Add image
+          {words.drop.add}
         </Button>
         {/* The picker itself is never shown: the styled Button is the control, and this is the
             file input it drives. `hidden` rather than display:none via CSS so it stays out of
@@ -125,7 +136,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
           user just took and there is nothing else on screen to show it failed. */}
       {notice !== null && notice !== undefined && (
         <p className={styles.notice} role="alert">
-          {notice}
+          {words.notice[notice]}
         </p>
       )}
 

@@ -1,8 +1,11 @@
 import { useState } from 'react'
 
-import { Button, Dialog } from '../../design/index.ts'
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
+import { Button, Dialog } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { deleteAccount, readAccountCounts } from './api.ts'
+import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './DeleteAccountDialog.module.css'
 
 /**
@@ -35,6 +38,9 @@ export function DeleteAccountDialog({
   )
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const words = useWords(ACCOUNTS_WORDS).delete
+  const common = useWords(COMMON_WORDS)
+  const errorText = useErrorText()
 
   async function handleDelete(): Promise<void> {
     setDeleting(true)
@@ -43,7 +49,7 @@ export function DeleteAccountDialog({
       await deleteAccount(accountId)
       onDeleted()
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : 'Could not delete the account.')
+      setError(errorText(cause, words.error))
     } finally {
       setDeleting(false)
     }
@@ -53,13 +59,10 @@ export function DeleteAccountDialog({
    * The name is the only user-entered part of the heading, so it is the only part that decides its
    * own direction. On the whole string `dir="auto"` would have resolved against the `D` of
    * "Delete" and never reached the name — and as a template string there was no element to put the
-   * attribute on at all, which is why `Dialog.title` became a `ReactNode` (D-066).
+   * attribute on at all, which is why `Dialog.title` became a `ReactNode` (D-066). The sentence around
+   * it is the locale's: Farsi puts the name first.
    */
-  const title = (
-    <>
-      Delete <span dir="auto">{accountName}</span>?
-    </>
-  )
+  const title = words.title(<span dir="auto">{accountName}</span>)
 
   return (
     <Dialog
@@ -69,28 +72,24 @@ export function DeleteAccountDialog({
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Keep it
+            {common.delete.keep}
           </Button>
           <Button
             variant="danger"
             disabled={counts.data === null || deleting}
             onClick={() => void handleDelete()}
           >
-            {deleting ? 'Deleting…' : 'Delete account'}
+            {deleting ? common.delete.deleting : words.button}
           </Button>
         </>
       }
     >
-      {counts.loading && <p className={styles.line}>Counting what this would remove…</p>}
+      {counts.loading && <p className={styles.line}>{common.delete.counting}</p>}
 
       {counts.data !== null && (
         <>
-          <p className={styles.line}>
-            This deletes <strong>{describe(counts.data.cards, 'card')}</strong> and{' '}
-            <strong>{describe(counts.data.images, 'image')}</strong>, including the image files on
-            disk.
-          </p>
-          <p className={styles.warning}>This cannot be undone.</p>
+          <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>
+          <p className={styles.warning}>{common.delete.cannotUndo}</p>
         </>
       )}
 
@@ -99,9 +98,9 @@ export function DeleteAccountDialog({
           "Keep it". */}
       {counts.error !== null && (
         <p className={styles.warning} role="alert">
-          Could not count what this would remove: {counts.error}{' '}
+          {common.delete.countError} {counts.error}{' '}
           <Button variant="ghost" size="sm" onClick={counts.reload}>
-            Try again
+            {common.tryAgain}
           </Button>
         </p>
       )}
@@ -113,10 +112,4 @@ export function DeleteAccountDialog({
       )}
     </Dialog>
   )
-}
-
-/** "1 card" / "2 cards" / "no cards" — the counts are the point, so they read as language. */
-function describe(count: number, noun: string): string {
-  if (count === 0) return `no ${noun}s`
-  return `${String(count)} ${noun}${count === 1 ? '' : 's'}`
 }

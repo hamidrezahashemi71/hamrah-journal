@@ -1,0 +1,54 @@
+import { createElement, type ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type { JournalCounts } from '../api.ts'
+import type en from './en.ts'
+
+/**
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §11 (D-162). No plural after a number, and nothing at all is
+ * `هیچ …ی`. The day and the clock are isolated one at a time, so the Farsi word between them keeps its place.
+ */
+function describe(count: number, noun: string): string {
+  if (count === 0) return `هیچ ${noun}ی`
+  return `${String(count)} ${noun}`
+}
+
+const list = (counts: JournalCounts): string =>
+  `${describe(counts.accounts, 'حساب')}، ${describe(counts.cards, 'کارت')}، ${describe(counts.images, 'اسکرین‌شات')}`
+
+const fa = {
+  title: 'پشتیبان',
+  now: 'پشتیبان‌گیری',
+  saving: 'در حال پشتیبان‌گیری…',
+  restore: 'بازگردانی',
+  checking: 'در حال بررسی پشتیبان…',
+  none: 'هنوز پشتیبانی گرفته نشده.',
+  takenAt: (day: string, clock: string): ReactNode => sentence(ltr(day), ' ساعت ', ltr(clock)),
+  last: (at: ReactNode, counts: JournalCounts): ReactNode => sentence('آخرین پشتیبان: ', at, ` — ${list(counts)}.`),
+  note: (backups: ReactNode, data: ReactNode): ReactNode =>
+    sentence(
+      'پشتیبان‌ها در ',
+      backups,
+      ' نگهداری می‌شوند و سه نسخهٔ آخر می‌مانند. این از شما در برابر اشتباه در برنامه محافظت می‌کند، نه در برابر از دست رفتن دیسک — برای آن، کل پوشهٔ ',
+      data,
+      ' را جای دیگری کپی کنید.',
+    ),
+  saved: (counts: JournalCounts): string =>
+    `${describe(counts.accounts, 'حساب')}، ${describe(counts.cards, 'کارت')} و ${describe(counts.images, 'اسکرین‌شات')} ذخیره شد.`,
+  writeError: 'پشتیبان نوشته نشد.',
+  checkError: 'بررسی پشتیبان ممکن نشد:',
+  restoreDialog: {
+    title: (at: ReactNode): ReactNode => sentence('پشتیبان ', at, ' بازگردانی شود؟'),
+    replaces: (): ReactNode => sentence('این کار ', createElement('strong', null, 'همه‌چیزِ'), ' ژورنال را جایگزین می‌کند.'),
+    deletedNow: 'الان حذف می‌شود',
+    putBack: 'برمی‌گردد',
+    counts: (counts: JournalCounts): string => list(counts),
+    note: (path: ReactNode): ReactNode => sentence('پیش از آن، یک نسخه از ژورنالِ فعلی در ', path, ' ذخیره می‌شود.'),
+    confirm: 'جایگزینی ژورنال',
+    restoring: 'در حال بازگردانی…',
+    error: 'پشتیبان بازگردانی نشد.',
+  },
+} satisfies Words<typeof en>
+
+export default fa

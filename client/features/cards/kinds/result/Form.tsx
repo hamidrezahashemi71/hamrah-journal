@@ -1,8 +1,10 @@
 import { useState } from 'react'
 
 import { formatMinorForInput, parseMoneyToMinor } from '../../../../../shared/money.ts'
+import { useWords } from '../../../../app/locale/useWords.ts'
 import { BodyField, MoneyField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
+import { CARDS_WORDS } from '../../locale/index.ts'
 import { FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 import styles from './Form.module.css'
@@ -36,23 +38,23 @@ export function ResultForm({
   const [profit, setProfit] = useState(() => seedAmount(card?.profit_minor))
   const [loss, setLoss] = useState(() => seedAmount(card?.loss_minor))
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const words = useWords(CARDS_WORDS)
 
   function buildPayload(): CardPayload | null {
-    const parsedProfit = parseAmount(profit)
-    const parsedLoss = parseAmount(loss)
-
     // Text that is not money at all never reaches the schema — the schema only ever sees an
-    // integer, so this is the one message that cannot come from it. It comes from the shared
-    // parser instead, rather than being written a second time here (D-022).
+    // integer, so this is the one message that cannot come from it. Whether a box reads is the
+    // shared parser's question (D-022); the locale only says the answer in the language in force.
     const unparseable: Record<string, string> = {}
-    if (parsedProfit.error !== undefined) unparseable.profit_minor = parsedProfit.error
-    if (parsedLoss.error !== undefined) unparseable.loss_minor = parsedLoss.error
+    const profitRefusal = words.refuse.money(profit)
+    const lossRefusal = words.refuse.money(loss)
+    if (profitRefusal !== null) unparseable.profit_minor = profitRefusal
+    if (lossRefusal !== null) unparseable.loss_minor = lossRefusal
     if (Object.keys(unparseable).length > 0) {
       setErrors(unparseable)
       return null
     }
 
-    const payload = { body, profit_minor: parsedProfit.minor, loss_minor: parsedLoss.minor }
+    const payload = { body, profit_minor: amountOf(profit), loss_minor: amountOf(loss) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -91,14 +93,14 @@ export function ResultForm({
     >
       <div className={styles.money}>
         <MoneyField
-          label="Profit"
+          label={words.result.profit}
           value={profit}
           onChange={setProfit}
           autoFocus
           {...(errors.profit_minor !== undefined ? { error: errors.profit_minor } : {})}
         />
         <MoneyField
-          label="Loss"
+          label={words.result.loss}
           value={loss}
           onChange={setLoss}
           {...(errors.loss_minor !== undefined ? { error: errors.loss_minor } : {})}
@@ -127,13 +129,10 @@ function seedAmount(minor: number | null | undefined): string {
  *
  * A result is a profit or a loss, rarely both, so requiring `0.00` in the other box would be a
  * keystroke charged on every entry the journal exists to make fast. Blank is the only value this
- * form interprets; everything else goes through the shared parser untouched.
+ * form interprets; everything else goes through the shared parser untouched — and only once
+ * `refuse.money` has said it reads.
  */
-function parseAmount(input: string): { minor: number; error?: string } {
-  if (input.trim() === '') return { minor: 0 }
-  try {
-    return { minor: parseMoneyToMinor(input) }
-  } catch (cause: unknown) {
-    return { minor: 0, error: cause instanceof Error ? cause.message : `Not a money value: ${input}` }
-  }
+function amountOf(input: string): number {
+  if (input.trim() === '') return 0
+  return parseMoneyToMinor(input)
 }

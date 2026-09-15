@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { apply } from './form-cases.ts'
 import { blur, dialogClosed } from './helpers.ts'
 
@@ -168,4 +169,58 @@ test('every figure reads in the order it is written — money, risk, the strip d
   const balances = page.getByText('10,125.50 USD')
   await expect(balances.first()).toBeVisible()
   for (const balance of await balances.all()) await readsLeftToRight(balance)
+})
+
+/** Where each of `parts` is laid out inside `target`, left edge in CSS pixels — found in its text nodes. */
+async function partEdges(target: Locator, parts: readonly string[]): Promise<number[]> {
+  return target.evaluate((element, wanted) => {
+    const nodes: Text[] = []
+    const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT)
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) if (node instanceof Text) nodes.push(node)
+    return wanted.map((part) => {
+      const node = nodes.find((candidate) => candidate.data.includes(part))
+      if (node === undefined) throw new Error(`"${part}" is not in the text`)
+      const range = document.createRange()
+      range.setStart(node, node.data.indexOf(part))
+      range.setEnd(node, node.data.indexOf(part) + part.length)
+      return range.getBoundingClientRect().x
+    })
+  }, parts)
+}
+
+/**
+ * **A figure inside a Farsi sentence reads in order** — 12b-3, closing D-165's "cannot see": the cases above run
+ * English. In Farsi, a sentence runs right to left around its figures, so this measures both at once on the one
+ * sentence that holds a Latin date, a Farsi word and a clock time: the backup line, `15 Sep ساعت 13:32`.
+ *
+ * Unisolated, `12 Sep` is two runs in a right-to-left paragraph and lays out as `Sep 12`. And the day, said first,
+ * sits right of the clock.
+ *
+ * **The backup state is served, not taken.** The first cut pressed "Back up now", which copies the whole e2e
+ * journal — hundreds of accounts and screenshots by then — and the specs after it met a server still busy with it
+ * (12b-3's first verify run). This asks how a sentence is laid out, so the panel is given a backup from
+ * `12 Sep 14:30` and nothing is written; taking and restoring backups are the integration suite's.
+ */
+test.describe('in Farsi', () => {
+  test.use({
+    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:5173', localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
+  })
+
+  test('the backup line keeps its date and clock in order inside a Farsi sentence', async ({ page }) => {
+    const counts = { accounts: 2, cards: 40, images: 12 }
+    await page.route('**/api/backups', async (route) => {
+      if (route.request().method() !== 'GET') return route.fallback()
+      return route.fulfill({
+        json: { backup: { name: 'backup-served', created_at: '2026-09-12T14:30:00+03:30', ...counts }, journal: counts },
+      })
+    })
+    await page.goto('/#/accounts')
+
+    const status = page.getByText(/^آخرین پشتیبان: /)
+    await expect(status).toHaveText('آخرین پشتیبان: 12 Sep ساعت 14:30 — 2 حساب، 40 کارت، 12 اسکرین‌شات.')
+
+    const [dayX, monthX, clockX] = await partEdges(status, ['12', 'Sep', '14:30'])
+    expect.soft(dayX, '"12 Sep" reads left to right: the day number is left of the month').toBeLessThan(monthX ?? Number.NaN)
+    expect.soft(clockX, 'the sentence runs right to left: the clock, said last, is left of the day').toBeLessThan(dayX ?? Number.NaN)
+  })
 })

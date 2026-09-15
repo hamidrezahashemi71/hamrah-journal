@@ -1,9 +1,15 @@
 import { useState } from 'react'
 
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { restoreNewestBackup, type JournalCounts } from './api.ts'
-import { describe, takenAtLabel } from './labels.ts'
+import { takenAtLabel } from './labels.ts'
+import { BACKUP_WORDS } from './locale/index.ts'
 import styles from './RestoreDialog.module.css'
+
+/** Where the restore keeps what it replaces — a path, the same in both languages. */
+const PRE_RESTORE_FOLDER = 'data/backups/_pre-restore'
 
 /**
  * The confirmation for the most destructive action in the application.
@@ -31,6 +37,10 @@ interface RestoreDialogProps {
 export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: RestoreDialogProps) {
   const [restoring, setRestoring] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const backupWords = useWords(BACKUP_WORDS)
+  const words = backupWords.restoreDialog
+  const common = useWords(COMMON_WORDS)
+  const errorText = useErrorText()
 
   async function handleRestore(): Promise<void> {
     setRestoring(true)
@@ -41,8 +51,8 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
     } catch (cause: unknown) {
       // The server's own sentence, not a status code: a refused restore says *why* — a missing
       // screenshot, a damaged file — and that is the whole difference between "try again" and
-      // "that backup is not usable" (D-025).
-      setError(cause instanceof Error ? cause.message : 'Could not restore the backup.')
+      // "that backup is not usable" (D-025). It stays English (D-159).
+      setError(errorText(cause, words.error))
     } finally {
       setRestoring(false)
     }
@@ -51,37 +61,29 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
   return (
     <Dialog
       open={open}
-      title={`Restore the backup from ${takenAtLabel(backup.created_at)}?`}
+      title={words.title(takenAtLabel(backup.created_at, backupWords.takenAt))}
       onClose={onCancel}
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            Cancel
+            {common.cancel}
           </Button>
           <Button variant="danger" disabled={restoring} onClick={() => void handleRestore()}>
-            {restoring ? 'Restoring…' : 'Replace the journal'}
+            {restoring ? words.restoring : words.confirm}
           </Button>
         </>
       }
     >
-      <p className={styles.line}>
-        This <strong>replaces everything</strong> in the journal.
-      </p>
+      <p className={styles.line}>{words.replaces()}</p>
 
       <dl className={styles.compare}>
         <div className={styles.side}>
-          <dt className={styles.sideLabel}>Deleted now</dt>
-          <dd className={styles.sideValue}>
-            {describe(journal.accounts, 'account')}, {describe(journal.cards, 'card')},{' '}
-            {describe(journal.images, 'screenshot')}
-          </dd>
+          <dt className={styles.sideLabel}>{words.deletedNow}</dt>
+          <dd className={styles.sideValue}>{words.counts(journal)}</dd>
         </div>
         <div className={styles.side}>
-          <dt className={styles.sideLabel}>Put back</dt>
-          <dd className={styles.sideValue}>
-            {describe(backup.accounts, 'account')}, {describe(backup.cards, 'card')},{' '}
-            {describe(backup.images, 'screenshot')}
-          </dd>
+          <dt className={styles.sideLabel}>{words.putBack}</dt>
+          <dd className={styles.sideValue}>{words.counts(backup)}</dd>
         </div>
       </dl>
 
@@ -89,8 +91,11 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
           The restore takes its own snapshot first, so this is reversible in fact and it would be
           dishonest not to say so. */}
       <p className={styles.note}>
-        A copy of the journal as it is now is saved first, in{' '}
-        <span className={styles.path}>data/backups/_pre-restore</span>.
+        {words.note(
+          <span className={styles.path} dir="ltr">
+            {PRE_RESTORE_FOLDER}
+          </span>,
+        )}
       </p>
 
       {error !== null && (

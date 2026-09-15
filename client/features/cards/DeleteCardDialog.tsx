@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import { useWords } from '../../app/locale/useWords.ts'
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Dialog } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
@@ -41,6 +41,7 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
   const kindLabel = useWords(getCardKindUi(card.kind).words).label
   const words = useWords(CARDS_WORDS)
   const common = useWords(COMMON_WORDS)
+  const errorText = useErrorText()
 
   async function handleDelete(): Promise<void> {
     setDeleting(true)
@@ -49,7 +50,7 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       await deleteCard(card.id)
       onDeleted()
     } catch (cause: unknown) {
-      setError(cause instanceof Error ? cause.message : words.delete.error)
+      setError(errorText(cause, words.delete.error))
     } finally {
       setDeleting(false)
     }
@@ -63,14 +64,14 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       footer={
         <>
           <Button variant="secondary" onClick={onCancel}>
-            {words.delete.keep}
+            {common.delete.keep}
           </Button>
           <Button
             variant="danger"
             disabled={counts.data === null || deleting}
             onClick={() => void handleDelete()}
           >
-            {deleting ? words.delete.deleting : words.delete.button}
+            {deleting ? common.delete.deleting : words.delete.button}
           </Button>
         </>
       }
@@ -91,14 +92,14 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
         </p>
       )}
 
-      {counts.loading && <p className={styles.line}>{words.delete.counting}</p>}
+      {counts.loading && <p className={styles.line}>{common.delete.counting}</p>}
 
       {counts.data !== null && (
         <>
           {/* With no images it says so plainly — "and no images, including the image files on disk"
               was the owner's correction, made to the English to match its Farsi (D-162). */}
           <p className={styles.line}>{words.delete.body(counts.data.images)}</p>
-          <p className={styles.warning}>{words.delete.cannotUndo}</p>
+          <p className={styles.warning}>{common.delete.cannotUndo}</p>
         </>
       )}
 
@@ -112,7 +113,7 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
       */}
       {counts.error !== null && (
         <p className={styles.warning} role="alert">
-          {words.delete.countError} {counts.error}{' '}
+          {common.delete.countError} {counts.error}{' '}
           <Button variant="ghost" size="sm" onClick={counts.reload}>
             {common.tryAgain}
           </Button>

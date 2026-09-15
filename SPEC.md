@@ -519,6 +519,39 @@ What the brief did not contain:
   One NOTE was fixed too: a suggested target could print below the floor. The rest are recorded in
   ARCHITECTURE.md §7, and none can store a wrong number (D-142).
 
+### Phase 3 — Farsi, right to left, and Radix primitives: closed 2026-09-15, after 12b-3, with a named remainder
+
+`PHASE3_LOCALIZATION_AND_UI_SPEC.md` planned ~25 h in three seams. It took four sessions, each cut by `scope-warden`
+**in the plan, before any code**. Hours were not separately timed, so no actual is claimed.
+
+| session | contents |
+|---|---|
+| **12a** ✅ | the logical-property guard (D-143) · the digits guard (D-144) · the language preference, Farsi by default, one value for `<html dir>` and Radix (D-145) · the English test pin (D-146) · Radix Tabs, closing B1 (D-147) · B3 (D-148) |
+| **12b** ✅ | `readForm` throws rather than skipping (D-151) · locale pairs and parity (D-152) · the `e2e-rtl` project (D-153) · the literal-text rule with its ratchet, 35 files (D-154) · number boxes `dir="ltr"` and isolated figures (D-155) |
+| **12b-2** ✅ | the owner's copy review before any code (D-162) · `useWords` (D-163) · Farsi refusals for price, volume and percentage (D-164) · the month page, cards and risk in Farsi · ratchet 35 → 15 |
+| **12b-3** ✅ | accounts, backup and restore, screenshots and the viewer, the calculator, open plans, `#note`/`#result` · client-written refusals in both languages (D-168) · the language control (D-169) · direction asserted where it matters (D-173) · ratchet 15 → **1** |
+
+**What phase 3 delivered.** Every screen he uses daily reads in the approved Farsi, right to left, with Latin digits
+and figures that read as MetaTrader prints them; the language changes with one control. Five guards hold it:
+logical properties, locale digits, key parity, literal text, and the whole e2e suite run a second time right to left.
+
+**What it deliberately did not, and where each went:**
+
+| item | spec | went to |
+|---|---|---|
+| Radix Select for Symbol and Direction | §12 | **13a** (D-149; phase 4 Part E) |
+| Jalali as a secondary label | §10–§11 | **13a** (D-161 settles its script) |
+| `←`/`→` glyphs and the viewer's arrow keys following visual order | §6 | **13a** |
+| the polish pass on `tokens.css` and the six components | §14 | **phase 4**, themes and chrome |
+| the not-found screen and the browser tab title (`App.tsx`, `main.tsx`) | §8 | **the 12b-3 remainder** (D-167) — the one file left on the allow-list |
+| a spec walking every screen in Farsi | — | **after 13a** (D-167) |
+| server- and shared-origin refusals in Farsi | §8 | **stays English** until D-159's trigger fires |
+| the sentence-literal scan over `.ts` helpers | — | **not built** (D-160); 12b-3 closed the six known holes by hand (D-168) |
+| replacing `design/Dialog.tsx` | §12 | **not needed** — the spec's condition (a demonstrated gain) was never met |
+| a true Jalali calendar | §11 | **out**, with its own trigger |
+
+**No new feature was added.** The language control is spec §15.2's, not a feature (D-158, D-169).
+
 ### A recurring defect class — read before touching dates
 
 `day` and `occurred_at` are **independent**. Neither is ever derived from the other. This has been

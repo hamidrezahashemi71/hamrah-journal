@@ -1,5 +1,7 @@
 import { parseDecimalToScaled } from '../../../shared/price.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { Field, TextInput } from '../../design/index.ts'
+import { ACCOUNTS_WORDS } from './locale/index.ts'
 
 /**
  * **The account's two rules** — the most one position may risk, and the least R:R he takes (D-138).
@@ -17,26 +19,29 @@ export interface ThresholdTexts {
   rrMin: string
 }
 
+/** Which boxes refused — not their sentences, which are the accounts locale's and follow the language (12b-3). */
+export type ThresholdRefusals = Partial<Record<keyof ThresholdTexts, true>>
+
 export type ThresholdParse =
   | { ok: true; risk_pct_max_bp: number | null; rr_min_hundredths: number | null }
-  | { ok: false; errors: Partial<Record<keyof ThresholdTexts, string>> }
+  | { ok: false; refused: ThresholdRefusals }
 
 const TWO_DECIMALS = 100
 
-/** Empty to null, text to an integer at two decimals, anything else to a sentence beside the box. */
+/** Empty to null, text to an integer at two decimals, anything else to a refusal beside the box. */
 export function parseThresholds(texts: ThresholdTexts): ThresholdParse {
   const riskPctMax = readTwoDecimals(texts.riskPctMax)
   const rrMin = readTwoDecimals(texts.rrMin)
-  const errors: Partial<Record<keyof ThresholdTexts, string>> = {}
+  const refused: ThresholdRefusals = {}
 
   if (riskPctMax === undefined || (riskPctMax !== null && (riskPctMax < 1 || riskPctMax > 10_000))) {
-    errors.riskPctMax = 'Enter a percentage from 0.01 to 100.00, like 1.00 — or leave it empty for no warning.'
+    refused.riskPctMax = true
   }
   if (rrMin === undefined || (rrMin !== null && rrMin < 1)) {
-    errors.rrMin = 'Enter an R:R above zero, like 2.00 — or leave it empty for no warning.'
+    refused.rrMin = true
   }
 
-  if (riskPctMax === undefined || rrMin === undefined || Object.keys(errors).length > 0) return { ok: false, errors }
+  if (riskPctMax === undefined || rrMin === undefined || Object.keys(refused).length > 0) return { ok: false, refused }
   return { ok: true, risk_pct_max_bp: riskPctMax, rr_min_hundredths: rrMin }
 }
 
@@ -53,18 +58,20 @@ function readTwoDecimals(text: string): number | null | undefined {
 export function ThresholdFields({
   texts,
   onChange,
-  errors,
+  refused,
 }: {
   texts: ThresholdTexts
   onChange: (texts: ThresholdTexts) => void
-  errors: Partial<Record<keyof ThresholdTexts, string>>
+  refused: ThresholdRefusals
 }) {
+  const words = useWords(ACCOUNTS_WORDS).form
+
   return (
     <>
       <Field
-        label="Max risk per trade (%)"
-        hint="A plan above this is flagged. Empty for no warning."
-        {...(errors.riskPctMax !== undefined ? { error: errors.riskPctMax } : {})}
+        label={words.maxRisk}
+        hint={words.maxRiskHint}
+        {...(refused.riskPctMax === true ? { error: words.maxRiskError } : {})}
       >
         {({ id, describedBy, invalid }) => (
           <TextInput
@@ -81,9 +88,9 @@ export function ThresholdFields({
       </Field>
 
       <Field
-        label="Minimum R:R"
-        hint="A plan below this is flagged. Empty for no warning."
-        {...(errors.rrMin !== undefined ? { error: errors.rrMin } : {})}
+        label={words.minRr}
+        hint={words.minRrHint}
+        {...(refused.rrMin === true ? { error: words.minRrError } : {})}
       >
         {({ id, describedBy, invalid }) => (
           <TextInput
