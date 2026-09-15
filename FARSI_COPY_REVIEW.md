@@ -1,0 +1,318 @@
+# متن فارسی برنامه — تأییدشده
+
+**Every word the app shows, in English and in Farsi, one screen at a time. Approved by the owner on
+2026-09-15** (decision D-162). Session 12b-2 puts this into the code exactly as written here.
+
+- **Figures are placeholders.** `2.00`, `4402.00` and `14:30` show where a number sits. Digits stay Latin
+  everywhere, as in MetaTrader.
+- **A new string written after this date** is added here for the owner's ruling before it gets a Farsi text.
+
+## Rulings
+
+| # | Question | Ruling |
+|---|---|---|
+| R1 | Tone | Polite: `کنید` |
+| R2 | Gregorian month names | **Latin**: `15 Sep`, `September 2026`. Jalali, when it comes (12c), is written in Persian words with Latin digits, so the pair reads `15 Sep · 24 شهریور` and the two calendars are told apart at a glance, with no label (D-161) |
+| R3 | Direction | `خرید` / `فروش` |
+| R4 | Account type | **Latin**: `Demo` / `Live` / `Prop` |
+| R5 | After a size | `لات` |
+| R6 | Paste | `پیست` |
+| R7 | The app's name in the browser tab | `همراه` (the name only) |
+| R8 | The note box on #analysis and #result, "Entry" in English | `متن` |
+| R9 | "Keep it" on the delete dialogs | `نگه‌داشتن` |
+
+## Stays English, on purpose
+
+- **Hashtags**: `#analysis` `#plan` `#trade` `#result` `#note`.
+- **Symbols and codes**: `XAUUSD`, currency codes such as `USD`, `R:R`, `HH:MM`, and the keys `Ctrl`, `V`,
+  `N`, `C`.
+- **Gregorian month names and account types**: by R2 and R4.
+- **Anything the owner typed**: card notes, account and broker names.
+- **Refusals written by the server**: an image that is too large, a damaged backup, a stop on the wrong side
+  of the entry, and similar (D-159).
+
+---
+
+## 1. Month page
+
+| key | where | English | Farsi | note |
+|---|---|---|---|---|
+| `journal.toolbar.positionSize` | toolbar button | Position size | محاسبهٔ حجم | opens the calculator |
+| `journal.toolbar.accounts` | toolbar button | Accounts | حساب‌ها | |
+| `journal.header.previousMonth` | ← button, read aloud | Previous month | ماه قبل | |
+| `journal.header.nextMonth` | → button, read aloud | Next month | ماه بعد | |
+| `journal.header.today` | header button | Today | امروز | |
+| `journal.header.balance` | header | Balance | موجودی | |
+| `journal.header.unavailable` | header, when the balance fails | Unavailable | در دسترس نیست | |
+| `journal.month.label` | header | September 2026 | September 2026 | R2 — same in both |
+| `journal.day.short` | card row, open plans | 10 Sep | 10 Sep | R2 — same in both |
+| `journal.days.label` | day strip, read aloud | Days | روزها | |
+| `journal.days.tab` | each day, read aloud | 9 Sep, 1 card · 9 Sep, 3 cards | 9 Sep، 1 کارت · 9 Sep، 3 کارت | no plural after a number |
+| `journal.page.emptyMonth` | no day selected, empty month | Nothing logged in September 2026 yet. Pick a day to start. | در September 2026 هنوز چیزی ثبت نشده. برای شروع یک روز را انتخاب کنید. | |
+| `journal.page.monthCount` | no day selected | 12 cards this month. Pick a day. | 12 کارت در این ماه. یک روز را انتخاب کنید. | |
+| `journal.page.emptyDay` | empty day | Nothing logged on this day yet. Start with a card. | برای این روز هنوز چیزی ثبت نشده. با یک کارت شروع کنید. | |
+| `common.loading` | many places | Loading… | در حال بارگذاری… | |
+| `common.tryAgain` | beside any failure | Try again | دوباره امتحان کنید | |
+| `journal.unavailable.title` | account failed to open | Could not open this account | این حساب باز نشد | |
+| `common.backToAccounts` | same screen, and "Not found" | Back to accounts | بازگشت به حساب‌ها | |
+| `app.notFound.title` | wrong address | Not found | پیدا نشد | |
+| `app.notFound.body` | wrong address | That address does not point anywhere in this journal. | این نشانی به جایی در این ژورنال نمی‌رسد. | |
+| `app.title` | browser tab | hamrah journal | همراه | R7 |
+
+## 2. New card picker and card rows
+
+| key | where | English | Farsi | note |
+|---|---|---|---|---|
+| `cards.picker.new` | before the hashtags | New | جدید | |
+| `cards.picker.shortcut` | each hashtag button, read aloud | #plan, shortcut 2 | #plan، میانبر 2 | |
+| `cards.actions.edit` | card row | Edit | ویرایش | |
+| `cards.actions.delete` | card row | Delete | حذف | |
+
+### Kind names — used inside the sentences below
+
+| key | English | Farsi |
+|---|---|---|
+| `kinds.analysis.label` | Analysis | تحلیل |
+| `kinds.plan.label` | Plan | پلن |
+| `kinds.trade.label` | Trade | معامله |
+| `kinds.result.label` | Result | نتیجه |
+| `kinds.note.label` | Note | یادداشت |
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `kinds.newTitle` | form title, new card | New plan | پلن جدید |
+| `kinds.editTitle` | form title, editing | Edit plan | ویرایش پلن |
+| `kinds.recordTitle` | form title, a trade from a plan | Record the trade | ثبت معامله |
+| `kinds.add` | form save button, new card | Add Plan | افزودن پلن |
+| `kinds.record` | button on a plan row and in open plans | Record the trade | ثبت معامله |
+| `kinds.deleteTitle` | delete dialog title | Delete this plan? | این پلن حذف شود؟ |
+
+## 3. Card form — every kind
+
+| key | where | English | Farsi | note |
+|---|---|---|---|---|
+| `cards.form.cancel` | form | Cancel | انصراف | |
+| `cards.form.saving` | save button while saving | Saving… | در حال ذخیره… | |
+| `cards.form.saveChanges` | save button, editing | Save changes | ذخیرهٔ تغییرات | |
+| `cards.form.saveError` | form, save failed | Could not save the card. | کارت ذخیره نشد. | |
+| `cards.when.day` | label | Day | روز | |
+| `cards.when.dayHint` | under Day | Which tab it is filed under. | زیر کدام روز ثبت شود. | |
+| `cards.when.happenedOn` | label, editing only | Happened on | زمان وقوع | an instant, not a date — the day/occurred_at distinction of ARCHITECTURE.md §6 |
+| `cards.when.happenedOnHint` | under it | When it actually happened. This is what orders it and moves the balance. | زمانی که واقعاً اتفاق افتاد. ترتیب کارت‌ها و تغییر موجودی بر همین اساس است. | |
+| `cards.when.time` | label | Time | ساعت | |
+| `cards.when.timeHint` | under Time | 24-hour, e.g. 14:30 | 24 ساعته، مثلاً 14:30 | |
+| `cards.when.timeError` | under Time | Enter a time as HH:MM. | ساعت را به شکل HH:MM وارد کنید. | |
+| `cards.when.timeErrorGot` | under Time | Enter a time as HH:MM — got "7:5". | ساعت را به شکل HH:MM وارد کنید — «7:5» وارد شده. | |
+| `cards.fields.entry` | body label, #analysis and #result | Entry | متن | R8 |
+| `cards.fields.note` | body label, #note | Note | یادداشت | |
+| `cards.fields.notes` | body label, #plan and #trade | Notes | توضیحات | |
+| `cards.fields.timeframe` | label | Timeframe | تایم‌فریم | |
+| `cards.fields.moneyHint` | under Profit, Loss, Account size | Up to two decimals, e.g. 125.50 | حداکثر دو رقم اعشار، مثلاً 125.50 | |
+
+### Drafts
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `cards.draft.offered` | top of the form | You have an unsaved draft from 14:30, written before this card changed somewhere else. Showing the saved card. | یک پیش‌نویس ذخیره‌نشده از ساعت 14:30 دارید که پیش از تغییر این کارت در جای دیگر نوشته شده. کارت ذخیره‌شده نمایش داده می‌شود. |
+| `cards.draft.useMine` | button | Use my draft | استفاده از پیش‌نویس |
+| `cards.draft.discard` | button | Discard it | حذف پیش‌نویس |
+| `cards.draft.restored` | top of the form | Restored what you had unsaved at 14:30. | آنچه ساعت 14:30 ذخیره نشده بود برگردانده شد. |
+| `cards.draft.dismiss` | button | Dismiss | بستن |
+| `cards.draft.lostOne` | top of the form | One screenshot was not saved with this draft — paste it again. | یک اسکرین‌شات همراه این پیش‌نویس ذخیره نشد — دوباره پیستش کنید. |
+| `cards.draft.lostMany` | top of the form | 3 screenshots were not saved with this draft — paste them again. | 3 اسکرین‌شات همراه این پیش‌نویس ذخیره نشد — دوباره پیستشان کنید. |
+
+## 4. #plan and #trade — position, risk, and the warnings
+
+### The warnings
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `risk.advice.rrUnder` | #plan, beside R:R | Under your 2.00 minimum. Target 4402.00 reaches it. | کمتر از حداقل R:R شما (2.00). حد سود 4402.00 به آن می‌رسد. |
+| `risk.advice.rrUnder` (no target) | #plan, beside R:R | Under your 2.00 minimum. | کمتر از حداقل R:R شما (2.00). |
+| `risk.advice.riskOver` | #plan, beside Risk | Over your 1.00% limit. 1.00 lot keeps within it. | بیشتر از سقف ریسک شما (1.00%). با 1.00 لات در محدوده می‌مانید. |
+| `risk.advice.riskOver` (no size fits) | #plan, beside Risk | Over your 1.00% limit. No lot size keeps within it at this stop. | بیشتر از سقف ریسک شما (1.00%). با این حد ضرر هیچ حجمی در محدوده نمی‌ماند. |
+| `risk.mark.rrUnder` | #trade, beside R:R | under 2.00 min | زیر حداقل 2.00 |
+| `risk.mark.riskOver` | #trade, beside Risk | over 1.00% max | بالای سقف 1.00% |
+| `risk.refusal.noStop` | read-out | The stop is at the entry, so there is no risk to size against. | حد ضرر روی قیمت ورود است، پس ریسکی برای محاسبهٔ حجم وجود ندارد. |
+| `risk.refusal.belowMinLot` | read-out | Even the smallest lot risks more than that, so this trade cannot be taken at this risk. | حتی کمترین حجم هم بیش از این ریسک دارد، پس این معامله با این ریسک ممکن نیست. |
+
+### Boxes and labels
+
+| key | where | English | Farsi | note |
+|---|---|---|---|---|
+| `risk.position.legend` | group title | Position | پوزیشن | |
+| `risk.position.entry` | label | Entry | قیمت ورود | |
+| `risk.position.stop` | label | Stop | حد ضرر | |
+| `risk.position.target` | label | Target | حد سود | |
+| `risk.symbol` | label | Symbol | نماد | |
+| `risk.direction` | label | Direction | جهت | |
+| `risk.direction.long` | option, and card row | Long | خرید | R3 |
+| `risk.direction.short` | option, and card row | Short | فروش | R3 |
+| `risk.pct` | label | Risk % | ریسک % | |
+| `risk.amount` | label | Risk amount | مبلغ ریسک | |
+| `risk.volume` | label | Volume (lots) | حجم (لات) | R5 |
+| `risk.volume.default` | label, where no other is given | Volume | حجم | |
+| `risk.plan.legend` | #plan group title | Risk and size | ریسک و حجم | |
+| `risk.trade.legend` | #trade group title | Size and risk | حجم و ریسک | |
+| `risk.hint.ofBalance` | under Risk %, #plan | Of the balance | از موجودی | |
+| `risk.hint.inMoney` | under Risk amount | Or say it in money | یا به مبلغ بنویسید | |
+| `risk.hint.computed` | under Volume, #plan | Computed | محاسبه‌شده | |
+| `risk.hint.sent` | under Volume, #trade | What was sent | حجمی که ارسال شد | |
+| `risk.readout.risk` | read-out and card row | Risk | ریسک | |
+| `risk.readout.size` | read-out and card row | Size | حجم | |
+| `risk.readout.lots` | read-out value | 0.08 lot | 0.08 لات | R5 |
+| `risk.noInstruments` | form | No instruments are set up, so a position cannot be priced. The rest of the card still saves. | هیچ نمادی تعریف نشده، پس پوزیشن قیمت‌گذاری نمی‌شود. بقیهٔ کارت ذخیره می‌شود. | |
+| `risk.noBalance` | form | The account balance has not loaded, so a risk percentage and a size cannot be worked out yet. Everything else on this card still saves. | موجودی حساب هنوز بارگذاری نشده، پس درصد ریسک و حجم هنوز محاسبه نمی‌شود. بقیهٔ این کارت ذخیره می‌شود. | |
+| `risk.blankRisk` | under Risk %, on save | Enter the risk as a percentage — an empty box would be saved as 0%. | ریسک را به درصد وارد کنید — خانهٔ خالی 0% ذخیره می‌شود. | |
+| `risk.summary.side` | card row | XAUUSD Short | XAUUSD فروش | R3 |
+
+### A box that will not read, on save
+
+| key | where | English today (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `refuse.price.precision` | under Entry, Stop, Target | this instrument is quoted to 2 decimal places: 4408.253 | قیمت این نماد 2 رقم اعشار دارد: 4408.253 |
+| `refuse.price.notNumber` | same | not a price: 44o8 | قیمت معتبر نیست: 44o8 |
+| `refuse.volume.precision` | under Volume | a volume here has 2 decimal places: 0.083 | حجم اینجا 2 رقم اعشار دارد: 0.083 |
+| `refuse.volume.notNumber` | under Volume | not a volume: abc | حجم معتبر نیست: abc |
+| `refuse.percentage.precision` | under Risk % | a percentage here has 2 decimal places: 1.005 | درصد اینجا 2 رقم اعشار دارد: 1.005 |
+| `refuse.percentage.notNumber` | under Risk % | not a percentage: abc | درصد معتبر نیست: abc |
+| `refuse.tooLarge` | any number box | price is too large to hold exactly: 99999999999999 | این عدد برای ثبت دقیق بیش از حد بزرگ است: 99999999999999 |
+
+## 5. #result
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `result.profit` | label | Profit | سود |
+| `result.loss` | label | Loss | ضرر |
+| `refuse.money.precision` | under Profit or Loss | money has at most two decimal places: 12.505 | مبلغ حداکثر دو رقم اعشار دارد: 12.505 |
+| `refuse.money.notNumber` | under Profit or Loss | Not a money value: abc | این مبلغ معتبر نیست: abc |
+
+## 6. Screenshots and the viewer
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `images.drop.hint` | top of the image area | Paste a screenshot with Ctrl+V, or drop one here. | اسکرین‌شات را با Ctrl+V پیست کنید، یا اینجا رها کنید. |
+| `images.drop.add` | button | Add image | افزودن تصویر |
+| `images.strip.adding` | while a pasted image is prepared | Adding… | در حال افزودن… |
+| `images.strip.position` | read aloud | 1 of 3 | 1 از 3 |
+| `images.strip.alt` | thumbnail, read aloud | Screenshot 1 of 3 | اسکرین‌شات 1 از 3 |
+| `images.strip.earlier` | ← button, read aloud | Move screenshot 1 of 3 earlier | انتقال اسکرین‌شات 1 از 3 به قبل |
+| `images.strip.later` | → button, read aloud | Move screenshot 1 of 3 later | انتقال اسکرین‌شات 1 از 3 به بعد |
+| `images.strip.remove` | × button, read aloud | Remove screenshot 1 of 3 | حذف اسکرین‌شات 1 از 3 |
+| `images.card.open` | thumbnail on a card, read aloud | Open screenshot 1 of 2 | باز کردن اسکرین‌شات 1 از 2 |
+| `images.viewer.title` | viewer | Screenshot 1 of 3 | اسکرین‌شات 1 از 3 |
+| `images.viewer.previous` | viewer button | Previous | قبلی |
+| `images.viewer.next` | viewer button | Next | بعدی |
+| `images.viewer.close` | viewer button | Close | بستن |
+| `images.notice.notAnImage` | after a paste | That was not an image, so nothing was added. Screenshots only — PNG, JPEG, WebP or GIF. | این تصویر نبود، پس چیزی اضافه نشد. فقط اسکرین‌شات — PNG، JPEG، WebP یا GIF. |
+| `images.notice.stillSaving` | after a paste during a save | The card is saving, so that screenshot was not added. Add it again once it has saved. | کارت در حال ذخیره است، پس آن اسکرین‌شات اضافه نشد. بعد از ذخیره دوباره اضافه‌اش کنید. |
+| `images.notice.stillAdding` | on save | A screenshot is still being added. | یک اسکرین‌شات هنوز در حال افزودن است. |
+| `images.error.attach` | on save | Could not attach that image. | آن تصویر پیوست نشد. |
+
+## 7. Calculator (key C)
+
+| key | where | English | Farsi | note |
+|---|---|---|---|---|
+| `calculator.title` | dialog title | Position size | محاسبهٔ حجم | same as the toolbar button |
+| `calculator.close` | button | Close | بستن | |
+| `calculator.note` | top | Nothing here is saved. Closing clears it. | چیزی اینجا ذخیره نمی‌شود. با بستن پاک می‌شود. | |
+| `calculator.accountSize` | label | Account size | اندازهٔ حساب | |
+| `calculator.hint.ofAccount` | under Risk % | Of the account | از حساب | |
+| `calculator.accountSizeError` | under Account size | Enter the account size as an amount above zero, e.g. 10000.00. | اندازهٔ حساب را به مبلغی بیشتر از صفر وارد کنید، مثلاً 10000.00. | |
+
+The other boxes and hints are the ones in section 4.
+
+## 8. Open plans
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `openPlans.heading` | strip title | Open plans | پلن‌های باز |
+| `openPlans.empty` | empty strip | Nothing open. A plan stays here until a trade is recorded from it. | پلن بازی نیست. هر پلن تا وقتی معامله‌ای از آن ثبت نشود اینجا می‌ماند. |
+
+## 9. Delete dialogs
+
+| key | where | English (on a sample) | Farsi (on a sample) | note |
+|---|---|---|---|---|
+| `delete.keep` | button | Keep it | نگه‌داشتن | R9 |
+| `delete.deleting` | button while deleting | Deleting… | در حال حذف… | |
+| `delete.counting` | while counting | Counting what this would remove… | در حال شمارش آنچه حذف می‌شود… | |
+| `delete.cannotUndo` | warning | This cannot be undone. | این کار برگشت‌پذیر نیست. | |
+| `delete.countError` | if counting fails | Could not count what this would remove: ‹error› | شمارش آنچه حذف می‌شود ممکن نشد: ‹خطا› | |
+| `delete.card.button` | button | Delete card | حذف کارت | |
+| `delete.card.body` | body | This deletes the card and 2 images, including the image files on disk. | این کار کارت و 2 تصویر را، همراه با فایل تصویرها روی دیسک، حذف می‌کند. | |
+| `delete.card.body` (no images) | body | **This deletes the card. It has no images.** | این کار کارت را حذف می‌کند؛ تصویری ندارد. | **English changed to match the Farsi** (owner's correction, D-162). Today it reads "This deletes the card and no images, including the image files on disk." |
+| `delete.card.error` | on failure | Could not delete the card. | کارت حذف نشد. | |
+| `delete.account.title` | title | Delete ‹name›? | ‹name› حذف شود؟ | |
+| `delete.account.button` | button | Delete account | حذف حساب | |
+| `delete.account.body` | body | This deletes 12 cards and 4 images, including the image files on disk. | این کار 12 کارت و 4 تصویر را، همراه با فایل تصویرها روی دیسک، حذف می‌کند. | |
+| `delete.account.body` (empty) | body | This deletes no cards and no images, including the image files on disk. | این حساب کارت یا تصویری ندارد؛ فقط خود حساب حذف می‌شود. | |
+| `delete.account.error` | on failure | Could not delete the account. | حساب حذف نشد. | |
+
+## 10. Accounts
+
+| key | where | English (on a sample) | Farsi (on a sample) | note |
+|---|---|---|---|---|
+| `accounts.title` | page title | Accounts | حساب‌ها | |
+| `accounts.new` | toolbar button, panel title | New account | حساب جدید | |
+| `accounts.empty.title` | no accounts | Start with an account | با یک حساب شروع کنید | |
+| `accounts.empty.body` | no accounts | A trading account holds the days you log against it. You can add more later. | هر حساب معاملاتی روزهایی را که برایش ثبت می‌کنید در خود دارد. بعداً می‌توانید حساب‌های دیگری هم اضافه کنید. | |
+| `accounts.empty.create` | button | Create an account | ساختن حساب | |
+| `accounts.editTitle` | panel title | Edit ‹name› | ویرایش ‹name› | |
+| `accounts.row.meta` | account row | DEMO · FTMO · opened 2026-09-01 | DEMO · FTMO · افتتاح 2026-09-01 | R4 — the type stays Latin |
+| `accounts.row.starting` | under the balance | starting | اولیه | |
+| `accounts.row.edit` | button | Edit | ویرایش | |
+| `accounts.row.delete` | button | Delete | حذف | |
+| `accounts.language` | toolbar, **new** — the language switch | Language: فارسی / English | زبان: فارسی / English | D-158 |
+| `accounts.form.name` | label | Name | نام | |
+| `accounts.form.type` | label | Type | نوع | |
+| `accounts.form.types` | options | Demo · Live · Prop | Demo · Live · Prop | R4 — same in both |
+| `accounts.form.broker` | label | Broker | بروکر | |
+| `accounts.form.currency` | label | Currency | ارز | |
+| `accounts.form.openedOn` | label | Opened on | تاریخ افتتاح | |
+| `accounts.form.startingBalance` | label | Starting balance | موجودی اولیه | |
+| `accounts.form.balanceHint` | under it | Two decimal places, e.g. 10000.00 | دو رقم اعشار، مثلاً 10000.00 | |
+| `accounts.form.balanceError` | under it | Enter an amount like 10000.00 — at most two decimal places. | مبلغی مثل 10000.00 وارد کنید — حداکثر دو رقم اعشار. | |
+| `accounts.form.maxRisk` | label | Max risk per trade (%) | حداکثر ریسک هر معامله (%) | |
+| `accounts.form.maxRiskHint` | under it | A plan above this is flagged. Empty for no warning. | پلنی که بالاتر از این باشد هشدار می‌گیرد. خالی یعنی بدون هشدار. | |
+| `accounts.form.maxRiskError` | under it | Enter a percentage from 0.01 to 100.00, like 1.00 — or leave it empty for no warning. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 1.00 — یا برای بدون هشدار خالی بگذارید. | |
+| `accounts.form.minRr` | label | Minimum R:R | حداقل R:R | |
+| `accounts.form.minRrHint` | under it | A plan below this is flagged. Empty for no warning. | پلنی که پایین‌تر از این باشد هشدار می‌گیرد. خالی یعنی بدون هشدار. | |
+| `accounts.form.minRrError` | under it | Enter an R:R above zero, like 2.00 — or leave it empty for no warning. | R:R بیشتر از صفر وارد کنید، مثلاً 2.00 — یا برای بدون هشدار خالی بگذارید. | |
+| `accounts.form.create` | button | Create account | ساختن حساب | |
+| `accounts.form.saveChanges` | button | Save changes | ذخیرهٔ تغییرات | |
+| `accounts.form.saving` | button while saving | Saving… | در حال ذخیره… | |
+| `accounts.form.cancel` | button | Cancel | انصراف | |
+| `accounts.form.saveError` | on failure | Could not save the account. | حساب ذخیره نشد. | |
+
+## 11. Backup and restore (below the accounts)
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `backup.title` | panel title | Backup | پشتیبان |
+| `backup.now` | button | Back up now | پشتیبان‌گیری |
+| `backup.saving` | button while saving | Backing up… | در حال پشتیبان‌گیری… |
+| `backup.restore` | button | Restore | بازگردانی |
+| `backup.checking` | status | Checking for a backup… | در حال بررسی پشتیبان… |
+| `backup.none` | status | No backup yet. | هنوز پشتیبانی گرفته نشده. |
+| `backup.last` | status | Last backup 12 Sep at 14:30 — 2 accounts, 40 cards, 12 screenshots. | آخرین پشتیبان: 12 Sep ساعت 14:30 — 2 حساب، 40 کارت، 12 اسکرین‌شات. |
+| `backup.counts` (zero) | inside the lines above and below | no accounts, 1 card, no screenshots | هیچ حسابی، 1 کارت، هیچ اسکرین‌شاتی |
+| `backup.note` | under the status | Backups are kept in data/backups, and the three most recent are kept. That protects you from a mistake in the app, not from losing the drive — for that, copy the whole data folder somewhere else. | پشتیبان‌ها در data/backups نگهداری می‌شوند و سه نسخهٔ آخر می‌مانند. این از شما در برابر اشتباه در برنامه محافظت می‌کند، نه در برابر از دست رفتن دیسک — برای آن، کل پوشهٔ data را جای دیگری کپی کنید. |
+| `backup.saved` | after a backup | Saved 2 accounts, 40 cards and 12 screenshots. | 2 حساب، 40 کارت و 12 اسکرین‌شات ذخیره شد. |
+| `backup.writeError` | on failure | Could not write the backup. | پشتیبان نوشته نشد. |
+| `backup.checkError` | on failure | Could not check for a backup: ‹error› | بررسی پشتیبان ممکن نشد: ‹خطا› |
+| `restore.title` | dialog title | Restore the backup from 12 Sep at 14:30? | پشتیبان 12 Sep ساعت 14:30 بازگردانی شود؟ |
+| `restore.replaces` | body | This replaces everything in the journal. | این کار **همه‌چیزِ** ژورنال را جایگزین می‌کند. |
+| `restore.deletedNow` | left column | Deleted now | الان حذف می‌شود |
+| `restore.putBack` | right column | Put back | برمی‌گردد |
+| `restore.note` | under the columns | A copy of the journal as it is now is saved first, in data/backups/_pre-restore. | پیش از آن، یک نسخه از ژورنالِ فعلی در data/backups/_pre-restore ذخیره می‌شود. |
+| `restore.confirm` | button | Replace the journal | جایگزینی ژورنال |
+| `restore.restoring` | button while restoring | Restoring… | در حال بازگردانی… |
+| `restore.cancel` | button | Cancel | انصراف |
+| `restore.error` | on failure | Could not restore the backup. | پشتیبان بازگردانی نشد. |
+
+## 12. Errors the app writes itself
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `errors.somethingWrong` | any screen, when nothing better is known | Something went wrong. | مشکلی پیش آمد. |
+| `errors.requestFailed` | any screen | Request failed (400) | درخواست ناموفق بود (400) |
