@@ -52,6 +52,18 @@ const en = {
     noStop: 'The stop is at the entry, so there is no risk to size against.',
     belowMinLot: 'Even the smallest lot risks more than that, so this trade cannot be taken at this risk.',
   },
+  /**
+   * A saved plan's copy icons (14b, D-207). Each name carries the figure's own visible label, so the button is found
+   * by what is printed beside it.
+   */
+  copy: {
+    volume: 'Copy size',
+    entry: 'Copy entry',
+    stop: 'Copy stop',
+    target: 'Copy target',
+    done: 'Copied',
+    failed: 'Not copied — the clipboard still holds what was there before.',
+  },
   advice: {
     rrUnder: (limit: string, target: string | null): ReactNode =>
       `Under your ${limit} minimum.${target === null ? '' : ` Target ${target} reaches it.`}`,

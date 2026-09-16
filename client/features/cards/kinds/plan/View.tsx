@@ -1,4 +1,5 @@
 import { CardShell } from '../../../../design/index.ts'
+import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
@@ -28,6 +29,8 @@ export function PlanView({ card, definition, actions, dateNote, media, instrumen
         instruments={instruments}
         currency={currency}
         rrCompanion={(rr) => <BreakEvenPart rrHundredths={rr} />}
+        // The plan is the one that gets typed into MetaTrader next, so only the plan can be copied (14b, D-207).
+        copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>

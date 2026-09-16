@@ -5,6 +5,7 @@ import { plannedRrHundredths, riskForVolumeMinor, riskPctBpOf } from '../../../.
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import type { CopyField } from './clipboardValue.ts'
 import { formatLots, formatPct, formatRr } from './format.ts'
 import { RISK_WORDS } from './locale/index.ts'
 import styles from './PositionSummary.module.css'
@@ -50,6 +51,7 @@ export function PositionSummary({
   instruments,
   currency,
   rrCompanion,
+  copy,
 }: {
   card: Card
   instruments: readonly Instrument[]
@@ -60,6 +62,11 @@ export function PositionSummary({
    * rather than a flag: the block still names no kind, and the trade and the strip simply pass nothing.
    */
   rrCompanion?: (rrHundredths: number) => React.ReactNode
+  /**
+   * A control beside each ledger figure — `PlanView` passes `CopyFigure` (14b, D-207). Outside the figure's value, so
+   * the figure reads as it did; a slot for the same reason as `rrCompanion`, and the trade and the strip pass nothing.
+   */
+  copy?: (field: CopyField, instrument: Instrument) => React.ReactNode
 }) {
   const position = useWords(RISK_WORDS).position
   const fields = useWords(RISK_WORDS).fields
@@ -123,13 +130,25 @@ export function PositionSummary({
       {[volume, entry, stop, target].some((value) => value !== null) && (
         <p className={styles.ledger}>
           {volume !== null && (
-            <Part label={readout.size} column={styles.size}>
+            <Part label={readout.size} column={styles.size} after={copy?.('volume', instrument)}>
               {formatLots(volume)}
             </Part>
           )}
-          {entry !== null && <Part label={position.entry} column={styles.entry}>{price(entry)}</Part>}
-          {stop !== null && <Part label={position.stop} column={styles.stop}>{price(stop)}</Part>}
-          {target !== null && <Part label={position.target} column={styles.target}>{price(target)}</Part>}
+          {entry !== null && (
+            <Part label={position.entry} column={styles.entry} after={copy?.('entry', instrument)}>
+              {price(entry)}
+            </Part>
+          )}
+          {stop !== null && (
+            <Part label={position.stop} column={styles.stop} after={copy?.('stop', instrument)}>
+              {price(stop)}
+            </Part>
+          )}
+          {target !== null && (
+            <Part label={position.target} column={styles.target} after={copy?.('target', instrument)}>
+              {price(target)}
+            </Part>
+          )}
         </p>
       )}
     </div>
@@ -152,16 +171,30 @@ export function BreakEvenPart({ rrHundredths }: { rrHundredths: number }) {
 
 /**
  * A label, then its value — two adjacent spans with nothing between them, which `warnings.spec.ts` reads as
- * `R:R1.50`. `column` pins a ledger figure to its own grid column, so an absent neighbour moves nothing.
+ * `R:R1.50`. `column` pins a ledger figure to its own grid column, so an absent neighbour moves nothing. `after` sits
+ * after the value, outside its left-to-right isolation so a control's messages run the page's way, and is drawn over
+ * the label (`.revealing`) — there is no room beside the figure.
  */
-function Part({ label, column, children }: { label: string; column?: string | undefined; children: React.ReactNode }) {
+function Part({
+  label,
+  column,
+  after,
+  children,
+}: {
+  label: string
+  column?: string | undefined
+  after?: React.ReactNode
+  children: React.ReactNode
+}) {
+  const classes = [styles.part, column, after === undefined ? undefined : styles.revealing].filter(Boolean).join(' ')
   return (
-    <span className={column === undefined ? styles.part : `${styles.part} ${column}`}>
+    <span className={classes}>
       <span className={styles.label}>{label}</span>
       {/* Isolated left-to-right, like every figure on a card: `100.00 USD · 1.00%` must not reorder (D-155). */}
       <span className={styles.value} dir="ltr">
         {children}
       </span>
+      {after}
     </span>
   )
 }

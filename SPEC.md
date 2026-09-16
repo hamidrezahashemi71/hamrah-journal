@@ -58,6 +58,11 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > stay OUT above and behind Phase 2's trigger below; "any statistic computed across plans" still means them. Written
 > here so the fence and the build agree (D-183's reason) — narrowly, and not as a general carve-out. See D-203, D-204.
 
+> **Copying a plan's numbers is not MetaTrader integration** (2026-09-16, 14b). A saved plan's size, entry, stop and
+> target each copy to the clipboard, for him to paste into MT5's order ticket. The app writes a string to the
+> clipboard and nothing else: it does not read from MT5, write to it, or place an order. The integration above stays
+> OUT, and when it comes it is read-only. See D-207.
+
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
 
@@ -623,6 +628,13 @@ The last building session before a week of real trading, for three items from
 
 `scope-warden` approved with one cut (a live "N of M counted" in the strip; the caveat is in a fixed line instead).
 Motion and skeletons stay unbuilt (D-201). **Next is not building**: a week of use, then `SPEC.md` §9's timed day.
+
+### 14b — copy a plan into MetaTrader, 2026-09-16
+
+The first finding from real use: he retyped a plan's numbers into MT5 by hand. A saved plan's size, entry, stop and
+target now copy with one click each, as the plain number in the row (D-207). `scope-warden` approved it with no
+cuts. The icon is drawn over the figure's label while the figure is hovered, because the ledger had no room beside
+it; that was the owner's choice.
 
 ### A recurring defect class — read before touching dates
 

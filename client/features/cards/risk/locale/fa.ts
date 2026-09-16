@@ -18,7 +18,7 @@ function refusal(text: string, scale: number, notNumber: string, tooPrecise: (de
 }
 
 /**
- * Approved by the owner in `FARSI_COPY_REVIEW.md` §4 (D-162), and the break-even pair in §14. Every figure inside a Farsi sentence is
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §4 (D-162), the break-even pair in §14, and the copy icons in §15. Every figure inside a Farsi sentence is
  * isolated, so `2.00` and `4402.00` read as MetaTrader prints them while the sentence runs right to left.
  */
 const fa = {
@@ -61,6 +61,15 @@ const fa = {
     lots: (lots: string): ReactNode => sentence(ltr(lots), ' لات'),
     noStop: 'حد ضرر روی قیمت ورود است، پس ریسکی برای محاسبهٔ حجم وجود ندارد.',
     belowMinLot: 'حتی کمترین حجم هم بیش از این ریسک دارد، پس این معامله با این ریسک ممکن نیست.',
+  },
+  /** Approved by the owner in `FARSI_COPY_REVIEW.md` §15 (14b). */
+  copy: {
+    volume: 'کپی حجم',
+    entry: 'کپی قیمت ورود',
+    stop: 'کپی حد ضرر',
+    target: 'کپی حد سود',
+    done: 'کپی شد',
+    failed: 'کپی نشد — کلیپ‌بورد هنوز محتوای قبلی را دارد.',
   },
   advice: {
     rrUnder: (limit: string, target: string | null): ReactNode =>

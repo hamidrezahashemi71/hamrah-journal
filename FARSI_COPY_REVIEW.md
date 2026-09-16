@@ -362,3 +362,18 @@ inside its Farsi sentence (D-163).
 | `accounts.form.dailyLoss` | account form | Max loss per day (%) | حداکثر ضرر روزانه (%) |
 | `accounts.form.dailyLossHint` | account form | Of the day's starting balance. Today's loss is flagged against it. Empty for no warning. | از موجودی ابتدای روز. ضرر امروز با این مقایسه می‌شود. خالی یعنی بدون هشدار. |
 | `accounts.form.dailyLossError` | account form | Enter a percentage from 0.01 to 100.00, like 3.00 — or leave it empty for no warning. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای بدون هشدار خالی بگذارید. |
+
+## 15. Copying a plan into MetaTrader (14b)
+
+Proposed with the 14b plan and **approved by the owner on 2026-09-16, before any code**. The four names are read
+aloud, not printed — each icon is drawn over its figure's label — and each carries that label's own words. `کپی`
+follows §11's use.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `risk.copy.volume` | saved plan, the size's icon | Copy size | کپی حجم |
+| `risk.copy.entry` | saved plan, the entry's icon | Copy entry | کپی قیمت ورود |
+| `risk.copy.stop` | saved plan, the stop's icon | Copy stop | کپی حد ضرر |
+| `risk.copy.target` | saved plan, the target's icon | Copy target | کپی حد سود |
+| `risk.copy.done` | under the icon, a moment | Copied | کپی شد |
+| `risk.copy.failed` | under the icon, when the copy fails | Not copied — the clipboard still holds what was there before. | کپی نشد — کلیپ‌بورد هنوز محتوای قبلی را دارد. |

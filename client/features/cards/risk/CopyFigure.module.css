@@ -1,0 +1,89 @@
+/*
+ * A saved plan's copy icon (14b). Laid over its figure's label, which `PositionSummary.module.css` hides while the icon
+ * shows — the ledger has no room beside a figure. Every state is the same box, and both messages float below it, so
+ * a copy moves nothing on the card.
+ */
+.anchor {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  display: flex;
+}
+
+.copy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 18px;
+  block-size: 18px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  cursor: pointer;
+  /* Hidden until its figure is pointed at or it has keyboard focus — the reveal is the figure's rule. */
+  opacity: 0;
+  transition:
+    opacity var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+.copy:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.copy:focus-visible,
+.copy:not([data-state='idle']) {
+  opacity: 1;
+}
+
+/* Done reads as done without borrowing profit's colour — saturated colour belongs to money alone (D-031). */
+.copy[data-state='copied'] {
+  color: var(--text-primary);
+}
+
+/* A failure borrows the loss colour, as the danger button does: something he is counting on did not happen. */
+.copy[data-state='failed'] {
+  color: var(--loss);
+  border-color: var(--loss);
+}
+
+.bubble {
+  position: absolute;
+  inset-block-start: calc(100% + var(--space-1));
+  z-index: 1;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-regular);
+  white-space: nowrap;
+}
+
+[data-align='start'] > .bubble {
+  inset-inline-start: 0;
+}
+
+[data-align='end'] > .bubble {
+  inset-inline-end: 0;
+}
+
+.failed {
+  inline-size: 12rem;
+  border-color: var(--loss);
+  white-space: normal;
+}
+
+/* The live region while nothing is being said: present, so it is announced when it speaks, and taking no room. */
+.quiet {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
