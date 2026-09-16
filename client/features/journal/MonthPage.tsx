@@ -19,6 +19,7 @@ import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayCaption } from './DayCaption.tsx'
+import { DayLimitNote } from './DayLimitNote.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthLabel, monthOf, shiftMonth } from './month.ts'
@@ -40,7 +41,8 @@ interface MonthPageProps {
 const NO_INSTRUMENTS: readonly Instrument[] = []
 
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
-  const { account, view, dayView, openPlans, instruments, reloadAfterWrite } = useMonthData(accountId, month, day)
+  const data = useMonthData(accountId, month, day)
+  const { account, view, dayView, openPlans, instruments, reloadAfterWrite } = data
   const words = useWords(JOURNAL_WORDS)
   const common = useWords(COMMON_WORDS)
 
@@ -71,8 +73,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     onOpenCalculator: () => { setCalculating(true) },
   })
 
-  // Derived during render, not copied into state by an effect
-  // (`rerender-derived-state-no-effect`).
+  // Derived during render, not copied into state by an effect (`rerender-derived-state-no-effect`).
   const counts = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry.count]))
   const today = localDay()
   const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
@@ -80,10 +81,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const thresholds = thresholdsOf(account.data)
   const instrumentRows = instruments.data ?? NO_INSTRUMENTS
 
-  /**
-   * Which cards may be recorded from, right now: the open plans — and **none until the balance has
-   * loaded**, because the recorded trade's risk percentage is worked out against it as the form opens.
-   */
+  /** Recordable now: the open plans — **none until the balance loads**, which the trade's risk % is measured on. */
   const canRecord = view.data !== null
   const recordable = new Set(canRecord ? (openPlans.data ?? []).map((plan) => plan.id) : [])
 
@@ -117,6 +115,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         plans={openPlans}
         instruments={instrumentRows}
         currency={currency}
+        balanceMinor={view.data?.balance_minor ?? null}
         canRecord={canRecord}
         onRecord={startRecording}
         onOpenDay={(planDay) => { navigate({ name: 'month', accountId, month: monthOf(planDay), day: planDay }) }}
@@ -135,6 +134,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <div className={styles.body}>
           {day !== null && <DayCaption day={day} />}
+          {day !== null && <DayLimitNote check={data.dayLimit} day={day} today={today} />}
           {view.error !== null && (
             <p className={styles.error} role="alert">
               {view.error}{' '}
@@ -212,6 +212,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           balanceMinor={view.data?.balance_minor ?? null}
           currency={currency}
           thresholds={thresholds}
+          exposure={data.exposure}
           onCancel={() => { setComposing(null) }}
           onSaved={() => {
             setComposing(null)

@@ -1,7 +1,10 @@
 import { useState } from 'react'
 
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { localDay } from '../../../../../shared/time.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
+import { DayLimitNote } from '../../../journal/DayLimitNote.tsx'
+import { OpenRiskAdvice } from '../../../open-plans/OpenRisk.tsx'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
@@ -17,7 +20,7 @@ import {
   RiskRow,
   VolumeField,
 } from '../../risk/RiskFields.tsx'
-import { RiskReadout } from '../../risk/RiskReadout.tsx'
+import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
@@ -52,6 +55,7 @@ export function PlanForm({
   balanceMinor,
   currency,
   thresholds,
+  exposure,
   draftKey,
   onSubmit,
   onCancel,
@@ -170,9 +174,20 @@ export function PlanForm({
             currency={currency}
             riskNote={<RiskAdvice checks={checks} />}
             rrNote={<RrAdvice checks={checks} priceScale={position.instrument?.price_scale ?? null} />}
+            breakEven={<BreakEvenFigure derived={position.derived} />}
+          />
+          {/* What is already at stake, said while this plan can still change (14, D-204). Read by nothing that saves. */}
+          <OpenRiskAdvice
+            editingId={card?.id}
+            thisRiskMinor={position.derived?.riskActualMinor ?? null}
+            openPlans={exposure?.openPlans ?? null}
+            instruments={position.instruments}
+            balanceMinor={balanceMinor}
           />
         </RiskGroup>
       )}
+      {/* Today's loss so far, before the next trade is planned (D-205) — on a new plan only, and only for today. */}
+      {card === undefined && <DayLimitNote check={exposure?.todayLimit ?? null} day={day} today={localDay()} />}
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
     </CardFormFrame>
   )

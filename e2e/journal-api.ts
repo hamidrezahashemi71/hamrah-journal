@@ -1,0 +1,57 @@
+import { expect, type Page } from '@playwright/test'
+
+import type { CreateCardInput } from '../shared/schemas/card.ts'
+import { localDay } from '../shared/time.ts'
+
+/**
+ * **Cards written through the API the dialogs post to** (14) — for the specs whose subject is what the page derives
+ * from several cards (open risk, the daily limit), not how a card is typed. Typing is `form-cases.ts`' subject.
+ *
+ * A new file rather than an addition to `helpers.ts`, which every spec reads.
+ */
+
+/** The account the page is on, from its hash (`#/accounts/:id/:month?day=`). */
+export function accountOnPage(page: Page): string {
+  const [, accountId] = /#\/accounts\/([^/?]+)\//.exec(page.url()) ?? []
+  expect(accountId, 'the page is on an account').toBeDefined()
+  return String(accountId)
+}
+
+/** Today and the day before it, as the app files them — the same `localDay` on the same clock. */
+export function todayAndYesterday(): { today: string; yesterday: string } {
+  const now = new Date()
+  const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)
+  return { today: localDay(now), yesterday: localDay(before) }
+}
+
+export async function postCard(page: Page, card: CreateCardInput): Promise<{ id: string }> {
+  const response = await page.request.post('/api/cards', { data: card })
+  expect(response.status(), `the ${card.kind} card was written: ${await response.text()}`).toBe(201)
+  return (await response.json()) as { id: string }
+}
+
+export async function patchAccount(page: Page, accountId: string, patch: Record<string, unknown>): Promise<void> {
+  const response = await page.request.patch(`/api/accounts/${accountId}`, { data: patch })
+  expect(response.ok(), 'the account was updated').toBe(true)
+}
+
+/** Gold, long from 4400.00 — a position whose money risk is `stop distance × lots × $100`. */
+export function goldPlan(accountId: string, day: string, stopScaled: number, lotsHundredths: number): CreateCardInput {
+  return {
+    account_id: accountId,
+    kind: 'PLAN',
+    day,
+    symbol: 'XAUUSD',
+    direction: 'LONG',
+    entry_price_scaled: 440_000,
+    stop_price_scaled: stopScaled,
+    target_price_scaled: 440_400,
+    volume_lots_hundredths: lotsHundredths,
+    risk_pct_bp: 100,
+    risk_input_mode: 'PERCENT',
+  }
+}
+
+export function loss(accountId: string, day: string, lossMinor: number): CreateCardInput {
+  return { account_id: accountId, kind: 'RESULT', day, profit_minor: 0, loss_minor: lossMinor }
+}

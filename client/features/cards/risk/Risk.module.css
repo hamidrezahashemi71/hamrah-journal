@@ -97,6 +97,12 @@
   color: var(--text-primary);
 }
 
+/* A qualifier on the figure itself — "before costs" — quieter than the label it follows. */
+.figureHint {
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
 /* Nothing to show yet — an em dash rather than a blank, so the slot reads as empty on purpose. */
 .figureEmpty {
   color: var(--text-faint);

@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { resolveDataRoot } from './paths.ts'
+import { DEFAULT_DATA_ROOT, resolveDataRoot } from './paths.ts'
 
 /**
  * **The e2e journal, and the one rule for throwing it away** (13c).
@@ -40,4 +40,53 @@ export function assertPlainDirectory(root: string, expected: string = E2E_DATA_R
   const real = fs.realpathSync.native(root)
   const expectedReal = path.join(fs.realpathSync.native(path.dirname(expected)), path.basename(expected))
   if (real !== expectedReal) throw new ResetRefused(`${root} resolves to ${real}, not the test journal`)
+}
+
+/**
+ * **What `pnpm db:reset` would destroy, and whether that is his journal** (14, D-202).
+ *
+ * The same file as the e2e reset's refusals, on purpose: one place knows which folders may be deleted. The e2e
+ * reset may delete exactly one folder; `db:reset` may delete any scratch root — but never by default, and never
+ * the journal without a human typing its path (`reset.ts`).
+ *
+ * - **Unset or blank is a refusal**, naming the folder it would have been — never a fallback to `data/`.
+ * - **The journal is the default root or anything inside it** (`data/backups/<stamp>` holds a backup's media),
+ *   compared both as written and through the real path of the nearest folder that exists, so `./data`, a
+ *   redundant step or a junction onto `data/` all count.
+ */
+export interface ResetTarget {
+  readonly root: string
+  readonly isJournal: boolean
+}
+
+export function resetTargetFrom(env: NodeJS.ProcessEnv, journal: string = DEFAULT_DATA_ROOT): ResetTarget {
+  const root = resolveDataRoot(env, '')
+  if (root === '') {
+    throw new ResetRefused(
+      `HAMRAH_DATA_ROOT is not set, so db:reset would delete ${journal} — the journal. ` +
+        'Point it at a scratch folder first: set HAMRAH_DATA_ROOT=<a folder you can lose>, then run it again.',
+    )
+  }
+  const isJournal = within(root, journal) || within(realOf(root), realOf(journal))
+  return { root, isJournal }
+}
+
+/** `child` is `parent` or below it. `path.relative` already ignores case on Windows. */
+function within(child: string, parent: string): boolean {
+  const relative = path.relative(parent, child)
+  const climbs = relative === '..' || relative.startsWith(`..${path.sep}`)
+  return relative === '' || (!climbs && !path.isAbsolute(relative))
+}
+
+/** The real path of a folder that may not exist yet: the nearest existing ancestor's, plus the rest. */
+function realOf(target: string): string {
+  let existing = path.resolve(target)
+  const rest: string[] = []
+  while (!fs.existsSync(existing)) {
+    const parent = path.dirname(existing)
+    if (parent === existing) return path.resolve(target)
+    rest.unshift(path.basename(existing))
+    existing = parent
+  }
+  return path.join(fs.realpathSync.native(existing), ...rest)
 }

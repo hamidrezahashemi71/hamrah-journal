@@ -2,6 +2,7 @@ import { getCardKind } from '../shared/card-kinds/index.ts'
 import type { CardKindId } from '../shared/card-kinds/types.ts'
 import { parseMoneyToMinor } from '../shared/money.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
+import { breakEvenBp } from '../shared/break-even.ts'
 import { plannedRrHundredths, riskBudgetMinor, riskForVolumeMinor, riskPctBpOf } from '../shared/risk.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
@@ -99,19 +100,17 @@ const realisedPct = (context: Context): Value => {
   return risked === null || balance === null ? null : riskPctBpOf(risked, balance)
 }
 
+/** The R:R the row implies — derived, never stored. */
+const plannedRr = ({ row }: Context): number | null =>
+  row.entry_price_scaled === null || row.stop_price_scaled === null || row.target_price_scaled === null
+    ? null
+    : plannedRrHundredths(row.entry_price_scaled, row.stop_price_scaled, row.target_price_scaled)
+
 /** The read-out a position form prints, as the row implies it. */
 const READOUT: readonly Shown[] = [
   { key: 'figure:Risk', columns: [], screen: (text) => riskFigure(text).money, row: realisedRisk },
   { key: 'figure:Risk', columns: [], screen: (text) => riskFigure(text).pct, row: realisedPct },
-  {
-    key: 'figure:R:R',
-    columns: [],
-    screen: (text) => hundredths(text, 'R:R'),
-    row: ({ row }) =>
-      row.entry_price_scaled === null || row.stop_price_scaled === null || row.target_price_scaled === null
-        ? null
-        : plannedRrHundredths(row.entry_price_scaled, row.stop_price_scaled, row.target_price_scaled),
-  },
+  { key: 'figure:R:R', columns: [], screen: (text) => hundredths(text, 'R:R'), row: plannedRr },
   { key: 'figure:Size', columns: ['volume_lots_hundredths'], screen: (text) => hundredths(text, 'volume'), row: ({ row }) => row.volume_lots_hundredths },
 ]
 
@@ -139,6 +138,8 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
   ANALYSIS: [asIs('Entry', 'body'), asIs('Timeframe', 'timeframe')],
   PLAN: [
     ...POSITION,
+    // The win rate the plan needs, from the R:R as printed (14, D-203). A plan's read-out only; a trade has none.
+    { key: 'figure:Break-even', columns: [], screen: (text) => hundredths(text, 'percentage'), row: (context) => breakEvenBp(plannedRr(context)) },
     { key: 'Risk %', columns: ['risk_pct_bp'], screen: (text) => hundredths(text, 'percentage'), row: ({ row }) => row.risk_pct_bp },
     {
       // The request, in money: the percentage he asked for, of the balance frozen on the card (Part 3 §14).

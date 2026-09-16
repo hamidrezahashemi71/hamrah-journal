@@ -1,0 +1,25 @@
+/*
+ * The daily loss limit (14). The read-out's two tones (`Risk.module.css`, D-140), as a line of their own: neither is
+ * saturated — profit and loss keep those (D-031) — and the sentence carries the meaning.
+ */
+.note {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Today: primary text behind a rule, readable at a glance before the next card. */
+.advice {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-control-hover);
+  color: var(--text-primary);
+}
+
+/* A past day: a small outlined tag in secondary text. */
+.mark {
+  align-self: flex-start;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}

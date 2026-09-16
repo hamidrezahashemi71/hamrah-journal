@@ -12,6 +12,7 @@ import { PositionSummary } from '../cards/risk/PositionSummary.tsx'
 import { clockTime } from '../cards/time.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { OPEN_PLANS_WORDS } from './locale/index.ts'
+import { OpenRiskLine } from './OpenRisk.tsx'
 import styles from './OpenPlans.module.css'
 
 /**
@@ -43,11 +44,13 @@ interface OpenPlansProps {
    * when the form opens (`openingDraft`), and there is no honest percentage of an unknown balance.
    */
   canRecord: boolean
+  /** The balance now — what the open-plans total is a percentage of. `null` while it loads (D-204). */
+  balanceMinor: number | null
   onRecord: (plan: Card) => void
   onOpenDay: (day: string) => void
 }
 
-export function OpenPlans({ plans, instruments, currency, canRecord, onRecord, onOpenDay }: OpenPlansProps) {
+export function OpenPlans({ plans, instruments, currency, canRecord, balanceMinor, onRecord, onOpenDay }: OpenPlansProps) {
   const headingId = useId()
   const words = useWords(OPEN_PLANS_WORDS)
   const common = useWords(COMMON_WORDS)
@@ -73,32 +76,35 @@ export function OpenPlans({ plans, instruments, currency, canRecord, onRecord, o
         // UX rule 8: say what puts something here.
         <p className={styles.muted}>{words.empty}</p>
       ) : (
-        <ul className={styles.list}>
-          {list.map((plan) => {
-            const recordsAs = kindRecordedFrom(plan.kind)
-            return (
-              <li key={plan.id} className={styles.row}>
-                <Button variant="ghost" size="sm" onClick={() => { onOpenDay(plan.day) }}>
-                  {/* `15 Sep 13:32` read `Sep 13:32 15` in a right-to-left page until isolated (D-155). */}
-                  <span className={styles.when} dir="ltr">
-                    {shortDayLabel(plan.day)} {clockTime(plan.occurred_at)}
-                  </span>
-                </Button>
-                <div className={styles.content}>
-                  <PositionSummary card={plan} instruments={instruments} currency={currency} />
-                  {plan.body !== '' && (
-                    <p className={styles.body} dir="auto" title={plan.body}>
-                      {plan.body}
-                    </p>
+        <>
+          <OpenRiskLine plans={list} instruments={instruments} currency={currency} balanceMinor={balanceMinor} />
+          <ul className={styles.list}>
+            {list.map((plan) => {
+              const recordsAs = kindRecordedFrom(plan.kind)
+              return (
+                <li key={plan.id} className={styles.row}>
+                  <Button variant="ghost" size="sm" onClick={() => { onOpenDay(plan.day) }}>
+                    {/* `15 Sep 13:32` read `Sep 13:32 15` in a right-to-left page until isolated (D-155). */}
+                    <span className={styles.when} dir="ltr">
+                      {shortDayLabel(plan.day)} {clockTime(plan.occurred_at)}
+                    </span>
+                  </Button>
+                  <div className={styles.content}>
+                    <PositionSummary card={plan} instruments={instruments} currency={currency} />
+                    {plan.body !== '' && (
+                      <p className={styles.body} dir="auto" title={plan.body}>
+                        {plan.body}
+                      </p>
+                    )}
+                  </div>
+                  {canRecord && recordsAs !== null && (
+                    <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(plan) }} />
                   )}
-                </div>
-                {canRecord && recordsAs !== null && (
-                  <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(plan) }} />
-                )}
-              </li>
-            )
-          })}
-        </ul>
+                </li>
+              )
+            })}
+          </ul>
+        </>
       )}
     </section>
   )

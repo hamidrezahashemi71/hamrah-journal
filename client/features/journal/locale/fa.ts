@@ -5,7 +5,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * Approved by the owner in `FARSI_COPY_REVIEW.md` §1 (D-162). The Latin month label sits inside a Farsi
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §1 (D-162), and `dayLimit` in §14. The Latin month label sits inside a Farsi
  * sentence, so it is isolated — the sentence runs right to left around a figure that reads left to right.
  */
 const fa = {
@@ -23,6 +23,19 @@ const fa = {
   days: {
     label: 'روزها',
     tab: (day: string, count: number): string => `${day}، ${String(count)} کارت`,
+  },
+  dayLimit: {
+    under: (loss: string, limit: string): ReactNode =>
+      sentence('امروز ', ltr(loss), ' ضرر کرده‌اید. سقف ضرر روزانهٔ شما ', ltr(limit), ' است.'),
+    reached: (loss: string, limit: string): ReactNode =>
+      sentence(
+        'امروز ',
+        ltr(loss),
+        ' ضرر کرده‌اید — به سقف ضرر روزانهٔ شما (',
+        ltr(limit),
+        ') رسیده‌اید. طبق قاعدهٔ خودتان، امروز دیگر معامله نکنید.',
+      ),
+    past: (loss: string, limit: string): ReactNode => sentence('ضرر ', ltr(loss), ' · بیش از سقف روزانهٔ ', ltr(limit)),
   },
   page: {
     emptyMonth: (month: string): ReactNode =>

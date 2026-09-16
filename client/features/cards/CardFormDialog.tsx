@@ -12,7 +12,7 @@ import { createCard, updateCard } from './api.ts'
 import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { getCardKindUi } from './kinds/index.ts'
-import type { AttachImages, CardWriteInput } from './kinds/types.ts'
+import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
 
@@ -48,6 +48,7 @@ interface CardFormDialogProps {
   balanceMinor: number | null
   currency: string
   thresholds: Thresholds
+  exposure: Exposure
   onSaved: () => void
   onCancel: () => void
 }
@@ -61,6 +62,7 @@ export function CardFormDialog({
   balanceMinor,
   currency,
   thresholds,
+  exposure,
   onSaved,
   onCancel,
 }: CardFormDialogProps) {
@@ -179,6 +181,7 @@ export function CardFormDialog({
           balanceMinor={balanceMinor}
           currency={currency}
           thresholds={thresholds}
+          exposure={exposure}
           /*
            * Where this form's draft lives. Built here because this is the only component that knows
            * the account and whether a card is being created or edited.

@@ -342,3 +342,23 @@ beside the theme on every screen (phase 4 spec §5). The Farsi is unchanged; onl
 The two group names are read aloud but not printed: two captions beside four small buttons is a labelled row,
 where the spec asks for a compact control in a 600px toolbar. The language names stay `فارسی` / `English`,
 each in its own script (R4's reasoning, D-170).
+
+## 14. The account's first week — break-even, open risk, the daily limit (14)
+
+Proposed as one list during 14 and **approved by the owner on 2026-09-16, before commit**. `سربه‌سر` was chosen over
+the alternative `نرخ برد لازم`. Figures are Latin (§2), every sentence uses `کنید` (R1), and each figure is isolated
+inside its Farsi sentence (D-163).
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `risk.readout.breakEven` | plan form, calculator, saved plan — beside R:R | Break-even | سربه‌سر |
+| `risk.readout.beforeCosts` | the same figure's hint, form and calculator only | win rate, before costs | درصد برد لازم، بدون احتساب هزینه‌ها |
+| `openPlans.risk.label` | under the open-plans heading | At risk in open plans | ریسک پلن‌های باز |
+| `openPlans.risk.boundary` | under that figure | Plans with a stop and a size. Trades not yet closed are not counted. | فقط پلن‌هایی که حد ضرر و حجم دارند. معامله‌هایی که هنوز بسته نشده‌اند حساب نمی‌شوند. |
+| `openPlans.risk.withThisPlan` | plan form, under the read-out | With your 2 open plans, this takes you to 2.80%. | با 2 پلن باز شما، این پلن ریسک کل را به 2.80% می‌رساند. |
+| `journal.dayLimit.under` | today's tab, and a new plan written today | Down 1.20% today. Your daily limit is 3.00%. | امروز 1.20% ضرر کرده‌اید. سقف ضرر روزانهٔ شما 3.00% است. |
+| `journal.dayLimit.reached` | the same, at or past the limit | Down 3.20% today — at or past your 3.00% daily limit. Your rule says stop for today. | امروز 3.20% ضرر کرده‌اید — به سقف ضرر روزانهٔ شما (3.00%) رسیده‌اید. طبق قاعدهٔ خودتان، امروز دیگر معامله نکنید. |
+| `journal.dayLimit.past` | a past day's tab, only past the limit | down 4.00% · over 3.00% daily max | ضرر 4.00% · بیش از سقف روزانهٔ 3.00% |
+| `accounts.form.dailyLoss` | account form | Max loss per day (%) | حداکثر ضرر روزانه (%) |
+| `accounts.form.dailyLossHint` | account form | Of the day's starting balance. Today's loss is flagged against it. Empty for no warning. | از موجودی ابتدای روز. ضرر امروز با این مقایسه می‌شود. خالی یعنی بدون هشدار. |
+| `accounts.form.dailyLossError` | account form | Enter a percentage from 0.01 to 100.00, like 3.00 — or leave it empty for no warning. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای بدون هشدار خالی بگذارید. |

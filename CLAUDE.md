@@ -108,5 +108,5 @@ pnpm install
 pnpm dev          # server + client
 pnpm verify       # typecheck + lint + test:unit + test:integration + test:e2e
 pnpm test:watch
-pnpm db:reset     # drop and re-migrate the local DB (dev only)
+pnpm db:reset     # drop and re-migrate HAMRAH_DATA_ROOT's DB — refuses data/ unless its path is typed (D-202)
 ```

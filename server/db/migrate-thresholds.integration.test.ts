@@ -54,10 +54,16 @@ describe('0005 on a journal that already exists', () => {
       )
       .run({ ...account, risk_pct_max_bp: undefined, rr_min_hundredths: undefined })
 
-    expect(migrate(journal, MIGRATIONS_DIR)).toEqual(['0005_account_thresholds.sql'])
+    // 0005 first, and whatever came after it: the row is read through today's schema (0006 seeds 3.00%, D-205).
+    expect(migrate(journal, MIGRATIONS_DIR)[0]).toBe('0005_account_thresholds.sql')
 
     // Every other column untouched, the two new ones seeded — read back through the real schema.
-    expect(getAccount(journal, account.id)).toEqual({ ...account, risk_pct_max_bp: 100, rr_min_hundredths: 200 })
+    expect(getAccount(journal, account.id)).toEqual({
+      ...account,
+      risk_pct_max_bp: 100,
+      rr_min_hundredths: 200,
+      daily_loss_max_bp: 300,
+    })
   })
 
   it('leaves an account created afterwards without thresholds', () => {

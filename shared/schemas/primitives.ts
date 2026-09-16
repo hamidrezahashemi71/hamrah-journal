@@ -60,6 +60,9 @@ export const RiskPctBpSchema = z.int().nonnegative()
  */
 export const RiskPctMaxBpSchema = z.int().min(1).max(10_000)
 
+/** An account's daily loss limit, in basis points of the start-of-day balance — the same range (D-205). */
+export const DailyLossMaxBpSchema = z.int().min(1).max(10_000)
+
 /** An account's R:R floor in hundredths of R — `200` is 2.00, the unit `plannedRrHundredths` returns. */
 export const RrMinHundredthsSchema = z.int().positive()
 

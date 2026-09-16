@@ -14,7 +14,7 @@ import { takeBackup } from '../backup/export.ts'
 import { BackupRefused } from '../backup/refusal.ts'
 import { previewRestore, restoreNewestBackup } from '../backup/restore.ts'
 import type { Db } from '../db/connection.ts'
-import { currentBalance, runningBalance } from '../domain/balance.ts'
+import { currentBalance, dayLoss, runningBalance } from '../domain/balance.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import { deleteMediaFiles, mediaRelativePath, writeMediaFile } from '../media/storage.ts'
 import * as accounts from '../repository/accounts.ts'
@@ -220,8 +220,7 @@ export function createApp({
         balances[point.id] = point.balance_after_minor
       }
 
-      // One query for the whole day's images, not one per card: a day renders every card it
-      // holds, so asking per card is an N+1 that grows with how much was written that day.
+      // One query for the day's images, not one per card: per card is an N+1 that grows with the day.
       const dayCards = cards.listCardsByDay(db, account.id, day)
 
       return c.json({
@@ -230,6 +229,7 @@ export function createApp({
         images: cardImages.listImagesByCards(db, dayCards.map((card) => card.id)),
         balances,
         balance_minor: currentBalance(account.initial_balance_minor, results),
+        ...dayLoss(account.initial_balance_minor, results, day), // the daily loss limit's two figures (D-205)
       })
     })
 

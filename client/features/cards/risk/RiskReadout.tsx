@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
+import { breakEvenBp } from '../../../../shared/break-even.ts'
 import type { RiskRefusal } from '../../../../shared/risk.ts'
 import { ltr } from '../../../app/locale/isolate.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
@@ -48,6 +49,11 @@ interface RiskReadoutProps {
    */
   riskNote?: ReactNode
   rrNote?: ReactNode
+  /**
+   * Beside the R:R: the win rate it needs (`BreakEvenFigure`). A slot, filled by the plan form and the calculator
+   * and left empty by the trade form — on a finished trade it is retrospective noise (14, D-203).
+   */
+  breakEven?: ReactNode
 }
 
 /** Which of the read-out's words says each refusal — a lookup, so the refusal's name never becomes a sentence. */
@@ -56,7 +62,7 @@ const REFUSAL_WORD: Record<RiskRefusal, 'noStop' | 'belowMinLot'> = {
   BELOW_MIN_LOT: 'belowMinLot',
 }
 
-export function RiskReadout({ derived, lots, currency, riskNote, rrNote }: RiskReadoutProps) {
+export function RiskReadout({ derived, lots, currency, riskNote, rrNote, breakEven }: RiskReadoutProps) {
   const words = useWords(RISK_WORDS).readout
   const money = derived?.riskActualMinor ?? null
   const pct = derived?.riskActualPctBp ?? null
@@ -84,6 +90,7 @@ export function RiskReadout({ derived, lots, currency, riskNote, rrNote }: RiskR
         note={riskNote}
       />
       <Figure label={words.rr} value={rr === null ? null : ltr(formatRr(rr))} note={rrNote} />
+      {breakEven}
       <Figure label={words.size} value={lots === null ? null : words.lots(formatLots(lots))} />
       {refusal !== null && (
         <p className={styles.refusal} role="status">
@@ -94,7 +101,19 @@ export function RiskReadout({ derived, lots, currency, riskNote, rrNote }: RiskR
   )
 }
 
-function Figure({ label, value, note }: { label: string; value: ReactNode; note?: ReactNode }) {
+/**
+ * **The win rate the R:R on screen needs to break even** — `p = 1 / (1 + R)`, audit §1.5.
+ *
+ * "Before costs" is said here, once, as the figure's hint — not on every saved plan, where a caveat repeated on
+ * every card stops being read. With no R:R the slot shows the em dash, like its neighbours.
+ */
+export function BreakEvenFigure({ derived }: { derived: RiskDerived | null }) {
+  const words = useWords(RISK_WORDS).readout
+  const bp = breakEvenBp(derived?.rrHundredths ?? null)
+  return <Figure label={words.breakEven} value={bp === null ? null : ltr(formatPct(bp))} hint={words.beforeCosts} />
+}
+
+function Figure({ label, value, note, hint }: { label: string; value: ReactNode; note?: ReactNode; hint?: string }) {
   return (
     <span className={styles.figure}>
       <span className={styles.figureLabel}>{label}</span>
@@ -103,6 +122,7 @@ function Figure({ label, value, note }: { label: string; value: ReactNode; note?
         {/* An em dash rather than a blank: the slot is empty on purpose, not broken. */}
         {value ?? '—'}
       </span>
+      {hint !== undefined && <span className={styles.figureHint}>{hint}</span>}
       {/* Beside the number it is about — his eyes are on the figure, not on a banner (B5). */}
       {note}
     </span>

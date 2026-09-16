@@ -58,3 +58,36 @@ export function currentBalance(
     initialBalanceMinor,
   )
 }
+
+/**
+ * **A day's realised result, and the balance that day started from** — the two figures the daily loss limit is
+ * judged on (audit §3.1; 14, D-205). The judging is `shared/day-limit.ts`.
+ *
+ *   day_net_minor              = Σ net of balance-affecting cards **filed under** the day
+ *   balance_at_day_start_minor = opening + Σ net of those **filed under an earlier day**
+ *
+ * **By `day`, never by `occurred_at`** — the banner in ARCHITECTURE.md §6. A result written at 00:20 about the New
+ * York close is filed under yesterday, belongs to yesterday's loss, and must not be charged to today's. A card
+ * filed under a later day counts in neither figure.
+ *
+ * The start, and not the live balance, because a denominator that shrinks as the day's losses land makes the
+ * percentage climb for the wrong reason. Pure, recomputed on every read, stored nowhere (D-003). Nothing here reads
+ * whether a trade was closed or how — only money already recorded against a day.
+ */
+export type DayLossInput = BalanceInput & { readonly day: string }
+
+export interface DayLoss {
+  readonly day_net_minor: number
+  readonly balance_at_day_start_minor: number
+}
+
+export function dayLoss(initialBalanceMinor: number, results: readonly DayLossInput[], day: string): DayLoss {
+  let net = 0
+  let start = initialBalanceMinor
+  for (const card of results) {
+    // `YYYY-MM-DD` compares as a string in calendar order; the schema holds every `day` to that shape.
+    if (card.day === day) net += netMinor(card)
+    else if (card.day < day) start += netMinor(card)
+  }
+  return { day_net_minor: net, balance_at_day_start_minor: start }
+}

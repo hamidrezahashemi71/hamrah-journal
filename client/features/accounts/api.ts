@@ -25,6 +25,8 @@ export interface AccountInput {
   risk_pct_max_bp: number | null
   /** Hundredths of R, `200` = 2.00; `null` for no warning. */
   rr_min_hundredths: number | null
+  /** Basis points of the start-of-day balance, `300` = 3.00%; `null` for no limit (D-205). */
+  daily_loss_max_bp: number | null
 }
 
 export async function listAccounts(signal: AbortSignal): Promise<Account[]> {

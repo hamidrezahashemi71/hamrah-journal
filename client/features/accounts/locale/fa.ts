@@ -5,7 +5,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * Approved by the owner in `FARSI_COPY_REVIEW.md` §9 and §10 (D-162), plus R10 — an account with cards and no
+ * Approved by the owner in `FARSI_COPY_REVIEW.md` §9 and §10 (D-162), the daily limit in §14, plus R10 — an account with cards and no
  * images, ruled in 12b-3's planning. The account type and the opening date are Latin inside a Farsi line, so
  * each is isolated; the broker arrives with its own `dir="auto"`.
  */
@@ -42,6 +42,9 @@ const fa = {
     minRr: 'حداقل R:R',
     minRrHint: 'پلنی که پایین‌تر از این باشد هشدار می‌گیرد. خالی یعنی بدون هشدار.',
     minRrError: 'R:R بیشتر از صفر وارد کنید، مثلاً 2.00 — یا برای بدون هشدار خالی بگذارید.',
+    dailyLoss: 'حداکثر ضرر روزانه (%)',
+    dailyLossHint: 'از موجودی ابتدای روز. ضرر امروز با این مقایسه می‌شود. خالی یعنی بدون هشدار.',
+    dailyLossError: 'درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای بدون هشدار خالی بگذارید.',
     create: 'ساختن حساب',
     saveChanges: 'ذخیرهٔ تغییرات',
     saving: 'در حال ذخیره…',

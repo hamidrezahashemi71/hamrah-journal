@@ -51,6 +51,13 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > package — so D-006's line stands: **Electron and Tauri remain out.** Written here so the fence and the approved
 > spec do not disagree (D-183's reason). See D-194–D-198.
 
+> **Two derived figures are not the statistics this list refuses** (2026-09-16, 14). `PROMPT_DAY14.md` built a
+> **break-even win rate** — `1 / (1 + R)` from *one* plan's R:R, the rate that plan needs — and **risk in open
+> plans** — the money the plans still open would lose at their stops, summed and divided by today's balance. Neither
+> reads the outcome of a closed trade: no win rate *achieved*, no expectancy, no R-distribution, no adherence. Those
+> stay OUT above and behind Phase 2's trigger below; "any statistic computed across plans" still means them. Written
+> here so the fence and the build agree (D-183's reason) — narrowly, and not as a general carve-out. See D-203, D-204.
+
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
 
@@ -600,6 +607,22 @@ is needed before it is picked up. The designs are in D-201. The rule that govern
 motion requires changing a test's waits, the motion is too slow.*
 
 **No feature was added, and none was removed to make the column fit** (§3, §10).
+
+### 14 — before the first week of real use, 2026-09-16
+
+The last building session before a week of real trading, for three items from
+`TRADING_MATH_AUDIT_AND_PLACEMENT.md` that protect the account during exactly that week, and one guard. Its rule:
+**nothing in it reads the outcome of a closed trade.**
+
+| item | what | decision |
+|---|---|---|
+| §0 | `pnpm db:reset` refuses the real journal unless its full path is typed at a terminal | D-202 |
+| §1 | break-even win rate beside the R:R — plan form, calculator, saved plan; not on a trade | D-203 |
+| §2 | risk in open plans — the strip, and the plan form while he types | D-204 |
+| §3 | a daily loss limit per account (migration 0006, seeded 3.00%) — the day, and a new plan written today | D-205 |
+
+`scope-warden` approved with one cut (a live "N of M counted" in the strip; the caveat is in a fixed line instead).
+Motion and skeletons stay unbuilt (D-201). **Next is not building**: a week of use, then `SPEC.md` §9's timed day.
 
 ### A recurring defect class — read before touching dates
 

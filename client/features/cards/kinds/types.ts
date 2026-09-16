@@ -1,5 +1,6 @@
 import type { CardKindDefinition } from '../../../../shared/card-kinds/types.ts'
 import type { LocalePair } from '../../../app/locale/useWords.ts'
+import type { DayLimitCheck } from '../../../../shared/day-limit.ts'
 import type { Thresholds } from '../../../../shared/position-checks.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
@@ -132,6 +133,11 @@ export interface CardFormProps {
    */
   thresholds: Thresholds
   /**
+   * What the account already carries (14) — for the plan form's lines at the decision moment, ignored by every
+   * other kind. Absent where nobody supplied it, which is silence, never a guessed figure.
+   */
+  exposure?: Exposure
+  /**
    * Where this form's draft is stored, built by the dialog and passed straight through to
    * `CardFormFrame` — a `Form` neither reads nor writes it. Threaded like `images`, for the same
    * reason: the frame owns the machinery, the kind owns only its own fields.
@@ -139,6 +145,20 @@ export interface CardFormProps {
   draftKey: string
   onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
   onCancel: () => void
+}
+
+/**
+ * **What is already at stake when a plan is written** (14, D-204, D-205). Advice only: read by the plan form's
+ * lines and by nothing that builds a payload, so an unloaded list can cost a sentence and never a save.
+ */
+export interface Exposure {
+  /** The plans still open, account-wide — `null` until they load. Summed against `balanceMinor`, the balance now. */
+  readonly openPlans: readonly Card[] | null
+  /**
+   * Today's realised loss against the daily limit — `null` when there is nothing to say, and always `null` unless
+   * the form writes in today: the limit is about the day he is trading, not a day being back-filled.
+   */
+  readonly todayLimit: DayLimitCheck | null
 }
 
 /**

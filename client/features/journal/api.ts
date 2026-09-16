@@ -46,6 +46,9 @@ export interface DayView {
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number
+  /** The net of the results filed under this day, and the balance it started from — the daily limit's two figures (D-205). */
+  day_net_minor: number
+  balance_at_day_start_minor: number
 }
 
 export async function readDay(

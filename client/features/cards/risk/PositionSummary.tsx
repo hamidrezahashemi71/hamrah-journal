@@ -1,5 +1,6 @@
 import { formatMinor } from '../../../../shared/money.ts'
 import { formatScaled } from '../../../../shared/price.ts'
+import { breakEvenBp } from '../../../../shared/break-even.ts'
 import { plannedRrHundredths, riskForVolumeMinor, riskPctBpOf } from '../../../../shared/risk.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
@@ -48,10 +49,17 @@ export function PositionSummary({
   card,
   instruments,
   currency,
+  rrCompanion,
 }: {
   card: Card
   instruments: readonly Instrument[]
   currency: string
+  /**
+   * A figure worked from the R:R, placed immediately **before** it — `PlanView` passes `BreakEvenPart` (14, D-203).
+   * Before rather than after, because the R:R holds the trailing edge the ledger ends on (D-177). A render slot
+   * rather than a flag: the block still names no kind, and the trade and the strip simply pass nothing.
+   */
+  rrCompanion?: (rrHundredths: number) => React.ReactNode
 }) {
   const position = useWords(RISK_WORDS).position
   const fields = useWords(RISK_WORDS).fields
@@ -107,6 +115,7 @@ export function PositionSummary({
                 {pctBp !== null && ` · ${formatPct(pctBp)}`}
               </Part>
             )}
+            {rr !== null && rrCompanion?.(rr)}
             {rr !== null && <Part label={readout.rr}>{formatRr(rr)}</Part>}
           </span>
         )}
@@ -124,6 +133,20 @@ export function PositionSummary({
         </p>
       )}
     </div>
+  )
+}
+
+/**
+ * **What the plan's R:R needs to win** — the saved card's break-even, quieter than the two figures it sits between.
+ * No caveat here: "before costs" is the form's hint, said once where the plan is written.
+ */
+export function BreakEvenPart({ rrHundredths }: { rrHundredths: number }) {
+  const readout = useWords(RISK_WORDS).readout
+  const bp = breakEvenBp(rrHundredths)
+  return bp === null ? null : (
+    <Part label={readout.breakEven} column={styles.companion}>
+      {formatPct(bp)}
+    </Part>
   )
 }
 

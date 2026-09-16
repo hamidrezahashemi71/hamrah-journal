@@ -46,6 +46,8 @@ const en = {
     risk: 'Risk',
     rr: 'R:R',
     size: 'Size',
+    breakEven: 'Break-even',
+    beforeCosts: 'win rate, before costs',
     lots: (lots: string): ReactNode => `${lots} lot`,
     noStop: 'The stop is at the entry, so there is no risk to size against.',
     belowMinLot: 'Even the smallest lot risks more than that, so this trade cannot be taken at this risk.',

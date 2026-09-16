@@ -34,14 +34,25 @@ export function resolveDataRoot(env: NodeJS.ProcessEnv, fallback: string = DEFAU
   return configured === '' ? fallback : path.resolve(configured)
 }
 
-export const DATA_ROOT = resolveDataRoot(process.env)
-export const DB_FILE = path.join(DATA_ROOT, 'hamrah.db')
-export const MEDIA_ROOT = path.join(DATA_ROOT, 'media')
-
 /**
+ * What lives inside a data root — the one statement of the layout, so `pnpm db:reset` can name the files
+ * of the root *it* resolved rather than trusting the module constants below to mean the same folder (14).
+ *
  * Backups live inside the data root, which is the whole point: D-004 already promises that a
  * backup is a folder copy, so keeping them here means copying `data/` to a USB stick carries them
  * along. It also sets the limit honestly — this protects against a mistake in the app, not
  * against losing the drive — and the UI says so rather than letting it be assumed.
  */
-export const BACKUPS_ROOT = path.join(DATA_ROOT, 'backups')
+export function dataPathsOf(root: string): { dbFile: string; mediaRoot: string; backupsRoot: string } {
+  return {
+    dbFile: path.join(root, 'hamrah.db'),
+    mediaRoot: path.join(root, 'media'),
+    backupsRoot: path.join(root, 'backups'),
+  }
+}
+
+export const DATA_ROOT = resolveDataRoot(process.env)
+const LAYOUT = dataPathsOf(DATA_ROOT)
+export const DB_FILE = LAYOUT.dbFile
+export const MEDIA_ROOT = LAYOUT.mediaRoot
+export const BACKUPS_ROOT = LAYOUT.backupsRoot

@@ -10,7 +10,7 @@ import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { CALCULATOR_WORDS } from './locale/index.ts'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
-import { RiskReadout } from '../cards/risk/RiskReadout.tsx'
+import { BreakEvenFigure, RiskReadout } from '../cards/risk/RiskReadout.tsx'
 import { checksOf, RiskAdvice, RrAdvice } from '../cards/risk/PositionNotes.tsx'
 import type { Thresholds } from '../../../shared/position-checks.ts'
 import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
@@ -153,6 +153,7 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
             currency={currency}
             riskNote={<RiskAdvice checks={checks} />}
             rrNote={<RrAdvice checks={checks} priceScale={instrument?.price_scale ?? null} />}
+            breakEven={<BreakEvenFigure derived={risk.derived} />}
           />
         </RiskGroup>
       )}

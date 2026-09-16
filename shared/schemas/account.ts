@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   AccountTypeSchema,
   CurrencySchema,
+  DailyLossMaxBpSchema,
   IdSchema,
   IsoInstantSchema,
   LocalDaySchema,
@@ -34,16 +35,22 @@ const AccountFieldsSchema = z.strictObject({
   risk_pct_max_bp: RiskPctMaxBpSchema.nullable(),
   /** The least R:R he takes, in hundredths — `200` is 2.00. `null` is no floor, so no warning. */
   rr_min_hundredths: RrMinHundredthsSchema.nullable(),
+  /**
+   * The most a day may lose, in basis points of the balance that day started from — `300` is 3.00%. `null` is no
+   * limit, so no warning (D-205).
+   */
+  daily_loss_max_bp: DailyLossMaxBpSchema.nullable(),
 })
 
-/** Absent means "no threshold": a backup written before migration 0005 has no such keys. */
+/** Absent means "no threshold": a backup written before migration 0005 (or 0006) has no such keys. */
 const THRESHOLD_DEFAULTS = {
   risk_pct_max_bp: RiskPctMaxBpSchema.nullable().default(null),
   rr_min_hundredths: RrMinHundredthsSchema.nullable().default(null),
+  daily_loss_max_bp: DailyLossMaxBpSchema.nullable().default(null),
 }
 
 /**
- * The `accounts` row, field for field with SPEC.md §3 and migration 0005.
+ * The `accounts` row, field for field with SPEC.md §3 and migrations 0005 and 0006.
  *
  * Strict: an unknown key fails here just as an unknown column fails at the table. Note what
  * is absent — there is no balance column. The balance is derived from RESULT cards every

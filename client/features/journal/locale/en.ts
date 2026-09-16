@@ -24,6 +24,16 @@ const en = {
     /** A tab's accessible name: "9 Sep, 1 card". */
     tab: (day: string, count: number): string => `${day}, ${count === 1 ? '1 card' : `${String(count)} cards`}`,
   },
+  /**
+   * The daily loss limit (14, D-205). Figures arrive formatted. Today is advice, before the next trade; a past day
+   * is a mark, like a trade's (D-140).
+   */
+  dayLimit: {
+    under: (loss: string, limit: string): ReactNode => `Down ${loss} today. Your daily limit is ${limit}.`,
+    reached: (loss: string, limit: string): ReactNode =>
+      `Down ${loss} today — at or past your ${limit} daily limit. Your rule says stop for today.`,
+    past: (loss: string, limit: string): ReactNode => `down ${loss} · over ${limit} daily max`,
+  },
   page: {
     emptyMonth: (month: string): ReactNode => `Nothing logged in ${month} yet. Pick a day to start.`,
     monthCount: (total: number): ReactNode => `${String(total)} cards this month. Pick a day.`,

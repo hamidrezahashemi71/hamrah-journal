@@ -1,0 +1,44 @@
+/*
+ * Risk in open plans (14). One figure and one qualifier under the strip's heading: a line, not a panel, because the
+ * strip costs a line when there is little in it. The qualifier is secondary text, not a warning — it states what the
+ * figure measures, and the figure is true of that.
+ */
+.line {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.total {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.value {
+  font-weight: var(--weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.boundary {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+/* The plan form's line: the same quiet rule as the read-out's advice (D-140), under the read-out rather than in it. */
+.advice {
+  margin: var(--space-2) 0 0;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-control-hover);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}

@@ -56,6 +56,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
 
   const [thresholds, setThresholds] = useState<ThresholdTexts>(() => ({
     riskPctMax: account?.risk_pct_max_bp == null ? '' : formatScaled(account.risk_pct_max_bp, 100),
+    dailyLossMax: account?.daily_loss_max_bp == null ? '' : formatScaled(account.daily_loss_max_bp, 100),
     rrMin: account?.rr_min_hundredths == null ? '' : formatScaled(account.rr_min_hundredths, 100),
   }))
   const [thresholdRefusals, setThresholdRefusals] = useState<ThresholdRefusals>({})
@@ -92,6 +93,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
         initial_balance_minor: initialBalanceMinor,
         risk_pct_max_bp: rules.risk_pct_max_bp,
         rr_min_hundredths: rules.rr_min_hundredths,
+        daily_loss_max_bp: rules.daily_loss_max_bp,
       })
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.

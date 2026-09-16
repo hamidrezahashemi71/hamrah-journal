@@ -1,5 +1,5 @@
 import { CardShell } from '../../../../design/index.ts'
-import { PositionSummary } from '../../risk/PositionSummary.tsx'
+import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
@@ -23,7 +23,12 @@ export function PlanView({ card, definition, actions, dateNote, media, instrumen
       media={media}
       meta={card.timeframe ?? undefined}
     >
-      <PositionSummary card={card} instruments={instruments} currency={currency} />
+      <PositionSummary
+        card={card}
+        instruments={instruments}
+        currency={currency}
+        rrCompanion={(rr) => <BreakEvenPart rrHundredths={rr} />}
+      />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

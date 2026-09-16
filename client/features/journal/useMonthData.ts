@@ -1,4 +1,7 @@
+import { dayLimitCheck } from '../../../shared/day-limit.ts'
+import { localDay } from '../../../shared/time.ts'
 import { useResource } from '../../app/useResource.ts'
+import type { Exposure } from '../cards/kinds/types.ts'
 import { readInstruments } from '../cards/risk/api.ts'
 import { readOpenPlans } from '../open-plans/api.ts'
 import { readAccount, readDay, readMonth } from './api.ts'
@@ -51,5 +54,18 @@ export function useMonthData(accountId: string, month: string, day: string | nul
     openPlans.reload()
   }
 
-  return { account, view, dayView, openPlans, instruments, reloadAfterWrite }
+  /**
+   * **The selected day's loss against the daily limit** (14, D-205) — derived during render from two reads the page
+   * already makes, and `null` when there is nothing to say. Read only once the day on screen is the day asked for.
+   */
+  const shownDay = dayView.data?.day === day ? dayView.data : null
+  const dayLimit =
+    shownDay === null || account.data === null
+      ? null
+      : dayLimitCheck(shownDay.day_net_minor, shownDay.balance_at_day_start_minor, account.data.daily_loss_max_bp)
+
+  /** What a plan written now has on top of it: the open plans, and — only when the day is today — the day's loss. */
+  const exposure: Exposure = { openPlans: openPlans.data, todayLimit: day === localDay() ? dayLimit : null }
+
+  return { account, view, dayView, openPlans, instruments, dayLimit, exposure, reloadAfterWrite }
 }
