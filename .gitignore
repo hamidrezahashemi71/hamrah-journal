@@ -10,3 +10,6 @@ test-results/
 playwright-report/
 *.log
 .DS_Store
+
+# The journal server's log when started at logon (scripts/README.md). Anchored, see /backup/ above.
+/logs/

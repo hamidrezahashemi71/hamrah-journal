@@ -7,6 +7,7 @@ import { App } from './app/App.tsx'
 import { readDirection, readLanguage } from './app/language.ts'
 import { applyTheme, prefersLight, readTheme, resolveTheme } from './app/theme.ts'
 import { LanguageContext } from './app/locale/useWords.ts'
+import { registerServiceWorker } from './app/service-worker.ts'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('no #root element')
@@ -40,3 +41,5 @@ createRoot(root).render(
     </DirectionProvider>
   </StrictMode>,
 )
+
+registerServiceWorker()

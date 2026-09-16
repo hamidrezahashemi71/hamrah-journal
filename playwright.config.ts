@@ -1,8 +1,7 @@
-import { fileURLToPath } from 'node:url'
-
 import { defineConfig } from '@playwright/test'
 
 import { DIRECTION_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
+import { E2E_DATA_ROOT } from './server/db/e2e-root.ts'
 
 const BASE_URL = 'http://127.0.0.1:5173'
 
@@ -66,6 +65,20 @@ export default defineConfig({
      * these specs were written against. `theme.spec.ts` emulates light explicitly where that is its subject.
      */
     colorScheme: 'dark',
+
+    /**
+     * **A failure leaves its evidence** (13c).
+     *
+     * A 502 from the test server has now interrupted three runs — 12b, 12b-3, 13b-2 — and is still unexplained,
+     * because each time the page, the network and the timing were gone by the time anyone looked. This does not
+     * hunt it; it makes sure the next one is recorded. Passing tests keep nothing, so a green run costs no disk.
+     *
+     * **`test-results/` is emptied when the next run starts.** Copy the folder of a failure before running again.
+     * Open a trace with `pnpm exec playwright show-trace test-results/<test>/trace.zip`.
+     */
+    trace: 'retain-on-failure',
+    video: 'retain-on-failure',
+    screenshot: 'only-on-failure',
   },
 
   /**
@@ -81,8 +94,14 @@ export default defineConfig({
    * `globalSetup`'s ordering against `webServer` is version-dependent. As a dependency it runs
    * after the server is up, before any spec, and a failure stops the whole run.
    */
+  /**
+   * **Every file pattern is anchored at a path separator** (13c). Playwright matches these against the whole
+   * absolute path, so `/direction\.spec\.ts$/` also matched `untouched-direction.spec.ts` and silently dropped
+   * a spec from `e2e-rtl` (D-193). The rename fixed that one file and left the pattern as it was; the three
+   * below all had the same shape. `[\\/]` is the separator on either platform.
+   */
   projects: [
-    { name: 'precondition', testMatch: /health\.setup\.ts$/ },
+    { name: 'precondition', testMatch: /[\\/]health\.setup\.ts$/ },
     {
       name: 'e2e',
       testIgnore: /\.setup\.ts$/,
@@ -96,22 +115,28 @@ export default defineConfig({
      */
     {
       name: 'precondition-rtl',
-      testMatch: /rtl\.setup\.ts$/,
+      testMatch: /[\\/]rtl\.setup\.ts$/,
       dependencies: ['precondition'],
       use: { storageState: RTL_ENGLISH },
     },
     {
       name: 'e2e-rtl',
-      testIgnore: [/\.setup\.ts$/, /direction\.spec\.ts$/],
+      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/],
       dependencies: ['precondition-rtl'],
       use: { storageState: RTL_ENGLISH },
     },
   ],
   webServer: {
-    command: 'pnpm dev',
+    /**
+     * `reset-journal.ts` empties `data-e2e/` first, then the servers start on an empty journal (13c). Before
+     * this, "thrown away between runs" below was not true: the folder only grew, and runs slowed with it
+     * (D-175, 13a, 13b-2). It runs in the command rather than in `globalSetup` so that it precedes the server
+     * whatever Playwright's hook order is, and it refuses any folder but `data-e2e/` (`server/db/e2e-root.ts`).
+     */
+    command: 'node e2e/reset-journal.ts && pnpm dev',
     url: 'http://127.0.0.1:5173',
     /**
-     * Its own database and media directory, thrown away between runs.
+     * Its own database and media directory, thrown away at the start of every run.
      *
      * Day 8's specs write — an account, a card, a pasted image — where the day-7 smoke test only
      * read. Against the default path that means every `pnpm test:smoke` leaves junk accounts in
@@ -136,7 +161,7 @@ export default defineConfig({
      * this is the specific one.
      */
     env: {
-      HAMRAH_DATA_ROOT: fileURLToPath(new URL('./data-e2e', import.meta.url)),
+      HAMRAH_DATA_ROOT: E2E_DATA_ROOT,
       PORT: '8799',
     },
     reuseExistingServer: false,

@@ -502,6 +502,14 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-191 | **A "clear" item carries `NO_VALUE`, never `''`** — `design/SelectMenu.tsx`, and the day's real finding. 2.3.7 permits an empty-valued item, so the first cut gave Symbol's `—` `value=""`. A probe found the cost: **after a draft restore Radix fires `onValueChange("")` at a control already holding `XAUUSD`.** `SymbolField` read that as *"he chose `—`"*, called `setSymbol(null)`, and `risk.reset()` wiped every price and the volume that had just been restored. The defect was mine, not Radix's: `''` already means *"nothing is selected"* to Radix (`shouldShowPlaceholder`), and I asked it to also mean *"he cleared it"* — one value, two facts. A sentinel gives the decision its own identity, and `SelectMenu` now **drops any reported value that is not among its own items**, parsed rather than trusted (D-019) | D-101's shape exactly: absence wearing a value the program accepts. The restored-draft case in `display-vs-record.spec.ts` went red on it, passed on the committed baseline, and so proved the regression was the swap's | trusting a component's change events as user intent; letting the placeholder and a real choice share a value |
 | D-192 | **PHASE4 §7's remaining native-feel items landed here, superseding D-189 for them** — no text selection on chrome (D-136's prose explicitly spared), no tap highlight, `overscroll-behavior: none`, a real `:active`, and scrollbars in the app's own ink on both themes. `scrollbar-*` tokens are **aliases of semantic tokens**, so the light palette inherits them and `tokens.test.ts`' parity assertion needs no second declaration. `scope-warden` ruled these 13c's, citing D-189, and was **overruled by the owner**, whose brief names three of them in its *done means* | a binding ruling reversed with nothing written down is what D-189's own history is about, so the reversal is recorded rather than quietly taken | setting `user-select: none` on the body and carving `[data-prose]` back out, which would leave D-136 one careless selector from being lost |
 | D-193 | **A spec whose filename ends in `direction.spec.ts` is silently excluded from `e2e-rtl`** — `playwright.config.ts`' `testIgnore` is `/direction\.spec\.ts$/`, unanchored, so `untouched-direction.spec.ts` matched it. D-120's new spec ran in one project and not the other, and nothing said so; renamed to `select-menu.spec.ts`, which took `e2e-rtl` from 79 to 82. Found by arithmetic — the count rose by 4 where 7 was expected — and not by any failure | the whole family: a test that does not run is indistinguishable from one that passes, and this suite's counts are the only thing watching | trusting that a new spec runs everywhere merely because it was added |
+| D-194 | **The server serves the built client when started with `--client <dir>`** (`server/http/client.ts`, `pnpm start` = `node server/main.ts --client dist`). `/api` and `/media` are skipped by name before the static handler, everything it serves is `Cache-Control: no-cache`, and a folder with no `index.html` stops the server before the database opens. Without the flag, `pnpm dev`'s behaviour and its 404 text are unchanged | PHASE4 §6.1, and **the premise the brief could not verify was false**: `main.ts` served only `/api` and `/media`, so nothing could have launched the app without Vite. `@hono/node-server/serve-static` was already a dependency, and it already refuses `..` and backslashes. `no-cache` because a revalidation over loopback costs nothing and a stale build of his own journal is the failure worth refusing. Hash routing means `/` is the only document, so there is no fallback to `index.html` and an unknown path stays a 404. `onFound` runs after the response is built, so a header set there never arrives (seen red) | Vite in daily use; a second static server; long-lived caching of hashed assets; a file under `dist/api/` answering for the API |
+| D-195 | **Daily use runs the built server with no watcher, started hidden at logon** — `scripts/journal-server.cmd` (logs to `logs/journal-server.log`), `journal-server-hidden.vbs` (window style 0), and `install-startup.ps1`, which *generates* the `shell:startup` shortcut and has `-Start`, `-Stop`, `-Remove`. **Same port as development, 8787, by the owner's ruling.** The scripts are ASCII with CRLF, held by `.gitattributes` | PHASE4 §6: a PWA does not start a server. **The side benefit, stated as the spec asks: daily use stops running `node --watch`, which is what made saving a `.sql` file migrate the real journal (11b).** That hazard stays in development and leaves normal use. One port means the app and `pnpm dev` can never both be running against `data/`, and `main.ts`' `EADDRINUSE` refusal (D-070) now names the logon server as the likely holder. A `.lnk` holds absolute paths, so it is generated rather than committed. ASCII because Windows PowerShell 5.1 reads a BOM-less script as ANSI, where an em dash's `0x94` decodes to a curly quote that ends a string | a Windows service (admin rights, a harder uninstall); a visible console at logon; a separate app port, which would let two servers write one journal while `--watch` migrates it under the older one; a shortcut committed with one machine's paths |
+| D-196 | **`HAMRAH_DATA_ROOT` is a stated setting, not only a test seam, read through one function, `resolveDataRoot`; a blank value means unset.** Unset still resolves to exactly `<repo>/data` — `/api/health` from the built server with nothing set was byte-identical to the value recorded before any change, `pid` aside. A set value now goes through `path.resolve` | the brief asked for a variable, and **one already existed** (D-055); what it lacked was a stated purpose and a proof that the default had not moved. It is the change that is cheap now and expensive later, because the root is read three times (database, media, backups) and moving it means moving his data. **Behaviour change, for `''` only:** `??` kept an empty string, which resolves against the working directory, so `set HAMRAH_DATA_ROOT=` would have put a journal wherever the server was started (seen red: `Received: "C:\Forex Trading\hamrah-journal"`). The same function feeds the e2e reset (D-199), so the two cannot disagree | a config file; an environments mechanism (D-001); moving the default; a blank variable meaning "here" |
+| D-197 | **A web app manifest (`client/public/manifest.webmanifest`) — standalone, `lang: fa`, `dir: rtl`, both colours the dark `--bg-page` — and icons that live only in `brand/`**, served in dev and emitted at build by a ~25-line plugin in `vite.config.ts`. `index.html` gains the favicon, the manifest link and `theme-color` | PHASE4 §6.2. Dark because it is the default theme (CLAUDE.md UX 7) and the colour shows before the app paints. `client/app/pwa.test.ts` reads the colour from `tokens.css` rather than copying it, and checks each icon exists in `brand/` and is named in the plugin; a changed `theme_color` went red. A plugin rather than copies in `client/public/`, so there is one set of icons | a second copy of the icons; a colour typed from memory; a PWA plugin dependency |
+| D-198 | **The service worker caches nothing and has no fetch handler.** `install` → `skipWaiting`; `activate` → delete every cache that exists, then `clients.claim`. It is registered only by the production build. The reasoning and the unregister steps are written in `sw.js` itself. **Installability was checked in a browser, not assumed:** against the built server, `Page.getInstallabilityErrors` was empty in Playwright's Chromium 151, and in this machine's **Chrome 152 with a persistent profile** it was empty *and* `beforeinstallprompt` fired, with no fetch handler. So the navigation-only fallback the brief allowed was not needed and does not exist | PHASE4 §6.2 and §10: served from loopback, a cache hides no latency, and with the server down there is no journal to show — the risk is only a stale build. No fetch handler means no request passes through the worker, so `/media` range requests cannot be broken by it. Development and the whole e2e suite never register one, because a worker is sticky and would outlive the session that made it. The guard fails on `caches.open`/`.put`/`.addAll`, and on any `respondWith` outside a navigation check (a precaching worker went red). **Not seen:** the prompt in his own Chrome profile, which is the owner's check | an offline cache, a precache or stale-while-revalidate; a pass-through `respondWith`; a worker registered on Vite's port |
+| D-199 | **`data-e2e/` is emptied at the start of every run** — `e2e/reset-journal.ts`, run by the `webServer` command before `pnpm dev`, which deletes the folder only if `HAMRAH_DATA_ROOT` (read by `resolveDataRoot`, with no fallback) is exactly `<repo>/data-e2e` and, on disk, is a plain directory whose real path is still that. Refusals in `server/db/e2e-root.ts` | D-055's "thrown away between runs" was never true (D-175): ~50 MB and 2,993 accounts by 13a, 5.9 minutes against 2.6 on 13b-2. A memory note is not a fix. In the command rather than `globalSetup` so it precedes the server whatever Playwright's hook order is; and a stale server still holding the database makes the delete fail, which is D-070 stopped before the first spec. **An unset variable is a refusal, never `data/`.** Red-proofs in §7's 13c report | cleaning at the end of a run (a failed run keeps its journal for inspection, and a killed run never cleans); a delete driven by a path the harness assumed |
+| D-200 | **Playwright keeps a trace, a video and a screenshot of every failure**, and **all three file patterns in `playwright.config.ts` are anchored at a path separator** (`/[\\/]health\.setup\.ts$/`, `/[\\/]rtl\.setup\.ts$/`, `/[\\/]direction\.spec\.ts$/`). The list is 85 / 82 / 1 / 1 before and after | the 502 has interrupted 12b, 12b-3 and 13b-2 and is still unexplained, each time because the evidence was gone. This does not hunt it; it makes the next one leave a trace. Passing tests keep nothing. `test-results/` is emptied when the next run starts, which the config says. **The patterns:** D-193's was renamed around, not fixed, and the other two had the same shape — the ninth pattern in this project to match more than its author meant. `/\.setup\.ts$/` stays as it is, because "any setup file" is what it means | chasing the intermittent; an unanchored filename pattern |
+| D-201 | **PHASE4 §7's motion items and §8's skeletons were cut by `scope-warden` (binding) and did not land. Phase 4 closes without them.** They are recorded in `SPEC.md` as approved and unbuilt, with no trigger, for a short follow-up session, with the designs from the 13c plan: a skeleton delayed ~180 ms with the loading word kept in the DOM (`e2e/helpers.ts` waits for it to go), and opacity-only motion with no close animation | the brief's own cut order (§5, then §4). 12.5 h were planned against a ~8.7 h day, and the launch chain alone was 8.5 h. Cutting motion alone still left 11 h. **The cost, stated:** "smoother" from the owner's own request is not yet done — the loading words still appear as words, and nothing animates beyond 13b's control transitions | squeezing polish into the end of a session whose purpose was the launch; a "phase 5" label for two leftovers |
 
 ---
 
@@ -1033,6 +1041,80 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 >   themes), then `pnpm test:smoke`. Worth one line for the next session: the same suite took **5.9 minutes
 >   against the grown `data-e2e/` and 2.6 after clearing it**. That is D-175's growth measured rather than
 >   asserted, and the cheapest thing to try first when a run starts timing out at setup.
+>
+> **13c's report, in the same form:**
+>
+> - **The brief's premise was checked first, and it was false** — `server/main.ts` did not serve the built
+>   client (D-194). And one premise ran the other way: the data root already read an environment variable
+>   (D-055). §3 became a restated purpose and a proof, not new code (D-196).
+> - **Went red, for its stated reason** — `client.integration.test.ts` with `serveClient` registering nothing:
+>   the index and asset cases, `expected 404 to be 200`. And the test's first run was red on the code itself:
+>   the `Cache-Control` header was set in `serveStatic`'s `onFound`, which runs after the response is built.
+> - **Went red, for its stated reason** — `paths.test.ts` with the old `??` reading: a blank variable resolved to
+>   `C:\Forex Trading\hamrah-journal`, the working directory. And with the default moved one level:
+>   `…\server\data` for `…\data`.
+> - **Checked, not assumed: his journal did not move.** `/api/health` from the built server, started by
+>   `install-startup.ps1` with nothing set, was byte-identical to the paths recorded from the unchanged code
+>   before any edit, `pid` aside. That server printed no `migrated:` line, so the real journal's schema was
+>   untouched. (The owner's `pnpm dev` had stopped by itself before the capture, so the baseline was read from
+>   `paths.ts` rather than from a live server.)
+> - **Went red, for its stated reason** — `pwa.test.ts` with a precaching fetch handler appended to `sw.js`:
+>   *never calls caches.open*, and the navigation-only check. With `theme_color` changed: `Received: "#000000"`.
+> - **Checked in a browser, not assumed** — installability against the built server on a scratch journal
+>   (D-198): no errors in Chromium 151; in Chrome 152, "in-incognito" with Playwright's default context and **no
+>   errors plus `beforeinstallprompt`** with a persistent profile, with no fetch handler. The same probe saw the
+>   worker registered, `caches.keys()` empty, the Farsi accounts screen rendered, and, after an account, a card
+>   and an image were created through the API, the day page showing the card and its screenshot, with no console
+>   errors. The probe is deleted.
+> - **Went red, for its stated reason** — `e2e-root.integration.test.ts` with the equality check removed: all five
+>   "refuses" cases, the real journal first. With the fallback to `data/` restored: the three "not set" cases —
+>   **but the real journal was still refused**, by the equality check. Two guards were covering that case.
+> - **Did not go red, and why** — the same test with the link check removed stayed green: the real-path
+>   comparison refuses a junction on its own, so the link check is redundant behind it. Recorded and reverted,
+>   per 13b-2's corollary.
+> - **Seen working, not only asserted** — a throwaway failing spec left `trace.zip`, `video.webm` and a screenshot,
+>   and the same run took `data-e2e/` from 6.4 MB to 236 KB before the server started. The spec is deleted. **Not
+>   red-proofed** — retention with the config removed, which is Playwright's documented default (`off`).
+> - **Checked by count** — `playwright test --list` was 85 / 82 / 1 / 1 before the three patterns were anchored and
+>   after, with `direction.spec.ts` still absent from `e2e-rtl` and `select-menu.spec.ts` present there.
+> - **Found by review, not by a test** — `data-integrity-reviewer` (required by `scope-warden` for the recursive
+>   delete), on a different model: **PASS**, five NOTEs. Two were acted on: a test that `E2E_DATA_ROOT` is already
+>   normalised, which is what its string equality relies on; and a pointed message when a stale server holds the
+>   test journal open, instead of a bare `EBUSY`. Left as recorded: the check-then-delete window (one user, and
+>   `rmSync` unlinks a link rather than following it), a junction on a parent (safe, because both sides resolve
+>   through it), and the traversal refusal belonging to `serveStatic` rather than to this repo.
+> - **Found by the session, not fixed** — `pnpm db:reset` deletes the database at `DATA_ROOT` with no guard at
+>   all, and unset means his real journal. It has done so since day 2 and it says "DEV ONLY" in a comment. Recorded
+>   for its own decision, not changed here. Also: `/media` answers a range request with the whole file (200, not
+>   206), which is `serveMediaFile`'s existing behaviour; the worker has no fetch handler, so nothing new touches it.
+> - **Cannot see** — the logon start itself (the shortcut was created, started the server hidden, and was removed
+>   again; the owner's next login is the test); the install prompt in his own Chrome profile; whether no console
+>   window flashes at logon.
+> - **Cut, and said so** — PHASE4 §7's motion and §8's skeletons (D-201).
+> - **Existing files edited** — `server/main.ts`, `server/db/paths.ts`, `playwright.config.ts`, `vite.config.ts`,
+>   `client/index.html`, `client/main.tsx`, `eslint.config.js`, `package.json`, `.gitignore`, `SPEC.md`, this file.
+>   **No existing test file was modified**; `e2e/helpers.ts` and `health.setup.ts` are untouched.
+> - **Counts** — 1099 unit (1082 + `paths.test.ts` 5 + `pwa.test.ts` 12), 288 integration (264 +
+>   `client.integration.test.ts` 12 + `e2e-root.integration.test.ts` 12), 169 e2e (unchanged: 2 preconditions, 85
+>   in `e2e`, 82 in `e2e-rtl`).
+> - **Result** — `pnpm verify` green (typecheck, lint, 1099, 288, 169 of 169 in **3.7 minutes**, from an emptied
+>   journal), then `pnpm test:smoke` 169 of 169 (3.9 min); after the reviewer's two changes, `pnpm verify` green
+>   again — 1099, 288, 169 of 169 in 3.5 minutes. No failure, and so no trace, in any of the three runs.
+>
+> **Phase 4's report** — four sessions (13a, 13b, 13b-2, 13c); `SPEC.md` §8 has the table.
+>
+> - **The rule held.** *Every existing behavioural test passes unmodified*: across the phase, the only existing
+>   specs edited were `card-interaction.spec.ts` (D-180 — a behaviour change the spec asked for, derived from
+>   `<html dir>`), the D-182 driver edits for the Radix swap, which changed how a dropdown is driven and not what
+>   any case asserts, and one Farsi case added to `direction.spec.ts`. Plus test infrastructure (`helpers.ts`,
+>   `tokens.test.ts` extended before the palette, the config). No unit or integration test file was modified.
+> - **Counts** — 965 unit · 264 integration · 142 e2e at the phase's start (the spec's figures); 1099 · 288 · 169 at
+>   its close.
+> - **What it taught, in one line each** — a guard reading one stylesheet had to learn there were two palettes
+>   before the second existed (D-184); a component's change event is not the user's intent (D-191); a filename
+>   pattern matched more than its author meant, twice in one phase (D-193, D-200); and the brief's premise about
+>   the server was false, which is why §0 checked it before planning.
+> - **Left undone** — motion and skeletons (D-201), recorded in `SPEC.md` as approved, with no trigger.
 
 Three layers, each with a different job. None of them chases a coverage number.
 

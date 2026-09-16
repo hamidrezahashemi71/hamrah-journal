@@ -1,6 +1,34 @@
 import react from '@vitejs/plugin-react'
+import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
+
+/**
+ * **The icons stay in `brand/` and nowhere else** (13c). Served at the site root in dev, written to the
+ * root of `dist/` at build — the paths `manifest.webmanifest` and `index.html` name. A copy in
+ * `client/public/` would be a second set to drift from the first.
+ */
+export const BRAND_FILES = ['favicon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'] as const
+
+function brandIcons(): Plugin {
+  const source = (name: string) => fileURLToPath(new URL(`./brand/${name}`, import.meta.url))
+  return {
+    name: 'hamrah-brand-icons',
+    configureServer(server) {
+      server.middlewares.use((request, response, next) => {
+        const name = BRAND_FILES.find((file) => request.url === `/${file}`)
+        if (name === undefined) { next(); return }
+        response.setHeader('Content-Type', name.endsWith('.svg') ? 'image/svg+xml' : 'image/png')
+        response.end(fs.readFileSync(source(name)))
+      })
+    },
+    generateBundle() {
+      for (const name of BRAND_FILES) {
+        this.emitFile({ type: 'asset', fileName: name, source: fs.readFileSync(source(name)) })
+      }
+    },
+  }
+}
 
 /**
  * The client dev server. `/api` and `/media` are proxied to the Hono server so the browser talks
@@ -28,7 +56,7 @@ const API_ORIGIN = `http://127.0.0.1:${API_PORT}`
 
 export default defineConfig({
   root: 'client',
-  plugins: [react()],
+  plugins: [react(), brandIcons()],
   resolve: {
     alias: {
       '@shared': fileURLToPath(new URL('./shared', import.meta.url)),

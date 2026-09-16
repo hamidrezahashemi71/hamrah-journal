@@ -1,0 +1,5 @@
+# Windows launch scripts keep CRLF whatever the checkout setting: cmd.exe misreads LF-only batch files
+# around labels and blocks, and these run at logon where nobody sees the failure (scripts/README.md).
+/scripts/*.cmd text eol=crlf
+/scripts/*.vbs text eol=crlf
+/scripts/*.ps1 text eol=crlf

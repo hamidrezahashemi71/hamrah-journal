@@ -44,6 +44,12 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
+>
+> **An installed web app is not a desktop shell** (2026-09-16, 13c). `PHASE4_SHELL_AND_POLISH_SPEC.md` §6
+> approved a manifest, a no-cache service worker and a logon script that starts the built server. That is still
+> the browser — Chrome's own window around the same client, with no wrapper, no native code and nothing to
+> package — so D-006's line stands: **Electron and Tauri remain out.** Written here so the fence and the approved
+> spec do not disagree (D-183's reason). See D-194–D-198.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
@@ -561,6 +567,39 @@ logical properties, locale digits, key parity, literal text, and the whole e2e s
 | a true Jalali calendar | §11 | **out**, with its own trigger |
 
 **No new feature was added.** The language control is spec §15.2's, not a feature (D-158, D-169).
+
+### Phase 4 — the shell: closed 2026-09-16, after 13c, with two items named and unbuilt
+
+`PHASE4_SHELL_AND_POLISH_SPEC.md` planned ~26 h in three seams. It took four sessions, each cut by `scope-warden`
+in the plan, before any code. As in phase 3, hours were not separately timed, so no actual is claimed.
+
+| session | contents |
+|---|---|
+| **13a** ✅ | the 600px column (D-176) · the position block, chosen by the owner from three (D-177) · the day strip as a grid (D-178) · arrows that follow the screen (D-180) · Jalali beside the Gregorian (D-181) |
+| **13b** ✅ | `tokens.test.ts` over both palettes, before the palette (D-184) · the light theme (D-183) · semantic tokens out of the components (D-185) · the theme preference (D-186) · both preferences and the mark in every toolbar (D-187) · the account-button race (D-188) |
+| **13b-2** ✅ | Radix Select for Symbol and Direction, the untouched-Direction rule asserted against it (D-190, D-191) · five of §7's native-feel items (D-192) · the unanchored ignore pattern (D-193) |
+| **13c** ✅ | the server serves the built app (D-194) · started hidden at logon, no watcher, same port as dev (D-195) · the data root as a setting, default proven (D-196) · the manifest and icons (D-197) · a service worker that caches nothing, installability checked in Chrome 152 (D-198) · `data-e2e/` reset per run (D-199) · failure traces kept, patterns anchored (D-200) |
+
+**What phase 4 delivered.** He opens the journal from an icon, in its own window, on a server that started at
+logon, with no terminal — once he has done the three steps in `scripts/README.md`. It reads in one 600px column with
+risk and R:R where the eye lands, in dark or light, with the theme and language beside each other in every toolbar,
+and Symbol and Direction are real styled controls. The browser caches nothing of it, and his data is where it was.
+
+**What it deliberately did not, and where each went:**
+
+| item | spec | went to |
+|---|---|---|
+| **motion** — dialog open, tab change, a card arriving after save | §7 (rows 7–8) | **remaining, approved, no trigger** (D-201): ~1.5 h. The tokens and the reduced-motion rule landed in 13b; the uses did not |
+| **skeletons** instead of loading words, delayed ~180 ms | §8 | **remaining, approved, no trigger** (D-201): ~2.5 h. The loading words are unchanged |
+| offline caching | §10 | **out**, and guarded (D-198) |
+| a navigation-only offline fallback in the worker | §6.2 | **not needed** — Chrome 152 offered the install without a fetch handler (D-198) |
+| Tailwind, shadcn, a true Jalali calendar, MetaTrader, statistics, a `cards` rebuild | §10 | **out**, unchanged |
+
+**Remaining — PHASE4 §7 motion and §8 skeletons, ~4 h, for one short session.** Already approved; no usage trigger
+is needed before it is picked up. The designs are in D-201. The rule that governs it is the brief's: *if adding
+motion requires changing a test's waits, the motion is too slow.*
+
+**No feature was added, and none was removed to make the column fit** (§3, §10).
 
 ### A recurring defect class — read before touching dates
 
