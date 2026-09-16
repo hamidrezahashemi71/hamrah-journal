@@ -1,0 +1,104 @@
+/*
+ * The styled dropdown (13b-2). It is painted to match `Field.module.css`'s `.control` exactly — the
+ * same height, edge, ground and type — because Symbol and Direction sit in a row beside Entry, Stop
+ * and Target, and a dropdown that did not match them would trade one kind of "web page" for another.
+ *
+ * Semantic tokens only, so both themes follow (`palette-use.test.ts`), and logical properties only, so
+ * the whole thing mirrors in Farsi (`logical-properties.test.ts`).
+ */
+
+.trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: 32px;
+  padding: var(--space-2) var(--space-3);
+  /* `--border-control`, not `--border`: the same 3:1 floor every other control answers to. See tokens.css. */
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+  /* Symbols are read against MetaTrader, so they line up as a column like every other figure. */
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  cursor: pointer;
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+
+.trigger:hover:not(:disabled) {
+  border-color: var(--border-control-hover);
+}
+
+/*
+ * Nothing chosen. Radix marks the trigger `data-placeholder` while the value is empty, which is the
+ * one hook that tells "he has not said" apart from "he said this" — D-120's distinction, in CSS.
+ */
+.trigger[data-placeholder] {
+  color: var(--text-faint);
+}
+
+.invalid {
+  border-color: var(--loss);
+}
+
+/* The arrow is a hint, not a control: it never competes with the value beside it. */
+.icon {
+  flex: none;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+/*
+ * The menu. It renders inside the open `<dialog>` rather than through a portal, so it is already in
+ * the top layer and needs no z-index war with the backdrop.
+ */
+.content {
+  /* As wide as the box it came from — Radix measures the trigger and exposes it. */
+  min-inline-size: var(--radix-select-trigger-width);
+  max-block-size: var(--radix-select-content-available-height);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.viewport {
+  padding: var(--space-1);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  min-height: 28px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-base);
+  font-variant-numeric: tabular-nums;
+  line-height: var(--leading-body);
+  cursor: pointer;
+  /* Radix drives selection from the keyboard as well as the mouse, so the ring would double up with
+     `[data-highlighted]` below. The highlight IS the focus indicator here. */
+  outline: none;
+  user-select: none;
+}
+
+/*
+ * The row under the cursor or the arrow keys. One state for both, which is Radix's own model and the
+ * right one: a list you can walk with the keyboard should not look different from one you point at.
+ */
+.item[data-highlighted] {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* The row that is already the value. Marked by weight rather than by colour, so it survives being
+   highlighted at the same time without the two fighting for the same pixel. */
+.item[data-state='checked'] {
+  font-weight: var(--weight-medium);
+}

@@ -201,17 +201,31 @@ export async function readForm(page: Page): Promise<ScreenState> {
       const control = label.htmlFor === '' ? null : document.getElementById(label.htmlFor)
       if (control instanceof HTMLInputElement && control.type === 'file') continue
 
-      const readable =
+      /**
+       * **A Radix trigger reports its value as `data-value`** (13b-2). It is a `<button>`, so it has no
+       * `.value` to read, and its text is the *label* — `Short`, or `فروش` — where the row holds `SHORT`.
+       * Reading the text would compare a word against a value: green in English, red in Farsi, and wrong
+       * in both. `SelectMenu` writes the attribute from the same expression it hands Radix, so what the
+       * DOM reports and what the control holds cannot drift apart.
+       *
+       * A `<button>` *without* one is still unreadable. This must keep failing loudly rather than quietly
+       * skipping a field (D-151) — that guard is the only reason this swap could be made safely at all.
+       */
+      const chosen = control instanceof HTMLButtonElement ? control.dataset.value : undefined
+      const native =
         control instanceof HTMLInputElement ||
         control instanceof HTMLTextAreaElement ||
         control instanceof HTMLSelectElement
-      if (!readable) {
+          ? control.value
+          : undefined
+      const read = chosen ?? native
+      if (read === undefined) {
         unreadable.push(`label "${name}" is for ${control === null ? 'no element' : `a <${control.tagName.toLowerCase()}>`}, which has no value to read`)
         continue
       }
 
       if (Object.hasOwn(values, name)) duplicates.push(name)
-      values[name] = control.value
+      values[name] = read
     }
 
     for (const region of Array.from(dialog.querySelectorAll('[aria-live]'))) {
@@ -235,13 +249,35 @@ export async function readForm(page: Page): Promise<ScreenState> {
   return state
 }
 
-/** One recipe step, as a person does it: fill and move on, or pick an option. */
-export async function apply(page: Page, step: Step): Promise<void> {
-  const control = page.getByRole('dialog').getByLabel(step.label, { exact: true })
-  if ('select' in step) {
-    await control.selectOption(step.select)
+/**
+ * **Choose a value in a dropdown, whichever kind of dropdown it is** (13b-2, D-182's sanctioned edit).
+ *
+ * Symbol and Direction are `@radix-ui/react-select` from 13b-2; Timeframe and account type are still
+ * native `<select>`s and stay that way. One helper covers both, rather than each spec knowing which is
+ * which: a recipe says *what a person picks*, and which widget implements it is not the recipe's business.
+ *
+ * **The option is found by `data-value`, never by its label.** So the recipes keep naming the value the
+ * row stores (`SHORT`) rather than the word on screen (`Short`, and `فروش` under Farsi), and the whole
+ * comparison stays in record space — where `screen-vs-row.ts` built it, and the only place it is true in
+ * both languages.
+ */
+export async function pick(page: Page, label: string, value: string): Promise<void> {
+  const control = page.getByRole('dialog').getByLabel(label, { exact: true })
+  if ((await control.evaluate((element) => element.tagName)) === 'SELECT') {
+    await control.selectOption(value)
     return
   }
+  await control.click()
+  await page.locator(`[role="option"][data-value="${value}"]`).click()
+}
+
+/** One recipe step, as a person does it: fill and move on, or pick an option. */
+export async function apply(page: Page, step: Step): Promise<void> {
+  if ('select' in step) {
+    await pick(page, step.label, step.select)
+    return
+  }
+  const control = page.getByRole('dialog').getByLabel(step.label, { exact: true })
   await control.fill(step.fill)
   // Blur, as a person moving to the next box does — the time field normalises on blur (D-079).
   await control.press('Tab')

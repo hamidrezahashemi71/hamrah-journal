@@ -212,6 +212,20 @@
   --motion: 200ms;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
 
+  /*
+   * ── The browser's own parts (13b-2, PHASE4 spec §7) ──────────────────────────────────
+   *
+   * `color-scheme` already gets the platform scrollbar approximately right — that is what it is for.
+   * These take it the rest of the way: the same warm neutral as every other edge in the app, rather
+   * than the platform's cold grey down the side of a warm ink page.
+   *
+   * **Aliases of semantic tokens, deliberately.** Pointing them at the raw ramp would make them
+   * themed tokens the light palette has to declare again (`token-sheet.ts`); following `--border-strong`
+   * and `--bg-surface` means they cross to the light theme on their own and cannot drift from it.
+   */
+  --scrollbar-thumb: var(--border-strong);
+  --scrollbar-track: var(--bg-surface);
+
   color-scheme: dark;
 }
 
@@ -351,4 +365,48 @@ body {
   outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
   border-radius: var(--radius-sm);
+}
+
+/*
+ * ── What makes it read as an application rather than a page (13b-2, PHASE4 spec §7) ────
+ *
+ * Small, cheap, and none of it changes what the app does. The motion half of that list — the
+ * duration tokens, the 120–200 ms range and `prefers-reduced-motion` — landed in 13b and is above;
+ * `:focus-visible` was already the only focus rule this app had. What was left is here.
+ */
+
+html {
+  /* The page stops bouncing past its ends, the way a window does and a document does not. */
+  overscroll-behavior: none;
+  /* No grey flash over a control that was tapped. */
+  -webkit-tap-highlight-color: transparent;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+  scrollbar-width: thin;
+}
+
+/*
+ * **Chrome does not select. Prose does.**
+ *
+ * Dragging across a button, a tab or a label and painting it blue is the plainest "this is a web
+ * page" tell there is. But **D-136 stands**: a click inside a card's words selects text and does not
+ * open the card, and a double-click selects a word — behaviour that was deliberate, tested, and must
+ * survive this.
+ *
+ * So this names the controls rather than setting `user-select: none` on the body and carving
+ * `[data-prose]` back out. The blunt version would have put the exception one careless selector away
+ * from being lost, on the one behaviour a spec exists to protect.
+ */
+:where(button, label, legend, summary, [role='tab'], [role='option']) {
+  user-select: none;
+}
+
+/*
+ * Instant press feedback, on every control and on the ones not written yet.
+ *
+ * One rule rather than an `:active` block per component, for the reason the focus ring is one rule:
+ * the next control gets it by existing. A press, not a colour — the palette is already carrying
+ * hover and selection, and a third ground would be asking the eye to tell three greys apart.
+ */
+:where(button, [role='tab'], [role='option']):active:not(:disabled) {
+  transform: translateY(1px);
 }

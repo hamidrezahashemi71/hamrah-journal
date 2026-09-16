@@ -24,7 +24,8 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   // position — so it sits with the risk. And its hint says what the box really accepts: `20000` is fine.
   await expect(dialog.getByRole('group', { name: 'Risk and size' }).getByLabel('Account size', { exact: true })).toBeVisible()
   await expect(box('Account size')).toHaveAccessibleDescription(/^Up to two decimals/)
-  await expect(box('Symbol')).toHaveValue('XAUUSD')
+  // Symbol is a Radix control from 13b-2, and reports its value as `data-value` rather than `.value`.
+  await expect(box('Symbol')).toHaveAttribute('data-value', 'XAUUSD')
 
   await box('Entry').fill('4394.12')
   await box('Stop').fill('4389.12')

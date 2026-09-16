@@ -4,7 +4,7 @@ import { decimalsFor } from '../../../../shared/price.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { DirectionSchema } from '../../../../shared/schemas/primitives.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
-import { Field, Select, TextInput } from '../../../design/index.ts'
+import { Field, NO_VALUE, SelectMenu, TextInput } from '../../../design/index.ts'
 import { RISK_WORDS } from './locale/index.ts'
 import type { Direction } from './types.ts'
 import styles from './Risk.module.css'
@@ -192,28 +192,23 @@ export function DirectionField({
   return (
     <Field label={words.direction} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
-        <Select
+        <SelectMenu
           id={id}
-          aria-describedby={describedBy}
+          describedBy={describedBy}
           invalid={invalid}
-          value={value ?? ''}
-          onChange={(event) => {
+          // Null shows the placeholder and selects nothing — Radix's own behaviour for `''`, which is
+          // D-120. There is no `—` *item* here: an unset direction is arrived in, never chosen.
+          value={value}
+          onChange={(next) => {
             // Parsed rather than cast, so only the two the schema declares can get through.
-            const parsed = DirectionSchema.safeParse(event.target.value)
+            const parsed = DirectionSchema.safeParse(next)
             if (parsed.success) onChange(parsed.data)
           }}
-        >
-          {value === null && (
-            <option value="" disabled>
-              —
-            </option>
-          )}
-          {DirectionSchema.options.map((option) => (
-            <option key={option} value={option}>
-              {option === 'LONG' ? words.long : words.short}
-            </option>
-          ))}
-        </Select>
+          items={DirectionSchema.options.map((option) => ({
+            value: option,
+            label: option === 'LONG' ? words.long : words.short,
+          }))}
+        />
       )}
     </Field>
   )
@@ -241,20 +236,23 @@ export function SymbolField({
   return (
     <Field label={words.symbol} {...(error !== undefined ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
-        <Select
+        <SelectMenu
           id={id}
-          aria-describedby={describedBy}
+          describedBy={describedBy}
           invalid={invalid}
-          value={value ?? ''}
-          onChange={(event) => { onChange(event.target.value === '' ? null : event.target.value) }}
-        >
-          <option value="">—</option>
-          {instruments.map((instrument) => (
-            <option key={instrument.symbol} value={instrument.symbol}>
-              {instrument.symbol}
-            </option>
-          ))}
-        </Select>
+          value={value}
+          onChange={(next) => { onChange(next === NO_VALUE ? null : next) }}
+          /**
+           * Choosing `—` takes the position off the card (D-114), so it is a real, selectable item — and
+           * it carries `NO_VALUE`, never `''`. `''` is Radix's own "nothing is selected", which it reports
+           * spuriously after a draft restore; sharing that value made a restore look like a clear and
+           * wiped the form. See `SelectMenu`.
+           */
+          items={[
+            { value: NO_VALUE, label: '—' },
+            ...instruments.map((instrument) => ({ value: instrument.symbol, label: instrument.symbol })),
+          ]}
+        />
       )}
     </Field>
   )

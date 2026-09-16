@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { pick } from './form-cases.ts'
 import { dialogClosed, openADay } from './helpers.ts'
 
 /**
@@ -39,8 +40,9 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   // --- The plan, before the open. Three prices and a percentage; the app supplies the size.
   await page.getByRole('button', { name: '#plan' }).click()
   await fill(page, 'Notes', 'فروش در مقاومت لندن')
-  await box(page, 'Direction').selectOption('SHORT')
-  await box(page, 'Timeframe').selectOption('M15')
+  // Direction is a Radix control from 13b-2 and Timeframe is still native; `pick` covers both (D-182).
+  await pick(page, 'Direction', 'SHORT')
+  await pick(page, 'Timeframe', 'M15')
   await fill(page, 'Entry', '4394.12')
   await fill(page, 'Stop', '4399.12')
   await fill(page, 'Target', '4380.00')
@@ -59,8 +61,9 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   await expect(dialog(page).getByRole('heading', { name: 'Record the trade' })).toBeVisible()
 
   // Seeded with the plan's numbers — a starting point, not a copy of its words.
-  await expect(box(page, 'Symbol')).toHaveValue('XAUUSD')
-  await expect(box(page, 'Direction')).toHaveValue('SHORT')
+  // The two Radix boxes carry their value as `data-value`; Timeframe is still a native select (13b-2).
+  await expect(box(page, 'Symbol')).toHaveAttribute('data-value', 'XAUUSD')
+  await expect(box(page, 'Direction')).toHaveAttribute('data-value', 'SHORT')
   await expect(box(page, 'Timeframe')).toHaveValue('M15')
   await expect(box(page, 'Entry')).toHaveValue('4394.12')
   await expect(box(page, 'Stop')).toHaveValue('4399.12')

@@ -91,6 +91,41 @@ test.describe('in Farsi', () => {
     await page.keyboard.press('ArrowLeft')
     await expect(tabs(page).nth(1), 'ArrowLeft moved to the next day').toHaveAttribute('aria-selected', 'true')
   })
+
+  /**
+   * **The Select menu opens on the leading edge, which in Farsi is the right** (13b-2).
+   *
+   * Radix takes direction from the `DirectionProvider` in `main.tsx` and not from `<html dir>`, so a
+   * menu can open on the wrong side while every attribute on the page says right-to-left — the same
+   * seam that made 12a's tab strip mirror correctly while its arrow keys did not (D-145). Asserted by
+   * geometry, in Farsi, because it is the kind of thing only a person sees.
+   *
+   * The trailing edges are compared: `align="start"` puts the menu's start edge on the trigger's, and
+   * in a right-to-left page that edge is the right-hand one.
+   */
+  test('a Select opens on the leading edge, which here is the right', async ({ page }) => {
+    await openADayByApi(page, 'Direction fa select')
+    await page.getByRole('button', { name: '#plan' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toBeVisible()
+
+    // By its Farsi label — this screen is Farsi, and the point is the direction, not the wording.
+    const symbol = dialog.getByLabel('نماد', { exact: true })
+    await symbol.click()
+    const menu = page.getByRole('listbox')
+    await expect(menu, 'the menu is open').toBeVisible()
+
+    const [trigger, list] = await Promise.all([symbol.boundingBox(), menu.boundingBox()])
+    expect(trigger, 'the Symbol box is laid out').not.toBeNull()
+    expect(list, 'the menu is laid out').not.toBeNull()
+
+    const triggerEnd = (trigger?.x ?? Number.NaN) + (trigger?.width ?? 0)
+    const listEnd = (list?.x ?? Number.NaN) + (list?.width ?? 0)
+    expect(
+      Math.abs(triggerEnd - listEnd),
+      'the menu is aligned to the right edge of the box it came from',
+    ).toBeLessThan(4)
+  })
 })
 
 test.describe('in English', () => {

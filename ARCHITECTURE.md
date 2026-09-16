@@ -498,6 +498,10 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-187 | **Theme and language are one pair of preferences, in every toolbar, filled into a `ToolbarEndContext` slot from `App.tsx`** — `app/Preferences.tsx`; `accounts.language` moved to `common.preferences.language` and the Accounts page keeps no copy. The toolbar also gained the mark (`design/Mark.tsx`), inline so its stroke follows the theme | PHASE4 spec §5: the control worked and he still could not find it (*«هنوز نمیبینم»*) — inside a screen you visit, not where a setting is looked for. A slot rather than a prop on four toolbars, because `design/` may not import `app/` and because a fifth screen would forget the prop (D-176's argument). **In every toolbar rather than the journal's alone**: with no accounts the app lands on the accounts screen, so a pair living only in the journal is unreachable on a first run — in Farsi, by default. The mark is inline rather than `<img src="logo.svg">` because the hollow bar is a stroke, and the file's own bone would be half invisible on paper; a guard holds it at 3:1 on the toolbar in both palettes. New Farsi (`ظاهر`, `روشن`, `تیره`) was ruled on by the owner in planning and written into `FARSI_COPY_REVIEW.md` §13 before any code | two controls for one setting, which is D-003's argument applied to the interface; a preference reachable only after an account exists; a logo that vanishes on one theme; Farsi written without his ruling |
 | D-188 | **`openAccountForm` in `e2e/helpers.ts` chooses the account button only after the list has settled** — the accounts response is awaited, then `Loading…` must be gone, then exactly one of the two buttons is asserted. `bidi.spec.ts` dropped its own copy; `playwright.config.ts` pins `colorScheme: 'dark'` | 13a's first run on an empty `data-e2e/` found it: `AccountsPage` shows "New account" while the list loads (`accounts.data?.length !== 0` is true of `null`) and swaps it for "Create an account" when the list arrives empty, and the helper chose by count at the instant either was visible. **Fixed before the toolbar gained buttons**, not after, because the surface it searches was about to grow. Proven with the list served empty after a swept delay: 2 of 21 attempts failed on the vanished button before, 0 of 21 after, then both specs run against a genuinely emptied journal. The colour scheme is pinned for the same class of reason: Playwright's own default is `light`, so the moment a light palette existed, 152 specs written against dark were quietly running in a theme nobody chose | a helper that acts on something other than what it names; the harness deciding the theme without saying so; fixing a wrong-button race after adding buttons |
 | D-189 | **Radix Select moved a third time, to 13b-2, and PHASE4 §7's nine native-feel items to 13c** — `scope-warden` (binding), 14.0 h planned against a ~8.7 h day | the nine were the brief's own first cut and pair with 13c's motion work. Select is the largest single item and rewrites the drivers the whole display-vs-record net stands on, while this session's actual complaint was the toggles he cannot find. **The cost, stated plainly and for the third session running** (D-149, D-182): "Symbol and Direction are real styled controls" is still not true, and the untouched-Direction rule (D-120, D-125) is still the thing to assert first when it lands. Waiting is safe because native selects work and 12b made `readForm` fail loudly rather than silently on the swap (D-151) | a third deferral left unsaid; the swap squeezed into the end of a session again; the day's must-land cut instead |
+| D-190 | **Symbol and Direction are `@radix-ui/react-select` 2.3.7 (`design/SelectMenu.tsx`); Timeframe and account type stay native** — the item deferred by D-149, D-182 and D-189, landed. The dependency replaces the native `<select>` in exactly two boxes and nowhere else. **`Select.Content` renders without a `Select.Portal`**: Portal defaults to `document.body`, which is *below* a modal `<dialog>`'s top layer, so the menu would open behind the form it belongs to — asserted by clicking an option and watching the choice land, not by `toBeVisible`, which passes on an element painted under the backdrop. The trigger carries **`data-value`**, so `readForm` still reads the screen in record space: the trigger shows `Short` (and `فروش` in Farsi) where the row holds `SHORT` | a native select cannot be styled, which is where most of *"looks more professional"* comes from (PHASE3 §12); and D-120 was until today proved only against a control that was about to be deleted | adopting the primitive for every select in the app; reading the trigger's **text**, which is a word in one language and a value in none |
+| D-191 | **A "clear" item carries `NO_VALUE`, never `''`** — `design/SelectMenu.tsx`, and the day's real finding. 2.3.7 permits an empty-valued item, so the first cut gave Symbol's `—` `value=""`. A probe found the cost: **after a draft restore Radix fires `onValueChange("")` at a control already holding `XAUUSD`.** `SymbolField` read that as *"he chose `—`"*, called `setSymbol(null)`, and `risk.reset()` wiped every price and the volume that had just been restored. The defect was mine, not Radix's: `''` already means *"nothing is selected"* to Radix (`shouldShowPlaceholder`), and I asked it to also mean *"he cleared it"* — one value, two facts. A sentinel gives the decision its own identity, and `SelectMenu` now **drops any reported value that is not among its own items**, parsed rather than trusted (D-019) | D-101's shape exactly: absence wearing a value the program accepts. The restored-draft case in `display-vs-record.spec.ts` went red on it, passed on the committed baseline, and so proved the regression was the swap's | trusting a component's change events as user intent; letting the placeholder and a real choice share a value |
+| D-192 | **PHASE4 §7's remaining native-feel items landed here, superseding D-189 for them** — no text selection on chrome (D-136's prose explicitly spared), no tap highlight, `overscroll-behavior: none`, a real `:active`, and scrollbars in the app's own ink on both themes. `scrollbar-*` tokens are **aliases of semantic tokens**, so the light palette inherits them and `tokens.test.ts`' parity assertion needs no second declaration. `scope-warden` ruled these 13c's, citing D-189, and was **overruled by the owner**, whose brief names three of them in its *done means* | a binding ruling reversed with nothing written down is what D-189's own history is about, so the reversal is recorded rather than quietly taken | setting `user-select: none` on the body and carving `[data-prose]` back out, which would leave D-136 one careless selector from being lost |
+| D-193 | **A spec whose filename ends in `direction.spec.ts` is silently excluded from `e2e-rtl`** — `playwright.config.ts`' `testIgnore` is `/direction\.spec\.ts$/`, unanchored, so `untouched-direction.spec.ts` matched it. D-120's new spec ran in one project and not the other, and nothing said so; renamed to `select-menu.spec.ts`, which took `e2e-rtl` from 79 to 82. Found by arithmetic — the count rose by 4 where 7 was expected — and not by any failure | the whole family: a test that does not run is indistinguishable from one that passes, and this suite's counts are the only thing watching | trusting that a new spec runs everywhere merely because it was added |
 
 ---
 
@@ -579,6 +583,15 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 > The other half is the same honesty: **say what the guard cannot see.** 11c′ recorded that the
 > round-trip spec would not have caught D-097, because an over-precise price is now refused at save
 > rather than dropped. Keep writing that sentence.
+>
+> **Corollary, from 13b-2 — if a mutation will not go red, write down why. Do not go looking for a
+> mutation that will.** 13b's `applyTheme` proof is the case: commenting the call out left the whole
+> theme spec green, because `ThemeToggle`'s mount effect sets the same attribute — the call is what
+> stops a flash of the wrong palette before React mounts, and nothing in a spec can see a flash. The
+> honest move was to record that and revert, and it is the one worth making a rule, because the
+> temptation runs the other way: swapping mutations until one fails produces a red that proves only
+> that *something* was covered, and quietly answers a question nobody asked. A line saying which line
+> is uncovered and why is worth more than a green tick bought that way.
 >
 > ### Standing rule, from 12b-3 — a condition checked once at the gate is not an invariant
 >
@@ -957,6 +970,69 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 >   parity block; `palette-use.test.ts` 3; `theme.test.ts` 8), 264 integration (unchanged), 162 e2e: two
 >   preconditions, 81 in `e2e` and 79 in `e2e-rtl` (each + `theme.spec.ts`' 5).
 > - **Result** — `pnpm verify` green (typecheck, lint, 1082, 264, 162 of 162), then `pnpm test:smoke` 162 of 162.
+>
+> **13b-2's report, in the same form:**
+>
+> - **Went red, for its stated reason** — D-120's new case against the shipping Radix control, with the
+>   Select made to fall back to its first option: *"Received: `Long▾`"* on an untouched Direction, and
+>   nothing else failed. Reverted.
+> - **A red that proved something it was not asked to, and changed the code** — in that same run the
+>   trigger's `data-value` still read `""` **while the control displayed `Long`**. The visible-text
+>   assertion caught the mutation; the `data-value` assertion passed straight through it — and
+>   `data-value` is what `readForm` compares the screen against the row with. Two expressions, one
+>   value, free to disagree. They are one `const` now (D-190), so the attribute cannot lie about what
+>   Radix holds.
+> - **Went red, and the regression was mine** — `display-vs-record.spec.ts`' restored-draft case, 3 of 3
+>   repeats. The same test on the committed baseline, with only the tracked changes stashed, passed 2 of
+>   2. That is what established it was the swap's and not a flake, before a line of fixing was written.
+> - **Found by a throwaway probe, not by reasoning** — the draft was written *perfectly*
+>   (`volume:"0.04"`, `riskPct:"0.53"`, `symbol:"XAUUSD"`), and the form was blank in **every** field
+>   after the reload. That ruled out the leading theory (a write-time wipe) and pointed at the restore.
+>   Instrumenting `onValueChange` then printed the actual cause: `next="" selected="XAUUSD"`, fired at
+>   both controls after the restore (D-191). The probe is deleted.
+> - **Found by arithmetic, not by a failure** — the e2e count rose by 4 where 7 was expected. D-193: the
+>   new spec's filename matched `e2e-rtl`'s ignore pattern, so it never ran right-to-left. Renamed; it
+>   now passes in both projects, the Radix menu included.
+> - **Checked, not assumed** — `isTypingIn`'s `TYPING_TAGS` holds `SELECT`, and a Radix trigger is a
+>   `<button>`, so that guard no longer covers these two boxes. It is harmless only because
+>   `useCardKeymap` bails whenever any `dialog[open]` exists and both controls live only inside dialogs.
+>   Worth writing down rather than rediscovering.
+> - **Verified in 2.3.7's own source rather than from the docs**, which answer none of it: `SelectTrigger`
+>   is `Primitive.button` with `role="combobox"` and forwards arbitrary props; `SelectPortal` is optional;
+>   `useDirection(dir)` reads the provider `main.tsx` already wires; `shouldShowPlaceholder(value)` is
+>   `value === '' || value === undefined`.
+> - **Not red-proofed** — the five §7 chrome items (D-192), which are CSS with no behaviour to assert;
+>   the Farsi menu-side case and the Escape case passed on their first run and were never seen to fail,
+>   so they are preservation checks, not proofs.
+> - **Cannot see** — whether the menu *reads* well, which is the owner's eye; a Farsi user picking a
+>   symbol by keyboard type-ahead, which no spec exercises; whether any **other** spec is excluded by a
+>   `testIgnore` pattern the way D-193's was, since only this one's count was checked.
+> - **Found by review, not by a test** — `data-integrity-reviewer` was not run, by the same ruling as 13a
+>   and 13b: no schema, delete path, money arithmetic or balance change. Nothing here touches a card row.
+> - **A failure not explained, said plainly** — a full `pnpm verify` failed **1 of 169**: `direction.spec.ts`'
+>   Farsi case, at `openADayByApi`'s `toBeEnabled` guard. The page snapshot is why it is not a direction
+>   failure — *«این حساب باز نشد»* beside *«درخواست ناموفق بود (502)»*. The API did not answer, so there was
+>   no picker to enable, and the assertion that fired was downstream of a server that was not there. The
+>   same spec passes 4 of 4 in isolation, both Farsi cases included. It is the shape 12b and 12b-3 recorded
+>   and did not explain — the busy server mid-run — and `data-e2e/` had grown from 6.5 MB to 10 MB (163 to
+>   427 files) across the session's runs, which is D-175's growth and 13a's stated cause of setup timeouts
+>   in a long one. The folder was cleared and the suite re-run. **Recorded, not retried away**, and not
+>   claimed as understood: clearing the journal is a mitigation for the slowness, not an explanation of
+>   the 502.
+> - **Existing files edited, and why each had to be** — `e2e/form-cases.ts`, `e2e/plan-to-trade.spec.ts`,
+>   `e2e/calculator.spec.ts` (the driver edits D-182 sanctioned by name; **no recipe in `CASES` changed**,
+>   only how a dropdown is driven and read); `e2e/direction.spec.ts` (one added Farsi case);
+>   `shared/file-length.test.ts` (`RiskFields.tsx` 304 → 302, a ceiling *lowered*, which that guard's own
+>   rules require); `client/design/tokens.css`, `client/design/index.ts`, `ARCHITECTURE.md`.
+>   `e2e/screen-vs-row.ts` was listed by D-182 and **needed no change** — `data-value` kept the comparison
+>   in record space, and `EMPTY` already read `—` as blank. **No unit or integration test file was
+>   modified, and no existing spec's assertions changed.**
+> - **Counts** — 1082 unit (unchanged), 264 integration (unchanged), 169 e2e: two preconditions, 85 in
+>   `e2e` (81 + `select-menu.spec.ts`' 3 + `direction.spec.ts`' 1) and 82 in `e2e-rtl` (79 + 3).
+> - **Result** — `pnpm verify` green (typecheck, lint, 1082, 264, **169 of 169**, both directions and both
+>   themes), then `pnpm test:smoke`. Worth one line for the next session: the same suite took **5.9 minutes
+>   against the grown `data-e2e/` and 2.6 after clearing it**. That is D-175's growth measured rather than
+>   asserted, and the cheapest thing to try first when a run starts timing out at setup.
 
 Three layers, each with a different job. None of them chases a coverage number.
 
