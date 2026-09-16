@@ -118,3 +118,95 @@
   border-inline-start: 1px solid var(--border);
   padding-inline-start: var(--space-3);
 }
+
+/* ── Folding (14c, D-208) ─────────────────────────────────────────────────────────────────
+   The chevron holds the header's trailing edge, like the amount — so when a row has an amount, the amount keeps
+   the edge's auto margin and the chevron follows it. Always visible: unlike Edit and Delete it is a way of
+   reading the day, and a control that appears only on hover is one the keyboard never learns exists. */
+.fold {
+  margin-inline-start: auto;
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+}
+
+.amount ~ .fold {
+  margin-inline-start: 0;
+}
+
+.fold:hover {
+  color: var(--text-primary);
+  border-color: var(--border-control);
+}
+
+/* The panel carries the entry's own rhythm, so an unfolded row lays out exactly as it did before 14c. A panel
+   with nothing in it takes no gap — a result with no note is as tall as it was. `hidden` must still win over
+   `display: flex`, which is why it is restated. */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.panel:empty,
+.panel[hidden] {
+  display: none;
+}
+
+/* Height, 200 ms, one easing — 13b's tokens. Radix measures the panel on open and holds it mounted until the
+   close animation ends; a card that mounts already open does not animate. The clip is inside the keyframes, so
+   it lasts only as long as the motion: a standing `overflow: hidden` would cut the copy icons' focus rings. */
+.panel[data-state='open'] {
+  animation: fold-open var(--motion) var(--ease-out);
+}
+
+.panel[data-state='closed'] {
+  animation: fold-close var(--motion) var(--ease-out);
+}
+
+@keyframes fold-open {
+  from {
+    block-size: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+  to {
+    block-size: var(--radix-collapsible-content-height);
+    opacity: 1;
+    overflow: hidden;
+  }
+}
+
+@keyframes fold-close {
+  from {
+    block-size: var(--radix-collapsible-content-height);
+    opacity: 1;
+    overflow: hidden;
+  }
+  to {
+    block-size: 0;
+    opacity: 0;
+    overflow: hidden;
+  }
+}
+
+/* The tokens are already zero here; `none` as well, because Radix unmounts at once for `none` and otherwise waits
+   on an `animationend` that a zero-length animation is not guaranteed to deliver. */
+@media (prefers-reduced-motion: reduce) {
+  .panel[data-state='open'],
+  .panel[data-state='closed'] {
+    animation: none;
+  }
+}

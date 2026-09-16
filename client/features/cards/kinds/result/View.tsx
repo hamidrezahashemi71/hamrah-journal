@@ -16,7 +16,7 @@ import styles from '../shared.module.css'
  * `overflow: hidden` — where the first thing to go is the leading digit of a six-figure balance,
  * silently. A balance missing a digit is not a cosmetic problem; it is a wrong number on screen.
  */
-export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media }: CardViewProps) {
+export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold }: CardViewProps) {
   // Not `profit_minor ?? 0`: a Result with no money is a row three layers refuse, and showing it as
   // a flat zero would hide that it exists. `netMinor` says so instead.
   const net = netMinor(card)
@@ -29,6 +29,7 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       actions={actions}
       dateNote={dateNote}
       media={media}
+      fold={fold}
       amount={
         net === 0 ? (
           <Money minor={0} />

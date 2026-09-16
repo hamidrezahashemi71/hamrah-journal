@@ -5,6 +5,8 @@ import type { Thresholds } from '../../../../shared/position-checks.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card, UpdateCardInput } from '../../../../shared/schemas/card.ts'
+import type { CardFold } from '../../../design/index.ts'
+import type { CardSummaryProps } from '../fold/CardSummary.tsx'
 
 /**
  * What every card View is handed. One shape for all four kinds, so the list can render any of
@@ -46,6 +48,11 @@ export interface CardViewProps {
    * `definition.hasImages`, and the list is the one place on this side that reads it (D-051).
    */
   media?: React.ReactNode
+  /**
+   * Whether the row is folded and what stays when it is (14c) — built by the list, handed straight to `CardShell`.
+   * Threaded like `actions`: the View places it and never reads it.
+   */
+  fold?: CardFold | undefined
 }
 
 /**
@@ -178,5 +185,10 @@ export interface KindWords {
 export interface CardKindUi {
   View: (props: CardViewProps) => React.ReactNode
   Form: (props: CardFormProps) => React.ReactNode
+  /**
+   * **The line a folded card keeps** (14c §3) — a per-kind answer to "what is this card?", chosen here rather than
+   * by a `switch` anywhere else. Usually one of `fold/CardSummary.tsx`'s shapes.
+   */
+  Summary: (props: CardSummaryProps) => React.ReactNode
   words: LocalePair<KindWords>
 }

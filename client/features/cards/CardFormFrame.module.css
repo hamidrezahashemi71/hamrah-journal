@@ -19,6 +19,13 @@
   align-items: start;
 }
 
+/* The time box and its Now button (14c): the box takes the room, the button what its word needs. */
+.timeRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .actions {
   display: flex;
   justify-content: flex-end;

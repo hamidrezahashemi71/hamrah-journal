@@ -1,0 +1,9 @@
+/* One line, clipped with an ellipsis and never re-wrapped (14c §3). Quieter than the header it sits under. */
+.summary {
+  margin: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}

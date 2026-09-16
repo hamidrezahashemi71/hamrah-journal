@@ -74,6 +74,16 @@ const en = {
     timeHint: '24-hour, e.g. 14:30',
     timePlaceholder: 'HH:MM',
     timeRefusal: (time: string): string => timeRefusal(time),
+    /** Beside the time box: sets it to the clock (14c). */
+    now: 'Now',
+  },
+  /** Folding a card (14c). The chevron's names say what a press will do. */
+  fold: {
+    fold: 'Fold card',
+    unfold: 'Unfold card',
+    foldAll: 'Fold all',
+    unfoldAll: 'Unfold all',
+    startFolded: 'Start folded',
   },
   draft: {
     offered: (at: string): ReactNode =>

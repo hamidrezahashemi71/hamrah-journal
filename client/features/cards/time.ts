@@ -11,7 +11,7 @@
  * question and does go through real instants (D-026); display is about what he wrote.
  */
 
-import { nowIsoWithOffset } from '../../../shared/time.ts'
+import { localDay, nowIsoWithOffset } from '../../../shared/time.ts'
 
 const CLOCK = /^\d{4}-\d{2}-\d{2}T(\d{2}):(\d{2})/
 
@@ -19,6 +19,36 @@ export function clockTime(occurredAt: string): string {
   const match = CLOCK.exec(occurredAt)
   if (match === null) return '--:--'
   return `${match[1] ?? ''}:${match[2] ?? ''}`
+}
+
+/**
+ * **The one source of "now" for the time field** (UX rule 3) — what a new card opens with, and what the Now
+ * button puts back (14c, D-211). One function, so the two cannot disagree about which clock or which shape: it is
+ * the browser's, which is the Windows clock, and it is `HH:MM`, which `normaliseTimeInput` leaves as it is.
+ */
+export function clockNow(now: Date = new Date()): string {
+  return clockTime(nowIsoWithOffset(now))
+}
+
+/**
+ * The clock now — **only if the instant being written would be now**, otherwise `null`.
+ *
+ * The time box holds a clock time and nothing else; its date comes from `date` and its offset from `previous`
+ * (`composeOccurredAt`). So there are two ways today's clock can build a moment that never happened, and both
+ * answer `null` — the button is then not offered (absence over a guess):
+ *
+ * - **another date**: today's clock on yesterday's date is a day away from the real moment;
+ * - **another offset**: an edited card keeps the offset it was written with, so on a card written under `-04:00`
+ *   this machine's `+03:30` digits would be stamped `-04:00` — seven and a half hours away (`data-integrity-reviewer`, 14c).
+ *
+ * It never returns a date and never changes one: the tab is his decision (D-024, D-026, D-045).
+ *
+ * @param previous the card's stored instant on an edit, `undefined` on a new card (which takes this machine's offset).
+ */
+export function clockNowOn(date: string, previous: string | undefined, now: Date = new Date()): string | null {
+  if (localDay(now) !== date) return null
+  if (previous !== undefined && offsetOf(previous, now) !== currentOffset(now)) return null
+  return clockNow(now)
 }
 
 /** The trailing offset of an ISO instant: `+03:30`, `-04:00` or `Z`. */

@@ -1,4 +1,5 @@
 import type { CardKindId } from '../../../../shared/card-kinds/types.ts'
+import { FirstLine, NoLine, PositionLine } from '../fold/CardSummary.tsx'
 import { AnalysisForm } from './analysis/Form.tsx'
 import analysisEn from './analysis/locale/en.ts'
 import analysisFa from './analysis/locale/fa.ts'
@@ -36,13 +37,16 @@ import type { CardKindUi } from './types.ts'
  * The `Form` half is what answers the second of the three "which kind?" questions a create flow
  * asks. The other two are answered by iterating the shared registry (the kind picker) and by each
  * Form building its own payload (D-046) — so none of the three is a `switch`.
+ *
+ * `Summary` is what a folded card keeps (14c §3): a plan and a trade keep their position, prose kinds their first
+ * line, and a result nothing more than its header, which already carries the money.
  */
 export const CARD_KIND_UI = {
-  ANALYSIS: { View: AnalysisView, Form: AnalysisForm, words: { en: analysisEn, fa: analysisFa } },
-  PLAN: { View: PlanView, Form: PlanForm, words: { en: planEn, fa: planFa } },
-  TRADE: { View: TradeView, Form: TradeForm, words: { en: tradeEn, fa: tradeFa } },
-  RESULT: { View: ResultView, Form: ResultForm, words: { en: resultEn, fa: resultFa } },
-  NOTE: { View: NoteView, Form: NoteForm, words: { en: noteEn, fa: noteFa } },
+  ANALYSIS: { View: AnalysisView, Form: AnalysisForm, Summary: FirstLine, words: { en: analysisEn, fa: analysisFa } },
+  PLAN: { View: PlanView, Form: PlanForm, Summary: PositionLine, words: { en: planEn, fa: planFa } },
+  TRADE: { View: TradeView, Form: TradeForm, Summary: PositionLine, words: { en: tradeEn, fa: tradeFa } },
+  RESULT: { View: ResultView, Form: ResultForm, Summary: NoLine, words: { en: resultEn, fa: resultFa } },
+  NOTE: { View: NoteView, Form: NoteForm, Summary: FirstLine, words: { en: noteEn, fa: noteFa } },
 } as const satisfies Record<CardKindId, CardKindUi>
 
 export function getCardKindUi(id: CardKindId): CardKindUi {

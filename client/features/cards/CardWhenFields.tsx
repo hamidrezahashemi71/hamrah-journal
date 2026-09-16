@@ -1,7 +1,7 @@
 import { useWords } from '../../app/locale/useWords.ts'
-import { Field, TextInput } from '../../design/index.ts'
+import { Button, Field, TextInput } from '../../design/index.ts'
 import { CARDS_WORDS } from './locale/index.ts'
-import { normaliseTimeInput } from './time.ts'
+import { clockNowOn, normaliseTimeInput } from './time.ts'
 import styles from './CardFormFrame.module.css'
 
 /**
@@ -34,6 +34,12 @@ interface CardWhenFieldsProps {
   time: string
   onTimeChange: (time: string) => void
   timeError: string | null
+  /**
+   * What **Now** (14c, D-211) needs and nothing else reads: the date the instant carries (the tab on a new card, the
+   * Happened-on box on an edit) and the card's stored instant, whose offset an edit keeps. The button is offered only
+   * while both agree with this machine's now — see `clockNowOn` — and it writes the time box alone, never a date.
+   */
+  clock: { date: string; previous: string | undefined }
 }
 
 export function CardWhenFields({
@@ -44,8 +50,14 @@ export function CardWhenFields({
   time,
   onTimeChange,
   timeError,
+  clock,
 }: CardWhenFieldsProps) {
   const words = useWords(CARDS_WORDS).when
+  // Asked again at the press, so a form left open across midnight syncs nothing.
+  const syncTime = (): void => {
+    const now = clockNowOn(clock.date, clock.previous)
+    if (now !== null) onTimeChange(now)
+  }
 
   return (
     <div className={styles.when}>
@@ -103,22 +115,30 @@ export function CardWhenFields({
       */}
       <Field label={words.time} hint={words.timeHint} {...(timeError !== null ? { error: timeError } : {})}>
         {({ id, describedBy, invalid }) => (
-          <TextInput
-            id={id}
-            aria-describedby={describedBy}
-            invalid={invalid}
-            type="text"
-            inputMode="numeric"
-            dir="ltr"
-            autoComplete="off"
-            placeholder={words.timePlaceholder}
-            value={time}
-            required
-            onChange={(event) => { onTimeChange(event.target.value) }}
-            // Normalising on change would fight the typist: `143`, on the way to `1430`, is itself a
-            // complete `BARE_DIGITS` match, so it would be rewritten to `01:43` under the caret.
-            onBlur={(event) => { onTimeChange(normaliseTimeInput(event.target.value)) }}
-          />
+          <div className={styles.timeRow}>
+            <TextInput
+              id={id}
+              aria-describedby={describedBy}
+              invalid={invalid}
+              type="text"
+              inputMode="numeric"
+              dir="ltr"
+              autoComplete="off"
+              placeholder={words.timePlaceholder}
+              value={time}
+              required
+              onChange={(event) => { onTimeChange(event.target.value) }}
+              // Normalising on change would fight the typist: `143`, on the way to `1430`, is itself a
+              // complete `BARE_DIGITS` match, so it would be rewritten to `01:43` under the caret.
+              onBlur={(event) => { onTimeChange(normaliseTimeInput(event.target.value)) }}
+            />
+            {/* Its own words and no `aria-label`: the box's label stays the only thing named "Time". */}
+            {clockNowOn(clock.date, clock.previous) !== null && (
+              <Button variant="ghost" size="sm" onClick={syncTime}>
+                {words.now}
+              </Button>
+            )}
+          </div>
         )}
       </Field>
     </div>

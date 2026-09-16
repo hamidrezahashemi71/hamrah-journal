@@ -12,7 +12,7 @@ import styles from '../shared.module.css'
  * answered — and the first way it gets answered is by his eye, running down a day and comparing
  * the two lines. The comparison as a computed statistic is a later phase with its own trigger.
  */
-export function TradeView({ card, definition, actions, dateNote, media, instruments, currency }: CardViewProps) {
+export function TradeView({ card, definition, actions, dateNote, media, fold, instruments, currency }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -21,6 +21,7 @@ export function TradeView({ card, definition, actions, dateNote, media, instrume
       actions={actions}
       dateNote={dateNote}
       media={media}
+      fold={fold}
       meta={card.timeframe ?? undefined}
     >
       <PositionSummary card={card} instruments={instruments} currency={currency} />

@@ -13,7 +13,7 @@ import styles from '../shared.module.css'
  * reasoning behind it. On a Trade the same component sits in the same place, so the two can be
  * compared by eye down a day.
  */
-export function PlanView({ card, definition, actions, dateNote, media, instruments, currency }: CardViewProps) {
+export function PlanView({ card, definition, actions, dateNote, media, fold, instruments, currency }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -22,6 +22,7 @@ export function PlanView({ card, definition, actions, dateNote, media, instrumen
       actions={actions}
       dateNote={dateNote}
       media={media}
+      fold={fold}
       meta={card.timeframe ?? undefined}
     >
       <PositionSummary

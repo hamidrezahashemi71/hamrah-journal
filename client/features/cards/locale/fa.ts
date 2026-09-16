@@ -73,6 +73,14 @@ const fa = {
     timeHint: '24 ساعته، مثلاً 14:30',
     timePlaceholder: 'HH:MM',
     timeRefusal: (time: string): string => `ساعت را به شکل HH:MM وارد کنید — «${time}» وارد شده.`,
+    now: 'اکنون',
+  },
+  fold: {
+    fold: 'جمع کردن کارت',
+    unfold: 'باز کردن کارت',
+    foldAll: 'جمع کردن همه',
+    unfoldAll: 'باز کردن همه',
+    startFolded: 'کارت‌ها بسته باز شوند',
   },
   draft: {
     offered: (at: string): ReactNode =>

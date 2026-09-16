@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from 'react'
+import * as Collapsible from '@radix-ui/react-collapsible'
+import { useDirection } from '@radix-ui/react-direction'
+import { Children, type CSSProperties, type ReactNode } from 'react'
 
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import styles from './CardShell.module.css'
@@ -44,10 +46,73 @@ interface CardShellProps {
    * decides, and the list reads it (D-051).
    */
   media?: ReactNode
+  /**
+   * **Folding** (14c, D-208). Absent, the row is drawn exactly as before; present, a chevron in the header folds
+   * the text and screenshots away and leaves the header and `summary` — the line that still says what the card is.
+   */
+  fold?: CardFold | undefined
   children: ReactNode
 }
 
-export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, media, children }: CardShellProps) {
+/**
+ * Whether a row is folded, and what stays when it is. **Built by the list, placed by the kind** — `actions`'
+ * threading (D-040) — and the shell still never asks which kind it has.
+ */
+export interface CardFold {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  /** Shown only while folded, under the header: the kind's own first line (`CardKindUi.Summary`). */
+  summary: ReactNode
+  /** The chevron's accessible name, which says what a press will do. */
+  label: string
+}
+
+export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, media, fold, children }: CardShellProps) {
+  // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
+  const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
+  const body = (
+    <>
+      {children}
+      {media}
+    </>
+  )
+
+  const entry = (
+    <div className={styles.entry}>
+      <div className={styles.header}>
+        {/*
+          A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
+          `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
+          isolates it and adds no character to the text (D-155).
+        */}
+        <span className={styles.hashtag}>
+          <bdi dir="ltr">{kind.hashtag}</bdi>
+        </span>
+        {meta !== undefined && <span className={styles.meta}>{meta}</span>}
+        {amount !== undefined && <span className={styles.amount}>{amount}</span>}
+        {actions !== undefined && <span className={styles.actions}>{actions}</span>}
+        {/*
+          A real <button> (Radix renders one), which is what keeps a press on it from opening the card:
+          `OWN_CLICK_SELECTOR` ignores every button (D-208). The header around it still opens the card.
+        */}
+        {folding !== null && (
+          <Collapsible.Trigger className={styles.fold} aria-label={folding.label} title={folding.label}>
+            <Chevron open={folding.open} />
+          </Collapsible.Trigger>
+        )}
+      </div>
+      {folding !== null ? (
+        <>
+          {!folding.open && folding.summary}
+          {/* Unmounted while folded, so a folded card fetches no screenshots; Radix still animates it (D-210). */}
+          <Collapsible.Content className={styles.panel}>{body}</Collapsible.Content>
+        </>
+      ) : (
+        body
+      )}
+    </div>
+  )
+
   return (
     <article
       // A row with no balance gives the rail's width back to its text (11d, the owner's ruling). Beside
@@ -69,25 +134,25 @@ export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balanc
         )}
       </div>
 
-      <div className={styles.entry}>
-        <div className={styles.header}>
-          {/*
-            A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
-            `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
-            isolates it and adds no character to the text (D-155).
-          */}
-          <span className={styles.hashtag}>
-            <bdi dir="ltr">{kind.hashtag}</bdi>
-          </span>
-          {meta !== undefined && <span className={styles.meta}>{meta}</span>}
-          {amount !== undefined && <span className={styles.amount}>{amount}</span>}
-          {actions !== undefined && <span className={styles.actions}>{actions}</span>}
-        </div>
-        {children}
-        {media}
-      </div>
+      {folding !== null ? (
+        <Collapsible.Root open={folding.open} onOpenChange={folding.onOpenChange} asChild>
+          {entry}
+        </Collapsible.Root>
+      ) : (
+        entry
+      )}
 
       {balance !== undefined && <div className={`${styles.rail} tabular`}>{balance}</div>}
     </article>
   )
+}
+
+/**
+ * Down while open; while folded, pointing the way the line runs — so from Radix's `useDirection()`, the one value
+ * `<html dir>` comes from, exactly as `Arrow` does (D-145). A glyph rather than a rotation, so no stylesheet has to
+ * know which side is which. Hidden from assistive tech: the button's name and `aria-expanded` already say it.
+ */
+function Chevron({ open }: { open: boolean }) {
+  const rtl = useDirection() === 'rtl'
+  return <span aria-hidden="true">{open ? '▾' : rtl ? '◂' : '▸'}</span>
 }

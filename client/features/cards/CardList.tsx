@@ -2,12 +2,16 @@ import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { useWords } from '../../app/locale/useWords.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
+import { FoldControls } from './fold/FoldControls.tsx'
+import { useCardFolds } from './fold/useCardFolds.ts'
 import { getCardKindUi } from './kinds/index.ts'
+import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
 
@@ -58,62 +62,80 @@ export function CardList({
   onDelete,
   onRecord,
 }: CardListProps) {
+  const foldWords = useWords(CARDS_WORDS).fold
+  /**
+   * **Which cards are folded: this view's state, never stored** (14c, D-209). Held here because the list is the day
+   * on screen and stays mounted across a save (`useResource` keeps its data while it re-reads). Each card is handed
+   * its fold and its kind's summary line; the chevron changes it, and the card surface never does (§4).
+   */
+  const folds = useCardFolds()
+
   return (
-    // An ordered list, because that is what a day of a journal is: the order carries meaning and
-    // the count is worth announcing. Each View renders an <article> inside its <li>.
-    <ol className={styles.list}>
-      {cards.map((card) => {
-        const definition = getCardKind(card.kind)
-        const { View } = getCardKindUi(card.kind)
+    <>
+      <FoldControls folds={folds} />
+      {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
+          the count is worth announcing. Each View renders an <article> inside its <li>. */}
+      <ol className={styles.list}>
+        {cards.map((card) => {
+          const definition = getCardKind(card.kind)
+          const { View, Summary } = getCardKindUi(card.kind)
+          const folded = folds.isFolded(card.id)
 
-        // The one gate on the read side (D-051), the mirror of the one in `CardFormFrame`. It
-        // reads a registry field; it still does not know which kinds set it. A kind with images
-        // turned off shows none even if rows somehow exist, which is the honest reading of the
-        // flag — it says whether this kind *has* images, not whether it once did.
-        const cardImages = definition.hasImages ? (images[card.id] ?? []) : []
-        const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
+          // The one gate on the read side (D-051), the mirror of the one in `CardFormFrame`. It
+          // reads a registry field; it still does not know which kinds set it. A kind with images
+          // turned off shows none even if rows somehow exist, which is the honest reading of the
+          // flag — it says whether this kind *has* images, not whether it once did.
+          const cardImages = definition.hasImages ? (images[card.id] ?? []) : []
+          const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
 
-        return (
-          <li
-            key={card.id}
-            className={styles.item}
-            // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
-            // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
-            onClick={(event) => {
-              if (clickOpensCard(event.target, window.getSelection())) onEdit(card)
-            }}
-          >
-            <View
-              card={card}
-              definition={definition}
-              balanceAfterMinor={balances[card.id] ?? null}
-              currency={currency}
-              instruments={instruments}
-              // Built here, placed by the kind — the same threading as `actions` (D-040).
-              media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
-              // Built here, placed by the kind. The list still names no kind; the View still
-              // decides where its controls sit (D-040).
-              actions={
-                <CardActions
-                  onEdit={() => { onEdit(card) }}
-                  onDelete={() => { onDelete(card) }}
-                >
-                  {recordsAs !== null && (
-                    <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} />
-                  )}
-                </CardActions>
-              }
-              // Only on the rare row whose instant falls on another date than its tab. Ordering
-              // and the balance rail are by instant (D-026), so a date nothing shows is a row
-              // sorted by a value the reader cannot check — which is how a mis-dated card stayed
-              // invisible until it could be seen.
-              {...(filedElsewhere(card.day, card.occurred_at)
-                ? { dateNote: shortDayLabel(instantDateOf(card.occurred_at, card.day)) }
-                : {})}
-            />
-          </li>
-        )
-      })}
-    </ol>
+          return (
+            <li
+              key={card.id}
+              className={styles.item}
+              // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
+              // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
+              onClick={(event) => {
+                if (clickOpensCard(event.target, window.getSelection())) onEdit(card)
+              }}
+            >
+              <View
+                card={card}
+                definition={definition}
+                balanceAfterMinor={balances[card.id] ?? null}
+                currency={currency}
+                instruments={instruments}
+                // Built here, placed by the kind — the same threading as `actions` (D-040).
+                media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
+                fold={{
+                  open: !folded,
+                  onOpenChange: (open) => { folds.setFolded(card.id, !open) },
+                  summary: <Summary card={card} />,
+                  label: folded ? foldWords.unfold : foldWords.fold,
+                }}
+                // Built here, placed by the kind. The list still names no kind; the View still
+                // decides where its controls sit (D-040).
+                actions={
+                  <CardActions
+                    onEdit={() => { onEdit(card) }}
+                    onDelete={() => { onDelete(card) }}
+                  >
+                    {recordsAs !== null && (
+                      <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} />
+                    )}
+                  </CardActions>
+                }
+                // Only on the rare row whose instant falls on another date than its tab. Ordering
+                // and the balance rail are by instant (D-026), so a date nothing shows is a row
+                // sorted by a value the reader cannot check — which is how a mis-dated card stayed
+                // invisible until it could be seen.
+                {...(filedElsewhere(card.day, card.occurred_at)
+                  ? { dateNote: shortDayLabel(instantDateOf(card.occurred_at, card.day)) }
+                  : {})}
+              />
+            </li>
+          )
+        })}
+      </ol>
+    </>
   )
 }

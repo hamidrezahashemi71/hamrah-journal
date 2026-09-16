@@ -4,7 +4,7 @@
  */
 export { Arrow } from './Arrow.tsx'
 export { Button, type ButtonSize, type ButtonVariant } from './Button.tsx'
-export { CardShell } from './CardShell.tsx'
+export { CardShell, type CardFold } from './CardShell.tsx'
 export { Dialog } from './Dialog.tsx'
 export { Field, Select, TextArea, TextInput } from './Field.tsx'
 export { NO_VALUE, SelectMenu, type SelectMenuItem } from './SelectMenu.tsx'

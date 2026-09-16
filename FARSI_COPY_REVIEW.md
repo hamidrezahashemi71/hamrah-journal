@@ -377,3 +377,18 @@ follows §11's use.
 | `risk.copy.target` | saved plan, the target's icon | Copy target | کپی حد سود |
 | `risk.copy.done` | under the icon, a moment | Copied | کپی شد |
 | `risk.copy.failed` | under the icon, when the copy fails | Not copied — the clipboard still holds what was there before. | کپی نشد — کلیپ‌بورد هنوز محتوای قبلی را دارد. |
+
+## 16. Folding a card, and Now on the time box (14c)
+
+Proposed with the 14c work and **approved by the owner on 2026-09-16, before commit**. The two chevron names are read
+aloud, not printed — the chevron is a glyph — and each says what a press will do. `اکنون` sits beside the time box and
+sets it to the clock.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `cards.fold.fold` | a card's chevron, read aloud, while unfolded | Fold card | جمع کردن کارت |
+| `cards.fold.unfold` | the same, while folded | Unfold card | باز کردن کارت |
+| `cards.fold.foldAll` | above the day's cards | Fold all | جمع کردن همه |
+| `cards.fold.unfoldAll` | above the day's cards | Unfold all | باز کردن همه |
+| `cards.fold.startFolded` | above the day's cards, a checkbox | Start folded | کارت‌ها بسته باز شوند |
+| `cards.when.now` | beside the time box, on a card dated today | Now | اکنون |

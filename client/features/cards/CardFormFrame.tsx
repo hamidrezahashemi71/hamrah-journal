@@ -4,7 +4,6 @@ import { flushSync } from 'react-dom'
 import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import { nowIsoWithOffset } from '../../../shared/time.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
@@ -20,7 +19,7 @@ import { useKindLabel } from './kindLabel.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
 import { isSaveChord } from './keymap.ts'
 import { CARDS_WORDS } from './locale/index.ts'
-import { clockTime, composeOccurredAt, instantDateOf, normaliseTimeInput } from './time.ts'
+import { clockNow, clockTime, composeOccurredAt, instantDateOf, normaliseTimeInput } from './time.ts'
 import { useCardDraft } from './useCardDraft.ts'
 import styles from './CardFormFrame.module.css'
 
@@ -117,10 +116,10 @@ export function CardFormFrame({
    * existing card was written with — read off the string, never through `Date` (D-041).
    *
    * Captured once, and kept, because the draft baseline needs the *same* value: recomputing
-   * `nowIsoWithOffset()` each render would make the baseline fingerprint change every time the
+   * `clockNow()` each render would make the baseline fingerprint change every time the
    * minute ticked over, and the form would save a draft of an untouched dialog once a minute.
    */
-  const [initialTime] = useState(() => clockTime(card?.occurred_at ?? nowIsoWithOffset()))
+  const [initialTime] = useState(() => (card === undefined ? clockNow() : clockTime(card.occurred_at)))
   const [time, setTime] = useState(initialTime)
   // The date of the instant itself, which is a different question from `day` (D-049).
   const [instantDate, setInstantDate] = useState(() =>
@@ -369,6 +368,7 @@ export function CardFormFrame({
         time={time}
         onTimeChange={setTime}
         timeError={timeError}
+        clock={{ date: instantDate, previous: card?.occurred_at }}
       />
 
       {formError !== undefined && (
