@@ -4,9 +4,9 @@ import { unwrap } from '../../app/useResource.ts'
 /**
  * Backup and restore, through the typed client (D-007).
  *
- * Three calls, matching the three routes. There is deliberately no "list backups" — restore
- * always takes the newest, and a picker would be a backup manager, which is a different feature
- * from a backup (`scope-warden`).
+ * **The list exists since 14d** (D-214). It was cut when every backup was a press of the button and
+ * restore took the newest. Automatic backups are taken without him looking, so the newest is the copy
+ * most likely to hold the mistake; he chooses one by what it holds, and the restore names it.
  */
 
 export interface JournalCounts {
@@ -30,15 +30,48 @@ export interface RestoreResult {
   snapshot: string
 }
 
-/** What a restore would do: what is in the newest backup, and what is in the journal now. */
+export interface ReadableBackup extends JournalCounts {
+  name: string
+  created_at: string
+  trigger: 'manual' | 'daily' | 'pre-restore'
+}
+
+/** A backup whose `journal.json` could not be read. Listed so he knows; never offered for a restore. */
+export interface DamagedBackup {
+  name: string
+  damaged: string
+}
+
+export type BackupEntry = ReadableBackup | DamagedBackup
+
+export interface BackupList {
+  /** How many the rotation keeps. */
+  kept: number
+  /** Newest first. */
+  backups: BackupEntry[]
+  daily: {
+    enabled: boolean
+    /** Today's automatic backup, when it was due and did not happen. */
+    failure: { day: string; at: string; message: string } | null
+  }
+}
+
+export const isReadable = (entry: BackupEntry): entry is ReadableBackup => !('damaged' in entry)
+
+/** What a restore of the newest would replace: what is in the journal now. */
 export async function readBackupState(signal: AbortSignal): Promise<RestorePreview> {
   return unwrap<RestorePreview>(await api.api.backups.$get(undefined, { init: { signal } }))
+}
+
+export async function readBackupList(signal: AbortSignal): Promise<BackupList> {
+  return unwrap<BackupList>(await api.api.backups.list.$get(undefined, { init: { signal } }))
 }
 
 export async function takeBackup(): Promise<BackupResult> {
   return unwrap<BackupResult>(await api.api.backups.$post())
 }
 
-export async function restoreNewestBackup(): Promise<RestoreResult> {
-  return unwrap<RestoreResult>(await api.api.backups.restore.$post())
+/** Always by name: the backup put back is the one the dialog described, even if a newer one arrived since. */
+export async function restoreBackup(name: string): Promise<RestoreResult> {
+  return unwrap<RestoreResult>(await api.api.backups.restore.$post({ query: { name } }))
 }

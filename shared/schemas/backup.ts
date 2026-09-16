@@ -30,10 +30,23 @@ import { IsoInstantSchema } from './primitives.ts'
  */
 export const BACKUP_FORMAT_VERSION = 1
 
+/**
+ * **What took the backup** (14d). The picker says "automatic" or "manual" beside each one, and the panel says
+ * when the last automatic one ran — neither is answerable from a timestamp.
+ *
+ * Optional, so `format_version` stays 1 by the rule above: every file written before 14d still reads, and a
+ * file with no trigger was taken by the button, because nothing else took one then. In the file rather than
+ * in the folder name: a suffix would sort `backup-…Z-daily` after a `backup-…Z` taken later in the same
+ * second, and the name is the sort key.
+ */
+export const BackupTriggerSchema = z.enum(['manual', 'daily', 'pre-restore'])
+export type BackupTrigger = z.infer<typeof BackupTriggerSchema>
+
 const BackupShapeSchema = z.strictObject({
   format_version: z.literal(BACKUP_FORMAT_VERSION),
   /** When the backup was taken — the instant, with its offset, exactly as a row carries one. */
   created_at: IsoInstantSchema,
+  trigger: BackupTriggerSchema.optional(),
   accounts: z.array(AccountSchema),
   cards: z.array(CardSchema),
   card_images: z.array(CardImageSchema),

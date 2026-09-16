@@ -30,10 +30,21 @@ const fa = {
     sentence(
       'پشتیبان‌ها در ',
       backups,
-      ' نگهداری می‌شوند و سه نسخهٔ آخر می‌مانند. این از شما در برابر اشتباه در برنامه محافظت می‌کند، نه در برابر از دست رفتن دیسک — برای آن، کل پوشهٔ ',
+      ' نگهداری می‌شوند. این از شما در برابر اشتباه در برنامه محافظت می‌کند، نه در برابر از دست رفتن دیسک — برای آن، کل پوشهٔ ',
       data,
       ' را جای دیگری کپی کنید.',
     ),
+  // 14d — approved by the owner, FARSI_COPY_REVIEW.md §11.
+  daily: (at: ReactNode, kept: number): ReactNode =>
+    sentence('پشتیبان خودکار با اولین تغییرِ هر روز — آخرین: ', at, `. ${String(kept)} نسخهٔ آخر می‌مانند.`),
+  dailyNone: (kept: number): string =>
+    `پشتیبان خودکار با اولین تغییرِ هر روز — هنوز گرفته نشده. ${String(kept)} نسخهٔ آخر می‌مانند.`,
+  dailyFailed: (at: ReactNode): ReactNode =>
+    sentence('پشتیبان خودکارِ ', at, ' کامل نشد. نوشته‌های شما ذخیره شده‌اند؛ برای تلاش دوباره «پشتیبان‌گیری» را بزنید.'),
+  list: 'پشتیبان‌های قابل بازگردانی',
+  automatic: 'خودکار',
+  manual: 'دستی',
+  damaged: 'قابل خواندن نیست',
   saved: (counts: JournalCounts): string =>
     `${describe(counts.accounts, 'حساب')}، ${describe(counts.cards, 'کارت')} و ${describe(counts.images, 'اسکرین‌شات')} ذخیره شد.`,
   writeError: 'پشتیبان نوشته نشد.',

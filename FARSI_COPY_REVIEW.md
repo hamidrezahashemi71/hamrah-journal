@@ -296,12 +296,19 @@ The other boxes and hints are the ones in section 4.
 | `backup.title` | panel title | Backup | پشتیبان |
 | `backup.now` | button | Back up now | پشتیبان‌گیری |
 | `backup.saving` | button while saving | Backing up… | در حال پشتیبان‌گیری… |
-| `backup.restore` | button | Restore | بازگردانی |
+| `backup.restore` | button — since 14d, one on each list row | Restore | بازگردانی |
 | `backup.checking` | status | Checking for a backup… | در حال بررسی پشتیبان… |
 | `backup.none` | status | No backup yet. | هنوز پشتیبانی گرفته نشده. |
 | `backup.last` | status | Last backup 12 Sep at 14:30 — 2 accounts, 40 cards, 12 screenshots. | آخرین پشتیبان: 12 Sep ساعت 14:30 — 2 حساب، 40 کارت، 12 اسکرین‌شات. |
 | `backup.counts` (zero) | inside the lines above and below | no accounts, 1 card, no screenshots | هیچ حسابی، 1 کارت، هیچ اسکرین‌شاتی |
-| `backup.note` | under the status | Backups are kept in data/backups, and the three most recent are kept. That protects you from a mistake in the app, not from losing the drive — for that, copy the whole data folder somewhere else. | پشتیبان‌ها در data/backups نگهداری می‌شوند و سه نسخهٔ آخر می‌مانند. این از شما در برابر اشتباه در برنامه محافظت می‌کند، نه در برابر از دست رفتن دیسک — برای آن، کل پوشهٔ data را جای دیگری کپی کنید. |
+| `backup.note` | under the list — **changed 14d**: the count moved into `backup.daily` | Backups are kept in data/backups. That protects you from a mistake in the app, not from losing the drive — for that, copy the whole data folder somewhere else. | پشتیبان‌ها در data/backups نگهداری می‌شوند. این از شما در برابر اشتباه در برنامه محافظت می‌کند، نه در برابر از دست رفتن دیسک — برای آن، کل پوشهٔ data را جای دیگری کپی کنید. |
+| `backup.daily` | under the status (14d) | Automatic backup with the first change of each day — last 16 Sep at 17:52. The 7 most recent are kept. | پشتیبان خودکار با اولین تغییرِ هر روز — آخرین: 16 Sep ساعت 17:52. 7 نسخهٔ آخر می‌مانند. |
+| `backup.dailyNone` | same place, before the first one (14d) | Automatic backup with the first change of each day — none yet. The 7 most recent are kept. | پشتیبان خودکار با اولین تغییرِ هر روز — هنوز گرفته نشده. 7 نسخهٔ آخر می‌مانند. |
+| `backup.dailyFailed` | only when one failed; the server's English reason follows (14d) | The automatic backup on 16 Sep at 17:52 did not complete. Your entries are saved; press Back up now to try again. | پشتیبان خودکارِ 16 Sep ساعت 17:52 کامل نشد. نوشته‌های شما ذخیره شده‌اند؛ برای تلاش دوباره «پشتیبان‌گیری» را بزنید. |
+| `backup.list` | the list, read aloud (14d) | Backups to restore from | پشتیبان‌های قابل بازگردانی |
+| `backup.automatic` | a list row (14d) | Automatic | خودکار |
+| `backup.manual` | a list row (14d) | Manual | دستی |
+| `backup.damaged` | a list row that cannot be read (14d) | Cannot be read | قابل خواندن نیست |
 | `backup.saved` | after a backup | Saved 2 accounts, 40 cards and 12 screenshots. | 2 حساب، 40 کارت و 12 اسکرین‌شات ذخیره شد. |
 | `backup.writeError` | on failure | Could not write the backup. | پشتیبان نوشته نشد. |
 | `backup.checkError` | on failure | Could not check for a backup: ‹error› | بررسی پشتیبان ممکن نشد: ‹خطا› |

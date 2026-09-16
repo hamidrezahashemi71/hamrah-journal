@@ -10,9 +10,8 @@ import {
 } from '../../shared/schemas/account.ts'
 import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
-import { takeBackup } from '../backup/export.ts'
+import type { DailyBackup } from '../backup/daily.ts'
 import { BackupRefused } from '../backup/refusal.ts'
-import { previewRestore, restoreNewestBackup } from '../backup/restore.ts'
 import type { Db } from '../db/connection.ts'
 import { currentBalance, dayLoss, runningBalance } from '../domain/balance.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
@@ -21,6 +20,7 @@ import * as accounts from '../repository/accounts.ts'
 import * as cardImages from '../repository/card-images.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
+import { backupRoutes } from './backups.ts'
 import {
   ImageOrderSchema,
   RequestRefused,
@@ -46,7 +46,15 @@ export interface AppDeps {
   backupsRoot: string
   now?: () => Date
   newId?: () => string
+  /**
+   * The automatic daily backup (14d, D-212). `main.ts` always passes one; absent, no write takes a
+   * backup — which is what every test written before 14d assumes about the backups folder.
+   */
+  dailyBackup?: DailyBackup
 }
+
+/** A request that can change the journal. */
+const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
 const notFound = { error: 'not found' } as const
 
@@ -102,6 +110,7 @@ export function createApp({
   backupsRoot,
   now = () => new Date(),
   newId = () => crypto.randomUUID(),
+  dailyBackup,
 }: AppDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
 
@@ -109,6 +118,20 @@ export function createApp({
     .onError((error, c) => {
       const { status, body } = toErrorResponse(error)
       return c.json(body, status)
+    })
+
+    /**
+     * **The first successful write of the day takes a backup** (D-212). Every write goes through this
+     * app, so this is the one place that sees them all. It runs after the handler — the row is
+     * committed — only when the write succeeded, never for `/api/backups` (see `backups.ts`), and on the
+     * next turn of the loop, so the save never waits on the copy. `afterWrite` never throws.
+     */
+    .use('*', async (c, next) => {
+      await next()
+      const succeeded = c.error === undefined && c.res.status < 400
+      if (dailyBackup && succeeded && WRITE_METHODS.has(c.req.method) && !c.req.path.startsWith('/api/backups')) {
+        setImmediate(() => { dailyBackup.afterWrite() }) // after the response is on its way (D-212)
+      }
     })
 
     /**
@@ -400,34 +423,8 @@ export function createApp({
       return removed ? c.json({ deleted: true }) : c.json(notFound, 404)
     })
 
-    /**
-     * Backup and restore (SPEC.md §2).
-     *
-     * Three routes, no more. There is deliberately **no listing endpoint and no `:id`**: a
-     * backup manager is a different feature from a backup, and `scope-warden` cut it. `GET`
-     * answers "what would a restore do", which is what the confirmation has to state truthfully
-     * (SPEC.md §5, rule 6) — the same pattern as `/api/accounts/:id/counts` (D-048).
-     */
-    .get('/api/backups', (c) => c.json(previewRestore(db, backupsRoot)))
-
-    .post('/api/backups', (c) => c.json(takeBackup(db, backupsRoot, mediaRoot, now()), 201))
-
-    /**
-     * Replace the journal with the newest backup.
-     *
-     * No try/catch here, deliberately — unlike the image-reorder route above, which rephrases a
-     * repository `Error` as a `RequestRefused`. The restore already throws a **typed** refusal
-     * (`BackupRefused`) for the cases that are a person's problem rather than the server's: a
-     * damaged backup, a missing screenshot, nothing to restore. `toErrorResponse` maps that type
-     * to 400 directly.
-     *
-     * Catching everything here instead would have been the bug: it would dress a genuine fault
-     * mid-restore — a full disk, a permissions error — as the user's mistake, and D-025 exists to
-     * keep real faults loud.
-     */
-    .post('/api/backups/restore', (c) =>
-      c.json(restoreNewestBackup(db, backupsRoot, mediaRoot, now())),
-    )
+    /** Backup and restore (SPEC.md §2) — `backups.ts`, mounted here (D-215). */
+    .route('/api/backups', backupRoutes({ db, mediaRoot, backupsRoot, now, dailyBackup }))
 
     /**
      * The stored files themselves. A second proxy prefix in dev — see D-039 and the guard test

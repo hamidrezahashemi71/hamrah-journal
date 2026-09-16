@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
-import { restoreNewestBackup, type JournalCounts } from './api.ts'
+import { restoreBackup, type JournalCounts } from './api.ts'
 import { takenAtLabel } from './labels.ts'
 import { BACKUP_WORDS } from './locale/index.ts'
 import styles from './RestoreDialog.module.css'
@@ -46,7 +46,7 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
     setRestoring(true)
     setError(null)
     try {
-      await restoreNewestBackup()
+      await restoreBackup(backup.name)
       onRestored()
     } catch (cause: unknown) {
       // The server's own sentence, not a status code: a refused restore says *why* — a missing

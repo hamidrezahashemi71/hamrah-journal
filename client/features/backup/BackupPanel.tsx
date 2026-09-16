@@ -4,8 +4,17 @@ import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { BackupList } from './BackupList.tsx'
 import { RestoreDialog } from './RestoreDialog.tsx'
-import { readBackupState, takeBackup, type BackupResult } from './api.ts'
+import {
+  isReadable,
+  readBackupList,
+  readBackupState,
+  takeBackup,
+  type BackupList as BackupListData,
+  type BackupResult,
+  type ReadableBackup,
+} from './api.ts'
 import { takenAtLabel } from './labels.ts'
 import { BACKUP_WORDS } from './locale/index.ts'
 import styles from './BackupPanel.module.css'
@@ -18,31 +27,37 @@ const DATA_FOLDER = 'data'
  * Backup and restore (SPEC.md §2), on the accounts screen — the one page that is about the
  * journal as a whole rather than about one account's month.
  *
- * Two controls and one sentence. This is not a backup manager: there is no list of past
- * snapshots and no picker, because restore always takes the newest and a chooser would be a
- * second feature wearing this one's name (`scope-warden`).
+ * **Since 14d the journal backs itself up** with the first change of each day, and this panel is where
+ * that is said: one quiet line, never a toast (D-212). Restore picks from the list of kept backups
+ * rather than taking the newest (D-214), because an automatic backup can hold a mistake nobody saw.
  *
- * The sentence under the buttons is doing real work. A person who has taken a backup reasonably
- * believes their journal is safe; these backups live *inside* `data/`, so they survive a mistake
- * in the app and not a lost drive. Leaving that to be inferred would be the kind of quiet
- * over-promise that is only discovered on the day it matters.
+ * The sentence about the folder is doing real work. A person who has backups reasonably believes their
+ * journal is safe; these live *inside* `data/`, so they survive a mistake in the app and not a lost
+ * drive. Leaving that to be inferred would be the kind of quiet over-promise that is only discovered on
+ * the day it matters.
  */
 export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const state = useResource(readBackupState, [])
+  const list = useResource(readBackupList, [])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<BackupResult | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [restoring, setRestoring] = useState(false)
+  const [chosen, setChosen] = useState<ReadableBackup | null>(null)
   const words = useWords(BACKUP_WORDS)
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
+
+  function reload(): void {
+    state.reload()
+    list.reload()
+  }
 
   async function handleBackup(): Promise<void> {
     setSaving(true)
     setError(null)
     try {
       setSaved(await takeBackup())
-      state.reload()
+      reload()
     } catch (cause: unknown) {
       setError(errorText(cause, words.writeError))
     } finally {
@@ -51,6 +66,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   }
 
   const backup = state.data?.backup ?? null
+  const loadError = state.error ?? list.error
 
   return (
     <section className={styles.panel} aria-labelledby="backup-heading">
@@ -63,13 +79,6 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
           <Button variant="secondary" disabled={saving} onClick={() => void handleBackup()}>
             {saving ? words.saving : words.now}
           </Button>
-          {/* Offered only when there is something to restore. A button that exists in order to
-              explain that it cannot work is worse than no button. */}
-          {backup !== null && (
-            <Button variant="ghost" onClick={() => { setRestoring(true) }}>
-              {words.restore}
-            </Button>
-          )}
         </div>
       </div>
 
@@ -82,6 +91,12 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         {backup !== null &&
           words.last(<span className="tabular">{takenAtLabel(backup.created_at, words.takenAt)}</span>, backup)}
       </p>
+
+      {list.data !== null && <DailyLine data={list.data} />}
+
+      {list.data !== null && list.data.backups.length > 0 && (
+        <BackupList entries={list.data.backups} onChoose={setChosen} />
+      )}
 
       {/*
         The limit, said plainly rather than left to be assumed. `data/backups/` is inside the
@@ -112,29 +127,60 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         </p>
       )}
 
-      {state.error !== null && (
+      {loadError !== null && (
         <p className={styles.error} role="alert">
-          {words.checkError} {state.error}{' '}
-          <Button variant="ghost" size="sm" onClick={state.reload}>
+          {words.checkError} {loadError}{' '}
+          <Button variant="ghost" size="sm" onClick={reload}>
             {common.tryAgain}
           </Button>
         </p>
       )}
 
-      {restoring && backup !== null && (
+      {chosen !== null && (
         <RestoreDialog
           open
-          backup={backup}
+          backup={chosen}
           journal={state.data?.journal ?? { accounts: 0, cards: 0, images: 0 }}
-          onCancel={() => { setRestoring(false) }}
+          onCancel={() => { setChosen(null) }}
           onRestored={() => {
-            setRestoring(false)
+            setChosen(null)
             setSaved(null)
-            state.reload()
+            reload()
             onRestored()
           }}
         />
       )}
     </section>
+  )
+}
+
+/**
+ * When the journal last backed itself up, and how many are kept — something to look at when he
+ * wonders, never something that interrupts (D-212). A failure is said here, quietly, with the server's
+ * own reason; the entry that caused the attempt was saved regardless.
+ */
+function DailyLine({ data }: { data: BackupListData }) {
+  const words = useWords(BACKUP_WORDS)
+  if (!data.daily.enabled) return null
+
+  const lastDaily = data.backups.filter(isReadable).find((entry) => entry.trigger === 'daily')
+  const failure = data.daily.failure
+
+  return (
+    <>
+      <p className={styles.note}>
+        {lastDaily === undefined
+          ? words.dailyNone(data.kept)
+          : words.daily(<span className="tabular">{takenAtLabel(lastDaily.created_at, words.takenAt)}</span>, data.kept)}
+      </p>
+      {failure !== null && (
+        <p className={styles.warning}>
+          {words.dailyFailed(<span className="tabular">{takenAtLabel(failure.at, words.takenAt)}</span>)}{' '}
+          <span className={styles.reason} dir="ltr">
+            {failure.message}
+          </span>
+        </p>
+      )}
+    </>
   )
 }

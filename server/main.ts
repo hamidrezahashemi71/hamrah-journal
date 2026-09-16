@@ -5,6 +5,7 @@ import { parseArgs } from 'node:util'
 
 import { serve } from '@hono/node-server'
 
+import { createDailyBackup } from './backup/daily.ts'
 import { openDb } from './db/connection.ts'
 import { migrate } from './db/migrate.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, MEDIA_ROOT } from './db/paths.ts'
@@ -49,6 +50,8 @@ const app = createApp({
   mediaRoot: MEDIA_ROOT,
   dataRoot: DATA_ROOT,
   backupsRoot: BACKUPS_ROOT,
+  // The first successful write of each day backs the journal up (D-212). No timer: nothing runs until he writes.
+  dailyBackup: createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() }),
 })
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)

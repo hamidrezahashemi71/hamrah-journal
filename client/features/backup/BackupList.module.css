@@ -1,0 +1,49 @@
+/*
+ * One line per backup, scanned top to bottom (UX rule 9). The columns are a grid so the dates, the
+ * kind and the counts line up down the list — that alignment is what makes two days comparable.
+ */
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--border);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: auto auto 1fr auto;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 2rem;
+  padding-inline: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.row + .row {
+  border-block-start: 1px solid var(--border);
+}
+
+.when {
+  white-space: nowrap;
+}
+
+.trigger {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.counts {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.damaged {
+  grid-column: 2 / -1;
+  color: var(--loss);
+}

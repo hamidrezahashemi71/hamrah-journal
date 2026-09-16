@@ -10,7 +10,7 @@ import { createCardImage, listAllCardImages } from '../repository/card-images.ts
 import { createCard } from '../repository/cards.ts'
 import { takeBackup } from './export.ts'
 import { BackupRefused } from './refusal.ts'
-import { backupMediaPath, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
+import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
 
 /**
  * Putting a backup back.
@@ -153,7 +153,38 @@ export function restoreNewestBackup(
   if (stored === null) {
     throw new BackupRefused('there is no backup to restore — take one first')
   }
+  return restoreStoredBackup(db, stored, backupsRoot, mediaRoot, now)
+}
 
+/**
+ * **The backup he chose, by its folder name** (14d, D-214) — what the picker always sends. With
+ * automatic backups the newest can change while the confirmation is open, and a restore must put
+ * back the backup whose counts the dialog showed. `findBackup` matches the name against the listing,
+ * so anything that is not a backup in the rotation is refused before a byte moves.
+ */
+export function restoreBackup(
+  db: Db,
+  backupsRoot: string,
+  mediaRoot: string,
+  now: Date,
+  name: string,
+): RestoreResult {
+  const stored = findBackup(backupsRoot, name)
+  if (stored === null) {
+    throw new BackupRefused(
+      `there is no backup called ${name} any more — reload the list and choose again. Nothing has been changed.`,
+    )
+  }
+  return restoreStoredBackup(db, stored, backupsRoot, mediaRoot, now)
+}
+
+function restoreStoredBackup(
+  db: Db,
+  stored: StoredBackup,
+  backupsRoot: string,
+  mediaRoot: string,
+  now: Date,
+): RestoreResult {
   // ── 1. Validate the whole thing before touching anything ──────────────────────────────────
   // `readBackupJournal` covers the schema and the internal references; this covers the disk.
   const journal = readBackupJournal(stored)
@@ -175,7 +206,7 @@ export function restoreNewestBackup(
   // ── 2. Snapshot what is about to be destroyed ─────────────────────────────────────────────
   // Before the first byte moves. If any of what follows goes wrong in a way the transaction
   // cannot undo, this is the way back.
-  const snapshot = takeBackup(db, snapshotRoot(backupsRoot), mediaRoot, now)
+  const snapshot = takeBackup(db, snapshotRoot(backupsRoot), mediaRoot, now, 'pre-restore')
 
   // ── 3. Files before rows ──────────────────────────────────────────────────────────────────
   const copied: string[] = []

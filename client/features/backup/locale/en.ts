@@ -33,10 +33,22 @@ const en = {
     sentence(
       'Backups are kept in ',
       backups,
-      ', and the three most recent are kept. That protects you from a mistake in the app, not from losing the drive — for that, copy the whole ',
+      '. That protects you from a mistake in the app, not from losing the drive — for that, copy the whole ',
       data,
       ' folder somewhere else.',
     ),
+  /** 14d — the automatic backup, said where he can look and nowhere that interrupts (D-212). */
+  daily: (at: ReactNode, kept: number): ReactNode =>
+    sentence('Automatic backup with the first change of each day — last ', at, `. The ${String(kept)} most recent are kept.`),
+  dailyNone: (kept: number): string =>
+    `Automatic backup with the first change of each day — none yet. The ${String(kept)} most recent are kept.`,
+  /** The server's reason follows in its own left-to-right span — it stays English (D-159). */
+  dailyFailed: (at: ReactNode): ReactNode =>
+    sentence('The automatic backup on ', at, ' did not complete. Your entries are saved; press Back up now to try again.'),
+  list: 'Backups to restore from',
+  automatic: 'Automatic',
+  manual: 'Manual',
+  damaged: 'Cannot be read',
   saved: (counts: JournalCounts): string =>
     `Saved ${describe(counts.accounts, 'account')}, ${describe(counts.cards, 'card')} and ${describe(counts.images, 'screenshot')}.`,
   writeError: 'Could not write the backup.',

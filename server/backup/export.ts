@@ -3,6 +3,7 @@ import {
   BackupSchema,
   mediaPathsOf,
   type Backup,
+  type BackupTrigger,
 } from '../../shared/schemas/backup.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -40,10 +41,11 @@ import { writeBackup, type StoredBackup } from './store.ts'
  */
 
 /** The journal as a backup payload, read through the connection. */
-export function exportJournal(db: Db, now: Date): Backup {
+export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manual'): Backup {
   return BackupSchema.parse({
     format_version: BACKUP_FORMAT_VERSION,
     created_at: nowIsoWithOffset(now),
+    trigger,
     accounts: listAccounts(db),
     cards: listAllCards(db),
     card_images: listAllCardImages(db),
@@ -64,8 +66,9 @@ export function takeBackup(
   backupsRoot: string,
   mediaRoot: string,
   now: Date,
+  trigger: BackupTrigger = 'manual',
 ): BackupResult {
-  const payload = exportJournal(db, now)
+  const payload = exportJournal(db, now, trigger)
   const stored = writeBackup(backupsRoot, mediaRoot, payload, mediaPathsOf(payload.card_images), now)
 
   return {

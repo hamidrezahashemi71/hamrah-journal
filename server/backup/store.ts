@@ -37,10 +37,21 @@ const MEDIA_DIRNAME = 'media'
  * a mistake destroys the last good backup, and CLAUDE.md priority 2 is that data is never lost.
  * Three is the smallest number that survives one such mistake with room to spare.
  *
- * The cut itself stands: no listing endpoint, no picker, no `:id` parameter. Restore always takes
- * the newest. This is a depth, not a feature.
+ * **Seven since 14d, because a backup is now taken without a person deciding when** (`daily.ts`).
+ * Three survived a mistaken press only because someone chose the moment to press. Automatic
+ * backups remove that person: a mistake he does not notice for three writing days would be in all
+ * three, the last good copy pruned, and nothing would have failed to say so. Seven is a week of
+ * writing days — the window in which he would actually notice something wrong in his own journal.
+ * The cost is disk: every backup copies every screenshot in full (ARCHITECTURE.md D-213 has the
+ * measurement, and names hardlinks as the answer if it ever matters).
+ *
+ * **The cut that stood beside this one is reversed in 14d** — it said: no listing endpoint, no
+ * picker, no `:id` parameter; restore always takes the newest. That was right for three backups a
+ * person took. It is wrong for backups taken without him looking, because then the newest is the
+ * copy most likely to hold the mistake, and the one he needs is two days back. Overruled by the
+ * owner on that ground (D-214); `catalog.ts` lists them, `findBackup` picks one by name.
  */
-export const BACKUPS_KEPT = 3
+export const BACKUPS_KEPT = 7
 
 const NAME_PREFIX = 'backup-'
 
@@ -76,9 +87,21 @@ export function listBackups(backupsRoot: string): StoredBackup[] {
     .sort((a, b) => b.name.localeCompare(a.name))
 }
 
-/** The one a restore would use, or null when nothing has been backed up yet. */
+/** The newest one, or null when nothing has been backed up yet. */
 export function newestBackup(backupsRoot: string): StoredBackup | null {
   return listBackups(backupsRoot)[0] ?? null
+}
+
+/**
+ * The backup with exactly this folder name, or null.
+ *
+ * **Looked up in the listing, never joined onto a path.** The name arrives from the client, so it is
+ * compared against what `listBackups` found rather than handed to `path.join`: `..\\hamrah.db`,
+ * `_pre-restore`, or a `.tmp-` folder is simply not in the list. There is then no string a request
+ * could send that reaches a folder this function did not already enumerate.
+ */
+export function findBackup(backupsRoot: string, name: string): StoredBackup | null {
+  return listBackups(backupsRoot).find((backup) => backup.name === name) ?? null
 }
 
 /**
@@ -137,7 +160,13 @@ export function writeBackup(
     throw cause
   }
 
-  prune(backupsRoot)
+  // The backup exists from here on. A folder that cannot be removed yet — Explorer open inside it,
+  // a virus scan — is swept by the next prune; it must not turn a good backup into a reported failure.
+  try {
+    prune(backupsRoot)
+  } catch (cause: unknown) {
+    console.error(`backup written; older backups not yet removed: ${cause instanceof Error ? cause.message : String(cause)}`)
+  }
   return { name: path.basename(destination), directory: destination }
 }
 
@@ -151,12 +180,12 @@ export function writeBackup(
  */
 function prune(backupsRoot: string): void {
   for (const stale of listBackups(backupsRoot).slice(BACKUPS_KEPT)) {
-    fs.rmSync(stale.directory, { recursive: true, force: true })
+    fs.rmSync(stale.directory, { recursive: true, force: true, maxRetries: 3 })
   }
 
   for (const entry of fs.readdirSync(backupsRoot, { withFileTypes: true })) {
     if (entry.isDirectory() && entry.name.startsWith('.tmp-')) {
-      fs.rmSync(path.join(backupsRoot, entry.name), { recursive: true, force: true })
+      fs.rmSync(path.join(backupsRoot, entry.name), { recursive: true, force: true, maxRetries: 3 })
     }
   }
 }

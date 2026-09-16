@@ -47,7 +47,7 @@ const RECORDED_ON_11E: Readonly<Record<string, number>> = Object.freeze({
 
 /** Today's ceilings. Lower one when a file shrinks; delete one when a file gets under the limit. Never add. */
 const GRANDFATHERED: Readonly<Record<string, number>> = {
-  'server/http/app.ts': 490,
+  'server/http/app.ts': 487,
   'client/features/cards/CardFormFrame.tsx': 396,
   'server/repository/cards.ts': 361,
   'client/features/cards/risk/RiskFields.tsx': 302,

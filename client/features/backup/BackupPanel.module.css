@@ -66,3 +66,16 @@
   font-size: var(--text-sm);
   color: var(--loss);
 }
+
+/* An automatic backup that did not happen: visible when he looks, never an alert that interrupts. */
+.warning {
+  margin: 0;
+  font-size: var(--text-xs);
+  line-height: var(--leading-body);
+  color: var(--loss);
+}
+
+.reason {
+  overflow-wrap: anywhere;
+  color: var(--text-secondary);
+}
