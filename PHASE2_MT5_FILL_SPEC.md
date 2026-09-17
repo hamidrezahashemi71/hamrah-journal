@@ -259,7 +259,18 @@ index key is stable.
 - **One opening deal:** at most one live `#trade`.
 - **One closing deal:** at most one live `#result`.
 - **A partial close:** a position closed in two parts has two closing deals, so it may have two
-  `#result` cards, one per `DEAL:` ticket. That is two executions, each counted once.
+  `#result` cards, one per `DEAL:` ticket. That is two executions, each counted once. A single
+  `#result` would have to add up two amounts made at different times and prices, which erases the
+  fact that they were separate. That is the display-versus-record defect (`ADDENDUM_display_vs_record.md`),
+  with money in it.
+
+**This rule and the day tally depend on each other.** Two results per trade is now legitimate, so
+14f's tally (`dayTally`, `shared/day-tally.ts`, D-221) shows *"1 trade · 2 results"* on every partial
+close. The tally was built as a **neutral statement, never an error**, for a different reason
+(overnight positions), and that choice is what stops every partial close from raising a false alarm.
+**Anyone who later turns the tally into an error, or into a check that trades equal results, breaks
+this rule.** That includes §13.3's error for this phase, which must only ever say *"this position is
+closed in MetaTrader and has no result"*. It must never fire because the results outnumber the trades.
 
 A card whose fields were filled from a ticket and then hand-edited stays filled-from-ticket; the
 edit is the human's and is not overwritten by a later fill.

@@ -182,6 +182,12 @@ deal closed which position, so a `#result` filled from a closing deal may be abl
 at fill time (for example through the position identifier both carry) without relaxing any `cards`
 CHECK. If it can, the rebuild loses its last customer.
 
+*For the gate, not for now (owner, 2026-09-17):* **the link is many-to-one.** A partially closed trade
+has two `#result` cards, one per closing deal (`PHASE2_MT5_FILL_SPEC.md` §7.3). Its R has to be computed
+from **both** results against **one** initial risk. So the pairing must let several results reach one
+trade, not just one. That makes the demand slightly stronger than "Net R needs it". Whichever pairing
+is chosen must handle it. Not solved here.
+
 So the rebuild is left with one known customer, and **whenever it happens it carries every CHECK change
 foreseeable at that time**. Doing the cascade trap twice is still the outcome this entry exists to
 prevent. What it no longer does is hold `risk_amount_minor` hostage.

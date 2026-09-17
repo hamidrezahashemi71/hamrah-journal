@@ -9,6 +9,20 @@ evidence for another document. `data/` was not read.
 section that is not there is a verdict of its own, **false**, whatever the cited text would have
 said. Instance 7 below is that case, and it survived a commit. Every "per §X" gets opened.
 
+**A marker, not a fourth verdict — added 2026-09-17 (day 15b): _scheduled_.** A claim whose evidence
+is scheduled is not the same as a claim whose evidence is missing. Both are **unverified** today, but
+only the second is anybody's fault. So an unverified claim whose evidence is already coming is marked
+with **what will answer it and when**, e.g. *unverified · scheduled: `SPEC.md` §9's timed day, after
+the week*. Auditing such a claim before its evidence arrives would record as a gap what the schedule
+is about to close.
+
+- **`CLAUDE.md`'s UX rules carry this marker now**, and get their verdict after the week
+  (`PHASE5_BEFORE_MT5_SPEC.md` §4–§5): "faster than Telegram", "nothing is lost", and the other seven.
+  The two named here are the ones the timed day and the trading days answer most directly.
+- **Order:** day 16 first. Then this audit's remaining work *other than* the UX rules: the addenda, the
+  rest of `ARCHITECTURE.md` §7, the other phase specs, and the three e2e flows. That runs after
+  day 16, not in parallel, because both write to the same documents.
+
 **Day 15 fixed nothing in this file.** Each row is its own decision. The only exceptions were the §1
 corrections the owner ordered that day (D-227). False items in the MetaTrader spec come first, with a
 proposed correction, and **the owner rules on each one**. **The rulings, and where each was applied,
