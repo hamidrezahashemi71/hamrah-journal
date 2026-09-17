@@ -421,3 +421,24 @@ isolated, so each sentence runs right to left around them.
 | `cards.delete.body` | delete dialog — **changed**: the files are no longer removed, so "including the image files on disk" is gone | This deletes the card and 2 images. | این کار کارت و 2 تصویر را حذف می‌کند. |
 
 The copy icons now also appear on a saved `#trade` (D-217), with §12's approved `risk.copy.*` labels — no new text.
+
+## 18. A rule kept, a rule not checked, the day's tally, the result's net figure (14f)
+
+Proposed with the 14f work (D-220–D-223) and **approved by the owner on 2026-09-17, before commit**, as written. Vocabulary from §4
+(`سقف ریسک`, `حداقل R:R`, `حد سود`) and §5, R1, Latin figures, each figure isolated (D-163).
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `risk.within.risk` | #plan and calculator, beside Risk | 0.50% of your 1.00% ceiling. | 0.50% از سقف ریسک شما (1.00%). |
+| `risk.within.rrAt` | #plan and calculator, beside R:R, exactly on the floor | 2.00, at your 2.00 floor. | 2.00، برابر حداقل R:R شما (2.00). |
+| `risk.within.rrAbove` | the same, above the floor | 3.00, above your 2.00 floor. | 3.00، بالاتر از حداقل R:R شما (2.00). |
+| `risk.withinMark.risk` | #trade, beside Risk | within 1.00% max | در سقف 1.00% |
+| `risk.withinMark.rr` | #trade, beside R:R | at or above 2.00 min | حداقل 2.00 رعایت شده |
+| `risk.unchecked.noCeiling` | #plan, #trade, calculator — account has no risk ceiling | No risk ceiling set on this account. | برای این حساب سقف ریسک تعیین نشده است. |
+| `risk.unchecked.noFloor` | the same — account has no R:R floor | No R:R floor set on this account. | برای این حساب حداقل R:R تعیین نشده است. |
+| `risk.unchecked.noTarget` | the same — a stop but no target | No target, so no R:R to check. | حد سود ندارد، پس R:R بررسی نمی‌شود. |
+| `journal.tally` | under a day whose trades and results differ | 2 trades · 1 result | 2 معامله · 1 نتیجه |
+| `cards.result.netHint` | #result form, once under Profit and Loss | The net figure — in MetaTrader, Profit + Commission + Fee + Swap from the same History row. | رقم خالص — در متاتریدر، Profit + Commission + Fee + Swap از همان ردیف History. |
+
+The MetaTrader column names (`Profit`, `Commission`, `Fee`, `Swap`, `History`) stay English: they are what the
+terminal prints.

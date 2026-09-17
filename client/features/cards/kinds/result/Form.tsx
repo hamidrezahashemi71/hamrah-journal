@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { formatMinorForInput, parseMoneyToMinor } from '../../../../../shared/money.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
@@ -39,6 +39,7 @@ export function ResultForm({
   const [loss, setLoss] = useState(() => seedAmount(card?.loss_minor))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const words = useWords(CARDS_WORDS)
+  const netId = useId()
 
   function buildPayload(): CardPayload | null {
     // Text that is not money at all never reaches the schema — the schema only ever sees an
@@ -94,6 +95,7 @@ export function ResultForm({
       <div className={styles.money}>
         <MoneyField
           label={words.result.profit}
+          describedBy={netId}
           value={profit}
           onChange={setProfit}
           autoFocus
@@ -101,11 +103,16 @@ export function ResultForm({
         />
         <MoneyField
           label={words.result.loss}
+          describedBy={netId}
           value={loss}
           onChange={setLoss}
           {...(errors.loss_minor !== undefined ? { error: errors.loss_minor } : {})}
         />
       </div>
+      {/* Which figure the boxes want — once, under both (14f, D-223). */}
+      <p className={styles.net} id={netId}>
+        {words.result.netHint}
+      </p>
 
       <BodyField
         value={body}

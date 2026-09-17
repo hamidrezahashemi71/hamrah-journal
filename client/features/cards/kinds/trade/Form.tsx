@@ -7,7 +7,7 @@ import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
-import { checksOf, RiskMark, RrMark } from '../../risk/PositionNotes.tsx'
+import { checksOf, RiskTradeNote, RrTradeNote } from '../../risk/PositionNotes.tsx'
 import { positionErrors, positionPayload, riskOfTheSizeSent } from '../../risk/positionRules.ts'
 import { NoBalance, RiskGroup, RiskPair, VolumeField } from '../../risk/RiskFields.tsx'
 import { RiskReadout } from '../../risk/RiskReadout.tsx'
@@ -150,8 +150,8 @@ export function TradeForm({
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}
             currency={currency}
-            riskNote={<RiskMark checks={checks} />}
-            rrNote={<RrMark checks={checks} />}
+            riskNote={<RiskTradeNote checks={checks} />}
+            rrNote={<RrTradeNote checks={checks} />}
           />
         </RiskGroup>
       )}

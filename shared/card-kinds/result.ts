@@ -25,6 +25,7 @@ export const resultKind = {
   hasImages: true,
   affectsBalance: true,
   linkedFrom: null,
+  settles: 'TRADE',
 } as const satisfies CardKindDefinition
 
 export type ResultPayload = z.infer<typeof ResultPayloadSchema>

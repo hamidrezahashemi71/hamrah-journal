@@ -37,6 +37,9 @@ const fa = {
       ),
     past: (loss: string, limit: string): ReactNode => sentence('ضرر ', ltr(loss), ' · بیش از سقف روزانهٔ ', ltr(limit)),
   },
+  /** 14f (D-221) — `FARSI_COPY_REVIEW.md` §18, approved by the owner. */
+  tally: (trades: number, results: number): ReactNode =>
+    sentence(ltr(String(trades)), ' معامله · ', ltr(String(results)), ' نتیجه'),
   page: {
     emptyMonth: (month: string): ReactNode =>
       sentence('در ', ltr(month), ' هنوز چیزی ثبت نشده. برای شروع یک روز را انتخاب کنید.'),

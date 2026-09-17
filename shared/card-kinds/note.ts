@@ -16,6 +16,7 @@ export const noteKind = {
   hasImages: true,
   affectsBalance: false,
   linkedFrom: null,
+  settles: null,
 } as const satisfies CardKindDefinition
 
 export type NotePayload = z.infer<typeof NotePayloadSchema>

@@ -22,6 +22,7 @@ import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayCaption } from './DayCaption.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
+import { DayTally } from './DayTally.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthLabel, monthOf, shiftMonth } from './month.ts'
@@ -138,6 +139,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         <div className={styles.body}>
           {day !== null && <DayCaption day={day} />}
           {day !== null && <DayLimitNote check={data.dayLimit} day={day} today={today} />}
+          {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
           {view.error !== null && (
             <p className={styles.error} role="alert">
               {view.error}{' '}

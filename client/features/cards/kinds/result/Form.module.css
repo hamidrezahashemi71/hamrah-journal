@@ -8,3 +8,13 @@
   gap: var(--space-3);
   align-items: start;
 }
+
+/*
+ * Which figure the pair wants: net of costs (14f, D-223). Said once, below both, in the fields' own hint register —
+ * MetaTrader's `Profit` column is gross, and a gross figure does not look wrong.
+ */
+.net {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

@@ -62,6 +62,10 @@
   --jade: #5fbfa0;
   --clay: #d98366;
 
+  /* A rule kept (14f, D-222). An olive sage, the one green that is not money: under half jade's saturation, and
+     hue 95° — clear of jade (161°) and of #note's sage (129°). 6.07:1 on --bg-raised. */
+  --olive: #96ab87;
+
   /* The mark's filled bar — the brand gold, the same on both themes (`brand/preview.png`). */
   --gold: #c8a45c;
 
@@ -135,6 +139,12 @@
 
   --profit: var(--jade);
   --loss: var(--clay);
+
+  /* **A rule kept is not money** (D-031, extended in 14f as D-222). Compliance is process; profit is outcome, and
+     a well-sized plan that lost must not wear the colour of a trade that won. So it has its own quiet tone, held
+     by `tokens.test.ts` to under half the saturation of --profit. A broken rule gets no colour at all: it keeps
+     the neutral advice and mark, and the words carry it. */
+  --compliance-within: var(--olive);
 
   /* The focus ring is the off-white, not an accent: keeping it neutral protects the rule that
      profit and loss are the only saturated colours, and off-white on ink is the most visible
@@ -271,6 +281,8 @@
      are dark enough to clear AA on it. */
   --jade-deep: #1f7a5e;
   --clay-deep: #b8431f;
+  /* The olive, deepened for paper the same way: 5.30:1 on --bg-surface, under half --jade-deep's saturation. */
+  --olive-deep: #516a3e;
 
   /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
 
@@ -297,6 +309,7 @@
 
   --profit: var(--jade-deep);
   --loss: var(--clay-deep);
+  --compliance-within: var(--olive-deep);
 
   /* Dark ink on paper, for the same reason the dark theme's ring is off-white on ink: the most
      visible neutral available, so the ring never has to borrow an accent. */

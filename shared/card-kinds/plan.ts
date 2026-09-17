@@ -54,6 +54,7 @@ export const planKind = {
   hasImages: true,
   affectsBalance: false,
   linkedFrom: null,
+  settles: null,
 } as const satisfies CardKindDefinition
 
 export type PlanPayload = z.infer<typeof PlanPayloadSchema>

@@ -59,6 +59,7 @@ export const tradeKind = {
   affectsBalance: false,
   /** A trade is recorded from a plan — the one link in the lifecycle that is a column (Part 2 §9). */
   linkedFrom: 'PLAN',
+  settles: null,
 } as const satisfies CardKindDefinition
 
 export type TradePayload = z.infer<typeof TradePayloadSchema>

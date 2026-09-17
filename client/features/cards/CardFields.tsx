@@ -96,6 +96,11 @@ interface MoneyFieldProps {
   onChange: (value: string) => void
   error?: string
   autoFocus?: boolean
+  /**
+   * A line outside the field that also describes it — the result form's one sentence under both boxes saying which
+   * figure they want (14f, D-223). Added to the field's own hint and error, never instead of them.
+   */
+  describedBy?: string
 }
 
 /**
@@ -109,7 +114,7 @@ interface MoneyFieldProps {
  * "Two decimals", under a box that took `20000` — a hint describing a rule the field does not enforce
  * is one more place the screen disagrees with the app.
  */
-export function MoneyField({ label, value, onChange, error, autoFocus = false }: MoneyFieldProps) {
+export function MoneyField({ label, value, onChange, error, autoFocus = false, describedBy: alsoDescribedBy }: MoneyFieldProps) {
   const words = useWords(CARDS_WORDS).fields
 
   return (
@@ -117,7 +122,7 @@ export function MoneyField({ label, value, onChange, error, autoFocus = false }:
       {({ id, describedBy, invalid }) => (
         <TextInput
           id={id}
-          aria-describedby={describedBy}
+          aria-describedby={[describedBy, alsoDescribedBy].filter((part) => part !== undefined).join(' ') || undefined}
           invalid={invalid}
           inputMode="decimal"
           dir="ltr"

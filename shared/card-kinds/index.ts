@@ -45,6 +45,20 @@ export function kindRecordedFrom(sourceId: CardKindId): CardKindDefinition | nul
   return CARD_KIND_LIST.find((definition) => definition.linkedFrom === sourceId) ?? null
 }
 
+/**
+ * **How many of these cards close something, and how many are there to close** — results and trades, read off
+ * `settles` (14f, D-221). Counting by kind compares kinds, which belongs here and nowhere else. `null` when no
+ * kind declares a pair.
+ */
+export function settlementCounts(kinds: readonly CardKindId[]): { opened: number; settled: number } | null {
+  const closer = CARD_KIND_LIST.find((definition) => definition.settles !== null)
+  if (closer === undefined) return null
+  return {
+    opened: kinds.filter((kind) => kind === closer.settles).length,
+    settled: kinds.filter((kind) => kind === closer.id).length,
+  }
+}
+
 export function isCardKindId(value: unknown): value is CardKindId {
   return CardKindIdSchema.safeParse(value).success
 }

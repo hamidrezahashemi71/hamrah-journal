@@ -75,6 +75,26 @@ const en = {
     riskOver: (limit: string): ReactNode => `over ${limit} max`,
   },
   /**
+   * Inside the rule (14f, D-220). The figure against its limit, so the words say what the colour says. On a plan,
+   * a sentence; on a trade, a tag in the marks' own register. None of these may say "Under your", "Over your",
+   * "minimum" or "limit": `e2e/warnings.spec.ts` reads those as the warnings.
+   */
+  within: {
+    risk: (actual: string, limit: string): ReactNode => `${actual} of your ${limit} ceiling.`,
+    rrAt: (actual: string, limit: string): ReactNode => `${actual}, at your ${limit} floor.`,
+    rrAbove: (actual: string, limit: string): ReactNode => `${actual}, above your ${limit} floor.`,
+  },
+  withinMark: {
+    risk: (limit: string): ReactNode => `within ${limit} max`,
+    rr: (limit: string): ReactNode => `at or above ${limit} min`,
+  },
+  /** Nothing was checked, and why — plain words, no tone, so they cannot pass for a pass (14f, D-220). */
+  unchecked: {
+    noCeiling: 'No risk ceiling set on this account.',
+    noFloor: 'No R:R floor set on this account.',
+    noTarget: 'No target, so no R:R to check.',
+  },
+  /**
    * Why a box that will not read refuses the save, or `null` when it reads (or is empty). The English is the
    * parser's own sentence, through the functions `format.test.ts` pins — nothing written a second time.
    */

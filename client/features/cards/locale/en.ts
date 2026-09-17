@@ -61,6 +61,12 @@ const en = {
   result: {
     profit: 'Profit',
     loss: 'Loss',
+    /**
+     * **Which number the box wants** (14f, D-223). MetaTrader's History `Profit` column is gross — Commission, Fee and
+     * Swap are columns of their own — and the balance moves by all four. Said once, under both boxes, and
+     * both are described by it; each box keeps its own format hint.
+     */
+    netHint: 'The net figure — in MetaTrader, Profit + Commission + Fee + Swap from the same History row.',
   },
   refuse: {
     money: (text: string): string | null => moneyRefusal(text),

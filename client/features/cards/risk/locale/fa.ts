@@ -93,6 +93,24 @@ const fa = {
     rrUnder: (limit: string): ReactNode => sentence('زیر حداقل ', ltr(limit)),
     riskOver: (limit: string): ReactNode => sentence('بالای سقف ', ltr(limit)),
   },
+  /** 14f (D-220) — `FARSI_COPY_REVIEW.md` §18, approved by the owner. */
+  within: {
+    risk: (actual: string, limit: string): ReactNode =>
+      sentence(ltr(actual), ' از سقف ریسک شما (', ltr(limit), ').'),
+    rrAt: (actual: string, limit: string): ReactNode =>
+      sentence(ltr(actual), '، برابر حداقل R:R شما (', ltr(limit), ').'),
+    rrAbove: (actual: string, limit: string): ReactNode =>
+      sentence(ltr(actual), '، بالاتر از حداقل R:R شما (', ltr(limit), ').'),
+  },
+  withinMark: {
+    risk: (limit: string): ReactNode => sentence('در سقف ', ltr(limit)),
+    rr: (limit: string): ReactNode => sentence('حداقل ', ltr(limit), ' رعایت شده'),
+  },
+  unchecked: {
+    noCeiling: 'برای این حساب سقف ریسک تعیین نشده است.',
+    noFloor: 'برای این حساب حداقل R:R تعیین نشده است.',
+    noTarget: 'حد سود ندارد، پس R:R بررسی نمی‌شود.',
+  },
   /** The same scales the English refusals pass — `HUNDREDTHS_SCALE`, never a copy of its value. */
   refuse: {
     price: (text: string, priceScale: number): string | null =>

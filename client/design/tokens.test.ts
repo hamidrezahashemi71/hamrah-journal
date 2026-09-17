@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
-import { contrastRatio, paletteOf, readTokenSheet, resolveColour, themedTokenNames, type ThemeName } from './token-sheet.ts'
+import { contrastRatio, paletteOf, readTokenSheet, resolveColour, saturation, themedTokenNames, type ThemeName } from './token-sheet.ts'
 
 /**
  * Guard tests for the design system. Pure Node — they read the stylesheet as text, so there is
@@ -136,6 +136,35 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
     it("the mark's stroke is at least 3:1 on the toolbar", () => {
       expect(resolveColour(properties, '--mark-stroke'), '--mark-stroke must resolve').not.toBeNull()
       expect(contrastRatio(colour('--mark-stroke'), colour('--bg-surface'))).toBeGreaterThanOrEqual(3)
+    })
+  })
+
+  /**
+   * **A rule kept has a tone of its own, and it is not the colour of money** (14f, D-222 — D-031 extended).
+   *
+   * Extended before the token existed, and seen to fail for it. Green already means profit here; a well-sized
+   * plan that lost and a trade that made money must not wear the same colour. So the tone is readable text on
+   * every ground, is neither money colour, carries at most half the saturation of profit, and still carries more
+   * than the neutral secondary text — a tone, not a grey.
+   */
+  describe('the compliance tone', () => {
+    const TONE = '--compliance-within'
+
+    it.each(BACKGROUNDS)(`${TONE} reads at 4.5:1 on %s`, (ground) => {
+      expect(resolveColour(properties, TONE), `${TONE} must resolve to a colour`).not.toBeNull()
+      expect(contrastRatio(colour(TONE), colour(ground))).toBeGreaterThanOrEqual(4.5)
+    })
+
+    it('is neither of the money colours', () => {
+      expect(resolveColour(properties, TONE), `${TONE} must resolve to a colour`).not.toBeNull()
+      expect(colour(TONE).toLowerCase()).not.toBe(colour('--profit').toLowerCase())
+      expect(colour(TONE).toLowerCase()).not.toBe(colour('--loss').toLowerCase())
+    })
+
+    it('is quieter than profit, and still more than a neutral', () => {
+      expect(resolveColour(properties, TONE), `${TONE} must resolve to a colour`).not.toBeNull()
+      expect(saturation(colour(TONE))).toBeLessThanOrEqual(saturation(colour('--profit')) / 2)
+      expect(saturation(colour(TONE))).toBeGreaterThan(saturation(colour('--text-secondary')))
     })
   })
 })

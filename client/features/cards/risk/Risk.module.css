@@ -145,6 +145,31 @@
   color: var(--text-secondary);
 }
 
+/*
+ * A rule kept (14f, D-222) — the same two shapes as above, in the compliance tone rather than the neutral one.
+ * Never `--profit`: a kept rule is process, not outcome (D-031, extended). The words still say it.
+ */
+.within {
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--compliance-within);
+  color: var(--text-primary);
+}
+
+.withinMark {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--compliance-within);
+  border-radius: var(--radius-sm);
+  color: var(--compliance-within);
+}
+
+/*
+ * Nothing was checked (14f, D-220): no border, no tone, secondary text — the one note that must never look
+ * like either answer above or below it.
+ */
+.unchecked {
+  color: var(--text-secondary);
+}
+
 /* No instruments to price against. Rare enough to be a sentence rather than a design. */
 .unavailable {
   margin: 0;

@@ -34,6 +34,12 @@ const en = {
       `Down ${loss} today — at or past your ${limit} daily limit. Your rule says stop for today.`,
     past: (loss: string, limit: string): ReactNode => `down ${loss} · over ${limit} daily max`,
   },
+  /**
+   * The day's trades beside its results (14f, D-221) — a count, never a warning. It must not say "today" or
+   * "daily": `e2e/daily-limit.spec.ts` reads a past day's panel for those words.
+   */
+  tally: (trades: number, results: number): ReactNode =>
+    `${String(trades)} ${trades === 1 ? 'trade' : 'trades'} · ${String(results)} ${results === 1 ? 'result' : 'results'}`,
   page: {
     emptyMonth: (month: string): ReactNode => `Nothing logged in ${month} yet. Pick a day to start.`,
     monthCount: (total: number): ReactNode => `${String(total)} cards this month. Pick a day.`,

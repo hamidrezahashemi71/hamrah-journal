@@ -10,7 +10,7 @@ import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
-import { checksOf, RiskAdvice, RrAdvice } from '../../risk/PositionNotes.tsx'
+import { checksOf, RiskPlanNote, RrPlanNote } from '../../risk/PositionNotes.tsx'
 import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
 import {
   NoBalance,
@@ -172,8 +172,8 @@ export function PlanForm({
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}
             currency={currency}
-            riskNote={<RiskAdvice checks={checks} />}
-            rrNote={<RrAdvice checks={checks} priceScale={position.instrument?.price_scale ?? null} />}
+            riskNote={<RiskPlanNote checks={checks} />}
+            rrNote={<RrPlanNote checks={checks} priceScale={position.instrument?.price_scale ?? null} />}
             breakEven={<BreakEvenFigure derived={position.derived} />}
           />
           {/* What is already at stake, said while this plan can still change (14, D-204). Read by nothing that saves. */}

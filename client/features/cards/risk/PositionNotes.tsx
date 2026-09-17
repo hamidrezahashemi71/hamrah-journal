@@ -1,13 +1,11 @@
-import type { ReactNode } from 'react'
-
-import { positionChecks, type PositionChecks, type Thresholds } from '../../../../shared/position-checks.ts'
+import { ruleVerdicts, type RuleVerdicts, type Thresholds } from '../../../../shared/position-checks.ts'
 import { formatScaled } from '../../../../shared/price.ts'
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { formatLots, formatPct, formatRr } from './format.ts'
 import { RISK_WORDS } from './locale/index.ts'
+import { Note, RiskUnchecked, RiskWithin, RiskWithinMark, RrUnchecked, RrWithin, RrWithinMark } from './RuleNotes.tsx'
 import type { RiskDerived, RiskDraft } from './types.ts'
-import styles from './Risk.module.css'
 
 /**
  * **What the account's rules say about the position on screen** — one computation, two tones (D-140).
@@ -27,6 +25,10 @@ import styles from './Risk.module.css'
  * profit and loss keep those (D-031). The R:R note fires on most of his trades (Part 1 §1, 20 of 25), so
  * it names the number that fixes it rather than raising its voice. Its figures are handed to the words
  * already formatted, and each language places them — and isolates them — where its sentence puts them.
+ *
+ * **Three answers, not two** (14f, D-220): a rule is broken, kept, or was not checked. The four components here
+ * speak only for *broken*; `RuleNotes.tsx` speaks for the other two; and the `…PlanNote` / `…TradeNote` pairs at
+ * the foot of this file are what a parent puts in a slot — one per figure, one per tone.
  */
 
 /** The figures the read-out already shows, handed to the rules with the account's thresholds. */
@@ -38,8 +40,8 @@ export function checksOf(
     readonly balanceMinor: number | null
   },
   thresholds: Thresholds,
-): PositionChecks {
-  return positionChecks(
+): RuleVerdicts {
+  return ruleVerdicts(
     {
       instrument: source.instrument,
       entryScaled: source.draft.entryScaled,
@@ -53,38 +55,83 @@ export function checksOf(
 }
 
 /** Advice beside the R:R: the floor, and the target that reaches it. */
-export function RrAdvice({ checks, priceScale }: { checks: PositionChecks; priceScale: number | null }) {
+export function RrAdvice({ checks, priceScale }: { checks: RuleVerdicts; priceScale: number | null }) {
   const words = useWords(RISK_WORDS).advice
-  const found = checks.rrBelowMin
-  if (found === null) return null
+  if (checks.rr.state !== 'broken') return null
+  const found = checks.rr.finding
   const target =
     found.targetAtLimitScaled === null || priceScale === null ? null : formatScaled(found.targetAtLimitScaled, priceScale)
   return <Note variant="advice">{words.rrUnder(formatRr(found.limitHundredths), target)}</Note>
 }
 
 /** Advice beside the risk: the ceiling, and the size that keeps within it. */
-export function RiskAdvice({ checks }: { checks: PositionChecks }) {
+export function RiskAdvice({ checks }: { checks: RuleVerdicts }) {
   const words = useWords(RISK_WORDS).advice
-  const found = checks.riskOverMax
-  if (found === null) return null
+  if (checks.risk.state !== 'broken') return null
+  const found = checks.risk.finding
   const lots = found.lotsAtLimitHundredths === null ? null : formatLots(found.lotsAtLimitHundredths)
   return <Note variant="advice">{words.riskOver(formatPct(found.limitBp), lots)}</Note>
 }
 
 /** The mark beside a trade's R:R. */
-export function RrMark({ checks }: { checks: PositionChecks }) {
+export function RrMark({ checks }: { checks: RuleVerdicts }) {
   const words = useWords(RISK_WORDS).mark
-  const found = checks.rrBelowMin
-  return found === null ? null : <Note variant="mark">{words.rrUnder(formatRr(found.limitHundredths))}</Note>
+  const { rr } = checks
+  return rr.state === 'broken' ? <Note variant="mark">{words.rrUnder(formatRr(rr.finding.limitHundredths))}</Note> : null
 }
 
 /** The mark beside a trade's risk. */
-export function RiskMark({ checks }: { checks: PositionChecks }) {
+export function RiskMark({ checks }: { checks: RuleVerdicts }) {
   const words = useWords(RISK_WORDS).mark
-  const found = checks.riskOverMax
-  return found === null ? null : <Note variant="mark">{words.riskOver(formatPct(found.limitBp))}</Note>
+  const { risk } = checks
+  return risk.state === 'broken' ? <Note variant="mark">{words.riskOver(formatPct(risk.finding.limitBp))}</Note> : null
 }
 
-function Note({ variant, children }: { variant: 'advice' | 'mark'; children: ReactNode }) {
-  return <span className={`${styles.note} ${styles[variant]}`}>{children}</span>
+/*
+ * What a parent puts in a slot. Each renders at most one of its three children, because each child renders
+ * only for its own answer — so a figure carries one note, never two.
+ */
+
+/** The plan form's and the calculator's note beside the Risk. */
+export function RiskPlanNote({ checks }: { checks: RuleVerdicts }) {
+  return (
+    <>
+      <RiskAdvice checks={checks} />
+      <RiskWithin checks={checks} />
+      <RiskUnchecked checks={checks} />
+    </>
+  )
+}
+
+/** The plan form's and the calculator's note beside the R:R. */
+export function RrPlanNote({ checks, priceScale }: { checks: RuleVerdicts; priceScale: number | null }) {
+  return (
+    <>
+      <RrAdvice checks={checks} priceScale={priceScale} />
+      <RrWithin checks={checks} />
+      <RrUnchecked checks={checks} />
+    </>
+  )
+}
+
+/** The trade form's mark beside the Risk. */
+export function RiskTradeNote({ checks }: { checks: RuleVerdicts }) {
+  return (
+    <>
+      <RiskMark checks={checks} />
+      <RiskWithinMark checks={checks} />
+      <RiskUnchecked checks={checks} />
+    </>
+  )
+}
+
+/** The trade form's mark beside the R:R. */
+export function RrTradeNote({ checks }: { checks: RuleVerdicts }) {
+  return (
+    <>
+      <RrMark checks={checks} />
+      <RrWithinMark checks={checks} />
+      <RrUnchecked checks={checks} />
+    </>
+  )
 }

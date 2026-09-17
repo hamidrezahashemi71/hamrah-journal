@@ -58,4 +58,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    * restore insert every unlinked card before every linked one and be done.
    */
   readonly linkedFrom: CardKindId | null
+  /**
+   * **The kind whose cards a card of this kind closes** — TRADE on RESULT, today — or null (14f, D-221).
+   *
+   * Read by the day's tally (`shared/day-tally.ts`), which sets the trades filed under a day beside the results
+   * filed under it. A declaration, not a link: nothing joins one card to another, and no column stands behind
+   * it. It lives here so the tally names neither kind (`no-kind-literals.test.ts`).
+   */
+  readonly settles: CardKindId | null
 }

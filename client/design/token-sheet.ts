@@ -146,3 +146,17 @@ export function contrastRatio(a: string, b: string): number {
   const [lighter, darker] = [relativeLuminance(a), relativeLuminance(b)].sort((x, y) => y - x)
   return ((lighter ?? 0) + 0.05) / ((darker ?? 0) + 0.05)
 }
+
+/**
+ * HSL saturation, 0–1 — how much colour a colour carries (14f). The compliance tone is held to be **quieter than
+ * profit** by this number, so "not the money colours" is asserted rather than eyeballed (D-031, extended).
+ */
+export function saturation(hex: string): number {
+  const value = Number.parseInt(hex.slice(1), 16)
+  const channels = [(value >> 16) & 255, (value >> 8) & 255, value & 255].map((c) => c / 255)
+  const max = Math.max(...channels)
+  const min = Math.min(...channels)
+  const lightness = (max + min) / 2
+  if (max === min) return 0
+  return lightness > 0.5 ? (max - min) / (2 - max - min) : (max - min) / (max + min)
+}

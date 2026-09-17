@@ -76,14 +76,81 @@ export interface PositionChecks {
   readonly rrBelowMin: RrBelowMin | null
 }
 
-export function positionChecks(figures: PositionFigures, thresholds: Thresholds): PositionChecks {
-  return { riskOverMax: riskOverMax(figures, thresholds), rrBelowMin: rrBelowMin(figures, thresholds) }
+/**
+ * **What a rule says about a figure — one of three things, never `null` for two of them** (14f, D-220).
+ *
+ * `positionChecks` answers only "is it broken?", and its `null` covered three different facts: checked and
+ * within, no threshold to check against, and no figure to check. A plan with no target and a plan at his
+ * floor looked the same. The verdict names which it is, so the read-out can say "not checked" in words
+ * nobody could mistake for a pass — D-120's and D-125's argument about a `null` that means two things.
+ *
+ * `missing` says what stopped the check. The read-out speaks for a missing threshold and a missing target;
+ * a missing position or size is already an em dash in the figure, and a missing balance already has its
+ * own sentence on the form.
+ */
+export type RuleVerdict<Finding, Missing extends string> =
+  | { readonly state: 'within'; readonly limit: number; readonly actual: number }
+  | { readonly state: 'broken'; readonly finding: Finding }
+  | { readonly state: 'unchecked'; readonly missing: Missing }
+
+export type RiskMissing = 'no-position' | 'no-ceiling' | 'no-balance' | 'no-size'
+export type RrMissing = 'no-position' | 'no-floor' | 'no-target'
+
+export interface RuleVerdicts {
+  readonly risk: RuleVerdict<RiskOverMax, RiskMissing>
+  readonly rr: RuleVerdict<RrBelowMin, RrMissing>
 }
 
-function riskOverMax(figures: PositionFigures, { riskPctMaxBp }: Thresholds): RiskOverMax | null {
-  const actualBp = figures.riskActualPctBp
-  if (riskPctMaxBp === null || actualBp === null || actualBp <= riskPctMaxBp) return null
+/** The only answer to "which of the three is it?". `positionChecks` is its projection, so the two cannot drift. */
+export function ruleVerdicts(figures: PositionFigures, thresholds: Thresholds): RuleVerdicts {
+  return { risk: riskVerdict(figures, thresholds), rr: rrVerdict(figures, thresholds) }
+}
 
+export function positionChecks(figures: PositionFigures, thresholds: Thresholds): PositionChecks {
+  const { risk, rr } = ruleVerdicts(figures, thresholds)
+  return {
+    riskOverMax: risk.state === 'broken' ? risk.finding : null,
+    rrBelowMin: rr.state === 'broken' ? rr.finding : null,
+  }
+}
+
+/** A position has a stop at a distance from its entry — without one there is nothing any rule can measure. */
+function hasPosition({ entryScaled, stopScaled }: PositionFigures): boolean {
+  return entryScaled !== null && stopScaled !== null && entryScaled !== stopScaled
+}
+
+/*
+ * **Broken is judged first, exactly as before 14f** — a figure over its threshold is reported whatever else is
+ * missing, so `positionChecks` cannot lose a warning it used to give (`data-integrity-reviewer`, 14f).
+ * **No position comes before any other answer**: an empty form does not announce a rule it has nothing to hold
+ * to, and a stop on the entry prints a 0.00% risk that must not read as a pass.
+ */
+
+function riskVerdict(figures: PositionFigures, { riskPctMaxBp }: Thresholds): RuleVerdict<RiskOverMax, RiskMissing> {
+  const actualBp = figures.riskActualPctBp
+  if (actualBp !== null && riskPctMaxBp !== null && actualBp > riskPctMaxBp) {
+    return { state: 'broken', finding: riskOverMax(figures, riskPctMaxBp, actualBp) }
+  }
+  if (!hasPosition(figures)) return { state: 'unchecked', missing: 'no-position' }
+  if (actualBp !== null && riskPctMaxBp !== null) return { state: 'within', limit: riskPctMaxBp, actual: actualBp }
+  if (riskPctMaxBp === null) return { state: 'unchecked', missing: 'no-ceiling' }
+  if (figures.balanceMinor === null) return { state: 'unchecked', missing: 'no-balance' }
+  return { state: 'unchecked', missing: 'no-size' }
+}
+
+function rrVerdict(figures: PositionFigures, { rrMinHundredths }: Thresholds): RuleVerdict<RrBelowMin, RrMissing> {
+  const actual = figures.rrHundredths
+  if (actual !== null && rrMinHundredths !== null && actual < rrMinHundredths) {
+    return { state: 'broken', finding: rrBelowMin(figures, rrMinHundredths, actual) }
+  }
+  if (!hasPosition(figures)) return { state: 'unchecked', missing: 'no-position' }
+  if (actual !== null && rrMinHundredths !== null) return { state: 'within', limit: rrMinHundredths, actual }
+  if (rrMinHundredths === null) return { state: 'unchecked', missing: 'no-floor' }
+  // `plannedRrHundredths` is null only at a zero stop distance, which `hasPosition` has ruled out.
+  return { state: 'unchecked', missing: 'no-target' }
+}
+
+function riskOverMax(figures: PositionFigures, riskPctMaxBp: number, actualBp: number): RiskOverMax {
   const { instrument, entryScaled, stopScaled, balanceMinor } = figures
   if (instrument === null || entryScaled === null || stopScaled === null || balanceMinor === null) {
     return { limitBp: riskPctMaxBp, actualBp, lotsAtLimitHundredths: null }
@@ -100,10 +167,7 @@ function riskOverMax(figures: PositionFigures, { riskPctMaxBp }: Thresholds): Ri
   return { limitBp: riskPctMaxBp, actualBp, lotsAtLimitHundredths: sized.ok ? sized.volume_lots_hundredths : null }
 }
 
-function rrBelowMin(figures: PositionFigures, { rrMinHundredths }: Thresholds): RrBelowMin | null {
-  const actualHundredths = figures.rrHundredths
-  if (rrMinHundredths === null || actualHundredths === null || actualHundredths >= rrMinHundredths) return null
-
+function rrBelowMin(figures: PositionFigures, rrMinHundredths: number, actualHundredths: number): RrBelowMin {
   const { entryScaled, stopScaled } = figures
   return {
     limitHundredths: rrMinHundredths,

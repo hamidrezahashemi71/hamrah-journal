@@ -1,0 +1,7 @@
+/* The day's tally (14f): plain secondary text, the register of "not checked" — deliberately not a note. */
+.tally {
+  margin: 0;
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}

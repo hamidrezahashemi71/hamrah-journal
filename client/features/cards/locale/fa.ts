@@ -60,6 +60,8 @@ const fa = {
   result: {
     profit: 'سود',
     loss: 'ضرر',
+    /** 14f (D-223) — `FARSI_COPY_REVIEW.md` §18, approved by the owner. */
+    netHint: 'رقم خالص — در متاتریدر، Profit + Commission + Fee + Swap از همان ردیف History.',
   },
   refuse: {
     money: (text: string): string | null => moneyRefusal(text),
