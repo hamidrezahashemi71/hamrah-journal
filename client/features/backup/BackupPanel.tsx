@@ -10,6 +10,7 @@ import {
   isReadable,
   readBackupList,
   readBackupState,
+  readStorage,
   takeBackup,
   type BackupList as BackupListData,
   type BackupResult,
@@ -39,6 +40,7 @@ const DATA_FOLDER = 'data'
 export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const state = useResource(readBackupState, [])
   const list = useResource(readBackupList, [])
+  const storage = useResource(readStorage, [])
   const [saving, setSaving] = useState(false)
   const [saved, setSaved] = useState<BackupResult | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -50,6 +52,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   function reload(): void {
     state.reload()
     list.reload()
+    storage.reload()
   }
 
   async function handleBackup(): Promise<void> {
@@ -115,6 +118,12 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         )}
       </p>
 
+      {storage.data !== null && (
+        <p className={styles.note} data-storage-line>
+          {words.storage(sizeLabel(storage.data.bytes), storage.data.deletedCards)}
+        </p>
+      )}
+
       {saved !== null && (
         <p className={styles.done} role="status">
           {words.saved(saved)}
@@ -152,6 +161,17 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
       )}
     </section>
   )
+}
+
+const BYTES_PER_MB = 1024 * 1024
+
+/**
+ * "42.1 MB" — one decimal, for a figure he only needs roughly (14g §6). Built from whole tenths, as `formatMinor` builds
+ * money, so the digits are Latin in both languages and never pass through a locale (PHASE3 spec §2).
+ */
+function sizeLabel(bytes: number): string {
+  const tenths = Math.round((bytes * 10) / BYTES_PER_MB)
+  return `${String(Math.floor(tenths / 10))}.${String(tenths % 10)} MB`
 }
 
 /**

@@ -11,6 +11,7 @@ import { getCardKindUi } from '../kinds/index.ts'
 import { CARDS_WORDS } from '../locale/index.ts'
 import { readDeletedCards, restoreCard } from './api.ts'
 import { DELETION_WORDS } from './locale/index.ts'
+import { PermanentDeleteDialog } from './PermanentDeleteDialog.tsx'
 import styles from './DeletedCards.module.css'
 
 /**
@@ -19,8 +20,9 @@ import styles from './DeletedCards.module.css'
  *
  * Nothing at all on a day without any, so a normal day looks exactly as it did. Otherwise one quiet control says how
  * many, and reveals them under the day's cards — each **its own kind's View**, folded, dimmed and marked, with its
- * restore action where the kind puts its controls. Rendering the real View keeps this file free of kind names and
- * shows what the card was, a `#result`'s amount included. Screenshots are not shown until it is restored.
+ * restore action where the kind puts its controls — beside it, since 14g, the only way to destroy one (D-224).
+ * Rendering the real View keeps this file free of kind names and shows what the card was, a `#result`'s amount
+ * included. Screenshots are not shown until it is restored.
  *
  * A `ul`, never an `ol`: the day's cards are the page's ordered list, and these are not among them. Remounted per
  * day by `key`, so the control starts closed on every day.
@@ -62,7 +64,7 @@ export function DeletedCards({ accountId, day, version, currency, instruments, o
       {open && (
         <ul className={styles.list}>
           {cards.map((card) => (
-            <DeletedCard key={card.id} card={card} currency={currency} instruments={instruments} onRestored={onRestored} />
+            <DeletedCard key={card.id} card={card} currency={currency} instruments={instruments} onRestored={onRestored} onDestroyed={deleted.reload} />
           ))}
         </ul>
       )}
@@ -70,13 +72,23 @@ export function DeletedCards({ accountId, day, version, currency, instruments, o
   )
 }
 
-function DeletedCard({ card, currency, instruments, onRestored }: { card: Card; currency: string; instruments: readonly Instrument[]; onRestored: () => void }) {
+interface DeletedCardProps {
+  card: Card
+  currency: string
+  instruments: readonly Instrument[]
+  onRestored: () => void
+  /** Destroyed for good: only this list changes — the card was already off the day. */
+  onDestroyed: () => void
+}
+
+function DeletedCard({ card, currency, instruments, onRestored, onDestroyed }: DeletedCardProps) {
   const words = useWords(DELETION_WORDS)
   const foldWords = useWords(CARDS_WORDS).fold
   const errorText = useErrorText()
   const [folded, setFolded] = useState(true)
   const [restoring, setRestoring] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [destroying, setDestroying] = useState(false)
   const { View, Summary } = getCardKindUi(card.kind)
 
   async function restore(): Promise<void> {
@@ -102,15 +114,31 @@ function DeletedCard({ card, currency, instruments, onRestored }: { card: Card; 
         instruments={instruments}
         fold={{ open: !folded, onOpenChange: (open) => { setFolded(!open) }, summary: <Summary card={card} />, label: folded ? foldWords.unfold : foldWords.fold }}
         actions={
-          <Button variant="secondary" size="sm" disabled={restoring} onClick={() => void restore()}>
-            {restoring ? words.strip.restoring : words.day.restore}
-          </Button>
+          <>
+            <Button variant="secondary" size="sm" disabled={restoring} onClick={() => void restore()}>
+              {restoring ? words.strip.restoring : words.day.restore}
+            </Button>
+            {/* The second step (14g, D-224): only here, on a card already deleted — never on the day's own cards. */}
+            <Button variant="ghost" size="sm" disabled={restoring} onClick={() => { setDestroying(true) }}>
+              {words.permanent.open}
+            </Button>
+          </>
         }
       />
       {error !== null && (
         <p className={styles.error} role="alert">
           {error}
         </p>
+      )}
+      {destroying && (
+        <PermanentDeleteDialog
+          card={card}
+          onCancel={() => { setDestroying(false) }}
+          onDeleted={() => {
+            setDestroying(false)
+            onDestroyed()
+          }}
+        />
       )}
     </li>
   )

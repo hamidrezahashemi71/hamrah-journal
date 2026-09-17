@@ -442,3 +442,28 @@ Proposed with the 14f work (D-220–D-223) and **approved by the owner on 2026-0
 
 The MetaTrader column names (`Profit`, `Commission`, `Fee`, `Swap`, `History`) stay English: they are what the
 terminal prints.
+
+## 19. Deleting a card permanently, and the data folder's size (14g)
+
+Proposed with the 14g work (D-224–D-226) and **approved by the owner on 2026-09-17, before commit**, as written. Vocabulary from §11 (`پشتیبان`, `ژورنال`, `نسخه`), §17 (`بازگردانی`, `حذف‌شده`, `تصویر`) and R1, R9.
+Hashtags, figures, dates and the folder name are isolated and stay Latin (D-163). `2`, `3`, `7` and `15 Sep ساعت 08:00` are samples.
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `deletion.permanent.open` | a deleted card's row, beside Restore | Delete permanently… | حذف برای همیشه… |
+| `deletion.permanent.title` | the dialog's title | Delete this plan permanently? | این پلن برای همیشه حذف شود؟ |
+| `deletion.permanent.images` (none) | dialog | This removes the card from the journal. It has no images. | این کار کارت را از ژورنال حذف می‌کند؛ تصویری ندارد. |
+| `deletion.permanent.images` | dialog | This removes the card and its 2 images from the journal, including the image files on disk. | این کار کارت و 2 تصویرش را از ژورنال حذف می‌کند، همراه با فایل‌های تصویر روی دیسک. |
+| `deletion.permanent.linked` (one) | dialog, a plan with a trade recorded from it | 1 #trade was recorded from this #plan. Its link to it will be lost, and cannot be put back. | 1 #trade از این #plan ثبت شده است. پیوندش با آن از بین می‌رود و دیگر برنمی‌گردد. |
+| `deletion.permanent.linked` (several) | the same | 2 #trade were recorded from this #plan. Their link to it will be lost, and cannot be put back. | 2 #trade از این #plan ثبت شده‌اند. پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد. |
+| `deletion.permanent.linkedDeleted` | dialog, only when a deleted trade points at the plan | 1 deleted #trade points at it as well, and would be restored without the link. | 1 #trade حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد. |
+| `deletion.permanent.balance` | dialog, only for a `#result` | The balance does not change: it stopped counting this card when you deleted it. | موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود. |
+| `deletion.permanent.takenAt` | inside the next line — as `backup.takenAt` | 15 Sep at 08:00 | 15 Sep ساعت 08:00 |
+| `deletion.permanent.backupsHold` | dialog, when a kept backup holds the card | It leaves the journal now. 3 of the 7 kept backups still hold it, with its images — the oldest from 15 Sep at 08:00 — until newer backups replace them. | کارت همین حالا از ژورنال حذف می‌شود. 3 از 7 پشتیبانِ نگهداری‌شده هنوز آن را همراه با تصویرهایش دارند — قدیمی‌ترینشان از 15 Sep ساعت 08:00 — تا وقتی پشتیبان‌های تازه‌تر جایشان را بگیرند. |
+| `deletion.permanent.backupsNone` | dialog, when no kept backup holds it | No kept backup holds it. Once it is removed, nothing can bring it back. | هیچ پشتیبانی آن را ندارد. پس از حذف، دیگر راهی برای برگرداندنش نیست. |
+| `deletion.permanent.confirm` | dialog's confirm button | Delete permanently | حذف برای همیشه |
+| `deletion.permanent.error` | on failure | Could not delete the card permanently. | کارت برای همیشه حذف نشد. |
+| `backup.storage` | backup panel, under the note | The data folder holds 42.1 MB; 3 deleted cards are kept. | پوشهٔ data حدود 42.1 MB است؛ 3 کارت حذف‌شده نگهداری می‌شوند. |
+| `backup.storage` (none) | the same | The data folder holds 42.1 MB; no deleted cards are kept. | پوشهٔ data حدود 42.1 MB است؛ هیچ کارت حذف‌شده‌ای نگهداری نمی‌شود. |
+
+The "Keep it" button, "Deleting…" and "Counting what will be deleted…" reuse R9 and §11's approved text.

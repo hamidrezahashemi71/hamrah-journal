@@ -1,5 +1,6 @@
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
+import { deleteMediaFiles } from '../media/storage.ts'
 import { COLUMNS, ORDER } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 
@@ -15,8 +16,9 @@ import { visible } from './card-visibility.ts'
  *   recorded from it, silently, and restoring the plan could not have put it back — the column is write-once and
  *   absent from the UPDATE. Nobody had filed that; it is fixed here by construction, not by design at the time.
  *
- * Nothing is ever purged today. A purge is a real `DELETE` — the cascade path this stopped using — and when it is
- * built it removes only what is older than the oldest kept backup, so nothing is destroyed that no backup holds.
+ * **The cascade came back in 14g, for one caller** (D-224): `deleteCardPermanently`, reachable only for a card already
+ * deleted — the two steps are the friction. Nothing is purged in bulk. When a purge is built it removes only what is
+ * older than the oldest kept backup, so nothing is destroyed that no backup holds (D-219).
  */
 
 /**
@@ -48,6 +50,83 @@ export function restoreCard(db: Db, id: string): Card | null {
   const info = db.prepare(`UPDATE cards SET deleted_at = NULL WHERE id = ? AND ${visible('deleted')}`).run(id)
   if (info.changes === 0) return null
   return getCardInAnyState(db, id)
+}
+
+/**
+ * **The one statement in this project that destroys a card** (14g, D-224). The row goes; `card_images ON DELETE
+ * CASCADE` takes its image rows; `from_plan_card_id ON DELETE SET NULL` cuts every trade recorded from it, for good.
+ * Then the files go. Null when there is no such **deleted** card — `visible('deleted')` is in the DELETE itself, so a
+ * live card cannot be destroyed in one step whoever calls this.
+ *
+ * ## Read the paths, delete the rows, then unlink the files — in that order
+ *
+ * The paths are read inside the transaction, because afterwards the cascade has taken the rows that name them. The
+ * unlink waits until the transaction has committed:
+ *
+ * - **unlink fails after the rows are gone** → unreferenced files. Wasted disk, nothing broken, sweepable.
+ * - **files gone first, then the delete fails** → rows pointing at files that are not there. `writeBackup` copies
+ *   every referenced file *without* `force: false`, on purpose — so every backup after that would throw, the
+ *   automatic one included, while the journal looked fine.
+ *
+ * One order costs disk; the other breaks backups. `permanent-delete.integration.test.ts` makes the delete fail and
+ * takes a backup, rather than trusting this paragraph.
+ *
+ * **A file that will not go is logged, not thrown** (`data-integrity-reviewer`, 14g). By then the card is destroyed —
+ * what he asked for happened — and a 500 would tell him it had not, while a retry could only 404. Each file is tried
+ * on its own, so one held open by Explorer (EBUSY) does not keep the rest on disk; what is left is the harmless kind.
+ */
+export function deleteCardPermanently(
+  db: Db,
+  mediaRoot: string,
+  id: string,
+  log: (message: string) => void = (message) => { console.error(message) },
+): { images: number } | null {
+  const remove = db.transaction((cardId: string) => {
+    const paths = db
+      .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?')
+      .all(cardId) as { file_path: string; thumb_path: string | null }[]
+
+    const info = db.prepare(`DELETE FROM cards WHERE id = ? AND ${visible('deleted')}`).run(cardId)
+    return info.changes === 0 ? null : paths
+  })
+
+  const paths = remove(id)
+  if (paths === null) return null
+
+  for (const file of paths.flatMap((row) => [row.file_path, row.thumb_path])) {
+    try {
+      deleteMediaFiles(mediaRoot, [file])
+    } catch (cause: unknown) {
+      log(`card ${id} destroyed; its file ${String(file)} is still on disk: ${cause instanceof Error ? cause.message : String(cause)}`)
+    }
+  }
+  return { images: paths.length }
+}
+
+/** The cards recorded from this one — each loses its link, for good, if this card is destroyed. */
+export interface LinkedCardCounts {
+  live: number
+  /** Deleted, but restorable — and a restore would bring it back without the link. */
+  deleted: number
+}
+
+/**
+ * Counted in both states, in one statement with a predicate per mention, so the visibility guard sees each choice.
+ * Not by kind: which kind points at this one is the registry's answer (`linkedFrom`), and the dialog asks it.
+ */
+export function countLinkedCards(db: Db, id: string): LinkedCardCounts {
+  return db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM cards WHERE from_plan_card_id = @id AND ${visible('live')})    AS live,
+              (SELECT COUNT(*) FROM cards WHERE from_plan_card_id = @id AND ${visible('deleted')}) AS deleted`,
+    )
+    .get({ id }) as LinkedCardCounts
+}
+
+/** How many cards he has deleted and not destroyed — the backup panel's readout (14g §6). */
+export function countDeletedCards(db: Db): number {
+  const row = db.prepare(`SELECT COUNT(*) AS deleted FROM cards WHERE ${visible('deleted')}`).get() as { deleted: number }
+  return row.deleted
 }
 
 /** A day's deleted cards, in the day's own order, so each is shown where it stood. */

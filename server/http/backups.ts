@@ -2,12 +2,13 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { listBackupSummaries } from '../backup/catalog.ts'
+import { folderBytes, listBackupSummaries } from '../backup/catalog.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import { takeBackup } from '../backup/export.ts'
 import { previewRestore, restoreBackup, restoreNewestBackup } from '../backup/restore.ts'
 import { BACKUPS_KEPT } from '../backup/store.ts'
 import type { Db } from '../db/connection.ts'
+import { countDeletedCards } from '../repository/deleted-cards.ts'
 
 /**
  * Backup and restore (SPEC.md §2), mounted at `/api/backups` by `app.ts`.
@@ -24,6 +25,7 @@ import type { Db } from '../db/connection.ts'
 export interface BackupRouteDeps {
   db: Db
   mediaRoot: string
+  dataRoot: string
   backupsRoot: string
   now: () => Date
   dailyBackup: DailyBackup | undefined
@@ -37,7 +39,7 @@ const RestoreQuerySchema = z.object({
   name: z.string().regex(/^backup-\d{8}T\d{6}Z$/).optional(),
 })
 
-export function backupRoutes({ db, mediaRoot, backupsRoot, now, dailyBackup }: BackupRouteDeps) {
+export function backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup }: BackupRouteDeps) {
   return new Hono()
     /**
      * "What would a restore of the newest do" — the journal's counts beside the newest backup's,
@@ -59,6 +61,12 @@ export function backupRoutes({ db, mediaRoot, backupsRoot, now, dailyBackup }: B
         daily: { enabled: dailyBackup !== undefined, ...(dailyBackup?.status() ?? { failure: null }) },
       }),
     )
+
+    /**
+     * How large the data folder is and how many deleted cards it keeps (14g §6) — so he can look instead of
+     * wondering. Read only; nothing here removes anything.
+     */
+    .get('/storage', (c) => c.json({ bytes: folderBytes(dataRoot), deletedCards: countDeletedCards(db) }))
 
     /**
      * Replace the journal with a backup: the one named, or — with no name, as before 14d — the

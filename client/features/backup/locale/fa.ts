@@ -60,6 +60,12 @@ const fa = {
     restoring: 'در حال بازگردانی…',
     error: 'پشتیبان بازگردانی نشد.',
   },
+  // `FARSI_COPY_REVIEW.md` §19, approved by the owner on 2026-09-17 (14g §6).
+  storage: (size: string, deleted: number): ReactNode =>
+    sentence(
+      'پوشهٔ ', ltr('data'), ' حدود ', ltr(size), ' است؛ ',
+      deleted === 0 ? 'هیچ کارت حذف‌شده‌ای نگهداری نمی‌شود.' : sentence(ltr(String(deleted)), ' کارت حذف‌شده نگهداری می‌شوند.'),
+    ),
 } satisfies Words<typeof en>
 
 export default fa

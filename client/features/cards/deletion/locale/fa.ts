@@ -22,6 +22,35 @@ const fa = {
     marker: 'حذف‌شده',
     restore: 'بازگردانی',
   },
+  // `FARSI_COPY_REVIEW.md` §19, approved by the owner on 2026-09-17 (14g, D-224).
+  permanent: {
+    open: 'حذف برای همیشه…',
+    title: (label: string): string => `این ${label} برای همیشه حذف شود؟`,
+    images: (count: number): ReactNode =>
+      count === 0
+        ? 'این کار کارت را از ژورنال حذف می‌کند؛ تصویری ندارد.'
+        : sentence('این کار کارت و ', ltr(String(count)), ' تصویرش را از ژورنال حذف می‌کند، همراه با فایل‌های تصویر روی دیسک.'),
+    linked: (count: number, hashtag: string, from: string): ReactNode =>
+      sentence(
+        ltr(String(count)), ' ', ltr(hashtag), ' از این ', ltr(from),
+        count === 1 ? ' ثبت شده است. پیوندش' : ' ثبت شده‌اند. پیوندشان',
+        ' با آن از بین می‌رود و دیگر برنمی‌گردد.',
+      ),
+    linkedDeleted: (count: number, hashtag: string): ReactNode =>
+      sentence(ltr(String(count)), ' ', ltr(hashtag), ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
+    balance: 'موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود.',
+    /** The day and the clock isolated one at a time, as `backup.takenAt` does, so `ساعت` keeps its place. */
+    takenAt: (day: string, clock: string): ReactNode => sentence(ltr(day), ' ساعت ', ltr(clock)),
+    backupsHold: (holding: number, kept: number, oldest: ReactNode): ReactNode =>
+      sentence(
+        'کارت همین حالا از ژورنال حذف می‌شود. ', ltr(String(holding)), ' از ', ltr(String(kept)),
+        ' پشتیبانِ نگهداری‌شده هنوز آن را همراه با تصویرهایش دارند — قدیمی‌ترینشان از ', oldest,
+        ' — تا وقتی پشتیبان‌های تازه‌تر جایشان را بگیرند.',
+      ),
+    backupsNone: 'هیچ پشتیبانی آن را ندارد. پس از حذف، دیگر راهی برای برگرداندنش نیست.',
+    confirm: 'حذف برای همیشه',
+    error: 'کارت برای همیشه حذف نشد.',
+  },
 } satisfies Words<typeof en>
 
 export default fa

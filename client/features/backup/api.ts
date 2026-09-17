@@ -71,6 +71,16 @@ export async function takeBackup(): Promise<BackupResult> {
   return unwrap<BackupResult>(await api.api.backups.$post())
 }
 
+/** How large the data folder is, and how many deleted cards it keeps (14g §6). */
+export interface StorageReadout {
+  bytes: number
+  deletedCards: number
+}
+
+export async function readStorage(signal: AbortSignal): Promise<StorageReadout> {
+  return unwrap<StorageReadout>(await api.api.backups.storage.$get(undefined, { init: { signal } }))
+}
+
 /** Always by name: the backup put back is the one the dialog described, even if a newer one arrived since. */
 export async function restoreBackup(name: string): Promise<RestoreResult> {
   return unwrap<RestoreResult>(await api.api.backups.restore.$post({ query: { name } }))

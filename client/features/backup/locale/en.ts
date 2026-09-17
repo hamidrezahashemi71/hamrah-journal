@@ -64,6 +64,12 @@ const en = {
     restoring: 'Restoring…',
     error: 'Could not restore the backup.',
   },
+  /** 14g §6 — what the data folder weighs and how many deleted cards it keeps, so he can look instead of wonder. */
+  storage: (size: string, deleted: number): ReactNode =>
+    sentence(
+      'The data folder holds ', ltr(size), '; ',
+      deleted === 0 ? 'no deleted cards are kept.' : sentence(ltr(String(deleted)), ` deleted card${deleted === 1 ? ' is' : 's are'} kept.`),
+    ),
 }
 
 export default en

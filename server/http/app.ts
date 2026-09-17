@@ -337,7 +337,7 @@ export function createApp({
     })
 
     /** Deleting a card, restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
-    .route('/api', deletedCardRoutes({ db, now }))
+    .route('/api', deletedCardRoutes({ db, now, mediaRoot, backupsRoot }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here
@@ -424,7 +424,7 @@ export function createApp({
     })
 
     /** Backup and restore (SPEC.md §2) — `backups.ts`, mounted here (D-215). */
-    .route('/api/backups', backupRoutes({ db, mediaRoot, backupsRoot, now, dailyBackup }))
+    .route('/api/backups', backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup }))
 
     /**
      * The stored files themselves. A second proxy prefix in dev — see D-039 and the guard test
