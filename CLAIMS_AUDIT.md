@@ -290,7 +290,8 @@ Five "verified" rows were re-run against the tree before this file was committed
 | "both ⚠ banners" in the briefs | there are five | `ARCHITECTURE.md`, an index at the top |
 | *follow-up* §3 rebuild banner states finding #1 | **the owner overruled `scope-warden`: correct it.** Annotate history; correct instructions | `ARCHITECTURE.md` §3 banner, citing D-227 and `sqlite-add-column-check.integration.test.ts` (D-232) |
 | *follow-up* 0002's header states finding #1 | **the owner withdrew his §8 order and upheld `scope-warden`: leave 0002 alone.** An append-only rule with one exception invites more. D-227 and the row below already do the annotation's job | nothing edited; ruling recorded (D-232) |
-| *follow-up* MT5 §7.1's open question, which ticket each kind stores | namespaced values `ORDER:<n>` / `POSITION:<n>` in a `TEXT` column, not a composite index | MT5 §7 DDL and §7.2 (D-233). Deals, and a plan and trade from one position, are named there as still open |
+| *follow-up* MT5 §7.1's open question, which ticket each kind stores | namespaced values `ORDER:<n>` / `POSITION:<n>` in a `TEXT` column, not a composite index | MT5 §7 DDL and §7.2 (D-233) |
+| *follow-up* the two cases D-233 left open | `DEAL:<n>` is a third namespace; uniqueness is per `(kind, ticket)`, because three kinds about one position are three records, not three counts | MT5 §7.2–§7.3, with the reason written beside the rule (D-235) |
 | *follow-up* the read-only guard, cited for weeks as an existing safety net | it is built **first** in the MetaTrader phase, before any connector code | MT5 §4 and §14 item 0; `SPEC.md` §2 (D-234) |
 
 ### Two classes named, one the mirror of the other
@@ -335,7 +336,6 @@ MT5 §4 now say so.
 |---|---|---|
 | `0002_plan_and_instruments.sql`:8–11, :131–133 | finding #1 in the migration's header. **The correction is D-227 and `server/db/sqlite-add-column-check.integration.test.ts`**; read those, not the header | **ruled: stays unedited, permanently** (D-232). It is an applied migration and a historical record. This row is its annotation |
 | `0003_price_needs_its_instrument.sql`:37–39 | finding #1 | **the same ruling** (D-232): unedited; this row is its annotation |
-| MT5 §7.2 | deals, and a plan and trade filled from one open position, under the namespaced ticket | to be settled before the ticket migration is written |
 | `SPEC.md` §8, the 11b amendment ("a CHECK cannot be `ALTER`ed in") | finding #1 (C.1) | not in 15b's rulings |
 | `PHASE2_MT5_FILL_SPEC.md` header | "Trigger: days 10–11 closed…" is stale (A.3) | not in 15b's rulings |
 | `PHASE5` §8 | whether a fill-time pairing makes the `cards` rebuild unnecessary | to be answered before the gate opens |

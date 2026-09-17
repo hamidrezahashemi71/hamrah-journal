@@ -13,3 +13,6 @@ playwright-report/
 
 # The journal server's log when started at logon (scripts/README.md). Anchored, see /backup/ above.
 /logs/
+
+# The owner's own note, kept untracked by his ruling (day 15b). Anchored.
+/start.txt

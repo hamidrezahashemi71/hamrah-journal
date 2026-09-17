@@ -169,14 +169,14 @@ Without this, filling the same deal into two Result cards double-counts it and t
 with nothing to show for it — a silent corruption of the one number the app exists to keep.
 
 ```sql
-ALTER TABLE cards ADD COLUMN mt5_ticket TEXT;             -- 'ORDER:<n>' | 'POSITION:<n>'; NULL when hand-written (§7.2)
+ALTER TABLE cards ADD COLUMN mt5_ticket TEXT;             -- 'ORDER:<n>' | 'POSITION:<n>' | 'DEAL:<n>'; NULL when hand-written (§7.2)
 ALTER TABLE cards ADD COLUMN mt5_raw    TEXT;             -- verbatim payload, NULL when hand-written
-CREATE UNIQUE INDEX idx_cards_ticket ON cards(account_id, mt5_ticket)
+CREATE UNIQUE INDEX idx_cards_ticket ON cards(account_id, kind, mt5_ticket)  -- per kind: §7.2
   WHERE mt5_ticket IS NOT NULL                             -- partial: hand-written cards are exempt
     AND deleted_at IS NULL;                                -- and so are deleted ones (§7.1)
 ```
 
-The UI must say so plainly when the index refuses: *"Deal 375371967 is already on a card in this
+The UI must say so plainly when the index refuses: *"Deal 375371967 is already on a #result in this
 account"* — with a link to it, not a constraint error.
 
 ### 7.1 Uniqueness holds among cards that are not deleted — ruled 2026-09-17 (D-229)
@@ -193,10 +193,10 @@ term. The balance is unaffected either way, because a deleted `#result` is not c
 
 **The consequence, which is new behaviour in 14e's restore path** (`restoreCard`,
 `server/repository/deleted-cards.ts`): if the deleted card's ticket has
-since been filled into a live card in the same account, **restoring the deleted card is refused, and
-the refusal names the reason and the live card**, e.g. *"Deal 375371967 is now on another card"*,
-with a link. Restoring it anyway would put one deal on two live cards, which is exactly the
-double-count this section exists to prevent. The index would refuse the `UPDATE` in any case. The
+since been filled into a live card **of the same kind** in the same account (§7.2), **restoring the
+deleted card is refused, and the refusal names the reason and the live card**, e.g. *"Deal 375371967
+is now on another #result"*, with a link. Restoring it anyway would put one execution on two live
+cards of one kind, which is exactly the double-count this section exists to prevent. The index would refuse the `UPDATE` in any case. The
 application checks first so that the refusal is a sentence and not a constraint error. **This lands
 with the fill, not before**: until `mt5_ticket` exists there is nothing for restore to collide on.
 
@@ -214,27 +214,52 @@ So a `#plan` filled from an order and a `#trade` filled from that position could
 number, and collide under one `(account_id, mt5_ticket)`. (The MT5 numbering is unverified against a
 live terminal. The ruling below does not depend on it.)
 
-**Ruling: the stored value names what it identifies — `ORDER:<n>` or `POSITION:<n>` — and the column
-is `TEXT`.** It is not a bare integer made unique by a composite index over the card's kind. A bare
-number whose meaning depends on which kind of card holds it is one column with two meanings, and this
-project refuses that everywhere else. With the prefix, an order and a position with the same number
-are different values, and the index in §7 needs no other term.
+**Ruling: the stored value names what it identifies — `ORDER:<n>`, `POSITION:<n>` or `DEAL:<n>` —
+and the column is `TEXT`.** A bare number whose meaning depends on which kind of card holds it is one
+column with two meanings, and this project refuses that everywhere else. With the prefix, an order, a
+position and a deal that share a number are three different values.
 
 - The prefix is written **once, at the connector boundary**, from the MT5 function the value came
-  from (`orders_get` → `ORDER`, `positions_get` → `POSITION`). It is never inferred from the card's kind.
+  from: `orders_get` → `ORDER`, `positions_get` → `POSITION`, `history_deals_get` → `DEAL`. It is
+  never inferred from the card's kind.
+- **Deals get their own prefix** (owner's ruling, 2026-09-17). A deal is its own object with its own
+  ticket. `#trade` fills from the **opening** deal and `#result` from the **closing** one, and those
+  are two different deals. Storing the closed position on a `#result` instead would bring back the
+  collision the prefix removed.
 - The column gets a CHECK that refuses anything else: a bare number, an unknown prefix, or a non-digit
   after the colon. `ADD COLUMN` can carry it (D-227). Its exact expression is written, and proven red,
   when the migration is.
-- The UI shows the number with its word, e.g. *"Order 375371967 is already on a card in this
+- The UI shows the number with its word, e.g. *"Order 375371967 is already on a #plan in this
   account"*.
 
-**Not settled by this ruling, and to be settled before the migration is written:**
-- **Deals.** §2 and §7's own example fill `#trade` and `#result` from deals (`history_deals_get`),
-  and §7 exists to stop one deal being counted twice. Does a deal get its own namespace, or does a
-  result store the position it closed?
-- **A plan and its trade from one open position.** A `#plan` filled from an open position
-  (`OPEN_POSITION`) and the `#trade` recorded from it would both hold `POSITION:<n>`, and they would
-  collide again.
+### 7.3 Uniqueness is per kind — and why, so it is not "simplified" back (owner's ruling, 2026-09-17)
+
+**Rule: the index is `(account_id, kind, mt5_ticket)`. One ticket may be held by at most one live card
+of each kind.**
+
+**Why, which matters more than the mechanism.** This section exists to stop **one execution being
+counted twice**. A `#plan`, a `#trade` and a `#result` about one position are **three records of one
+thing, not three counts of it**.
+- A plan counts nothing. It has `affectsBalance: false`, and it records intent, not outcome.
+- The plan/trade symmetry in this project (`POSITION_COLUMNS`) exists precisely because both kinds
+  describe the same position. A `#plan` filled from an open position and the `#trade` recorded from
+  it may therefore both hold `POSITION:<n>`, and they should.
+
+**Double-counting means two cards *of the same kind* holding one ticket**, and that is what the index
+refuses.
+
+**Do not reduce this to `(account_id, mt5_ticket)`.** That index looks simpler and is wrong: it would
+refuse the plan/trade pair above, which is the pairing the project was built to record. `kind` is in
+the index because of what counting means, not to give the number a meaning. The prefix already does
+that. `kind` never changes after creation (`NEVER_UPDATED` in `server/repository/cards.ts`), so the
+index key is stable.
+
+**What that allows, stated so it is not mistaken for a hole:**
+- **One position:** at most one live `#plan` under its `POSITION:` or `ORDER:` ticket.
+- **One opening deal:** at most one live `#trade`.
+- **One closing deal:** at most one live `#result`.
+- **A partial close:** a position closed in two parts has two closing deals, so it may have two
+  `#result` cards, one per `DEAL:` ticket. That is two executions, each counted once.
 
 A card whose fields were filled from a ticket and then hand-edited stays filled-from-ticket; the
 edit is the human's and is not overwritten by a later fill.
