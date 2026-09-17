@@ -79,6 +79,9 @@ describe('the room made for the fifth card kind', () => {
   /**
    * `plan_source` is the column that forced the rebuild to be today rather than in 11c: its CHECK
    * is kind-conditional, and SQLite cannot add one of those with `ALTER TABLE`.
+   *
+   * Correction 2026-09-17: the last clause is false on SQLite 3.53.4; see
+   * `sqlite-add-column-check.integration.test.ts` and `CLAIMS_AUDIT.md` finding #1.
    */
   it.each(['PENDING_ORDER', 'OPEN_POSITION'])('accepts plan_source %s on a PLAN', (source) => {
     const accountId = seedAccount()

@@ -204,10 +204,30 @@ never happen is a plan filled from a **known outcome**. So the rule is narrowed,
 
 ### Record where it came from
 
+**The column already exists; this phase adds no DDL for it.** Migration 0002 created `plan_source`
+and 0003 carried it over, with a CHECK stricter than the one first written here:
+
 ```sql
-ALTER TABLE cards ADD COLUMN plan_source TEXT;   -- NULL | 'PENDING_ORDER' | 'OPEN_POSITION'
-CHECK (plan_source IS NULL OR kind = 'PLAN')
+-- server/db/migrations/0003_price_needs_its_instrument.sql
+CHECK ( plan_source IS NULL
+     OR (kind = 'PLAN' AND plan_source IN ('PENDING_ORDER','OPEN_POSITION')) )
 ```
+
+Verified 2026-09-17 on SQLite 3.53.4 (day 15): the CHECK refuses a non-null `plan_source` on any
+other kind, on insert and on update, and refuses any value outside the two. The existing tests
+are `server/repository/acceptance.integration.test.ts` (*"rejects a row where plan_source belongs
+to a plan…"*) and `server/db/plan-room.integration.test.ts`.
+
+> **Correction, 2026-09-17.** This section first gave
+> `ALTER TABLE cards ADD COLUMN plan_source TEXT; CHECK (plan_source IS NULL OR kind = 'PLAN')`.
+> That was written without reading the schema: the `ALTER` fails with
+> `duplicate column name: plan_source`, the bare `CHECK` line is a syntax error, and a migration
+> containing either would have rolled back and stopped the server starting. `CLAIMS_AUDIT.md`
+> records it.
+
+What is left to build is the write path: `plan_source` is in no kind's payload schema yet
+(`shared/card-kinds/plan.test.ts`, *"does not declare plan_source"*), so the plan fill gives it to
+`#plan`'s schema. D-142 notes that the fill will write it through a partial patch.
 
 `NULL` means hand-written. Without this column a later review cannot tell an intention he typed from
 one the terminal supplied, and those are different evidence about his discipline.

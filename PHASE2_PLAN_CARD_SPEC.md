@@ -390,6 +390,8 @@ adding it in the same rebuild costs nothing and saves a migration.
 This is the same reasoning that already put `timeframe` on `PLAN` into 0002: the rebuild freezes the
 table, so everything foreseeable goes in once.
 
+> **Correction 2026-09-17:** "a kind-conditional `CHECK`, which SQLite cannot add by `ALTER`" is false on SQLite 3.53.4; see `server/db/sqlite-add-column-check.integration.test.ts` and `CLAIMS_AUDIT.md` finding #1.
+
 ---
 
 # Part 4 — the scratch calculator. 2026-09-13
