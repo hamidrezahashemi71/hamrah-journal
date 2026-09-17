@@ -22,3 +22,16 @@ on every `pnpm verify`, with the rules in `shared/connector-guard.ts` (D-234, D-
 **Read the limits before relying on it.** It is a token scan, weaker than a syntax-tree walk: it cannot
 follow a value through a variable, and it allows *calls*, not *fields* — `symbol_info` returns every
 field, and reading only `digits` from it is a discipline of `mt5_client.py`, not something the guard sees.
+
+## Running it
+
+Python 3.12 or later with the `MetaTrader5` package, on the machine where the terminal is open and
+logged in. **It asks for no password and stores nothing** (D-239): it attaches to that terminal, and
+if no terminal is running it says so rather than starting one.
+
+```powershell
+pnpm connector        # http://127.0.0.1:18813 — GET /health, GET /snapshot
+pnpm test:connector   # pytest, against a fake MetaTrader5; never touches a terminal
+```
+
+Neither is part of `pnpm verify`. The journal is complete without this folder running.

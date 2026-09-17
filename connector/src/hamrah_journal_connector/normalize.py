@@ -1,0 +1,130 @@
+"""Pure conversion of MetaTrader values into the journal's integers.
+
+Ported from HAMRAH's connector (its exact-refusal method: every float goes through
+Decimal(repr(x)) and is refused if it does not land exactly on the target grid,
+never rounded). The shapes are new: the journal holds a price as an integer at
+the instrument's scale (price_scale = 10 ** digits) and a volume in hundredths
+of a lot (PHASE2_MT5_FILL_SPEC.md section 6).
+
+The ticket carries its namespace, written here from the function the row came
+from and never inferred later (D-233).
+
+This module must stay importable without the MetaTrader5 package, so its enum
+values are mirrored as plain ints.
+"""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any, Mapping
+
+
+class NormalizeError(ValueError):
+    """A raw value cannot be represented exactly in the journal's integers."""
+
+
+def price_scale(digits: int) -> int:
+    if digits < 0:
+        raise NormalizeError(f"negative digits: {digits}")
+    return 10**digits
+
+
+def price_scaled(value: float, digits: int) -> int:
+    if value <= 0:
+        raise NormalizeError(f"price {value!r} is not positive")
+    scaled = Decimal(repr(value)).scaleb(digits)
+    if scaled != scaled.to_integral_value():
+        raise NormalizeError(f"price {value!r} does not fit in {digits} digits")
+    return int(scaled)
+
+
+def optional_price_scaled(value: float, digits: int) -> int | None:
+    # MetaTrader reports 0.0 for a stop or target that is not set.
+    return None if value == 0 else price_scaled(value, digits)
+
+
+def volume_hundredths(lots: float) -> int:
+    hundredths = Decimal(repr(lots)).scaleb(2)
+    if hundredths != hundredths.to_integral_value():
+        raise NormalizeError(f"volume {lots!r} lots is not a whole hundredth of a lot")
+    if hundredths <= 0:
+        raise NormalizeError(f"volume {lots!r} lots is not positive")
+    return int(hundredths)
+
+
+# ENUM_ACCOUNT_TRADE_MODE
+TRADE_MODES = {0: "DEMO", 1: "CONTEST", 2: "REAL"}
+
+# ENUM_ORDER_TYPE, pending types only: an orders_get row of any other type is
+# refused by name rather than guessed into a direction.
+PENDING_ORDER_TYPES = {
+    2: ("BUY_LIMIT", "LONG"),
+    3: ("SELL_LIMIT", "SHORT"),
+    4: ("BUY_STOP", "LONG"),
+    5: ("SELL_STOP", "SHORT"),
+    6: ("BUY_STOP_LIMIT", "LONG"),
+    7: ("SELL_STOP_LIMIT", "SHORT"),
+}
+STOP_LIMIT_TYPES = {6, 7}
+
+# ENUM_POSITION_TYPE
+POSITION_DIRECTIONS = {0: "LONG", 1: "SHORT"}
+
+
+def normalize_terminal(raw: Mapping[str, Any]) -> dict[str, Any]:
+    return {"name": str(raw["name"]), "build": int(raw["build"]), "connected": bool(raw["connected"])}
+
+
+def normalize_account(raw: Any) -> dict[str, Any]:
+    """Read by attribute: the read-only guard refuses the name of an MT5
+    function spelled as a string, and the account's number is called `login`."""
+    number = int(raw.login)
+    if raw.trade_mode not in TRADE_MODES:
+        raise NormalizeError(f"account {number}: unknown trade mode {raw.trade_mode}")
+    return {
+        "number": number,
+        "company": str(raw.company),
+        "server": str(raw.server),
+        "currency": str(raw.currency),
+        "trade_mode": TRADE_MODES[raw.trade_mode],
+    }
+
+
+def normalize_order(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
+    """A pending order. A stop-limit order fills at its limit price, so that is
+    the entry, and the price that arms it is the trigger (unverified against a
+    live terminal until one is seen there)."""
+    ticket = raw["ticket"]
+    if raw["type"] not in PENDING_ORDER_TYPES:
+        raise NormalizeError(f"order {ticket}: type {raw['type']} is not a pending order")
+    name, direction = PENDING_ORDER_TYPES[raw["type"]]
+    stop_limit = raw["type"] in STOP_LIMIT_TYPES
+    return {
+        "ticket": f"ORDER:{int(ticket)}",
+        "symbol": str(raw["symbol"]),
+        "direction": direction,
+        "pending_type": name,
+        # What is still waiting to fill, which is what the order commits to now.
+        "volume_lots_hundredths": volume_hundredths(raw["volume_current"]),
+        "price_scale": price_scale(digits),
+        "entry_scaled": price_scaled(raw["price_stoplimit"] if stop_limit else raw["price_open"], digits),
+        "trigger_scaled": price_scaled(raw["price_open"], digits) if stop_limit else None,
+        "stop_scaled": optional_price_scaled(raw["sl"], digits),
+        "target_scaled": optional_price_scaled(raw["tp"], digits),
+    }
+
+
+def normalize_position(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
+    ticket = raw["ticket"]
+    if raw["type"] not in POSITION_DIRECTIONS:
+        raise NormalizeError(f"position {ticket}: unknown type {raw['type']}")
+    return {
+        "ticket": f"POSITION:{int(ticket)}",
+        "symbol": str(raw["symbol"]),
+        "direction": POSITION_DIRECTIONS[raw["type"]],
+        "volume_lots_hundredths": volume_hundredths(raw["volume"]),
+        "price_scale": price_scale(digits),
+        "entry_scaled": price_scaled(raw["price_open"], digits),
+        "stop_scaled": optional_price_scaled(raw["sl"], digits),
+        "target_scaled": optional_price_scaled(raw["tp"], digits),
+    }

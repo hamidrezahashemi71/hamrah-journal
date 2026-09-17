@@ -3,7 +3,7 @@ import { join, relative, sep } from 'node:path'
 
 import { describe, expect, it } from 'vitest'
 
-import { connectorViolations } from './connector-guard.ts'
+import { connectorViolations, MT5_CLIENT_FILE } from './connector-guard.ts'
 import { ROOT } from './source-files.ts'
 
 /**
@@ -56,6 +56,18 @@ describe('the MetaTrader connector is read-only', () => {
   it('holds only file types the scan can read (R7)', () => {
     const unreadable = files.filter((path) => !ALLOWED_EXTENSIONS.some((extension) => path.endsWith(extension)))
     expect(unreadable, 'R7: these files could carry code the token scan cannot read').toEqual([])
+  })
+
+  /**
+   * **The floor** (day 16, with the port). Without it, a connector moved, renamed or emptied would leave this
+   * guard scanning nothing and passing — the one way a green run here could mean nothing.
+   */
+  it('scans the connector where the rules expect it: one client file, the only one importing MetaTrader5', () => {
+    const importers = files.filter(
+      (path) => path.endsWith('.py') && /^import MetaTrader5 as mt5\b/m.test(readFileSync(join(ROOT, path), 'utf8')),
+    )
+    expect(importers).toEqual([MT5_CLIENT_FILE])
+    expect(files.filter((path) => path.startsWith('connector/src/') && path.endsWith('.py')).length).toBeGreaterThanOrEqual(6)
   })
 
   it('calls nothing but the read-only allow-list, and cannot build a call by name (R1–R6)', () => {

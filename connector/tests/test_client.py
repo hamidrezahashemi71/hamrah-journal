@@ -1,0 +1,119 @@
+import pytest
+
+from fake_mt5 import SymbolInfo, TerminalInfo, TradeOrder, TradePosition
+from hamrah_journal_connector.mt5_client import Mt5Client, Mt5Error, TerminalAbsent
+
+
+def running_client():
+    return Mt5Client(is_terminal_running=lambda: True)
+
+
+def initialize_calls(fake):
+    return [call for call in fake.calls if isinstance(call, tuple) and call[0] == "initialize"]
+
+
+class TestAttach:
+    def test_initialize_takes_no_arguments(self, fresh_fake):
+        running_client().snapshot()
+        assert initialize_calls(fresh_fake) == [("initialize", (), {})]
+
+    def test_attaches_once(self, fresh_fake):
+        client = running_client()
+        client.snapshot()
+        client.snapshot()
+        assert len(initialize_calls(fresh_fake)) == 1
+
+    def test_never_initializes_without_a_running_terminal(self, fresh_fake):
+        # initialize() with no arguments would START a terminal (D-239).
+        with pytest.raises(TerminalAbsent, match="not running"):
+            Mt5Client(is_terminal_running=lambda: False).snapshot()
+        assert initialize_calls(fresh_fake) == []
+
+    def test_refused_connection_is_absence(self, fresh_fake):
+        fresh_fake.initialize_result = False
+        with pytest.raises(TerminalAbsent):
+            running_client().snapshot()
+
+    def test_not_logged_in_is_absence_and_detaches(self, fresh_fake):
+        client = running_client()
+        client.snapshot()
+        fresh_fake.account_result = None
+        with pytest.raises(TerminalAbsent, match="not logged in"):
+            client.snapshot()
+        assert "shutdown" in fresh_fake.calls
+
+    def test_reattaches_after_a_detach(self, fresh_fake):
+        client = running_client()
+        client.snapshot()
+        good_account = fresh_fake.account_result
+        fresh_fake.account_result = None
+        with pytest.raises(TerminalAbsent):
+            client.snapshot()
+        fresh_fake.account_result = good_account
+        client.snapshot()
+        assert len(initialize_calls(fresh_fake)) == 2
+
+    def test_disconnected_terminal_is_absence(self, fresh_fake):
+        fresh_fake.terminal_result = TerminalInfo("MetaTrader 5", 6182, False)
+        with pytest.raises(TerminalAbsent, match="not connected"):
+            running_client().snapshot()
+
+    def test_closed_terminal_after_attach_detaches(self, fresh_fake):
+        state = {"running": True}
+        client = Mt5Client(is_terminal_running=lambda: state["running"])
+        client.snapshot()
+        state["running"] = False
+        with pytest.raises(TerminalAbsent):
+            client.snapshot()
+        assert "shutdown" in fresh_fake.calls
+
+
+class TestSnapshot:
+    def test_reads_orders_and_positions_with_namespaced_tickets(self, fresh_fake):
+        fresh_fake.orders_result = (
+            TradeOrder(20, "XAUUSD", 3, 0.1, 0.1, 4400.5, 0.0, 4410.5, 4380.5),
+            TradeOrder(10, "EURUSD", 2, 0.04, 0.04, 1.16, 0.0, 1.155, 0.0),
+        )
+        fresh_fake.positions_result = (TradePosition(10, "EURUSD", 0, 0.04, 1.16, 1.155, 1.17, 2.0),)
+        snap = running_client().snapshot()
+        assert [o["ticket"] for o in snap["orders"]] == ["ORDER:10", "ORDER:20"]
+        assert [p["ticket"] for p in snap["positions"]] == ["POSITION:10"]
+        assert snap["orders"][1]["entry_scaled"] == 440050
+        assert snap["positions"][0]["entry_scaled"] == 116000
+        assert snap["account"]["trade_mode"] == "DEMO"
+        assert snap["terminal"] == {"name": "MetaTrader 5", "build": 6182, "connected": True}
+
+    def test_reads_only_allowed_calls(self, fresh_fake):
+        fresh_fake.orders_result = (TradeOrder(1, "XAUUSD", 2, 0.1, 0.1, 4400.0, 0.0, 0.0, 0.0),)
+        running_client().snapshot()
+        names = {call[0] if isinstance(call, tuple) else call for call in fresh_fake.calls}
+        assert names <= {"initialize", "terminal_info", "account_info", "orders_get", "positions_get", "symbol_info"}
+
+    def test_empty_terminal(self, fresh_fake):
+        snap = running_client().snapshot()
+        assert (snap["orders"], snap["positions"]) == ([], [])
+        assert "symbol_info" not in fresh_fake.calls
+
+    def test_digits_read_once_per_symbol_per_snapshot(self, fresh_fake):
+        fresh_fake.orders_result = (
+            TradeOrder(1, "XAUUSD", 2, 0.1, 0.1, 4400.0, 0.0, 0.0, 0.0),
+            TradeOrder(2, "XAUUSD", 2, 0.1, 0.1, 4401.0, 0.0, 0.0, 0.0),
+        )
+        running_client().snapshot()
+        assert fresh_fake.calls.count("symbol_info") == 1
+
+    def test_unknown_symbol_is_an_error_not_absence(self, fresh_fake):
+        fresh_fake.orders_result = (TradeOrder(1, "XAGUSD", 2, 0.1, 0.1, 25.0, 0.0, 0.0, 0.0),)
+        with pytest.raises(Mt5Error, match="symbol_info"):
+            running_client().snapshot()
+
+    def test_unreadable_orders_is_an_error(self, fresh_fake):
+        fresh_fake.orders_result = None
+        with pytest.raises(Mt5Error):
+            running_client().snapshot()
+
+    def test_scale_follows_the_symbol(self, fresh_fake):
+        fresh_fake.symbols["XAUUSD"] = SymbolInfo("XAUUSD", 3)
+        fresh_fake.orders_result = (TradeOrder(1, "XAUUSD", 2, 0.1, 0.1, 4400.125, 0.0, 0.0, 0.0),)
+        order = running_client().snapshot()["orders"][0]
+        assert (order["price_scale"], order["entry_scaled"]) == (1000, 4400125)

@@ -1,0 +1,21 @@
+[project]
+name = "hamrah-journal-connector"
+version = "0.1.0"
+description = "Read-only, localhost-only bridge from the MetaTrader 5 terminal to hamrah-journal. Optional."
+requires-python = ">=3.12"
+# No keyring: nothing is stored (D-239). No tzdata: no time crosses yet.
+dependencies = ["MetaTrader5>=5.0.45; sys_platform == 'win32'"]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
