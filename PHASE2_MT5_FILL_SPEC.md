@@ -226,3 +226,112 @@ the terminal"* — is **not** in scope. It is a background comparison between tw
 line §10 draws. The button stays the only thing that moves data.
 
 If it turns out to be wanted, it is wanted after a month of use, with evidence, like everything else.
+
+---
+
+# Amendment 2 — the flow this phase is actually for. 2026-09-16
+
+§1 to §12 were written before anyone had watched the owner work. He has now journalled real trades
+for several days, and described the order he does things in. **This amendment records that flow and
+says what it changes**, because a spec written against an imagined workflow is the same defect as a
+document asserting what nothing verifies.
+
+## 13. The observed flow
+
+| | where | what |
+|---|---|---|
+| 1 | TradingView | analysis, drawing levels |
+| 2 | **Hamrah** | `#analysis` card |
+| 3 | TradingView | find the entry |
+| 4 | **MetaTrader** | place the order |
+| 5 | **Hamrah** | `#plan` for the order now sitting in MT5 |
+| 6 | **Hamrah** | when it fills, "record trade" from the `#plan` |
+| 7 | **Hamrah** | after the close, a `#result` for each `#trade` |
+| 8 | **Hamrah** | a button on the month page to check the day against MT5 |
+
+### 13.1 The plan is written AFTER the order is placed
+
+§2 and `PHASE2_PLAN_CARD_SPEC.md` describe a `#plan` as *"the commitment, before the fact"*. In
+practice the order goes into MetaTrader first, and the card is written afterwards — because that is
+where speed matters and the market does not wait for a form.
+
+**This does not make the card retrospective, and Amendment 1 already saw why**: a pending order can
+still be cancelled, and an open position can still be closed. A warning fires on a decision that can
+still change.
+
+**But it puts a clock on it.** The window in which a risk or R:R warning can still alter what he does
+is the window between placing the order and it filling. So:
+
+> **The `#plan` fill is not a convenience. It is the item that makes the warnings arrive in time to
+> matter.** It is the highest-value thing in this phase, above the trade and result fills.
+
+Amendment 1's §11 already permits it, from `orders_get` and `positions_get`. This is the reason it
+should be built first.
+
+### 13.2 Slippage becomes visible for nothing
+
+Step 6 already exists in the app: `from_plan_card_id`, write-once, and the "record trade" path.
+
+When the trade is filled from the deal while the plan holds the terminal's own pre-fill numbers,
+**the difference between the two is slippage, recorded without anyone typing it.** That is the
+plan-versus-trade symmetry of `POSITION_COLUMNS` finally paying for itself. Say so in the decision
+log when it lands — it is the first thing in this project that measures execution rather than
+intention.
+
+### 13.3 Step 7's "error" is not an error the app can make yet
+
+He asked for an error at the end of the day when there are more `#trade` cards than `#result` cards.
+
+**The count is easy. The judgement is not.** A trade opened today and closed tomorrow legitimately has
+no result today, and an alarm that is wrong on every overnight position is an alarm he will learn to
+ignore — and it will be ignored on the day it is right.
+
+So it splits in two:
+
+- **In the journal alone, needing nothing from MetaTrader:** a neutral tally of the day — how many
+  trades, how many results — stated plainly when they differ, never coloured as a fault. **This is
+  scheduled outside this phase** (day 14f §6) precisely because it needs no terminal.
+- **In this phase:** once the terminal can say whether a position is still open, the tally becomes a
+  real finding — *"this trade is closed in MetaTrader and has no result"* — and only then is it an
+  error, because only then does the app know one.
+
+### 13.4 Step 8, against §12's fence
+
+§12 rules reconciliation out of scope, on the grounds that it is *"a background comparison between
+two systems"*. **That fence holds, and step 8 does not breach it**, for one reason: §10's line is
+about **moving data**, and a report moves none.
+
+So the month-page button is permitted **as a report**, with two constraints:
+
+- **It is not called "sync".** The word promises that the app will make the two match, which means the
+  app writing cards from terminal data on its own. It states differences; he decides.
+- **It creates nothing.** Every card still comes from a fill he initiated and confirmed. §10's
+  sentence — the button is the only thing that moves data — is unchanged; this button moves none at
+  all.
+
+What §12 still rules out is the *background* version: the app noticing on its own that a plan's order
+has left the terminal. That stays out, and still wants a month of evidence.
+
+### 13.5 What the app still does not know: placed versus filled
+
+His flow has three states — order placed, position open, position closed. **The schema has none of
+them.** "Open plan" is derived from the journal: a plan with no trade recorded from it. That happens
+to line up with "placed and not yet filled", but it lines up by coincidence, not by fact — a plan
+whose order he cancelled in MetaTrader is still an open plan to the app.
+
+Amendment 1's `plan_source` does **not** close this. It records where the numbers came from at fill
+time, not what the order is doing now.
+
+**Do not add a live state column in this phase.** Naming the gap is the work here: whoever reads the
+open-plans strip should know it is a journal fact, not a terminal fact. If it turns out to matter, it
+is §12's reconciliation under another name, and it waits for the same evidence.
+
+## 14. What this reorders
+
+1. **`#plan` fill from `orders_get` / `positions_get`** — §13.1. First.
+2. **`#trade` fill from the deal**, via the existing record-from-plan path — §13.2.
+3. **`#result` fill** — turns step 7 from three typed fields into one confirmation.
+4. **The month-page report** — §13.4, and only as a report.
+
+The order is by how much each one removes typed numbers from a step where a typed number can be
+wrong, and §13.1 is first because it is also the one with a deadline.

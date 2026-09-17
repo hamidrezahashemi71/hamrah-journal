@@ -4,6 +4,20 @@ The journal is two things: the **server** (it holds the database and the screens
 (an installed Chrome app). The window does not start the server, so the server is started at logon and
 simply stays up. Decisions: ARCHITECTURE.md D-194 to D-200.
 
+## How to run these commands
+
+`install-startup.ps1` is a PowerShell script. **Typing its name on its own does not work in any shell** —
+`cmd.exe` answers *"is not recognized as an internal or external command"*, and PowerShell does not search
+the current folder either. Run it from the **repo root**, in whichever shell you have open:
+
+| shell | command |
+|---|---|
+| `cmd.exe` (and the VS Code terminal, by default) | `powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Stop` |
+| PowerShell | `.\scripts\install-startup.ps1 -Stop` — and if the execution policy blocks it, use the `cmd.exe` form above |
+
+Everywhere below, **"run `install-startup.ps1 -Stop`" means one of those two lines.** The `-ExecutionPolicy
+Bypass -File` form works in both shells, so when in doubt, use it.
+
 ## Once
 
 1. **Build the app.** In the repo folder: `pnpm build`
@@ -26,8 +40,8 @@ simply stays up. Decisions: ARCHITECTURE.md D-194 to D-200.
 
 ## Everyday
 
-- **After an update** (`git pull`, or a session's commit): run `pnpm build`, then restart the server
-  (`install-startup.ps1 -Stop`, then `install-startup.ps1 -Start`). The server does not watch files, so it
+- **After an update** (`git pull`, or a session's commit): run `pnpm build`, then restart the server —
+  `install-startup.ps1 -Stop`, then `install-startup.ps1 -Start`. The server does not watch files, so it
   keeps serving the old build until it restarts. Nothing is cached in the browser, so the next window you
   open shows the new build.
 - **Before `pnpm dev`:** `install-startup.ps1 -Stop`. Development uses the same port, 8787, on purpose:
