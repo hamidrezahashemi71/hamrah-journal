@@ -11,6 +11,8 @@ import { migrate } from './db/migrate.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, MEDIA_ROOT } from './db/paths.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
+import { mountTerminal } from './http/terminal.ts'
+import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 
 /**
  * The server. Local only — it binds to loopback and there is no auth, because there is one user
@@ -54,6 +56,14 @@ const app = createApp({
   dailyBackup: createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() }),
 })
 
+/**
+ * **The MetaTrader connector — optional, always** (day 16, D-241). Nothing here contacts it: the source is only
+ * read when `GET /api/terminal` is asked, and it is mounted here rather than inside `createApp`, so no other route
+ * can reach it. `HAMRAH_CONNECTOR_URL` points it elsewhere — the e2e run points it at a port nothing serves.
+ */
+const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
+mountTerminal(app, createTerminalSource(CONNECTOR_URL))
+
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 
 /**
@@ -93,6 +103,7 @@ const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (i
   // he never looks — silently, because a journal with no cards in it is indistinguishable from a
   // new one. One printed line is the whole mitigation.
   console.log(`  data ${DATA_ROOT}${DATA_ROOT === DEFAULT_DATA_ROOT ? '' : '   <- HAMRAH_DATA_ROOT is set'}`)
+  console.log(`  mt5  ${CONNECTOR_URL}   (optional; read only when the MetaTrader page asks)`)
 })
 
 /**

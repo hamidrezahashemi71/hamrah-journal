@@ -163,6 +163,12 @@ export default defineConfig({
     env: {
       HAMRAH_DATA_ROOT: E2E_DATA_ROOT,
       PORT: '8799',
+      /**
+       * **A MetaTrader connector that is never there** (day 16, D-241). Port 9 serves nothing on this machine, so every
+       * spec runs against the app most people have — no connector — whether or not his own is running on 18813. The
+       * results must not depend on his desk. `e2e/terminal.spec.ts` asserts that this took effect.
+       */
+      HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:9',
     },
     reuseExistingServer: false,
     timeout: 60_000,
