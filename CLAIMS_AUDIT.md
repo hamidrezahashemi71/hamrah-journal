@@ -5,9 +5,14 @@ nothing does. There are three verdicts: **verified** (code or a test holds it), 
 true, but nothing holds it), and **false** (the repo says otherwise). A document is never counted as
 evidence for another document. `data/` was not read.
 
-**Nothing in this file has been fixed.** Each row is its own decision. The only exceptions are the §1
-corrections the owner ordered today (D-227). False items in the MetaTrader spec come first, with a
-proposed correction; **the owner rules on each one**.
+**Method, added 2026-09-17 (day 15b): check that the referenced section exists.** A citation to a
+section that is not there is a verdict of its own, **false**, whatever the cited text would have
+said. Instance 7 below is that case, and it survived a commit. Every "per §X" gets opened.
+
+**Day 15 fixed nothing in this file.** Each row is its own decision. The only exceptions were the §1
+corrections the owner ordered that day (D-227). False items in the MetaTrader spec come first, with a
+proposed correction, and **the owner rules on each one**. **The rulings, and where each was applied,
+are in "Rulings" at the end** (day 15b).
 
 **Where the audit stopped:** read in full: `PHASE2_MT5_FILL_SPEC.md` (all three parts),
 `TRADING_MATH_AUDIT_AND_PLACEMENT.md`, and `SPEC.md`; `CLAUDE.md`'s enforcement claims (rules 1–13
@@ -16,6 +21,17 @@ and Commands). **Not audited:** `CLAUDE.md`'s UX rules and stack table; the thre
 `PHASE2_PLAN_CARD_SPEC.md` beyond §16; `PHASE2_CARD_INTERACTION_SPEC.md`; `PHASE3_*`; `PHASE4_*`; and
 `PHASE5_BEFORE_MT5_SPEC.md` beyond the rows cited here. `DECISIONS_after_11d.md` was read, but only
 §2 and §3 have rows below.
+
+> **This audit is not complete, and its row count should not be read as coverage.** As of day 15b the
+> following are still **unaudited**:
+> - the three `ADDENDUM_*` files;
+> - most of `ARCHITECTURE.md` §7;
+> - every phase spec except `PHASE2_MT5_FILL_SPEC.md`;
+> - `CLAUDE.md`'s UX rules and stack table;
+> - three of `SPEC.md` §6's four e2e flows.
+>
+> Spotted in passing on 15b, without a row-by-row pass, was the §3 rebuild banner's finding-#1
+> sentence (see "Rulings").
 
 ---
 
@@ -67,7 +83,7 @@ so the belief decided what 0002 carried, not whether it ran.
 |---|---|---|---|
 | 5 | `PHASE2_MT5_FILL_SPEC.md` Amendment 1 §11 (2026-09-13) | `ALTER TABLE cards ADD COLUMN plan_source TEXT; CHECK (…)` | the column had existed since 0002 (the day before). Run as written, it fails with `duplicate column name` and the bare `CHECK` is a syntax error, so the migration rolls back and the server does not start. **Corrected today** |
 | 6 | `PROMPT_DAY15.md`, "On premises" (2026-09-16) | Amendment 1 "contains the `plan_source` DDL as quoted in §1" | §1 quotes a single column-level statement; Amendment 1 has two statements |
-| *7?* | commit `c00d5b7` message (2026-09-17) and `PHASE5_BEFORE_MT5_SPEC.md` §4 | "MT5 Amendment 2 (… **plan-first correction**)"; "Run it plan-first, per … Amendment 2 **§13.1.1**" | **no §13.1.1 exists**, in the commit or on disk. Amendment 2 §13.1 records the **order-first** flow ("The plan is written AFTER the order is placed") and builds §14 on it. The shape matches instance 1 (text described but never on disk). **Owner to rule** whether this counts, and which flow the week follows |
+| 7 | commit `c00d5b7` message (2026-09-17) and `PHASE5_BEFORE_MT5_SPEC.md` §4 | "MT5 Amendment 2 (… **plan-first correction**)"; "Run it plan-first, per … Amendment 2 **§13.1.1**" | **no §13.1.1 existed**, in the commit or on disk. Amendment 2 §13.1 records the **order-first** flow ("The plan is written AFTER the order is placed") and builds §14 on it. The shape matches instance 1 (text described but never on disk). **Ruled 15b: it counts. It is the owner's error, instance 1 repeated exactly, and the week follows plan-first.** §13.1.1 inserted verbatim on 15b. `git log -S "13.1.1"` found it only in `9828235`, which cites it, so the file and the history agreed |
 
 ---
 
@@ -246,3 +262,77 @@ Five "verified" rows were re-run against the tree before this file was committed
 `sizeForRisk` at `shared/risk.ts`:167 · `SCANNED_DIRECTORIES` at `shared/source-files.ts`:21 ·
 `listOpenPlans` at `server/repository/cards.ts`:212 · `breakEvenBp` at `shared/break-even.ts`:19 ·
 `LITERAL_ALLOWLIST` in `client/app/locale/literal-rule.ts`.
+
+---
+
+## Rulings — 2026-09-17, day 15b (`PROMPT_DAY15B.md`)
+
+### Applied
+
+| finding | ruling | applied in |
+|---|---|---|
+| instance 7, §13.1.1 missing | counts; owner's error; the week is plan-first | `PHASE2_MT5_FILL_SPEC.md` §13.1.1 (verbatim); `PHASE5` §4's citation now resolves |
+| A.1 §4, "`CLAUDE.md`'s advisory-only rule" | accepted, and the rule given one home (below) | `SPEC.md` §2 "The advisory-only rule"; MT5 §4, `PHASE2_PLAN_CARD_SPEC.md` §6, `PHASE5` §0 point there (D-228) |
+| A.1 §6, "three hand-seeded rows" | accepted | MT5 §6: "the one seeded row (XAUUSD, migration 0002)" |
+| A.2 plan fill is not a port | recorded where assumed | MT5 §3 note and §14 item 1: new code, estimated as a port |
+| A.2 `symbol_info` fields | recorded, **unverified against a live terminal** | MT5 §6.1: `digits`, `trade_tick_value`, `trade_tick_size`, `volume_step`, `volume_min`, `trade_contract_size` cross-check |
+| A.2 ticket index versus soft delete | uniqueness among non-deleted cards; a restore that would duplicate a live ticket is refused with its reason; lands with the fill | MT5 §7 and §7.1 (D-229) |
+| B.1 §1.1 ticks (both rows) | accepted | trading-math §1.1, the price-unit form as in `sizeForRisk` |
+| B.1 §3.4 streak table | accepted: exact values, method stated, the size and direction of the error said | trading-math §3.4 and its corrections block |
+| B.1 §4.2 Net R via the 11c link | accepted, with its consequence: Net R is the `cards` rebuild's customer, gated on the cost columns | trading-math §4.2; `PHASE5` §8 (D-230) |
+| B.1 Part 2 row 5, "three of nine", Part 5 cross-reference | accepted | trading-math Part 2, Part 5 |
+| D `SPEC.md`:526 "next: B1 and B3" | row removed | `SPEC.md` §8; the removal is recorded in the 14c–15b log entry |
+| D `PHASE5` §3 | deleted, heading kept so §4–§11 keep their numbers | `PHASE5` §3 |
+| D `SPEC.md` session log ends at 14b | brought to 15b | `SPEC.md` §8 |
+| D motion and skeletons, "no trigger" versus "gate: the week" | the gate is the week | `SPEC.md` §8 phase 4 table and paragraph |
+| D margin · `App.tsx` remainder · streak read-out | each given a gate | `PHASE5` §11 |
+| the `.sql` banner (owner's open point) | narrowed to "while `pnpm dev` is running" | `ARCHITECTURE.md` §3 banner (D-231) |
+| "both ⚠ banners" in the briefs | there are five | `ARCHITECTURE.md`, an index at the top |
+
+### Two classes named, one the mirror of the other
+
+- **A claim that nothing verifies.** This is the audit's main class, instances 1–7: a document says
+  something is true, or exists, and nothing holds it.
+- **A stale record that made finished work look pending.** This is the mirror image. Day-10 B1 and B3
+  were done on 12a, but `SPEC.md`'s "next" row was never struck. On 2026-09-17 it became a 2.5-hour
+  line in a phase spec (`PHASE5` §3). One direction makes work look done that is not; the other makes
+  work look pending that is done. **Both go in this list.**
+
+### A load-bearing rule with no stated home — a different finding from a wrong citation
+
+A wrong citation is a pointer to the wrong place. This finding is worse: **there was no right place.**
+The project's single most important constraint (the app never places an order; MetaTrader is read-only
+forever; a warning never blocks a save) was cited from three documents to "`CLAUDE.md`'s advisory-only
+rule". `CLAUDE.md` has no such rule. The nearest text was one sentence in `SPEC.md`'s 14b note ("when it
+comes it is read-only"). A constraint someone looks for and cannot find is the kind that gets softened.
+
+**Home chosen: `SPEC.md` §2, a named block "The advisory-only rule"** (D-228). §2 is the fence
+`scope-warden` enforces, and `SPEC.md` is the document `CLAUDE.md` makes the tie-breaker. Every other
+mention now points there instead of restating it.
+
+**And one premise of the ruling was itself false:** the brief said "the read-only guard test enforces
+it". **No such test exists.** There is no MetaTrader code in this repo; `order_send`, `orders_get` and
+`positions_get` appear only in documents. MT5 §4 *specifies* the guard for when a connector exists.
+Today the behaviour is safe only because nothing here can reach MetaTrader at all. `SPEC.md` §2 and
+MT5 §4 now say so.
+
+### Found on day 15b, from the brief's own premises
+
+| premise | what was true |
+|---|---|
+| "the read-only guard test enforces it" | no such test; see above |
+| the old streak figures "came from `ln(N) / −ln(1−p)`" | they are `log_{1/q}(n·p)`, as B.1 says. `ln(N)/−ln(q)` gives 9.02 at 40%/100, not 7.2. The exact values were recomputed on 15b and match B.1 at its one decimal. The error is 0.4–0.9 at the table's precision (0.34–0.89 unrounded) |
+| "the logon server does not run under `--watch`" | true (`scripts/journal-server.cmd`). But it **listens on 8787, the same port as `pnpm dev`'s API** (D-195), so the banner's `netstat` check could not tell the two apart. The narrowed banner checks command lines instead. And the logon server runs from source, so a *new* `.sql` file is applied at its next start. The banner keeps that |
+| "the connector reads none of the `symbol_info` fields" (A.2) | it reads one of them, `digits`, for price formatting (`mt5_client.py` `_symbol_digits`); it reads none of the fields §6 listed |
+
+### Still open after 15b — found, not fixed
+
+| where | what | why not today |
+|---|---|---|
+| `ARCHITECTURE.md` §3 rebuild banner, the paragraph "It is also not avoidable by adding columns instead of a kind" | "SQLite cannot add a table-level CHECK via `ALTER` either, so any kind-conditional column needs the same rebuild" is finding #1, in a banner. **The audit's own finding #1 table missed it** | `scope-warden` 15b: one banner edit authorised, and this is a second |
+| `0002_plan_and_instruments.sql`:8–11, :131–133 | finding #1 in the migration's header. Correction: see D-227 and `server/db/sqlite-add-column-check.integration.test.ts` | the brief ordered the annotation; `scope-warden` cut it, because the file's own header and the append-only rule forbid editing an applied migration. **The owner may overrule** |
+| `0003_price_needs_its_instrument.sql`:37–39 | finding #1 | the same append-only question |
+| `SPEC.md` §8, the 11b amendment ("a CHECK cannot be `ALTER`ed in") | finding #1 (C.1) | not in 15b's rulings |
+| `PHASE2_MT5_FILL_SPEC.md` header | "Trigger: days 10–11 closed…" is stale (A.3) | not in 15b's rulings |
+| MT5 §7.1 | which ticket each kind stores (an order ticket and a position identifier may be the same number) | a design question for the fill, unverified against MT5 |
+| `PHASE5` §8 | whether a fill-time pairing makes the `cards` rebuild unnecessary | to be answered before the gate opens |

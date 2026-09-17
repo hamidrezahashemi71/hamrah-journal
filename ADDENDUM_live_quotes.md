@@ -1,0 +1,104 @@
+# Addendum to `PHASE2_MT5_FILL_SPEC.md` — live quotes
+
+**Raised:** 2026-09-16. *"Can we have the live price in the MetaTrader phase, or is it expensive?"*
+
+**Answer: the data is free, the mechanism is small, and the cost is entirely in which of three things
+it is used for.** One of them is worth building, one is a side effect, and one should be argued
+against before it is built.
+
+---
+
+## 1. The money cost is zero
+
+A quote comes from the same terminal connection the fill phase already opens. `symbol_info_tick`
+returns the current bid and ask; there is no feed subscription, no data vendor, no API key. He is
+already paying for this feed — it is his broker's, and it is already on his screen.
+
+**Nothing here weakens the standing rule.** A quote is a read. `order_send`, `order_check`, order
+submission and position modification remain forbidden forever, and the guard test that proves it is
+unchanged.
+
+## 2. Three different features hide behind one question
+
+| | what it is | verdict |
+|---|---|---|
+| **A. Show the current price** | a number in the toolbar | a side effect of B and C; not worth building on its own — MT5 is open beside the app |
+| **B. Live unrealised P/L on open plans and trades** | *"your two open plans are at +0.8R and −0.3R"* | **argue about this one before building it.** §4 |
+| **C. Fill a price field from the live quote** | writing a `#plan`, one click puts the current price in the entry box | **this is the one.** §3 |
+
+## 3. C is the one worth building
+
+It is the same problem 14b solved from the other side. 14b stopped him retyping the app's numbers into
+MetaTrader; this stops him retyping MetaTrader's number into the app. Both are the friction of two
+windows that do not talk.
+
+It is also the safest shape, because **the quote never becomes a journal value.** It lands in a form
+field as a starting point, he can change it, and what is stored is what he chose — a recorded human
+decision, like every other field on the form.
+
+### The rule this establishes, and it should go in the decision log
+
+> **A live quote may be an input to a form. It is never a stored fact, and never an input to a derived
+> journal value.**
+
+The reason is the journal's core property: opening a day next year must show the same thing it showed
+that evening. A derived figure that depends on "the price right now" is not reproducible, so it is not
+a journal figure at all. The price at the moment he wrote a plan *is* a fact about that moment and can
+be recorded — as a field on the card, with the rest — but "the current price" is not a fact about
+anything the journal holds.
+
+## 4. B is where the cost actually is, and it is not a build cost
+
+Live unrealised P/L is the feature that makes the app something he watches while a position is open.
+That is a behavioural change, not a technical one, and it runs against what he is trying to build:
+Tom Hougaard's whole argument is for **less** attention on an open position, not a better-instrumented
+version of staring at it.
+
+It also creates a screen that updates on its own, which is the one thing in this app that would pull
+his eyes during the trade rather than before or after it.
+
+**If it is built, it should be behind a switch that is off by default, and the case for it should be
+written down first.** Not refused — but not slipped in as "well, we have the quotes anyway", which is
+how it will otherwise arrive.
+
+## 5. Two real costs, both worth naming now
+
+### The terminal must be running
+
+The fill phase can read history whenever the terminal happens to be open. **A quote cannot** — it is
+live or it is nothing. So the app gains a state it does not have today: a feature that is simply
+unavailable, with no error and nothing wrong.
+
+Handle it as absence, the way the app already handles a missing target or an unset direction: show
+nothing, say why in a word, and never substitute.
+
+### A stale quote shown as live — the expensive one
+
+> **If the connection drops and the last price stays on screen, he sizes a position off a number that
+> is no longer true.**
+
+This is the display-versus-record class again, and it is the most expensive instance yet — worse than
+the copy buttons, because there the wrong number was at least *a* number from the row. Here there is
+no row; there is only a number that was true a while ago and looks exactly like one that is true now.
+
+So, before any quote is displayed:
+
+- **Every quote carries the instant it was read**, and the UI shows the age, not just the price.
+- **Past a short staleness threshold the price disappears** rather than greys out. Gone is
+  unambiguous; dim is a judgement call made at a glance while placing a trade.
+- **Assert it.** A test where the connection stops and the displayed price must vanish. Prove it the
+  §7 way.
+
+## 6. Cost, honestly
+
+Once the connector from `PHASE2_MT5_FILL_SPEC.md` exists, C is a small addition — one more read on a
+connection that is already open, a way to get it to the client, and a button on the price fields. The
+staleness handling in §5 is a meaningful part of that, and it is not optional.
+
+**Do not build any of it before the fill phase works.** A quote reader is easy to write and easy to
+write twice; it belongs inside the connector the fill phase builds, not beside it.
+
+---
+
+**Status: not scheduled.** Folded into the MetaTrader phase when that phase starts, with C in scope, A
+as its by-product, and B requiring the written case in §4 first.

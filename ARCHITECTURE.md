@@ -3,6 +3,14 @@
 This document exists for one reason: **so that a change six months from now is cheap.**
 It says where things live, why, and how to make the edits that are actually likely.
 
+**The five ⚠ banners.** A brief should name the one it means; "both banners" has meant different things.
+
+1. **§3, `.sql` and the watcher** — "STOP `pnpm dev` before you create or edit any `.sql` file while it is running"
+2. **§3, the rebuild** — "Step 3 is not a one-liner, and done naively it destroys every image row"
+3. **§6, dates** — "Before you touch anything with a date on it"
+4. **§6, choices** — "Before you store, infer, or default anything a person chose"
+5. **§7, tests** — "Before you trust a green run"
+
 ---
 
 ## 1. Layers
@@ -118,9 +126,9 @@ Nothing else. No route change, no repository change, no list-rendering change.
 > If a change would make this recipe *longer*, that is the signal to look for the registry field
 > it should be reading instead.
 
-> ### ⚠ STOP `pnpm dev` BEFORE YOU CREATE OR EDIT ANY `.sql` FILE
+> ### ⚠ STOP `pnpm dev` BEFORE YOU CREATE OR EDIT ANY `.sql` FILE WHILE IT IS RUNNING
 >
-> **On this machine, saving a migration runs it.** `pnpm dev` runs the server under `node --watch`,
+> **Under `pnpm dev`, saving a migration runs it.** `pnpm dev` runs the server under `node --watch`,
 > which restarts on any file change, and `server/main.ts` migrates at startup — against the **real
 > journal**, because that is what a normal `pnpm dev` points at (D-055, D-059).
 >
@@ -128,8 +136,21 @@ Nothing else. No route change, no repository change, no list-rendering change.
 > live database before anyone had dry-run it, unrehearsed, and it survived only because the runner
 > fix in `migrate.ts` had landed first (D-089). That ordering was luck dressed as discipline.
 >
-> This is a standing instruction, not a war story: **confirm nothing is listening on the dev ports
-> before the file exists.** `netstat -ano | grep ":8787\|:5173"` is the whole check.
+> This is a standing instruction, not a war story: **confirm no `node --watch` is running before the
+> file exists or is saved.** The check is the command line, not the port — the logon server listens on
+> 8787 too (D-195):
+> `Get-CimInstance Win32_Process -Filter "Name='node.exe'" | Select-Object ProcessId, CommandLine` —
+> any line with `--watch` in it is `pnpm dev`, and it must be stopped.
+>
+> **What this does not cover, and why (narrowed 2026-09-17, D-231).**
+> - **The logon server is not the hazard.** `scripts/journal-server.cmd` runs
+>   `node server/main.ts --client dist` with no watcher, so saving a file does not restart it.
+> - **Editing a migration that has already been applied is inert to any server.** The runner records
+>   filenames in `schema_migrations` and never reads an applied file again. (Editing one is still
+>   against the append-only rule; this is about the watcher, not permission.)
+> - **A *new* `.sql` file is not inert.** The logon server runs from the source tree, so it applies the
+>   file to the real journal **at its next start** (the next logon), unrehearsed. Rehearse a new
+>   migration before that start, exactly as before.
 
 > ### ⚠ Step 3 is not a one-liner, and done naively it destroys every image row
 >
@@ -539,6 +560,10 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-225 | **The permanent-delete dialog states only what is true for that card, each read from the server when it opens** (`GET /api/cards/:id/permanent-counts`): the images and that their files leave the disk; **the cards recorded from it, live and deleted** (`countLinkedCards`, one statement with a `visible(...)` per mention) — their `from_plan_card_id` is cut by `SET NULL` and the column is write-once, so it says the link cannot be put back, and refuses nothing; for a kind with `affectsBalance`, that the balance will not move; and **how many kept backups hold the card** (`backupsHoldingCard`, reading each `journal.json`; a damaged one counts as not holding it) with the oldest one's moment — or, when none does, that nothing can bring it back. Which kind is recorded from it is `kindRecordedFrom`'s answer; the file names none. The confirm button says "Delete permanently" in words; the row's control is a small ghost button | `BACKUPS_KEPT` is 7 **backups**, not days — a "Back up now" spends one — and a card written, deleted and destroyed after today's automatic backup is in **none**, so the brief's "up to seven days" sentence would have been false exactly when it mattered (`scope-warden` ruled the count a correctness fix, not scope) | a fixed "backups still hold it for seven days"; a red slab as the friction; refusing to destroy a plan with trades |
 | D-226 | **The backup panel reads out the data folder's size and how many deleted cards are kept** (`GET /api/backups/storage`: `folderBytes(dataRoot)` — the database, WAL, media and every backup — and `countDeletedCards`), one quiet line, read when the panel loads. The size is built from whole tenths of a MB, as `formatMinor` builds money, because `no-locale-digits` forbids `Intl.NumberFormat`. **No purge**: `scope-warden` cut it — a second bulk destructive path on the day the first one returned — so D-219(1)'s rule stands unbuilt. Farsi for all of 14g (`FARSI_COPY_REVIEW.md` §19) approved by the owner as written | he asked how large `data/` is and how many deleted cards it keeps; looking beats wondering | a scheduled or automatic purge; a purge button today |
 | D-227 | **On SQLite 3.53.4, `ADD COLUMN` can add a CHECK that names another column, and SQLite enforces it. That is held by `server/db/sqlite-add-column-check.integration.test.ts`, not by prose** (day 15, `PHASE5_BEFORE_MT5_SPEC.md` §1). The documentation (lang_altertable.html) says an added column's CHECK is tested against every existing row. It does not say whether the CHECK may reference another column, so that half is observed, and the test goes red if a future SQLite changes it. Consequences: `plan_source` needed no DDL (it has existed since 0002, and Amendment 1's `ALTER` was a duplicate column, now corrected); `risk_amount_minor` and D-134's tie can arrive by `ADD COLUMN`, once the journal's violations are counted; the `cards` rebuild (Phase 5 §8) keeps one known customer and is not a MetaTrader prerequisite. The test was proven red twice. **(1)** With `PRAGMA ignore_check_constraints = ON`, 12 of 14 failed with "expected to throw". The two that stayed green assert that the DDL is *accepted* and that a second `plan_source` is a duplicate column, and no pragma can make either of those fail. **(2)** `data-integrity-reviewer` showed that a bare `toThrow(/CHECK/)` was also satisfied by 0002's timeframe rule when a PLAN with a timeframe becomes a NOTE. So each assertion now names its CHECK's expression (`refusedBy`). Adding the probe column *without* its CHECK, and leaving the timeframe in, went red on exactly that mismatch. Putting the timeframe back alone did not go red, because SQLite reported the probe's rule first. The existing `plan_source` CHECK's refusals (§1's table) are held in the same file | "SQLite cannot add a kind-conditional CHECK by `ALTER`" was believed, never tested, repeated in four documents, and spent on 0002's rebuild (`CLAIMS_AUDIT.md` finding #1) | rebuilding `cards` for a column `ADD COLUMN` can take; trusting a SQLite behaviour that was checked once and not written down as a test |
+| D-228 | **The advisory-only rule has one home: `SPEC.md` §2, "The advisory-only rule".** It has two halves: the app never places, modifies or cancels an order, and any MetaTrader integration is read-only, forever; and a warning never blocks a save. `PHASE2_MT5_FILL_SPEC.md` §4 (which specifies the enforcing guard), `PHASE2_PLAN_CARD_SPEC.md` §6 and `PHASE5_BEFORE_MT5_SPEC.md` §0 point there and do not restate it. The 14b note (D-207) sits under it. **The guard test that §4 specifies is not built**, because there is no connector in this repo to scan (day 15b) | the project's most load-bearing constraint was cited from three places to "`CLAUDE.md`'s advisory-only rule", which never existed (`CLAIMS_AUDIT.md`). A rule someone goes looking for and cannot find is a rule that gets softened. `SPEC.md` §2 is the fence `scope-warden` enforces and the document `CLAUDE.md` makes the tie-breaker | a fourth restatement; citing the rule anywhere but `SPEC.md` §2; calling the read-only guard existing before the connector is written |
+| D-229 | **The MetaTrader ticket index is unique among cards that are not deleted: `… WHERE mt5_ticket IS NOT NULL AND deleted_at IS NULL`. Restoring a deleted card whose ticket is now on a live card in the same account is refused, and the refusal names the reason and the live card** (`PHASE2_MT5_FILL_SPEC.md` §7.1). Both are specified here and land with the fill, not before | the index was written before soft delete (D-218). Without the predicate, a card deleted by mistake would hold its deal forever and the deal could never be recorded again. Without the refusal, restore would put one deal on two live cards and double-count it in the balance | a ticket held by a deleted card; a restore that silently creates a duplicate; building either before `mt5_ticket` exists |
+| D-230 | **The `cards` rebuild has one reason and one customer: the result→trade link, needed by Net R. Its gate is "when the MetaTrader phase builds the cost columns"** (`PHASE5_BEFORE_MT5_SPEC.md` §8). It is not a prerequisite for that phase to start. Whether a fill-time pairing (the closing deal's position) makes the rebuild unnecessary is to be answered before the gate opens | `resultKind.linkedFrom` is `null`, so a `#result` cannot reach its trade's initial risk, and Net R is uncomputable without it. `TRADING_MATH_AUDIT_AND_PLACEMENT.md` §4.2 had claimed the 11c link covered this (`CLAIMS_AUDIT.md` B.1) | a rebuild "waiting for a reason"; building it before the cost columns exist; assuming the rebuild is the only way to pair them |
+| D-231 | **The `.sql` banner (§3) is narrowed to "while `pnpm dev` is running", and its check reads process command lines for `--watch` instead of `netstat` on the ports.** It also says why editing an applied migration is inert to any server (the runner records filenames), and that a *new* `.sql` file is applied by the logon server at its next start (day 15b) | the hazard is `node --watch` (11b, D-089). The logon server has none, but it listens on 8787 like `pnpm dev`'s API (D-195), so the port check fired on it every time, and the rule was stated wider than its reason. The audit's class, applied to a rule rather than a claim | a port check that cannot tell the two servers apart; reading the narrowing as permission to edit applied migrations (the append-only rule still stands) |
 
 ---
 

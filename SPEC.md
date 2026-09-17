@@ -58,10 +58,25 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > stay OUT above and behind Phase 2's trigger below; "any statistic computed across plans" still means them. Written
 > here so the fence and the build agree (D-183's reason) — narrowly, and not as a general carve-out. See D-203, D-204.
 
+### The advisory-only rule — the one home of this rule
+
+**The app advises. It never acts, and it never overrules him.** Two halves, both absolute:
+
+1. **It never places, modifies or cancels an order.** Any MetaTrader integration is **read-only, forever**: it may
+   read symbols, orders, positions, deals and the account, and nothing else. How that is enforced when a connector
+   exists — a guard test over the connector source — is specified in `PHASE2_MT5_FILL_SPEC.md` §4. **That guard is
+   not built yet**, because there is no connector in this repo for it to scan; until there is, nothing here can
+   reach MetaTrader at all.
+2. **A warning never blocks a save.** Risk, R:R and loss-limit warnings are advice about his own discipline; the
+   save is always his (`PHASE2_PLAN_CARD_SPEC.md` §6).
+
+Every other document points here rather than restating it (D-228). Before 2026-09-17 three of them cited
+"`CLAUDE.md`'s advisory-only rule", which never existed (`CLAIMS_AUDIT.md`).
+
 > **Copying a plan's numbers is not MetaTrader integration** (2026-09-16, 14b). A saved plan's size, entry, stop and
 > target each copy to the clipboard, for him to paste into MT5's order ticket. The app writes a string to the
 > clipboard and nothing else: it does not read from MT5, write to it, or place an order. The integration above stays
-> OUT, and when it comes it is read-only. See D-207.
+> OUT, and when it comes it is read-only under the advisory-only rule above. See D-207.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
@@ -523,7 +538,6 @@ The brief measured over a day. Planned at **16.0 h** uncut. `scope-warden` appro
 | session | contents | h |
 |---|---|---|
 | **11e** ✅ | paste order fixed at the paste, plus the save-while-decoding loss (D-137) · account thresholds, migration 0005 (D-138) · the update schema's hidden defaults (D-139) · warnings: advice on a plan, a mark on a trade, never stored and never blocking (D-140) · the 250-line ratchet (D-141) · `risk_pct_bp` documented as intent | 11.5 planned |
-| **next** | **Day-10 B1 (the tablist contract) and B3 (focus on the last reorder press), first item** — cut from 11e second in the brief's order, and now six sessions old | ~2.5 |
 | unscheduled | marks on saved cards and the open-plans strip (B-e, cut: statistics groundwork before its trigger) · margin: `accounts.leverage` and "this size needs more margin than the account has" (B6, cut first) | — |
 
 What the brief did not contain:
@@ -601,14 +615,15 @@ and Symbol and Direction are real styled controls. The browser caches nothing of
 
 | item | spec | went to |
 |---|---|---|
-| **motion** — dialog open, tab change, a card arriving after save | §7 (rows 7–8) | **remaining, approved, no trigger** (D-201): ~1.5 h. The tokens and the reduced-motion rule landed in 13b; the uses did not |
-| **skeletons** instead of loading words, delayed ~180 ms | §8 | **remaining, approved, no trigger** (D-201): ~2.5 h. The loading words are unchanged |
+| **motion** — dialog open, tab change, a card arriving after save | §7 (rows 7–8) | **remaining, approved, gate: the week** (D-201, `PHASE5_BEFORE_MT5_SPEC.md` §6): ~1.5 h. The tokens and the reduced-motion rule landed in 13b; the uses did not |
+| **skeletons** instead of loading words, delayed ~180 ms | §8 | **remaining, approved, gate: the week** (D-201, `PHASE5_BEFORE_MT5_SPEC.md` §6): ~2.5 h. The loading words are unchanged |
 | offline caching | §10 | **out**, and guarded (D-198) |
 | a navigation-only offline fallback in the worker | §6.2 | **not needed** — Chrome 152 offered the install without a fetch handler (D-198) |
 | Tailwind, shadcn, a true Jalali calendar, MetaTrader, statistics, a `cards` rebuild | §10 | **out**, unchanged |
 
-**Remaining — PHASE4 §7 motion and §8 skeletons, ~4 h, for one short session.** Already approved; no usage trigger
-is needed before it is picked up. The designs are in D-201. The rule that governs it is the brief's: *if adding
+**Remaining — PHASE4 §7 motion and §8 skeletons, ~4 h, for one short session.** Already approved. **Gate: the week**
+(`PHASE5_BEFORE_MT5_SPEC.md` §6): the week says which loads actually feel slow. *(This said "no usage trigger is
+needed" until 2026-09-17; PHASE5 set the gate and the two disagreed — `CLAIMS_AUDIT.md` D.)* The designs are in D-201. The rule that governs it is the brief's: *if adding
 motion requires changing a test's waits, the motion is too slow.*
 
 **No feature was added, and none was removed to make the column fit** (§3, §10).
@@ -635,6 +650,25 @@ The first finding from real use: he retyped a plan's numbers into MT5 by hand. A
 target now copy with one click each, as the plain number in the row (D-207). `scope-warden` approved it with no
 cuts. The icon is drawn over the figure's label while the figure is hovered, because the ledger had no room beside
 it; that was the owner's choice.
+
+### 14c – 14g, 15 and 15b — the first real week's findings, then the audit, 2026-09-16 to 2026-09-17
+
+*Brought up to date on 15b. The log stopped at 14b for five sessions; that is a stale record, not stale work
+(`CLAIMS_AUDIT.md` D).*
+
+| session | contents | decisions |
+|---|---|---|
+| **14c** ✅ | a card folds to its header and one line · the fold preference · "Now" puts the time box back on the clock | D-208–D-211 |
+| **14d** ✅ | the journal backs itself up with the first change of each day · seven kept · the backup list and restore from any of them · `trigger` in `journal.json` | D-212–D-216 |
+| **14e** ✅ | copy icons on `#trade` · a deleted card is marked, not removed (migration 0007) and can be restored whole · its named omissions | D-217–D-219 |
+| **14f** ✅ | a rule's answer is within, broken or unchecked · the day's trade/result tally · the kept-rule tone · the `#result` form asks for the net figure | D-220–D-223 |
+| **14g** ✅ | a deleted card can be destroyed, from its deleted row only · the dialog states what goes with it · the storage read-out | D-224–D-226 |
+| **15** ✅ | `PHASE5_BEFORE_MT5_SPEC.md` §1 answered: `ADD COLUMN` can carry a cross-column CHECK, held by a test · `CLAIMS_AUDIT.md` | D-227 |
+| **15b** ✅ | documents only: the audit's rulings applied — MT5 Amendment 2 §13.1.1 reached the repo · the advisory-only rule given one home · the ticket index versus soft delete ruled · the result→trade link gated · the streak table corrected · the `.sql` banner narrowed · this log | D-228–D-231 |
+
+**Removed on 15b: the "next" row under 11e** that named Day-10 B1 and B3. Both were **done on 12a** (D-147,
+D-148; the 12a row below says so). The row was never struck, and on 2026-09-17 it put a 2.5-hour line for finished
+work into `PHASE5_BEFORE_MT5_SPEC.md` §3 — a stale record that made finished work look pending.
 
 ### A recurring defect class — read before touching dates
 

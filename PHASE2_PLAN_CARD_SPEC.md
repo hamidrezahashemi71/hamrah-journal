@@ -151,7 +151,8 @@ values, one row of which is the verified fill above.
 ## 6. The warnings
 
 A pure function `checkPlan(plan, account) → Warning[]`. Warnings are **advisory and never block a
-save** — `CLAUDE.md`'s advisory-only rule applies to the owner's own discipline too.
+save** — the advisory-only rule (`SPEC.md` §2) applies to the owner's own discipline too.
+*(Corrected 2026-09-17: this first cited "`CLAUDE.md`'s advisory-only rule", which does not exist — D-228.)*
 
 | id | Fires when | Why it is here |
 |---|---|---|

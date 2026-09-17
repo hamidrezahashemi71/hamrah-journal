@@ -60,6 +60,14 @@ server cannot talk to MT5, and the `MetaTrader5` package is Windows-and-Python o
 Port it rather than rewrite it. `broker_time.py` in particular solves a problem that would otherwise
 be met fresh and got wrong — see §5.
 
+> **What "port it" does not cover — recorded 2026-09-17 (day 15b).** The connector calls
+> `account_info`, `symbol_info` (for `digits` only), `history_deals_get` and `history_orders_get`, and
+> its test fake (`tests/conftest.py` `_fake_mt5`) mocks exactly those. **It never calls `orders_get` or
+> `positions_get`.** So §14's first item, the `#plan` fill, has nothing to port: its read path, its
+> normalisation of live orders and positions, and its mocks are **new code**. The same goes for the
+> `symbol_info` fields in §6.1. **This phase's estimate was made assuming everything was a port**,
+> so re-estimate those two items before scheduling them.
+
 ---
 
 ## 4. Non-negotiable: read-only, forever
@@ -68,8 +76,12 @@ The connector may call **only** read functions: `symbol_info`, `history_deals_ge
 `history_orders_get`, `positions_get`, `account_info`.
 
 It may never call `order_send`, `order_check`, `order_calc_*` for submission, or anything that
-modifies a position. This is `CLAUDE.md`'s advisory-only rule and TEDP's first non-negotiable, in a
-repo that has not needed them until now.
+modifies a position. This is the advisory-only rule — its one home is `SPEC.md` §2 — and TEDP's
+first non-negotiable, in a repo that has not needed them until now.
+
+> *Corrected 2026-09-17 (D-228).* This first said "`CLAUDE.md`'s advisory-only rule"; `CLAUDE.md` has no
+> such rule. **The guard below does not exist yet** — there is no connector in this repo to scan. It is
+> written with the connector, not extended from anything.
 
 **Enforce it mechanically**: a guard test scans the connector source for the order-placing surface
 and fails on a hit. The existing guard-test pattern already covers money floats and kind literals;
@@ -108,10 +120,38 @@ at Python. So:
 - Conversion to integer minor units happens **once, at the connector boundary**, and is unit-tested at
   rounding boundaries the same way `parseMoneyToMinor` is.
 - Prices convert to the instrument-scaled integers of `PHASE2_PLAN_CARD_SPEC.md` §3.
-- Instrument metadata comes from `symbol_info` — `trade_tick_value`, `point`, `volume_step`,
-  `volume_min` — and **replaces the three hand-seeded rows** of that spec's instruments table. This
-  is the owner's own TEDP rule: *point and tick values come from `SYMBOL_TRADE_TICK_VALUE`; never
-  hardcode a pip value.* The seeded rows were always a placeholder for this.
+- Instrument metadata comes from `symbol_info` and **replaces the one seeded row** (XAUUSD, migration
+  0002), whose `value_source` is `SEEDED`. This is the owner's own TEDP rule: *point and tick values
+  come from `SYMBOL_TRADE_TICK_VALUE`; never hardcode a pip value.* The seeded row was always a
+  placeholder for this. *(Corrected 2026-09-17: this said "the three hand-seeded rows"; 0002 seeds one.)*
+
+### 6.1 What the conversion actually needs — unverified against a live terminal
+
+**HAMRAH's connector reads only `digits` from `symbol_info`** (`mt5_client.py` `_symbol_digits`, to
+format prices). It reads no tick value, tick size, volume step or volume minimum. Apart from
+`price_scale`, this table is new code, not a port.
+
+`instruments` does not store a tick value. `value_per_unit_minor` is minor units per **1.00 price
+unit** per 1.00 lot (`shared/risk.ts`, migration 0002), so the tick value has to be divided by the
+tick **size** — and `point` is not the tick size on every symbol. What the fill needs:
+
+| `instruments` column | from `symbol_info` | conversion |
+|---|---|---|
+| `price_scale` | `digits` | `10 ^ digits` |
+| `value_per_unit_minor` | `trade_tick_value`, `trade_tick_size` | `trade_tick_value ÷ trade_tick_size × 100`, converted to an integer once, at the boundary |
+| `lot_step` | `volume_step` | `× 100`; **refuse** a step that is not a whole hundredth of a lot |
+| `min_lot` | `volume_min` | `× 100`; the same refusal |
+| — (cross-check) | `trade_contract_size` | for XAUUSD, 100 oz: a mismatch against the value above is a reason to stop, not to pick one |
+
+Worked against today's seeded row, **if** Alpari reports gold as tick size 0.01 and tick value 1.00
+USD: `1.00 ÷ 0.01 × 100 = 10000`, which is the seeded `value_per_unit_minor`. That "if" has not been
+checked.
+
+**Marked unverified until it is run against his terminal.** It is arithmetic on broker data, and a
+wrong constant here sizes every position wrongly while every test stays green. Also unverified:
+whether `trade_tick_value` is constant for a symbol (on a cross pair it moves with the exchange rate,
+and MT5 also reports `trade_tick_value_profit` / `_loss`). Settle both before the column is written
+from the terminal.
 - Extend the money guard test to the connector, in whatever form Python allows.
 
 ---
@@ -125,11 +165,45 @@ with nothing to show for it — a silent corruption of the one number the app ex
 ALTER TABLE cards ADD COLUMN mt5_ticket INTEGER;          -- NULL when hand-written
 ALTER TABLE cards ADD COLUMN mt5_raw    TEXT;             -- verbatim payload, NULL when hand-written
 CREATE UNIQUE INDEX idx_cards_ticket ON cards(account_id, mt5_ticket)
-  WHERE mt5_ticket IS NOT NULL;                            -- partial: hand-written cards are exempt
+  WHERE mt5_ticket IS NOT NULL                             -- partial: hand-written cards are exempt
+    AND deleted_at IS NULL;                                -- and so are deleted ones (§7.1)
 ```
 
 The UI must say so plainly when the index refuses: *"Deal 375371967 is already on a card in this
 account"* — with a link to it, not a constraint error.
+
+### 7.1 Uniqueness holds among cards that are not deleted — ruled 2026-09-17 (D-229)
+
+This section was written before 14e. Since 14e, a deleted card **stays in the table** with its
+columns intact (migration 0007, D-218). Under the first index above, a deleted card would keep its
+ticket forever. **He deletes a card by mistake, and the deal it came from can never be recorded
+again**, and the refusal would point at a card he cannot see.
+
+**Ruling: a deleted card is not in the journal, so its ticket is free.** Every other query already
+treats deleted cards this way (14e), and the index is the same question. Hence the `deleted_at IS NULL`
+term. The balance is unaffected either way, because a deleted `#result` is not counted
+(`listBalanceAffectingCards` reads live cards only).
+
+**The consequence, which is new behaviour in 14e's restore path** (`restoreCard`,
+`server/repository/deleted-cards.ts`): if the deleted card's ticket has
+since been filled into a live card in the same account, **restoring the deleted card is refused, and
+the refusal names the reason and the live card**, e.g. *"Deal 375371967 is now on another card"*,
+with a link. Restoring it anyway would put one deal on two live cards, which is exactly the
+double-count this section exists to prevent. The index would refuse the `UPDATE` in any case. The
+application checks first so that the refusal is a sentence and not a constraint error. **This lands
+with the fill, not before**: until `mt5_ticket` exists there is nothing for restore to collide on.
+
+**Restoring a whole backup** (`restoreStoredBackup`, `server/backup/restore.ts`) re-inserts every card
+inside one transaction, so the index holds there too. A backup with two live cards on one ticket fails
+the insert, the transaction rolls back, and the existing `catch` removes only the files it copied, so
+the journal is left as it was. **That safety comes from the general restore-failure path, not from
+anything written for tickets.** An edit to that path must keep it, and the fill's tests should include
+this case (D-229).
+
+*Open, not decided here:* which ticket each kind stores. In MT5 a position's identifier is normally the
+ticket of the order that opened it, so a `#plan` filled from an order and the `#trade` filled from
+that position could carry the same number under one `(account_id, mt5_ticket)`. Unverified against
+MT5. Settle it when the fill is designed, before this index is written.
 
 A card whose fields were filled from a ticket and then hand-edited stays filled-from-ticket; the
 edit is the human's and is not overwritten by a later fill.
@@ -288,6 +362,37 @@ is the window between placing the order and it filling. So:
 Amendment 1's §11 already permits it, from `orders_get` and `positions_get`. This is the reason it
 should be built first.
 
+### 13.1.1 Until it is built, that order is BACKWARDS — and nothing in the repo said so
+
+**Correction, 2026-09-16.** §13.1 records the observed flow without saying the one thing that matters
+most about it: **with the app as it stands today, writing the `#plan` after the order fights the
+tool.** Nothing in `SPEC.md`, `PHASE2_PLAN_CARD_SPEC.md` or this file says so.
+
+Three reasons, all true right now:
+
+1. **The volume calculator is in the app.** Give it entry, stop and risk percentage and it returns the
+   size. Place the order first and the size has to be guessed in MetaTrader, then justified in the
+   card afterwards.
+2. **The warnings only change anything before the order exists.** *"2% risk, your ceiling is 1%"* alters
+   a decision while there is still a decision. After the order is placed it is a note about a thing
+   already done — technically still cancellable, practically not what happens.
+3. **It is less typing, not more.** Plan-first: type the numbers once in Hamrah, paste four times into
+   MetaTrader. Order-first: type them in MetaTrader, then **type them again** in Hamrah. 14b's copy
+   icons were built for the first direction.
+
+> **So, until the `#plan` fill ships:**
+> **TradingView → `#analysis` → `#plan` (calculator and warnings) → MetaTrader (four pastes) →
+> `#trade` → `#result`.**
+
+**What this phase changes is the direction of that arrow.** Once the plan fills itself from
+`orders_get` / `positions_get`, order-first costs nothing: nothing is typed twice, and the warnings
+fire on the real order the moment the card is created. The owner's instinct was not wrong — it was
+describing the app this phase builds, not the one he has.
+
+> *Reached the repository 2026-09-17 (day 15b).* Written 2026-09-16 and described in `c00d5b7`'s
+> message ("plan-first correction"), but that commit did not contain it, and `PHASE5_BEFORE_MT5_SPEC.md`
+> §4 cited a section that did not exist. `CLAIMS_AUDIT.md` instance 7.
+
 ### 13.2 Slippage becomes visible for nothing
 
 Step 6 already exists in the app: `from_plan_card_id`, write-once, and the "record trade" path.
@@ -348,7 +453,9 @@ is §12's reconciliation under another name, and it waits for the same evidence.
 
 ## 14. What this reorders
 
-1. **`#plan` fill from `orders_get` / `positions_get`** — §13.1. First.
+1. **`#plan` fill from `orders_get` / `positions_get`** — §13.1. First. **New code, not a port**
+   (§3's note): the connector has never called either function, so its read path, normalisation and
+   mocks are written here. Its cost was estimated as if it were a port.
 2. **`#trade` fill from the deal**, via the existing record-from-plan path — §13.2.
 3. **`#result` fill** — turns step 7 from three typed fields into one confirmation.
 4. **The month-page report** — §13.4, and only as a report.

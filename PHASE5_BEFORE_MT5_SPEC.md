@@ -14,10 +14,10 @@ That matters because the temptation in a phase like this is to fill it with feat
 names the evidence it is waiting for. **An item with no gate can start now; an item with a gate does
 not start until that gate opens**, and "it would be quick" is not a gate.
 
-The standing constraints are unchanged and live where they already live — the read-only MT5 rule and
-the advisory-only rule in `PHASE2_MT5_FILL_SPEC.md` §4 and `SPEC.md`, the §7 rules and the two banners
-in `ARCHITECTURE.md`. **Nothing is restated here**; a second copy is the defect this project keeps
-finding.
+The standing constraints are unchanged and live where they already live — the advisory-only rule,
+read-only MT5 included, in `SPEC.md` §2 (its one home, D-228; `PHASE2_MT5_FILL_SPEC.md` §4 specifies its
+enforcement), the §7 rules and the five ⚠ banners in `ARCHITECTURE.md` (indexed at its top). **Nothing is
+restated here**; a second copy is the defect this project keeps finding.
 
 ---
 
@@ -84,6 +84,9 @@ For each: **name the thing that makes it true, or mark it unverified.** Three ve
 review anyone ran. So the audit also asks: **what does a document say is pending that no one has
 looked at?** A stale item in a live table is the same defect wearing the opposite face.
 
+*(The audit found the opposite of this paragraph's premise: B1 and B3 were done on 12a, and only the
+row was stale. See §3 and `CLAIMS_AUDIT.md` D.)*
+
 ### It does not fix anything
 
 The audit produces a list with verdicts. **Fixing is a separate decision per item**, because some
@@ -92,14 +95,11 @@ makes.
 
 Time-box it. If the list is long, the top of it is worth more than the bottom of it complete.
 
-## 3. Day-10 B1 and B3 — ~2.5 hours
+## 3. *(Removed 2026-09-17, day 15b)*
 
-**Gate: after the week.** It is nine sessions old; a few more days change nothing, and the week may
-add related findings worth doing in the same pass.
-
-The tablist contract, and focus landing on the last reorder press. `SPEC.md`'s "next" table and
-`DAY10_PUNCH_LIST.md` carry the detail. Accessibility and keyboard work — read them there rather than
-from this paragraph.
+This budgeted ~2.5 hours for Day-10 B1 and B3. **Both were done on 12a** (`7e9310c`, D-147, D-148), and
+it was written from `SPEC.md`'s stale "next" row (`CLAIMS_AUDIT.md` D). The heading stays so that §4–§11
+keep the numbers other documents cite.
 
 ## 4. `SPEC.md` §9 — one full day, timed
 
@@ -157,13 +157,30 @@ not to need it:**
 |---|---|---|
 | `plan_source` and its CHECK | **no — already built** | in the table since 0002, with the CHECK enforced (§1) |
 | `risk_amount_minor` and its CHECKs (D-134, `DECISIONS_after_11d.md` §2) | **no — `ADD COLUMN` does it** | `sqlite-add-column-check.integration.test.ts`: the column goes in with a kind-conditional CHECK, and D-134's `(risk_input_mode IS NULL) = (risk_pct_bp IS NULL)` can be attached to it. Both are enforced on insert and update |
-| the result→trade link | **yes, as far as is known** | it relaxes an *existing* CHECK (`from_plan_card_id IS NULL OR kind = 'TRADE'`), and no `ALTER` form changes or drops one (lang_altertable.html). Not probed on day 15 |
+| the result→trade link | **yes, as far as is known** | it relaxes an *existing* CHECK (`from_plan_card_id IS NULL OR kind = 'TRADE'`), and no `ALTER` form changes or drops one (lang_altertable.html). Not probed on day 15. **Its customer is Net R** — see below |
 
 **One condition goes with `risk_amount_minor`, whichever path it takes.** `ADD COLUMN` tests its CHECK
 against every existing row. D-134 records that a partial `PATCH` can already store a risk mode with no
 risk, and the test shows one such row makes the `ADD` fail (the runner rolls back and the server does
 not start). A rebuild's copy under the same CHECK fails the same way. **Count the violations in the
 real journal first**, as D-134 already says.
+
+### One reason, one customer, and a dated gate — ruled 2026-09-17 (day 15b, D-230)
+
+The rebuild is not waiting for a reason. **Net R needs the result→trade pairing.** Net R per trade is
+`(gross − costs) ÷ initial risk`, and the initial risk is on the `#trade`. A `#result` links to nothing
+today: `resultKind.linkedFrom` is `null`, and `settles` is a declaration, not a link. So Net R cannot be
+computed for any trade until a result can reach its trade (`CLAIMS_AUDIT.md` B.1,
+`TRADING_MATH_AUDIT_AND_PLACEMENT.md` §4.2).
+
+**Gate: when the MetaTrader phase builds the cost columns** (commission and swap stored separately).
+That is the first day Net R has all its inputs apart from the link. It is not a prerequisite for the
+MetaTrader phase to *start*, and it is not built before that gate.
+
+*Question to answer before the gate opens, not today:* is there a cheaper pairing? The fill knows which
+deal closed which position, so a `#result` filled from a closing deal may be able to record its trade
+at fill time (for example through the position identifier both carry) without relaxing any `cards`
+CHECK. If it can, the rebuild loses its last customer.
 
 So the rebuild is left with one known customer, and **whenever it happens it carries every CHECK change
 foreseeable at that time**. Doing the cascade trap twice is still the outcome this entry exists to
@@ -191,6 +208,19 @@ what is older than the oldest kept backup — and waits for `data/` to be large 
 
 ---
 
+## 11. Three open items, each with a gate — set 2026-09-17 (day 15b)
+
+Found by the claims audit (`CLAIMS_AUDIT.md` D) with no gate anywhere. An item with a gate is a queue
+entry; an item without one is a worry. None of them is an exit criterion.
+
+| item | open since | gate |
+|---|---|---|
+| **The margin warning** — `accounts.leverage` and "this size needs more margin than the account has" (`SPEC.md` 11d, 11e B6) | 11d | **the week.** It is a risk figure, and the week says whether a margin question ever came up in practice |
+| **The `App.tsx` literal-text remainder** — the not-found screen and the tab title (D-167). `App.tsx` is the one file on `LITERAL_ALLOWLIST` (`client/app/locale/literal-rule.ts`) | 12b-3 | **none: it goes into the next session that touches `App.tsx`**, not a session of its own. Emptying the allow-list is part of the job |
+| **The streak read-out** on the risk field (`TRADING_MATH_AUDIT_AND_PLACEMENT.md` §4.1, Part 5) | 2026-09-16 | **the statistics phase**, built on §3.4's corrected figures, not the original ones |
+
+---
+
 ## Exit criteria — what must be true before the MetaTrader phase starts
 
 1. **§1 answered**, with the enforcement question settled and the decision written.
@@ -202,7 +232,7 @@ what is older than the oldest kept backup — and waits for `data/` to be large 
    built on a false premise four times.
 6. **14d's automatic backup seen to run**, and one restore walked end to end.
 
-**§3, §6, §7, §9's adjustment card and §10 are not exit criteria.** They can follow the MetaTrader
+**§6, §7, §9's adjustment card, §10 and §11 are not exit criteria** (§3 was removed). They can follow the MetaTrader
 phase without loss. If the week produces a reason to promote one, promote it with the reason written
 down.
 
@@ -214,8 +244,9 @@ down.
 now          §1  (10 min)  ──  §2 (claims audit)  ──  §4 and §5 in parallel, owner's time
                 │
                 └── if rejected → §8 before MetaTrader
-after week   §3, §6, §7
-conditional  §9, §10
+after week   §6, §7, §11's margin warning
+conditional  §9, §10, §11's other two
 ```
 
-`PROMPT_DAY15.md` is the first session against this spec: §1 and §2.
+`PROMPT_DAY15.md` is the first session against this spec: §1 and §2. `PROMPT_DAY15B.md` applies §2's
+findings (exit criterion 5).
