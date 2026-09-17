@@ -64,9 +64,10 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 
 1. **It never places, modifies or cancels an order.** Any MetaTrader integration is **read-only, forever**: it may
    read symbols, orders, positions, deals and the account, and nothing else. How that is enforced when a connector
-   exists — a guard test over the connector source — is specified in `PHASE2_MT5_FILL_SPEC.md` §4. **That guard is
-   not built yet**, because there is no connector in this repo for it to scan; until there is, nothing here can
-   reach MetaTrader at all. It is the **first** thing the MetaTrader phase builds, before any connector code (D-234).
+   exists — a guard test over the connector source — is specified in `PHASE2_MT5_FILL_SPEC.md` §4. **It was built on
+   day 16, first, before any connector code** (D-234): `shared/read-only-connector.test.ts`. **Know what it is:** a
+   token scan, weaker than a syntax-tree walk, that allows eight named calls and refuses every runtime name
+   resolver it knows of. It allows *calls*, not *fields*. Its rules and limits are D-236 and D-237.
 2. **A warning never blocks a save.** Risk, R:R and loss-limit warnings are advice about his own discipline; the
    save is always his (`PHASE2_PLAN_CARD_SPEC.md` §6).
 
