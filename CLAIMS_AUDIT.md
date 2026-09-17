@@ -396,3 +396,12 @@ defect leads to it.
 - **A failure reported as absence, found live.** A connector left without a console could not run `tasklist`
   and answered "terminal not running" while the terminal was open. It is now an error (D-239), found by looking,
   not by the suite — the shape of `ARCHITECTURE.md` §7's banner.
+- **The unexplained test-server 502 is now more frequent, and nobody has looked at it.** `playwright.config.ts`
+  records it interrupting three runs (12b, 12b-3, 13b-2) and keeps traces for the next one. On day 16 it
+  interrupted **two** runs, on unrelated specs (`compliance`, `copy-plan`, and the RTL precondition). Each time the
+  trace shows the same shape: requests to `/api/accounts` and `/api/backups` fail outright, then answer 502 through
+  Vite's proxy, and the API is answering again by the next spec — a restart, not a death. A rerun of the same tree
+  is green every time. **Nothing ties it to the MetaTrader work** (it predates it, and the two runs that failed had
+  no connector running), but its rate has changed and that is a claim worth checking rather than assuming: the
+  traces from both are kept outside the repo. It deserves a session of its own, not another note.
+
