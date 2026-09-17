@@ -16,10 +16,12 @@ import { isMonth } from '../features/journal/month.ts'
 export type Route =
   | { name: 'accounts' }
   | { name: 'month'; accountId: string; month: string; day: string | null }
+  /** What the MetaTrader terminal holds, read-only (day 16). Nothing links here yet. */
+  | { name: 'terminal' }
   | { name: 'unknown' }
 
 /**
- * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD`
+ * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal`
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -30,6 +32,7 @@ export function parseRoute(hash: string): Route {
   const segments = path.split('/').filter((segment) => segment !== '')
 
   if (segments.length === 0) return { name: 'accounts' }
+  if (segments[0] === 'terminal') return segments.length === 1 ? { name: 'terminal' } : { name: 'unknown' }
   if (segments[0] !== 'accounts') return { name: 'unknown' }
   if (segments.length === 1) return { name: 'accounts' }
 
@@ -61,5 +64,6 @@ export function routeToHash(route: Route): string {
     const suffix = route.day === null ? '' : `?day=${route.day}`
     return `#/accounts/${route.accountId}/${route.month}${suffix}`
   }
+  if (route.name === 'terminal') return '#/terminal'
   return '#/accounts'
 }

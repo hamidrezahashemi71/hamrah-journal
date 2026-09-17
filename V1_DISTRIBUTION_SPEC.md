@@ -115,6 +115,14 @@ in this document combined.
 Say this plainly to the friends before they install, so "use it like me" is not oversold. The owner
 will have MetaTrader connected; they may not.
 
+> **Requirement: the app stores no broker credentials** (owner's ruling, 2026-09-17, D-239). No installer step,
+> first-run screen or connector setup may ask a friend for their broker password or server name, or store one
+> anywhere. The connector attaches to the MetaTrader terminal that is already open and logged in on the same
+> machine (`mt5.initialize()` with no arguments), and it never starts a terminal itself. A credential would buy
+> nothing, because the terminal already holds the login, and it would make this app something that holds the
+> keys to a trading account. This is a distribution requirement, not a convenience of day 16: the installer
+> work reads it here.
+
 ## 8. The disclosure — short, once, and honest
 
 At install, and again on first run, in Farsi and English:

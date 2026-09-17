@@ -68,6 +68,14 @@ be met fresh and got wrong — see §5.
 > `symbol_info` fields in §6.1. **This phase's estimate was made assuming everything was a port**,
 > so re-estimate those two items before scheduling them.
 
+> **Ported on 2026-09-17 (day 16) — what, and what not** (D-238–D-240). The connector is a copy in `connector/`
+> (package `hamrah_journal_connector`), not a dependency on `../hamrah`. Ported: the loopback GET-only server, the
+> fake-module test approach, the `Decimal(repr(x))` exact refusal. **Deliberately not ported:** HAMRAH's demo gate
+> (the journal's rule is read-only, not demo-only; the terminal's account type is shown instead) and its stored
+> credentials (`initialize()` takes no arguments and attaches to the running terminal; it is never called unless a
+> terminal is already running). New: `orders_get`, `positions_get`, `terminal_info`, and their normalisation into
+> the journal's integers. Not yet ported: `broker_time.py`, `window.py`, the history calls.
+
 ---
 
 ## 4. Non-negotiable: read-only, forever
@@ -90,6 +98,17 @@ empty connector folder, is proven red against a deliberate `order_send`, and eve
 after that lands under it. Amendment 1's second assertion (the plan-fill path calls only `orders_get`
 and `positions_get`) is written at the same time, before the plan fill.
 
+> **Built 2026-09-17 (day 16), first, before any connector code** — `shared/read-only-connector.test.ts`, rules in
+> `shared/connector-guard.ts` (D-236, D-237). The allow-list is `initialize`, `shutdown`, `terminal_info`,
+> `account_info`, `last_error`, `orders_get`, `positions_get`, `symbol_info`: **narrower than the list above**, which
+> names the history calls; those are added with the `#trade` fill, by ruling. Two limits, stated so nobody reads the
+> guard as stronger than it is:
+> - **It is a token scan, weaker than a syntax-tree walk.** It cannot follow a value through a variable; it refuses
+>   every runtime name resolver it knows of instead. The escalation, if it proves insufficient, is a pytest `ast`
+>   walk outside `verify`.
+> - **It allows calls, not fields.** `symbol_info` returns every field; reading only `digits` from it is a
+>   discipline of `mt5_client.py`, not an enforcement.
+
 **Enforce it mechanically**: a guard test scans the connector source for the order-placing surface
 and fails on a hit. The existing guard-test pattern already covers money floats and kind literals;
 this is the third of the same kind.
@@ -109,6 +128,17 @@ Rules:
 
 - The broker offset is **measured, never configured**. HAMRAH's M2-T0 commit
   (`broker-clock deal stamps converted to true UTC, raw kept verbatim`) is the reference.
+
+> **Correction, 2026-09-17 (day 16) — the reference commits the defect this section warns about.** M2-T0 does not
+> measure the offset: `broker_time.py` hardcodes `BROKER_TZ_NAME = "Europe/Athens"` and derives the offset from
+> that zone's rules. That is **configured**, not measured. It was cited here as the model of the right behaviour,
+> in the one section that exists to warn about this defect class — so a reader following the citation would
+> port the defect on the section's own authority (`CLAIMS_AUDIT.md` instance 9). What M2-T0 does get right, and
+> still ports: the raw broker stamp kept verbatim beside the converted one, and filtering on the converted
+> instant. **Open, for the `#trade` fill session — do not choose before then:** how is the offset actually
+> measured? Candidates: a deal's broker stamp against a known reference instant; the terminal's time against
+> the system clock (e.g. a fresh tick's time against `now`); something else. Each has its own failure (no
+> recent deal; a stale tick on a closed market; clock drift), and the choice is that session's first decision.
 - The converted instant goes to `occurred_at`, with its true offset.
 - **`day` is still chosen by the human**, from the tab he is on. A fill never moves a card between
   days. It offers; he decides.
@@ -431,6 +461,10 @@ should be built first.
 
 ### 13.1.1 Until it is built, that order is BACKWARDS — and nothing in the repo said so
 
+> **Dated 2026-09-17 (day 16): this section describes the app BEFORE the MetaTrader phase, not the phase's
+> goal.** Its premise that the numbers originate in the app was corrected by the owner; the target flow is §15
+> (Amendment 3). Read this as the interim workflow until the `#plan` fill ships.
+
 **Correction, 2026-09-16.** §13.1 records the observed flow without saying the one thing that matters
 most about it: **with the app as it stands today, writing the `#plan` after the order fights the
 tool.** Nothing in `SPEC.md`, `PHASE2_PLAN_CARD_SPEC.md` or this file says so.
@@ -531,3 +565,39 @@ is §12's reconciliation under another name, and it waits for the same evidence.
 
 The order is by how much each one removes typed numbers from a step where a typed number can be
 wrong, and §13.1 is first because it is also the one with a deadline.
+
+---
+
+# Amendment 3 — the target flow of this phase. 2026-09-17
+
+## 15. The flow this phase builds toward
+
+§13.1.1 said that, **as the app stood before this phase**, writing the `#plan` after the order fights the tool, and
+gave three reasons. **Two of the three were reasoned from a wrong premise, and the owner has corrected it: the
+numbers do not originate in the app. They originate in TradingView.**
+
+```
+plan-first    read TradingView → type into Hamrah → paste four times into MetaTrader
+order-first   read TradingView → type into MetaTrader → one click in Hamrah
+```
+
+Order-first is fewer steps and **one transcription instead of two — once the fill exists.** The volume
+calculator is not lost: `ScratchCalculator` already sizes a position without creating a card, so sizing
+happens before the order, and the plan card is filled after it.
+
+> **The target flow of this phase:** analysis in TradingView → size in the calculator → place the order in
+> MetaTrader → fill the `#plan` from the terminal in one click → `#trade` from the deal → `#result` from the
+> closing deal.
+
+**§13.1.1 is dated, not wrong.** It describes the app before this phase; this section describes where the
+phase is going. Until the `#plan` fill ships, §13.1.1's interim flow still applies.
+
+## 16. Open questions recorded on day 16, each against the session that must answer it
+
+| question | why it is open | answered by |
+|---|---|---|
+| **What identifies "the same account"**, and what happens when the journal's account and the terminal's differ? | `accounts` stores name, type, broker and currency, and no broker account number, so the app cannot tell whether the terminal is logged into the account the card belongs to. A prop journal filled from a demo terminal would put demo numbers into a live journal. HAMRAH's demo gate was covering this by accident; the journal does not port it (D-238) | the `#plan` fill, before anything is written |
+| **How is the broker offset measured?** | §5's correction: the reference configured it | the `#trade` fill, first decision |
+| **Amendment 1's plan-path assertion** (the plan fill calls only `orders_get` and `positions_get`) | there is no plan-fill path to name yet; today's whole connector satisfies it, because no history call is on the allow-list | written first in the `#plan` fill session, before its code |
+| **Stop-limit orders:** is the entry `price_stoplimit` and the trigger `price_open`? | normalised that way on day 16 (`normalize.py`), never seen on the live terminal | checked on the live terminal before a `#plan` is filled from one |
+

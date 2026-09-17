@@ -52,6 +52,8 @@ export const literalTextSelectors: readonly { selector: string; message: string 
  * D-141's discipline. **Adding an entry is the one move this exists to make visible in a diff.**
  *
  * 35 after 12b, 15 after 12b-2, **1 after 12b-3**: `App.tsx`, the not-found screen, cut from 12b-3 by `scope-warden`
- * together with the browser tab title — the "12b-3 remainder". Empty when that lands.
+ * together with the browser tab title — the "12b-3 remainder". **Empty since day 16**, the next session to touch
+ * `App.tsx` (`PHASE5_BEFORE_MT5_SPEC.md` §11). Kept as a named empty list, so the one move it exists to make visible
+ * — adding an entry — still shows in a diff.
  */
-export const LITERAL_ALLOWLIST: readonly string[] = ['client/app/App.tsx']
+export const LITERAL_ALLOWLIST: readonly string[] = []

@@ -2,6 +2,7 @@ import pytest
 
 from fake_mt5 import SymbolInfo, TerminalInfo, TradeOrder, TradePosition
 from hamrah_journal_connector.mt5_client import Mt5Client, Mt5Error, TerminalAbsent
+from hamrah_journal_connector.terminal_process import ProcessCheckFailed
 
 
 def running_client():
@@ -27,6 +28,14 @@ class TestAttach:
         # initialize() with no arguments would START a terminal (D-239).
         with pytest.raises(TerminalAbsent, match="not running"):
             Mt5Client(is_terminal_running=lambda: False).snapshot()
+        assert initialize_calls(fresh_fake) == []
+
+    def test_an_unreadable_process_list_is_an_error_not_absence(self, fresh_fake):
+        def failing():
+            raise ProcessCheckFailed("the process list could not be read")
+
+        with pytest.raises(Mt5Error, match="process list"):
+            Mt5Client(is_terminal_running=failing).snapshot()
         assert initialize_calls(fresh_fake) == []
 
     def test_refused_connection_is_absence(self, fresh_fake):

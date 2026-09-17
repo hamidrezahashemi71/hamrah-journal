@@ -84,6 +84,8 @@ describe('the ratchet', () => {
   })
 
   it('names only files that still hold literal text — remove an entry once its file is extracted', async () => {
+    // An empty list is the ratchet's end state (day 16). `lintFiles([])` lints the whole repository, so it is not asked.
+    if (LITERAL_ALLOWLIST.length === 0) return
     const results = await eslint.lintFiles(LITERAL_ALLOWLIST.map((path) => join(ROOT, path)))
     const clean = results
       .filter((result) => result.messages.length === 0)

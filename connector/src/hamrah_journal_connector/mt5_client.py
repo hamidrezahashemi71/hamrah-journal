@@ -29,7 +29,7 @@ from .normalize import (
     normalize_position,
     normalize_terminal,
 )
-from .terminal_process import terminal_running
+from .terminal_process import ProcessCheckFailed, terminal_running
 
 
 class Mt5Error(RuntimeError):
@@ -57,7 +57,12 @@ class Mt5Client:
                 raise
 
     def _attach(self) -> None:
-        if not self._is_terminal_running():
+        try:
+            running = self._is_terminal_running()
+        except ProcessCheckFailed as exc:
+            # Unknown is not absent, and it is not permission to initialize() either.
+            raise Mt5Error(str(exc)) from exc
+        if not running:
             self._detach()
             raise TerminalAbsent("the MetaTrader 5 terminal is not running")
         if self._attached:

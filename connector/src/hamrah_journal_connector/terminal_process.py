@@ -15,6 +15,12 @@ import subprocess
 TERMINAL_IMAGE = "terminal64.exe"
 
 
+class ProcessCheckFailed(RuntimeError):
+    """The process list could not be read. Not the same as "no terminal": it
+    is reported as a fault, never as absence (day 16: a connector whose parent
+    console had gone reported an open terminal as closed)."""
+
+
 def listed(tasklist_output: str) -> bool:
     """Whether tasklist's filtered output names the terminal (pure, tested)."""
     return any(
@@ -31,7 +37,10 @@ def terminal_running() -> bool:
             text=True,
             timeout=5,
             check=False,
+            stdin=subprocess.DEVNULL,
         )
-    except (OSError, subprocess.SubprocessError):
-        return False
+    except (OSError, subprocess.SubprocessError) as exc:
+        raise ProcessCheckFailed(f"the process list could not be read: {exc!r}") from exc
+    if result.returncode != 0:
+        raise ProcessCheckFailed(f"tasklist exited {result.returncode}: {result.stderr.strip()!r}")
     return listed(result.stdout)

@@ -467,3 +467,24 @@ Hashtags, figures, dates and the folder name are isolated and stay Latin (D-163)
 | `backup.storage` (none) | the same | The data folder holds 42.1 MB; no deleted cards are kept. | پوشهٔ data حدود 42.1 MB است؛ هیچ کارت حذف‌شده‌ای نگهداری نمی‌شود. |
 
 The "Keep it" button, "Deleting…" and "Counting what will be deleted…" reuse R9 and §11's approved text.
+
+## 20. The MetaTrader page, and the `App.tsx` remainder (day 16)
+
+Proposed with the day-16 plan and **approved by the owner with that plan on 2026-09-17**. Only the `terminal.*` rows below are new.
+
+**The `App.tsx` remainder is not new copy, and the plan was wrong to propose it.** `app.notFound.title`, `app.notFound.body`, `app.title` (R7) and `common.backToAccounts` were approved in §1 above, before day 16. The plan offered different Farsi for two of them («… اشاره نمی‌کند» and «ژورنال همراه») without reading this file first. **The §1 text is what the code uses**; the plan's two variants are withdrawn. The column words (Symbol, Direction, Volume, Entry, Stop, Target) and Long/Short are §4's, read from the position form's locale. The terminal's order-type names (`BUY_LIMIT`, …), tickets (`ORDER:375371967`), broker names, the server and the account number stay Latin and are isolated (D-163), as §18 keeps MetaTrader's own words.
+
+| key | where | English (on a sample) | Farsi (on a sample) |
+|---|---|---|---|
+| `terminal.title` | the page's toolbar | MetaTrader | متاتریدر |
+| `terminal.note` | under the toolbar | Read from the terminal. Nothing here is written to the journal. | از ترمینال خوانده شده است. هیچ‌چیز از اینجا در ژورنال ثبت نمی‌شود. |
+| `terminal.refresh` | toolbar button | Read again | خواندن دوباره |
+| `terminal.reading` | while reading | Reading the terminal… | در حال خواندن ترمینال… |
+| `terminal.absent.connector` | no connector | MetaTrader isn't reachable: the connector is not running. The journal works the same without it. | متاتریدر در دسترس نیست: رابط اجرا نشده است. ژورنال بدون آن هم همان‌طور کار می‌کند. |
+| `terminal.absent.terminal` | no terminal | MetaTrader isn't reachable: the terminal is closed or not logged in. | متاتریدر در دسترس نیست: ترمینال بسته است یا وارد حساب نشده است. |
+| `terminal.unreadable` | a malformed answer | The connector answered in a form this app cannot read, so nothing is shown. | رابط به شکلی پاسخ داد که این برنامه نمی‌تواند بخواند؛ برای همین چیزی نمایش داده نمی‌شود. |
+| `terminal.account` | above the tables | Terminal account 12345678 · Alpari · Alpari-MT5-Demo · USD | حساب ترمینال 12345678 · Alpari · Alpari-MT5-Demo · USD |
+| `terminal.mode` | badge beside it | Demo / Contest / Real | دمو / مسابقه / واقعی |
+| `terminal.orders.title` / `.empty` | first table | Pending orders / No pending orders in the terminal. | سفارش‌های در انتظار / سفارش در انتظاری در ترمینال نیست. |
+| `terminal.positions.title` / `.empty` | second table | Open positions / No open positions in the terminal. | پوزیشن‌های باز / پوزیشن بازی در ترمینال نیست. |
+| `terminal.ticket` | column | Ticket | تیکت |

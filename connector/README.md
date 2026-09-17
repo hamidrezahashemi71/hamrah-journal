@@ -34,4 +34,8 @@ pnpm connector        # http://127.0.0.1:18813 — GET /health, GET /snapshot
 pnpm test:connector   # pytest, against a fake MetaTrader5; never touches a terminal
 ```
 
+Run it in its own terminal window and stop it with `Ctrl+C` there. Killing only the `pnpm` wrapper leaves the
+Python process running without a console; it keeps answering, but can no longer check for a terminal, and says
+so as an error rather than guessing (D-239).
+
 Neither is part of `pnpm verify`. The journal is complete without this folder running.

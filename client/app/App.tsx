@@ -5,7 +5,11 @@ import { listAccounts } from '../features/accounts/api.ts'
 import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
+import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
+import { COMMON_WORDS } from '../design/locale/index.ts'
+import { APP_WORDS } from './locale/index.ts'
+import { useWords } from './locale/useWords.ts'
 import { Preferences } from './Preferences.tsx'
 import { navigateReplacing, useRoute } from './useRoute.ts'
 import styles from './App.module.css'
@@ -17,11 +21,18 @@ import styles from './App.module.css'
 const PREFERENCES = <Preferences />
 
 /**
- * The whole app is three routes. Rendering is a plain match on the parsed route — no route
+ * The whole app is four routes (`#/terminal` since day 16). Rendering is a plain match on the parsed route — no route
  * table, no nested layouts, because there is nothing here that needs them.
  */
 export function App() {
   const route = useRoute()
+  const words = useWords(APP_WORDS)
+  const common = useWords(COMMON_WORDS)
+
+  // The tab says the app's name in the language in force (R7); `index.html` holds the English one until this runs.
+  useEffect(() => {
+    document.title = words.title
+  }, [words.title])
 
   // An empty hash is not a destination. Send it to the first account's current month, or to the
   // accounts screen when there are none — replacing the entry, so `#/` never becomes a place the
@@ -59,13 +70,15 @@ export function App() {
       <div className={styles.column}>
         {route.name === 'month' ? (
           <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
+        ) : route.name === 'terminal' ? (
+          <TerminalPage />
         ) : route.name === 'unknown' ? (
           <div className={styles.page}>
-            <Toolbar title="Not found" />
+            <Toolbar title={words.notFound.title} />
             <div className={styles.body}>
-              <p className={styles.muted}>That address does not point anywhere in this journal.</p>
+              <p className={styles.muted}>{words.notFound.body}</p>
               <Button variant="secondary" onClick={() => { window.location.hash = '#/accounts' }}>
-                Back to accounts
+                {common.backToAccounts}
               </Button>
             </div>
           </div>

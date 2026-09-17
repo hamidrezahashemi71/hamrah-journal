@@ -353,3 +353,46 @@ MT5 §4 now say so.
 | `SPEC.md` §8, the 11b amendment ("a CHECK cannot be `ALTER`ed in") | finding #1 (C.1) | not in 15b's rulings |
 | `PHASE2_MT5_FILL_SPEC.md` header | "Trigger: days 10–11 closed…" is stale (A.3) | not in 15b's rulings |
 | `PHASE5` §8 | whether a fill-time pairing makes the `cards` rebuild unnecessary | to be answered before the gate opens |
+
+---
+
+## Day 16, 2026-09-17 (`PROMPT_DAY16.md`) — found while building the first MetaTrader session
+
+### Instances 8 and 9 — both ruled false by the owner, both his
+
+| # | where | claim | what was true | ruling |
+|---|---|---|---|---|
+| 8 | `PROMPT_DAY16.md` §1 and §3, written the day before | §1: today's connector does *"initialize / login / shutdown, terminal_info, account_info … Nothing else. No symbol reads, no orders, no positions"*. §3: *"Pending orders and open positions, read from the terminal, listed"*, with prices crossing as integers | §3 needs `orders_get` and `positions_get`, which §1 forbids, and an integer price needs `digits` from `symbol_info`, which §1 also forbids. **A brief that contradicts itself within two sections**, one day after it was written, and nobody noticed until the list was planned | **false; the owner's error.** The allow-list was ruled as eight calls (D-237) |
+| 9 | `PHASE2_MT5_FILL_SPEC.md` §5 | *"The broker offset is **measured, never configured**. HAMRAH's M2-T0 commit … is the reference"* | M2-T0 hardcodes `BROKER_TZ_NAME = "Europe/Athens"` (`hamrah/connector/src/hamrah_connector/broker_time.py`:26) and derives the offset from the zone's rules: **configured, not measured** | **false; the owner's.** Corrected in §5, with the method left open for the `#trade` fill (§16) |
+
+**Why instance 9 is worth more than an ordinary correction.** §5 is the section that warns about a known defect class,
+the fourth instance of the date defect (`ARCHITECTURE.md` §6's banner). The example it cites as the model of the right
+behaviour commits that very defect. A reader who follows the citation ports the defect **on the warning's own
+authority**. That is a different shape from a stale or unverified claim: the pointer meant to protect against the
+defect leads to it.
+
+### The §1 premises, now verified
+
+| premise in the brief | what is true (day 16) |
+|---|---|
+| "where the existing connector lives, what it does, and whether it ports" | `C:\Forex Trading\hamrah\connector\` as MT5 §3 said; 52/52 tests pass on Python 3.14.4. It ports partly. **Its demo gate and its stored credentials did not port, by ruling** (D-238, D-239) |
+| "whether Python and the `MetaTrader5` package are installed" | Python 3.14.4 (default `python`) with `MetaTrader5` 5.0.6090 and pytest; Python 3.12.3 with `MetaTrader5` 5.0.6147, no pytest. Terminal build 6182, logged into an Alpari demo account |
+| a guard "would fail" | it was run against five deliberate violations and a `.pth` file, each red for its stated reason (D-236) |
+
+### Found in this session's own work — the audit's class, applied to the plan
+
+- **The day-16 plan proposed Farsi for copy already approved.** It offered new text for the not-found screen and the
+  tab title without reading `FARSI_COPY_REVIEW.md` §1, where `app.notFound.*` and `app.title` (R7) had been approved.
+  Two of the proposed rows differed. Found before any code used them; the §1 text stands (`FARSI_COPY_REVIEW.md` §20).
+- **A test that was never seen to fail was withdrawn.** The optionality "tripwire" in the terminal integration test
+  stayed green when a read was injected, because Hono runs handlers in registration order. It was testing the
+  framework, not the property. It was replaced by an import-graph test that was seen to fail (D-241).
+- **The plan's placement of the terminal source did not survive the line ratchet.** `app.ts` sits exactly at its
+  D-141 ceiling, and a file that shrinks fails too, until `file-length.test.ts` is edited, which the day's rule
+  forbade. The plan had not checked. The route is mounted by `main.ts` instead (D-241), which turned out stronger.
+- **A ratchet that could not reach its own end state.** `literal-rule.ts` said the allow-list would be "empty when
+  that lands", and `literal-rule.test.ts` failed on an empty list (`lintFiles([])` lints the whole repository). A
+  claim about the guard that the guard itself contradicted, from 12b to day 16. Fixed by the owner's ruling (D-243).
+- **A failure reported as absence, found live.** A connector left without a console could not run `tasklist`
+  and answered "terminal not running" while the terminal was open. It is now an error (D-239), found by looking,
+  not by the suite — the shape of `ARCHITECTURE.md` §7's banner.
