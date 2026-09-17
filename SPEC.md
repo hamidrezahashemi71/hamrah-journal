@@ -66,7 +66,7 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
    read symbols, orders, positions, deals and the account, and nothing else. How that is enforced when a connector
    exists — a guard test over the connector source — is specified in `PHASE2_MT5_FILL_SPEC.md` §4. **That guard is
    not built yet**, because there is no connector in this repo for it to scan; until there is, nothing here can
-   reach MetaTrader at all.
+   reach MetaTrader at all. It is the **first** thing the MetaTrader phase builds, before any connector code (D-234).
 2. **A warning never blocks a save.** Risk, R:R and loss-limit warnings are advice about his own discipline; the
    save is always his (`PHASE2_PLAN_CARD_SPEC.md` §6).
 
@@ -664,7 +664,7 @@ it; that was the owner's choice.
 | **14f** ✅ | a rule's answer is within, broken or unchecked · the day's trade/result tally · the kept-rule tone · the `#result` form asks for the net figure | D-220–D-223 |
 | **14g** ✅ | a deleted card can be destroyed, from its deleted row only · the dialog states what goes with it · the storage read-out | D-224–D-226 |
 | **15** ✅ | `PHASE5_BEFORE_MT5_SPEC.md` §1 answered: `ADD COLUMN` can carry a cross-column CHECK, held by a test · `CLAIMS_AUDIT.md` | D-227 |
-| **15b** ✅ | documents only: the audit's rulings applied — MT5 Amendment 2 §13.1.1 reached the repo · the advisory-only rule given one home · the ticket index versus soft delete ruled · the result→trade link gated · the streak table corrected · the `.sql` banner narrowed · this log | D-228–D-231 |
+| **15b** ✅ | documents only: the audit's rulings applied — MT5 Amendment 2 §13.1.1 reached the repo · the advisory-only rule given one home · the ticket index versus soft delete ruled · the result→trade link gated · the streak table corrected · the `.sql` banner narrowed · this log. Then the owner's follow-up rulings: 0002 left unedited, and §3's rebuild banner corrected · the ticket namespaced · the read-only guard built first | D-228–D-234 |
 
 **Removed on 15b: the "next" row under 11e** that named Day-10 B1 and B3. Both were **done on 12a** (D-147,
 D-148; the 12a row below says so). The row was never struck, and on 2026-09-17 it put a 2.5-hour line for finished

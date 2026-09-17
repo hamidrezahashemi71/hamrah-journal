@@ -288,6 +288,10 @@ Five "verified" rows were re-run against the tree before this file was committed
 | D margin · `App.tsx` remainder · streak read-out | each given a gate | `PHASE5` §11 |
 | the `.sql` banner (owner's open point) | narrowed to "while `pnpm dev` is running" | `ARCHITECTURE.md` §3 banner (D-231) |
 | "both ⚠ banners" in the briefs | there are five | `ARCHITECTURE.md`, an index at the top |
+| *follow-up* §3 rebuild banner states finding #1 | **the owner overruled `scope-warden`: correct it.** Annotate history; correct instructions | `ARCHITECTURE.md` §3 banner, citing D-227 and `sqlite-add-column-check.integration.test.ts` (D-232) |
+| *follow-up* 0002's header states finding #1 | **the owner withdrew his §8 order and upheld `scope-warden`: leave 0002 alone.** An append-only rule with one exception invites more. D-227 and the row below already do the annotation's job | nothing edited; ruling recorded (D-232) |
+| *follow-up* MT5 §7.1's open question, which ticket each kind stores | namespaced values `ORDER:<n>` / `POSITION:<n>` in a `TEXT` column, not a composite index | MT5 §7 DDL and §7.2 (D-233). Deals, and a plan and trade from one position, are named there as still open |
+| *follow-up* the read-only guard, cited for weeks as an existing safety net | it is built **first** in the MetaTrader phase, before any connector code | MT5 §4 and §14 item 0; `SPEC.md` §2 (D-234) |
 
 ### Two classes named, one the mirror of the other
 
@@ -321,7 +325,7 @@ MT5 §4 now say so.
 | premise | what was true |
 |---|---|
 | "the read-only guard test enforces it" | no such test; see above |
-| the old streak figures "came from `ln(N) / −ln(1−p)`" | they are `log_{1/q}(n·p)`, as B.1 says. `ln(N)/−ln(q)` gives 9.02 at 40%/100, not 7.2. The exact values were recomputed on 15b and match B.1 at its one decimal. The error is 0.4–0.9 at the table's precision (0.34–0.89 unrounded) |
+| the old streak figures "came from `ln(N) / −ln(1−p)`" | **the owner misattributed a formula he wrote himself.** This is the audit's class applied to his own work, and he asked for it recorded as such. The figures are `log_{1/q}(n·p)`, as B.1 says. `ln(N)/−ln(q)` gives 9.02 at 40%/100, not 7.2. The exact values were recomputed on 15b and match B.1 at its one decimal. The error is 0.4–0.9 at the table's precision (0.34–0.89 unrounded) |
 | "the logon server does not run under `--watch`" | true (`scripts/journal-server.cmd`). But it **listens on 8787, the same port as `pnpm dev`'s API** (D-195), so the banner's `netstat` check could not tell the two apart. The narrowed banner checks command lines instead. And the logon server runs from source, so a *new* `.sql` file is applied at its next start. The banner keeps that |
 | "the connector reads none of the `symbol_info` fields" (A.2) | it reads one of them, `digits`, for price formatting (`mt5_client.py` `_symbol_digits`); it reads none of the fields §6 listed |
 
@@ -329,10 +333,9 @@ MT5 §4 now say so.
 
 | where | what | why not today |
 |---|---|---|
-| `ARCHITECTURE.md` §3 rebuild banner, the paragraph "It is also not avoidable by adding columns instead of a kind" | "SQLite cannot add a table-level CHECK via `ALTER` either, so any kind-conditional column needs the same rebuild" is finding #1, in a banner. **The audit's own finding #1 table missed it** | `scope-warden` 15b: one banner edit authorised, and this is a second |
-| `0002_plan_and_instruments.sql`:8–11, :131–133 | finding #1 in the migration's header. Correction: see D-227 and `server/db/sqlite-add-column-check.integration.test.ts` | the brief ordered the annotation; `scope-warden` cut it, because the file's own header and the append-only rule forbid editing an applied migration. **The owner may overrule** |
-| `0003_price_needs_its_instrument.sql`:37–39 | finding #1 | the same append-only question |
+| `0002_plan_and_instruments.sql`:8–11, :131–133 | finding #1 in the migration's header. **The correction is D-227 and `server/db/sqlite-add-column-check.integration.test.ts`**; read those, not the header | **ruled: stays unedited, permanently** (D-232). It is an applied migration and a historical record. This row is its annotation |
+| `0003_price_needs_its_instrument.sql`:37–39 | finding #1 | **the same ruling** (D-232): unedited; this row is its annotation |
+| MT5 §7.2 | deals, and a plan and trade filled from one open position, under the namespaced ticket | to be settled before the ticket migration is written |
 | `SPEC.md` §8, the 11b amendment ("a CHECK cannot be `ALTER`ed in") | finding #1 (C.1) | not in 15b's rulings |
 | `PHASE2_MT5_FILL_SPEC.md` header | "Trigger: days 10–11 closed…" is stale (A.3) | not in 15b's rulings |
-| MT5 §7.1 | which ticket each kind stores (an order ticket and a position identifier may be the same number) | a design question for the fill, unverified against MT5 |
 | `PHASE5` §8 | whether a fill-time pairing makes the `cards` rebuild unnecessary | to be answered before the gate opens |

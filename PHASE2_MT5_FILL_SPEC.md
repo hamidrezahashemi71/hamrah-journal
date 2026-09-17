@@ -80,8 +80,15 @@ modifies a position. This is the advisory-only rule — its one home is `SPEC.md
 first non-negotiable, in a repo that has not needed them until now.
 
 > *Corrected 2026-09-17 (D-228).* This first said "`CLAUDE.md`'s advisory-only rule"; `CLAUDE.md` has no
-> such rule. **The guard below does not exist yet** — there is no connector in this repo to scan. It is
-> written with the connector, not extended from anything.
+> such rule. **The guard below does not exist yet** — there is no connector in this repo to scan. It
+> has been cited as an existing safety net, and it is not one.
+
+**Build order — ruled 2026-09-17 (D-234): the guard is the first thing this phase builds, before any
+connector code is ported or written.** A guard written after the code it guards is written against
+what that code already does. A guard written first is written against the rule. It starts green on an
+empty connector folder, is proven red against a deliberate `order_send`, and every connector commit
+after that lands under it. Amendment 1's second assertion (the plan-fill path calls only `orders_get`
+and `positions_get`) is written at the same time, before the plan fill.
 
 **Enforce it mechanically**: a guard test scans the connector source for the order-placing surface
 and fails on a hit. The existing guard-test pattern already covers money floats and kind literals;
@@ -162,7 +169,7 @@ Without this, filling the same deal into two Result cards double-counts it and t
 with nothing to show for it — a silent corruption of the one number the app exists to keep.
 
 ```sql
-ALTER TABLE cards ADD COLUMN mt5_ticket INTEGER;          -- NULL when hand-written
+ALTER TABLE cards ADD COLUMN mt5_ticket TEXT;             -- 'ORDER:<n>' | 'POSITION:<n>'; NULL when hand-written (§7.2)
 ALTER TABLE cards ADD COLUMN mt5_raw    TEXT;             -- verbatim payload, NULL when hand-written
 CREATE UNIQUE INDEX idx_cards_ticket ON cards(account_id, mt5_ticket)
   WHERE mt5_ticket IS NOT NULL                             -- partial: hand-written cards are exempt
@@ -200,10 +207,34 @@ the journal is left as it was. **That safety comes from the general restore-fail
 anything written for tickets.** An edit to that path must keep it, and the fill's tests should include
 this case (D-229).
 
-*Open, not decided here:* which ticket each kind stores. In MT5 a position's identifier is normally the
-ticket of the order that opened it, so a `#plan` filled from an order and the `#trade` filled from
-that position could carry the same number under one `(account_id, mt5_ticket)`. Unverified against
-MT5. Settle it when the fill is designed, before this index is written.
+### 7.2 The stored ticket carries its namespace — ruled 2026-09-17 (D-233)
+
+**The question:** in MT5 a position's identifier is normally the ticket of the order that opened it.
+So a `#plan` filled from an order and a `#trade` filled from that position could store the same bare
+number, and collide under one `(account_id, mt5_ticket)`. (The MT5 numbering is unverified against a
+live terminal. The ruling below does not depend on it.)
+
+**Ruling: the stored value names what it identifies — `ORDER:<n>` or `POSITION:<n>` — and the column
+is `TEXT`.** It is not a bare integer made unique by a composite index over the card's kind. A bare
+number whose meaning depends on which kind of card holds it is one column with two meanings, and this
+project refuses that everywhere else. With the prefix, an order and a position with the same number
+are different values, and the index in §7 needs no other term.
+
+- The prefix is written **once, at the connector boundary**, from the MT5 function the value came
+  from (`orders_get` → `ORDER`, `positions_get` → `POSITION`). It is never inferred from the card's kind.
+- The column gets a CHECK that refuses anything else: a bare number, an unknown prefix, or a non-digit
+  after the colon. `ADD COLUMN` can carry it (D-227). Its exact expression is written, and proven red,
+  when the migration is.
+- The UI shows the number with its word, e.g. *"Order 375371967 is already on a card in this
+  account"*.
+
+**Not settled by this ruling, and to be settled before the migration is written:**
+- **Deals.** §2 and §7's own example fill `#trade` and `#result` from deals (`history_deals_get`),
+  and §7 exists to stop one deal being counted twice. Does a deal get its own namespace, or does a
+  result store the position it closed?
+- **A plan and its trade from one open position.** A `#plan` filled from an open position
+  (`OPEN_POSITION`) and the `#trade` recorded from it would both hold `POSITION:<n>`, and they would
+  collide again.
 
 A card whose fields were filled from a ticket and then hand-edited stays filled-from-ticket; the
 edit is the human's and is not overwritten by a later fill.
@@ -453,7 +484,9 @@ is §12's reconciliation under another name, and it waits for the same evidence.
 
 ## 14. What this reorders
 
-1. **`#plan` fill from `orders_get` / `positions_get`** — §13.1. First. **New code, not a port**
+0. **The read-only guard test** — §4, before any connector code (D-234). It is not a fill and it
+   removes no typing. It is here because everything below lands under it.
+1. **`#plan` fill from `orders_get` / `positions_get`** — §13.1. First fill. **New code, not a port**
    (§3's note): the connector has never called either function, so its read path, normalisation and
    mocks are written here. Its cost was estimated as if it were a port.
 2. **`#trade` fill from the deal**, via the existing record-from-plan path — §13.2.
