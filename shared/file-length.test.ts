@@ -49,7 +49,7 @@ const RECORDED_ON_11E: Readonly<Record<string, number>> = Object.freeze({
 const GRANDFATHERED: Readonly<Record<string, number>> = {
   'server/http/app.ts': 487,
   'client/features/cards/CardFormFrame.tsx': 396,
-  'server/repository/cards.ts': 361,
+  'server/repository/cards.ts': 300,
   'client/features/cards/risk/RiskFields.tsx': 302,
   'client/features/cards/risk/recompute.ts': 310,
   'shared/schemas/card.ts': 307,}

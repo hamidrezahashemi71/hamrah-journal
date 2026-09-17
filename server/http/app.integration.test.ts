@@ -317,7 +317,7 @@ describe('cards', () => {
  * balance the position was sized against. All four are the server's to assign, and the create
  * schema omits every one — so a body carrying one is refused rather than honoured.
  */
-const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor']
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at']
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {

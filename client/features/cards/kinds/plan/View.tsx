@@ -30,7 +30,7 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, ins
         instruments={instruments}
         currency={currency}
         rrCompanion={(rr) => <BreakEvenPart rrHundredths={rr} />}
-        // The plan is the one that gets typed into MetaTrader next, so only the plan can be copied (14b, D-207).
+        // Into MetaTrader's ticket (14b, D-207). `TradeView` passes the same slot since 14e (D-217).
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
       {card.body !== '' && (

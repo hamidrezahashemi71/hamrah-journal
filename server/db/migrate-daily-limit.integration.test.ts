@@ -57,7 +57,8 @@ describe('0006 on a journal that already exists', () => {
     const account = makeAccount({ name: 'His account', risk_pct_max_bp: 100, rr_min_hundredths: 200 })
     journal.prepare(INSERT_AT_0005).run(account)
 
-    expect(migrate(journal, MIGRATIONS_DIR)).toEqual(['0006_daily_loss_limit.sql'])
+    // 0006 first, and whatever came after it: the row is read through today's schema (0007 added a card column, D-218).
+    expect(migrate(journal, MIGRATIONS_DIR)[0]).toBe('0006_daily_loss_limit.sql')
 
     expect(getAccount(journal, account.id)).toEqual({ ...account, daily_loss_max_bp: 300 })
   })

@@ -222,7 +222,8 @@ function restoreStoredBackup(
     db.transaction(() => {
       deleteAllAccounts(db)
       for (const account of journal.accounts) createAccount(db, account)
-      for (const card of linkedCardsLast(journal.cards)) createCard(db, card)
+      // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
+      for (const card of linkedCardsLast(journal.cards)) createCard(db, card, 'as-recorded')
       for (const image of journal.card_images) createCardImage(db, image)
     })()
   } catch (cause: unknown) {

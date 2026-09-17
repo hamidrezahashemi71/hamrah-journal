@@ -57,12 +57,8 @@ export const CardRowSchema = z.strictObject({
    * holds rows written by whatever schema was current when it was taken. A backup from before
    * today would simply stop parsing, and D-074's restore validates the whole file before touching
    * anything, so the failure mode is the worst one a backup has: *"the backup you are restoring
-   * because something went wrong is itself refused."*
-   *
-   * There happens to be no such file on disk right now — `data/backups/` is empty, and the
-   * `backup/` folder at the repo root is a hand-made copy of `data/`, not an app backup. That is
-   * luck, not a reason: the next backup he takes is one migration away from being the old one.
-   * The default is what makes a column added later mean `null` for everything written before it.
+   * because something went wrong is itself refused."* Since 14d a week of them is always on disk,
+   * so the default is what makes a column added later mean `null` for everything written before it.
    */
   symbol: SymbolSchema.nullable().default(null),
   direction: DirectionSchema.nullable().default(null),
@@ -97,6 +93,8 @@ export const CardRowSchema = z.strictObject({
    */
   plan_source: PlanSourceSchema.nullable().default(null),
   from_plan_card_id: IdSchema.nullable().default(null),
+  /** When he deleted it, with its offset; null while he has not (0007, D-218). Only the soft delete writes it. */
+  deleted_at: IsoInstantSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -256,6 +254,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   created_at: true,
   updated_at: true,
   balance_at_plan_minor: true,
+  deleted_at: true,
 }).partial({
   day: true,
   occurred_at: true,
@@ -290,6 +289,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   created_at: true,
   updated_at: true,
   balance_at_plan_minor: true,
+  deleted_at: true,
   from_plan_card_id: true,
 }))
 

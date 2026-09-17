@@ -63,6 +63,7 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     balance_at_plan_minor: null,
     plan_source: null,
     from_plan_card_id: null,
+    deleted_at: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,

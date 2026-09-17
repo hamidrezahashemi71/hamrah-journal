@@ -6,7 +6,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createAccount, deleteAccount } from './accounts.ts'
 import { createApp } from '../http/app.ts'
 import { createCardImage, listImagesByCard } from './card-images.ts'
-import { createCard, deleteCard, listBalanceAffectingCards, updateCard } from './cards.ts'
+import { createCard, listBalanceAffectingCards, updateCard } from './cards.ts'
+import { deleteCard } from './deleted-cards.ts'
 import { migrate } from '../db/migrate.ts'
 import { currentBalance, runningBalance } from '../domain/balance.ts'
 import {
@@ -206,8 +207,13 @@ describe('1 — end to end, through the HTTP routes that actually write the file
   })
 })
 
-describe('2 — deleting a card removes exactly its own images', () => {
-  it('takes its images and files, and leaves its siblings alone', () => {
+/**
+ * **Reworded on 14e (D-218), with SPEC.md §6.** Deleting a card now marks it, so its images are *kept* — every row
+ * and every file — ready for a restore; they go only with the account. What is unchanged is the half that made this
+ * an acceptance test: the delete touches exactly its own card and nothing of a sibling's.
+ */
+describe('2 — deleting a card keeps exactly its own images, and touches nothing else', () => {
+  it('keeps its images and files for a restore, and leaves its siblings alone', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
 
@@ -224,14 +230,14 @@ describe('2 — deleting a card removes exactly its own images', () => {
       writeMediaFile(temp.mediaRoot, image.thumb_path ?? '')
     }
 
-    expect(deleteCard(temp.db, temp.mediaRoot, doomed.id)).toBe(2)
+    const files = listFilesRecursively(temp.mediaRoot)
+    expect(deleteCard(temp.db, doomed.id, '2026-09-16T21:40:00+03:30')).toBe(2)
 
-    expect(countRows(temp, 'cards')).toBe(1)
-    expect(countRows(temp, 'card_images')).toBe(1)
+    expect(countRows(temp, 'cards')).toBe(2)
+    expect(countRows(temp, 'card_images')).toBe(3)
+    expect(listImagesByCard(temp.db, doomed.id).map((image) => image.id)).toEqual(doomedImages.map((image) => image.id))
     expect(listImagesByCard(temp.db, sibling.id).map((image) => image.id)).toEqual([siblingImage.id])
-    expect(listFilesRecursively(temp.mediaRoot)).toEqual(
-      [siblingImage.file_path, siblingImage.thumb_path].filter((p) => p !== null).sort(),
-    )
+    expect(listFilesRecursively(temp.mediaRoot)).toEqual(files)
   })
 })
 
@@ -303,7 +309,7 @@ describe('3 — editing a Result card moves the balance by exactly the delta', (
     createCard(temp.db, removed)
     expect(currentBalance(OPENING, listBalanceAffectingCards(temp.db, account.id))).toBe(1_030_000)
 
-    deleteCard(temp.db, temp.mediaRoot, removed.id)
+    deleteCard(temp.db, removed.id, '2026-09-16T21:40:00+03:30')
 
     expect(currentBalance(OPENING, listBalanceAffectingCards(temp.db, account.id))).toBe(1_025_000)
   })

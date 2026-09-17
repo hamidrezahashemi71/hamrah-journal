@@ -12,7 +12,9 @@ import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
 import { CardList } from '../cards/CardList.tsx'
-import { DeleteCardDialog } from '../cards/DeleteCardDialog.tsx'
+import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
+import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
+import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
@@ -47,8 +49,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const common = useWords(COMMON_WORDS)
 
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
-  const [deleting, setDeleting] = useState<Card | null>(null)
   const [calculating, setCalculating] = useState(false)
+  // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
+  const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
   const pickerRef = useRef<HTMLDivElement>(null)
 
@@ -60,7 +63,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
    * day to write in; `C` does not, because the calculator writes nothing.
    */
   useCardKeymap({
-    enabled: composing === null && deleting === null && !calculating,
+    enabled: composing === null && deletion.deleting === null && !calculating,
     ...(day === null
       ? {}
       : {
@@ -170,7 +173,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
               instruments={instrumentRows}
               recordable={recordable}
               onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
-              onDelete={(card) => { setDeleting(card) }}
+              onDelete={deletion.ask}
               onRecord={startRecording}
             />
           )}
@@ -179,6 +182,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
               screen below, so it says it in one line rather than repeating them. */}
           {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
             <p className={styles.muted}>{words.page.emptyDay}</p>
+          )}
+          {day !== null && (
+            <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instrumentRows} onRestored={deletion.restored} />
           )}
 
           {/* The picker sits under the day, where the next card goes — one click to the right
@@ -223,16 +229,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         />
       )}
 
-      {deleting !== null && (
-        <DeleteCardDialog
-          card={deleting}
-          onCancel={() => { setDeleting(null) }}
-          onDeleted={() => {
-            setDeleting(null)
-            reloadAfterWrite()
-          }}
-        />
-      )}
+      <CardDeletionLayer deletion={deletion} />
 
       {calculating && (
         <ScratchCalculator

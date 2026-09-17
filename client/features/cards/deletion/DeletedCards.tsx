@@ -1,0 +1,117 @@
+import { useState } from 'react'
+
+import { getCardKind } from '../../../../shared/card-kinds/index.ts'
+import type { Card } from '../../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../../shared/schemas/instrument.ts'
+import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
+import { useResource } from '../../../app/useResource.ts'
+import { Button } from '../../../design/index.ts'
+import { COMMON_WORDS } from '../../../design/locale/index.ts'
+import { getCardKindUi } from '../kinds/index.ts'
+import { CARDS_WORDS } from '../locale/index.ts'
+import { readDeletedCards, restoreCard } from './api.ts'
+import { DELETION_WORDS } from './locale/index.ts'
+import styles from './DeletedCards.module.css'
+
+/**
+ * **A day's deleted cards, on that day** (14e §3, D-218) — the way back to a card deleted yesterday, which no strip
+ * can reach. He would look on the day he lost it, so that is where it is: no page, no route.
+ *
+ * Nothing at all on a day without any, so a normal day looks exactly as it did. Otherwise one quiet control says how
+ * many, and reveals them under the day's cards — each **its own kind's View**, folded, dimmed and marked, with its
+ * restore action where the kind puts its controls. Rendering the real View keeps this file free of kind names and
+ * shows what the card was, a `#result`'s amount included. Screenshots are not shown until it is restored.
+ *
+ * A `ul`, never an `ol`: the day's cards are the page's ordered list, and these are not among them. Remounted per
+ * day by `key`, so the control starts closed on every day.
+ */
+interface DeletedCardsProps {
+  accountId: string
+  day: string
+  /** `useCardDeletion`'s counter — a delete or a restore changes this list. */
+  version: number
+  currency: string
+  instruments: readonly Instrument[]
+  onRestored: () => void
+}
+
+export function DeletedCards({ accountId, day, version, currency, instruments, onRestored }: DeletedCardsProps) {
+  const words = useWords(DELETION_WORDS).day
+  const common = useWords(COMMON_WORDS)
+  const deleted = useResource((signal) => readDeletedCards(accountId, day, signal), [accountId, day, version])
+  const [open, setOpen] = useState(false)
+
+  if (deleted.error !== null) {
+    return (
+      <p className={styles.error} role="alert">
+        {deleted.error}{' '}
+        <Button variant="ghost" size="sm" onClick={deleted.reload}>
+          {common.tryAgain}
+        </Button>
+      </p>
+    )
+  }
+  const cards = deleted.data ?? []
+  if (cards.length === 0) return null
+
+  return (
+    <section className={styles.deleted} aria-label={words.list}>
+      <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => { setOpen(!open) }}>
+        {words.count(cards.length)}
+      </Button>
+      {open && (
+        <ul className={styles.list}>
+          {cards.map((card) => (
+            <DeletedCard key={card.id} card={card} currency={currency} instruments={instruments} onRestored={onRestored} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
+
+function DeletedCard({ card, currency, instruments, onRestored }: { card: Card; currency: string; instruments: readonly Instrument[]; onRestored: () => void }) {
+  const words = useWords(DELETION_WORDS)
+  const foldWords = useWords(CARDS_WORDS).fold
+  const errorText = useErrorText()
+  const [folded, setFolded] = useState(true)
+  const [restoring, setRestoring] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const { View, Summary } = getCardKindUi(card.kind)
+
+  async function restore(): Promise<void> {
+    setRestoring(true)
+    setError(null)
+    try {
+      await restoreCard(card.id)
+      onRestored()
+    } catch (cause: unknown) {
+      setError(errorText(cause, words.strip.error))
+      setRestoring(false)
+    }
+  }
+
+  return (
+    <li className={styles.item} data-deleted-card>
+      <span className={styles.marker}>{words.day.marker}</span>
+      <View
+        card={card}
+        definition={getCardKind(card.kind)}
+        balanceAfterMinor={null}
+        currency={currency}
+        instruments={instruments}
+        fold={{ open: !folded, onOpenChange: (open) => { setFolded(!open) }, summary: <Summary card={card} />, label: folded ? foldWords.unfold : foldWords.fold }}
+        actions={
+          <Button variant="secondary" size="sm" disabled={restoring} onClick={() => void restore()}>
+            {restoring ? words.strip.restoring : words.day.restore}
+          </Button>
+        }
+      />
+      {error !== null && (
+        <p className={styles.error} role="alert">
+          {error}
+        </p>
+      )}
+    </li>
+  )
+}

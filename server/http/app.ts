@@ -21,6 +21,7 @@ import * as cardImages from '../repository/card-images.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
 import { backupRoutes } from './backups.ts'
+import { deletedCardRoutes } from './deleted-cards.ts'
 import {
   ImageOrderSchema,
   RequestRefused,
@@ -287,6 +288,7 @@ export function createApp({
         profit_minor: input.profit_minor ?? null,
         loss_minor: input.loss_minor ?? null,
         balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
+        deleted_at: null,
         sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
         id: newId(),
         created_at: at,
@@ -334,10 +336,8 @@ export function createApp({
       return c.json({ images: cardImages.countImagesByCard(db, id) })
     })
 
-    .delete('/api/cards/:id', (c) => {
-      const images = cards.deleteCard(db, mediaRoot, c.req.param('id'))
-      return images === null ? c.json(notFound, 404) : c.json({ images })
-    })
+    /** Deleting a card, restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
+    .route('/api', deletedCardRoutes({ db, now }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

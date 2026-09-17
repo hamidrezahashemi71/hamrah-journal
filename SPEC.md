@@ -175,7 +175,7 @@ balance_after(account, t) = initial_balance_minor
 | Action | Must happen |
 |---|---|
 | Delete an account | all its cards and images — DB rows **and** files on disk; the confirmation names the real counts |
-| Delete a card | its image rows and files, in one transaction |
+| Delete a card | **marked deleted, not removed** (14e, D-218): its image rows and files stay, so it can be restored with them; they go with its account |
 | Delete one image | its row, its file, its thumbnail; siblings re-index |
 | Edit a Result card | balances recompute for free (derived) |
 | Change a card's day | it moves to that tab and re-indexes at the end |
@@ -192,7 +192,7 @@ ordering with tied timestamps.
 **Integration** (real temp SQLite) —
 1. Deleting an account with 2 cards and 3 images leaves zero rows in all three tables **and** zero
    files under `data/media/`.
-2. Deleting a card removes exactly its own images and nothing else.
+2. Deleting a card keeps exactly its own images — rows and files, for a restore — and touches nothing else (14e, D-218).
 3. Editing a Result card's profit changes the derived balance by exactly the delta.
 4. Every CHECK constraint demonstrably rejects the row it targets (e.g. `NOTE` with `profit_minor`).
 5. Re-running migrations is a no-op.

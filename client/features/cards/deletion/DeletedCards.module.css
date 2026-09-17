@@ -1,0 +1,48 @@
+/* A day's deleted cards (14e §3): under the day's own, quiet until asked for, and never mistaken for a live card. */
+.deleted {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-self: stretch;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Dimmed and dashed rather than struck through: the card must still be readable, since reading it is how he decides. */
+.item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border: 1px dashed var(--border-control);
+  border-radius: var(--radius);
+  opacity: 0.7;
+}
+
+.item:hover,
+.item:focus-within {
+  opacity: 1;
+}
+
+.marker {
+  align-self: flex-start;
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}

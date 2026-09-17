@@ -55,8 +55,9 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
    Instants are stored as ISO-8601 with offset.
 4. **Integrity lives in the schema**: real `FOREIGN KEY … ON DELETE CASCADE`, `CHECK` constraints,
    and `PRAGMA foreign_keys = ON` on every connection, set in the one factory everything must use.
-5. **Deleting a card deletes its image files from disk** in the same operation. No orphan rows, no
-   orphan files, ever.
+5. **Deleting a card marks it deleted and keeps its images** (14e, D-218), so it can be restored whole.
+   Whatever *does* remove rows — deleting an account — removes their image files in the same operation.
+   No orphan rows, no orphan files, ever.
 6. Every destructive action is confirmed and states the true child counts.
 
 ### Code structure

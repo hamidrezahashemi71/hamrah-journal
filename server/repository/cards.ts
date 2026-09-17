@@ -4,7 +4,9 @@ import { POSITION_FACT_COLUMNS } from '../../shared/card-kinds/position.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
-import { deleteMediaFiles } from '../media/storage.ts'
+import { COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER } from './card-columns.ts'
+import { visible } from './card-visibility.ts'
+import { getCardInAnyState } from './deleted-cards.ts'
 
 /**
  * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and
@@ -18,47 +20,6 @@ import { deleteMediaFiles } from '../media/storage.ts'
  */
 
 /**
- * Every column of `cards`, in DDL order. One list, used by every read and by the INSERT, so a
- * column added in a migration is added here once and the row schema (D-019) proves the two agree.
- */
-const COLUMN_NAMES = [
-  'id',
-  'account_id',
-  'day',
-  'kind',
-  'occurred_at',
-  'timeframe',
-  'body',
-  'profit_minor',
-  'loss_minor',
-  'symbol',
-  'direction',
-  'entry_price_scaled',
-  'stop_price_scaled',
-  'target_price_scaled',
-  'volume_lots_hundredths',
-  'risk_input_mode',
-  'risk_pct_bp',
-  'balance_at_plan_minor',
-  'plan_source',
-  'from_plan_card_id',
-  'sort_index',
-  'created_at',
-  'updated_at',
-] as const
-
-const COLUMNS = COLUMN_NAMES.join(', ')
-
-/**
- * `@id, @account_id, …` — the named parameters of the INSERT, built from the same list.
- *
- * Derived rather than written out beside it: the two lists have to agree in order *and* in
- * membership, and the failure when they do not is a value silently landing in the wrong column.
- * The DDL was rebuilt once already today; this is the list that would have to be edited twice.
- */
-const COLUMN_PLACEHOLDERS = COLUMN_NAMES.map((column) => `@${column}`).join(', ')
-
-/**
  * What an UPDATE may write.
  *
  * Four columns are excluded, and `balance_at_plan_minor` is the one worth explaining. It is the
@@ -70,8 +31,10 @@ const COLUMN_PLACEHOLDERS = COLUMN_NAMES.map((column) => `@${column}`).join(', '
  *
  * `from_plan_card_id` is out for the same reason, from 11c′: the link is written once, when the
  * trade is recorded, and a patch built by hand must not be able to re-point it at another plan — or
- * at another account's, which is the check `createCard` makes and an UPDATE would skip. `ON DELETE
- * SET NULL` still clears it, because that is the DDL acting, not this statement.
+ * at another account's, which is the check `createCard` makes and an UPDATE would skip. Only the DDL's
+ * `ON DELETE SET NULL` clears it — which, since the soft delete (D-218), happens only with the account.
+ *
+ * `deleted_at` is out since 14e (D-218): only `deleted-cards.ts` marks and clears it, and a patch cannot do either.
  *
  * `kind` is out as well, since 11c′ (D-112). It used to stay in "because the DDL allows it; nothing in
  * the app offers it" — which is exactly the caller-property argument above. `data-integrity-reviewer`
@@ -79,23 +42,11 @@ const COLUMN_PLACEHOLDERS = COLUMN_NAMES.map((column) => `@${column}`).join(', '
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id']
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'deleted_at']
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
   .join(', ')
-
-/**
- * Deterministic order for everything user-facing: the instant, then position within the day,
- * then the id. Without both tiebreakers two cards at the same instant swap places between
- * queries and the running balance column reorders itself between renders (SPEC.md §4).
- *
- * `unixepoch(..., 'subsec')` rather than the raw column: `occurred_at` carries a UTC offset and
- * is user-editable, so sorting the strings would order two differently-offset cards by their
- * wall clocks instead of by when they actually happened. This produces exactly the same number
- * as `Date.parse` / 1000, which is what `compareCards` uses — the two must not disagree.
- */
-const ORDER = "ORDER BY unixepoch(occurred_at, 'subsec'), sort_index, id"
 
 export interface DayCardCount {
   day: string
@@ -112,9 +63,15 @@ export class CardLinkRefused extends Error {
   override name = 'CardLinkRefused'
 }
 
-export function createCard(db: Db, card: Card): Card {
+/**
+ * Which plans a new card's link may point at: `'live'` for anything written now — recording from a plan he has
+ * deleted is refused — and `'as-recorded'` for a restore, whose trades may point at plans deleted since (D-218).
+ */
+export type LinkTargets = 'live' | 'as-recorded'
+
+export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Card {
   const row = CardSchema.parse(card)
-  assertLinkAllowed(db, row)
+  assertLinkAllowed(db, row, links)
   db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(row)
   return row
 }
@@ -130,21 +87,22 @@ export function createCard(db: Db, card: Card): Card {
  * Only on create. The link is write-once — `from_plan_card_id` is outside the UPDATE's SET clause —
  * so there is no second path to check.
  */
-function assertLinkAllowed(db: Db, row: Card): void {
+function assertLinkAllowed(db: Db, row: Card, links: LinkTargets): void {
   if (row.from_plan_card_id === null) return
 
-  const refusal = planLinkRefusal(row, getCard(db, row.from_plan_card_id))
+  const find = links === 'live' ? getCard : getCardInAnyState
+  const refusal = planLinkRefusal(row, find(db, row.from_plan_card_id))
   if (refusal !== null) throw new CardLinkRefused(refusal)
 }
 
 export function getCard(db: Db, id: string): Card | null {
-  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM cards WHERE id = ?`).get(id)
+  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM cards WHERE id = ? AND ${visible('live')}`).get(id)
   return row === undefined ? null : CardSchema.parse(row)
 }
 
 export function listCardsByDay(db: Db, accountId: string, day: string): Card[] {
   const rows: unknown[] = db
-    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? ${ORDER}`)
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? AND ${visible('live')} ${ORDER}`)
     .all(accountId, day)
   return rows.map((row) => CardSchema.parse(row))
 }
@@ -152,7 +110,7 @@ export function listCardsByDay(db: Db, accountId: string, day: string): Card[] {
 /** `month` is 'YYYY-MM'. Months are derived from `day`, never stored (SPEC.md §3). */
 export function listCardsByMonth(db: Db, accountId: string, month: string): Card[] {
   const rows: unknown[] = db
-    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day LIKE ? ${ORDER}`)
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day LIKE ? AND ${visible('live')} ${ORDER}`)
     .all(accountId, `${month}-%`)
   return rows.map((row) => CardSchema.parse(row))
 }
@@ -163,7 +121,7 @@ export function countCardsByDayInMonth(db: Db, accountId: string, month: string)
     .prepare(
       `SELECT day, COUNT(*) AS count
          FROM cards
-        WHERE account_id = ? AND day LIKE ?
+        WHERE account_id = ? AND day LIKE ? AND ${visible('live')}
         GROUP BY day
         ORDER BY day`,
     )
@@ -205,7 +163,7 @@ const BALANCE_KIND_SLOTS = BALANCE_KIND_IDS.map(() => '?').join(', ')
 export function listBalanceAffectingCards(db: Db, accountId: string): Card[] {
   const rows: unknown[] = db
     .prepare(
-      `SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND kind IN (${BALANCE_KIND_SLOTS}) ${ORDER}`,
+      `SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND kind IN (${BALANCE_KIND_SLOTS}) AND ${visible('live')} ${ORDER}`,
     )
     .all(accountId, ...BALANCE_KIND_IDS)
   return rows.map((row) => CardSchema.parse(row))
@@ -244,7 +202,8 @@ const SOURCE_HAS_POSITION = `(${POSITION_FACT_COLUMNS.map((column) => `source.${
  * a second source of truth kept in step with the link by hand, and the day it drifted the list would
  * be wrong with nothing to show for it — D-003's reasoning, applied to a status instead of a balance.
  * Delete the trade and the plan is open again; delete the plan and it is simply gone, while the trade
- * it produced survives with its link cleared (`ON DELETE SET NULL`).
+ * keeps its link (D-218). **Both** sides filter deleted cards — the trade's inside the ON, or a left join
+ * would drop the plan instead of reopening it.
  *
  * "Plan" is the feature's name, from the spec; which kinds count is `linkedFrom`'s answer. Ordered as
  * a day is — by the instant, then position, then id — so the list reads in the order he wrote them.
@@ -263,8 +222,8 @@ export function listOpenPlans(db: Db, accountId: string): Card[] {
  */
 export const OPEN_PLANS_SQL = `SELECT ${SOURCE_COLUMNS}
          FROM cards AS source
-         LEFT JOIN cards AS recorded ON recorded.from_plan_card_id = source.id
-        WHERE source.account_id = ?
+         LEFT JOIN cards AS recorded ON recorded.from_plan_card_id = source.id AND ${visible('live', 'recorded')}
+        WHERE source.account_id = ? AND ${visible('live', 'source')}
           AND source.kind IN (${LINK_SOURCE_SLOTS})
           AND ${SOURCE_HAS_POSITION}
           AND recorded.id IS NULL
@@ -292,7 +251,8 @@ export function listAllCards(db: Db): Card[] {
 
 /**
  * The highest `sort_index` currently in that day, or null if the day is empty.
- * The "+1" is the domain's business, not this layer's.
+ * The "+1" is the domain's business, not this layer's. **Deleted cards count** (D-218): a restored card
+ * keeps its index, so a card written since must not have been given it.
  */
 export function getMaxSortIndex(db: Db, accountId: string, day: string): number | null {
   const row = db
@@ -337,25 +297,4 @@ export function updateCard(
   db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(next)
 
   return next
-}
-
-/**
- * Delete a card, its image rows (by cascade) and its image files. Rows first, then files.
- * Returns how many images went with it, or null if there was no such card.
- */
-export function deleteCard(db: Db, mediaRoot: string, id: string): number | null {
-  const remove = db.transaction((cardId: string) => {
-    const paths = db
-      .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?')
-      .all(cardId) as { file_path: string; thumb_path: string | null }[]
-
-    const info = db.prepare('DELETE FROM cards WHERE id = ?').run(cardId)
-    return { paths, existed: info.changes > 0 }
-  })
-
-  const { paths, existed } = remove(id)
-  if (!existed) return null
-
-  deleteMediaFiles(mediaRoot, paths.flatMap((row) => [row.file_path, row.thumb_path]))
-  return paths.length
 }

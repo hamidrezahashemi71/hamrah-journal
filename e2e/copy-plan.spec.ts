@@ -116,7 +116,7 @@ test('an icon shows over its label only while its figure is pointed at, and the 
   await expect(label).toBeVisible()
 })
 
-test('the icons are reached from the keyboard, and only a plan has them', async ({ page }) => {
+test('the icons are reached from the keyboard, and the strip has none', async ({ page }) => {
   await aSavedPlan(page, 'Copy keyboard')
   await writeClipboard(page, 'before')
 
@@ -127,7 +127,7 @@ test('the icons are reached from the keyboard, and only a plan has them', async 
   await expect.poll(() => readClipboard(page)).toBe(EXPECTED.stop)
   await expect(page.locator('dialog')).toHaveCount(0)
 
-  // Record the trade from the strip: the trade carries the same four figures, and no icons.
+  // Record the trade from the strip: the trade carries the same four figures, and — since 14e (D-217) — the same icons.
   const strip = page.getByRole('region', { name: /^Open plans/ })
   await expect(strip.getByRole('button', { name: /^Copy / }), 'the strip has none').toHaveCount(0)
   await strip.getByRole('button', { name: 'Record the trade' }).click()
@@ -135,7 +135,7 @@ test('the icons are reached from the keyboard, and only a plan has them', async 
   await dialogClosed(page)
   const trade = page.locator('ol > li').filter({ hasText: '#trade' })
   await expect(trade.getByText('3358.42', { exact: true }), 'the trade shows the entry').toBeVisible()
-  await expect(trade.getByRole('button', { name: /^Copy / }), 'the trade has none').toHaveCount(0)
+  await expect(trade.getByRole('button', { name: /^Copy / }), 'the trade has all four (D-217)').toHaveCount(4)
 })
 
 test('a copy that fails says so, and the clipboard keeps what it had', async ({ page }) => {

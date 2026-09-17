@@ -1,4 +1,5 @@
 import { CardShell } from '../../../../design/index.ts'
+import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
@@ -24,7 +25,14 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, in
       fold={fold}
       meta={card.timeframe ?? undefined}
     >
-      <PositionSummary card={card} instruments={instruments} currency={currency} />
+      <PositionSummary
+        card={card}
+        instruments={instruments}
+        currency={currency}
+        // The same four figures as a plan's, copied the same way (14e, D-217): the columns are identical by
+        // construction, and he copies a trade's too. 14b's plan-only restriction was an unevidenced guess.
+        copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
+      />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

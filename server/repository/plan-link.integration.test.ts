@@ -5,7 +5,6 @@ import { createAccount } from './accounts.ts'
 import {
   CardLinkRefused,
   createCard,
-  deleteCard,
   getCard,
   listOpenPlans,
   OPEN_PLANS_SQL,
@@ -13,6 +12,7 @@ import {
   updateCard,
   type CardUpdate,
 } from './cards.ts'
+import { deleteCard } from './deleted-cards.ts'
 import { makeAccount, makeCard, makeCardOfKind } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
@@ -166,18 +166,21 @@ describe('the link is written once', () => {
 
 describe('deleting a plan', () => {
   /**
-   * **`SET NULL`, never `CASCADE`** — through `deleteCard` this time, the path the app really takes.
-   * The trade moved real money; tidying away a stale plan must not delete the record of it.
+   * **Never `CASCADE`** — through `deleteCard`, the path the app really takes. The trade moved real money; tidying
+   * away a stale plan must not delete the record of it.
+   *
+   * **Reversed on 14e (D-218):** this asserted the link was cleared, which was `ON DELETE SET NULL` firing — and a
+   * plan restored afterwards could never have got it back. The delete is a mark now, so the link survives.
    */
-  it('keeps the trade, with its link cleared', () => {
+  it('keeps the trade, with its link intact', () => {
     const plan = aPlan()
     const trade = createCard(temp.db, aTradeFrom(plan.id))
 
-    deleteCard(temp.db, temp.mediaRoot, plan.id)
+    deleteCard(temp.db, plan.id, '2026-09-16T21:40:00+03:30')
 
     const survivor = getCard(temp.db, trade.id)
     expect(survivor).not.toBeNull()
-    expect(survivor?.from_plan_card_id).toBeNull()
+    expect(survivor?.from_plan_card_id).toBe(plan.id)
   })
 })
 
@@ -207,7 +210,7 @@ describe('the open plans', () => {
     const plan = aPlan()
     const trade = createCard(temp.db, aTradeFrom(plan.id))
 
-    deleteCard(temp.db, temp.mediaRoot, trade.id)
+    deleteCard(temp.db, trade.id, '2026-09-16T21:40:00+03:30')
 
     expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([plan.id])
   })
@@ -216,7 +219,7 @@ describe('the open plans', () => {
     const plan = aPlan()
     createCard(temp.db, aTradeFrom(plan.id))
 
-    deleteCard(temp.db, temp.mediaRoot, plan.id)
+    deleteCard(temp.db, plan.id, '2026-09-16T21:40:00+03:30')
 
     expect(listOpenPlans(temp.db, accountId)).toEqual([])
   })

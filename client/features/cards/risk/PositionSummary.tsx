@@ -63,8 +63,8 @@ export function PositionSummary({
    */
   rrCompanion?: (rrHundredths: number) => React.ReactNode
   /**
-   * A control beside each ledger figure — `PlanView` passes `CopyFigure` (14b, D-207). Outside the figure's value, so
-   * the figure reads as it did; a slot for the same reason as `rrCompanion`, and the trade and the strip pass nothing.
+   * A control beside each ledger figure — `PlanView` and `TradeView` pass `CopyFigure` (14b D-207, 14e D-217). Outside
+   * the figure's value, so the figure reads as it did; a slot for the same reason as `rrCompanion`. The strip passes none.
    */
   copy?: (field: CopyField, instrument: Instrument) => React.ReactNode
 }) {

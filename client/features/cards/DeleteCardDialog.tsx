@@ -99,7 +99,8 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
           {/* With no images it says so plainly — "and no images, including the image files on disk"
               was the owner's correction, made to the English to match its Farsi (D-162). */}
           <p className={styles.line}>{words.delete.body(counts.data.images)}</p>
-          <p className={styles.warning}>{common.delete.cannotUndo}</p>
+          {/* Not `common.delete.cannotUndo` since 14e: a card's delete can be taken back, an account's cannot (D-218). */}
+          <p className={styles.warning}>{words.delete.restorable(counts.data.images)}</p>
         </>
       )}
 

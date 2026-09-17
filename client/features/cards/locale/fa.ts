@@ -107,8 +107,13 @@ const fa = {
         : sentence(
             'این کار کارت و ',
             createElement('strong', null, `${String(images)} تصویر`),
-            ' را، همراه با فایل تصویرها روی دیسک، حذف می‌کند.',
+            ' را حذف می‌کند.',
           ),
+    // `FARSI_COPY_REVIEW.md` §17, approved 2026-09-17 (D-218).
+    restorable: (images: number): string =>
+      images === 0
+        ? 'بعداً می‌توانید آن را از همین روز بازگردانی کنید.'
+        : 'بعداً می‌توانید آن را همراه با تصویرهایش از همین روز بازگردانی کنید.',
     error: 'کارت حذف نشد.',
   },
 } satisfies Words<typeof en>

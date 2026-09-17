@@ -102,8 +102,16 @@ const en = {
         : sentence(
             'This deletes the card and ',
             createElement('strong', null, `${String(images)} image${images === 1 ? '' : 's'}`),
-            ', including the image files on disk.',
+            '.',
           ),
+    /**
+     * Replaces the shared "This cannot be undone." on this dialog only (14e, D-218): a deleted card now keeps its row
+     * and its image files, and the day offers it back. An account's delete is still final and still says so.
+     */
+    restorable: (images: number): string =>
+      images === 0
+        ? 'You can restore it from this day afterwards.'
+        : 'You can restore it, with its images, from this day afterwards.',
     error: 'Could not delete the card.',
   },
 }

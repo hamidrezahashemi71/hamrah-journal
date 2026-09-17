@@ -399,3 +399,25 @@ sets it to the clock.
 | `cards.fold.unfoldAll` | above the day's cards | Unfold all | باز کردن همه |
 | `cards.fold.startFolded` | above the day's cards, a checkbox | Start folded | کارت‌ها بسته باز شوند |
 | `cards.when.now` | beside the time box, on a card dated today | Now | اکنون |
+
+## 17. Taking a deleted card back (14e)
+
+Proposed with the 14e work (D-218) and **approved by the owner on 2026-09-17, before commit**, as written. Vocabulary from §11 (`بازگردانی`) and R1. A hashtag, a time and a count are
+isolated, so each sentence runs right to left around them.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `deletion.strip.deleted` | the strip at the bottom, just after a delete | Deleted #plan at 14:30. | #plan ساعت 14:30 حذف شد. |
+| `deletion.strip.restore` | the strip's button | Restore | بازگردانی |
+| `deletion.strip.restoring` | the same, while restoring | Restoring… | در حال بازگردانی… |
+| `deletion.strip.dismiss` | the strip's ×, read aloud | Dismiss | بستن |
+| `deletion.strip.error` | on failure | Could not restore the card. | کارت بازگردانی نشد. |
+| `deletion.day.count` | under a day's cards, only on a day that has deleted ones | 2 deleted cards | 2 کارت حذف‌شده |
+| `deletion.day.list` | that section, read aloud | Deleted cards on this day | کارت‌های حذف‌شدهٔ این روز |
+| `deletion.day.marker` | a tag on each deleted card | Deleted | حذف‌شده |
+| `deletion.day.restore` | each deleted card's button | Restore | بازگردانی |
+| `cards.delete.restorable` | delete dialog, **replaces "This cannot be undone." on the card dialog only** — the account dialog keeps it | You can restore it from this day afterwards. | بعداً می‌توانید آن را از همین روز بازگردانی کنید. |
+| `cards.delete.restorable` (with images) | the same | You can restore it, with its images, from this day afterwards. | بعداً می‌توانید آن را همراه با تصویرهایش از همین روز بازگردانی کنید. |
+| `cards.delete.body` | delete dialog — **changed**: the files are no longer removed, so "including the image files on disk" is gone | This deletes the card and 2 images. | این کار کارت و 2 تصویر را حذف می‌کند. |
+
+The copy icons now also appear on a saved `#trade` (D-217), with §12's approved `risk.copy.*` labels — no new text.

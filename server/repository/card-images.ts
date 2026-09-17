@@ -1,6 +1,7 @@
 import { CardImageSchema, type CardImage } from '../../shared/schemas/card-image.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
+import { visible } from './card-visibility.ts'
 
 /** All SQL for `card_images`. See accounts.ts for the conventions this file follows. */
 
@@ -135,8 +136,15 @@ export function countImagesByCard(db: Db, cardId: string): number {
  */
 export function deleteCardImage(db: Db, mediaRoot: string, id: string): boolean {
   const remove = db.transaction((imageId: string) => {
+    // Only an image of a live card (14e, D-218): a deleted card keeps every image for its restore, and this route is
+    // the one image write that does not go through the filtered `getCard` first — `data-integrity-reviewer` found it.
     const target = db
-      .prepare('SELECT card_id, file_path, thumb_path FROM card_images WHERE id = ?')
+      .prepare(
+        `SELECT i.card_id, i.file_path, i.thumb_path
+           FROM card_images i
+           JOIN cards c ON c.id = i.card_id
+          WHERE i.id = ? AND ${visible('live', 'c')}`,
+      )
       .get(imageId) as { card_id: string; file_path: string; thumb_path: string | null } | undefined
 
     if (target === undefined) return null
