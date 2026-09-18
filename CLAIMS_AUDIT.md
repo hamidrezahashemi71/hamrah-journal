@@ -396,12 +396,22 @@ defect leads to it.
 - **A failure reported as absence, found live.** A connector left without a console could not run `tasklist`
   and answered "terminal not running" while the terminal was open. It is now an error (D-239), found by looking,
   not by the suite — the shape of `ARCHITECTURE.md` §7's banner.
-- **The unexplained test-server 502 is now more frequent, and nobody has looked at it.** `playwright.config.ts`
-  records it interrupting three runs (12b, 12b-3, 13b-2) and keeps traces for the next one. On day 16 it
-  interrupted **two** runs, on unrelated specs (`compliance`, `copy-plan`, and the RTL precondition). Each time the
-  trace shows the same shape: requests to `/api/accounts` and `/api/backups` fail outright, then answer 502 through
-  Vite's proxy, and the API is answering again by the next spec — a restart, not a death. A rerun of the same tree
-  is green every time. **Nothing ties it to the MetaTrader work** (it predates it, and the two runs that failed had
-  no connector running), but its rate has changed and that is a claim worth checking rather than assuming: the
-  traces from both are kept outside the repo. It deserves a session of its own, not another note.
+- **The "unexplained 502" is the API restarting — narrowed from the traces, then caught in the act** (day 16;
+  the owner's instruction to read the traces before treating the rate as a claim. 13c added
+  `trace: 'retain-on-failure'` for exactly this, and this is the first time it paid).
 
+  | step | what it showed |
+  |---|---|
+  | the two surviving traces | Vite answered its own module requests normally (200, 1–3 ms) **at the same instants** that every `/api/…` request was refused in **3–11 ms**. A connection refused, not a slow answer. So **the API was not listening**, twice, 5.5 minutes apart in one run, and answering again by the next spec |
+  | what no trace could show | that process's own output: `webServer.stdout` was `'ignore'`, so `node --watch`'s `Restarting …` line and the startup banner with its pid went nowhere. **Both are piped now** (`playwright.config.ts`), which costs nothing on a green run |
+  | the first run with it piped | **4 × `Restarting 'server/main.ts'`, 5 startups.** The 502 is the API restarting — it is not a mystery about the proxy, the database or the port |
+  | one confirmed trigger | that run's failing tests took **9.1 h and 1.6 h**: the machine slept, and every restart line lands immediately after a sleep. On resume the watcher fires and the server restarts under whatever spec is running |
+  | tested and **false** | that an edit elsewhere in the repo restarts it. With `node --watch server/main.ts` running, appending to a root `.md`, writing in `data-e2e/` and writing in `test-results/` produced **no restart**. The watcher follows loaded modules, not the repository |
+
+  **Still open:** whether the two daytime 502s (16:55 and 17:01, no sleep involved) were restarts from some other
+  trigger. The piped output will name it next time; nothing else needs doing until then. **A candidate fix worth
+  one line of thought when it is:** the e2e run starts the app with `pnpm dev`, so the API runs under
+  `node --watch` — a watcher that has no purpose in a test run and is one source of exactly this.
+
+  **A mistake to learn from:** the second failure's traces were lost, because `test-results/` is emptied at the
+  start of the next run and the rerun came first. Copy the folder before rerunning — the memory said so.

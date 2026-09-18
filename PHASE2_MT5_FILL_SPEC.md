@@ -596,8 +596,57 @@ phase is going. Until the `#plan` fill ships, §13.1.1's interim flow still appl
 
 | question | why it is open | answered by |
 |---|---|---|
-| **What identifies "the same account"**, and what happens when the journal's account and the terminal's differ? | `accounts` stores name, type, broker and currency, and no broker account number, so the app cannot tell whether the terminal is logged into the account the card belongs to. A prop journal filled from a demo terminal would put demo numbers into a live journal. HAMRAH's demo gate was covering this by accident; the journal does not port it (D-238) | the `#plan` fill, before anything is written |
+| ~~**What identifies "the same account"**~~ | **Ruled 2026-09-17 (day 16): §17 below.** `accounts` gains a nullable broker account number by `ALTER TABLE`; null asks once, set-and-matching proceeds, set-and-not-matching **refuses** | ruled; built with the `#plan` fill (D-244) |
 | **How is the broker offset measured?** | §5's correction: the reference configured it | the `#trade` fill, first decision |
 | **Amendment 1's plan-path assertion** (the plan fill calls only `orders_get` and `positions_get`) | there is no plan-fill path to name yet; today's whole connector satisfies it, because no history call is on the allow-list | written first in the `#plan` fill session, before its code |
 | **Stop-limit orders:** is the entry `price_stoplimit` and the trigger `price_open`? | normalised that way on day 16 (`normalize.py`), never seen on the live terminal | checked on the live terminal before a `#plan` is filled from one |
 
+## 17. Which account the terminal is — ruled 2026-09-17 (day 16), built with the `#plan` fill
+
+**The gap.** The journal's account and the terminal's account are two different things and can disagree.
+`accounts` holds name, type, broker and currency, and **no broker account number**, so nothing in the app could
+tell whether the terminal it is reading is the account the card belongs to. HAMRAH's demo gate was covering that
+by accident, and the journal does not port it (D-238).
+
+**The column.** `accounts` gains a **nullable** broker account number — `ALTER TABLE` only, the same shape as the
+three threshold columns of migration 0005, **no rebuild**.
+
+**The three states, and what each does at fill time:**
+
+| the column | what happens |
+|---|---|
+| **null** | the first fill **asks once, explicitly**: *"link this journal account to Alpari 53080421?"* An explicit one-time decision, never a silent bind — and no setup field he has to know about before he starts |
+| **set, and matching** | proceed |
+| **set, and not matching** | **refuse** |
+
+**`account_type` is not checked separately.** If the login matches, the type matches by definition.
+
+**The escape hatch is the account form**: he can change the bound account deliberately, if he really moves brokers.
+
+### Why this refuses, and why that is not a breach of the advisory-only rule
+
+> **A warning about his judgement never blocks. A mismatch between two systems is not a judgement — it is an
+> error, and it blocks.**
+
+`SPEC.md` §2's second half — *a warning never blocks a save* — holds because **the journal records what he did,
+including what he should not have done**: a 2% risk against his own 1% ceiling is a fact about his trading, and
+the app's job is to record it, not to prevent it.
+
+This is not that. Filling a prop journal from a demo terminal is **not a decision being recorded; it is data
+imported from the wrong machine**, and it produces numbers that look right and are wrong, with no recovery but
+noticing. That is the boundary, written here so this is not later "softened" to a warning for consistency with
+the others.
+
+## 18. Starting the connector — decided, and not today
+
+`pnpm connector` in its own window is **today's scaffolding, not the answer.** The answer is the mechanism the
+journal server already uses: **`scripts/install-startup.ps1`, hidden, at logon** (D-194–D-198).
+
+Two things it is deliberately **not**:
+
+- **not a button in the app**, and
+- **not a process the Node server spawns** — that would give the app a capability it does not have, and couple
+  the journal to the connector, which §9 keeps independent on purpose.
+
+**It belongs to the session that builds the fill**, not to a session of its own, and it is written here so it is
+not reinvented as a button by whoever next finds `pnpm connector` inconvenient.

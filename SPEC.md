@@ -69,7 +69,10 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
    token scan, weaker than a syntax-tree walk, that allows eight named calls and refuses every runtime name
    resolver it knows of. It allows *calls*, not *fields*. Its rules and limits are D-236 and D-237.
 2. **A warning never blocks a save.** Risk, R:R and loss-limit warnings are advice about his own discipline; the
-   save is always his (`PHASE2_PLAN_CARD_SPEC.md` §6).
+   save is always his (`PHASE2_PLAN_CARD_SPEC.md` §6). **This is about his judgement, and only that.** A
+   *mismatch between two systems* — the terminal logged into one account, the card belonging to another — is not
+   a judgement but an error, and it **refuses** (`PHASE2_MT5_FILL_SPEC.md` §17, D-244). Read that section before
+   making any refusal in the MetaTrader path "consistent" with this rule; the two are different things.
 
 Every other document points here rather than restating it (D-228). Before 2026-09-17 three of them cited
 "`CLAUDE.md`'s advisory-only rule", which never existed (`CLAIMS_AUDIT.md`).
@@ -666,7 +669,7 @@ it; that was the owner's choice.
 | **14g** ✅ | a deleted card can be destroyed, from its deleted row only · the dialog states what goes with it · the storage read-out | D-224–D-226 |
 | **15** ✅ | `PHASE5_BEFORE_MT5_SPEC.md` §1 answered: `ADD COLUMN` can carry a cross-column CHECK, held by a test · `CLAIMS_AUDIT.md` | D-227 |
 | **15b** ✅ | documents only: the audit's rulings applied — MT5 Amendment 2 §13.1.1 reached the repo · the advisory-only rule given one home · the ticket index versus soft delete ruled · the result→trade link gated · the streak table corrected · the `.sql` banner narrowed · this log. Then the owner's follow-up rulings: 0002 left unedited, and §3's rebuild banner corrected · the ticket namespaced (`ORDER`/`POSITION`/`DEAL`), unique per kind · the read-only guard built first | D-228–D-235 |
-| **16** ✅ | the MetaTrader phase begins, no card filled: the read-only guard first, proven red · the connector ported into `connector/` (no demo gate, no credentials, never starts a terminal) · `GET /api/terminal`, optional by construction · `#/terminal` lists pending orders and open positions, read-only, linked from nowhere · the `App.tsx` literal remainder, with the ratchet's empty-list defect fixed by ruling | D-236–D-243 |
+| **16** ✅ | the MetaTrader phase begins, no card filled: the read-only guard first, proven red · the connector ported into `connector/` (no demo gate, no credentials, never starts a terminal) · `GET /api/terminal`, optional by construction · `#/terminal` lists pending orders and open positions, read-only, linked from nowhere · the `App.tsx` literal remainder, with the ratchet's empty-list defect fixed by ruling. Then the owner's rulings for the fill: the journal account is bound to one broker account and a mismatch **refuses** · the connector starts at logon, never from a button | D-236–D-245 |
 
 **Removed on 15b: the "next" row under 11e** that named Day-10 B1 and B3. Both were **done on 12a** (D-147,
 D-148; the 12a row below says so). The row was never struck, and on 2026-09-17 it put a 2.5-hour line for finished

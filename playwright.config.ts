@@ -172,5 +172,19 @@ export default defineConfig({
     },
     reuseExistingServer: false,
     timeout: 60_000,
+    /**
+     * **The API's own output is kept, because the traces ran out of things to say** (day 16).
+     *
+     * 13c kept traces for the unexplained 502 (`trace: 'retain-on-failure'`), and on day 16 that paid: two runs
+     * failed, and both traces show the same thing — Vite answering its own requests normally while `/api/…` is
+     * refused in 3–11 ms, which is a connection refused, not a slow answer. So the API was not listening, twice,
+     * minutes apart, and recovered on its own each time.
+     *
+     * What no trace can show is what that process was doing, because its stdout was thrown away — including the
+     * line `node --watch` prints when it restarts, and the startup banner with its pid. Piping both is the next
+     * piece of evidence, and it costs nothing on a green run.
+     */
+    stdout: 'pipe',
+    stderr: 'pipe',
   },
 })
