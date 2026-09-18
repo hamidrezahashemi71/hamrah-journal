@@ -623,6 +623,11 @@ three threshold columns of migration 0005, **no rebuild**.
 
 **The escape hatch is the account form**: he can change the bound account deliberately, if he really moves brokers.
 
+**The column lands with its reader, not before** (owner's ruling, day 16, on the fence that kept it out of that
+session). It is the same rule that has deferred `risk_amount_minor` for weeks: **a column nothing reads is a
+column whose shape can be wrong without anyone finding out.** So the `ALTER TABLE`, the question, the match and
+the refusal are one piece of work, in the `#plan` fill session.
+
 ### Why this refuses, and why that is not a breach of the advisory-only rule
 
 > **A warning about his judgement never blocks. A mismatch between two systems is not a judgement — it is an

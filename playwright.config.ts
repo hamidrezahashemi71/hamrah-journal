@@ -133,7 +133,19 @@ export default defineConfig({
      * (D-175, 13a, 13b-2). It runs in the command rather than in `globalSetup` so that it precedes the server
      * whatever Playwright's hook order is, and it refuses any folder but `data-e2e/` (`server/db/e2e-root.ts`).
      */
-    command: 'node e2e/reset-journal.ts && pnpm dev',
+    /**
+     * **`dev:test`, not `dev`: the API runs without `node --watch` here** (day 17, D-246).
+     *
+     * A file watcher in a test run is a source of nondeterminism with no benefit. Day 16 proved this one restarts
+     * the API mid-run — `Restarting 'server/main.ts'` in the piped output below, four times in one run — and every
+     * restart is a window in which `/api/…` is refused and whatever spec is running fails on a 502 that looks like
+     * an application bug. The client keeps **Vite's** watcher: it is served from source and needs it.
+     *
+     * **The second time this watcher has caused harm.** On 11b, saving a `.sql` file while `pnpm dev` ran migrated
+     * the real journal (D-089, and §3's standing banner). That was routed around with a warning; this removes the
+     * watcher from the one place it has no purpose at all.
+     */
+    command: 'node e2e/reset-journal.ts && pnpm dev:test',
     url: 'http://127.0.0.1:5173',
     /**
      * Its own database and media directory, thrown away at the start of every run.
