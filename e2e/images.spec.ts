@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { GIF_BASE64, openADay, pasteImage, PNG_BASE64 } from './helpers.ts'
+import { GIF_BASE64, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpers.ts'
 
 /**
  * The rest of the image surface, in a browser: reorder, per-image delete, and the delete
@@ -93,6 +93,7 @@ test('images can be reordered and removed one at a time', async ({ page }) => {
 
   // And the deleted one is gone from the server, not just from the screen.
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
   await expect(page.locator('ol li img')).toHaveCount(1)
 })
 
@@ -147,6 +148,7 @@ test('retrying after a failed image upload does not duplicate the card', async (
   await expect(page.locator('ol li img')).toHaveCount(2)
 
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
   await expect(page.locator('ol > li')).toHaveCount(1)
   await expect(page.locator('ol li img')).toHaveCount(2)
 })

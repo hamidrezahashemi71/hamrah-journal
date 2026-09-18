@@ -46,3 +46,32 @@
   font-size: var(--text-xs);
   color: var(--loss);
 }
+
+/* The selection and its one destructive control (day 17 §3), above the rows it would take. */
+.selection {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  align-self: stretch;
+}
+
+.selectionCount {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* The checkbox sits with the "Deleted" marker, so a row has one place where its state is said and chosen. */
+.select {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  cursor: pointer;
+}
+
+.select input {
+  margin: 0;
+  accent-color: var(--accent-fill);
+  cursor: pointer;
+}

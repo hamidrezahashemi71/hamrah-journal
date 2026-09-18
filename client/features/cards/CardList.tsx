@@ -8,8 +8,7 @@ import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
-import { FoldControls } from './fold/FoldControls.tsx'
-import { useCardFolds } from './fold/useCardFolds.ts'
+import type { CardFolds } from './fold/useCardFolds.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
@@ -46,6 +45,11 @@ interface CardListProps {
    * Empty while the list is loading or the balance is unknown, so the button never appears early.
    */
   recordable: ReadonlySet<string>
+  /**
+   * Which cards are folded — **held by `MonthPage` since day 17 §4**, because the controls that change it now sit
+   * in the sticky header, above this list. Still this view's state and still never stored (14c, D-209).
+   */
+  folds: CardFolds
   onEdit: (card: Card) => void
   onDelete: (card: Card) => void
   onRecord: (card: Card) => void
@@ -58,21 +62,15 @@ export function CardList({
   currency,
   instruments,
   recordable,
+  folds,
   onEdit,
   onDelete,
   onRecord,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
-  /**
-   * **Which cards are folded: this view's state, never stored** (14c, D-209). Held here because the list is the day
-   * on screen and stays mounted across a save (`useResource` keeps its data while it re-reads). Each card is handed
-   * its fold and its kind's summary line; the chevron changes it, and the card surface never does (§4).
-   */
-  const folds = useCardFolds()
 
   return (
     <>
-      <FoldControls folds={folds} />
       {/* An ordered list, because that is what a day of a journal is: the order carries meaning and
           the count is worth announcing. Each View renders an <article> inside its <li>. */}
       <ol className={styles.list}>

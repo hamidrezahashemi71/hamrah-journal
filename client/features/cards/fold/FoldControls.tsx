@@ -5,27 +5,21 @@ import type { CardFolds } from './useCardFolds.ts'
 import styles from './FoldControls.module.css'
 
 /**
- * **Fold all, unfold all, and how the day opens** (14c §5) — one quiet row above the day's cards, because a busy
- * day is when he reaches for them. The stored preference sits beside the two actions so it is found where it
- * matters; ticking it changes the next load, not the cards on screen.
+ * **Fold all and unfold all** (14c §5) — two quiet controls in the sticky header since day 17 §4, because a busy
+ * day is when he reaches for them and the header is where he can always reach.
+ *
+ * The "Start folded" checkbox was removed on day 17 §5: a day opens folded, always, so there is nothing to choose.
  */
 export function FoldControls({ folds }: { folds: CardFolds }) {
   const words = useWords(CARDS_WORDS).fold
 
   return (
     <div className={styles.row}>
-      <label className={styles.preference}>
-        <input
-          type="checkbox"
-          checked={folds.startFolded}
-          onChange={(event) => { folds.setStartFolded(event.target.checked) }}
-        />
-        {words.startFolded}
-      </label>
       <Button variant="ghost" size="sm" onClick={() => { folds.setAll(true) }}>
         {words.foldAll}
       </Button>
-      <Button variant="ghost" size="sm" onClick={() => { folds.setAll(false) }}>
+      {/* `data-unfold-all`: the e2e suite opens the day's cards through this control in every language (day 17 §5). */}
+      <Button variant="ghost" size="sm" data-unfold-all onClick={() => { folds.setAll(false) }}>
         {words.unfoldAll}
       </Button>
     </div>

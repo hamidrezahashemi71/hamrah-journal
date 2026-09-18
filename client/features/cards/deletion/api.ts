@@ -23,6 +23,38 @@ export async function readPermanentLoss(id: string, signal: AbortSignal): Promis
   )
 }
 
+/**
+ * What destroying a **selection** takes with it (day 17 §3) — the same per-card endpoint, asked once per card and
+ * added up here. No new route: the numbers are the server's, and the sum is a question about the screen's selection.
+ * `backups.holding` is the **largest** of them, not a total: a backup holding three of the selected cards is one
+ * backup, and summing would say seven backups hold them when there are only three. It is therefore a **lower
+ * bound** — two cards held by two different single backups read as 1 — and the sentence for a selection says "at
+ * least" for exactly that reason (`data-integrity-reviewer`, day 17). The true union needs backup ids, which the
+ * per-card endpoint does not return, and inventing a bigger number would be worse than a stated floor.
+ */
+export async function readPermanentLossOf(ids: readonly string[], signal: AbortSignal): Promise<PermanentLoss> {
+  const losses = await Promise.all(ids.map((id) => readPermanentLoss(id, signal)))
+  return losses.reduce<PermanentLoss>(
+    (total, loss) => ({
+      images: total.images + loss.images,
+      linked: { live: total.linked.live + loss.linked.live, deleted: total.linked.deleted + loss.linked.deleted },
+      backups: {
+        holding: Math.max(total.backups.holding, loss.backups.holding),
+        kept: Math.max(total.backups.kept, loss.backups.kept),
+        oldest: oldestOf(total.backups.oldest, loss.backups.oldest),
+      },
+    }),
+    { images: 0, linked: { live: 0, deleted: 0 }, backups: { holding: 0, kept: 0, oldest: null } },
+  )
+}
+
+/** ISO-8601 with offset compares correctly only as instants (D-026), never as text. */
+function oldestOf(left: string | null, right: string | null): string | null {
+  if (left === null) return right
+  if (right === null) return left
+  return Date.parse(left) <= Date.parse(right) ? left : right
+}
+
 export async function deleteCardPermanently(id: string): Promise<{ images: number }> {
   return unwrap<{ images: number }>(await api.api.cards[':id'].permanent.$delete({ param: { id } }))
 }

@@ -7,6 +7,12 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
 /**
  * **A deleted card can be taken back** (14e, D-218) — right away from the strip, or later from its own day.
  *
+ * **Updated on day 17 §2, which the owner ruled reverses 14g §1 for the common case**: the strip now counts down and
+ * the card is destroyed at zero, so the assertions that described 14e's strip — a Restore button, a pause while it is
+ * pointed at, an expiry that only hid it — describe behaviour that no longer exists. They are rewritten here rather
+ * than kept, because keeping them would mean not building what was ruled. What they were *about* is unchanged: a
+ * deleted card comes back whole, from the strip or from its day.
+ *
  * The incident was a `#plan` deleted by mistake while writing up the day, so the plan is the subject wherever a kind
  * has to be chosen. What each restore brings back is checked against the server, not only the screen.
  *
@@ -54,17 +60,17 @@ test('the strip offers a deleted plan back, and the plan returns — open again,
 
   await deleteFromRow(page, rowOf(page, '#plan'))
   await expect(rowOf(page, '#plan')).toHaveCount(0)
-  await expect(strip(page).getByRole('status')).toHaveText(/^Deleted #plan at \d{2}:\d{2}\.$/)
+  await expect(strip(page).getByRole('status')).toHaveText(/^Deleted #plan at \d{2}:\d{2} — gone for good in \d{1,2}s\.$/)
   expect(await cardIdsOnToday(page, accountId)).toEqual([])
 
-  await strip(page).getByRole('button', { name: 'Restore' }).click()
+  await strip(page).getByRole('button', { name: 'Undo' }).click()
   await expect(rowOf(page, '#plan')).toBeVisible()
   await expect(strip(page)).toHaveCount(0)
   await expect(openPlans.getByText('XAUUSD')).toBeVisible()
   expect(await cardIdsOnToday(page, accountId)).toEqual([id])
 })
 
-test('the strip goes when he moves on — another dialog, or its time running out while nobody points at it', async ({ page }) => {
+test('the strip goes when he moves on, and the window keeps running underneath it', async ({ page }) => {
   await page.clock.install()
   await aPlanOnToday(page, 'Strip leaves')
 
@@ -75,14 +81,12 @@ test('the strip goes when he moves on — another dialog, or its time running ou
   await page.keyboard.press('Escape')
   await dialogClosed(page)
 
+  // Pointing at it holds nothing back any more (day 17 §2): the number on screen is the number of seconds he has.
   await postCard(page, goldPlan(accountOnPage(page), todayAndYesterday().today, 439_000, 10))
   await page.reload()
   await deleteFromRow(page, rowOf(page, '#plan'))
   await strip(page).hover()
-  await page.clock.fastForward(30_000)
-  await expect(strip(page), 'held while pointed at').toBeVisible()
-  await page.mouse.move(0, 0)
-  await page.clock.fastForward(21_000)
+  await page.clock.fastForward(16_000)
   await expect(strip(page)).toHaveCount(0)
 })
 
@@ -125,7 +129,7 @@ test('a restored card has its screenshots back, and they load', async ({ page })
   await dialogClosed(page)
   await expect(page.locator('ol li img')).toHaveCount(0)
 
-  await strip(page).getByRole('button', { name: 'Restore' }).click()
+  await strip(page).getByRole('button', { name: 'Undo' }).click()
   const image = page.locator('ol li img')
   await expect(image).toHaveCount(1)
   await expect.poll(() => image.evaluate((element) => (element as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
@@ -142,6 +146,6 @@ test('Farsi offers the same way back', async ({ page }) => {
   await dialogClosed(page)
   await expect(strip(page).getByRole('status')).toContainText('حذف شد')
 
-  await strip(page).getByRole('button', { name: 'بازگردانی' }).click()
+  await strip(page).getByRole('button', { name: 'بازگردانی' }).click()  // Undo, in the approved word (§17)
   await expect(rowOf(page, '#plan')).toBeVisible()
 })

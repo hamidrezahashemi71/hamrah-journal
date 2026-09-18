@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { apply } from './form-cases.ts'
-import { blur, dialogClosed, openAccountForm } from './helpers.ts'
+import { blur, dialogClosed, openAccountForm, unfoldAll } from './helpers.ts'
 
 /**
  * **Numbers read the way MetaTrader prints them, whichever way the page runs** — PHASE3 spec §3 and §4.
@@ -123,6 +123,7 @@ test('every figure reads in the order it is written — money, risk, the strip d
 
   await readsLeftToRight(page.getByRole('region', { name: /^Open plans/ }).getByText(/^\d{1,2} [A-Z][a-z]{2} 13:32$/))
 
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads the sentence inside the card
   const planRow = page.locator('ol > li').filter({ hasText: '#plan' })
   await readsLeftToRight(planRow.getByText('#plan', { exact: true }))
 

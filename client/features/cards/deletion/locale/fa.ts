@@ -9,11 +9,21 @@ import type en from './en.ts'
  * rows say it) and R1's tone. A hashtag, a clock time and a count are isolated, so the sentence runs right to left.
  */
 const fa = {
+  /**
+   * The countdown's words (day 17 §2) are **proposed, not yet approved** — `FARSI_COPY_REVIEW.md` §21 carries them
+   * for the owner's ruling, as the rule requires for any string written after his review. The vocabulary is §17's
+   * and §19's: `بازگردانی`, `حذف برای همیشه`, `کارت‌های حذف‌شده`.
+   */
   strip: {
-    deleted: (hashtag: string, time: string): ReactNode => sentence(ltr(hashtag), ' ساعت ', ltr(time), ' حذف شد.'),
-    restore: 'بازگردانی',
-    restoring: 'در حال بازگردانی…',
+    oneDeleted: (hashtag: string, time: string, seconds: number): ReactNode =>
+      sentence(ltr(hashtag), ' ساعت ', ltr(time), ' حذف شد — تا ', ltr(String(seconds)), ' ثانیهٔ دیگر برای همیشه حذف می‌شود.'),
+    manyDeleted: (count: number, seconds: number): ReactNode =>
+      sentence(ltr(String(count)), ' کارت حذف شد — تا ', ltr(String(seconds)), ' ثانیهٔ دیگر برای همیشه حذف می‌شوند.'),
+    undo: 'بازگردانی',
     dismiss: 'بستن',
+    notDeleted: 'یکی از کارت‌ها برای همیشه حذف نشد؛ هنوز در کارت‌های حذف‌شدهٔ همان روز هست.',
+    notRestored: 'یکی از کارت‌ها برنگشت؛ هنوز در کارت‌های حذف‌شدهٔ همان روز هست.',
+    restoring: 'در حال بازگردانی…',
     error: 'کارت بازگردانی نشد.',
   },
   day: {
@@ -21,6 +31,9 @@ const fa = {
     list: 'کارت‌های حذف‌شدهٔ این روز',
     marker: 'حذف‌شده',
     restore: 'بازگردانی',
+    // Proposed for the owner's ruling — `FARSI_COPY_REVIEW.md` §21 (day 17 §3).
+    selectedCount: (count: number): ReactNode => sentence(ltr(String(count)), ' انتخاب‌شده'),
+    deleteSelected: 'حذف انتخاب‌شده‌ها برای همیشه…',
   },
   // `FARSI_COPY_REVIEW.md` §19, approved by the owner on 2026-09-17 (14g, D-224).
   permanent: {
@@ -39,6 +52,17 @@ const fa = {
     linkedDeleted: (count: number, hashtag: string): ReactNode =>
       sentence(ltr(String(count)), ' ', ltr(hashtag), ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     balance: 'موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود.',
+    // Proposed for the owner's ruling — `FARSI_COPY_REVIEW.md` §21 (day 17 §3).
+    manyTitle: (count: number): string => `${count} کارت برای همیشه حذف شوند؟`,
+    manyImages: (cards: number, images: number): ReactNode =>
+      images === 0
+        ? sentence('این کار ', ltr(String(cards)), ' کارت را از ژورنال حذف می‌کند؛ تصویری ندارند.')
+        : sentence('این کار ', ltr(String(cards)), ' کارت و ', ltr(String(images)), ' تصویرشان را از ژورنال حذف می‌کند، همراه با فایل‌های تصویر روی دیسک.'),
+    manyLinked: (count: number): ReactNode =>
+      sentence(ltr(String(count)), ' کارت که از این‌ها ثبت شده‌اند پیوندشان را از دست می‌دهند و دیگر برنمی‌گردد.'),
+    manyBackupsHold: (holding: number, kept: number, takenAt: ReactNode): ReactNode =>
+      sentence('کارت‌ها همین حالا از ژورنال حذف می‌شوند. دست‌کم ', ltr(String(holding)), ' از ', ltr(String(kept)), ' پشتیبانِ نگهداری‌شده هنوز آن‌ها را همراه با تصویرهایشان دارند — قدیمی‌ترینشان از ', takenAt, ' — تا وقتی پشتیبان‌های تازه‌تر جایشان را بگیرند.'),
+    manyBackupsNone: 'هیچ پشتیبانی آن‌ها را ندارد. پس از حذف، دیگر راهی برای برگرداندنشان نیست.',
     /** The day and the clock isolated one at a time, as `backup.takenAt` does, so `ساعت` keeps its place. */
     takenAt: (day: string, clock: string): ReactNode => sentence(ltr(day), ' ساعت ', ltr(clock)),
     backupsHold: (holding: number, kept: number, oldest: ReactNode): ReactNode =>

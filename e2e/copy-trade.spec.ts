@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -60,6 +60,7 @@ async function aSavedTrade(page: Page, name: string): Promise<Card> {
     risk_input_mode: 'PERCENT',
   })
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
   await expect(tradeRow(page)).toBeVisible()
 
   const response = await page.request.get(`/api/accounts/${accountId}/days/${today}`)
@@ -95,6 +96,7 @@ test('a trade copies the same strings in Farsi', async ({ page }) => {
   const row = await aSavedTrade(page, 'Copy trade in Farsi')
   await page.evaluate((key) => { localStorage.setItem(key, 'fa') }, LANGUAGE_STORAGE_KEY)
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
   await expect(page.locator('html')).toHaveAttribute('lang', 'fa')
 
   // Every icon on the row, in ticket order — located by position rather than by label, so this checks the strings

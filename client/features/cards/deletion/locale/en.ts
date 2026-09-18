@@ -4,11 +4,18 @@ import { ltr, sentence } from '../../../../app/locale/isolate.ts'
 
 /** The way back from a delete (14e, D-218) — the strip after a delete, and a day's deleted cards. */
 const en = {
+  /** The countdown after a delete (day 17 §2): fifteen seconds, then the card is destroyed. */
   strip: {
-    deleted: (hashtag: string, time: string): ReactNode => sentence('Deleted ', ltr(hashtag), ' at ', ltr(time), '.'),
-    restore: 'Restore',
-    restoring: 'Restoring…',
+    oneDeleted: (hashtag: string, time: string, seconds: number): ReactNode =>
+      sentence('Deleted ', ltr(hashtag), ' at ', ltr(time), ' — gone for good in ', ltr(String(seconds)), 's.'),
+    manyDeleted: (count: number, seconds: number): ReactNode =>
+      sentence(ltr(String(count)), ' cards deleted — gone for good in ', ltr(String(seconds)), 's.'),
+    undo: 'Undo',
     dismiss: 'Dismiss',
+    /** The window ran out and the card could not be destroyed: it is still here, still deleted. */
+    notDeleted: 'A card could not be deleted for good. It is still in the deleted cards for its day.',
+    notRestored: 'A card could not be brought back. It is still in the deleted cards for its day.',
+    restoring: 'Restoring…',
     error: 'Could not restore the card.',
   },
   day: {
@@ -16,6 +23,10 @@ const en = {
     list: 'Deleted cards on this day',
     marker: 'Deleted',
     restore: 'Restore',
+    /** The selection, and what it would destroy in one press (day 17 §3). */
+    selectedCount: (count: number): ReactNode => sentence(ltr(String(count)), ' selected'),
+    /** Its own words, so one view never offers two controls reading the same thing. */
+    deleteSelected: 'Delete selected permanently…',
   },
   /** Destroying a card already deleted (14g, D-224) — reachable only from a deleted card's row. */
   permanent: {
@@ -36,6 +47,17 @@ const en = {
         ' at it as well, and would be restored without the link.',
       ),
     balance: 'The balance does not change: it stopped counting this card when you deleted it.',
+    /** The same dialog, speaking for a selection (day 17 §3). */
+    manyTitle: (count: number): string => `Delete ${String(count)} cards permanently?`,
+    manyImages: (cards: number, images: number): ReactNode =>
+      images === 0
+        ? sentence('This removes ', ltr(String(cards)), ' cards from the journal. They have no images.')
+        : sentence('This removes ', ltr(String(cards)), ' cards and their ', ltr(String(images)), ` image${images === 1 ? '' : 's'} from the journal, including the image files on disk.`),
+    manyLinked: (count: number): ReactNode =>
+      sentence(ltr(String(count)), ` card${count === 1 ? '' : 's'} recorded from `, count === 1 ? 'one of these' : 'these', count === 1 ? ' loses' : ' lose', ' the link, and it cannot be put back.'),
+    manyBackupsHold: (holding: number, kept: number, takenAt: ReactNode): ReactNode =>
+      sentence('They leave the journal now. At least ', ltr(String(holding)), ' of the ', ltr(String(kept)), ' kept backups still hold them, with their images — the oldest from ', takenAt, ' — until newer backups replace them.'),
+    manyBackupsNone: 'No kept backup holds them. Once they are removed, nothing can bring them back.',
     /** The oldest backup's moment, as the backup panel says it: "15 Sep at 08:00", one left-to-right run. */
     takenAt: (day: string, clock: string): ReactNode => ltr(`${day} at ${clock}`),
     backupsHold: (holding: number, kept: number, oldest: ReactNode): ReactNode =>

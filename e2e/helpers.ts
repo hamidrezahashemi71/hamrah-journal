@@ -49,8 +49,14 @@ export async function openAccountForm(page: Page): Promise<void> {
 /**
  * A fresh account, which lands on today's day tab by itself. Creating one navigates straight into its
  * current month and day (`AccountsPage.handleCreate`), so there is no tab to click.
+ *
+ * **It unfolds the day, explicitly** (day 17 §5). A day now opens folded, and a folded card shows one line, so
+ * every spec that reads a card's content has to open the cards first. That step is written **here, once**, rather
+ * than in the thirty specs that call this — and it is a real press of the real control, not a default restored for
+ * the suite's benefit: the fold default is the product's, and a test that depended on it was a test that broke when
+ * the product changed. Pass `{ unfolded: false }` where the fold state is itself the subject (`fold.spec.ts`).
  */
-export async function openADay(page: Page, name: string): Promise<void> {
+export async function openADay(page: Page, name: string, options: { unfolded?: boolean } = {}): Promise<void> {
   await openAccountForm(page)
 
   await page.getByLabel('Name').fill(name)
@@ -72,6 +78,23 @@ export async function openADay(page: Page, name: string): Promise<void> {
    * better than nothing is a real question and a separate one.
    */
   await expect(page.getByRole('button', { name: '#analysis' })).toBeEnabled()
+
+  if (options.unfolded !== false) await unfoldAll(page)
+}
+
+/**
+ * Open every card on the day — the explicit fold step of day 17 §5. Harmless on a day with no cards: the control
+ * lives in the sticky header, beside the picker, whether or not anything is folded.
+ */
+export async function unfoldAll(page: Page): Promise<void> {
+  // By its hook, not its name: the Farsi specs read the same cards through the same control (day 17 §5).
+  await page.locator('[data-unfold-all]').click()
+
+  // **And wait for the cards to finish opening.** Folding is animated (14c), so for ~200 ms after the press a card
+  // is mid-height. A spec that measured a row in that window read a number that was true of no state the card was
+  // ever in — which is exactly how `copy-plan.spec.ts`'s "the card keeps its height" first went red here, against a
+  // card that had not moved at all. Under reduced motion there is nothing running and this returns at once.
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
 }
 
 /** A 1x1 PNG — a screenshot that exists, for any spec that needs one. */

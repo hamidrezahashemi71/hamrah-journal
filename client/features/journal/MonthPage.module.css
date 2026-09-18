@@ -25,3 +25,24 @@
   display: flex;
   gap: var(--space-2);
 }
+
+/*
+ * The day's controls (day 17 §4): the picker and the fold buttons, at the top of the day and sticking directly
+ * under the month header — `--sticky-offset` is that header's measured height (`useStickyOffset`), because it wraps.
+ *
+ * Inside the tab panel, not in the header: this is the day's own content, and the picker is how `day-tabs.spec.ts`
+ * knows the panel really is the day. Opaque, because the cards scroll under it.
+ */
+.dayControls {
+  position: sticky;
+  inset-block-start: var(--sticky-offset, 0);
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  background: var(--bg-page);
+  border-bottom: 1px solid var(--border);
+}

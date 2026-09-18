@@ -26,6 +26,10 @@ import styles from './DeletedCards.module.css'
  *
  * A `ul`, never an `ol`: the day's cards are the page's ordered list, and these are not among them. Remounted per
  * day by `key`, so the control starts closed on every day.
+ *
+ * **Several at once** (day 17 §3): each row can be selected, and one press destroys the selection with 14g's dialog
+ * stating the totals across all of them. 14g §1's rule is unchanged — still only from here, still two acts — and
+ * the friction that matters is the second confirmation, not repeating it once per card.
  */
 interface DeletedCardsProps {
   accountId: string
@@ -38,10 +42,13 @@ interface DeletedCardsProps {
 }
 
 export function DeletedCards({ accountId, day, version, currency, instruments, onRestored }: DeletedCardsProps) {
-  const words = useWords(DELETION_WORDS).day
+  const deletionWords = useWords(DELETION_WORDS)
+  const words = deletionWords.day
   const common = useWords(COMMON_WORDS)
   const deleted = useResource((signal) => readDeletedCards(accountId, day, signal), [accountId, day, version])
   const [open, setOpen] = useState(false)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [destroyingSelection, setDestroyingSelection] = useState(false)
 
   if (deleted.error !== null) {
     return (
@@ -56,17 +63,61 @@ export function DeletedCards({ accountId, day, version, currency, instruments, o
   const cards = deleted.data ?? []
   if (cards.length === 0) return null
 
+  // A card restored or destroyed elsewhere leaves the list; the selection follows it out rather than pointing at rows
+  // that are no longer there.
+  const chosen = cards.filter((card) => selected.has(card.id))
+
+  function toggle(id: string, on: boolean): void {
+    setSelected((current) => {
+      const next = new Set(current)
+      if (on) next.add(id)
+      else next.delete(id)
+      return next
+    })
+  }
+
   return (
     <section className={styles.deleted} aria-label={words.list}>
       <Button variant="ghost" size="sm" aria-expanded={open} onClick={() => { setOpen(!open) }}>
         {words.count(cards.length)}
       </Button>
       {open && (
-        <ul className={styles.list}>
-          {cards.map((card) => (
-            <DeletedCard key={card.id} card={card} currency={currency} instruments={instruments} onRestored={onRestored} onDestroyed={deleted.reload} />
-          ))}
-        </ul>
+        <>
+          {chosen.length > 0 && (
+            <div className={styles.selection}>
+              <span className={styles.selectionCount}>{words.selectedCount(chosen.length)}</span>
+              <Button variant="ghost" size="sm" onClick={() => { setDestroyingSelection(true) }}>
+                {words.deleteSelected}
+              </Button>
+            </div>
+          )}
+          <ul className={styles.list}>
+            {cards.map((card) => (
+              <DeletedCard
+                key={card.id}
+                card={card}
+                currency={currency}
+                instruments={instruments}
+                selected={selected.has(card.id)}
+                onSelect={(on) => { toggle(card.id, on) }}
+                onRestored={onRestored}
+                onDestroyed={deleted.reload}
+              />
+            ))}
+          </ul>
+        </>
+      )}
+      {destroyingSelection && (
+        <PermanentDeleteDialog
+          cards={chosen}
+          onPartlyDeleted={deleted.reload}
+          onCancel={() => { setDestroyingSelection(false) }}
+          onDeleted={() => {
+            setDestroyingSelection(false)
+            setSelected(new Set())
+            deleted.reload()
+          }}
+        />
       )}
     </section>
   )
@@ -76,12 +127,15 @@ interface DeletedCardProps {
   card: Card
   currency: string
   instruments: readonly Instrument[]
+  /** In the selection that one press would destroy (day 17 §3). */
+  selected: boolean
+  onSelect: (selected: boolean) => void
   onRestored: () => void
   /** Destroyed for good: only this list changes — the card was already off the day. */
   onDestroyed: () => void
 }
 
-function DeletedCard({ card, currency, instruments, onRestored, onDestroyed }: DeletedCardProps) {
+function DeletedCard({ card, currency, instruments, selected, onSelect, onRestored, onDestroyed }: DeletedCardProps) {
   const words = useWords(DELETION_WORDS)
   const foldWords = useWords(CARDS_WORDS).fold
   const errorText = useErrorText()
@@ -105,7 +159,10 @@ function DeletedCard({ card, currency, instruments, onRestored, onDestroyed }: D
 
   return (
     <li className={styles.item} data-deleted-card>
-      <span className={styles.marker}>{words.day.marker}</span>
+      <label className={styles.select}>
+        <input type="checkbox" checked={selected} onChange={(event) => { onSelect(event.target.checked) }} />
+        <span className={styles.marker}>{words.day.marker}</span>
+      </label>
       <View
         card={card}
         definition={getCardKind(card.kind)}
@@ -132,7 +189,7 @@ function DeletedCard({ card, currency, instruments, onRestored, onDestroyed }: D
       )}
       {destroying && (
         <PermanentDeleteDialog
-          card={card}
+          cards={[card]}
           onCancel={() => { setDestroying(false) }}
           onDeleted={() => {
             setDestroying(false)

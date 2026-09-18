@@ -1,28 +1,67 @@
-import { useState } from 'react'
+import { useEffect, useEffectEvent, useState } from 'react'
 
 import type { Card } from '../../../../shared/schemas/card.ts'
+import { useWords } from '../../../app/locale/useWords.ts'
+import { deleteCardPermanently, restoreCard } from './api.ts'
+import { DELETION_WORDS } from './locale/index.ts'
+import {
+  DELETE_WINDOW_MS,
+  dismissIn,
+  dueBatches,
+  secondsLeft,
+  startWindow,
+  visibleBatch,
+  withoutBatch,
+  type DeleteBatch,
+} from './deletionWindow.ts'
 
 /**
- * **Deleting a card, and the moment after** (14e, D-218) — the page's state for the confirmation and the undo strip.
+ * **Deleting a card, and the fifteen seconds after** (14e, D-218; the window is day 17 §2, which reverses 14g §1
+ * for the common case).
  *
- * Moved out of `MonthPage` when the strip arrived, since that file was two lines under the ~250 rule.
+ * A delete soft-deletes as it always did, and then a strip counts down. At zero the card is **destroyed** — the
+ * same `DELETE /api/cards/:id/permanent` 14g built, called from here instead of from a dialog he had to go and
+ * find. Undo restores everything in that window.
  *
- * The strip is offered for the card just deleted **only while nothing else has happened**: it goes when another
- * dialog opens (`busy`), when the page moves to another account, month or day (`place`), when another delete is
- * asked for, when he dismisses it, or when its own timer ends (`UndoDeleteStrip`). Each is a render-time adjustment
- * rather than an effect, so the strip never flashes on the next screen before an effect clears it.
+ * ## Why the timer lives here and not in the strip
+ *
+ * 14e's timer was inside `UndoDeleteStrip`, which was right when expiry only hid the strip. Now expiry destroys,
+ * and three of the day's rules are about what happens when the strip is **not** there: dismissing it accelerates
+ * nothing, several deletes are one strip with one Undo, and a card must not be saved from destruction because he
+ * opened a dialog or moved to another day.
+ *
+ * **When it runs, and when it does not.** `deletionWindow.ts` holds the rules as pure functions; this owns the
+ * clock and the requests. If the tab or the app closes before zero, **nothing is destroyed** and the card stays
+ * soft-deleted — no server-side scheduler, which is what 14d §2 refused for backups. 14e's deleted-cards view is
+ * where those cards live, with its own manual permanent delete.
  */
+
+export { DELETE_WINDOW_MS }
+
+/** How often the countdown is redrawn. A second is what the strip shows; it is not the timer itself. */
+const TICK_MS = 250
+
+export interface PendingDeletion {
+  /** Everything deleted inside this one window, newest last. */
+  cards: readonly Card[]
+  /** Whole seconds still on the clock, never below zero. */
+  secondsLeft: number
+}
+
 export interface CardDeletion {
   /** The card whose confirmation is open. */
   deleting: Card | null
-  /** The card the strip offers back, or null. */
-  justDeleted: Card | null
-  /** Moves on every delete and restore — the day's deleted list re-reads on it. */
+  /** The window the strip offers back — null when nothing is pending here, or the strip has been dismissed. */
+  pending: PendingDeletion | null
+  /** Said when something could not be destroyed or restored; the card is still in the journal, deleted. */
+  failure: string | null
+  /** Moves on every delete, restore and destruction — the day's deleted list re-reads on it. */
   version: number
   ask: (card: Card) => void
   cancel: () => void
   deleted: () => void
   restored: () => void
+  undo: () => void
   dismiss: () => void
 }
 
@@ -36,35 +75,106 @@ interface CardDeletionOptions {
 }
 
 export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): CardDeletion {
+  // Its own words, in the language in force: what it has to say is about deleting, which is this hook's subject.
+  const words = useWords(DELETION_WORDS).strip
   const [deleting, setDeleting] = useState<Card | null>(null)
-  const [offered, setOffered] = useState<{ card: Card; place: string } | null>(null)
+  const [batches, setBatches] = useState<readonly DeleteBatch[]>([])
+  const [now, setNow] = useState(() => Date.now())
+  const [failure, setFailure] = useState<string | null>(null)
   const [version, setVersion] = useState(0)
-
-  if (offered !== null && (busy || offered.place !== place)) setOffered(null)
 
   function wrote(): void {
     setVersion((value) => value + 1)
     onWrite()
   }
 
+  /**
+   * A window ran out: destroy its cards, **one at a time and each on its own terms**. One failure leaves that card
+   * deleted-but-present and says so; it does not spare the others, which he also deleted. The journal is re-read
+   * either way, because some of them did go.
+   */
+  const expire = useEffectEvent((due: readonly DeleteBatch[]): void => {
+    setBatches((current) => due.reduce<readonly DeleteBatch[]>((rest, batch) => withoutBatch(rest, batch), current))
+    void (async () => {
+      let failed = false
+      for (const batch of due) {
+        for (const card of batch.cards) {
+          try {
+            await deleteCardPermanently(card.id)
+          } catch {
+            failed = true
+          }
+        }
+      }
+      if (failed) setFailure(words.notDeleted)
+      wrote()
+    })()
+  })
+
+  // One interval while anything is pending: it redraws every countdown and fires the windows that have run out.
+  // `Date.now()` is the authority, not a decremented counter — a background tab throttles timers, and a counter
+  // would drift away from the number on screen.
+  useEffect(() => {
+    if (batches.length === 0) return
+    const timer = window.setInterval(() => {
+      const moment = Date.now()
+      const { due } = dueBatches(batches, moment)
+      setNow(moment)
+      if (due.length > 0) expire(due)
+    }, TICK_MS)
+    return () => { window.clearInterval(timer) }
+  }, [batches])
+
+  const visible = visibleBatch(batches, place, busy)
+
   return {
     deleting,
-    justDeleted: offered?.card ?? null,
+    pending: visible === null ? null : { cards: visible.cards, secondsLeft: secondsLeft(visible, now) },
+    failure,
     version,
     ask: (card) => {
-      setOffered(null)
+      setFailure(null)
       setDeleting(card)
     },
     cancel: () => { setDeleting(null) },
+    /**
+     * Just soft-deleted. It joins the window running **in this place**, and that window's clock restarts. A window
+     * open somewhere else keeps its own clock and its own cards.
+     */
     deleted: () => {
-      if (deleting !== null) setOffered({ card: deleting, place })
+      if (deleting !== null) {
+        const moment = Date.now()
+        setNow(moment)
+        setBatches((current) => startWindow(current, deleting, place, moment))
+      }
       setDeleting(null)
       wrote()
     },
-    restored: () => {
-      setOffered(null)
-      wrote()
+    /** A card taken back from the day's deleted list, which is not this window's business. */
+    restored: () => { wrote() },
+    /**
+     * Undo: everything in this place's window comes back, and the window ends. **Each card on its own terms**, so
+     * one refusal does not strand the rest, and the journal is re-read whatever happened — a partial restore that
+     * nothing re-read would leave the screen saying something untrue.
+     */
+    undo: () => {
+      if (visible === null) return
+      setBatches((current) => withoutBatch(current, visible))
+      setFailure(null)
+      void (async () => {
+        let failed = false
+        for (const card of visible.cards) {
+          try {
+            await restoreCard(card.id)
+          } catch {
+            failed = true
+          }
+        }
+        if (failed) setFailure(words.notRestored)
+        wrote()
+      })()
     },
-    dismiss: () => { setOffered(null) },
+    /** Close the strip. **The clock keeps running**: dismissing is not consent to destroy, and not a reprieve either. */
+    dismiss: () => { setBatches((current) => dismissIn(current, place)) },
   }
 }

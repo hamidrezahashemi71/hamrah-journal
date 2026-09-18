@@ -89,7 +89,6 @@ const en = {
     unfold: 'Unfold card',
     foldAll: 'Fold all',
     unfoldAll: 'Unfold all',
-    startFolded: 'Start folded',
   },
   draft: {
     offered: (at: string): ReactNode =>

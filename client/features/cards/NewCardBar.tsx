@@ -19,8 +19,19 @@ import styles from './NewCardBar.module.css'
  * One click per kind rather than a "New card" button that then asks. The app competes with
  * Telegram, where writing a message costs no clicks at all.
  */
+/**
+ * **Two placements, named** (day 17 §4) — not a boolean, so a third one has somewhere to go
+ * (`composition-patterns`):
+ *
+ * - `bar` — the row it has always been.
+ * - `compact` — the same buttons in the sticky header, without the "New" label and with less padding, so
+ *   a new card is one click away wherever he has scrolled to in a long day.
+ */
+export type NewCardBarVariant = 'bar' | 'compact'
+
 interface NewCardBarProps {
   onPick: (id: CardKindId) => void
+  variant?: NewCardBarVariant
   disabled?: boolean
   /**
    * Where `N` sends focus. A plain prop, not `forwardRef` — React 19 passes `ref` like anything
@@ -29,12 +40,12 @@ interface NewCardBarProps {
   ref?: Ref<HTMLDivElement>
 }
 
-export function NewCardBar({ onPick, disabled = false, ref }: NewCardBarProps) {
+export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: NewCardBarProps) {
   const words = useWords(CARDS_WORDS).picker
 
   return (
-    <div className={styles.bar} ref={ref}>
-      <span className={styles.label}>{words.new}</span>
+    <div className={variant === 'compact' ? styles.compact : styles.bar} ref={ref}>
+      {variant === 'bar' && <span className={styles.label}>{words.new}</span>}
       {CARD_KIND_LIST.map((definition) => {
         const digit = digitForKind(definition.id)
 

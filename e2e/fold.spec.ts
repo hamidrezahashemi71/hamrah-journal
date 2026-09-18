@@ -1,7 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { START_FOLDED_STORAGE_KEY } from '../client/features/cards/fold/foldPreference.ts'
-import { dialogClosed, openADay, pasteImage, PNG_BASE64 } from './helpers.ts'
+import { dialogClosed, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -14,7 +13,7 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
  * - **the chevron folds and opens nothing, and the header beside it still opens the card** (§4) — the code already
  *   did the right thing through `OWN_CLICK_SELECTOR`, and this is what holds it there;
  * - the chevron is a keyboard control with a correct `aria-expanded` and an `aria-controls` that resolves;
- * - Fold all / Unfold all act now; "Start folded" is how the next load opens, stored under one key;
+ * - Fold all / Unfold all act now; a day always opens folded, with nothing stored (day 17 §5);
  * - the chevron sits at the header's trailing edge in both directions.
  *
  * **Cannot see:** whether the motion *looks* right (the owner's eye); whether a folded card really skips its
@@ -70,6 +69,7 @@ async function aDayOfEveryKind(page: Page): Promise<void> {
   await dialogClosed(page)
 
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   await expect(page.locator('ol > li')).toHaveCount(5)
   await expect(row(page, '#analysis').locator('img')).toHaveCount(1)
 }
@@ -137,6 +137,7 @@ test('the chevron folds and opens nothing; the header beside it still opens the 
   const { today } = todayAndYesterday()
   await postCard(page, { account_id: accountOnPage(page), kind: 'NOTE', day: today, body: 'Surface words' })
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   const note = row(page, '#note')
 
   await fold(page, note)
@@ -168,6 +169,7 @@ test('the copy icons in an unfolded plan still open nothing', async ({ page, con
   const { today } = todayAndYesterday()
   await postCard(page, goldPlan(accountOnPage(page), today, 439_000, 4))
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
 
   const plan = row(page, '#plan')
   await plan.hover()
@@ -182,6 +184,7 @@ test('the chevron is a keyboard control that says what it controls', async ({ pa
   const { today } = todayAndYesterday()
   await postCard(page, { account_id: accountOnPage(page), kind: 'NOTE', day: today, body: 'Keyboard words' })
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   const note = row(page, '#note')
 
   // Reached by Tab, straight after the card's own actions.
@@ -206,8 +209,8 @@ test('the chevron is a keyboard control that says what it controls', async ({ pa
   await expect(panel).toContainText('Keyboard words')
 })
 
-test('fold all and unfold all act now; "Start folded" decides how the day opens next time', async ({ page }) => {
-  await openADay(page, 'Fold all')
+test('a day opens folded, and fold all / unfold all act now', async ({ page }) => {
+  await openADay(page, 'Fold all', { unfolded: false })
   const accountId = accountOnPage(page)
   const { today } = todayAndYesterday()
   await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'First note' })
@@ -227,27 +230,18 @@ test('fold all and unfold all act now; "Start folded" decides how the day opens 
   await page.getByRole('button', { name: 'Unfold all', exact: true }).click()
   for (const each of await chevrons.all()) await expect(each).toHaveAttribute('aria-expanded', 'true')
 
-  // The preference: the cards on screen do not move; the next load opens folded.
-  const startFolded = page.getByRole('checkbox', { name: 'Start folded' })
-  await expect(startFolded, 'unfolded is the default').not.toBeChecked()
-  await startFolded.check()
-  for (const each of await chevrons.all()) await expect(each, 'ticking it refolds nothing now').toHaveAttribute('aria-expanded', 'true')
-  expect(await page.evaluate((key) => localStorage.getItem(key), START_FOLDED_STORAGE_KEY)).toBe('true')
+  // Folded is the default, with nothing to choose and nothing stored (day 17 §5): the checkbox is gone, and so is
+  // the key it wrote. Reloading opens folded however the cards were left.
+  await expect(page.getByRole('checkbox', { name: 'Start folded' }), 'the preference is gone').toHaveCount(0)
 
   await page.reload()
   await expect(chevrons).toHaveCount(2)
-  await expect(startFolded).toBeChecked()
   for (const each of await chevrons.all()) await expect(each, 'the day opens folded').toHaveAttribute('aria-expanded', 'false')
   await expect(row(page, '#note').getByText('First note', { exact: true }), 'and each still says what it is').toBeVisible()
 
-  // Nothing about any card was stored — one key, not one per card.
+  // Nothing about folding is stored at all — not one key per card, and no longer one key for the day.
   const keys = await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hamrah.cards')))
-  expect(keys).toEqual([START_FOLDED_STORAGE_KEY])
-
-  await startFolded.uncheck()
-  await page.reload()
-  await expect(chevrons).toHaveCount(2)
-  for (const each of await chevrons.all()) await expect(each, 'and opens unfolded again').toHaveAttribute('aria-expanded', 'true')
+  expect(keys).toEqual([])
 })
 
 test('the chevron sits at the header’s trailing edge, in either direction', async ({ page }) => {
@@ -257,6 +251,7 @@ test('the chevron sits at the header’s trailing edge, in either direction', as
   await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'Side words' })
   await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 500, loss_minor: 0, body: 'Paid' })
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   const rtl = await isRtl(page)
 
   for (const hashtag of ['#note', '#result']) {
@@ -287,6 +282,7 @@ test('with reduced motion, folding takes the words away at once', async ({ page 
   const { today } = todayAndYesterday()
   await postCard(page, { account_id: accountOnPage(page), kind: 'NOTE', day: today, body: 'Still words\nsecond' })
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   const note = row(page, '#note')
   const panel = await panelOf(note)
   const bodyNow = (): Promise<number> => note.evaluate((item) => item.querySelectorAll('[data-prose]').length)

@@ -9,7 +9,7 @@ import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { shortDayLabel } from '../../journal/month.ts'
 import { getCardKindUi } from '../kinds/index.ts'
 import { clockTime, instantDateOf } from '../time.ts'
-import { deleteCardPermanently, readPermanentLoss, type PermanentLoss } from './api.ts'
+import { deleteCardPermanently, readPermanentLoss, readPermanentLossOf, type PermanentLoss } from './api.ts'
 import { DELETION_WORDS } from './locale/index.ts'
 import styles from '../DeleteCardDialog.module.css'
 
@@ -28,40 +28,69 @@ import styles from '../DeleteCardDialog.module.css'
  * - how many kept backups still hold it — **counted**, because the number can be zero, and then it says so.
  *
  * Quiet on purpose: the friction is the two steps, not red. The confirm button says what it does in words.
+ *
+ * **It also speaks for a selection** (day 17 §3): given several cards it states the totals across all of them —
+ * summed from the same per-card endpoint — so one press destroys what he chose, with the same sentences. 14g §1's
+ * rule is untouched: this is still reachable only from the deleted-cards view, and still the second of two acts.
  */
 interface PermanentDeleteDialogProps {
-  card: Card
+  /** One card, or the selection. Never empty. */
+  cards: Card[]
   onCancel: () => void
   onDeleted: () => void
+  /**
+   * Something was destroyed, but not all of it. The list must be re-read even though this dialog stays open with
+   * its error: the cards that did go are gone, and rows offering to restore them would be a lie.
+   */
+  onPartlyDeleted?: () => void
 }
 
-export function PermanentDeleteDialog({ card, onCancel, onDeleted }: PermanentDeleteDialogProps) {
-  const loss = useResource((signal) => readPermanentLoss(card.id, signal), [card.id])
+export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDeleted }: PermanentDeleteDialogProps) {
+  const card = cards[0] as Card
+  const many = cards.length > 1
+  const ids = cards.map((each) => each.id).join(' ')
+  const loss = useResource(
+    (signal) => (many ? readPermanentLossOf(cards.map((each) => each.id), signal) : readPermanentLoss(card.id, signal)),
+    [ids],
+  )
   const [deleting, setDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const definition = getCardKind(card.kind)
   const kindLabel = useWords(getCardKindUi(card.kind).words).label
   const words = useWords(DELETION_WORDS).permanent
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
 
+  /**
+   * One card at a time, each on its own terms: a card that refuses does not spare the rest, which he also chose.
+   * The first refusal is what the dialog reports — it stays open, so nothing is lost silently.
+   */
   async function handleDelete(): Promise<void> {
     setDeleting(true)
     setError(null)
-    try {
-      await deleteCardPermanently(card.id)
-      onDeleted()
-    } catch (cause: unknown) {
-      setError(errorText(cause, words.error))
-      setDeleting(false)
+    let failure: unknown = null
+    let destroyed = 0
+    for (const each of cards) {
+      try {
+        await deleteCardPermanently(each.id)
+        destroyed += 1
+      } catch (cause: unknown) {
+        failure ??= cause
+      }
     }
+    if (failure === null) {
+      onDeleted()
+      return
+    }
+    if (destroyed > 0) onPartlyDeleted?.()
+    setError(errorText(failure, words.error))
+    setDeleting(false)
   }
 
   return (
     <Dialog
       open
-      title={words.title(kindLabel)}
+      title={many ? words.manyTitle(cards.length) : words.title(kindLabel)}
       onClose={onCancel}
       footer={
         <>
@@ -74,22 +103,24 @@ export function PermanentDeleteDialog({ card, onCancel, onDeleted }: PermanentDe
         </>
       }
     >
-      <p className={styles.subject}>
-        <span className={styles.hashtag}>
-          <bdi dir="ltr">{definition.hashtag}</bdi>
-        </span>
-        <span className={`${styles.time} tabular`}>{clockTime(card.occurred_at)}</span>
-        <span className={styles.day}>{card.day}</span>
-      </p>
+      {cards.map((each) => (
+        <p className={styles.subject} key={each.id}>
+          <span className={styles.hashtag}>
+            <bdi dir="ltr">{getCardKind(each.kind).hashtag}</bdi>
+          </span>
+          <span className={`${styles.time} tabular`}>{clockTime(each.occurred_at)}</span>
+          <span className={styles.day}>{each.day}</span>
+        </p>
+      ))}
 
-      {card.body !== '' && (
+      {!many && card.body !== '' && (
         <p className={styles.body} dir="auto">
           {card.body}
         </p>
       )}
 
       {loss.loading && <p className={styles.line}>{common.delete.counting}</p>}
-      {loss.data !== null && <LossLines loss={loss.data} card={card} />}
+      {loss.data !== null && <LossLines loss={loss.data} cards={cards} />}
 
       {loss.error !== null && (
         <p className={styles.warning} role="alert">
@@ -119,23 +150,38 @@ function takenOn(createdAt: string, say: (day: string, clock: string) => ReactNo
   return day === '' || clock === '--:--' ? createdAt : say(day, clock)
 }
 
-function LossLines({ loss, card }: { loss: PermanentLoss; card: Card }) {
+function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
   const words = useWords(DELETION_WORDS).permanent
+  const card = cards[0] as Card
+  const many = cards.length > 1
   const from = getCardKind(card.kind).hashtag
   // The kind recorded *from* this one — the registry's answer, never named here (ARCHITECTURE.md §3).
   const linked = kindRecordedFrom(card.kind)?.hashtag ?? null
   const { holding, kept, oldest } = loss.backups
+  // Across a selection the kinds differ, so the sentences that name a hashtag are replaced by ones that count.
+  const linksLost = loss.linked.live + loss.linked.deleted
+  const movesBalance = cards.some((each) => getCardKind(each.kind).affectsBalance)
 
   return (
     <>
-      <p className={styles.line}>{words.images(loss.images)}</p>
-      {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{words.linked(loss.linked.live, linked, from)}</p>}
-      {linked !== null && loss.linked.deleted > 0 && (
-        <p className={styles.line}>{words.linkedDeleted(loss.linked.deleted, linked)}</p>
-      )}
-      {getCardKind(card.kind).affectsBalance && <p className={styles.line}>{words.balance}</p>}
+      <p className={styles.line}>{many ? words.manyImages(cards.length, loss.images) : words.images(loss.images)}</p>
+      {many
+        ? linksLost > 0 && <p className={styles.line}>{words.manyLinked(linksLost)}</p>
+        : (
+            <>
+              {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{words.linked(loss.linked.live, linked, from)}</p>}
+              {linked !== null && loss.linked.deleted > 0 && (
+                <p className={styles.line}>{words.linkedDeleted(loss.linked.deleted, linked)}</p>
+              )}
+            </>
+          )}
+      {movesBalance && <p className={styles.line}>{words.balance}</p>}
       <p className={styles.line} data-backups-line>
-        {oldest === null ? words.backupsNone : words.backupsHold(holding, kept, takenOn(oldest, words.takenAt))}
+        {oldest === null
+          ? (many ? words.manyBackupsNone : words.backupsNone)
+          : many
+            ? words.manyBackupsHold(holding, kept, takenOn(oldest, words.takenAt))
+            : words.backupsHold(holding, kept, takenOn(oldest, words.takenAt))}
       </p>
     </>
   )

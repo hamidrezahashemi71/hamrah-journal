@@ -488,3 +488,29 @@ Proposed with the day-16 plan and **approved by the owner with that plan on 2026
 | `terminal.orders.title` / `.empty` | first table | Pending orders / No pending orders in the terminal. | سفارش‌های در انتظار / سفارش در انتظاری در ترمینال نیست. |
 | `terminal.positions.title` / `.empty` | second table | Open positions / No open positions in the terminal. | پوزیشن‌های باز / پوزیشن بازی در ترمینال نیست. |
 | `terminal.ticket` | column | Ticket | تیکت |
+
+## 21. The delete window and the selection (day 17) — **PROPOSED, awaiting the owner's ruling**
+
+**Not approved.** These strings were written after §1–§20's review, so under the standing rule they go on this list
+rather than being treated as settled. They are in `fa.ts` because the app must render in Farsi today, and each is
+marked there as proposed, pointing here. **Correct anything below and the code follows.** Vocabulary reused from §17
+and §19: `بازگردانی`, `حذف برای همیشه`, `کارت‌های حذف‌شده`. Figures and hashtags stay Latin and isolated.
+
+| key | where | English (on a sample) | Farsi (proposed) |
+|---|---|---|---|
+| `strip.oneDeleted` | the countdown strip, one card | Deleted #plan at 13:32 — gone for good in 12s. | #plan ساعت 13:32 حذف شد — تا 12 ثانیهٔ دیگر برای همیشه حذف می‌شود. |
+| `strip.manyDeleted` | the same, several | 3 cards deleted — gone for good in 12s. | 3 کارت حذف شد — تا 12 ثانیهٔ دیگر برای همیشه حذف می‌شوند. |
+| `strip.undo` | the strip's primary button | Undo | بازگردانی |
+| `strip.notDeleted` | the window ended and it could not be destroyed | That card could not be deleted for good. It is still in the deleted cards for its day. | این کارت برای همیشه حذف نشد؛ هنوز در کارت‌های حذف‌شدهٔ همان روز هست. |
+| `day.selectedCount` | above the deleted rows | 2 selected | 2 انتخاب‌شده |
+| `day.deleteSelected` | the selection's one control | Delete selected permanently… | حذف انتخاب‌شده‌ها برای همیشه… |
+| `permanent.manyTitle` | the dialog, for a selection | Delete 2 cards permanently? | 2 کارت برای همیشه حذف شوند؟ |
+| `permanent.manyImages` | the same | This removes 2 cards and their 5 images from the journal, including the image files on disk. | این کار 2 کارت و 5 تصویرشان را از ژورنال حذف می‌کند، همراه با فایل‌های تصویر روی دیسک. |
+| `permanent.manyImages` (none) | the same, no images | This removes 2 cards from the journal. They have no images. | این کار 2 کارت را از ژورنال حذف می‌کند؛ تصویری ندارند. |
+| `permanent.manyLinked` | the same, when links are cut | 1 card recorded from one of these loses the link, and it cannot be put back. | 1 کارت که از این‌ها ثبت شده‌اند پیوندشان را از دست می‌دهند و دیگر برنمی‌گردد. |
+| `permanent.manyBackupsHold` | the same | They leave the journal now. 3 of the 7 kept backups still hold them, with their images — the oldest from 15 Sep at 08:00 — until newer backups replace them. | کارت‌ها همین حالا از ژورنال حذف می‌شوند. 3 از 7 پشتیبانِ نگهداری‌شده هنوز آن‌ها را همراه با تصویرهایشان دارند — قدیمی‌ترینشان از 15 Sep ساعت 08:00 — تا وقتی پشتیبان‌های تازه‌تر جایشان را بگیرند. |
+| `permanent.manyBackupsNone` | the same, no backup holds them | No kept backup holds them. Once they are removed, nothing can bring them back. | هیچ پشتیبانی آن‌ها را ندارد. پس از حذف، دیگر راهی برای برگرداندنشان نیست. |
+
+**Removed on day 17 §5:** `cards.fold.startFolded` ("Start folded" / «باز شدن تاشده»), with the preference itself.
+**One English-language note for the review:** `manyLinked` reads awkwardly at a count of 1 ("1 card … one of these");
+if you would rather it always spoke in the plural, say so and both languages change together.

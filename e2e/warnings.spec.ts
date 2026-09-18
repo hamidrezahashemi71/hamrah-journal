@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
 
 /**
  * **The warnings, in the browser** (D-140): beside the number, as he types, and never in the way of a save.
@@ -31,6 +31,7 @@ async function openADayWithRules(page: Page, name: string): Promise<string> {
   })
   expect(response.ok(), 'the rules were saved on the account').toBe(true)
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
   await expect(page.getByRole('button', { name: '#plan' })).toBeEnabled()
   return String(accountId)
 }

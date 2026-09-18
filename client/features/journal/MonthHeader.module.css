@@ -3,7 +3,21 @@
  * line; the balance then drops to its own line rather than being squeezed — a balance that loses a digit is a
  * wrong number on screen (CardShell's rail note says the same about the rail).
  */
+/*
+ * **It sticks** (day 17 §1). The balance and the month row scroll away on a long day, which is exactly when they
+ * matter: he is reading down a day's cards and the number he is trading against has left the screen.
+ *
+ * Only this row. The day tabs are deliberately not sticky — a tab per day is tall enough that sticking it would eat
+ * a third of the 600px column, which is the reading measure the column exists to protect (D-176).
+ *
+ * An opaque ground is load-bearing, not decoration: cards scroll *under* this, and a transparent header would show
+ * them through it. `--bg-page` is the same ground the page is painted in, so the seam is invisible in both themes.
+ */
 .header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  background: var(--bg-page);
   display: flex;
   flex-wrap: wrap;
   align-items: center;

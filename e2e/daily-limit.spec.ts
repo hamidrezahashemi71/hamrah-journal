@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
 import { accountOnPage, loss, patchAccount, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -19,6 +19,7 @@ const dayPanel = (page: Page) => page.getByRole('tabpanel')
 async function goToDay(page: Page, accountId: string, day: string): Promise<void> {
   await page.goto(`/#/accounts/${accountId}/${day.slice(0, 7)}?day=${day}`)
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
   await expect(page.getByRole('button', { name: '#plan' })).toBeEnabled()
 }
 

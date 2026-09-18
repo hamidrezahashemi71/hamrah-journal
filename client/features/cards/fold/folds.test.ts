@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { initialFolds, isFolded, setAllFolded, setFolded } from './folds.ts'
 
-/** The fold state of the day on screen (14c §5). Nothing here is stored; see `foldPreference.test.ts` for what is. */
+/** The fold state of the day on screen (14c §5). Nothing here is stored, and since day 17 §5 nothing anywhere is. */
 describe('the folds of the day on screen', () => {
   it('opens every card as the preference says', () => {
     expect(isFolded(initialFolds(false), 'a')).toBe(false)

@@ -1,3 +1,5 @@
+import type { Ref } from 'react'
+
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
@@ -10,6 +12,12 @@ import styles from './MonthHeader.module.css'
 /**
  * The month and the account balance. Moved out of `MonthPage` on 11c″ — unchanged — when the
  * open-plans strip would have taken that file further past the ~250-line rule.
+ *
+ * **It sticks** (day 17 §1): the balance and the month row stay on screen down a long day, which is when the
+ * number he is trading against matters most.
+ *
+ * It takes a `ref` so `MonthPage` can measure how tall it is — it wraps, so its height is not a constant — and park
+ * the day's own sticky controls directly beneath it (§4).
  */
 interface MonthHeaderProps {
   month: string
@@ -17,13 +25,15 @@ interface MonthHeaderProps {
   currency: string
   onShiftMonth: (delta: number) => void
   onToday: () => void
+  /** Measured by `MonthPage`, so the day's controls know where the header ends (§4). */
+  ref?: Ref<HTMLElement>
 }
 
-export function MonthHeader({ month, view, currency, onShiftMonth, onToday }: MonthHeaderProps) {
+export function MonthHeader({ month, view, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
 
   return (
-    <header className={styles.header}>
+    <header className={styles.header} ref={ref}>
       <div className={styles.monthNav}>
         {/* The arrows point the way the screen runs: the earlier month is at the start edge (13a, spec Part E). */}
         <Button variant="ghost" size="sm" aria-label={words.previousMonth} onClick={() => { onShiftMonth(-1) }}>

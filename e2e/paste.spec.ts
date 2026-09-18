@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { openADay } from './helpers.ts'
+import { openADay, unfoldAll } from './helpers.ts'
 
 /**
  * The claim the whole app rests on: `Ctrl+V` puts a screenshot into a card, in one motion.
@@ -74,6 +74,7 @@ test('a pasted screenshot lands in a card and survives a reload', async ({ page 
   await expect(page.getByText('EURUSD رنج شده، منتظر شکست')).toBeVisible()
 
   await page.reload()
+  await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads what is inside a card
 
   // The point of the whole day: it is still there, served off disk.
   const afterReload = page.locator('ol li img').first()

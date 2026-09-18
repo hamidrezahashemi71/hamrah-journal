@@ -15,18 +15,20 @@ import { CardList } from '../cards/CardList.tsx'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
-import { NewCardBar } from '../cards/NewCardBar.tsx'
+import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayCaption } from './DayCaption.tsx'
+import { DayControls } from './DayControls.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
 import { DayTally } from './DayTally.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthLabel, monthOf, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
+import { useStickyOffset } from './useStickyOffset.ts'
 import styles from './MonthPage.module.css'
 
 /**
@@ -49,12 +51,17 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const words = useWords(JOURNAL_WORDS)
   const common = useWords(COMMON_WORDS)
 
+  // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
+  const folds = useCardFolds()
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [calculating, setCalculating] = useState(false)
   // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
   const pickerRef = useRef<HTMLDivElement>(null)
+  // The day's controls stick beneath the header, whose height wraps — so it is measured, never assumed (§4).
+  const headerRef = useRef<HTMLElement>(null)
+  const stickyOffset = useStickyOffset(headerRef)
 
   /**
    * The keyboard map (UX rule 2). The digits come from the registry, so a fifth kind is reachable
@@ -108,6 +115,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       </Toolbar>
 
       <MonthHeader
+        ref={headerRef}
         month={month}
         view={view}
         currency={currency}
@@ -137,6 +145,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       >
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <div className={styles.body}>
+          {day !== null && (
+            <DayControls folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={(kind) => { setComposing({ mode: 'create', kind }) }} />
+          )}
           {day !== null && <DayCaption day={day} />}
           {day !== null && <DayLimitNote check={data.dayLimit} day={day} today={today} />}
           {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
@@ -174,6 +185,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
               currency={currency}
               instruments={instrumentRows}
               recordable={recordable}
+              folds={folds}
               onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
               onDelete={deletion.ask}
               onRecord={startRecording}
@@ -189,15 +201,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
             <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instrumentRows} onRestored={deletion.restored} />
           )}
 
-          {/* The picker sits under the day, where the next card goes — one click to the right
-              form, no "New card" button to pass through first. It is generated from the registry. */}
-          {day !== null && (
-            <NewCardBar
-              ref={pickerRef}
-              disabled={dayView.loading}
-              onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
-            />
-          )}
         </div>
       </DayTabs>
 

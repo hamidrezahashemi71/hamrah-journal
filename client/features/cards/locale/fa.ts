@@ -82,7 +82,6 @@ const fa = {
     unfold: 'باز کردن کارت',
     foldAll: 'جمع کردن همه',
     unfoldAll: 'باز کردن همه',
-    startFolded: 'کارت‌ها بسته باز شوند',
   },
   draft: {
     offered: (at: string): ReactNode =>
