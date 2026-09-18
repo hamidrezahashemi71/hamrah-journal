@@ -54,6 +54,53 @@ describe('createCard / getCard', () => {
   })
 
   /**
+   * **The filled plan, through the repository** (day 18, migration 0008) — and it is here because
+   * `round-trips every column unchanged` above **cannot** prove it.
+   *
+   * That test uses `makeCard()`, whose `mt5_ticket` and `plan_source` are null, and a column the
+   * repository never writes still reads back null because `CardRowSchema` defaults it (D-086). So it
+   * passes whether or not the column is in `COLUMN_NAMES`. That is exactly how `mt5_account_number`
+   * reached the DDL and the schema and missed the accounts repository, with every test green, until
+   * the day-18 audit found it by hand.
+   *
+   *   A round-trip test proves nothing about a column whose empty value is also its default.
+   *   Give it a value only the round trip could produce.
+   *
+   * These two columns are what the MetaTrader fill writes. Without this, the fill could record a card
+   * carrying neither, and the double-fill index — which keys on `mt5_ticket` — would never see a
+   * ticket to refuse.
+   */
+  it('round-trips a plan filled from a terminal, with its ticket and its source', () => {
+    const filled = makeCard(accountId, {
+      kind: 'PLAN',
+      symbol: 'XAUUSD',
+      direction: 'SHORT',
+      entry_price_scaled: 437_648,
+      stop_price_scaled: 438_213,
+      target_price_scaled: 436_624,
+      volume_lots_hundredths: 10,
+      mt5_ticket: 'POSITION:379336023',
+      plan_source: 'OPEN_POSITION',
+    })
+    createCard(temp.db, filled)
+
+    expect(getCard(temp.db, filled.id)).toEqual(filled)
+    // Named individually as well: `toEqual` on the whole row would still pass if BOTH columns were
+    // dropped from the repository and from the fixture's expectations at once.
+    expect(getCard(temp.db, filled.id)?.mt5_ticket).toBe('POSITION:379336023')
+    expect(getCard(temp.db, filled.id)?.plan_source).toBe('OPEN_POSITION')
+  })
+
+  /** A hand-written plan carries neither, and that is what null means here — not "not yet read". */
+  it('leaves a hand-written plan with no ticket and no source', () => {
+    const typed = makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD' })
+    createCard(temp.db, typed)
+
+    expect(getCard(temp.db, typed.id)?.mt5_ticket).toBeNull()
+    expect(getCard(temp.db, typed.id)?.plan_source).toBeNull()
+  })
+
+  /**
    * Every position column, through the repository, unchanged. This is what D-019 buys in place of
    * an ORM's compile-time column safety: a column dropped from `COLUMNS`, or misspelled between
    * the INSERT and the SELECT, turns this red rather than silently returning `undefined` for a

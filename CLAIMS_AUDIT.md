@@ -415,3 +415,71 @@ defect leads to it.
 
   **A mistake to learn from:** the second failure's traces were lost, because `test-results/` is emptied at the
   start of the next run and the rerun came first. Copy the folder before rerunning — the memory said so.
+
+---
+
+## Day 18, 2026-09-18 (`PROMPT_DAY18.md`) — found inside the test suite
+
+### Instance 10 — **false**, and it is this project's signature defect class, from the inside
+
+`server/repository/accounts.ts:14-16`, as it stood until day 18:
+
+> *"Rows are parsed back through `AccountSchema` on the way out. That is what catches a renamed or
+> dropped column: the integration suite goes red immediately, the same feedback a type error would
+> give."*
+
+**False, and proven so by the thing it failed to catch.** `mt5_account_number` reached migration 0008
+and `AccountSchema` and was left out of the repository's `COLUMNS`, its `INSERT` and its `UPDATE`.
+Nothing went red. Parsing on the way out cannot notice a key that never arrives, because
+`AccountSchema` **defaults** every nullable column added by a later migration — deliberately, so an
+older backup still restores (D-086). So a forgotten column reads back as `null`, which is also its
+empty value, and every round trip agrees.
+
+**What it would have cost:** the whole of D-244. The binding would read `null` forever, so the fill
+would ask to link the account on *every* fill and *set and not matching* — the state that refuses —
+could never occur. A feature silently absent, with the suite green.
+
+**The rule that replaces the claim:**
+
+> **A round-trip test proves nothing about a column whose empty value is also its default.**
+> Give it a value only the round trip could produce.
+
+And its mirror, one level along, found in the same proof:
+
+> **Asserting an update's return value proves the merge and says nothing about the `SET` clause.**
+> `updateAccount` returns the row it validated, not the row the table holds.
+
+**Why this is instance five of a known class, not a new one.** `ARCHITECTURE.md` §7's banner names four
+bugs whose shared root is *the harness believed something about its own setup and nothing checked that
+belief* — D-039, D-053, D-060, D-070 (the 71 junk accounts, answered by a stale server on 8787). Each
+was found by a person looking at a browser or at the data. **This one is the same root found inside the
+test suite itself:** the test read its answer from the code under test rather than from the store, so
+the code and the test agreed with each other about a column neither of them touched. The comment above
+was the belief; nothing checked it.
+
+**Applied:** the comment is narrowed in place to what parsing actually guards, and says what it does
+not. The original is preserved here, which is the point of this file.
+
+### The class, audited rather than assumed — the owner's instruction, day 18
+
+Every nullable column added by `ALTER TABLE`, asked whether a test gives it a value only the round trip
+could produce and reads it back through the repository:
+
+| column | migration | verdict |
+|---|---|---|
+| `risk_pct_max_bp` | 0005 | **verified** — `accounts.integration.test.ts`, "the thresholds … round-trip" |
+| `rr_min_hundredths` | 0005 | **verified** — same test |
+| `daily_loss_max_bp` | 0006 | **verified**, indirectly: create → backup → restore → `listAccounts`. Its **`SET` clause was not**, and got a test on day 18 |
+| `deleted_at` | 0007 | **verified** — `soft-delete.integration.test.ts`, against a real instant |
+| `mt5_account_number` | 0008 | **verified** on day 18, after this instance |
+| `mt5_ticket` | 0008 | **was unverified through the repository** — every proof was raw SQL against the table. Given a round trip on day 18, because the fill depends on it |
+
+Update paths asserting only the returned object, never re-reading (the mirror rule):
+
+| path | verdict |
+|---|---|
+| `updateAccount`, the daily limit | **was false** — return value only, in `migrate-daily-limit`. Fixed day 18 |
+| `updateAccount`, the binding | **was false** in its first cut, caught by red-proofing it. Fixed the same day |
+| `updateAccount`, `broker`/`name`/`updated_at` | **unverified, recorded not fixed** — `changes only the given fields and stamps updated_at` asserts the return only. These are 0001 columns whose absence from the `SET` many other tests would catch; **gate: the next session that touches `updateAccount`** |
+| `updateCard` | **verified** — both cases re-read through `getCard` / `listCardsByDay` |
+| instruments | n/a — no update function exists |

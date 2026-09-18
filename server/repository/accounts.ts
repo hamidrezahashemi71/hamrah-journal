@@ -11,9 +11,20 @@ import { deleteMediaFiles } from '../media/storage.ts'
  * All SQL for `accounts` lives here. If a query is needed in a route, a function is missing
  * from this file — that is the rule that replaces an ORM (ARCHITECTURE.md D-002).
  *
- * Rows are parsed back through `AccountSchema` on the way out. That is what catches a renamed
- * or dropped column: the integration suite goes red immediately, the same feedback a type
- * error would give, and it also proves the DDL and the shared schema still agree.
+ * Rows are parsed back through `AccountSchema` on the way out, which proves the DDL and the shared
+ * schema still agree about the columns this file names.
+ *
+ * **What that does NOT catch, corrected on day 18 after it happened** (`CLAIMS_AUDIT.md`): a column
+ * left out of `COLUMNS` altogether. Parsing cannot notice a key that never arrives, because
+ * `AccountSchema` **defaults** every nullable column added by a later migration (D-086, so an older
+ * backup still restores). So a column this file forgets reads back as `null` — its own empty value —
+ * and every round-trip test written with `makeAccount()` passes. `mt5_account_number` reached the DDL
+ * and the schema on day 18 and missed all three statements here; nothing went red.
+ *
+ * What actually guards it is a test that gives the column **a value only the round trip could
+ * produce** and reads it back through `getAccount` — one per such column, in
+ * `accounts.integration.test.ts`. The `SET` clause needs its own, for the same reason one level along:
+ * `updateAccount` returns the row it validated, not the row the table holds.
  *
  * Ids and timestamps arrive as arguments. This layer has no clock and no id generator, so its
  * tests are deterministic without a mock and the impurity stays at the edge.

@@ -122,6 +122,27 @@ describe('updateAccount', () => {
     expect(stored?.rr_min_hundredths).toBe(200)
   })
 
+  /**
+   * **The daily limit's `SET` clause, read back from the store** (0006, D-205) — the Class B hole the
+   * day-18 audit found.
+   *
+   * Every existing assertion about patching this column reads `updateAccount`'s **return value**
+   * (`migrate-daily-limit.integration.test.ts`), and that proves the merge, not the write: the function
+   * returns the row it validated, not the row the table now holds. With the column missing from the
+   * `SET`, all of them pass. Editing the daily limit on the account form is a shipped feature, so this
+   * path gets a test that re-reads.
+   */
+  it('sets and clears the daily limit, proven by reading it back', () => {
+    const account = makeAccount({ daily_loss_max_bp: 300 })
+    createAccount(temp.db, account)
+    const AT = '2026-09-18T08:00:00+03:30'
+
+    for (const limit of [500, 1, null]) {
+      updateAccount(temp.db, account.id, { daily_loss_max_bp: limit }, AT)
+      expect(getAccount(temp.db, account.id)?.daily_loss_max_bp).toBe(limit)
+    }
+  })
+
   it('sets and clears a threshold when a patch names it', () => {
     const account = makeAccount({ risk_pct_max_bp: 100, rr_min_hundredths: 200 })
     createAccount(temp.db, account)
