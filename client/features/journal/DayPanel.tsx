@@ -1,0 +1,159 @@
+import type { ComponentPropsWithRef, Ref } from 'react'
+
+import type { DayLimitCheck } from '../../../shared/day-limit.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { CardKindId } from '../../../shared/card-kinds/types.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import type { Resource } from '../../app/useResource.ts'
+import { Button } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { CardList } from '../cards/CardList.tsx'
+import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
+import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
+import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import type { DayView, MonthView } from './api.ts'
+import { DayCaption } from './DayCaption.tsx'
+import { DayControls } from './DayControls.tsx'
+import { DayLimitNote } from './DayLimitNote.tsx'
+import { DayTally } from './DayTally.tsx'
+import { JOURNAL_WORDS } from './locale/index.ts'
+import { monthLabel } from './month.ts'
+import styles from './MonthPage.module.css'
+
+/**
+ * **The selected day's tab panel** — everything inside the panel `DayTabs` labels.
+ *
+ * Lifted out of `MonthPage` on day 18, which had reached the ~250-line ratchet exactly
+ * (`shared/file-length.test.ts`, D-141) and so could not gain a line. This is the seam because it is
+ * also where the MetaTrader fill lands: the day's own content, with the month's navigation left behind.
+ *
+ * **The render order inside is unchanged, deliberately.** Two of the blocks below are about the
+ * *month* rather than the day — the month read's error, and the count shown when no day is selected —
+ * and they sit between the day's heading and the day's cards. Moving either while extracting would
+ * change the DOM for no reason, and the e2e specs read this panel by position in several places.
+ *
+ * ## Why it spreads the props it does not name, and why that is not tidiness
+ *
+ * `DayTabs` renders this through Radix's `Tabs.Content asChild`, which merges the panel's `role`,
+ * `aria-label`, `id`, `tabIndex` and `data-state` onto **the single child element**. While this markup
+ * was inline in `MonthPage` that child was the `<div>` itself and the merge landed. A function
+ * component receives them as props instead, and a component that does not spread them drops them
+ * silently: the day's panel keeps its appearance and loses its role and its accessible name.
+ *
+ * That is exactly what happened on the first cut of this extraction — **18 e2e tests red**, including
+ * `day-tabs.spec.ts`'s *"the selected day controls a panel labelled by its tab"* and every spec that
+ * finds anything inside the panel by role. The extraction looked inert and was not. So the rest prop
+ * is load-bearing, and `ref` with it: Radix's `Slot` forwards one.
+ */
+interface DayPanelProps extends ComponentPropsWithRef<'div'> {
+  accountId: string
+  month: string
+  /** The selected day, or null when the month is shown without one. */
+  day: string | null
+  today: string
+  /** Cards written in this month, for the line shown when no day is selected. */
+  total: number
+  view: Resource<MonthView>
+  dayView: Resource<DayView | null>
+  dayLimit: DayLimitCheck | null
+  folds: CardFolds
+  /** Where `N` sends focus — the one picker on the page. */
+  pickerRef: Ref<HTMLDivElement>
+  /** The month header's measured height, so the day's controls stick beneath it (D-247). */
+  stickyOffset: number
+  currency: string
+  instruments: readonly Instrument[]
+  /** The plans a trade can be recorded from right now. */
+  recordable: ReadonlySet<string>
+  deletion: CardDeletion
+  onPick: (kind: CardKindId) => void
+  onEdit: (card: Card) => void
+  onRecord: (source: Card) => void
+}
+
+export function DayPanel({
+  accountId,
+  month,
+  day,
+  today,
+  total,
+  view,
+  dayView,
+  dayLimit,
+  folds,
+  pickerRef,
+  stickyOffset,
+  currency,
+  instruments,
+  recordable,
+  deletion,
+  onPick,
+  onEdit,
+  onRecord,
+  ...panel
+}: DayPanelProps) {
+  const words = useWords(JOURNAL_WORDS)
+  const common = useWords(COMMON_WORDS)
+
+  return (
+    <div className={styles.body} {...panel}>
+      {day !== null && (
+        <DayControls folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} />
+      )}
+      {day !== null && <DayCaption day={day} />}
+      {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
+      {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
+      {view.error !== null && (
+        <p className={styles.error} role="alert">
+          {view.error}{' '}
+          <Button variant="ghost" size="sm" onClick={view.reload}>
+            {common.tryAgain}
+          </Button>
+        </p>
+      )}
+
+      {day === null && !view.loading && (
+        <p className={styles.muted}>
+          {total === 0 ? words.page.emptyMonth(monthLabel(month)) : words.page.monthCount(total)}
+        </p>
+      )}
+
+      {day !== null && dayView.error !== null && (
+        <p className={styles.error} role="alert">
+          {dayView.error}{' '}
+          <Button variant="ghost" size="sm" onClick={dayView.reload}>
+            {common.tryAgain}
+          </Button>
+        </p>
+      )}
+
+      {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
+
+      {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
+        <CardList
+          cards={dayView.data.cards}
+          images={dayView.data.images}
+          balances={dayView.data.balances}
+          currency={currency}
+          instruments={instruments}
+          recordable={recordable}
+          folds={folds}
+          onEdit={onEdit}
+          onDelete={deletion.ask}
+          onRecord={onRecord}
+        />
+      )}
+
+      {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
+          screen below, so it says it in one line rather than repeating them. */}
+      {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
+        <p className={styles.muted}>{words.page.emptyDay}</p>
+      )}
+      {day !== null && (
+        <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} />
+      )}
+
+    </div>
+  )
+}

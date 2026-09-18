@@ -7,26 +7,20 @@ import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { Button, Toolbar } from '../../design/index.ts'
-import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
-import { CardList } from '../cards/CardList.tsx'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
-import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
-import { DayCaption } from './DayCaption.tsx'
-import { DayControls } from './DayControls.tsx'
-import { DayLimitNote } from './DayLimitNote.tsx'
-import { DayTally } from './DayTally.tsx'
+import { DayPanel } from './DayPanel.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
-import { monthLabel, monthOf, shiftMonth } from './month.ts'
+import { monthOf, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
 import { useStickyOffset } from './useStickyOffset.ts'
 import styles from './MonthPage.module.css'
@@ -49,7 +43,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const data = useMonthData(accountId, month, day)
   const { account, view, dayView, openPlans, instruments, reloadAfterWrite } = data
   const words = useWords(JOURNAL_WORDS)
-  const common = useWords(COMMON_WORDS)
 
   // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
   const folds = useCardFolds()
@@ -144,64 +137,26 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }}
       >
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
-        <div className={styles.body}>
-          {day !== null && (
-            <DayControls folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={(kind) => { setComposing({ mode: 'create', kind }) }} />
-          )}
-          {day !== null && <DayCaption day={day} />}
-          {day !== null && <DayLimitNote check={data.dayLimit} day={day} today={today} />}
-          {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
-          {view.error !== null && (
-            <p className={styles.error} role="alert">
-              {view.error}{' '}
-              <Button variant="ghost" size="sm" onClick={view.reload}>
-                {common.tryAgain}
-              </Button>
-            </p>
-          )}
-
-          {day === null && !view.loading && (
-            <p className={styles.muted}>
-              {total === 0 ? words.page.emptyMonth(monthLabel(month)) : words.page.monthCount(total)}
-            </p>
-          )}
-
-          {day !== null && dayView.error !== null && (
-            <p className={styles.error} role="alert">
-              {dayView.error}{' '}
-              <Button variant="ghost" size="sm" onClick={dayView.reload}>
-                {common.tryAgain}
-              </Button>
-            </p>
-          )}
-
-          {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
-
-          {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
-            <CardList
-              cards={dayView.data.cards}
-              images={dayView.data.images}
-              balances={dayView.data.balances}
-              currency={currency}
-              instruments={instrumentRows}
-              recordable={recordable}
-              folds={folds}
-              onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
-              onDelete={deletion.ask}
-              onRecord={startRecording}
-            />
-          )}
-
-          {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on
-              screen below, so it says it in one line rather than repeating them. */}
-          {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
-            <p className={styles.muted}>{words.page.emptyDay}</p>
-          )}
-          {day !== null && (
-            <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instrumentRows} onRestored={deletion.restored} />
-          )}
-
-        </div>
+        <DayPanel
+          accountId={accountId}
+          month={month}
+          day={day}
+          today={today}
+          total={total}
+          view={view}
+          dayView={dayView}
+          dayLimit={data.dayLimit}
+          folds={folds}
+          pickerRef={pickerRef}
+          stickyOffset={stickyOffset}
+          currency={currency}
+          instruments={instrumentRows}
+          recordable={recordable}
+          deletion={deletion}
+          onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
+          onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
+          onRecord={startRecording}
+        />
       </DayTabs>
 
       {composing !== null && (
