@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import {
   AccountTypeSchema,
+  BrokerAccountNumberSchema,
   CurrencySchema,
   DailyLossMaxBpSchema,
   IdSchema,
@@ -40,13 +41,28 @@ const AccountFieldsSchema = z.strictObject({
    * limit, so no warning (D-205).
    */
   daily_loss_max_bp: DailyLossMaxBpSchema.nullable(),
+  /**
+   * **The broker account this journal account IS** — `null` until it is bound (D-244, migration 0008).
+   *
+   * A field a person sets, so it lives here: the account form is D-244's escape hatch, for a deliberate
+   * change of broker. The fill also writes it once, by `PATCH`, the first time it reads a terminal for
+   * an unbound account — after asking, never silently.
+   */
+  mt5_account_number: BrokerAccountNumberSchema.nullable(),
 })
 
-/** Absent means "no threshold": a backup written before migration 0005 (or 0006) has no such keys. */
-const THRESHOLD_DEFAULTS = {
+/**
+ * Absent means "not set": a backup written before migration 0005 (or 0006, or 0008) has no such key.
+ *
+ * These live only on the two schemas that mean *absent is this value* — the row and the create input —
+ * never on the update input, which is D-139's lesson: Zod 4 applies a `.default()` inside `.partial()`
+ * too, so a `PATCH` naming only `name` would come back with these filled in and write them.
+ */
+const DEFAULTS_FOR_COLUMNS_ADDED_LATER = {
   risk_pct_max_bp: RiskPctMaxBpSchema.nullable().default(null),
   rr_min_hundredths: RrMinHundredthsSchema.nullable().default(null),
   daily_loss_max_bp: DailyLossMaxBpSchema.nullable().default(null),
+  mt5_account_number: BrokerAccountNumberSchema.nullable().default(null),
 }
 
 /**
@@ -59,7 +75,7 @@ const THRESHOLD_DEFAULTS = {
  */
 export const AccountSchema = AccountFieldsSchema.extend({
   id: IdSchema,
-  ...THRESHOLD_DEFAULTS,
+  ...DEFAULTS_FOR_COLUMNS_ADDED_LATER,
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })
@@ -67,7 +83,7 @@ export const AccountSchema = AccountFieldsSchema.extend({
 /** What a client may send. The id and the timestamps belong to the server. */
 export const CreateAccountInputSchema = AccountFieldsSchema.extend({
   currency: CurrencySchema.default('USD'),
-  ...THRESHOLD_DEFAULTS,
+  ...DEFAULTS_FOR_COLUMNS_ADDED_LATER,
 })
 
 /** Only what was sent. Built from the default-free fields, never from the create input — see above. */

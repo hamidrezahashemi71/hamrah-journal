@@ -52,7 +52,10 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   'server/repository/cards.ts': 300,
   'client/features/cards/risk/RiskFields.tsx': 302,
   'client/features/cards/risk/recompute.ts': 310,
-  'shared/schemas/card.ts': 307,}
+  // `shared/schemas/card.ts` paid its debt off on day 18 and left this list. `mt5_ticket` could not be
+  // added to a file 57 lines over the limit, so the two cross-column rules — pure, and naming no kind —
+  // moved to `card-rules.ts` and the row schema came in at 244. An entry removed, never to return.
+}
 
 /** Lines as `wc -l` counts them: a trailing newline ends the last line rather than starting another. */
 function linesOf(path: string): number {

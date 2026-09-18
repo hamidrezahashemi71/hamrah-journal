@@ -65,7 +65,9 @@ describe('migrations', () => {
       .sort()
 
     // `idx_cards_from_plan` arrived with migration 0004 (11c′), beside the query it serves.
-    expect(indexes).toEqual(['idx_cards_account_day', 'idx_cards_from_plan', 'idx_images_card'])
+    // `idx_cards_ticket` arrived with migration 0008 (day 18): the partial unique index over
+    // (account_id, kind, mt5_ticket) that refuses a second fill of one MetaTrader object (D-235).
+    expect(indexes).toEqual(['idx_cards_account_day', 'idx_cards_from_plan', 'idx_cards_ticket', 'idx_images_card'])
   })
 
   /** SPEC.md §6, integration test 5. */

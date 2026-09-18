@@ -1,9 +1,9 @@
 import { z } from 'zod'
 
 import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
+import { assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
 import {
   DirectionSchema,
-  type Direction,
   IdSchema,
   IsoInstantSchema,
   LocalDaySchema,
@@ -17,6 +17,7 @@ import {
   VolumeLotsSchema,
 } from './primitives.ts'
 import { patchOf } from './patch.ts'
+import { TicketSchema } from './terminal.ts'
 
 /**
  * The `cards` row, field for field with SPEC.md §3.
@@ -84,17 +85,26 @@ export const CardRowSchema = z.strictObject({
   balance_at_plan_minor: MinorAmountSchema.nullable().default(null),
 
   /**
-   * Declared by **no** card kind today, so the rule below forces both to `null` on every row.
-   *
-   * The columns exist because their CHECKs are kind-conditional and SQLite cannot add one of
-   * those by `ALTER`: leaving them out would have cost a second full rebuild of `cards`, which is
-   * the cascade hazard run a second time. 11c gives them to a kind's payload schema in one line
-   * each, and nothing here changes.
+   * Both exist because their CHECKs are kind-conditional and SQLite cannot add one of those by
+   * `ALTER`: leaving them out would have cost a second full rebuild of `cards`, which is the cascade
+   * hazard run a second time. Each reaches a kind's payload schema in one line when its reader lands —
+   * `from_plan_card_id` on `#trade` in 11c′, and **`plan_source` on `#plan` on day 18, with the fill**.
+   * The rule below still forces each to `null` on every kind that does not declare it.
    */
   plan_source: PlanSourceSchema.nullable().default(null),
   from_plan_card_id: IdSchema.nullable().default(null),
   /** When he deleted it, with its offset; null while he has not (0007, D-218). Only the soft delete writes it. */
   deleted_at: IsoInstantSchema.nullable().default(null),
+
+  /**
+   * **The MetaTrader object this card was filled from**, carrying its namespace — `null` when it was
+   * written by hand, which is every card in the journal before day 18 (0008, D-233).
+   *
+   * Which kinds may hold one is the registry's to say, through `filledFromTerminal`, so the rule below
+   * forces it to `null` on every other kind. What stops one execution being counted twice is not this
+   * column but the partial unique index over `(account_id, kind, mt5_ticket)` (D-235).
+   */
+  mt5_ticket: TicketSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -122,6 +132,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'balance_at_plan_minor',
   'plan_source',
   'from_plan_card_id',
+  'mt5_ticket',
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
@@ -153,88 +164,6 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertStopOnLosingSide(row, ctx)
   assertPriceHasItsInstrument(row, ctx)
 })
-
-/**
- * **A scaled integer with no instrument to scale it is not a price.**
- *
- * `439412` is 4394.12 at XAUUSD's scale of 100 and 4.39412 at a five-decimal pair's 100000. With
- * `symbol` null there is nothing to resolve it against, so the number does not merely lack a label
- * — it has no value, and every figure derived from it is a guess. The volume is in the same group
- * because `lot_step`, `min_lot` and `value_per_unit_minor` all come from the instrument row too.
- *
- * `risk_pct_bp` and `balance_at_plan_minor` are deliberately not: basis points and minor units
- * describe themselves.
- *
- * Found by `data-integrity-reviewer`; the matching DDL CHECK is in migration 0003. Like
- * `assertStopOnLosingSide`, this names no kind — it is a relationship between columns, true
- * wherever they appear, so a fifth kind that carries a position gets it at no cost.
- */
-function assertPriceHasItsInstrument(
-  row: {
-    symbol: string | null
-    entry_price_scaled: number | null
-    stop_price_scaled: number | null
-    target_price_scaled: number | null
-    volume_lots_hundredths: number | null
-  },
-  ctx: z.RefinementCtx,
-): void {
-  if (row.symbol !== null) return
-
-  const scaled = {
-    entry_price_scaled: row.entry_price_scaled,
-    stop_price_scaled: row.stop_price_scaled,
-    target_price_scaled: row.target_price_scaled,
-    volume_lots_hundredths: row.volume_lots_hundredths,
-  }
-
-  for (const [column, value] of Object.entries(scaled)) {
-    if (value === null) continue
-    ctx.addIssue({
-      code: 'custom',
-      path: [column],
-      message: 'a price or volume needs the symbol that gives it a scale',
-    })
-  }
-}
-
-/**
- * **The stop is on the losing side, by definition of a stop.**
- *
- * A long stopped out *above* its entry is not an unusual trade — it is two numbers the wrong way
- * round, and every figure derived from them is then confidently wrong: the lot size, the money at
- * risk, and the R:R, because `stopDistanceScaled` takes an absolute value and cannot tell. D-082
- * recorded that this is refused "loudly at the schema, where he can see it"; until migration 0002
- * there was no schema to refuse it in.
- *
- * Written out here rather than derived from the registry, and that is not the D-015 defect it
- * looks like: **this rule names no kind.** It is a relationship between three columns, true
- * wherever all three are present, so a fifth kind that carries a position gets it for free. The
- * matching DDL CHECK in 0002 is the guarantee; this is the message that arrives first.
- *
- * Skipped while any of the three is null, so a half-filled card is not refused for being
- * half-filled.
- */
-function assertStopOnLosingSide(
-  row: {
-    direction: Direction | null
-    entry_price_scaled: number | null
-    stop_price_scaled: number | null
-  },
-  ctx: z.RefinementCtx,
-): void {
-  const { direction, entry_price_scaled: entry, stop_price_scaled: stop } = row
-  if (direction === null || entry === null || stop === null) return
-
-  const long = direction === 'LONG'
-  if (long ? stop < entry : stop > entry) return
-
-  ctx.addIssue({
-    code: 'custom',
-    path: ['stop_price_scaled'],
-    message: `a ${direction} stop must be ${long ? 'below' : 'above'} the entry`,
-  })
-}
 
 /**
  * What a client may send when creating a card. The server owns the id, the sort index and the
@@ -291,6 +220,13 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   balance_at_plan_minor: true,
   deleted_at: true,
   from_plan_card_id: true,
+  /**
+   * Write-once for the link's reason, and a sharper one. The ticket says which execution this card is
+   * about, and it is what the double-fill index keys on: a patch that moved it would let one execution
+   * be counted twice without ever inserting a row. The repository's UPDATE leaves the column out too,
+   * so the guarantee is not a property of who calls (D-087).
+   */
+  mt5_ticket: true,
 }))
 
 export type Card = z.infer<typeof CardSchema>

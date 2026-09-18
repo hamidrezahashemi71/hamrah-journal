@@ -34,6 +34,7 @@ export const COLUMN_NAMES = [
   'created_at',
   'updated_at',
   'deleted_at',
+  'mt5_ticket',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

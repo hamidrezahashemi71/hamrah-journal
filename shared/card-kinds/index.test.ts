@@ -6,6 +6,7 @@ import {
   CardKindIdSchema,
   getCardKind,
   isCardKindId,
+  kindFilledFrom,
   kindRecordedFrom,
 } from './index.ts'
 import { CARD_KIND_IDS } from './types.ts'
@@ -108,6 +109,41 @@ describe('the card-kind registry', () => {
     for (const id of sources) {
       expect(CARD_KINDS[id].linkedFrom, `${id} is linked from and also links`).toBeNull()
     }
+  })
+
+  /**
+   * **`filledFromTerminal` is a promise about a column too** (day 18) — the same shape as `linkedFrom`
+   * above, and for the same failure. A kind that said it could be filled from a terminal row but did
+   * not declare `mt5_ticket` would have the ticket forced NULL by `CardSchema`: the fill would appear
+   * to work and would record no ticket, so the double-fill index would never see it, the same order
+   * could be filled again, and the `#trade` that should find its plan later never would. The converse
+   * is a kind carrying a ticket that nothing can ever put there.
+   */
+  it('makes a kind declare mt5_ticket exactly when it can be filled from a terminal row', () => {
+    for (const kind of CARD_KIND_LIST) {
+      expect(
+        Object.hasOwn(kind.schema.shape, 'mt5_ticket'),
+        `${kind.id}: filledFromTerminal is [${kind.filledFromTerminal.join(', ')}]`,
+      ).toBe(kind.filledFromTerminal.length > 0)
+    }
+  })
+
+  /**
+   * **A namespace belongs to at most one kind**, or `kindFilledFrom` would have to choose and would be
+   * choosing silently. Today only `#plan` claims any; `DEAL` is claimed by nothing until the `#trade`
+   * and `#result` fills, and this is what will stop both of them claiming it.
+   */
+  it('lets no two kinds claim the same terminal namespace', () => {
+    const claimed = CARD_KIND_LIST.flatMap((kind) => kind.filledFromTerminal)
+    expect(claimed).toEqual([...new Set(claimed)])
+  })
+
+  /** Read backwards, the finder answers with the kind — and with null for a namespace nothing takes. */
+  it('finds the kind a terminal row of each namespace opens', () => {
+    expect(kindFilledFrom('ORDER')?.id).toBe('PLAN')
+    expect(kindFilledFrom('POSITION')?.id).toBe('PLAN')
+    // A deal is a finished thing. Nothing fills from one yet, and a plan never will (MT5 §11).
+    expect(kindFilledFrom('DEAL')).toBeNull()
   })
 
   it('gives every kind a non-empty label', () => {

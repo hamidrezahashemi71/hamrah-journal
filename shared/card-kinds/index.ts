@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import type { TicketNamespace } from '../schemas/terminal.ts'
 import { analysisKind } from './analysis.ts'
 import { noteKind } from './note.ts'
 import { planKind } from './plan.ts'
@@ -57,6 +58,17 @@ export function settlementCounts(kinds: readonly CardKindId[]): { opened: number
     opened: kinds.filter((kind) => kind === closer.settles).length,
     settled: kinds.filter((kind) => kind === closer.id).length,
   }
+}
+
+/**
+ * **The kind a MetaTrader row of this namespace fills** — a pending order or an open position opens a
+ * `#plan` — or null when nothing takes it, which is `DEAL` until the `#trade` session.
+ *
+ * `filledFromTerminal` read backwards, exactly as `kindRecordedFrom` reads `linkedFrom`: it is what
+ * lets the fill open the right form, and name it, without spelling a kind outside this folder (rule 7).
+ */
+export function kindFilledFrom(namespace: TicketNamespace): CardKindDefinition | null {
+  return CARD_KIND_LIST.find((definition) => definition.filledFromTerminal.includes(namespace)) ?? null
 }
 
 export function isCardKindId(value: unknown): value is CardKindId {

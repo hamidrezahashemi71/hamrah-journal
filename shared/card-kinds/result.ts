@@ -26,6 +26,8 @@ export const resultKind = {
   affectsBalance: true,
   linkedFrom: null,
   settles: 'TRADE',
+  /** Empty today, like `#trade`: a result is filled from the **closing deal**, in that same later session. */
+  filledFromTerminal: [],
 } as const satisfies CardKindDefinition
 
 export type ResultPayload = z.infer<typeof ResultPayloadSchema>

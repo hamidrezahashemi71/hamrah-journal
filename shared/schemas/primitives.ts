@@ -91,6 +91,15 @@ export const PlanSourceSchema = z.enum(['PENDING_ORDER', 'OPEN_POSITION'])
  */
 export const SymbolSchema = z.string().regex(/^[A-Z0-9]{3,12}$/, 'expected a symbol like XAUUSD')
 
+/**
+ * **The broker login a journal account is bound to** — `null` until the first fill asks (D-244).
+ *
+ * An MT5 login is a number and the connector already reads it as one, so this is an integer: as text,
+ * `'53080421'` and `' 53080421'` would be two different accounts. Positive, because a login is an
+ * identifier and there is no zeroth account. Matches the DDL CHECK in migration 0008.
+ */
+export const BrokerAccountNumberSchema = z.int().positive()
+
 export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP'])
 
 export const TimeframeSchema = z.enum(['M1', 'M5', 'M15', 'M45', 'H1', 'H4', 'D1', 'W1'])

@@ -19,6 +19,8 @@ export const analysisKind = {
   affectsBalance: false,
   linkedFrom: null,
   settles: null,
+  /** A chart read is nobody's order. Nothing in MetaTrader is this card. */
+  filledFromTerminal: [],
 } as const satisfies CardKindDefinition
 
 export type AnalysisPayload = z.infer<typeof AnalysisPayloadSchema>

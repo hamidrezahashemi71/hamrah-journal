@@ -1,5 +1,7 @@
 import type { ZodObject } from 'zod'
 
+import type { TicketNamespace } from '../schemas/terminal.ts'
+
 /**
  * The card kinds, in display order. This list is the single place the ids are written down:
  * `CardKindId`, the registry's completeness check and the Zod enum are all derived from it,
@@ -66,4 +68,19 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    * it. It lives here so the tally names neither kind (`no-kind-literals.test.ts`).
    */
   readonly settles: CardKindId | null
+  /**
+   * **The MetaTrader objects a card of this kind may be filled from** — `['ORDER', 'POSITION']` on
+   * `#plan`, empty everywhere else today (day 18, D-233/D-235). `#trade` and `#result` take `DEAL` in
+   * their own sessions; a deal is a finished thing, and a plan is never filled from one.
+   *
+   * Read the way the fill actually asks: **given a row the terminal returned, which kind does it
+   * open?** `PHASE2_MT5_FILL_SPEC.md` §8 proposed a `canFillFromMt5` boolean instead, written when the
+   * fill was a button on a card and before Amendment 1 reversed the order. A boolean cannot answer
+   * this question, and the obvious alternative — a small `{ ORDER: 'PLAN' }` map beside the fill —
+   * spells a kind outside this folder, which `no-kind-literals.test.ts` refuses and rightly.
+   *
+   * It is also the registry's answer to *which kinds carry `mt5_ticket`*: a kind declares the column
+   * exactly when this list is non-empty, held by `index.test.ts` the way `linkedFrom`'s promise is.
+   */
+  readonly filledFromTerminal: readonly TicketNamespace[]
 }

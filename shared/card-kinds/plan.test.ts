@@ -45,17 +45,49 @@ describe('the PLAN payload', () => {
   })
 
   /**
-   * **Not declared today**, so `CardSchema` forces the column NULL on every plan. Where a plan came
-   * from is only a question once the MetaTrader fill can answer it; until then, leaving it out
-   * keeps Zod stricter than the DDL, which is the direction that cannot lose data. The mirror of
-   * `from_plan_card_id` on `#trade`, and the same test for the same reason.
+   * **Declared since day 18, with the fill that answers it.** Until then this test asserted the
+   * opposite — *"does not declare plan_source, so every plan is hand-written by construction"* — which
+   * was true for exactly as long as nothing could read a terminal. The column and its kind-conditional
+   * CHECK have existed since migration 0002; 11b put them there because SQLite cannot add such a CHECK
+   * by `ALTER`, and `plan.ts` has said ever since that *"the fill's own session adds the one line"*.
+   *
+   * `null` still means hand-written, which is every plan written before today. What the column buys is
+   * that a later review can tell an intention he typed from one the terminal supplied — different
+   * evidence about his discipline, and indistinguishable without it.
    */
-  it('does not declare plan_source, so every plan is hand-written by construction', () => {
-    expect(Object.hasOwn(PlanPayloadSchema.shape, 'plan_source')).toBe(false)
+  it('declares plan_source, and takes only the two sources a plan can have', () => {
+    expect(Object.hasOwn(PlanPayloadSchema.shape, 'plan_source')).toBe(true)
     expect(
-      PlanPayloadSchema.safeParse({ body: '', timeframe: null, plan_source: 'PENDING_ORDER' })
-        .success,
+      PlanPayloadSchema.safeParse({ body: '', timeframe: null, plan_source: 'PENDING_ORDER' }).success,
+    ).toBe(true)
+    expect(
+      PlanPayloadSchema.safeParse({ body: '', timeframe: null, plan_source: 'OPEN_POSITION' }).success,
+    ).toBe(true)
+    // A closed deal is never a plan's source: its outcome is known, so every warning would pass by
+    // construction and the card would be prophecy written after the fact (MT5 §11).
+    expect(
+      PlanPayloadSchema.safeParse({ body: '', timeframe: null, plan_source: 'CLOSED_DEAL' }).success,
     ).toBe(false)
+  })
+
+  /** Absent is hand-written, and that is the default rather than a value any form has to send. */
+  it('leaves plan_source and mt5_ticket null when nothing supplies them', () => {
+    const parsed = PlanPayloadSchema.safeParse({ body: 'Waiting for London.', timeframe: null })
+    expect(parsed.success && parsed.data.plan_source).toBeNull()
+    expect(parsed.success && parsed.data.mt5_ticket).toBeNull()
+  })
+
+  /**
+   * The ticket carries its namespace, and a plan may only hold the two a plan can be filled from —
+   * `filledFromTerminal`. A bare number is refused: in MT5 a position's identifier is normally the
+   * ticket of the order that opened it, so a number alone would mean different things on different
+   * cards (D-233).
+   */
+  it('takes an ORDER or POSITION ticket, and refuses a bare number', () => {
+    for (const ticket of ['ORDER:375371967', 'POSITION:379336023']) {
+      expect(PlanPayloadSchema.safeParse({ body: '', timeframe: null, mt5_ticket: ticket }).success).toBe(true)
+    }
+    expect(PlanPayloadSchema.safeParse({ body: '', timeframe: null, mt5_ticket: '379336023' }).success).toBe(false)
   })
 })
 
@@ -81,18 +113,33 @@ describe('#plan and #trade carry the same position', () => {
    * Both directions. The loop above would pass if a kind grew an *extra* position column the other
    * did not have, which is drift wearing the other hat.
    *
-   * **They differ by exactly one field, and the test names it.** Until 11c′ this asserted identical
-   * lists; declaring `from_plan_card_id` on `#trade` turned it red, as it should have. The link is
-   * not part of the symmetry — it points from the trade to the plan and never back — so the honest
-   * version of the rule is "identical, except for the link", written out rather than loosened to
-   * "the position columns match", which would let any other extra field through unremarked.
+   * **They differ by exactly three fields, and the test names every one.** Until 11c′ this asserted
+   * identical lists; declaring `from_plan_card_id` on `#trade` turned it red, as it should have, and
+   * day 18's two on `#plan` turned it red again. Each time the honest move is to name the exception
+   * rather than loosen the rule to "the position columns match", which would let any other extra field
+   * through unremarked.
+   *
+   * None of the three is part of the symmetry:
+   *
+   * - `from_plan_card_id` points from the trade to the plan and never back.
+   * - `plan_source` records where a plan's numbers came from. A trade has no such question — it is
+   *   what happened, and it is filled from a deal or typed.
+   * - `mt5_ticket` is asymmetric **today only**, and that is worth saying so nobody reads it as
+   *   settled: a `#trade` is filled from the opening deal, in its own session, and takes the column
+   *   then. `filledFromTerminal` is where that is declared, and this list follows it.
    */
-  it('gives the two kinds identical field lists, except that a trade names its plan', () => {
-    expect(Object.keys(PlanPayloadSchema.shape).sort()).toEqual(
-      Object.keys(TradePayloadSchema.shape)
-        .filter((key) => key !== 'from_plan_card_id')
-        .sort(),
+  it('gives the two kinds identical field lists, but for the link, the source and the ticket', () => {
+    const PLAN_ONLY = ['plan_source', 'mt5_ticket']
+    const TRADE_ONLY = ['from_plan_card_id']
+
+    expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(
+      Object.keys(TradePayloadSchema.shape).filter((key) => !TRADE_ONLY.includes(key)).sort(),
     )
+
+    for (const column of PLAN_ONLY) {
+      expect(Object.hasOwn(PlanPayloadSchema.shape, column), `PLAN is missing ${column}`).toBe(true)
+      expect(Object.hasOwn(TradePayloadSchema.shape, column), `TRADE grew ${column}`).toBe(false)
+    }
     expect(Object.hasOwn(PlanPayloadSchema.shape, 'from_plan_card_id')).toBe(false)
   })
 })

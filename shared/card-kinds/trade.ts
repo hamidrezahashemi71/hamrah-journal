@@ -60,6 +60,12 @@ export const tradeKind = {
   /** A trade is recorded from a plan — the one link in the lifecycle that is a column (Part 2 §9). */
   linkedFrom: 'PLAN',
   settles: null,
+  /**
+   * Empty **today**, not forever: a trade is filled from the **opening deal**, and that is its own
+   * session. `DEAL:` is a prefix with nothing behind it until then — no history call is on the
+   * connector's allow-list (D-237), so there is nothing to fill from.
+   */
+  filledFromTerminal: [],
 } as const satisfies CardKindDefinition
 
 export type TradePayload = z.infer<typeof TradePayloadSchema>

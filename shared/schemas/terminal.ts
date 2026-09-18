@@ -13,12 +13,30 @@ import { CurrencySchema, DirectionSchema, ScaledPriceSchema, VolumeLotsSchema } 
  */
 
 /**
+ * **The three MetaTrader objects that have a ticket**, in the order they occur in a trade's life.
+ *
+ * The namespace comes from the MT5 function the value came from — `orders_get` → `ORDER`,
+ * `positions_get` → `POSITION`, `history_deals_get` → `DEAL` — and is never inferred from the card that
+ * holds it (D-233). Written down once here because three things read it: the ticket's own shape below,
+ * the registry's `filledFromTerminal` (which kind a row of each namespace opens), and migration 0008's
+ * CHECK, which is this list spelled in SQL.
+ */
+export const TICKET_NAMESPACES = ['ORDER', 'POSITION', 'DEAL'] as const
+
+export type TicketNamespace = (typeof TICKET_NAMESPACES)[number]
+
+/**
  * `ORDER:<n>`, `POSITION:<n>`, `DEAL:<n>` — the namespace comes from the MT5 function the value came from, at
  * the connector (D-233, D-235). Shown in this form from the first moment it is visible, so nobody reasons
  * about a bare number. Today the connector produces the first two; which prefix a row may carry is the row
  * schema's business below.
+ *
+ * The alternation is built from `TICKET_NAMESPACES` rather than written out, so the list and the shape
+ * cannot drift — the same arrangement as `CARD_KIND_IDS` and `CardKindIdSchema`.
  */
-export const TicketSchema = z.string().regex(/^(ORDER|POSITION|DEAL):[1-9][0-9]*$/, 'expected ORDER:<n>, POSITION:<n> or DEAL:<n>')
+export const TicketSchema = z
+  .string()
+  .regex(new RegExp(`^(${TICKET_NAMESPACES.join('|')}):[1-9][0-9]*$`), 'expected ORDER:<n>, POSITION:<n> or DEAL:<n>')
 
 export const PendingTypeSchema = z.enum([
   'BUY_LIMIT', 'SELL_LIMIT', 'BUY_STOP', 'SELL_STOP', 'BUY_STOP_LIMIT', 'SELL_STOP_LIMIT',

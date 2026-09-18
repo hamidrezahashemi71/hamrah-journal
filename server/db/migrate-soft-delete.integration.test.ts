@@ -48,9 +48,15 @@ afterEach(() => {
   fs.rmSync(scratch, { recursive: true, force: true })
 })
 
-/** An INSERT naming every column except the one 0007 adds — the table as 0006 left it. */
+/**
+ * An INSERT naming every column the table had at 0006 — so every column added *after* it is filtered
+ * out, not just 0007's. `mt5_ticket` joined the list on day 18 (0008); the fixture is typed as a `Card`
+ * and so grows a key for every new column, while this database is deliberately an old one.
+ */
+const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket']
+
 function insertAt0006(table: string, row: Record<string, unknown>): void {
-  const columns = Object.keys(row).filter((column) => column !== 'deleted_at')
+  const columns = Object.keys(row).filter((column) => !ADDED_AFTER_0006.includes(column))
   journal
     .prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`)
     .run(Object.fromEntries(columns.map((column) => [column, row[column]])))
@@ -71,11 +77,23 @@ describe('0007 on a journal that already exists', () => {
     expect(listImagesByCard(journal, card.id)).toEqual([image])
   })
 
+  /**
+   * **This test's subject is 0007, so it stops at 0007** — corrected on day 18.
+   *
+   * It read `migrate(journal, MIGRATIONS_DIR)`, which applies everything after 0006 rather than 0007
+   * alone, so it was really asserting "no migration from here to the end of the directory adds an index
+   * to `cards`". That held by luck until 0008, whose whole point is an index (D-235), and then the test
+   * failed naming 0007 for something 0007 does not do.
+   *
+   * Copying 0007 into the scratch directory the setup already builds makes the claim in the title the
+   * claim being made. The index 0008 adds is asserted where it belongs, in `migrate.integration.test.ts`.
+   */
   it('adds the column and nothing else — no rebuild, so every index is still there', () => {
     const indexes = () =>
       journal.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'cards' ORDER BY name").all()
     const before = indexes()
-    migrate(journal, MIGRATIONS_DIR)
+    fs.copyFileSync(path.join(MIGRATIONS_DIR, '0007_soft_delete.sql'), path.join(scratch, '0007_soft_delete.sql'))
+    expect(migrate(journal, scratch)).toEqual(['0007_soft_delete.sql'])
     expect(indexes()).toEqual(before)
 
     const columns = journal.prepare("SELECT name, type, \"notnull\" FROM pragma_table_info('cards') WHERE name = 'deleted_at'").all()

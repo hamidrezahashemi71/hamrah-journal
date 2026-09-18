@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { TimeframeSchema } from '../schemas/primitives.ts'
+import { PlanSourceSchema, TimeframeSchema } from '../schemas/primitives.ts'
+import { TicketSchema } from '../schemas/terminal.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -25,15 +26,22 @@ import type { CardKindDefinition } from './types.ts'
  * kind's form renders as inputs. A plan is three prices and a percentage, and the app supplies the
  * size; a trade is four facts, and the app supplies the risk that was actually run.
  *
- * ## What is deliberately absent
+ * ## The two columns the fill added, day 18
  *
- * `plan_source` — where a plan came from, `NULL` for hand-written — has a column and a
- * kind-conditional DDL CHECK already (migration 0002), because that CHECK could not be added by
- * `ALTER` later. Nothing writes it until the MetaTrader fill, so it is not declared here: leaving
- * it out keeps Zod **stricter** than the DDL, which is the safe direction, and the fill's own
- * session adds the one line.
+ * `plan_source` waited here since 11b with a column and a kind-conditional DDL CHECK already in place
+ * (migration 0002), because that CHECK could not be added by `ALTER` later. This file said *"the
+ * fill's own session adds the one line"*, and this is that session. `NULL` still means hand-written,
+ * which is every plan written before today — and a later review cannot tell an intention he typed from
+ * one the terminal supplied without it, and those are different evidence about his discipline.
  *
- * `from_plan_card_id` is absent too, and permanently rather than for now: the link points from a
+ * `mt5_ticket` is the other, and it arrives with `filledFromTerminal` below: a plan may be filled from
+ * a pending order or from an open position, so it may carry an `ORDER:` or a `POSITION:` ticket. Never
+ * a `DEAL:` — a deal is a finished thing, and a plan filled from a known outcome is prophecy written
+ * after the fact (`PHASE2_MT5_FILL_SPEC.md` §11).
+ *
+ * ## What is still deliberately absent
+ *
+ * `from_plan_card_id` is absent, and permanently rather than for now: the link points from a
  * trade *to* a plan, so a plan never carries one. `index.test.ts` holds that as a registry rule —
  * a kind that is linked from never links — because a restore relies on it (see `linkedFrom`).
  */
@@ -41,6 +49,10 @@ export const PlanPayloadSchema = z.strictObject({
   body: z.string(),
   /** A plan is drawn on a chart, and he asked for the timeframe explicitly. */
   timeframe: TimeframeSchema.nullable(),
+  /** Where the numbers came from: a pending order, an open position, or `null` for hand-written. */
+  plan_source: PlanSourceSchema.nullable().default(null),
+  /** The order or position they were read off, with its namespace (D-233). `null` when hand-written. */
+  mt5_ticket: TicketSchema.nullable().default(null),
   ...POSITION_COLUMNS,
 })
 
@@ -55,6 +67,14 @@ export const planKind = {
   affectsBalance: false,
   linkedFrom: null,
   settles: null,
+  /**
+   * **A pending order and an open position, and those two only** (`PHASE2_MT5_FILL_SPEC.md` §11).
+   *
+   * Both are still commitments that can change — an order can be cancelled, a position closed — so the
+   * warnings still measure a decision. A closed deal is never here: its outcome is known, every warning
+   * would pass by construction, and filling a plan from it is writing history as prophecy.
+   */
+  filledFromTerminal: ['ORDER', 'POSITION'],
 } as const satisfies CardKindDefinition
 
 export type PlanPayload = z.infer<typeof PlanPayloadSchema>

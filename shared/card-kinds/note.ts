@@ -17,6 +17,8 @@ export const noteKind = {
   affectsBalance: false,
   linkedFrom: null,
   settles: null,
+  /** The catch-all. Nothing in MetaTrader is this card. */
+  filledFromTerminal: [],
 } as const satisfies CardKindDefinition
 
 export type NotePayload = z.infer<typeof NotePayloadSchema>

@@ -75,6 +75,7 @@ describe('accounts', () => {
       risk_pct_max_bp: null, // no thresholds unless he sets them (D-138)
       rr_min_hundredths: null,
       daily_loss_max_bp: null, // no daily limit either (D-205)
+      mt5_account_number: null, // and bound to no broker account until a fill asks (D-244)
       id: '00000000-0000-4000-8000-000000000001',
       created_at: AT,
       updated_at: AT,
