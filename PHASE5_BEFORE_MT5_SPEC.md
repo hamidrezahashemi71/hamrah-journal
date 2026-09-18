@@ -16,7 +16,7 @@ not start until that gate opens**, and "it would be quick" is not a gate.
 
 The standing constraints are unchanged and live where they already live — the advisory-only rule,
 read-only MT5 included, in `SPEC.md` §2 (its one home, D-228; `PHASE2_MT5_FILL_SPEC.md` §4 specifies its
-enforcement), the §7 rules and the five ⚠ banners in `ARCHITECTURE.md` (indexed at its top). **Nothing is
+enforcement), the §7 rules and the ⚠ banners in `ARCHITECTURE.md` (indexed at its top, six since day 18). **Nothing is
 restated here**; a second copy is the defect this project keeps finding.
 
 ---

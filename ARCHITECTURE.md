@@ -3,13 +3,14 @@
 This document exists for one reason: **so that a change six months from now is cheap.**
 It says where things live, why, and how to make the edits that are actually likely.
 
-**The five ⚠ banners.** A brief should name the one it means; "both banners" has meant different things.
+**The six ⚠ banners.** A brief should name the one it means; "both banners" has meant different things.
 
 1. **§3, `.sql` and the watcher** — "STOP `pnpm dev` before you create or edit any `.sql` file while it is running"
 2. **§3, the rebuild** — "Step 3 is not a one-liner, and done naively it destroys every image row"
 3. **§6, dates** — "Before you touch anything with a date on it"
 4. **§6, choices** — "Before you store, infer, or default anything a person chose"
 5. **§7, tests** — "Before you trust a green run"
+6. **§7, assertions** — "A test must read its answer from the store" (day 18, the fifth instance of 5's root)
 
 ---
 
@@ -701,7 +702,25 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 > process or crosses an origin — anything that can reset what the gate proved.
 >
 > The question for any seam: **what in this test could undo the precondition, and does an assertion come after it?**
+
+> ### Standing rule, from day 18 — a test must read its answer from the store
 >
+> **A test that reads its answer from the code under test instead of from the store proves that the code
+> agrees with itself.**
+>
+> So for every test that asserts a value: **does that value come from the STORE, or from the thing being
+> tested?** Round trips, update returns, and anything whose empty value is also its default are where
+> this hides.
+>
+> This is the same root as the banner at the top of §7 — D-039, D-053, D-060, D-070 — found for the fifth
+> time, and the first time **inside the test suite** rather than by a person looking at a browser or at
+> the data. Five instances is no longer a list of incidents; it is a property of how this project fails,
+> which is why it is a banner and not a decision row. `CLAIMS_AUDIT.md` instance 10 has the case, the
+> column-by-column audit and the two shapes it takes.
+>
+> It is a question asked **at writing time**. Not a new guard, not a new test, and not another audit pass
+> — those are what this class costs when it is found late.
+
 > **11c″'s report, in that form:**
 >
 > - **Went red** — the words-only `#plan` round-trip case, added *before* the fix: `Symbol` read
