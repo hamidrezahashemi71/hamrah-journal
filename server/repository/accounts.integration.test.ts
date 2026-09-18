@@ -134,6 +134,73 @@ describe('updateAccount', () => {
   })
 })
 
+/**
+ * **The broker binding (migration 0008, D-244), and why `null` is not enough to test it with.**
+ *
+ * `round-trips every column unchanged` above uses `makeAccount()`, whose `mt5_account_number` is null —
+ * and a column the repository never writes *still reads back null*, because `AccountSchema` defaults it
+ * (D-086). So that test passes whether or not the column is in the repository's list, and it did: the
+ * column reached the DDL and the schema on day 18 and was left out of `COLUMNS`, where nothing noticed.
+ *
+ * What that would have cost is the whole of D-244. The binding would have read null forever, so the fill
+ * would ask to link the account on **every** fill, and *set and not matching* — the state that refuses —
+ * could never occur. A feature quietly absent, with every test green.
+ *
+ * The lesson is the ratchet's, one level up: **a round-trip test proves nothing about a column whose
+ * empty value is also its default.** Give it a value only the round trip could produce.
+ */
+describe('the broker account binding (migration 0008, D-244)', () => {
+  it('round-trips a bound account number, and starts unbound', () => {
+    const bound = makeAccount({ mt5_account_number: 53_080_421 })
+    createAccount(temp.db, bound)
+    expect(getAccount(temp.db, bound.id)?.mt5_account_number).toBe(53_080_421)
+
+    const unbound = makeAccount()
+    createAccount(temp.db, unbound)
+    expect(getAccount(temp.db, unbound.id)?.mt5_account_number).toBeNull()
+  })
+
+  /**
+   * The account form is D-244's escape hatch, so a deliberate rebind has to survive the patch path.
+   *
+   * **Read back with `getAccount`, not off `updateAccount`'s return value**, and that is the whole point
+   * of the test. `updateAccount` returns the merged row it validated, not the row the table now holds —
+   * so asserting its return proves the merge and says nothing about the `SET` clause. Checked: with
+   * `mt5_account_number` missing from the UPDATE, the return-value form of this test passed.
+   */
+  it('binds, rebinds and unbinds through a patch', () => {
+    const account = makeAccount()
+    createAccount(temp.db, account)
+    const AT = '2026-09-18T08:00:00+03:30'
+
+    for (const bound of [53_080_421, 12_345_678, null]) {
+      updateAccount(temp.db, account.id, { mt5_account_number: bound }, AT)
+      expect(getAccount(temp.db, account.id)?.mt5_account_number).toBe(bound)
+    }
+  })
+
+  /** D-139's rule, which 0005 and 0006 each had to prove: a patch that says nothing changes nothing. */
+  it('keeps the binding when a patch names only something else', () => {
+    const account = makeAccount({ mt5_account_number: 53_080_421 })
+    createAccount(temp.db, account)
+
+    expect(updateAccount(temp.db, account.id, { name: 'Renamed' }, '2026-09-18T08:00:00+03:30')?.mt5_account_number).toBe(53_080_421)
+  })
+
+  // Bypassing the Zod layer on purpose: the constraint must be in the file that ran.
+  it.each([
+    ['zero', 0],
+    ['a negative login', -53_080_421],
+  ])('the CHECK refuses %s', (_what, value) => {
+    const account = makeAccount()
+    createAccount(temp.db, account)
+
+    expect(() =>
+      temp.db.prepare('UPDATE accounts SET mt5_account_number = ? WHERE id = ?').run(value, account.id),
+    ).toThrow(/CHECK constraint failed/)
+  })
+})
+
 describe('the thresholds (migration 0005, D-138)', () => {
   it('round-trip, and start empty when not given', () => {
     const ruled = makeAccount({ risk_pct_max_bp: 100, rr_min_hundredths: 200 })

@@ -168,6 +168,8 @@ describe('one MetaTrader object, at most one live card of each kind', () => {
  * exists. Said here rather than left as a gap someone re-derives later.
  */
 describe('0008 on a journal that already exists', () => {
+  const TICKET_MIGRATION = '0008_broker_account_and_ticket.sql'
+
   const BEFORE_0008 = [
     '0001_init.sql',
     '0002_plan_and_instruments.sql',
@@ -181,6 +183,18 @@ describe('0008 on a journal that already exists', () => {
   let scratch: string
   let journal: Db
 
+  /**
+   * **Applies 0008 and stops.** `migrate(journal, MIGRATIONS_DIR)` from the 0007 state would apply
+   * every migration written after 0008 as well, so a test titled for 0008 would be asserting the state
+   * produced by migrations that do not exist yet — true by luck until one of them lands, which is
+   * exactly how `migrate-soft-delete` came to blame 0007 for 0008's index. Adding the file under test
+   * to the same scratch directory the setup already builds keeps the subject the title's.
+   */
+  const applyOnly0008 = (): string[] => {
+    fs.copyFileSync(path.join(MIGRATIONS_DIR, TICKET_MIGRATION), path.join(scratch, TICKET_MIGRATION))
+    return migrate(journal, scratch)
+  }
+
   beforeEach(() => {
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-0008-'))
     for (const file of BEFORE_0008) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
@@ -193,15 +207,21 @@ describe('0008 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('keeps every card and every account, each unbound and hand-written', () => {
-    const account = createAccount(journal, makeAccount())
-    const card = makeCard(account.id)
-    const columns = Object.keys(card).filter((column) => column !== 'mt5_ticket')
+  /** Raw inserts, naming only the columns the table had at 0007 — the repository's SELECT is ahead of it. */
+  function insertAt0007(table: string, row: Record<string, unknown>): void {
+    const columns = Object.keys(row).filter((column) => !['mt5_ticket', 'mt5_account_number'].includes(column))
     journal
-      .prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`)
-      .run(Object.fromEntries(columns.map((column) => [column, card[column as keyof typeof card]])))
+      .prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`)
+      .run(Object.fromEntries(columns.map((column) => [column, row[column]])))
+  }
 
-    expect(migrate(journal, MIGRATIONS_DIR)).toEqual(['0008_broker_account_and_ticket.sql'])
+  it('keeps every card and every account, each unbound and hand-written', () => {
+    const account = makeAccount()
+    insertAt0007('accounts', account)
+    const card = makeCard(account.id)
+    insertAt0007('cards', card)
+
+    expect(applyOnly0008()).toEqual([TICKET_MIGRATION])
 
     expect(journal.prepare('SELECT mt5_ticket FROM cards WHERE id = ?').get(card.id)).toEqual({ mt5_ticket: null })
     expect(journal.prepare('SELECT mt5_account_number FROM accounts WHERE id = ?').get(account.id)).toEqual({
@@ -214,7 +234,7 @@ describe('0008 on a journal that already exists', () => {
       journal.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'cards' ORDER BY name").all()
     const before = cardIndexes()
 
-    migrate(journal, MIGRATIONS_DIR)
+    applyOnly0008()
 
     // The indexes 0002 and 0004 created are still there: `ADD COLUMN` does not drop them, and a rebuild
     // would have (0002's header, and `migrate-rebuild.integration.test.ts`).

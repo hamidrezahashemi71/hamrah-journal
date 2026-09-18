@@ -52,19 +52,71 @@ afterEach(() => {
   fs.rmSync(scratch, { recursive: true, force: true })
 })
 
+const LIMIT_MIGRATION = '0006_daily_loss_limit.sql'
+
+/**
+ * **0006 and nothing after it** — corrected on day 18, in the audit `migrate-soft-delete` set off.
+ *
+ * This file read `migrate(journal, MIGRATIONS_DIR)`, which applies every migration written after 0006 as
+ * well, so a test titled for 0006 asserted a state that later migrations produced. Held by luck until one
+ * of them disagreed — which is exactly how 0008's index came to fail a test about 0007.
+ */
+function applyOnly0006(): string[] {
+  fs.copyFileSync(path.join(MIGRATIONS_DIR, LIMIT_MIGRATION), path.join(scratch, LIMIT_MIGRATION))
+  return migrate(journal, scratch)
+}
+
+/**
+ * Everything, deliberately — for the cases below whose subject is the **column's behaviour** rather than
+ * the migration's, and which therefore go through the real repository. `createAccount` INSERTs today's
+ * full column list, so those cases cannot run against a half-migrated journal at all.
+ */
+function bringUpToDate(): void {
+  migrate(journal, MIGRATIONS_DIR)
+}
+
 describe('0006 on a journal that already exists', () => {
   it('keeps every column of the existing account and seeds it with a 3.00% daily limit', () => {
     const account = makeAccount({ name: 'His account', risk_pct_max_bp: 100, rr_min_hundredths: 200 })
     journal.prepare(INSERT_AT_0005).run(account)
 
-    // 0006 first, and whatever came after it: the row is read through today's schema (0007 added a card column, D-218).
-    expect(migrate(journal, MIGRATIONS_DIR)[0]).toBe('0006_daily_loss_limit.sql')
+    expect(applyOnly0006()).toEqual([LIMIT_MIGRATION])
 
-    expect(getAccount(journal, account.id)).toEqual({ ...account, daily_loss_max_bp: 300 })
+    // Read raw: the repository's SELECT names columns that later migrations add, so it is ahead of this
+    // database. Every column 0005 left, untouched, plus exactly the 3.00% 0006 seeds.
+    expect(
+      journal
+        .prepare(
+          `SELECT id, name, account_type, broker, currency, opened_on, initial_balance_minor,
+                  risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, created_at, updated_at
+             FROM accounts WHERE id = ?`,
+        )
+        .get(account.id),
+    ).toEqual({
+      id: account.id,
+      name: 'His account',
+      account_type: account.account_type,
+      broker: account.broker,
+      currency: account.currency,
+      opened_on: account.opened_on,
+      initial_balance_minor: account.initial_balance_minor,
+      risk_pct_max_bp: 100,
+      rr_min_hundredths: 200,
+      daily_loss_max_bp: 300,
+      created_at: account.created_at,
+      updated_at: account.updated_at,
+    })
   })
+})
 
+/**
+ * **The column, once the journal is fully migrated.** These use the real repository, so they need today's
+ * schema; their subject is the CHECK and the patch behaviour, not what 0006 did to an existing row. They
+ * were filed under the 0006 heading above, which misattributed them.
+ */
+describe('the daily limit, once every migration has run', () => {
   it('leaves an account created afterwards with no limit', () => {
-    migrate(journal, MIGRATIONS_DIR)
+    bringUpToDate()
     const later = createAccount(journal, makeAccount())
     expect(getAccount(journal, later.id)?.daily_loss_max_bp).toBeNull()
   })
@@ -74,7 +126,7 @@ describe('0006 on a journal that already exists', () => {
     ['above 100.00%', 10_001],
     ['negative', -300],
   ])('refuses a limit of %s at the table, not only at the schema', (_label, value) => {
-    migrate(journal, MIGRATIONS_DIR)
+    bringUpToDate()
     const account = createAccount(journal, makeAccount())
     expect(() =>
       journal.prepare('UPDATE accounts SET daily_loss_max_bp = ? WHERE id = ?').run(value, account.id),
@@ -82,14 +134,14 @@ describe('0006 on a journal that already exists', () => {
   })
 
   it('accepts the two ends of the range, and clears back to no limit', () => {
-    migrate(journal, MIGRATIONS_DIR)
+    bringUpToDate()
     const account = createAccount(journal, makeAccount({ daily_loss_max_bp: 1 }))
     expect(updateAccount(journal, account.id, { daily_loss_max_bp: 10_000 }, account.updated_at)?.daily_loss_max_bp).toBe(10_000)
     expect(updateAccount(journal, account.id, { daily_loss_max_bp: null }, account.updated_at)?.daily_loss_max_bp).toBeNull()
   })
 
   it('a patch that does not name the limit leaves it as it was (D-139)', () => {
-    migrate(journal, MIGRATIONS_DIR)
+    bringUpToDate()
     const account = createAccount(journal, makeAccount({ daily_loss_max_bp: 250 }))
     expect(updateAccount(journal, account.id, { name: 'Renamed' }, account.updated_at)?.daily_loss_max_bp).toBe(250)
   })

@@ -4,9 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { createAccount } from '../repository/accounts.ts'
 import { listImagesByCard } from '../repository/card-images.ts'
-import { getCard, listCardsByDay } from '../repository/cards.ts'
 import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -53,7 +51,12 @@ afterEach(() => {
  * out, not just 0007's. `mt5_ticket` joined the list on day 18 (0008); the fixture is typed as a `Card`
  * and so grows a key for every new column, while this database is deliberately an old one.
  */
-const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket']
+const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number']
+
+/** A fixture without the columns a later migration added — the row as this database can hold it. */
+function omit(row: Record<string, unknown>, columns: readonly string[]): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(row).filter(([column]) => !columns.includes(column)))
+}
 
 function insertAt0006(table: string, row: Record<string, unknown>): void {
   const columns = Object.keys(row).filter((column) => !ADDED_AFTER_0006.includes(column))
@@ -62,18 +65,38 @@ function insertAt0006(table: string, row: Record<string, unknown>): void {
     .run(Object.fromEntries(columns.map((column) => [column, row[column]])))
 }
 
+/**
+ * **0007 and nothing after it.** Both cases below are titled for 0007, so 0007 is all that may run: with
+ * the whole directory they would assert states that later migrations produce, which is how the index case
+ * came to fail naming 0007 for 0008's index. See the note on that case.
+ */
+function applyOnly0007(): string[] {
+  fs.copyFileSync(path.join(MIGRATIONS_DIR, '0007_soft_delete.sql'), path.join(scratch, '0007_soft_delete.sql'))
+  return migrate(journal, scratch)
+}
+
 describe('0007 on a journal that already exists', () => {
   it('keeps every card and every image, each card live', () => {
-    const account = createAccount(journal, makeAccount())
+    // Raw, like the card: `createAccount` writes `mt5_account_number`, which 0008 adds.
+    const account = makeAccount()
+    insertAt0006('accounts', account)
     const card = makeCard(account.id, { body: 'written before the soft delete' })
     const image = makeImage(card.id)
     insertAt0006('cards', card)
     insertAt0006('card_images', image)
 
-    expect(migrate(journal, MIGRATIONS_DIR)[0]).toBe('0007_soft_delete.sql')
+    expect(applyOnly0007()).toEqual(['0007_soft_delete.sql'])
 
-    expect(getCard(journal, card.id)).toEqual({ ...card, deleted_at: null })
-    expect(listCardsByDay(journal, account.id, card.day).map((row) => row.id)).toEqual([card.id])
+    // Read raw: the repository's SELECT names `mt5_ticket`, which 0008 adds, so it is ahead of this
+    // database. Every column the card had, unchanged, and the one 0007 adds reading as not deleted.
+    expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual({
+      ...omit(card, ADDED_AFTER_0006),
+      deleted_at: null,
+    })
+    expect(journal.prepare('SELECT id FROM cards WHERE account_id = ? AND day = ?').all(account.id, card.day)).toEqual([
+      { id: card.id },
+    ])
+    // `card_images` has never changed shape, so its repository still fits this table.
     expect(listImagesByCard(journal, card.id)).toEqual([image])
   })
 
@@ -92,8 +115,7 @@ describe('0007 on a journal that already exists', () => {
     const indexes = () =>
       journal.prepare("SELECT name FROM sqlite_master WHERE type = 'index' AND tbl_name = 'cards' ORDER BY name").all()
     const before = indexes()
-    fs.copyFileSync(path.join(MIGRATIONS_DIR, '0007_soft_delete.sql'), path.join(scratch, '0007_soft_delete.sql'))
-    expect(migrate(journal, scratch)).toEqual(['0007_soft_delete.sql'])
+    expect(applyOnly0007()).toEqual(['0007_soft_delete.sql'])
     expect(indexes()).toEqual(before)
 
     const columns = journal.prepare("SELECT name, type, \"notnull\" FROM pragma_table_info('cards') WHERE name = 'deleted_at'").all()

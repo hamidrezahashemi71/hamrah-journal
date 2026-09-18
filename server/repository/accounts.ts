@@ -21,7 +21,7 @@ import { deleteMediaFiles } from '../media/storage.ts'
 
 const COLUMNS =
   'id, name, account_type, broker, currency, opened_on, initial_balance_minor, ' +
-  'risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, created_at, updated_at'
+  'risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, mt5_account_number, created_at, updated_at'
 
 export interface AccountChildCounts {
   cards: number
@@ -34,7 +34,7 @@ export function createAccount(db: Db, account: Account): Account {
     `INSERT INTO accounts (${COLUMNS})
      VALUES (@id, @name, @account_type, @broker, @currency, @opened_on,
              @initial_balance_minor, @risk_pct_max_bp, @rr_min_hundredths, @daily_loss_max_bp,
-             @created_at, @updated_at)`,
+             @mt5_account_number, @created_at, @updated_at)`,
   ).run(row)
   return row
 }
@@ -74,6 +74,7 @@ export function updateAccount(
             opened_on = @opened_on, initial_balance_minor = @initial_balance_minor,
             risk_pct_max_bp = @risk_pct_max_bp, rr_min_hundredths = @rr_min_hundredths,
             daily_loss_max_bp = @daily_loss_max_bp,
+            mt5_account_number = @mt5_account_number,
             updated_at = @updated_at
       WHERE id = @id`,
   ).run(next)
