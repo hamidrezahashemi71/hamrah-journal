@@ -181,6 +181,20 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
   PLAN: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through Risk amount and the Risk figure',
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',
+    /**
+     * **Provenance, not content** — where the numbers came from and which MetaTrader object they were
+     * read off (day 18, D-233, MT5 §11). Neither is a field: the fill writes them beside the payload the
+     * way the link is written, and nothing he types can set or change either.
+     *
+     * **Recorded as an open question, not settled.** MT5 §11's reason for `plan_source` is that *"a
+     * later review cannot tell an intention he typed from one the terminal supplied"* — and today
+     * nothing on any screen tells him either, so that reading is possible only against the database.
+     * Whether a filled plan should carry a visible mark is a display decision that was not in day 18's
+     * plan and has not been ruled on. Until it is, these are exempt because they are genuinely not
+     * fields — not because the question has been answered.
+     */
+    plan_source: 'where the numbers came from; written by the fill, never a field (MT5 §11) — display is an open question',
+    mt5_ticket: 'the MetaTrader object they were read off; written by the fill, never a field (D-233)',
   },
   TRADE: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through the Risk figure',

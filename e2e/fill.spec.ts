@@ -1,0 +1,215 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import FILL_EN from '../client/features/fill/locale/en.ts'
+import { SNAPSHOT } from '../server/test-support/terminal-snapshot.ts'
+import { localDay } from '../shared/time.ts'
+import type { TerminalReading, TerminalSnapshot } from '../shared/schemas/terminal.ts'
+import { openDayOf } from './account-api.ts'
+
+/**
+ * **Filling a `#plan` from MetaTrader** (day 18).
+ *
+ * The terminal is served through the browser, exactly as `terminal.spec.ts` does it, so the numbers on
+ * screen are checked against integers written by hand whatever is running on his desk. The run's own
+ * server still points at a connector that is never there (`playwright.config.ts`), so nothing here
+ * depends on whether his terminal is open.
+ *
+ * **Day 16's fixture already exercises both halves and needed no addition:** it holds one `ORDER:` on
+ * **XAUUSD** at scale 100 — the seeded instrument, so it fills — and one `POSITION:` on **EURUSD**,
+ * which is *not* a row in `instruments`, so it must refuse naming the symbol.
+ */
+
+const PINNED_CONNECTOR = 'http://127.0.0.1:9'
+const TERMINAL_ACCOUNT = SNAPSHOT.account.number
+const ORDER = SNAPSHOT.orders[0]!
+const POSITION = SNAPSHOT.positions[0]!
+
+async function serve(page: Page, snapshot: TerminalSnapshot = SNAPSHOT): Promise<void> {
+  const reading: TerminalReading = { state: 'present', snapshot }
+  await page.route('**/api/terminal', (route) =>
+    route.fulfill({ json: { connector_url: PINNED_CONNECTOR, reading } }),
+  )
+}
+
+/**
+ * An account with its MetaTrader binding already set, or not. Its own helper rather than a change to
+ * `accountByApi`: the binding is this spec's subject, and no existing spec is edited to add it.
+ */
+async function accountBoundTo(page: Page, name: string, mt5_account_number: number | null): Promise<string> {
+  const response = await page.request.post('/api/accounts', {
+    data: {
+      name,
+      account_type: 'PROP',
+      broker: 'FTMO',
+      currency: 'USD',
+      opened_on: localDay(),
+      initial_balance_minor: 1_000_000,
+      risk_pct_max_bp: null,
+      rr_min_hundredths: null,
+      mt5_account_number,
+    },
+  })
+  expect(response.ok(), `the account was created: ${await response.text()}`).toBe(true)
+  return ((await response.json()) as { id: string }).id
+}
+
+async function openFillPanel(page: Page): Promise<void> {
+  await page.getByRole('button', { name: FILL_EN.open }).click()
+  await expect(page.getByRole('region', { name: FILL_EN.title })).toBeVisible()
+}
+
+const rowOf = (page: Page, ticket: string) => page.locator(`[data-ticket="${ticket}"]`)
+
+test('a bound account fills a plan from a pending order, and the numbers survive a reload', async ({ page }) => {
+  await serve(page)
+  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  await rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill }).click()
+
+  // The form opens PRE-FILLED. It has not saved anything yet — MetaTrader supplies the numbers, not the
+  // card's existence, so the row appears only when he presses Save (D-024, D-026, D-045).
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Symbol', { exact: true })).toContainText('XAUUSD')
+  await expect(dialog.getByLabel('Entry')).toHaveValue('4394.12')
+  await expect(dialog.getByLabel('Stop')).toHaveValue('4384.12')
+  await expect(dialog.getByLabel('Target')).toHaveValue('4414.12')
+  await expect(dialog.getByLabel('Volume (lots)')).toHaveValue('0.20')
+
+  /**
+   * **The judgement is empty, and that is correct.** MetaTrader has no opinion about the timeframe or
+   * about why he took the trade, and a fill that invented either would be a fabricated record wearing
+   * the shape of a real one.
+   */
+  await expect(dialog.getByLabel('Notes')).toHaveValue('')
+
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
+  await expect(dialog).toBeHidden()
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Unfold all' }).click()
+
+  // Scoped to the card, not the page: the numbers have to be ON THE SAVED ROW, and an unscoped match
+  // would also accept the fill panel still showing them. This is the digit-for-digit check in miniature.
+  const card = page.locator('ol > li').first()
+  await expect(card).toContainText('XAUUSD')
+  await expect(card).toContainText('4394.12')
+  await expect(card).toContainText('4384.12')
+  await expect(card).toContainText('4414.12')
+})
+
+test('an instrument the journal does not hold refuses, naming the broker’s own string', async ({ page }) => {
+  await serve(page)
+  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  // EURUSD is in the terminal and not in `instruments`. The refusal names it, because that string is
+  // the thing he has to map — never softened to "this symbol".
+  const refused = rowOf(page, POSITION.ticket)
+  await expect(refused).toContainText('EURUSD')
+  await expect(refused.getByRole('button', { name: FILL_EN.fill })).toHaveCount(0)
+
+  // And it is per row: the order beside it is still fillable.
+  await expect(rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill })).toBeEnabled()
+})
+
+test('a terminal logged in to another account refuses, naming both numbers', async ({ page }) => {
+  await serve(page)
+  const accountId = await accountBoundTo(page, 'Other broker', 99_999_999)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  const panel = page.getByRole('region', { name: FILL_EN.title })
+  // Both numbers, and the way out. A refusal he cannot act on is a dead end with a polite tone.
+  await expect(panel).toContainText('99999999')
+  await expect(panel).toContainText(String(TERMINAL_ACCOUNT))
+  await expect(panel.getByRole('button', { name: FILL_EN.fill })).toHaveCount(0)
+})
+
+test('an unbound account is asked once, by name, and never silently bound', async ({ page }) => {
+  await serve(page)
+  const accountId = await accountBoundTo(page, 'Unbound', null)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  const panel = page.getByRole('region', { name: FILL_EN.title })
+  await expect(panel).toContainText(String(TERMINAL_ACCOUNT))
+  await expect(panel).toContainText(SNAPSHOT.account.company)
+  // Nothing is fillable until the question is answered.
+  await expect(panel.getByRole('button', { name: FILL_EN.fill })).toHaveCount(0)
+
+  await panel.getByRole('button', { name: FILL_EN.bind.confirm }).click()
+
+  // Answered once: the rows are there now, and re-opening does not ask again.
+  await expect(rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill })).toBeEnabled()
+  await page.getByRole('button', { name: FILL_EN.close }).click()
+  await openFillPanel(page)
+  await expect(panel.getByRole('button', { name: FILL_EN.bind.confirm })).toHaveCount(0)
+})
+
+test('filling the same order twice is refused in words, not as a constraint error', async ({ page }) => {
+  await serve(page)
+  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+  await openDayOf(page, accountId, localDay())
+
+  await openFillPanel(page)
+  await rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await openFillPanel(page)
+  await rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill }).click()
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
+
+  // The dialog stays open with everything still on it (UX rule 4), and says which ticket and which kind.
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toContainText(ORDER.ticket)
+  await expect(dialog).toContainText('#plan')
+})
+
+/**
+ * **The defect this feature would otherwise have shipped with**, and the reason `draftSlot` was widened.
+ *
+ * `decideDraft` restores unconditionally for any create, in an effect that runs *after* the seed's
+ * `useState` initialisers. On the bare `new:PLAN` slot an abandoned hand-written plan would therefore
+ * replace every number the terminal supplied — silently, with only "restored" on screen — and he would
+ * save a card reporting an entry, a stop and a size he never saw. That is the most expensive thing this
+ * app could get wrong, and nothing else in the suite looks at it.
+ */
+test('a stale hand-written draft cannot overwrite what the terminal supplied', async ({ page }) => {
+  await serve(page)
+  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+  await openDayOf(page, accountId, localDay())
+
+  // Abandon a hand-written plan: open the picker's #plan, type a different entry, close without saving.
+  await page.getByRole('button', { name: '#plan' }).click()
+  await page.getByRole('dialog').getByLabel('Entry').fill('1234.56')
+  await page.getByRole('dialog').getByLabel('Notes').fill('a plan I walked away from')
+
+  /**
+   * **Wait for the draft to actually be in storage, and assert it — do not trust the typing.**
+   *
+   * Drafts are written on a 400 ms debounce whose timer is cleared on unmount, so closing the dialog
+   * straight after `fill()` writes nothing at all. The first cut of this test did exactly that: it
+   * passed, and it passed just as happily with the fix reverted — a green that proved nothing
+   * (ARCHITECTURE.md §7, "a condition checked once at the gate is not an invariant"). The stale draft
+   * is this test's precondition, so it is asserted before the part that matters.
+   */
+  const draftKeys = () =>
+    page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('hamrah:card-draft:')))
+  await expect.poll(draftKeys, { message: 'the abandoned plan really is in storage' }).toHaveLength(1)
+  expect(await draftKeys()).toEqual([expect.stringContaining('new:PLAN')])
+
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await openFillPanel(page)
+  await rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Entry'), "the terminal's entry, not the abandoned draft's").toHaveValue('4394.12')
+  await expect(dialog.getByLabel('Notes')).toHaveValue('')
+})
