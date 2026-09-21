@@ -51,6 +51,21 @@ export interface PlanFill {
   >
   mt5_ticket: Ticket
   plan_source: PlanSource
+  /**
+   * Which list the row came from. Carried rather than re-derived by splitting the ticket apart: the
+   * connector wrote that prefix from the MT5 function it called (D-233), and reading it back out here
+   * would be a second opinion about a fact that already has one. It is also what the registry is asked
+   * with, to find the kind this row opens, so that no caller has to name a kind.
+   */
+  namespace: PlanNamespace
+  /**
+   * The scale both systems agreed on — equal to the instrument's, because a disagreement is what this
+   * function refuses. Carried on the fill so that anything **showing** these integers formats them with
+   * the scale they were **checked** against, rather than looking the instrument up a second time. Two
+   * lookups are two chances to use a different row, and the whole point of the check above is that a
+   * price shown at the wrong scale looks like a real number.
+   */
+  scale: number
 }
 
 export type FillOutcome = { ok: true; fill: PlanFill } | { ok: false; refusal: FillRefusal }
@@ -155,6 +170,8 @@ export function planFillFor(
       },
       mt5_ticket: row.ticket,
       plan_source: PLAN_SOURCE_OF[namespace],
+      scale: instrument.price_scale,
+      namespace,
     },
   }
 }

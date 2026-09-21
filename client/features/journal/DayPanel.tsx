@@ -1,4 +1,4 @@
-import type { ComponentPropsWithRef, Ref } from 'react'
+import type { ComponentPropsWithRef, ReactNode, Ref } from 'react'
 
 import type { DayLimitCheck } from '../../../shared/day-limit.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -70,6 +70,8 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   onPick: (kind: CardKindId) => void
   onEdit: (card: Card) => void
   onRecord: (source: Card) => void
+  /** The MetaTrader fill's control, handed to the day's bar (day 18). Absent when there is no day. */
+  fill?: ReactNode
 }
 
 export function DayPanel({
@@ -91,6 +93,7 @@ export function DayPanel({
   onPick,
   onEdit,
   onRecord,
+  fill,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
@@ -99,7 +102,7 @@ export function DayPanel({
   return (
     <div className={styles.body} {...panel}>
       {day !== null && (
-        <DayControls folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} />
+        <DayControls folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} fill={fill} />
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}

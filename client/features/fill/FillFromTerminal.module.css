@@ -1,0 +1,109 @@
+/*
+ * Filling a plan from MetaTrader (day 18). The panel drops into the day, under the day's control bar, so
+ * it is deliberately flat — a bordered block in the flow, not a dialog. Nothing here traps focus, because
+ * nothing here is destructive: every control either opens a form he still has to save, or writes the one
+ * binding he was asked about by name.
+ *
+ * Dense, like the terminal page it reads from: this is a list checked against MetaTrader's own Trade tab.
+ * Logical properties throughout (`logical-properties.test.ts`), so the Farsi build mirrors for free.
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--loss);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--border-control);
+}
+
+.row:first-child {
+  border-block-start: none;
+}
+
+/* The ticket leads the row, in its namespaced form, exactly as the terminal page shows it (D-233). */
+.ticket {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.figures {
+  margin-inline-end: auto;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * A refusal sits where its row's control would have been, so it is read as "this one cannot be filled"
+ * rather than as a warning about the panel. Never colour alone: the sentence carries it.
+ */
+.refusal {
+  margin-inline-end: auto;
+  font-size: var(--text-sm);
+  color: var(--loss);
+}
+
+.bind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.question {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.bindActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}

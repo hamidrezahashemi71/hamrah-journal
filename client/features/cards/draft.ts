@@ -82,12 +82,20 @@ const KEY_PREFIX = `hamrah:card-draft:v${String(DRAFT_VERSION)}`
  *
  * The kind is in the key for new cards because it has to be — without it, a half-written Analysis
  * would be restored into the next new Note, dropping its text into a form with different fields.
+ *
+ * `from` is **what a new card was seeded from** — a plan's id when a trade is recorded from it, or a
+ * MetaTrader ticket when a plan is filled from the terminal (day 18). Widened from "the plan it was
+ * recorded from", and the widening is load-bearing rather than cosmetic:
+ *
+ * **A seeded form on the bare `new:<kind>` slot is silently overwritten by a stale draft.** `decideDraft`
+ * restores unconditionally for any create, in an effect that runs *after* the seed's `useState`
+ * initialisers — so an abandoned hand-written plan would replace every number the terminal supplied, with
+ * only "restored" on screen to show for it. That is a fill that quietly reports the wrong entry, stop and
+ * size, which is the most expensive thing this app could get wrong.
  */
-export function draftSlot(cardId: string | undefined, kindId: CardKindId, fromCardId?: string): string {
+export function draftSlot(cardId: string | undefined, kindId: CardKindId, from?: string): string {
   if (cardId !== undefined) return cardId
-  // A trade being recorded from a plan is seeded with that plan's numbers, so its draft must not be
-  // restored into a plain new trade — or into one recorded from a different plan.
-  return fromCardId === undefined ? `new:${kindId}` : `new:${kindId}:from:${fromCardId}`
+  return from === undefined ? `new:${kindId}` : `new:${kindId}:from:${from}`
 }
 
 /**

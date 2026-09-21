@@ -13,6 +13,7 @@ import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
+import type { FillTarget } from '../fill/target.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
 
@@ -35,6 +36,8 @@ export type CardFormTarget =
   | { mode: 'edit'; card: Card }
   /** A new card recorded from another — "Record the trade" (`record.ts`). */
   | RecordTarget
+  /** A new card pre-filled from MetaTrader — the numbers are the terminal's, the saving is his (day 18). */
+  | FillTarget
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -72,6 +75,7 @@ export function CardFormDialog({
   const card = target.mode === 'edit' ? target.card : undefined
   const kindId = target.mode === 'edit' ? target.card.kind : target.kind
   const source = target.mode === 'record' ? target.from : undefined
+  const filled = target.mode === 'fill' ? target.fill : undefined
 
   const definition = getCardKind(kindId)
   const { Form, words: kindWords } = getCardKindUi(kindId)
@@ -88,7 +92,9 @@ export function CardFormDialog({
    * The plan's numbers, captured once — the form reads them only when it opens, and the plan itself
    * is never written to by anything in this dialog.
    */
-  const [seed] = useState(() => (source === undefined ? undefined : seedFrom(source, definition)))
+  const [seed] = useState(() =>
+    source !== undefined ? seedFrom(source, definition) : filled?.seed,
+  )
 
   /**
    * The id of a card this dialog has already written, on a **create** whose images then failed.
@@ -131,9 +137,22 @@ export function CardFormDialog({
      * (D-105), and its sentence comes back through the frame like any other refusal.
      */
     const link = source === undefined ? {} : { from_plan_card_id: source.id }
+
+    /**
+     * **The ticket and its source ride here, beside the link, and for the same reasons.** They are not
+     * fields he edits, so the form never sees them; and `mt5_ticket` is write-once (`NEVER_UPDATED`),
+     * so the retry path below — an update — correctly does not send it.
+     *
+     * Whether this ticket is already on a live card of this kind is the **database's** to refuse, through
+     * the partial unique index 0008 added; the route turns that into a sentence. A check here would be a
+     * property of this caller, which is the argument D-087 rejects.
+     */
+    const fromTerminal =
+      filled === undefined ? {} : { mt5_ticket: filled.mt5_ticket, plan_source: filled.plan_source }
+
     const saved =
       existingId === null || existingId === undefined
-        ? await createCard({ ...input, ...link, account_id: accountId, kind: kindId })
+        ? await createCard({ ...input, ...link, ...fromTerminal, account_id: accountId, kind: kindId })
         : await updateCard(existingId, input)
 
     setWritten(saved.id)
@@ -191,7 +210,7 @@ export function CardFormDialog({
            * carries the card id. `day` is the tab the dialog opened on, never the editable field:
            * the key has to be stable for the life of the form.
            */
-          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id))}
+          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id ?? filled?.mt5_ticket))}
           onSubmit={handleSubmit}
           onCancel={handleClose}
         />

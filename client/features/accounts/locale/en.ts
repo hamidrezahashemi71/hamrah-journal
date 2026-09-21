@@ -44,6 +44,13 @@ const en = {
     startingBalance: 'Starting balance',
     balanceHint: 'Two decimal places, e.g. 10000.00',
     balanceError: 'Enter an amount like 10000.00 — at most two decimal places.',
+    /**
+     * D-244's escape hatch, and the only place a binding can be changed deliberately. Proposed Farsi,
+     * `FARSI_COPY_REVIEW.md` §22.
+     */
+    mt5Account: 'MetaTrader account',
+    mt5AccountHint: 'Optional. The login this account trades on — the fill asks once if it is empty.',
+    mt5AccountError: 'Enter the account number as digits, e.g. 53080421, or leave it empty.',
     maxRisk: 'Max risk per trade (%)',
     maxRiskHint: 'A plan above this is flagged. Empty for no warning.',
     maxRiskError: 'Enter a percentage from 0.01 to 100.00, like 1.00 — or leave it empty for no warning.',

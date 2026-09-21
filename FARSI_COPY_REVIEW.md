@@ -514,3 +514,46 @@ and §19: `بازگردانی`, `حذف برای همیشه`, `کارت‌های
 **Removed on day 17 §5:** `cards.fold.startFolded` ("Start folded" / «باز شدن تاشده»), with the preference itself.
 **One English-language note for the review:** `manyLinked` reads awkwardly at a count of 1 ("1 card … one of these");
 if you would rather it always spoke in the plural, say so and both languages change together.
+
+## 22. Filling a plan from MetaTrader (day 18) — **PROPOSED, awaiting the owner's ruling**
+
+**Not approved.** These strings were written after §1–§20's review, so under the standing rule they go on this
+list rather than being treated as settled. They are in `client/features/fill/locale/fa.ts` because the app must
+render in Farsi today, and that file is marked as proposed and points here. **Correct anything below and the code
+follows.** §21's twelve (day 17) are still unapproved as well.
+
+Vocabulary reused from §20's terminal page rather than reinvented: `متاتریدر`, `ترمینال`, `حساب`, `تیکت`.
+Account numbers, symbols and price scales stay Latin and isolated (D-163) — a broker's symbol read backwards is a
+different symbol.
+
+**The rule every refusal here obeys**, and the thing to judge them against: *a refusal names which two values
+disagree, and what he can do about it.* A refusal he cannot act on is a dead end with a polite tone.
+
+| key | where | English (on a sample) | Farsi (proposed) |
+|---|---|---|---|
+| `open` | the day's control bar | Fill from MetaTrader | پر کردن از متاتریدر |
+| `title` | the panel's heading | Fill a plan from MetaTrader | پر کردن پلن از متاتریدر |
+| `note` | once, above the rows | The numbers come from the terminal. The timeframe, your reasoning and the time are yours to write. | عددها از ترمینال می‌آیند. تایم‌فریم، دلیل شما و زمان را خودتان می‌نویسید. |
+| `fill` | one per order or position | Fill a plan | پر کردن پلن |
+| `empty` | nothing to fill from | Nothing in the terminal to fill from: no pending orders and no open positions. | چیزی برای پر کردن در ترمینال نیست: نه سفارش در انتظاری هست و نه پوزیشن بازی. |
+| `reading` | while it reads | Reading the terminal… | در حال خواندن ترمینال… |
+| `refresh` | the panel's own control | Read again | خواندن دوباره |
+| `close` | the panel's dismiss | Close | بستن |
+| `accountMismatch` | **the refusal that blocks** (D-244) | This journal account is account 53080421. The terminal is logged in to 12345678, so nothing here can be filled into it. Open the account and change its MetaTrader account number if you have moved broker. | این حساب ژورنال، حساب 53080421 است. ترمینال با حساب 12345678 وارد شده است، پس هیچ‌چیز از اینجا در آن ثبت نمی‌شود. اگر بروکرتان را عوض کرده‌اید، حساب را باز کنید و شمارهٔ حساب متاتریدرش را تغییر دهید. |
+| `bind.question` | asked once, never silently | Link "Prop challenge" to Alpari account 53080421? Plans filled from the terminal will be checked against it. | «Prop challenge» به حساب 53080421 در Alpari وصل شود؟ پلن‌هایی که از ترمینال پر می‌شوند با همین حساب سنجیده می‌شوند. |
+| `bind.confirm` | its primary control | Link this account | وصل کردن این حساب |
+| `bind.cancel` | its secondary | Not now | فعلاً نه |
+| `bind.failed` | the link did not save | That account could not be linked, so nothing was filled. | این حساب وصل نشد، پس چیزی پر نشد. |
+| `unknownSymbol` | the broker's string has no instrument | XAUUSD.m is not an instrument in this journal, so its prices cannot be read. Nothing was filled. | XAUUSD.m در این ژورنال ابزاری نیست، پس قیمت‌هایش خوانده نمی‌شود. چیزی پر نشد. |
+| `scaleMismatch` | the two systems scale it differently | The terminal prices XAUUSD to a scale of 1000 and this journal uses 100. Filling it would put every price out by that factor, so nothing was filled. | ترمینال قیمت XAUUSD را با مقیاس 1000 می‌دهد و این ژورنال از 100 استفاده می‌کند. پر کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس چیزی پر نشد. |
+
+**Three questions for the review, where I am least sure:**
+
+1. **`پلن`** for `#plan` in running Farsi text — §7 settled the hashtag itself stays Latin `#plan`, but these
+   sentences need the word in prose. `پلن` is the transliteration; `برنامه` is the Persian word and may read as
+   "schedule" rather than the trading sense. Your call.
+2. **`ابزار`** for "instrument" in `unknownSymbol`. It is the standard term, but in a sentence about gold it can
+   read as "tool". The alternative is to name it `نماد` (symbol) and lose the distinction the journal draws
+   between a broker's symbol and the journal's instrument row — which is the whole point of that refusal.
+3. **`accountMismatch` is long**, deliberately: it carries both numbers *and* the way out, which is the rule
+   above. If you would rather it were two sentences on two lines, say so and both languages change together.

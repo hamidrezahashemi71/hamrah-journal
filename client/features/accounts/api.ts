@@ -27,6 +27,13 @@ export interface AccountInput {
   rr_min_hundredths: number | null
   /** Basis points of the start-of-day balance, `300` = 3.00%; `null` for no limit (D-205). */
   daily_loss_max_bp: number | null
+  /**
+   * The broker account this journal account **is** — `null` until it is bound (D-244, migration 0008).
+   *
+   * Written from two places, and from nowhere else: the account form, which is the deliberate escape
+   * hatch for a change of broker, and the fill's one-time question. Never bound silently.
+   */
+  mt5_account_number: number | null
 }
 
 export async function listAccounts(signal: AbortSignal): Promise<Account[]> {

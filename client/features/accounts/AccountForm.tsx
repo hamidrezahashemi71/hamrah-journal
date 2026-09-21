@@ -8,6 +8,8 @@ import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, Select, TextInput } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import type { AccountInput } from './api.ts'
+import { parseBrokerAccount } from './brokerAccount.ts'
+import { BrokerAccountField } from './BrokerAccountField.tsx'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import { parseThresholds, ThresholdFields, type ThresholdRefusals, type ThresholdTexts } from './ThresholdFields.tsx'
 import styles from './AccountForm.module.css'
@@ -61,6 +63,13 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
   }))
   const [thresholdRefusals, setThresholdRefusals] = useState<ThresholdRefusals>({})
 
+  // D-244's escape hatch: the one place a binding can be changed deliberately, and the only other
+  // writer is the fill's one-time question.
+  const [mt5Account, setMt5Account] = useState(
+    account?.mt5_account_number == null ? '' : String(account.mt5_account_number),
+  )
+  const [mt5AccountRefused, setMt5AccountRefused] = useState(false)
+
   const [balanceRefused, setBalanceRefused] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
@@ -69,9 +78,15 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
     event.preventDefault()
     setSubmitError(null)
     setBalanceRefused(false)
+    setMt5AccountRefused(false)
 
     const rules = parseThresholds(thresholds)
     setThresholdRefusals(rules.ok ? {} : rules.refused)
+
+    // Every refusal is collected before any `return`, so a form with two bad boxes marks both rather
+    // than sending him round again for the second one.
+    const broker_account = parseBrokerAccount(mt5Account)
+    if (!broker_account.ok) setMt5AccountRefused(true)
 
     let initialBalanceMinor: number
     try {
@@ -80,7 +95,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
       setBalanceRefused(true)
       return
     }
-    if (!rules.ok) return
+    if (!rules.ok || !broker_account.ok) return
 
     setSaving(true)
     try {
@@ -94,6 +109,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
         risk_pct_max_bp: rules.risk_pct_max_bp,
         rr_min_hundredths: rules.rr_min_hundredths,
         daily_loss_max_bp: rules.daily_loss_max_bp,
+        mt5_account_number: broker_account.value,
       })
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.
@@ -195,6 +211,8 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
             />
           )}
         </Field>
+
+        <BrokerAccountField value={mt5Account} refused={mt5AccountRefused} onChange={setMt5Account} />
 
         <ThresholdFields texts={thresholds} onChange={setThresholds} refused={thresholdRefusals} />
       </div>

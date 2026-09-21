@@ -15,6 +15,8 @@ import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
+import { FillFromTerminal } from '../fill/FillFromTerminal.tsx'
+import { fillTargetFor } from '../fill/target.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayPanel } from './DayPanel.tsx'
@@ -156,6 +158,18 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
           onRecord={startRecording}
+          fill={
+            account.data === null ? undefined : (
+              <FillFromTerminal
+                account={account.data}
+                instruments={instrumentRows}
+                // The binding was just written, so the next read must see it rather than ask again.
+                onBound={account.reload}
+                // It opens a form; it does not write a card. He reads the numbers, then saves (D-024).
+                onFill={(filled) => { setComposing(fillTargetFor(filled)) }}
+              />
+            )
+          }
         />
       </DayTabs>
 

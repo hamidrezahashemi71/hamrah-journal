@@ -101,6 +101,11 @@ describe('what a #plan opens with', () => {
         },
         mt5_ticket: 'POSITION:379336023',
         plan_source: 'OPEN_POSITION',
+        // The scale both systems agreed on, carried so that anything showing these integers formats
+        // them with the scale they were *checked* against rather than looking the instrument up again.
+        scale: 100,
+        // Which list the row came from — never re-derived by splitting the ticket apart (D-233).
+        namespace: 'POSITION',
       },
     })
   })

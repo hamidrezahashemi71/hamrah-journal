@@ -1,5 +1,7 @@
 import type { CSSProperties, Ref } from 'react'
 
+import type { ReactNode } from 'react'
+
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { FoldControls } from '../cards/fold/FoldControls.tsx'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
@@ -26,9 +28,15 @@ interface DayControlsProps {
   /** The month header's height in pixels, measured. */
   stickyOffset: number
   onPick: (kind: CardKindId) => void
+  /**
+   * The MetaTrader fill's control, or nothing (day 18). Passed in as a slot rather than rendered here,
+   * so this bar stays a bar: it knows where its controls sit and not what they read from. The fill owns
+   * a terminal read and an account binding, neither of which the day's layout has any business seeing.
+   */
+  fill?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, fill }: DayControlsProps) {
   return (
     <div
       className={styles.dayControls}
@@ -37,6 +45,7 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick }
     >
       <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} onPick={onPick} />
       <FoldControls folds={folds} />
+      {fill}
     </div>
   )
 }
