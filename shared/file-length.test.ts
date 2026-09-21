@@ -49,7 +49,10 @@ const RECORDED_ON_11E: Readonly<Record<string, number>> = Object.freeze({
 const GRANDFATHERED: Readonly<Record<string, number>> = {
   'server/http/app.ts': 487,
   'client/features/cards/CardFormFrame.tsx': 396,
-  'server/repository/cards.ts': 300,
+  // Day 18: the ticket rule would have taken this past its ceiling, so the write rules a CHECK cannot
+  // express moved to `card-refusals.ts` and the ceiling came down with the file. A ratchet is never
+  // paid for by deleting the reasoning — when the choice is trim the comments or extract, extract.
+  'server/repository/cards.ts': 299,
   'client/features/cards/risk/RiskFields.tsx': 302,
   'client/features/cards/risk/recompute.ts': 310,
   // `shared/schemas/card.ts` paid its debt off on day 18 and left this list. `mt5_ticket` could not be

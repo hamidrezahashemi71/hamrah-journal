@@ -5,6 +5,7 @@ import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER } from './card-columns.ts'
+import { assertTicketFree, CardLinkRefused } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 import { getCardInAnyState } from './deleted-cards.ts'
 
@@ -54,14 +55,11 @@ export interface DayCardCount {
 }
 
 /**
- * A link a card may not have — to the wrong kind, to another account, or to nothing.
- *
- * A type of its own so the http layer can map it to a 400 by `instanceof` (D-025) without this file
- * importing anything from above it, the same arrangement as `BackupRefused`.
+ * The refusal types moved to `card-refusals.ts` on day 18, with the ticket rule that joined them. They
+ * are re-exported here because this is the module every caller already reaches for, and a rule about a
+ * card write is a fact about `cards` wherever the code happens to sit.
  */
-export class CardLinkRefused extends Error {
-  override name = 'CardLinkRefused'
-}
+export { CardLinkRefused, CardRefused, CardTicketTaken, cardHoldingTicket } from './card-refusals.ts'
 
 /**
  * Which plans a new card's link may point at: `'live'` for anything written now — recording from a plan he has
@@ -72,6 +70,7 @@ export type LinkTargets = 'live' | 'as-recorded'
 export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Card {
   const row = CardSchema.parse(card)
   assertLinkAllowed(db, row, links)
+  assertTicketFree(db, row)
   db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(row)
   return row
 }

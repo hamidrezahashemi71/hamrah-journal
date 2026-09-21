@@ -77,12 +77,12 @@ function toErrorResponse(error: Error): { status: 400 | 500; body: { error: stri
   // listed here rather than being wrapped at the route so that a genuine fault during a restore,
   // a full disk say, keeps its 500 instead of being dressed up as the user's mistake (D-025).
   //
-  // `CardLinkRefused` likewise: a trade recorded from a note, or from another account's plan, is
-  // refused by the repository (D-091) in a sentence that says which rule it broke.
+  // `CardRefused` likewise — one base for every rule the repository enforces that a CHECK cannot (a
+  // trade recorded from a note, D-091; a second fill of one MT5 object, D-235), each saying which broke.
   if (
     error instanceof RequestRefused ||
     error instanceof BackupRefused ||
-    error instanceof cards.CardLinkRefused
+    error instanceof cards.CardRefused
   ) {
     return { status: 400, body: { error: error.message } }
   }

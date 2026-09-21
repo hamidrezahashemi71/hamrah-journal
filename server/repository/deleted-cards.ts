@@ -1,7 +1,9 @@
+import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
 import { COLUMNS, ORDER } from './card-columns.ts'
+import { cardHoldingTicket, CardTicketTaken } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -47,9 +49,36 @@ export function deleteCard(db: Db, id: string, deletedAt: string): number | null
  * happened.
  */
 export function restoreCard(db: Db, id: string): Card | null {
-  const info = db.prepare(`UPDATE cards SET deleted_at = NULL WHERE id = ? AND ${visible('deleted')}`).run(id)
-  if (info.changes === 0) return null
-  return getCardInAnyState(db, id)
+  /**
+   * **D-229's consequence, and it lands with the fill because until now there was nothing to collide
+   * on.** A deleted card keeps its ticket in the row but not in the index, so the ticket is free — and
+   * the fill may since have put it on a live card of the same kind. Restoring this one anyway would put
+   * one execution on two live cards, which is the double-count `idx_cards_ticket` exists to prevent.
+   *
+   * **The index would refuse the UPDATE in any case.** This check exists so the refusal is a sentence
+   * naming the live card, not a constraint error — `PHASE2_MT5_FILL_SPEC.md` §7.1.
+   *
+   * In a transaction, like `deleteCard`: the read and the write must not race, or two restores of two
+   * deleted cards on one ticket could both pass their check and the second would fail at the index with
+   * the very message this exists to avoid.
+   */
+  const restore = db.transaction((cardId: string): Card | null => {
+    const card = getCardInAnyState(db, cardId)
+    if (card !== null && card.mt5_ticket !== null) {
+      const held = cardHoldingTicket(db, card.account_id, card.kind, card.mt5_ticket)
+      if (held !== null) {
+        throw new CardTicketTaken(
+          `${card.mt5_ticket} is now on another ${getCardKind(card.kind).hashtag} in this account`,
+        )
+      }
+    }
+
+    const info = db.prepare(`UPDATE cards SET deleted_at = NULL WHERE id = ? AND ${visible('deleted')}`).run(cardId)
+    if (info.changes === 0) return null
+    return getCardInAnyState(db, cardId)
+  })
+
+  return restore(id)
 }
 
 /**

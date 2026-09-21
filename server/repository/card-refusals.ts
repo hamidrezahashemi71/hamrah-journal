@@ -1,0 +1,82 @@
+import { getCardKind } from '../../shared/card-kinds/index.ts'
+import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Db } from '../db/connection.ts'
+import { COLUMNS } from './card-columns.ts'
+import { visible } from './card-visibility.ts'
+
+/**
+ * **The rules a card write must pass that a CHECK constraint cannot express**, and the types that carry
+ * their refusals up to the HTTP boundary.
+ *
+ * Lifted out of `cards.ts` on day 18, when the ticket rule took that file past its ratchet ceiling — and
+ * a file-length ratchet is never paid for by deleting the reasoning around the code (owner's ruling). The
+ * seam is real rather than convenient: everything here answers *may this row exist?* by looking at
+ * **other rows**, which is exactly what a `CHECK` cannot do and why these live in the repository rather
+ * than in the schema.
+ */
+
+/**
+ * **A write the user caused and the repository refuses**, in a sentence he can act on.
+ *
+ * One base class so the HTTP layer maps the whole family to 400 with a single `instanceof` (D-025), and
+ * so a third rule does not mean a third branch in `app.ts` — which is a file at its own ceiling. The
+ * repository still imports nothing from above it.
+ */
+export abstract class CardRefused extends Error {}
+
+/** A link a card may not have — to the wrong kind, to another account, or to nothing (D-091). */
+export class CardLinkRefused extends CardRefused {
+  override name = 'CardLinkRefused'
+}
+
+/**
+ * **One MetaTrader object is already on a live card of this kind** (day 18, D-235).
+ *
+ * The *guarantee* is `idx_cards_ticket`, the partial unique index migration 0008 added. This type exists
+ * so the refusal reaches him as a sentence naming the ticket and the kind, rather than as
+ * `UNIQUE constraint failed: cards.account_id, cards.kind, cards.mt5_ticket` —
+ * `PHASE2_MT5_FILL_SPEC.md` §7 asks for exactly that.
+ */
+export class CardTicketTaken extends CardRefused {
+  override name = 'CardTicketTaken'
+}
+
+/**
+ * The live card of `kind` in `accountId` already holding `ticket`, or null.
+ *
+ * **Live only**, because that is what the index keys on: a deleted card's ticket is free (D-229), and a
+ * refusal pointing at a card he cannot see is worse than no refusal at all.
+ */
+export function cardHoldingTicket(db: Db, accountId: string, kind: string, ticket: string): Card | null {
+  const row: unknown = db
+    .prepare(
+      `SELECT ${COLUMNS} FROM cards
+        WHERE account_id = ? AND kind = ? AND mt5_ticket = ? AND ${visible('live')}`,
+    )
+    .get(accountId, kind, ticket)
+  return row === undefined ? null : CardSchema.parse(row)
+}
+
+/**
+ * **The double fill, refused in words before the index refuses it in SQL** (D-235).
+ *
+ * Pressing the fill twice on one order would otherwise write two `#plan` cards about one position, and
+ * nothing in the app would ever say so. The index is what makes that impossible; this is what makes the
+ * refusal readable. Both exist on purpose — `migrate-ticket.integration.test.ts` proves the index still
+ * refuses it with this check absent, because a rule that lives only in a function is a property of
+ * whoever calls it (D-087), and `restoreNewestBackup` calls `createCard` directly.
+ *
+ * Uniqueness is per **(account, kind, ticket)**: a `#plan` and the `#trade` recorded from it may both
+ * hold one `POSITION:` ticket, because three kinds about one position are three records of one thing,
+ * not three counts of it.
+ */
+export function assertTicketFree(db: Db, row: Card): void {
+  if (row.mt5_ticket === null) return
+
+  const held = cardHoldingTicket(db, row.account_id, row.kind, row.mt5_ticket)
+  if (held === null || held.id === row.id) return
+
+  throw new CardTicketTaken(
+    `${row.mt5_ticket} is already on a ${getCardKind(row.kind).hashtag} in this account`,
+  )
+}
