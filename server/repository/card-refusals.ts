@@ -73,6 +73,22 @@ export function cardHoldingTicket(db: Db, accountId: string, kind: string, ticke
 export function assertTicketFree(db: Db, row: Card): void {
   if (row.mt5_ticket === null) return
 
+  /**
+   * **A row that is already deleted is not in the index, so it is not this rule's business** — and
+   * getting that wrong is how a check like this breaks a restore.
+   *
+   * A backup holds every card, deleted ones included (`listAllCards`), and `restoreStoredBackup`
+   * re-inserts them all through `createCard` in one transaction. A legal journal — a plan he deleted,
+   * and a second plan filled from the same order afterwards (D-229 permits exactly this) — arrives here
+   * as two inserts carrying one ticket. Without this line the deleted one is refused, the transaction
+   * rolls back, and **the backup cannot restore itself**, which is the worst failure a backup has
+   * (D-074). Found by writing the restore case; it was not caught by anything else.
+   *
+   * The rule is simply that this check must permit exactly what the index permits, and the index is
+   * `WHERE mt5_ticket IS NOT NULL AND deleted_at IS NULL`.
+   */
+  if (row.deleted_at !== null) return
+
   const held = cardHoldingTicket(db, row.account_id, row.kind, row.mt5_ticket)
   if (held === null || held.id === row.id) return
 

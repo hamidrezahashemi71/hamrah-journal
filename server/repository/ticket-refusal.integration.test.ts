@@ -2,7 +2,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from './accounts.ts'
 import { cardHoldingTicket, CardTicketTaken } from './card-refusals.ts'
-import { createCard, getCard } from './cards.ts'
+import { createCard, getCard, listAllCards } from './cards.ts'
+import { takeBackup } from '../backup/export.ts'
+import { restoreNewestBackup } from '../backup/restore.ts'
 import { deleteCard, restoreCard } from './deleted-cards.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -131,5 +133,84 @@ describe('who holds a ticket', () => {
 
     deleteCard(temp.db, card.id, AT)
     expect(cardHoldingTicket(temp.db, accountId, 'PLAN', TICKET)).toBeNull()
+  })
+})
+
+/**
+ * **The restore path, which is where a check like this goes wrong** (D-229, MT5 §7.1).
+ *
+ * A backup holds **every** card, deleted ones included (`listAllCards`), and `restoreStoredBackup`
+ * re-inserts them all through `createCard` in one transaction. So a perfectly legal journal — a plan he
+ * deleted, and a second plan filled from the same order afterwards — comes back through this path as
+ * two `createCard` calls carrying one ticket.
+ *
+ * The index permits it, because it only constrains **live** rows. The check must permit exactly what the
+ * index permits, or a legitimate backup becomes one that cannot be restored — and a backup that refuses
+ * itself is the worst failure a backup has (D-074).
+ */
+describe('a deleted card and a live card on one ticket', () => {
+  it('lets a deleted card be written when a live card already holds its ticket', () => {
+    createCard(temp.db, planWithTicket())
+    const deleted = makeCard(accountId, {
+      kind: 'PLAN',
+      symbol: 'XAUUSD',
+      mt5_ticket: TICKET,
+      deleted_at: AT,
+    })
+
+    expect(() => createCard(temp.db, deleted)).not.toThrow()
+  })
+
+  it('still refuses a second LIVE card, in either insertion order', () => {
+    createCard(temp.db, makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET, deleted_at: AT }))
+    expect(() => createCard(temp.db, planWithTicket())).not.toThrow()
+    expect(() => createCard(temp.db, planWithTicket())).toThrow(CardTicketTaken)
+  })
+})
+
+/**
+ * **The whole round trip, because the two halves above can each be right and the pair still wrong.**
+ *
+ * This is the case `PHASE2_MT5_FILL_SPEC.md` §7.1 names: *"a backup with two live cards on one ticket
+ * fails the insert, the transaction rolls back, and the journal is left as it was"* — and its mirror,
+ * which the spec does not name and which matters more, because it is the one that happens to **real
+ * data**: a deleted card and a live card on one ticket is a legal journal and must survive a backup.
+ */
+describe('a backup that holds a ticket', () => {
+  const AT_BACKUP = new Date('2026-09-18T08:00:00Z')
+  const AT_RESTORE = new Date('2026-09-18T09:00:00Z')
+
+  /**
+   * **The insertion order is pinned, and that is the whole test.**
+   *
+   * `restoreStoredBackup` re-inserts in `listAllCards` order, which is `account_id, day, sort_index, id`
+   * — so with one account, one day and one sort index, **the id decides**. The first cut let that fall
+   * out of the fixture's incrementing sequence: the deleted card was made first, sorted first, and was
+   * therefore inserted while no live card held the ticket. The case passed **with the defect present**.
+   *
+   * The ids are written by hand so the hazardous order is the one under test: live in first, deleted
+   * second, straight into the check.
+   */
+  it('restores a journal where a filled plan was deleted and the order filled again', () => {
+    const deleted = createCard(temp.db, makeCard(accountId, {
+      id: 'bbbbbbbb-0000-4000-8000-000000000002',
+      kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET,
+    }))
+    deleteCard(temp.db, deleted.id, AT)
+    const live = createCard(temp.db, makeCard(accountId, {
+      id: 'aaaaaaaa-0000-4000-8000-000000000001',
+      kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET,
+    }))
+
+    const before = listAllCards(temp.db)
+    expect(before.map((card) => card.id), 'the live card restores first — the order that hits the check')
+      .toEqual([live.id, deleted.id])
+    takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, AT_BACKUP)
+    restoreNewestBackup(temp.db, temp.backupsRoot, temp.mediaRoot, AT_RESTORE)
+
+    // Byte for byte, both cards, each in the state it was in.
+    expect(listAllCards(temp.db)).toEqual(before)
+    expect(getCard(temp.db, live.id)?.mt5_ticket).toBe(TICKET)
+    expect(getCard(temp.db, deleted.id)).toBeNull()
   })
 })
