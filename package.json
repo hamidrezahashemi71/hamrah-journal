@@ -21,6 +21,7 @@
     "test:watch": "vitest",
     "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm test:integration && pnpm test:e2e",
     "db:reset": "node server/db/reset.ts",
+    "db:import-mt5": "node server/db/import-mt5-2026-09-18.ts",
     "connector": "cd connector/src && python -m hamrah_journal_connector run",
     "test:connector": "cd connector && python -m pytest -p no:cacheprovider"
   },

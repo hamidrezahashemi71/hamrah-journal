@@ -1,0 +1,56 @@
+{
+  "day": "2026-09-18",
+  "terminal_balance_minor": 952202,
+  "correction": {
+    "card_id": "a7a0b348-7a3a-401f-b589-40bc8995220a",
+    "entry_price_scaled": 439135,
+    "body": "MT5 #379255155 — ورود واقعی 4391.35 (پلن 4391.38)"
+  },
+  "idempotency_marker": "#379333532",
+  "cards": [
+    { "kind": "RESULT", "occurred_at": "2026-09-18T13:13:39+03:30",
+      "profit_minor": 8876, "loss_minor": 0,
+      "body": "MT5 #379255155 — حد سود خورد. شورت 0.07 از 4391.35 ، خروج 4378.67" },
+
+    { "kind": "TRADE", "occurred_at": "2026-09-18T13:20:29+03:30",
+      "symbol": "XAUUSD", "direction": "SHORT",
+      "entry_price_scaled": 437557, "volume_lots_hundredths": 8,
+      "body": "MT5 #379333532 — بدون حد ضرر و حد سود. فقط 29 ثانیه باز بود." },
+    { "kind": "RESULT", "occurred_at": "2026-09-18T13:20:58+03:30",
+      "profit_minor": 1000, "loss_minor": 0,
+      "body": "MT5 #379333532 — خروج دستی در 4374.32" },
+
+    { "kind": "TRADE", "occurred_at": "2026-09-18T13:27:28+03:30",
+      "symbol": "XAUUSD", "direction": "SHORT",
+      "entry_price_scaled": 437648, "stop_price_scaled": 438213, "target_price_scaled": 436624,
+      "volume_lots_hundredths": 10, "risk_input_mode": "PERCENT", "risk_pct_bp": 58,
+      "body": "MT5 #379336023" },
+    { "kind": "RESULT", "occurred_at": "2026-09-18T14:00:33+03:30",
+      "profit_minor": 0, "loss_minor": 5680,
+      "body": "MT5 #379336023 — حد ضرر خورد. خروج 4382.16" },
+
+    { "kind": "TRADE", "occurred_at": "2026-09-18T14:39:44+03:30",
+      "symbol": "XAUUSD", "direction": "LONG",
+      "entry_price_scaled": 438630, "stop_price_scaled": 437415, "target_price_scaled": 439654,
+      "volume_lots_hundredths": 7, "risk_input_mode": "PERCENT", "risk_pct_bp": 88,
+      "body": "MT5 #379350098" },
+
+    { "kind": "TRADE", "occurred_at": "2026-09-18T14:46:33+03:30",
+      "symbol": "XAUUSD", "direction": "LONG",
+      "entry_price_scaled": 438475, "volume_lots_hundredths": 10,
+      "body": "MT5 #379367960 — پوزیشن باز. بدون حد ضرر و حد سود." },
+    { "kind": "TRADE", "occurred_at": "2026-09-18T14:47:20+03:30",
+      "symbol": "XAUUSD", "direction": "LONG",
+      "entry_price_scaled": 438252, "volume_lots_hundredths": 10,
+      "body": "MT5 #379367178 — پوزیشن باز. بدون حد ضرر و حد سود." },
+    { "kind": "TRADE", "occurred_at": "2026-09-18T14:58:53+03:30",
+      "symbol": "XAUUSD", "direction": "LONG",
+      "entry_price_scaled": 438070, "stop_price_scaled": 433430, "target_price_scaled": 442969,
+      "volume_lots_hundredths": 10, "risk_input_mode": "PERCENT", "risk_pct_bp": 487,
+      "body": "MT5 #379374314 — پوزیشن باز. ریسک 4.87٪ — بسیار بالاتر از سقف 1٪ حساب." },
+
+    { "kind": "RESULT", "occurred_at": "2026-09-18T15:21:19+03:30",
+      "profit_minor": 0, "loss_minor": 8505,
+      "body": "MT5 #379350098 — حد ضرر خورد. خروج 4374.15" }
+  ]
+}
