@@ -1,0 +1,167 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { BackupSchema } from '../../shared/schemas/backup.ts'
+import { makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+
+/**
+ * **Every uniqueness rule in the schema is pre-flighted by the backup validator — checked against the
+ * schema itself, not against a list somebody remembered to update.**
+ *
+ * `backup.ts`'s header makes a promise: *nothing is touched until validation passes*. The restore copies
+ * image files **before** it opens the transaction that inserts rows, so a collision first noticed by
+ * SQLite arrives after the disk has been written, as a raw `UNIQUE constraint failed` rather than a
+ * sentence. A previous `data-integrity-reviewer` pass found that promise was true of the referential
+ * rules and false of the uniqueness ones, and added the duplicate-id loop.
+ *
+ * **Day 18 showed the list drifting again**: `idx_cards_ticket` was added with no pre-flight, and
+ * nothing said so. A hand-maintained list of "indexes we check" is a claim that has to be kept in step
+ * with the schema by hand — which is the class this project keeps paying for.
+ *
+ * So this test reads the unique indexes **out of the migrated database** and requires each to be
+ * accounted for here, with a reason. The next one added without a pre-flight fails at that moment,
+ * naming itself, rather than at a restore months later.
+ *
+ * ## The structural alternative, recorded and deliberately not built (owner's ruling, day 18)
+ *
+ * Every pre-flight here re-implements a rule the database already knows, in a second language, and this
+ * test only proves that *something* was written for each index — not that it says the same thing. The
+ * version with no such gap is a restore that **dry-runs into a scratch database first**: apply the
+ * migrations to an empty file, insert the backup's rows, and let SQLite itself be the validator. Then
+ * every constraint is checked by the thing that owns it, and this list disappears.
+ *
+ * It is not built today because it is a different shape of work — a second connection, a temporary
+ * file, and a decision about what to do when the dry run passes and the real one does not.
+ *
+ * **Gate: the day a unique index arrives whose pre-flight cannot be written in the shape above.** A
+ * partial index over an expression, or one spanning tables, would be that day.
+ */
+
+let temp: TempDb
+
+beforeEach(() => {
+  temp = makeTempDb()
+})
+
+afterEach(() => {
+  temp.cleanup()
+})
+
+/**
+ * Every unique index the schema has, and how the validator covers it.
+ *
+ * `sqlite_autoindex_*` are the ones SQLite creates for `PRIMARY KEY` and `UNIQUE` columns — the id
+ * collisions the duplicate-id loop catches. The named ones are ours.
+ */
+const COVERED: Record<string, string> = {
+  sqlite_autoindex_accounts_1: 'accounts.id — the duplicate-id loop',
+  sqlite_autoindex_cards_1: 'cards.id — the duplicate-id loop',
+  sqlite_autoindex_card_images_1: 'card_images.id — the duplicate-id loop',
+  sqlite_autoindex_instruments_1: 'instruments.symbol — instruments are not in a backup (they are seeded)',
+  sqlite_autoindex_schema_migrations_1: 'schema_migrations is not in a backup',
+  idx_cards_ticket: 'two live cards on one (account, kind, ticket) — the ticket loop (D-235)',
+  idx_accounts_mt5: 'two accounts on one MetaTrader login — the binding loop (D-244)',
+}
+
+function uniqueIndexes(): string[] {
+  return (
+    temp.db
+      .prepare(
+        `SELECT name FROM sqlite_master
+          WHERE type = 'index'
+            AND (name LIKE 'sqlite_autoindex%' OR sql LIKE '%UNIQUE%')
+          ORDER BY name`,
+      )
+      .all() as { name: string }[]
+  ).map((row) => row.name)
+}
+
+describe('the backup validator against the schema it has to hold', () => {
+  it('accounts for every unique index in the migrated database', () => {
+    const found = uniqueIndexes()
+
+    // A walk that found nothing would pass everything (§7's banner).
+    expect(found.length).toBeGreaterThan(3)
+
+    const unaccounted = found.filter((name) => !(name in COVERED))
+    expect(
+      unaccounted,
+      'a unique index with no entry above — pre-flight it in backup.ts, or record here why a backup cannot violate it',
+    ).toEqual([])
+  })
+
+  /** And the reverse: an entry left behind after its index is gone is a claim about nothing. */
+  it('has no entry for an index that no longer exists', () => {
+    const found = new Set(uniqueIndexes())
+    expect(Object.keys(COVERED).filter((name) => !found.has(name))).toEqual([])
+  })
+})
+
+describe('the ticket pre-flight refuses a damaged backup before anything is touched', () => {
+  const account = makeAccount()
+  const TICKET = 'ORDER:375371967'
+
+  const ENVELOPE = { format_version: 1, created_at: '2026-09-18T08:00:00+03:30' } as const
+  const backupOf = (cards: unknown[]) => ({ ...ENVELOPE, accounts: [account], cards, card_images: [] })
+
+  it('refuses two live cards on one (account, kind, ticket), naming both', () => {
+    const parsed = BackupSchema.safeParse(
+      backupOf([
+        makeCard(account.id, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET }),
+        makeCard(account.id, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET }),
+      ]),
+    )
+
+    expect(parsed.success).toBe(false)
+    expect(parsed.success === false && parsed.error.issues.map((issue) => issue.message).join(' ')).toMatch(
+      /ORDER:375371967 is on two live PLAN cards in one account/,
+    )
+  })
+
+  /**
+   * **The legal journal, which must still restore.** A plan he deleted and a plan filled from the same
+   * order afterwards — D-229 permits it, the index permits it (partial on `deleted_at IS NULL`), and
+   * refusing it here would be the defect that made a valid backup unrestorable earlier the same day.
+   */
+  it('accepts a deleted card and a live card on one ticket', () => {
+    const parsed = BackupSchema.safeParse(
+      backupOf([
+        makeCard(account.id, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET, deleted_at: '2026-09-18T10:00:00+03:30' }),
+        makeCard(account.id, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET }),
+      ]),
+    )
+
+    expect(parsed.success, parsed.success ? '' : JSON.stringify(parsed.error.issues)).toBe(true)
+  })
+
+  it('refuses two journal accounts bound to one MetaTrader login, naming both', () => {
+    const other = makeAccount({ name: 'Live', mt5_account_number: 53_080_421 })
+    const parsed = BackupSchema.safeParse({
+      ...ENVELOPE,
+      accounts: [{ ...account, mt5_account_number: 53_080_421 }, other],
+      cards: [],
+      card_images: [],
+    })
+
+    expect(parsed.success).toBe(false)
+    expect(parsed.success === false && parsed.error.issues.map((issue) => issue.message).join(' ')).toMatch(
+      /MetaTrader account 53080421 is on two journal accounts/,
+    )
+  })
+
+  /** Two accounts may hold one ticket: two brokers can issue the same number (D-235). */
+  it('accepts one ticket in two accounts', () => {
+    const other = makeAccount({ name: 'Live' })
+    const parsed = BackupSchema.safeParse({
+      ...ENVELOPE,
+      accounts: [account, other],
+      cards: [
+        makeCard(account.id, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET }),
+        makeCard(other.id, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET }),
+      ],
+      card_images: [],
+    })
+
+    expect(parsed.success, parsed.success ? '' : JSON.stringify(parsed.error.issues)).toBe(true)
+  })
+})

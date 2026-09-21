@@ -182,7 +182,10 @@ describe('CardSchema', () => {
     it.each([
       { why: 'an ANALYSIS carries no symbol', row: { ...validRow, symbol: 'XAUUSD' } },
       { why: 'a NOTE carries no entry price', row: { ...validRow, kind: 'NOTE', timeframe: null, entry_price_scaled: 1 } },
-      { why: 'no kind carries plan_source yet', row: { ...position, plan_source: 'PENDING_ORDER' } },
+      // Was "no kind carries plan_source yet" until day 18's fill declared it on PLAN — the same
+      // correction `from_plan_card_id` needed in 11c′, two lines down. `position` is a TRADE, and the
+      // rule that remains is the DDL CHECK's: only a plan records where its numbers came from.
+      { why: 'a TRADE carries no plan_source', row: { ...position, plan_source: 'PENDING_ORDER' } },
       // Was "no kind carries from_plan_card_id yet" until 11c′ declared it on TRADE. The rule that
       // remains is the DDL CHECK's: only a trade names the plan it was recorded from.
       { why: 'an ANALYSIS names no plan', row: { ...validRow, from_plan_card_id: validRow.id } },

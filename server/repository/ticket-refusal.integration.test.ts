@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from './accounts.ts'
 import { cardHoldingTicket, CardTicketTaken } from './card-refusals.ts'
-import { createCard, getCard, listAllCards } from './cards.ts'
+import { createCard, getCard, listAllCards, updateCard } from './cards.ts'
 import { takeBackup } from '../backup/export.ts'
 import { restoreNewestBackup } from '../backup/restore.ts'
 import { deleteCard, restoreCard } from './deleted-cards.ts'
@@ -122,6 +122,47 @@ describe('restoring a card whose ticket was taken while it was deleted', () => {
     const card = createCard(temp.db, planWithTicket())
     deleteCard(temp.db, card.id, AT)
     expect(() => restoreCard(temp.db, card.id)).not.toThrow()
+  })
+})
+
+/**
+ * **Provenance is written once or it is not evidence** (`data-integrity-reviewer`, day 18).
+ *
+ * `plan.ts` gives `plan_source` one job: a later review must be able to tell an intention he typed from
+ * one the terminal supplied. A patch that could stamp it on, or strip it off, would make the column say
+ * whatever the last write said — and the reviewer proved both directions were possible.
+ *
+ * Read back through `getCard`, never off `updateCard`'s return value: that returns the row it validated,
+ * not the row the table holds (the day-18 banner, and the accounts bug that taught it).
+ */
+describe('where a plan came from cannot be patched', () => {
+  const filled = () =>
+    makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET, plan_source: 'OPEN_POSITION' })
+
+  it('cannot be stamped onto a hand-written plan', () => {
+    const typed = createCard(temp.db, planWithTicket(null))
+    updateCard(temp.db, typed.id, { plan_source: 'OPEN_POSITION' } as never, AT)
+
+    expect(getCard(temp.db, typed.id)?.plan_source).toBeNull()
+  })
+
+  it('cannot be stripped from a filled one, which would leave a ticket with no source', () => {
+    const card = createCard(temp.db, filled())
+    updateCard(temp.db, card.id, { plan_source: null } as never, AT)
+
+    const stored = getCard(temp.db, card.id)
+    expect(stored?.plan_source).toBe('OPEN_POSITION')
+    expect(stored?.mt5_ticket).toBe(TICKET)
+  })
+
+  /** The edits he really makes still land — the rule is about provenance, not about the card. */
+  it('leaves the rest of the card patchable', () => {
+    const card = createCard(temp.db, filled())
+    updateCard(temp.db, card.id, { body: 'why I took it' }, AT)
+
+    const stored = getCard(temp.db, card.id)
+    expect(stored?.body).toBe('why I took it')
+    expect(stored?.plan_source).toBe('OPEN_POSITION')
   })
 })
 

@@ -8,7 +8,7 @@ import {
   CreateAccountInputSchema,
   UpdateAccountInputSchema,
 } from '../../shared/schemas/account.ts'
-import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card.ts'
+import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import { BackupRefused } from '../backup/refusal.ts'
@@ -77,12 +77,12 @@ function toErrorResponse(error: Error): { status: 400 | 500; body: { error: stri
   // listed here rather than being wrapped at the route so that a genuine fault during a restore,
   // a full disk say, keeps its 500 instead of being dressed up as the user's mistake (D-025).
   //
-  // `CardRefused` likewise — one base for every rule the repository enforces that a CHECK cannot (a
-  // trade recorded from a note, D-091; a second fill of one MT5 object, D-235), each saying which broke.
+  // `WriteRefused` likewise — one base for every repository rule a CHECK cannot express (a trade from a
+  // note, D-091; a second fill of one MT5 object, D-235; a second account on one login, D-244).
   if (
     error instanceof RequestRefused ||
     error instanceof BackupRefused ||
-    error instanceof cards.CardRefused
+    error instanceof cards.WriteRefused
   ) {
     return { status: 400, body: { error: error.message } }
   }

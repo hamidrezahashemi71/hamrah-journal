@@ -1,13 +1,12 @@
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
-import { planLinkRefusal } from '../../shared/card-kinds/link.ts'
 import { POSITION_FACT_COLUMNS } from '../../shared/card-kinds/position.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
-import { CardSchema, type Card, type UpdateCardInput } from '../../shared/schemas/card.ts'
+import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { UpdateCardInput } from '../../shared/schemas/card-input.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER } from './card-columns.ts'
-import { assertTicketFree, CardLinkRefused } from './card-refusals.ts'
+import { assertLinkAllowed, assertTicketFree } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
-import { getCardInAnyState } from './deleted-cards.ts'
 
 /**
  * All SQL for `cards`. See the note in accounts.ts for why rows are parsed on the way out and
@@ -43,7 +42,7 @@ import { getCardInAnyState } from './deleted-cards.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'deleted_at', 'mt5_ticket']
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'deleted_at', 'mt5_ticket', 'plan_source']
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -59,7 +58,8 @@ export interface DayCardCount {
  * are re-exported here because this is the module every caller already reaches for, and a rule about a
  * card write is a fact about `cards` wherever the code happens to sit.
  */
-export { CardLinkRefused, CardRefused, CardTicketTaken, cardHoldingTicket } from './card-refusals.ts'
+export { CardLinkRefused, CardTicketTaken, cardHoldingTicket } from './card-refusals.ts'
+export { WriteRefused } from './refusals.ts'
 
 /**
  * Which plans a new card's link may point at: `'live'` for anything written now — recording from a plan he has
@@ -73,25 +73,6 @@ export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Car
   assertTicketFree(db, row)
   db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(row)
   return row
-}
-
-/**
- * **D-091, enforced where every write passes** — the route, a restore, and whatever calls this next.
- *
- * A CHECK cannot look at the row a foreign key points to, so the kind and the account of the linked
- * card are checked here, against the rule in `shared/card-kinds/link.ts`. In the repository rather
- * than the route for D-087's reason: a guarantee that lives in the caller is a property of who calls,
- * and `restoreNewestBackup` calls `createCard` directly.
- *
- * Only on create. The link is write-once — `from_plan_card_id` is outside the UPDATE's SET clause —
- * so there is no second path to check.
- */
-function assertLinkAllowed(db: Db, row: Card, links: LinkTargets): void {
-  if (row.from_plan_card_id === null) return
-
-  const find = links === 'live' ? getCard : getCardInAnyState
-  const refusal = planLinkRefusal(row, find(db, row.from_plan_card_id))
-  if (refusal !== null) throw new CardLinkRefused(refusal)
 }
 
 export function getCard(db: Db, id: string): Card | null {

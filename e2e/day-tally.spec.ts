@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
-import type { CreateCardInput } from '../shared/schemas/card.ts'
+import type { CreateCardInput } from '../shared/schemas/card-input.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { openADay } from './helpers.ts'
 import { accountOnPage, goldPlan, loss, postCard, todayAndYesterday } from './journal-api.ts'

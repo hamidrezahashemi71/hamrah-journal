@@ -1,6 +1,6 @@
 import { expect, type Page } from '@playwright/test'
 
-import type { CreateCardInput } from '../shared/schemas/card.ts'
+import type { CreateCardInput } from '../shared/schemas/card-input.ts'
 import { localDay } from '../shared/time.ts'
 
 /**

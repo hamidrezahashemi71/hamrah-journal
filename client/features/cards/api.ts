@@ -1,4 +1,5 @@
-import type { Card, CreateCardInput, UpdateCardInput } from '../../../shared/schemas/card.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { CreateCardInput, UpdateCardInput } from '../../../shared/schemas/card-input.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 

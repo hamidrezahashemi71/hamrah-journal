@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 import FILL_EN from '../client/features/fill/locale/en.ts'
 import { SNAPSHOT } from '../server/test-support/terminal-snapshot.ts'
@@ -20,12 +20,40 @@ import { openDayOf } from './account-api.ts'
  */
 
 const PINNED_CONNECTOR = 'http://127.0.0.1:9'
-const TERMINAL_ACCOUNT = SNAPSHOT.account.number
 const ORDER = SNAPSHOT.orders[0]!
 const POSITION = SNAPSHOT.positions[0]!
 
-async function serve(page: Page, snapshot: TerminalSnapshot = SNAPSHOT): Promise<void> {
-  const reading: TerminalReading = { state: 'present', snapshot }
+/**
+ * **A MetaTrader login of this test's own**, because one journal account per login is now a rule
+ * (D-244, migration 0009) and the e2e journal is shared across a whole run.
+ *
+ * The first cut gave every test the fixture's own `12345678`, so the second account bound to it was
+ * refused — by the rule, correctly. Twelve specs red, and the rule was right: a fixture reusing one
+ * login is the same mistake the rule exists to catch, made by a test instead of by a person.
+ *
+ * **The project is in it too**, and that was a second red worth keeping the reason for: `e2e` and
+ * `e2e-rtl` share one `data-e2e` journal, and a per-module counter restarts for each project — so the
+ * RTL run asked for logins the English run had already bound, and five specs failed for a reason that
+ * had nothing to do with right-to-left. They passed in isolation, which is how cross-project state
+ * always looks.
+ *
+ * Derived from the project, the worker and a counter rather than random, so a failure is reproducible.
+ */
+const PROJECT_SLOT: Readonly<Record<string, number>> = { e2e: 0, 'e2e-rtl': 1 }
+
+let sequence = 0
+
+const loginFor = (info: TestInfo): number => {
+  const slot = PROJECT_SLOT[info.project.name]
+  expect(slot, `${info.project.name} needs a slot above, or it will collide with another project`).toBeDefined()
+  return 50_000_000 + (slot ?? 0) * 1_000_000 + info.parallelIndex * 10_000 + (sequence += 1)
+}
+
+async function serve(page: Page, login: number, snapshot: TerminalSnapshot = SNAPSHOT): Promise<void> {
+  const reading: TerminalReading = {
+    state: 'present',
+    snapshot: { ...snapshot, account: { ...snapshot.account, number: login } },
+  }
   await page.route('**/api/terminal', (route) =>
     route.fulfill({ json: { connector_url: PINNED_CONNECTOR, reading } }),
   )
@@ -60,9 +88,10 @@ async function openFillPanel(page: Page): Promise<void> {
 
 const rowOf = (page: Page, ticket: string) => page.locator(`[data-ticket="${ticket}"]`)
 
-test('a bound account fills a plan from a pending order, and the numbers survive a reload', async ({ page }) => {
-  await serve(page)
-  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+test('a bound account fills a plan from a pending order, and the numbers survive a reload', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Bound', login)
   await openDayOf(page, accountId, localDay())
   await openFillPanel(page)
 
@@ -99,9 +128,10 @@ test('a bound account fills a plan from a pending order, and the numbers survive
   await expect(card).toContainText('4414.12')
 })
 
-test('an instrument the journal does not hold refuses, naming the broker’s own string', async ({ page }) => {
-  await serve(page)
-  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+test('an instrument the journal does not hold refuses, naming the broker’s own string', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Bound', login)
   await openDayOf(page, accountId, localDay())
   await openFillPanel(page)
 
@@ -115,27 +145,30 @@ test('an instrument the journal does not hold refuses, naming the broker’s own
   await expect(rowOf(page, ORDER.ticket).getByRole('button', { name: FILL_EN.fill })).toBeEnabled()
 })
 
-test('a terminal logged in to another account refuses, naming both numbers', async ({ page }) => {
-  await serve(page)
-  const accountId = await accountBoundTo(page, 'Other broker', 99_999_999)
+test('a terminal logged in to another account refuses, naming both numbers', async ({ page }, info) => {
+  const login = loginFor(info)
+  const bound = login + 500_000
+  await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Other broker', bound)
   await openDayOf(page, accountId, localDay())
   await openFillPanel(page)
 
   const panel = page.getByRole('region', { name: FILL_EN.title })
   // Both numbers, and the way out. A refusal he cannot act on is a dead end with a polite tone.
-  await expect(panel).toContainText('99999999')
-  await expect(panel).toContainText(String(TERMINAL_ACCOUNT))
+  await expect(panel).toContainText(String(bound))
+  await expect(panel).toContainText(String(login))
   await expect(panel.getByRole('button', { name: FILL_EN.fill })).toHaveCount(0)
 })
 
-test('an unbound account is asked once, by name, and never silently bound', async ({ page }) => {
-  await serve(page)
+test('an unbound account is asked once, by name, and never silently bound', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login)
   const accountId = await accountBoundTo(page, 'Unbound', null)
   await openDayOf(page, accountId, localDay())
   await openFillPanel(page)
 
   const panel = page.getByRole('region', { name: FILL_EN.title })
-  await expect(panel).toContainText(String(TERMINAL_ACCOUNT))
+  await expect(panel).toContainText(String(login))
   await expect(panel).toContainText(SNAPSHOT.account.company)
   // Nothing is fillable until the question is answered.
   await expect(panel.getByRole('button', { name: FILL_EN.fill })).toHaveCount(0)
@@ -149,9 +182,10 @@ test('an unbound account is asked once, by name, and never silently bound', asyn
   await expect(panel.getByRole('button', { name: FILL_EN.bind.confirm })).toHaveCount(0)
 })
 
-test('filling the same order twice is refused in words, not as a constraint error', async ({ page }) => {
-  await serve(page)
-  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+test('filling the same order twice is refused in words, not as a constraint error', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Bound', login)
   await openDayOf(page, accountId, localDay())
 
   await openFillPanel(page)
@@ -179,9 +213,10 @@ test('filling the same order twice is refused in words, not as a constraint erro
  * save a card reporting an entry, a stop and a size he never saw. That is the most expensive thing this
  * app could get wrong, and nothing else in the suite looks at it.
  */
-test('a stale hand-written draft cannot overwrite what the terminal supplied', async ({ page }) => {
-  await serve(page)
-  const accountId = await accountBoundTo(page, 'Bound', TERMINAL_ACCOUNT)
+test('a stale hand-written draft cannot overwrite what the terminal supplied', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Bound', login)
   await openDayOf(page, accountId, localDay())
 
   // Abandon a hand-written plan: open the picker's #plan, type a different entry, close without saving.

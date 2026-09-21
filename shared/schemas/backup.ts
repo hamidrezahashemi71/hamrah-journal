@@ -97,6 +97,49 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
     })
   }
 
+  /**
+   * **The second uniqueness rule, added day 18 with `idx_cards_ticket`** (`data-integrity-reviewer`).
+   *
+   * Exactly the duplicate-id argument above, one index along: SQLite would refuse two live cards on one
+   * `(account_id, kind, mt5_ticket)` — but at step 4, after the image files are on disk, as
+   * `UNIQUE constraint failed: cards.account_id, cards.kind, cards.mt5_ticket`.
+   *
+   * **Live cards only**, because the index is partial on `deleted_at IS NULL`. A deleted card and a live
+   * card on one ticket is a legal journal (D-229) and must restore — refusing it here is the exact
+   * defect that made a valid backup unrestorable earlier the same day.
+   */
+  const heldTickets = new Map<string, string>()
+  backup.cards.forEach((card, index) => {
+    if (card.mt5_ticket === null || card.deleted_at !== null) return
+
+    const key = `${card.account_id}/${card.kind}/${card.mt5_ticket}`
+    const first = heldTickets.get(key)
+    if (first !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cards', index, 'mt5_ticket'],
+        message: `${card.mt5_ticket} is on two live ${card.kind} cards in one account (${first} and ${card.id}) — this backup is damaged`,
+      })
+    }
+    heldTickets.set(key, card.id)
+  })
+
+  /** The same rule for `idx_accounts_mt5` (D-244, migration 0009): one journal account per broker login. */
+  const boundLogins = new Map<number, string>()
+  backup.accounts.forEach((account, index) => {
+    if (account.mt5_account_number === null) return
+
+    const first = boundLogins.get(account.mt5_account_number)
+    if (first !== undefined) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['accounts', index, 'mt5_account_number'],
+        message: `MetaTrader account ${String(account.mt5_account_number)} is on two journal accounts (${first} and ${account.id}) — this backup is damaged`,
+      })
+    }
+    boundLogins.set(account.mt5_account_number, account.id)
+  })
+
   const accountIds = new Set(backup.accounts.map((account) => account.id))
   const cardIds = new Set(backup.cards.map((card) => card.id))
 

@@ -547,6 +547,23 @@ disagree, and what he can do about it.* A refusal he cannot act on is a dead end
 | `unknownSymbol` | the broker's string has no instrument | XAUUSD.m is not an instrument in this journal, so its prices cannot be read. Nothing was filled. | XAUUSD.m در این ژورنال ابزاری نیست، پس قیمت‌هایش خوانده نمی‌شود. چیزی پر نشد. |
 | `scaleMismatch` | the two systems scale it differently | The terminal prices XAUUSD to a scale of 1000 and this journal uses 100. Filling it would put every price out by that factor, so nothing was filled. | ترمینال قیمت XAUUSD را با مقیاس 1000 می‌دهد و این ژورنال از 100 استفاده می‌کند. پر کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس چیزی پر نشد. |
 
+**Added after `data-integrity-reviewer`, day 18** — one journal account per MetaTrader login (D-244,
+migration 0009). Same rule as the rest: name which two things collide, and what he can do.
+
+| key | where | English (on a sample) | Farsi (proposed) |
+|---|---|---|---|
+| `accounts.form.mt5Account` | the account form | MetaTrader account | حساب متاتریدر |
+| `accounts.form.mt5AccountHint` | beneath it | Optional. The login this account trades on — the fill asks once if it is empty. | اختیاری. شماره‌ای که این حساب با آن معامله می‌کند — اگر خالی باشد، هنگام پر کردن یک‌بار پرسیده می‌شود. |
+| `accounts.form.mt5AccountError` | when it is not digits | Enter the account number as digits, e.g. 53080421, or leave it empty. | شمارهٔ حساب را با رقم وارد کنید، مثلاً 53080421، یا خالی بگذارید. |
+| **the binding refusal** | **server sentence, English only today** | MetaTrader account 53080421 is already linked to "Prop challenge"; clear it there first | *(not translated — see below)* |
+
+**A gap I am naming rather than papering over.** The binding refusal is thrown by the repository and
+reaches the screen as the server's own string, so it is **English even under Farsi** — exactly like
+`CardLinkRefused` and `CardTicketTaken`, which have the same shape and the same gap. That is pre-existing
+and this session did not widen it in kind, only in count. Fixing it properly means refusals carrying a
+code the client translates, which is its own piece of work and is not day 18's. Your call whether it is
+worth scheduling.
+
 **Three questions for the review, where I am least sure:**
 
 1. **`پلن`** for `#plan` in running Farsi text — §7 settled the hashtag itself stays Latin `#plan`, but these

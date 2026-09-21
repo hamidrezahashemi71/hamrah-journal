@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import {
+  AccountBindingTaken,
   countAccountChildren,
   createAccount,
   deleteAccount,
@@ -206,6 +207,66 @@ describe('the broker account binding (migration 0008, D-244)', () => {
     createAccount(temp.db, account)
 
     expect(updateAccount(temp.db, account.id, { name: 'Renamed' }, '2026-09-18T08:00:00+03:30')?.mt5_account_number).toBe(53_080_421)
+  })
+
+  /**
+   * **One journal account per broker account** (migration 0009, `data-integrity-reviewer` day 18).
+   *
+   * D-244's model is that this journal account *is* that broker account, and 0008's column permitted
+   * the inverse. Two accounts on one login makes `bindingOf` answer `matching` for both, so one order
+   * can become a live `#plan` in each — and `idx_cards_ticket` cannot see it, because that index keys
+   * on `account_id` precisely so two brokers may issue the same number. One execution, counted twice,
+   * reached by a typo in the account form.
+   */
+  it('refuses a second account on one login, naming the account that already holds it', () => {
+    createAccount(temp.db, makeAccount({ name: 'Prop challenge', mt5_account_number: 53_080_421 }))
+
+    expect(() => createAccount(temp.db, makeAccount({ name: 'Second', mt5_account_number: 53_080_421 })))
+      .toThrow(AccountBindingTaken)
+    expect(() => createAccount(temp.db, makeAccount({ name: 'Second', mt5_account_number: 53_080_421 })))
+      .toThrow(/53080421 is already linked to "Prop challenge"/)
+  })
+
+  it('refuses it through a patch as well, which is the path the account form takes', () => {
+    createAccount(temp.db, makeAccount({ name: 'Prop challenge', mt5_account_number: 53_080_421 }))
+    const other = makeAccount({ name: 'Second' })
+    createAccount(temp.db, other)
+
+    expect(() =>
+      updateAccount(temp.db, other.id, { mt5_account_number: 53_080_421 }, '2026-09-18T08:00:00+03:30'),
+    ).toThrow(AccountBindingTaken)
+    expect(getAccount(temp.db, other.id)?.mt5_account_number).toBeNull()
+  })
+
+  /** Rebinding an account to the login it already has is not a collision with itself. */
+  it('lets an account keep its own login through an unrelated patch', () => {
+    const account = makeAccount({ mt5_account_number: 53_080_421 })
+    createAccount(temp.db, account)
+
+    expect(() => updateAccount(temp.db, account.id, { name: 'Renamed' }, '2026-09-18T08:00:00+03:30')).not.toThrow()
+    expect(getAccount(temp.db, account.id)?.mt5_account_number).toBe(53_080_421)
+  })
+
+  /**
+   * **Refused by the DATABASE, not only by the check above** — the D-087 rule, applied to the binding.
+   * The check is the sentence; `idx_accounts_mt5` is the guarantee, and a caller that bypasses the
+   * repository still cannot do it.
+   */
+  it('is refused by the index even when the repository is bypassed', () => {
+    createAccount(temp.db, makeAccount({ mt5_account_number: 53_080_421 }))
+    const second = makeAccount({ name: 'Second' })
+    createAccount(temp.db, second)
+
+    expect(() =>
+      temp.db.prepare('UPDATE accounts SET mt5_account_number = ? WHERE id = ?').run(53_080_421, second.id),
+    ).toThrow(/UNIQUE constraint failed: accounts\.mt5_account_number/)
+  })
+
+  /** Unbound is not a value: every account starts null, and a second null must not collide. */
+  it('lets any number of accounts stay unbound', () => {
+    for (let i = 0; i < 3; i += 1) {
+      expect(() => createAccount(temp.db, makeAccount({ name: `Account ${String(i)}` }))).not.toThrow()
+    }
   })
 
   // Bypassing the Zod layer on purpose: the constraint must be in the file that ran.

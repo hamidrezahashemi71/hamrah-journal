@@ -6,6 +6,7 @@ import {
 } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
+import { WriteRefused } from './refusals.ts'
 
 /**
  * All SQL for `accounts` lives here. If a query is needed in a route, a function is missing
@@ -39,8 +40,44 @@ export interface AccountChildCounts {
   images: number
 }
 
+/**
+ * **Another journal account is already this broker account** (D-244, migration 0009).
+ *
+ * The guarantee is `idx_accounts_mt5`; this is the sentence, and it names the account that already
+ * holds the login — which the index cannot, and which is the only thing that tells him which of the two
+ * to unbind. Same rule as the ticket refusals: say which values collide and what to do about it.
+ */
+export class AccountBindingTaken extends WriteRefused {
+  override name = 'AccountBindingTaken'
+}
+
+/** The account already bound to this login, or null. */
+export function accountBoundTo(db: Db, mt5AccountNumber: number): Account | null {
+  const row: unknown = db
+    .prepare(`SELECT ${COLUMNS} FROM accounts WHERE mt5_account_number = ?`)
+    .get(mt5AccountNumber)
+  return row === undefined ? null : AccountSchema.parse(row)
+}
+
+/**
+ * D-244's model is one journal account per broker account. Checked on **both** write paths, because the
+ * binding is reachable from two — the account form and the fill's one-time question — and a rule held on
+ * one of them is a property of who calls (D-087).
+ */
+function assertBindingFree(db: Db, row: Account): void {
+  if (row.mt5_account_number === null) return
+
+  const held = accountBoundTo(db, row.mt5_account_number)
+  if (held === null || held.id === row.id) return
+
+  throw new AccountBindingTaken(
+    `MetaTrader account ${String(row.mt5_account_number)} is already linked to "${held.name}"; clear it there first`,
+  )
+}
+
 export function createAccount(db: Db, account: Account): Account {
   const row = AccountSchema.parse(account)
+  assertBindingFree(db, row)
   db.prepare(
     `INSERT INTO accounts (${COLUMNS})
      VALUES (@id, @name, @account_type, @broker, @currency, @opened_on,
@@ -78,6 +115,8 @@ export function updateAccount(
     ...UpdateAccountInputSchema.parse(patch),
     updated_at: updatedAt,
   })
+
+  assertBindingFree(db, next)
 
   db.prepare(
     `UPDATE accounts

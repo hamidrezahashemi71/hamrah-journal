@@ -16,7 +16,6 @@ import {
   TimeframeSchema,
   VolumeLotsSchema,
 } from './primitives.ts'
-import { patchOf } from './patch.ts'
 import { TicketSchema } from './terminal.ts'
 
 /**
@@ -165,79 +164,5 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertPriceHasItsInstrument(row, ctx)
 })
 
-/**
- * What a client may send when creating a card. The server owns the id, the sort index and the
- * timestamps; `day` and `occurred_at` default to the user's local clock if omitted (UX rule 3).
- *
- * The kind-conditional rules are deliberately NOT re-stated here — the assembled row goes
- * through `CardSchema` before it reaches SQLite, which reads them off the registry.
- *
- * `balance_at_plan_minor` is omitted for the same reason as `sort_index`: it is the server's to
- * assign. It is the *derived* balance at the moment of the save (Part 3 §14), so a client-supplied
- * one would be a number the app never computed sitting in the denominator of every risk percentage
- * that card ever shows. Written once, on create — which is why it is absent from the patch too.
- */
-export const CreateCardInputSchema = CardRowSchema.omit({
-  id: true,
-  sort_index: true,
-  created_at: true,
-  updated_at: true,
-  balance_at_plan_minor: true,
-  deleted_at: true,
-}).partial({
-  day: true,
-  occurred_at: true,
-  timeframe: true,
-  body: true,
-  profit_minor: true,
-  loss_minor: true,
-})
-
-/**
- * A patch. `account_id` is not movable — a card belongs to the account it was written in — and
- * `sort_index` is the server's to assign, like the id and the timestamps: moving a card to
- * another day puts it at the end of that day (SPEC.md §5), which is not the client's decision.
- *
- * `from_plan_card_id` is **write-once**, set when the trade is recorded and never patched (11c′).
- * A patch that could re-point a trade at a different plan would rewrite the one fact the link exists
- * to preserve — *which* intention this execution answers — and the trade's edit form, which sends no
- * link, would otherwise be one refactor away from stripping it. The repository's UPDATE leaves the
- * column out as well, so the guarantee does not depend on this schema being the only caller (D-087).
- *
- * `kind` is write-once too, from the same session (D-112). A card does not change what it is, and a
- * patchable kind was the one write path left that could break D-091 after the fact: a plan patched
- * into a note or a trade leaves every trade recorded from it pointing at something that is no longer
- * a plan — and then every backup refuses to be taken. Nothing in the app offered it; that was a
- * property of the callers, which is the argument D-087 rejects. `patchOf` strips the row's defaults (D-139).
- */
-export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
-  id: true,
-  kind: true,
-  account_id: true,
-  sort_index: true,
-  created_at: true,
-  updated_at: true,
-  balance_at_plan_minor: true,
-  deleted_at: true,
-  from_plan_card_id: true,
-  /**
-   * Write-once for the link's reason, and a sharper one. The ticket says which execution this card is
-   * about, and it is what the double-fill index keys on: a patch that moved it would let one execution
-   * be counted twice without ever inserting a row. The repository's UPDATE leaves the column out too,
-   * so the guarantee is not a property of who calls (D-087).
-   */
-  mt5_ticket: true,
-}))
-
 export type Card = z.infer<typeof CardSchema>
 
-/**
- * **The type of what a client SENDS — `z.input`, not `z.infer`.**
- *
- * The two diverged the moment the position columns took `.default(null)`: on the way *out* of the
- * parser every one of them is present, which is exactly what the create route wants, and on the
- * way *in* every one is optional, which is what a form posting four fields actually sends. This
- * schema's whole job is to describe the request body, so it is the input side that carries its name.
- */
-export type CreateCardInput = z.input<typeof CreateCardInputSchema>
-export type UpdateCardInput = z.infer<typeof UpdateCardInputSchema>

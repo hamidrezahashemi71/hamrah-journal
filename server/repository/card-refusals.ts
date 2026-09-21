@@ -1,8 +1,13 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
+import { planLinkRefusal } from '../../shared/card-kinds/link.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { LinkTargets } from './cards.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMNS } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
+import { getCard } from './cards.ts'
+import { getCardInAnyState } from './deleted-cards.ts'
+import { WriteRefused } from './refusals.ts'
 
 /**
  * **The rules a card write must pass that a CHECK constraint cannot express**, and the types that carry
@@ -15,17 +20,8 @@ import { visible } from './card-visibility.ts'
  * than in the schema.
  */
 
-/**
- * **A write the user caused and the repository refuses**, in a sentence he can act on.
- *
- * One base class so the HTTP layer maps the whole family to 400 with a single `instanceof` (D-025), and
- * so a third rule does not mean a third branch in `app.ts` — which is a file at its own ceiling. The
- * repository still imports nothing from above it.
- */
-export abstract class CardRefused extends Error {}
-
 /** A link a card may not have — to the wrong kind, to another account, or to nothing (D-091). */
-export class CardLinkRefused extends CardRefused {
+export class CardLinkRefused extends WriteRefused {
   override name = 'CardLinkRefused'
 }
 
@@ -37,7 +33,7 @@ export class CardLinkRefused extends CardRefused {
  * `UNIQUE constraint failed: cards.account_id, cards.kind, cards.mt5_ticket` —
  * `PHASE2_MT5_FILL_SPEC.md` §7 asks for exactly that.
  */
-export class CardTicketTaken extends CardRefused {
+export class CardTicketTaken extends WriteRefused {
   override name = 'CardTicketTaken'
 }
 
@@ -95,4 +91,23 @@ export function assertTicketFree(db: Db, row: Card): void {
   throw new CardTicketTaken(
     `${row.mt5_ticket} is already on a ${getCardKind(row.kind).hashtag} in this account`,
   )
+}
+
+/**
+ * **D-091, enforced where every write passes** — the route, a restore, and whatever calls this next.
+ *
+ * A CHECK cannot look at the row a foreign key points to, so the kind and the account of the linked
+ * card are checked here, against the rule in `shared/card-kinds/link.ts`. In the repository rather
+ * than the route for D-087's reason: a guarantee that lives in the caller is a property of who calls,
+ * and `restoreNewestBackup` calls `createCard` directly.
+ *
+ * Only on create. The link is write-once — `from_plan_card_id` is outside the UPDATE's SET clause —
+ * so there is no second path to check.
+ */
+export function assertLinkAllowed(db: Db, row: Card, links: LinkTargets): void {
+  if (row.from_plan_card_id === null) return
+
+  const find = links === 'live' ? getCard : getCardInAnyState
+  const refusal = planLinkRefusal(row, find(db, row.from_plan_card_id))
+  if (refusal !== null) throw new CardLinkRefused(refusal)
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { UpdateAccountInputSchema } from './account.ts'
-import { UpdateCardInputSchema } from './card.ts'
+import { UpdateCardInputSchema } from './card-input.ts'
 
 /**
  * **A patch parses to what was sent, and nothing else** (D-139).
