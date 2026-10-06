@@ -21,7 +21,7 @@ const en = {
   positions: { title: 'Open positions', empty: 'No open positions in the terminal.' },
   ticket: 'Ticket',
 
-  /** The instrument specification section (day 19) — `FARSI_COPY_REVIEW.md` §23, PROPOSED. */
+  /** The instrument specification section (day 19) — `FARSI_COPY_REVIEW.md` §23, approved 2026-10-06. */
   spec: {
     title: 'Instrument specification',
     note: 'What your broker says, beside what the journal uses. Nothing here changes until you confirm it.',

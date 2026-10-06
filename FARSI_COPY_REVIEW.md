@@ -544,7 +544,7 @@ disagree, and what he can do about it.* A refusal he cannot act on is a dead end
 | `bind.confirm` | its primary control | Link this account | وصل کردن این حساب |
 | `bind.cancel` | its secondary | Not now | فعلاً نه |
 | `bind.failed` | the link did not save | That account could not be linked, so nothing was filled. | این حساب وصل نشد، پس چیزی پر نشد. |
-| `unknownSymbol` | the broker's string has no instrument | XAUUSD.m is not an instrument in this journal, so its prices cannot be read. Nothing was filled. | XAUUSD.m در این ژورنال ابزاری نیست، پس قیمت‌هایش خوانده نمی‌شود. چیزی پر نشد. |
+| `unknownSymbol` | the broker's string has no instrument | XAUUSD.m is not an instrument in this journal, so its prices cannot be read. Nothing was filled. | XAUUSD.m در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود. چیزی پر نشد. |
 | `scaleMismatch` | the two systems scale it differently | The terminal prices XAUUSD to a scale of 1000 and this journal uses 100. Filling it would put every price out by that factor, so nothing was filled. | ترمینال قیمت XAUUSD را با مقیاس 1000 می‌دهد و این ژورنال از 100 استفاده می‌کند. پر کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس چیزی پر نشد. |
 
 **Added after `data-integrity-reviewer`, day 18** — one journal account per MetaTrader login (D-244,
@@ -569,18 +569,30 @@ worth scheduling.
 1. **`پلن`** for `#plan` in running Farsi text — §7 settled the hashtag itself stays Latin `#plan`, but these
    sentences need the word in prose. `پلن` is the transliteration; `برنامه` is the Persian word and may read as
    "schedule" rather than the trading sense. Your call.
-2. **`ابزار`** for "instrument" in `unknownSymbol`. It is the standard term, but in a sentence about gold it can
-   read as "tool". The alternative is to name it `نماد` (symbol) and lose the distinction the journal draws
-   between a broker's symbol and the journal's instrument row — which is the whole point of that refusal.
+2. ~~**`ابزار`** for "instrument" in `unknownSymbol`. It is the standard term, but in a sentence about gold it
+   can read as "tool". The alternative is to name it `نماد` (symbol) and lose the distinction the journal draws
+   between a broker's symbol and the journal's instrument row — which is the whole point of that refusal.~~
+   **SETTLED 2026-10-06: `نماد`** (D-267). Ruled with §23, which had independently picked `نماد` for the same
+   word, so both screens now say it the same way. The distinction the refusal draws is carried by the *sentence*
+   — "X is not a نماد **in this journal**" — rather than by a separate noun.
 3. **`accountMismatch` is long**, deliberately: it carries both numbers *and* the way out, which is the rule
    above. If you would rather it were two sentences on two lines, say so and both languages change together.
 
-## 23. The instrument specification (day 19) — **PROPOSED, awaiting the owner's ruling**
+## 23. The instrument specification (day 19) — **APPROVED by the owner, 2026-10-06**
 
-**Not approved.** Written after §1–§20's review, so under the standing rule it goes on this list rather than
-being treated as settled. The strings live in `client/features/terminal/locale/fa.ts` because the app must
-render in Farsi today, and that file is marked as proposed and points here. **Correct anything below and the
-code follows.** §21 (day 17) and §22 (day 18) are still unapproved as well.
+**Approved with five corrections, all applied below and in `client/features/terminal/locale/fa.ts`** (D-267):
+
+1. **`نماد`, not `ابزار`, for "instrument"** — and **§22 is settled the same way**, which answers the question
+   §22 left open. `client/features/fill/locale/fa.ts`'s `unknownSymbol` now reads `نمادی نیست`.
+2. `value_per_unit_minor`'s row label is **`ارزش هر واحد حرکت قیمت، هر لات`** — "the value of each unit of
+   price *movement*, per lot", which says the thing the old phrasing only implied.
+3. `contractSizeDisagrees` opens **`عددهای متاتریدر با هم نمی‌خوانند:`** — *MetaTrader's numbers do not agree
+   with each other* — rather than the more informal "MetaTrader does not read with itself". The rest stands.
+4. `checkedAgainst` is **`بررسی‌شده روی حساب`** (*checked **on** that account*), not `با` (*with*).
+5. **`spec.columns.field` was mistranslated as `مقدار`** ("value" / "amount"), which named the wrong thing
+   entirely in a column that lists field *names*. It is **`مورد`**.
+
+§21 (day 17) and the remainder of §22 (day 18) are still unapproved.
 
 Vocabulary reused from §20's terminal page and §22's fill rather than reinvented: `متاتریدر`, `ترمینال`,
 `حساب`, `رابط`. Symbols, account numbers and every figure stay Latin and isolated (D-163).
@@ -596,17 +608,17 @@ sentence.
 |---|---|---|---|
 | `spec.title` | the section's heading | Instrument specification | مشخصات نماد |
 | `spec.note` | once, beneath it | What your broker says, beside what the journal uses. Nothing here changes until you confirm it. | آنچه بروکر می‌گوید، کنار آنچه ژورنال استفاده می‌کند. تا وقتی تأیید نکنید چیزی عوض نمی‌شود. |
-| `spec.columns.field` | table header | Field | مقدار |
+| `spec.columns.field` | table header | Field | مورد |
 | `spec.columns.broker` | table header | MetaTrader | متاتریدر |
 | `spec.columns.journal` | table header | The journal | ژورنال |
 | `spec.fields.price_scale` | row label | Price decimals | رقم اعشار قیمت |
-| `spec.fields.value_per_unit_minor` | row label | Value of one price unit, per lot | ارزش یک واحد قیمت برای هر لات |
+| `spec.fields.value_per_unit_minor` | row label | Value of one price unit, per lot | ارزش هر واحد حرکت قیمت، هر لات |
 | `spec.fields.lot_step` | row label | Lot step | گام لات |
 | `spec.fields.min_lot` | row label | Smallest lot | کوچک‌ترین لات |
 | `spec.source.SEEDED` | beside the heading | Typed in | دستی وارد شده |
 | `spec.source.MANUAL` | beside the heading | Corrected by hand | دستی اصلاح شده |
 | `spec.source.MT5` | beside the heading | From MetaTrader | از متاتریدر |
-| `spec.checkedAgainst` | **new, day 19** — beside `MT5` | checked against account 53196379 | بررسی‌شده با حساب 53196379 |
+| `spec.checkedAgainst` | **new, day 19** — beside `MT5` | checked against account 53196379 | بررسی‌شده روی حساب 53196379 |
 | `spec.confirm` | the one control, only when every figure matches | Confirm from MetaTrader | تأیید از متاتریدر |
 | `spec.confirmed` | after it is pressed | Confirmed from MetaTrader. No figure changed. | از متاتریدر تأیید شد. هیچ عددی تغییر نکرد. |
 | `spec.agrees` | above that control | Every figure matches. Confirming records where they came from and changes nothing. | همهٔ عددها یکی است. تأیید فقط ثبت می‌کند که از کجا آمده‌اند و چیزی را عوض نمی‌کند. |
@@ -621,7 +633,7 @@ about it.* The third one is the one that actually fires on his terminal today (D
 | `spec.refusal.unknownInstrument` | The terminal trades XAUUSD.m, which the journal does not have. Add it deliberately — a near-match would be a different contract. | ترمینال روی XAUUSD.m معامله می‌کند که در ژورنال نیست. آن را آگاهانه اضافه کنید — نمادِ شبیه، قرارداد دیگری است. |
 | `spec.refusal.profitCurrency` | Profits on this symbol are paid in EUR but the account is in USD, so its value moves with the exchange rate. There is no fixed number to store. | سود این نماد به EUR پرداخت می‌شود ولی حساب به USD است؛ پس ارزشش با نرخ ارز تغییر می‌کند. عدد ثابتی برای ذخیره وجود ندارد. |
 | `spec.refusal.asymmetricTickValue` | This symbol is worth more in one direction than the other, so there is no single value to store. | ارزش این نماد در یک جهت بیشتر از جهت دیگر است؛ پس عدد یکتایی برای ذخیره وجود ندارد. |
-| `spec.refusal.contractSizeDisagrees` | MetaTrader contradicts itself: its tick value works out to 1000 while its contract size works out to 10000. The journal will not guess which is right. | متاتریدر با خودش نمی‌خواند: از روی ارزش تیک 1000 درمی‌آید و از روی اندازهٔ قرارداد 10000. ژورنال حدس نمی‌زند کدام درست است. |
+| `spec.refusal.contractSizeDisagrees` | MetaTrader contradicts itself: its tick value works out to 1000 while its contract size works out to 10000. The journal will not guess which is right. | عددهای متاتریدر با هم نمی‌خوانند: از روی ارزش تیک 1000 درمی‌آید و از روی اندازهٔ قرارداد 10000. ژورنال حدس نمی‌زند کدام درست است. |
 
 **The four states of the reading**, which are `TerminalReadingSchema`'s three plus one that is new and
 load-bearing (D-241, D-259).
@@ -633,21 +645,38 @@ load-bearing (D-241, D-259).
 | `spec.unreadable` | The connector answered in a form this app cannot read. | رابط به شکلی پاسخ داد که این برنامه نمی‌تواند بخواند. |
 | `spec.refused` | **new** — MetaTrader's figures for this symbol cannot be converted exactly, so none of them is used. | عددهای متاتریدر برای این نماد دقیق تبدیل نمی‌شوند؛ پس هیچ‌کدامشان استفاده نمی‌شود. |
 
-**Four questions for the review, where I am least sure:**
+**Four questions for the review — all four answered on 2026-10-06, kept with their answers** so a later
+reader sees what was decided and not merely what the strings ended up as:
 
 1. **`مشخصات نماد` for "instrument specification".** §22's question 2 is unresolved — whether an instrument is
    `ابزار` or `نماد` — and this heading quietly picks `نماد`. If you settle §22 the other way, this heading and
    `spec.refusal.unknownInstrument` change together. I would rather you decided once than have the two screens
    disagree.
+
+   **ANSWERED: `نماد`, and §22 settled the same way.** The heading stands.
 2. **`ارزش یک واحد قیمت برای هر لات`** is a mouthful for `value_per_unit_minor`, and it is the single most
    important row on the screen. It is long because the short forms all say "pip", which this journal
    deliberately never says — Alpari calls a gold pip 0.01 and much of the industry says 0.10 (migration 0002).
    If you know a shorter phrasing that keeps "per one price unit, per one lot", it is worth the change.
+
+   **ANSWERED: `ارزش هر واحد حرکت قیمت، هر لات`** — naming price *movement* rather than a price unit, which is
+   what the figure actually multiplies. Not shorter, and clearer, which was the right trade.
 3. **`متاتریدر با خودش نمی‌خواند`** for "MetaTrader contradicts itself". It is idiomatic and slightly informal.
    The flatter alternative is `متاتریدر دو عدد ناسازگار می‌دهد` ("MetaTrader gives two inconsistent numbers").
    **This is the sentence he will actually see**, because it fires on his real broker, so it is worth getting
    right rather than approving in passing.
+
+   **ANSWERED: neither — `عددهای متاتریدر با هم نمی‌خوانند:`**, *MetaTrader's numbers do not agree with each
+   other*. It puts the disagreement on the numbers rather than personifying the terminal, and keeps the two
+   figures as the subject of the sentence they introduce.
 4. **`بررسی‌شده با حساب` for `checkedAgainst`.** It is terse because it sits in a heading beside the source
    label. If it reads as "verified by the account" rather than "checked against that account's terminal", say
    so — the distinction matters, since the whole reason the login is recorded is that the row is global and the
    confirmation is not.
+
+   **ANSWERED: `بررسی‌شده روی حساب`** — *checked **on** that account*, not `با` (*with*), which read as the account
+   having done the checking.
+
+**A fifth correction he found that I had not asked about:** `spec.columns.field` was `مقدار`, which means
+*value* or *amount* — the wrong noun entirely for a column listing field **names**, and the one column on the
+screen whose own label could make the two numbered columns beside it unreadable. It is `مورد`.

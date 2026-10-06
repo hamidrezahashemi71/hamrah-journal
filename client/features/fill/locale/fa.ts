@@ -9,6 +9,9 @@ import type en from './en.ts'
  * so under the standing rule it goes on that list rather than being treated as settled. §21's twelve
  * (day 17) are still unapproved too. **Correct anything in §22 and this file follows.**
  *
+ * **One of §22's questions is settled**: question 2, `ابزار` vs `نماد` for "instrument", ruled `نماد` on
+ * 2026-10-06 and applied to `unknownSymbol` below (D-267). The rest of §22 still awaits him.
+ *
  * Vocabulary reused rather than reinvented: `متاتریدر`, `ترمینال`, `حساب`, `تیکت` from §20's terminal page;
  * `پلن` is the hashtag `#plan` and stays Latin wherever the tag itself is shown.
  *
@@ -50,8 +53,12 @@ const fa = {
     failed: 'این حساب وصل نشد، پس چیزی پر نشد.',
   },
 
+  /**
+   * `نماد`, not `ابزار` — **§22's question 2, settled by the owner on 2026-10-06** along with §23, which
+   * had quietly picked `نماد` for the same word (D-267). Both screens now say it the same way.
+   */
   unknownSymbol: (symbol: string): ReactNode =>
-    sentence(ltr(symbol), ' در این ژورنال ابزاری نیست، پس قیمت‌هایش خوانده نمی‌شود. چیزی پر نشد.'),
+    sentence(ltr(symbol), ' در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود. چیزی پر نشد.'),
 
   scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>
     sentence(

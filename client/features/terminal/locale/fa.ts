@@ -26,23 +26,27 @@ const fa = {
   ticket: 'تیکت',
 
   /**
-   * **PROPOSED, not approved** — `FARSI_COPY_REVIEW.md` §23, awaiting the owner's ruling, as §21 and §22
-   * still are. Written here because the app must render in Farsi today. Correct the list and this follows.
+   * **APPROVED by the owner, 2026-10-06** — `FARSI_COPY_REVIEW.md` §23, with his five corrections
+   * applied: `مورد` for the field column, `ارزش هر واحد حرکت قیمت، هر لات` for the multiplier row,
+   * `عددهای متاتریدر با هم نمی‌خوانند` for the contradiction, `بررسی‌شده روی حساب` for the login, and
+   * **`نماد` rather than `ابزار` for "instrument" throughout — §22 settled the same way** (D-267).
+   * §21 and the rest of §22 are still unapproved.
+   *
    * Vocabulary reused from §20 and §22: `متاتریدر`, `ترمینال`, `حساب`. Symbols, currency codes and every
    * figure stay Latin and isolated (D-163).
    */
   spec: {
     title: 'مشخصات نماد',
     note: 'آنچه بروکر می‌گوید، کنار آنچه ژورنال استفاده می‌کند. تا وقتی تأیید نکنید چیزی عوض نمی‌شود.',
-    columns: { field: 'مقدار', broker: 'متاتریدر', journal: 'ژورنال' },
+    columns: { field: 'مورد', broker: 'متاتریدر', journal: 'ژورنال' },
     fields: {
       price_scale: 'رقم اعشار قیمت',
-      value_per_unit_minor: 'ارزش یک واحد قیمت برای هر لات',
+      value_per_unit_minor: 'ارزش هر واحد حرکت قیمت، هر لات',
       lot_step: 'گام لات',
       min_lot: 'کوچک‌ترین لات',
     },
     source: { SEEDED: 'دستی وارد شده', MANUAL: 'دستی اصلاح شده', MT5: 'از متاتریدر' },
-    checkedAgainst: (login: string): ReactNode => sentence('بررسی‌شده با حساب ', ltr(login)),
+    checkedAgainst: (login: string): ReactNode => sentence('بررسی‌شده روی حساب ', ltr(login)),
     confirm: 'تأیید از متاتریدر',
     confirmed: 'از متاتریدر تأیید شد. هیچ عددی تغییر نکرد.',
     agrees: 'همهٔ عددها یکی است. تأیید فقط ثبت می‌کند که از کجا آمده‌اند و چیزی را عوض نمی‌کند.',
@@ -56,7 +60,7 @@ const fa = {
         sentence('سود این نماد به ', ltr(profit), ' پرداخت می‌شود ولی حساب به ', ltr(account), ' است؛ پس ارزشش با نرخ ارز تغییر می‌کند. عدد ثابتی برای ذخیره وجود ندارد.'),
       asymmetricTickValue: 'ارزش این نماد در یک جهت بیشتر از جهت دیگر است؛ پس عدد یکتایی برای ذخیره وجود ندارد.',
       contractSizeDisagrees: (fromTick: string, fromContract: string): ReactNode =>
-        sentence('متاتریدر با خودش نمی‌خواند: از روی ارزش تیک ', ltr(fromTick), ' درمی‌آید و از روی اندازهٔ قرارداد ', ltr(fromContract), '. ژورنال حدس نمی‌زند کدام درست است.'),
+        sentence('عددهای متاتریدر با هم نمی‌خوانند: از روی ارزش تیک ', ltr(fromTick), ' درمی‌آید و از روی اندازهٔ قرارداد ', ltr(fromContract), '. ژورنال حدس نمی‌زند کدام درست است.'),
     },
     absent: {
       connector: 'مشخصات خوانده نمی‌شود: رابط اجرا نشده است.',
