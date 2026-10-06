@@ -100,6 +100,53 @@ export const SymbolSchema = z.string().regex(/^[A-Z0-9]{3,12}$/, 'expected a sym
  */
 export const BrokerAccountNumberSchema = z.int().positive()
 
+/**
+ * **The three MetaTrader objects that have a ticket**, in the order they occur in a trade's life.
+ *
+ * The namespace comes from the MT5 function the value came from — `orders_get` → `ORDER`,
+ * `positions_get` → `POSITION`, `history_deals_get` → `DEAL` — and is never inferred from the card or
+ * row that holds it (D-233). Written down once because **four** things read it: the ticket's own shape
+ * below, the registry's `filledFromTerminal` (which kind a row of each namespace opens), migration
+ * 0008's CHECK, and — since day 20 — migration 0011's, which narrows it to the two namespaces that can
+ * have been filled.
+ *
+ * It lives in `primitives.ts` rather than beside the terminal's own shapes, where it was written, for
+ * the ordinary reason the rest of this file exists: `schemas/terminal.ts` and `schemas/instrument.ts`
+ * both need it, and one of them is upstream of the other.
+ */
+export const TICKET_NAMESPACES = ['ORDER', 'POSITION', 'DEAL'] as const
+
+export type TicketNamespace = (typeof TICKET_NAMESPACES)[number]
+
+/**
+ * `ORDER:<n>`, `POSITION:<n>`, `DEAL:<n>` — shown in this form from the first moment it is visible, so
+ * nobody reasons about a bare number (D-233, D-235).
+ *
+ * The alternation is built from `TICKET_NAMESPACES` rather than written out, so the list and the shape
+ * cannot drift — the same arrangement as `CARD_KIND_IDS` and `CardKindIdSchema`.
+ */
+export const TicketSchema = z
+  .string()
+  .regex(new RegExp(`^(${TICKET_NAMESPACES.join('|')}):[1-9][0-9]*$`), 'expected ORDER:<n>, POSITION:<n> or DEAL:<n>')
+
+export type Ticket = z.infer<typeof TicketSchema>
+
+/**
+ * **A ticket for something that has actually been EXECUTED** — a position or a deal, never a pending
+ * order (day 20).
+ *
+ * `instruments` stores one of these as the fill that proved its figures, and an `ORDER:<n>` has paid
+ * out nothing, so it proves nothing about what a price unit is worth. Written once here because three
+ * things need the same narrowing: the row schema, the fill payload the route parses, and migration
+ * 0011's `fill_ticket_is_a_filled_namespace` CHECK.
+ */
+export const FILLED_TICKET_NAMESPACES = ['POSITION', 'DEAL'] as const satisfies readonly TicketNamespace[]
+
+export const FilledTicketSchema = TicketSchema.refine(
+  (ticket) => FILLED_TICKET_NAMESPACES.some((namespace) => ticket.startsWith(`${namespace}:`)),
+  'a fill carries a POSITION: or DEAL: ticket — an ORDER: has not been executed',
+)
+
 export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP'])
 
 export const TimeframeSchema = z.enum(['M1', 'M5', 'M15', 'M45', 'H1', 'H4', 'D1', 'W1'])

@@ -1,7 +1,15 @@
 import { z } from 'zod'
 
 import { decimalsFor } from '../price.ts'
-import { IsoInstantSchema, SymbolSchema } from './primitives.ts'
+import {
+  BrokerAccountNumberSchema,
+  FilledTicketSchema,
+  IsoInstantSchema,
+  MinorAmountSchema,
+  ScaledPriceSchema,
+  SymbolSchema,
+  VolumeLotsSchema,
+} from './primitives.ts'
 
 /**
  * An `instruments` row — what the app is allowed to know about a tradable symbol.
@@ -17,13 +25,23 @@ import { IsoInstantSchema, SymbolSchema } from './primitives.ts'
  */
 
 /**
- * Where the figures came from, and the reason this column exists before anything reads it.
+ * **What evidence vouches for the figures** — and what each of the three now means, which is not what
+ * it meant when the column was written (day 20).
  *
- * They are destined to come from MT5's `symbol_info` — the owner's own rule is that tick values
- * come from the terminal and a pip value is never hardcoded. When that arrives, a row a human
- * corrected and a row the terminal supplied are **different evidence**, and the sync must not
- * silently overwrite a deliberate manual correction. Recording the source costs a column now;
- * discovering the conflict later costs a debugging session.
+ * The column was added for a sync that was expected to arrive from `symbol_info`, on the owner's own
+ * rule that tick values come from the terminal and a pip value is never hardcoded. It did arrive, and it
+ * contradicted itself: Alpari's tick pair derives 1000 where its contract size derives 10000, so the
+ * journal refuses it and `MT5` is **unreachable on his broker** (D-259).
+ *
+ *     SEEDED   typed in by hand when the table was created, and never checked against anything
+ *     MT5      a terminal's `symbol_info` agreed, and `confirmed_login` says whose (migration 0010)
+ *     MANUAL   a REAL FILL paid out what these figures predict, and the six `fill_` columns are it
+ *
+ * **`MANUAL` no longer means "a human corrected the figure".** Migration 0011 holds it if and only if a
+ * fill is stored, and nothing in the app writes it any other way — so a figure corrected by hand has no
+ * label today, which is correct, because nothing can correct one by hand either (there is no parameter
+ * for a figure anywhere in `server/repository/instruments.ts`). The screen's word for it changed with the
+ * meaning: `FARSI_COPY_REVIEW.md` §24 records that as a correction to §23's approved string.
  */
 export const ValueSourceSchema = z.enum(['SEEDED', 'MANUAL', 'MT5'])
 
@@ -47,6 +65,16 @@ export const PriceScaleSchema = z.int().positive().refine(
   },
   { message: 'price_scale must be a power of ten, like 100 or 100000' },
 )
+
+/** The six columns that are the fill, in the order the table and the form read them. */
+export const FILL_COLUMNS = [
+  'fill_login',
+  'fill_ticket',
+  'fill_open_price_scaled',
+  'fill_close_price_scaled',
+  'fill_volume_lots_hundredths',
+  'fill_profit_minor',
+] as const
 
 export const InstrumentSchema = z.strictObject({
   symbol: SymbolSchema,
@@ -72,9 +100,40 @@ export const InstrumentSchema = z.strictObject({
    * if a login is named, so the two cannot drift apart.
    */
   confirmed_login: z.int().positive().nullable(),
+
+  /**
+   * **The fill that proved these figures** — all six together, or all six null (migration 0011).
+   *
+   * A fill is evidence of a different kind from a specification reading: `symbol_info` is the broker
+   * describing itself, and on his terminal it describes itself inconsistently (D-259), while a fill is
+   * the broker having paid out. So it gets its own columns and its own login rather than borrowing
+   * `confirmed_login`, which means *`symbol_info` agreed* and nothing else.
+   *
+   * Nullable but **not optional**: the columns exist on every row, so a row that arrives without them
+   * is a column that was renamed or dropped, and that must fail here rather than quietly read
+   * `undefined` (D-019).
+   */
+  fill_login: BrokerAccountNumberSchema.nullable(),
+  /** `POSITION:<n>` or `DEAL:<n>`; an `ORDER:<n>` has not executed and proves nothing. */
+  fill_ticket: FilledTicketSchema.nullable(),
+  fill_open_price_scaled: ScaledPriceSchema.nullable(),
+  fill_close_price_scaled: ScaledPriceSchema.nullable(),
+  fill_volume_lots_hundredths: VolumeLotsSchema.nullable(),
+  /** Signed — a losing fill proves the multiplier as well as a winning one — and never zero. */
+  fill_profit_minor: MinorAmountSchema.nullable(),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })
+  /**
+   * **`MANUAL` if and only if a fill is stored, which is migration 0011's CHECK said again here.**
+   *
+   * The schema is the guarantee; this is the message that arrives first, and it is the reason the two
+   * cannot drift — a column added to one and forgotten in the other fails this file's own test.
+   */
+  .refine(
+    (row) => FILL_COLUMNS.every((column) => (row[column] === null) === (row.value_source !== 'MANUAL')),
+    'a MANUAL row carries all six fill columns, and any other row carries none of them',
+  )
 
 export type Instrument = z.infer<typeof InstrumentSchema>
 export type ValueSource = z.infer<typeof ValueSourceSchema>

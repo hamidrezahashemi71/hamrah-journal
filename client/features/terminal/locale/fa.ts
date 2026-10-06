@@ -45,7 +45,9 @@ const fa = {
       lot_step: 'گام لات',
       min_lot: 'کوچک‌ترین لات',
     },
-    source: { SEEDED: 'دستی وارد شده', MANUAL: 'دستی اصلاح شده', MT5: 'از متاتریدر' },
+    // `MANUAL` now means a row a real fill confirmed, not one corrected by hand — migration 0011 makes
+    // the two the same state. A change to an already-approved §23 string, **approved 2026-10-06** (§24).
+    source: { SEEDED: 'دستی وارد شده', MANUAL: 'با معاملهٔ واقعی تأیید شد', MT5: 'از متاتریدر' },
     checkedAgainst: (login: string): ReactNode => sentence('بررسی‌شده روی حساب ', ltr(login)),
     confirm: 'تأیید از متاتریدر',
     confirmed: 'از متاتریدر تأیید شد. هیچ عددی تغییر نکرد.',
@@ -68,6 +70,44 @@ const fa = {
     },
     unreadable: 'رابط به شکلی پاسخ داد که این برنامه نمی‌تواند بخواند.',
     refused: 'عددهای متاتریدر برای این نماد دقیق تبدیل نمی‌شوند؛ پس هیچ‌کدامشان استفاده نمی‌شود.',
+
+    /**
+     * **APPROVED by the owner, 2026-10-06** — `FARSI_COPY_REVIEW.md` §24, with his three corrections
+     * applied: `سود/زیان` for the profit field, because a losing fill proves the multiplier just as well
+     * and `-5.26` is a correct answer there; `تأییدشده با پوزیشن` for the stored evidence, which also
+     * removes a typo he caught (`ابثات‌شده` for `اثبات‌شده`) and reuses the screen's own word for
+     * confirming; and `تیکت پوزیشن` kept as written.
+     *
+     * Vocabulary reused rather than reinvented: `نماد` for instrument (D-267's ruling, never `ابزار`),
+     * `متاتریدر`, `ترمینال`, `حساب`, `لات`, and `تیک` only where it means a ticket. Every figure, ticket
+     * and account number stays Latin and isolated (D-163).
+     */
+    fill: {
+      title: 'تأیید از یک معاملهٔ واقعی',
+      note: 'یک معاملهٔ بسته‌شده نشان می‌دهد هر واحد حرکت قیمت چقدر می‌ارزد. یکی را وارد کنید تا ژورنال عدد خودش را با آنچه به شما پرداخت شده بسنجد — در هر صورت چیزی عوض نمی‌شود.',
+      ticket: 'تیکت پوزیشن',
+      volume: 'لات',
+      open: 'قیمت باز شدن',
+      close: 'قیمت بسته شدن',
+      profit: 'سود/زیان',
+      profitHint: 'سودِ خودِ معامله، نه تغییر موجودی حساب — کمیسیون جزو این عدد نیست.',
+      confirm: 'تأیید با این معامله',
+      confirmed: 'با یک معاملهٔ واقعی تأیید شد. هیچ عددی تغییر نکرد.',
+      storedBy: (ticket: string, login: string): ReactNode =>
+        sentence('تأییدشده با پوزیشن ', ltr(ticket), ' روی حساب ', ltr(login)),
+      stored: (open: string, close: string, lots: string, profit: string): ReactNode =>
+        sentence(ltr(lots), ' لات، ', ltr(open), ' ← ', ltr(close), '، پرداختی ', ltr(profit)),
+      needsTerminal: 'متاتریدر را باز کنید و وارد همان حسابی شوید که معامله در آن انجام شده، بعد دوباره بخوانید.',
+      disagrees: (predicted: string, reported: string): ReactNode =>
+        sentence('این معامله با عدد ژورنال نمی‌خواند: از روی آن ', ltr(predicted), ' درمی‌آید و شما ', ltr(reported), ' وارد کردید. چیزی تغییر نکرد.'),
+      flat: 'این معامله در همان قیمتی بسته شده که باز شده؛ پس چیزی برای حساب کردن نیست.',
+      wrongAccount: (terminal: string, claimed: string): ReactNode =>
+        sentence('متاتریدر وارد حساب ', ltr(terminal), ' است و این معامله می‌گوید ', ltr(claimed), '. اول وارد آن حساب شوید.'),
+      notNumber: 'این یک عدد نیست',
+      tooPrecise: (decimals: number): string => `این مقدار با ${String(decimals)} رقم اعشار ثبت می‌شود`,
+      notATicket: 'تیکت همان عددی است که متاتریدر نشان می‌دهد، بدون فاصله',
+      notMoney: 'سود عددی مثل 5.26 است و نمی‌تواند صفر باشد',
+    },
   },
 } satisfies Words<typeof en>
 

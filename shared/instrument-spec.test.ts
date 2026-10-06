@@ -22,6 +22,12 @@ const JOURNAL: Instrument = InstrumentSchema.parse({
   min_lot: 1,
   value_source: 'SEEDED',
   confirmed_login: null,
+  fill_login: null,
+  fill_ticket: null,
+  fill_open_price_scaled: null,
+  fill_close_price_scaled: null,
+  fill_volume_lots_hundredths: null,
+  fill_profit_minor: null,
   created_at: '2026-09-12T00:00:00+03:30',
   updated_at: '2026-09-12T00:00:00+03:30',
 })

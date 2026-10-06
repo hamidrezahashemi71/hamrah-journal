@@ -680,3 +680,94 @@ reader sees what was decided and not merely what the strings ended up as:
 **A fifth correction he found that I had not asked about:** `spec.columns.field` was `مقدار`, which means
 *value* or *amount* — the wrong noun entirely for a column listing field **names**, and the one column on the
 screen whose own label could make the two numbered columns beside it unreadable. It is `مورد`.
+
+---
+
+## 24. Confirming an instrument from a real fill (day 20) — **APPROVED by the owner, 2026-10-06**
+
+**Why this screen exists, which is the thing to judge the words against.** §23's one control asks MetaTrader
+to confirm its own specification, and **on this broker it can never succeed**: Alpari's tick value derives
+1000 where its contract size derives 10000, so the journal refuses it and will go on refusing it (D-259).
+A specification can contradict itself. A payment cannot. So this is the only way the row can ever record
+that its figures were checked — and a real fill has now checked them: position `385735537`, 0.01 lot,
+4146.74 → 4152.00, **$5.26**, which is exactly what `10000` predicts.
+
+Nothing here changes a figure. Every sentence is about *the money he was actually paid*.
+
+### First: one correction to §23, which this day made necessary
+
+| key | approved in §23 | now | why |
+|---|---|---|---|
+| `spec.source.MANUAL` | `دستی اصلاح شده` (*corrected by hand*) | `با معاملهٔ واقعی تأیید شد` (*confirmed by a real fill*) | migration 0011 holds `MANUAL` **if and only if** a fill is stored on the row, and nothing in the app writes the label any other way. "Corrected by hand" now names a state that cannot exist — and nothing can correct a figure by hand either, since no function has a parameter for one |
+
+**This is a change to a string he has already approved**, so it is listed on its own rather than buried in
+the table below. **Approved 2026-10-06.**
+
+### The section's own words
+
+Vocabulary reused rather than reinvented: `نماد` for instrument (D-267's ruling — never `ابزار`),
+`متاتریدر`, `ترمینال`, `حساب`, `لات`, and `تیکت` only where it means a ticket. Tickets, account
+numbers and every figure stay Latin and isolated (D-163).
+
+| key | where | English | Farsi (proposed) |
+|---|---|---|---|
+| `spec.fill.title` | the section's heading | Confirm from a real fill | تأیید از یک معاملهٔ واقعی |
+| `spec.fill.note` | once, beneath it | A closed trade proves what one price unit is worth. Type one in and the journal checks its own figure against what you were paid — nothing is changed either way. | یک معاملهٔ بسته‌شده نشان می‌دهد هر واحد حرکت قیمت چقدر می‌ارزد. یکی را وارد کنید تا ژورنال عدد خودش را با آنچه به شما پرداخت شده بسنجد — در هر صورت چیزی عوض نمی‌شود. |
+| `spec.fill.ticket` | field label | Position ticket | تیکت پوزیشن |
+| `spec.fill.volume` | field label | Lots | لات |
+| `spec.fill.open` | field label | Opened at | قیمت باز شدن |
+| `spec.fill.close` | field label | Closed at | قیمت بسته شدن |
+| `spec.fill.profit` | field label | Profit | سود/زیان — **corrected, Q1** |
+| `spec.fill.profitHint` | **the trap, as a hint** | The trade's own profit, not the change in your balance — commission is not part of this. | سودِ خودِ معامله، نه تغییر موجودی حساب — کمیسیون جزو این عدد نیست. |
+| `spec.fill.confirm` | the control | Confirm from this fill | تأیید با این معامله |
+| `spec.fill.confirmed` | after it is pressed | Confirmed by a real fill. No figure changed. | با یک معاملهٔ واقعی تأیید شد. هیچ عددی تغییر نکرد. |
+| `spec.fill.storedBy` | beside it, the evidence | proved by position 385735537 on account 53196379 | تأییدشده با پوزیشن 385735537 روی حساب 53196379 — **corrected, Q2** |
+| `spec.fill.stored` | and the fill itself | 0.01 lots, 4146.74 → 4152.00, paid 5.26 | 0.01 لات، 4146.74 ← 4152.00، پرداختی 5.26 |
+| `spec.fill.needsTerminal` | when no terminal answered | Open MetaTrader and log in to the account the fill happened on, then read again. | متاتریدر را باز کنید و وارد همان حسابی شوید که معامله در آن انجام شده، بعد دوباره بخوانید. |
+
+**The refusals.** Same rule as §22's and §23's: *a refusal names which two values disagree, and what he can
+do about it.* The first one is the one that matters — it is how he would find out that a figure is wrong.
+
+| key | English (on a sample) | Farsi (proposed) |
+|---|---|---|
+| `spec.fill.disagrees` | This fill does not match the journal's figure: it works out to 5.26 and you entered 0.53. Nothing was changed. | این معامله با عدد ژورنال نمی‌خواند: از روی آن 5.26 درمی‌آید و شما 0.53 وارد کردید. چیزی تغییر نکرد. |
+| `spec.fill.flat` | This fill opened and closed at the same price, so there is nothing to work out. | این معامله در همان قیمتی بسته شده که باز شده؛ پس چیزی برای حساب کردن نیست. |
+| `spec.fill.wrongAccount` | MetaTrader is logged in to account 12345678, and this fill says 53196379. Log in to that account first. | متاتریدر وارد حساب 12345678 است و این معامله می‌گوید 53196379. اول وارد آن حساب شوید. |
+| `spec.fill.notNumber` | This is not a number | این یک عدد نیست |
+| `spec.fill.tooPrecise` | This is quoted to 2 decimal places | این مقدار با 2 رقم اعشار ثبت می‌شود |
+| `spec.fill.notATicket` | A ticket is the number MetaTrader shows, with no spaces | تیکت همان عددی است که متاتریدر نشان می‌دهد، بدون فاصله |
+| `spec.fill.notMoney` | A profit is an amount like 5.26, and cannot be zero | سود عددی مثل 5.26 است و نمی‌تواند صفر باشد |
+
+### The three questions, with his answers — kept here rather than deleted (D-267's rule)
+
+1. **`سود` for "profit" on a box that also takes a loss.** A losing fill proves the multiplier just as well,
+   and is typed with a minus. Is `سود` right for a box where `-5.26` is a correct answer?
+   **→ Ruled: use `سود/زیان`.** Applied.
+2. **`ابثات‌شده` for "proved by".** Too formal for a journal he reads every day?
+   **→ Ruled: it is a typo — `اثبات‌شده` is the spelling — and the word to use is `تأییدشده با پوزیشن …`,
+   for consistency with the screen's other strings.** Applied. Worth recording that the letters of
+   `اثبات` were transposed and nothing in the repo could have caught it: a Farsi string is correct spelling
+   or it is not, and only he reads it.
+3. **`تیکت پوزیشن`, where §20 already uses `تیکت` alone.** Worth the extra word?
+   **→ Ruled: keep `تیکت پوزیشن`.** Unchanged.
+
+### One thing he did not rule on, left alone deliberately
+
+`spec.fill.profitHint` and `spec.fill.notMoney` still say `سود` on its own, where the field above them is now
+`سود/زیان`. His ruling named the **field**, so only the field changed. Say the word and both follow.
+
+### The arrow in `spec.fill.stored`, checked by looking (his instruction, 2026-10-06)
+
+**It reads the right way, and no fix was needed.** `4146.74 ← 4152.00` was rendered in the real app in Farsi
+and right-to-left, photographed, and measured:
+
+* **Geometry:** the opening price's `<bdi>` sits at x=497 and the closing price's at x=422 — so the RTL
+  paragraph puts **open on the right and close on the left**, which is what the arrow has to agree with.
+* **The glyph:** `←` renders pointing **left**, from open towards close. Correct.
+* **And it is stable, not a Chromium accident:** U+2190 has `Bidi_Mirrored = 0` — arrows are *not* mirrored by
+  the bidi algorithm, unlike `<` or `(`, which are. So the glyph points left in any engine, while the ordering
+  that makes that correct comes from the paragraph direction. The English `→` is correct for the same reason
+  in reverse.
+
+The one thing worth knowing: it is the *pair's order* doing the work, so if a future edit ever isolated the
+two prices together as one left-to-right run, the arrow would have to become `→` in the same edit.

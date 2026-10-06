@@ -27,6 +27,10 @@ const TERMINAL_REGION = 'MetaTrader'
 const JOURNAL_ROW = {
   symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1,
   value_source: 'SEEDED', confirmed_login: null,
+  // 0011's six, NULL on the seeded row. Written out because the server always sends them and a
+  // fixture that omitted them would test the screen against a row shape that cannot occur.
+  fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null,
+  fill_volume_lots_hundredths: null, fill_profit_minor: null,
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
 }
 
@@ -234,6 +238,111 @@ test.describe('the instrument specification (day 19)', () => {
     await expect(section.getByText('changes the risk shown on')).toHaveCount(0)
     await section.getByRole('button', { name: 'Confirm from MetaTrader' }).click()
     await expect.poll(() => posted).toEqual(['POST'])
+  })
+
+  /**
+   * **The second control, on the screen** (day 20). It is offered *while* the specification comparison
+   * refuses, which is the entire reason it exists: on his broker that refusal is permanent (D-259), so a
+   * control gated on the verdict above would be one he could never reach.
+   *
+   * The posted payload is read off the wire and checked against integers written by hand — `4146.74` is
+   * `414674` at scale 100, `0.01` lot is `1`, `$5.26` is `526` — the same rule as every figure here.
+   */
+  test('confirms from a real fill even while the broker contradicts itself', async ({ page }) => {
+    const posted: unknown[] = []
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer({
+      reading: { state: 'present', spec: { account_login: 53196379 } },
+      comparison: REFUSED_COMPARISON,
+    }))
+    await page.route('**/api/terminal/instruments/XAUUSD/confirm-fill', (route) => {
+      posted.push(route.request().postDataJSON())
+      return route.fulfill({ json: { ...JOURNAL_ROW, value_source: 'MANUAL' } })
+    })
+    await page.goto('/#/terminal')
+
+    const fill = page.getByRole('region', { name: 'Confirm from a real fill' })
+    // Offered despite the refusal above — asserted before anything is typed, because this is the claim.
+    await expect(fill.getByRole('button', { name: 'Confirm from this fill' })).toBeVisible()
+
+    await fill.getByLabel('Position ticket').fill('385735537')
+    await fill.getByLabel('Lots').fill('0.01')
+    await fill.getByLabel('Opened at').fill('4146.74')
+    await fill.getByLabel('Closed at').fill('4152.00')
+    await fill.getByLabel('Profit').fill('5.26')
+    await fill.getByRole('button', { name: 'Confirm from this fill' }).click()
+
+    await expect.poll(() => posted).toEqual([{
+      login: 53196379,
+      ticket: 'POSITION:385735537',
+      open_price_scaled: 414674,
+      close_price_scaled: 415200,
+      volume_lots_hundredths: 1,
+      profit_minor: 526,
+    }])
+  })
+
+  /** The profit box says profit, and the hint says why — his own balance moved 5.12, not 5.26. */
+  test('tells him the profit is not the balance change', async ({ page }) => {
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer({
+      reading: { state: 'present', spec: { account_login: 53196379 } },
+      comparison: REFUSED_COMPARISON,
+    }))
+    await page.goto('/#/terminal')
+
+    await expect(page.getByRole('region', { name: 'Confirm from a real fill' })).toContainText(
+      'The trade’s own profit, not the change in your balance',
+    )
+  })
+
+  /**
+   * **A box that will not read names itself, and the error is really announced** (day 20).
+   *
+   * `toHaveAccessibleDescription` rather than "the text is on screen": the first cut of this form
+   * spread the `Field` render-prop's ids straight onto the input, so `describedBy` landed as an unknown
+   * DOM prop and **`aria-describedby` was never set at all** — the message was visible and attached to
+   * nothing. React said so in the console and no assertion did, which is §7's banner in miniature. This
+   * is the assertion that would have.
+   */
+  test('names the box that will not read, and announces why', async ({ page }) => {
+    const posted: unknown[] = []
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer({
+      reading: { state: 'present', spec: { account_login: 53196379 } },
+      comparison: REFUSED_COMPARISON,
+    }))
+    await page.route('**/api/terminal/instruments/XAUUSD/confirm-fill', (route) => {
+      posted.push(route.request().postDataJSON())
+      return route.fulfill({ json: JOURNAL_ROW })
+    })
+    await page.goto('/#/terminal')
+
+    const fill = page.getByRole('region', { name: 'Confirm from a real fill' })
+    await fill.getByLabel('Position ticket').fill('385735537')
+    await fill.getByLabel('Lots').fill('0.01')
+    // Gold is quoted to two decimals, so this is refused rather than rounded on his behalf (D-097).
+    await fill.getByLabel('Opened at').fill('4146.745')
+    await fill.getByLabel('Closed at').fill('4152.00')
+    await fill.getByLabel('Profit').fill('5.26')
+    await fill.getByRole('button', { name: 'Confirm from this fill' }).click()
+
+    await expect(fill.getByLabel('Opened at')).toHaveAccessibleDescription(
+      'This is quoted to 2 decimal places',
+    )
+    // And nothing was sent: the journal is not asked about a fill the screen could not read.
+    await expect.poll(() => posted).toEqual([])
+  })
+
+  /** No terminal, no login to assert the claim against — so the form is not offered at all. */
+  test('does not offer the fill form when no terminal answered', async ({ page }) => {
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer())
+    await page.goto('/#/terminal')
+
+    const fill = page.getByRole('region', { name: 'Confirm from a real fill' })
+    await expect(fill.getByRole('button', { name: 'Confirm from this fill' })).toHaveCount(0)
+    await expect(fill.getByRole('status')).toContainText('Open MetaTrader and log in to the account')
   })
 
   test('a conversion the broker made impossible is not shown as the app being broken', async ({ page }) => {

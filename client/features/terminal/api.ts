@@ -1,6 +1,8 @@
 import { hc } from 'hono/client'
 
+import type { FillComparison } from '../../../shared/fill-confirms-instrument.ts'
 import type { SpecComparison } from '../../../shared/instrument-spec.ts'
+import type { InstrumentFill } from '../../../shared/schemas/instrument-fill.ts'
 import type { SpecReading } from '../../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { TerminalReading } from '../../../shared/schemas/terminal.ts'
@@ -51,4 +53,72 @@ export async function confirmInstrumentFromMt5(symbol: string): Promise<Instrume
   return unwrap<Instrument>(
     await terminal.instruments[':symbol'].confirm.$post({ param: { symbol } }),
   )
+}
+
+/**
+ * **Why a fill confirmation is not `unwrap`ped** (day 20).
+ *
+ * `unwrap` turns a refusal into a thrown `Error` carrying the server's English `error` string. That is
+ * right for a failure, and wrong here: on this route **the refusal is the answer**. He needs to see that
+ * the journal works the fill out to $5.26 where he entered $0.53, in his own language, which means the
+ * numbers have to survive the trip as numbers.
+ *
+ * So the four outcomes are a union, and the screen words each of them itself.
+ */
+export type FillConfirmRefusal =
+  /** The fill does not prove the figure — carries both sides of the arithmetic. */
+  | { readonly reason: 'comparison'; readonly comparison: FillComparison }
+  /** The terminal is logged in to a different account from the one the fill claims. */
+  | { readonly reason: 'wrong-account'; readonly terminalLogin: number; readonly claimedLogin: number }
+  /** No terminal to assert the login against. */
+  | { readonly reason: 'terminal'; readonly reading: TerminalReading }
+  /** Anything else the server said, shown as it said it rather than guessed at. */
+  | { readonly reason: 'other'; readonly error: string }
+
+export type FillConfirmResult =
+  | { readonly ok: true; readonly instrument: Instrument }
+  | { readonly ok: false; readonly refusal: FillConfirmRefusal }
+
+/**
+ * Records that a real fill proved a row's figures. **Changes no figure** — and the server re-reads the
+ * terminal, re-asserts the login and re-does the arithmetic before writing, so nothing this screen
+ * computed can become a write on its own.
+ */
+export async function confirmInstrumentFromFill(symbol: string, fill: InstrumentFill): Promise<FillConfirmResult> {
+  /*
+    The body rides in `init` rather than as `json`, and that is a deliberate choice rather than a
+    workaround. Hono's RPC client only types a request body when the route declares a validator, and the
+    only validators for this stack come from `@hono/zod-validator` — a dependency, which `CLAUDE.md`
+    says must earn a line in `ARCHITECTURE.md` saying what it replaced. It would replace one
+    `safeParse` call. So the route parses `InstrumentFillSchema` itself, and what the typed client still
+    buys is the part worth having: this **path** is checked at compile time, so renaming the route
+    breaks the build rather than the screen. The body is typed by `InstrumentFill` on the way in and by
+    the same schema on the way out of the wire — the shared shape is the contract, as it is everywhere
+    else here (D-007's spirit, through `shared/` rather than through Hono).
+  */
+  const response = await terminal.instruments[':symbol']['confirm-fill'].$post(
+    { param: { symbol } },
+    { init: { body: JSON.stringify(fill), headers: { 'Content-Type': 'application/json' } } },
+  )
+
+  // No assertion: the typed client already knows a 200 here is an `Instrument`, which is the part of
+  // D-007 this call keeps.
+  if (response.ok) return { ok: true, instrument: await response.json() }
+
+  const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>
+  if ('comparison' in body) {
+    return { ok: false, refusal: { reason: 'comparison', comparison: body.comparison as FillComparison } }
+  }
+  if ('terminal_login' in body) {
+    return {
+      ok: false,
+      refusal: {
+        reason: 'wrong-account',
+        terminalLogin: Number(body.terminal_login),
+        claimedLogin: Number(body.claimed_login),
+      },
+    }
+  }
+  if ('reading' in body) return { ok: false, refusal: { reason: 'terminal', reading: body.reading as TerminalReading } }
+  return { ok: false, refusal: { reason: 'other', error: typeof body.error === 'string' ? body.error : String(response.status) } }
 }

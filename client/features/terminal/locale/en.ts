@@ -32,7 +32,13 @@ const en = {
       lot_step: 'Lot step',
       min_lot: 'Smallest lot',
     },
-    source: { SEEDED: 'Typed in', MANUAL: 'Corrected by hand', MT5: 'From MetaTrader' },
+    /**
+     * **`MANUAL` no longer means "corrected by hand", and §23's approved word for it is now wrong**
+     * (day 20). Migration 0011 holds `MANUAL` if and only if a real fill is stored on the row, and
+     * nothing in the app writes the label any other way — so the only thing it can mean is this.
+     * Recorded as a correction to §23 in `FARSI_COPY_REVIEW.md` §24, for the owner's ruling.
+     */
+    source: { SEEDED: 'Typed in', MANUAL: 'Confirmed by a real fill', MT5: 'From MetaTrader' },
     /** Which terminal confirmed it — `instruments` is global, a confirmation is not (migration 0010). */
     checkedAgainst: (login: string): ReactNode => `checked against account ${login}`,
     confirm: 'Confirm from MetaTrader',
@@ -59,6 +65,42 @@ const en = {
     unreadable: 'The connector answered in a form this app cannot read.',
     /** A refusal the broker's own numbers forced — not this app failing. */
     refused: 'MetaTrader’s figures for this symbol cannot be converted exactly, so none of them is used.',
+
+    /**
+     * **The second control: a real fill** (day 20) — `FARSI_COPY_REVIEW.md` §24, PROPOSED.
+     *
+     * It exists because the control above is unreachable on his broker: `symbol_info` contradicts itself
+     * and always will (D-259). A fill cannot contradict itself, so this is the one way the row can ever
+     * say its figures were checked. Every sentence here is about *the money he was actually paid*.
+     */
+    fill: {
+      title: 'Confirm from a real fill',
+      note: 'A closed trade proves what one price unit is worth. Type one in and the journal checks its own figure against what you were paid — nothing is changed either way.',
+      ticket: 'Position ticket',
+      volume: 'Lots',
+      open: 'Opened at',
+      close: 'Closed at',
+      profit: 'Profit',
+      /** The trap: his own balance moved 5.12 where the profit was 5.26. The label must not invite it. */
+      profitHint: 'The trade’s own profit, not the change in your balance — commission is not part of this.',
+      confirm: 'Confirm from this fill',
+      confirmed: 'Confirmed by a real fill. No figure changed.',
+      /** Which fill, and on which account — the evidence, so a later reader can find it again. */
+      storedBy: (ticket: string, login: string): ReactNode => `proved by position ${ticket} on account ${login}`,
+      stored: (open: string, close: string, lots: string, profit: string): ReactNode =>
+        `${lots} lots, ${open} → ${close}, paid ${profit}`,
+      needsTerminal: 'Open MetaTrader and log in to the account the fill happened on, then read again.',
+      /** The arithmetic, both sides, because a verdict he cannot check is worth nothing. */
+      disagrees: (predicted: string, reported: string): ReactNode =>
+        `This fill does not match the journal’s figure: it works out to ${predicted} and you entered ${reported}. Nothing was changed.`,
+      flat: 'This fill opened and closed at the same price, so there is nothing to work out.',
+      wrongAccount: (terminal: string, claimed: string): ReactNode =>
+        `MetaTrader is logged in to account ${terminal}, and this fill says ${claimed}. Log in to that account first.`,
+      notNumber: 'This is not a number',
+      tooPrecise: (decimals: number): string => `This is quoted to ${String(decimals)} decimal places`,
+      notATicket: 'A ticket is the number MetaTrader shows, with no spaces',
+      notMoney: 'A profit is an amount like 5.26, and cannot be zero',
+    },
   },
 }
 

@@ -184,11 +184,29 @@ Worked against today's seeded row, **if** Alpari reports gold as tick size 0.01 
 USD: `1.00 ÷ 0.01 × 100 = 10000`, which is the seeded `value_per_unit_minor`. That "if" has not been
 checked.
 
-**Marked unverified until it is run against his terminal.** It is arithmetic on broker data, and a
-wrong constant here sizes every position wrongly while every test stays green. Also unverified:
-whether `trade_tick_value` is constant for a symbol (on a cross pair it moves with the exchange rate,
-and MT5 also reports `trade_tick_value_profit` / `_loss`). Settle both before the column is written
-from the terminal.
+**SETTLED 2026-10-06 (day 19, day 20), and settled AGAINST the worked example above.** The "if" was
+wrong: Alpari reports gold at tick size 0.01 and tick value **0.1**, not 1.00, so the tick pair derives
+**1000** where `trade_contract_size` derives **10000**. Two derivations of one quantity, disagreeing by
+exactly 10×, on the only symbol he trades.
+
+So the line in the table above — *"a mismatch against the value above is a reason to stop, not to pick
+one"* — stopped being a hypothetical and was honoured: `shared/instrument-spec.ts` refuses with
+`contract-size-disagrees` and the connector sends both figures rather than choosing (D-259).
+
+**A real fill then settled which one is right, and it is the contract size.** Position `385735537` on
+login `53196379`: 0.01 lot, 4146.74 → 4152.00, profit **$5.26** — exactly what 10000 predicts, and ten
+times what the tick value predicts. The seeded `value_per_unit_minor` was right all along, and the row
+can now say so: `value_source = 'MANUAL'` with the fill stored beside it (D-270, D-271). **The refusal
+stays**, because the broker still reports two numbers.
+
+Which means the first row of that table — `value_per_unit_minor` from `trade_tick_value ÷
+trade_tick_size × 100` — **is not a conversion this journal may perform on this broker**. It is
+computed, sent and compared; it is never adopted.
+
+Still unverified, and still worth settling before any column is written from the terminal: whether
+`trade_tick_value` is constant for a symbol (on a cross pair it moves with the exchange rate). What is
+now known is narrower and firmer: on XAUUSD, `trade_tick_value_profit` and `_loss` are equal, both read
+`0.1`, and both are wrong.
 - Extend the money guard test to the connector, in whatever form Python allows.
 
 ---

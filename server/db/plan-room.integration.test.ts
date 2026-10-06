@@ -174,6 +174,15 @@ describe('the instruments table', () => {
         // Added by 0010, and NULL on the seeded row on purpose: no terminal has confirmed it, and
         // recording a login here would be inventing evidence.
         confirmed_login: null,
+        // Added by 0011, all six NULL for the same reason: the fill that proved these figures is
+        // recorded when he confirms it on the screen, with the terminal present and the login
+        // asserted — not stamped here by a migration that has seen no terminal.
+        fill_login: null,
+        fill_ticket: null,
+        fill_open_price_scaled: null,
+        fill_close_price_scaled: null,
+        fill_volume_lots_hundredths: null,
+        fill_profit_minor: null,
         created_at: '2026-09-12T00:00:00+03:30',
         updated_at: '2026-09-12T00:00:00+03:30',
       },

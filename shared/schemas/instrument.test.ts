@@ -11,6 +11,12 @@ const XAUUSD = {
   min_lot: 1,
   value_source: 'SEEDED',
   confirmed_login: null,
+  fill_login: null,
+  fill_ticket: null,
+  fill_open_price_scaled: null,
+  fill_close_price_scaled: null,
+  fill_volume_lots_hundredths: null,
+  fill_profit_minor: null,
   created_at: '2026-09-12T00:00:00+03:30',
   updated_at: '2026-09-12T00:00:00+03:30',
 }
@@ -29,6 +35,51 @@ describe('the instrument row', () => {
     expect(InstrumentSchema.safeParse({ ...XAUUSD, value_source: 'MT5', confirmed_login: 53_196_379 }).success).toBe(true)
     expect(InstrumentSchema.safeParse({ ...XAUUSD, confirmed_login: 0 }).success).toBe(false)
     expect(InstrumentSchema.safeParse({ ...XAUUSD, confirmed_login: 53_196_379.5 }).success).toBe(false)
+  })
+
+  /**
+   * **Migration 0011's invariant, said again in Zod** (day 20). All six fill columns or none, tied to
+   * `MANUAL` — so a column added to the table and forgotten in the schema fails here rather than
+   * arriving as `undefined` on a row the risk calculation reads.
+   */
+  describe('the fill that confirmed the figures', () => {
+    const FILL = {
+      value_source: 'MANUAL',
+      fill_login: 53_196_379,
+      fill_ticket: 'POSITION:385735537',
+      fill_open_price_scaled: 414_674,
+      fill_close_price_scaled: 415_200,
+      fill_volume_lots_hundredths: 1,
+      fill_profit_minor: 526,
+    }
+
+    it('accepts a MANUAL row carrying his whole fill', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...FILL }).success).toBe(true)
+    })
+
+    it('refuses MANUAL with no fill behind it', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, value_source: 'MANUAL' }).success).toBe(false)
+    })
+
+    it.each(Object.keys(FILL).filter((key) => key !== 'value_source'))('refuses a MANUAL row missing %s', (column) => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...FILL, [column]: null }).success).toBe(false)
+    })
+
+    it('refuses a fill on a row no fill confirmed', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, fill_login: 53_196_379 }).success).toBe(false)
+    })
+
+    /** An `ORDER:<n>` has not been executed, so it has paid nothing and proves nothing (D-233). */
+    it('refuses an ORDER ticket as the fill', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...FILL, fill_ticket: 'ORDER:385735537' }).success).toBe(false)
+    })
+
+    /** Nullable, never optional: a missing column is a renamed column, and must fail loudly (D-019). */
+    it('refuses a row with the fill columns absent altogether', () => {
+      const withoutOne: Record<string, unknown> = { ...XAUUSD }
+      delete withoutOne.fill_login
+      expect(InstrumentSchema.safeParse(withoutOne).success).toBe(false)
+    })
   })
 
   it('accepts a five-decimal pair', () => {

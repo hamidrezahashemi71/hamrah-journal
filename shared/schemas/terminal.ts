@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { PriceScaleSchema } from './instrument.ts'
-import { CurrencySchema, DirectionSchema, ScaledPriceSchema, VolumeLotsSchema } from './primitives.ts'
+import { CurrencySchema, DirectionSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema } from './primitives.ts'
 
 /**
  * **What the MetaTrader connector says, as the journal reads it** (day 16). Read-only and wired to nothing:
@@ -13,30 +13,15 @@ import { CurrencySchema, DirectionSchema, ScaledPriceSchema, VolumeLotsSchema } 
  */
 
 /**
- * **The three MetaTrader objects that have a ticket**, in the order they occur in a trade's life.
+ * **The ticket and its namespaces now live in `primitives.ts`** and are re-exported here, where every
+ * caller already looks for them.
  *
- * The namespace comes from the MT5 function the value came from — `orders_get` → `ORDER`,
- * `positions_get` → `POSITION`, `history_deals_get` → `DEAL` — and is never inferred from the card that
- * holds it (D-233). Written down once here because three things read it: the ticket's own shape below,
- * the registry's `filledFromTerminal` (which kind a row of each namespace opens), and migration 0008's
- * CHECK, which is this list spelled in SQL.
+ * They moved because a fourth thing reads them (day 20): `instruments` stores the ticket of the fill
+ * that confirmed its figures, so `instrument.ts` needs the shape — and `instrument.ts` is upstream of
+ * this module, which imports `PriceScaleSchema` from it. Keeping the definition here would have made
+ * that a cycle, and spelling the namespaces a second time is the one thing D-233's note forbids.
  */
-export const TICKET_NAMESPACES = ['ORDER', 'POSITION', 'DEAL'] as const
-
-export type TicketNamespace = (typeof TICKET_NAMESPACES)[number]
-
-/**
- * `ORDER:<n>`, `POSITION:<n>`, `DEAL:<n>` — the namespace comes from the MT5 function the value came from, at
- * the connector (D-233, D-235). Shown in this form from the first moment it is visible, so nobody reasons
- * about a bare number. Today the connector produces the first two; which prefix a row may carry is the row
- * schema's business below.
- *
- * The alternation is built from `TICKET_NAMESPACES` rather than written out, so the list and the shape
- * cannot drift — the same arrangement as `CARD_KIND_IDS` and `CardKindIdSchema`.
- */
-export const TicketSchema = z
-  .string()
-  .regex(new RegExp(`^(${TICKET_NAMESPACES.join('|')}):[1-9][0-9]*$`), 'expected ORDER:<n>, POSITION:<n> or DEAL:<n>')
+export { TICKET_NAMESPACES, TicketSchema, type Ticket, type TicketNamespace } from './primitives.ts'
 
 export const PendingTypeSchema = z.enum([
   'BUY_LIMIT', 'SELL_LIMIT', 'BUY_STOP', 'SELL_STOP', 'BUY_STOP_LIMIT', 'SELL_STOP_LIMIT',
@@ -97,7 +82,6 @@ export const TerminalReadingSchema = z.discriminatedUnion('state', [
   z.strictObject({ state: z.literal('present'), snapshot: TerminalSnapshotSchema }),
 ])
 
-export type Ticket = z.infer<typeof TicketSchema>
 export type TerminalOrder = z.infer<typeof TerminalOrderSchema>
 export type TerminalPosition = z.infer<typeof TerminalPositionSchema>
 export type TerminalSnapshot = z.infer<typeof TerminalSnapshotSchema>

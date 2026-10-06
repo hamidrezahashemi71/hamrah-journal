@@ -1,6 +1,8 @@
 import { Hono } from 'hono'
 
+import { fillComparisonFor, mayConfirmFromFill } from '../../shared/fill-confirms-instrument.ts'
 import { mayConfirm, specComparisonFor, type SpecComparison } from '../../shared/instrument-spec.ts'
+import { InstrumentFillSchema } from '../../shared/schemas/instrument-fill.ts'
 import type { SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
@@ -118,6 +120,61 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
       // The login comes from the reading that was just judged, never from a second call: the row
       // must name the terminal these figures were actually compared against (migration 0010).
       const updated = instruments.confirmFromMt5(db, symbol, checked.reading.spec.account_login, stamp())
+      return updated === null ? c.json({ error: 'not found' } as const, 404) : c.json(updated)
+    })
+
+    /**
+     * **Record that a real fill proved the row's figures** (day 20). The second confirmation, and the
+     * only one reachable on his broker.
+     *
+     * **It never reads `/symbol`.** The specification comparison refuses on his terminal and goes on
+     * refusing — its tick pair derives 1000 where its contract size derives 10000 (D-259) — so making
+     * this route depend on that reading would make it unreachable for the one broker it was built for.
+     * A fill is different evidence: the broker describing itself is what contradicts itself; the broker
+     * paying out does not.
+     *
+     * **The login is asserted against the terminal, never believed.** The payload says which account
+     * the fill happened on, and the row is about to record that claim permanently — so the route reads
+     * `account_info()` and refuses unless the two agree. Taking the login from the body alone would
+     * store a login that may never have seen the fill, which is the failure `confirmed_login` was
+     * invented to prevent (D-260), in the column next to it.
+     *
+     * 409 with the arithmetic when the fill does not prove the figure: he should see $5.26 beside the
+     * $0.53 his broker's tick value implies, not a bare refusal.
+     */
+    .post('/instruments/:symbol/confirm-fill', async (c) => {
+      const symbol = c.req.param('symbol')
+      const instrument = instruments.getInstrument(db, symbol)
+      if (instrument === null) return c.json({ error: 'not found' } as const, 404)
+
+      const body: unknown = await c.req.json().catch(() => null)
+      const parsed = InstrumentFillSchema.safeParse(body)
+      if (!parsed.success) {
+        return c.json({ error: 'this is not a fill the journal can read', detail: parsed.error.issues }, 400)
+      }
+      const fill = parsed.data
+
+      const reading = await source.read(c.req.raw.signal)
+      if (reading.state !== 'present') {
+        return c.json({ error: 'the terminal cannot confirm whose fill this is', reading }, 409)
+      }
+      if (reading.snapshot.account.number !== fill.login) {
+        return c.json(
+          {
+            error: 'the terminal is logged in to another account',
+            terminal_login: reading.snapshot.account.number,
+            claimed_login: fill.login,
+          },
+          409,
+        )
+      }
+
+      const comparison = fillComparisonFor(instrument, fill)
+      if (!mayConfirmFromFill(comparison)) {
+        return c.json({ error: 'this fill does not prove the journal’s figure', comparison }, 409)
+      }
+
+      const updated = instruments.confirmFromFill(db, symbol, fill, stamp())
       return updated === null ? c.json({ error: 'not found' } as const, 404) : c.json(updated)
     })
 }

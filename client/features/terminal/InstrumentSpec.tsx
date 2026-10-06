@@ -4,6 +4,7 @@ import type { SpecField, SpecRefusal } from '../../../shared/instrument-spec.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import { confirmInstrumentFromMt5, type InstrumentAnswer } from './api.ts'
+import { ConfirmFromFill } from './ConfirmFromFill.tsx'
 import { TERMINAL_WORDS } from './locale/index.ts'
 import styles from './TerminalPage.module.css'
 
@@ -35,6 +36,7 @@ export function InstrumentSpec({ answer, onConfirmed }: InstrumentSpecProps) {
   const { instrument, reading, comparison, cards_priced_by_it: affected } = answer
 
   return (
+    <>
     <section className={styles.section} aria-label={`${spec.title} — ${instrument.symbol}`}>
       <h2 className={styles.heading}>
         {spec.title}
@@ -75,7 +77,30 @@ export function InstrumentSpec({ answer, onConfirmed }: InstrumentSpecProps) {
           )}
         </>
       )}
+
     </section>
+
+    {/*
+      **The second control, and it is offered whatever the comparison above said** (day 20).
+
+      That is the whole point of it. On his broker the comparison refuses and always will — the tick
+      pair derives 1000 where the contract size derives 10000 (D-259) — so a control gated on that
+      verdict would be a control he can never reach. A fill does not contradict itself.
+
+      **A sibling section rather than a nested one**, which is not a styling preference: the day-16
+      specs assert that the specification region's own `status` and `alert` say exactly one thing each,
+      and nesting this inside it put a second `status` in that region. Each landmark says one thing
+      (`e2e/terminal.spec.ts`), so this one has its own.
+
+      The login comes from the specification reading, which carries the terminal's own `account_login`
+      from the same `account_info()` call as the figures. Null when nothing answered.
+    */}
+    <ConfirmFromFill
+      instrument={instrument}
+      login={reading.state === 'present' ? reading.spec.account_login : null}
+      onConfirmed={onConfirmed}
+    />
+    </>
   )
 }
 
