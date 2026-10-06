@@ -20,6 +20,67 @@ async function serve(page: Page, reading: TerminalReading): Promise<void> {
   )
 }
 
+/** The MetaTrader reading's own landmark, so "the page's status" is never two elements (day 19). */
+const TERMINAL_REGION = 'MetaTrader'
+
+/** The seeded XAUUSD row, exactly as migration 0002 wrote it and 0010 left it. */
+const JOURNAL_ROW = {
+  symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1,
+  value_source: 'SEEDED', confirmed_login: null,
+  created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
+}
+
+/**
+ * The comparison as the server computes it for **his real broker** — the tick pair derives 1000, the
+ * contract size derives 10000, and `shared/instrument-spec.ts` refuses. Written out here rather than
+ * imported so the screen is checked against integers a person wrote (the file's own rule, above).
+ */
+const REFUSED_COMPARISON = {
+  verdict: 'refused',
+  fields: [
+    { field: 'price_scale', broker: 100, journal: 100, equal: true },
+    { field: 'value_per_unit_minor', broker: 1000, journal: 10000, equal: false },
+    { field: 'lot_step', broker: 1, journal: 1, equal: true },
+    { field: 'min_lot', broker: 1, journal: 1, equal: true },
+  ],
+  refusals: [{ reason: 'contract-size-disagrees', fromTickValue: 1000, fromContractSize: 10000 }],
+}
+
+const AGREEING_COMPARISON = {
+  verdict: 'confirmable',
+  fields: REFUSED_COMPARISON.fields.map((field) =>
+    field.field === 'value_per_unit_minor' ? { ...field, broker: 10000, equal: true } : field,
+  ),
+  refusals: [],
+}
+
+async function serveInstruments(page: Page, body: unknown): Promise<void> {
+  await page.route('**/api/terminal/instruments', (route) => route.fulfill({ json: body }))
+}
+
+/**
+ * No instruments, so the day-16 specs below stay about the day-16 page. The specification section renders
+ * its own `status` and `alert` elements, and those specs assert on the *page's* — an empty list keeps the
+ * subject of each test the thing it was written to check.
+ */
+async function serveNoInstruments(page: Page): Promise<void> {
+  await serveInstruments(page, { connector_url: PINNED_CONNECTOR, instruments: [] })
+}
+
+/** One instrument's answer, with the fields a test does not care about filled in. */
+function instrumentAnswer(overrides: Record<string, unknown> = {}) {
+  return {
+    connector_url: PINNED_CONNECTOR,
+    instruments: [{
+      instrument: JOURNAL_ROW,
+      reading: { state: 'absent', reason: 'connector' },
+      comparison: null,
+      cards_priced_by_it: 11,
+      ...overrides,
+    }],
+  }
+}
+
 /**
  * Every request this page makes to the API, as `METHOD path`. Opening the page reads once — twice under `pnpm dev`,
  * where React's StrictMode runs the effect twice and the first read is aborted — so the specs assert what is read
@@ -40,8 +101,14 @@ test('with no connector, the page says so plainly — and the run really has non
   expect(answer).toEqual({ connector_url: PINNED_CONNECTOR, reading: { state: 'absent', reason: 'connector' } })
 
   await page.goto('/#/terminal')
-  await expect(page.getByRole('status')).toHaveText(
+  // Each landmark says exactly one thing, exactly: the reading's own absence and the specification's.
+  // Both being on screen is the correct answer for a machine with no connector, and the region is what
+  // lets each be asserted in full rather than as "some element somewhere has this text".
+  await expect(page.getByRole('region', { name: TERMINAL_REGION }).getByRole('status')).toHaveText(
     "MetaTrader isn't reachable: the connector is not running. The journal works the same without it.",
+  )
+  await expect(page.getByRole('region', { name: /^Instrument specification/ }).getByRole('status')).toHaveText(
+    'The specification cannot be read: the connector is not running.',
   )
   await expect(page.getByRole('table')).toHaveCount(0)
   await expect(page.getByText('Reading the terminal…')).toHaveCount(0)
@@ -50,12 +117,13 @@ test('with no connector, the page says so plainly — and the run really has non
 test('a closed terminal is named as such', async ({ page }) => {
   await serve(page, { state: 'absent', reason: 'terminal' })
   await page.goto('/#/terminal')
-  await expect(page.getByRole('status')).toHaveText("MetaTrader isn't reachable: the terminal is closed or not logged in.")
+  await expect(page.getByRole('region', { name: TERMINAL_REGION }).getByRole('status')).toHaveText("MetaTrader isn't reachable: the terminal is closed or not logged in.")
 })
 
 test('orders and positions are listed with namespaced tickets and exact figures, and nothing but a GET is made', async ({ page }) => {
   const requests = apiRequests(page)
   await serve(page, { state: 'present', snapshot: SNAPSHOT })
+  await serveNoInstruments(page)
   await page.goto('/#/terminal')
 
   await expect(page.getByText('Terminal account 12345678 · Alpari · Alpari-MT5-Demo · USD')).toBeVisible()
@@ -70,7 +138,7 @@ test('orders and positions are listed with namespaced tickets and exact figures,
   await expect(position.getByRole('cell')).toHaveText(['POSITION:375371968', 'EURUSD', 'Short', '0.04', '1.16752', '—', '1.16252'])
 
   expect(requests.length).toBeGreaterThan(0)
-  expect(new Set(requests)).toEqual(new Set(['GET /api/terminal']))
+  expect(new Set(requests)).toEqual(new Set(['GET /api/terminal', 'GET /api/terminal/instruments']))
 })
 
 test('a stop-limit order shows its limit as the entry and the price that arms it beneath', async ({ page }) => {
@@ -95,23 +163,90 @@ test('an empty terminal says what is not there', async ({ page }) => {
 test('an answer the app cannot read is an error, not absence', async ({ page }) => {
   await serve(page, { state: 'unreadable', detail: 'orders.0.entry_scaled: expected int' })
   await page.goto('/#/terminal')
-  await expect(page.getByRole('alert')).toContainText('The connector answered in a form this app cannot read, so nothing is shown.')
-  await expect(page.getByRole('status')).toHaveCount(0)
+  const terminal = page.getByRole('region', { name: TERMINAL_REGION })
+  await expect(terminal.getByRole('alert')).toContainText('The connector answered in a form this app cannot read, so nothing is shown.')
+  await expect(terminal.getByRole('status')).toHaveCount(0)
 })
 
 test('it reads again only when asked', async ({ page }) => {
   const requests = apiRequests(page)
   await serve(page, { state: 'absent', reason: 'connector' })
+  await serveNoInstruments(page)
   await page.goto('/#/terminal')
-  await expect(page.getByRole('status')).toBeVisible()
+  const terminal = page.getByRole('region', { name: TERMINAL_REGION })
+  await expect(terminal.getByRole('status')).toBeVisible()
   const settled = requests.length
   await page.waitForTimeout(2000) // no timer re-reads it
   expect(requests).toHaveLength(settled)
 
+  // One press, two reads: the snapshot and the instrument specifications. The property this test is
+  // about is unchanged - nothing reads on its own, and a read happens only when he asks.
   await page.getByRole('button', { name: 'Read again' }).click()
-  await expect.poll(() => requests.length).toBe(settled + 1)
-  await expect(page.getByRole('status')).toBeVisible()
-  expect(new Set(requests)).toEqual(new Set(['GET /api/terminal']))
+  await expect.poll(() => requests.length).toBe(settled + 2)
+  await expect(terminal.getByRole('status')).toBeVisible()
+  expect(new Set(requests)).toEqual(new Set(['GET /api/terminal', 'GET /api/terminal/instruments']))
+})
+
+test.describe('the instrument specification (day 19)', () => {
+  test('shows his broker beside the journal, refuses it, and offers nothing to press', async ({ page }) => {
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer({
+      reading: { state: 'present', spec: {} },
+      comparison: REFUSED_COMPARISON,
+    }))
+    await page.goto('/#/terminal')
+
+    const section = page.getByRole('region', { name: 'Instrument specification — XAUUSD' })
+    await expect(section).toBeVisible()
+
+    // The one figure that disagrees, and both sides of it, read off the screen.
+    const row = section.locator('tr[data-field="value_per_unit_minor"]')
+    await expect(row).toHaveAttribute('data-equal', 'false')
+    await expect(row.getByRole('cell')).toHaveText(['Value of one price unit, per lot', '1000', '10000'])
+    await expect(section.locator('tr[data-field="price_scale"]')).toHaveAttribute('data-equal', 'true')
+
+    // The broker's own contradiction, named rather than summarised - and the sentence that stands
+    // between a press and a silent rewrite of his own history. The count is whatever the server
+    // counted; this fixture says 11 so the screen can be read, not because 11 is a fact.
+    // Both are alerts, so each is located by its own text.
+    await expect(section.getByText(
+      'MetaTrader contradicts itself: its tick value works out to 1000 while its contract size works out to 10000.',
+    )).toBeVisible()
+    await expect(section.getByText('Changing this changes the risk shown on 11 existing cards.')).toBeVisible()
+    await expect(section.getByRole('alert')).toHaveCount(2)
+    await expect(section.getByRole('button', { name: 'Confirm from MetaTrader' })).toHaveCount(0)
+  })
+
+  test('offers the confirm only when every figure matches, and writes just once', async ({ page }) => {
+    const posted: string[] = []
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer({
+      reading: { state: 'present', spec: {} },
+      comparison: AGREEING_COMPARISON,
+    }))
+    await page.route('**/api/terminal/instruments/XAUUSD/confirm', (route) => {
+      posted.push(route.request().method())
+      return route.fulfill({ json: { ...JOURNAL_ROW, value_source: 'MT5' } })
+    })
+    await page.goto('/#/terminal')
+
+    const section = page.getByRole('region', { name: 'Instrument specification — XAUUSD' })
+    await expect(section.getByText('changes the risk shown on')).toHaveCount(0)
+    await section.getByRole('button', { name: 'Confirm from MetaTrader' }).click()
+    await expect.poll(() => posted).toEqual(['POST'])
+  })
+
+  test('a conversion the broker made impossible is not shown as the app being broken', async ({ page }) => {
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, instrumentAnswer({
+      reading: { state: 'refused', detail: 'volume 0.001 lots is not a whole hundredth of a lot' },
+    }))
+    await page.goto('/#/terminal')
+
+    const section = page.getByRole('region', { name: 'Instrument specification — XAUUSD' })
+    await expect(section.getByRole('status')).toContainText('cannot be converted exactly')
+    await expect(section.getByRole('alert')).toHaveCount(0)
+  })
 })
 
 test.describe('on the light theme', () => {

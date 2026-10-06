@@ -1,6 +1,6 @@
 import pytest
 
-from fake_mt5 import SymbolInfo, TerminalInfo, TradeOrder, TradePosition
+from fake_mt5 import consistent, gold, TerminalInfo, TradeOrder, TradePosition
 from hamrah_journal_connector.mt5_client import Mt5Client, Mt5Error, TerminalAbsent
 from hamrah_journal_connector.terminal_process import ProcessCheckFailed
 
@@ -121,8 +121,36 @@ class TestSnapshot:
         with pytest.raises(Mt5Error):
             running_client().snapshot()
 
+    def test_specification_reads_his_brokers_numbers(self, fresh_fake):
+        wire = running_client().specification("XAUUSD")
+        assert (wire["value_per_unit_minor"], wire["contract_value_per_unit_minor"]) == (1000, 10000)
+        assert (wire["price_scale"], wire["lot_step"], wire["min_lot"]) == (100, 1, 1)
+        assert wire["account_currency"] == "USD"
+
+    def test_specification_names_the_login_that_answered(self, fresh_fake):
+        """From the same `account_info()` call as the currency, under the same
+        lock as the symbol - so it cannot name a login other than the one these
+        figures came from. He switches logins between sessions (D-256)."""
+        assert running_client().specification("XAUUSD")["account_login"] == fresh_fake.account_result.login
+
+    def test_specification_agrees_when_the_broker_does(self, fresh_fake):
+        fresh_fake.symbols["XAUUSD"] = consistent()
+        wire = running_client().specification("XAUUSD")
+        assert wire["value_per_unit_minor"] == wire["contract_value_per_unit_minor"] == 10000
+
+    def test_specification_never_initializes_without_a_running_terminal(self, fresh_fake):
+        """A page reading a specification must no more be able to start a
+        trading terminal than one reading orders (D-239)."""
+        with pytest.raises(TerminalAbsent, match="not running"):
+            Mt5Client(is_terminal_running=lambda: False).specification("XAUUSD")
+        assert initialize_calls(fresh_fake) == []
+
+    def test_specification_of_an_unknown_symbol_is_an_error(self, fresh_fake):
+        with pytest.raises(Mt5Error, match="symbol_info"):
+            running_client().specification("NOSUCH")
+
     def test_scale_follows_the_symbol(self, fresh_fake):
-        fresh_fake.symbols["XAUUSD"] = SymbolInfo("XAUUSD", 3)
+        fresh_fake.symbols["XAUUSD"] = gold(digits=3)
         fresh_fake.orders_result = (TradeOrder(1, "XAUUSD", 2, 0.1, 0.1, 4400.125, 0.0, 0.0, 0.0),)
         order = running_client().snapshot()["orders"][0]
         assert (order["price_scale"], order["entry_scaled"]) == (1000, 4400125)

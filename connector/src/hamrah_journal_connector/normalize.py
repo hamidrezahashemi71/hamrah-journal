@@ -52,6 +52,21 @@ def volume_hundredths(lots: float) -> int:
     return int(hundredths)
 
 
+def exact_minor(value: Decimal, what: str) -> int:
+    """An exact integer number of minor units, or a refusal. **Never rounded.**
+
+    The seeded XAUUSD row multiplies the money at risk of every card in the
+    journal. A figure that had to be rounded to become an integer is not the
+    broker's specification any more, and there is no way to tell that by
+    looking at it afterwards.
+    """
+    if value <= 0:
+        raise NormalizeError(f"{what} is not positive: {value}")
+    if value != value.to_integral_value():
+        raise NormalizeError(f"{what} is not a whole number of minor units: {value}")
+    return int(value)
+
+
 # ENUM_ACCOUNT_TRADE_MODE
 TRADE_MODES = {0: "DEMO", 1: "CONTEST", 2: "REAL"}
 
@@ -111,6 +126,57 @@ def normalize_order(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
         "trigger_scaled": price_scaled(raw["price_open"], digits) if stop_limit else None,
         "stop_scaled": optional_price_scaled(raw["sl"], digits),
         "target_scaled": optional_price_scaled(raw["tp"], digits),
+    }
+
+
+def normalize_specification(
+    raw: Mapping[str, Any], account_currency: str, account_login: int
+) -> dict[str, Any]:
+    """A symbol's contract specification, as the journal's integers (day 19).
+
+    **Two derivations of the same number are sent, on purpose.**
+    `value_per_unit_minor` comes from the tick value and tick size;
+    `contract_value_per_unit_minor` comes from the contract size. They should be
+    equal, and when they are not, *nothing here picks a winner* — the journal
+    refuses and shows both (PHASE2_MT5_FILL_SPEC.md section 6.1: "a mismatch
+    against the value above is a reason to stop, not to pick one").
+
+    **Measured on his terminal, 2026-09-21, both logins:** they are not equal.
+    Alpari reports tick value 0.1 at tick size 0.01 (-> 1000) while reporting a
+    100-ounce contract (-> 10000), and a real fill of his says 10000. So the
+    disagreement is the normal case here, not a hypothetical, and this function
+    must keep returning both rather than growing an opinion.
+
+    What it DOES refuse is a value that cannot be represented exactly. It reports
+    the currency and the profit/loss symmetry as facts; whether those disqualify
+    the figure is the journal's decision (shared/instrument-spec.ts), because it
+    is a comparison against the account, not a conversion.
+    """
+    tick_size = Decimal(repr(raw["trade_tick_size"]))
+    tick_value = Decimal(repr(raw["trade_tick_value"]))
+    if tick_size <= 0:
+        raise NormalizeError(f"tick size {raw['trade_tick_size']!r} is not positive")
+
+    return {
+        "symbol": str(raw["symbol"]),
+        "price_scale": price_scale(int(raw["digits"])),
+        # Minor units per 1.00 price unit per 1.00 lot, from the tick pair.
+        "value_per_unit_minor": exact_minor(tick_value / tick_size * 100, "tick value per price unit"),
+        # The same figure from the contract size: 100 ounces x 1.00 price unit = $100.00.
+        "contract_value_per_unit_minor": exact_minor(
+            Decimal(repr(raw["trade_contract_size"])) * 100, "contract size per price unit"
+        ),
+        "lot_step": volume_hundredths(raw["volume_step"]),
+        "min_lot": volume_hundredths(raw["volume_min"]),
+        "currency_profit": str(raw["currency_profit"]),
+        "account_currency": str(account_currency),
+        # Which terminal said so. `instruments` is global and a confirmation is not, so the
+        # journal stores this beside the row (migration 0010). Read from the same
+        # `account_info()` call as the currency, under the same lock as the symbol: it cannot
+        # name a login other than the one these figures came from.
+        "account_login": int(account_login),
+        # A tick worth more when it goes your way has no single value to store.
+        "tick_value_symmetric": raw["trade_tick_value_profit"] == raw["trade_tick_value_loss"],
     }
 
 

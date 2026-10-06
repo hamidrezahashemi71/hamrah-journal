@@ -1,3 +1,4 @@
+import { BrokerSpecSchema, type SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import { TerminalSnapshotSchema, type TerminalReading } from '../../shared/schemas/terminal.ts'
 
 /**
@@ -14,6 +15,11 @@ export interface TerminalSource {
   /** Where it reads from, or null for the source that never reads — said by `/api/terminal` (§7's banner). */
   readonly url: string | null
   read(signal?: AbortSignal): Promise<TerminalReading>
+  /**
+   * One symbol's contract specification (day 19). A separate call rather than a field on the snapshot:
+   * the journal asks about the symbols **it** holds, and those need no open order to be asked about.
+   */
+  readSpecification(symbol: string, signal?: AbortSignal): Promise<SpecReading>
 }
 
 export const DEFAULT_CONNECTOR_URL = 'http://127.0.0.1:18813'
@@ -27,18 +33,26 @@ export function createTerminalSource(
   timeoutMs: number = TIMEOUT_MS,
 ): TerminalSource {
   const url = baseUrl.replace(/\/+$/, '')
+
+  /**
+   * Everything the two reads share: the bounded wait, absence of the connector, absence of the terminal,
+   * and a body that is not JSON. Only what a successful answer *means* differs, so only that is passed in.
+   */
+  async function get(path: string, outer: AbortSignal | undefined): Promise<Response | 'absent-connector'> {
+    const signal = outer === undefined ? AbortSignal.timeout(timeoutMs) : AbortSignal.any([outer, AbortSignal.timeout(timeoutMs)])
+    try {
+      return await fetchImpl(`${url}${path}`, { method: 'GET', signal, redirect: 'error' })
+    } catch (cause: unknown) {
+      if (outer?.aborted === true) throw cause
+      return 'absent-connector'
+    }
+  }
+
   return {
     url,
     async read(outer) {
-      const signal = outer === undefined ? AbortSignal.timeout(timeoutMs) : AbortSignal.any([outer, AbortSignal.timeout(timeoutMs)])
-
-      let response: Response
-      try {
-        response = await fetchImpl(`${url}/snapshot`, { method: 'GET', signal, redirect: 'error' })
-      } catch (cause: unknown) {
-        if (outer?.aborted === true) throw cause
-        return { state: 'absent', reason: 'connector' }
-      }
+      const response = await get('/snapshot', outer)
+      if (response === 'absent-connector') return { state: 'absent', reason: 'connector' }
 
       if (response.status === 503) return { state: 'absent', reason: 'terminal' }
       if (!response.ok) return { state: 'unreadable', detail: `the connector answered ${String(response.status)}: ${await errorOf(response)}` }
@@ -57,12 +71,52 @@ export function createTerminalSource(
       }
       return { state: 'present', snapshot: parsed.data }
     },
+
+    async readSpecification(symbol, outer) {
+      const response = await get(`/symbol?name=${encodeURIComponent(symbol)}`, outer)
+      if (response === 'absent-connector') return { state: 'absent', reason: 'connector' }
+
+      if (response.status === 503) return { state: 'absent', reason: 'terminal' }
+
+      /**
+       * **A refusal the broker's own numbers forced is not a defect in this app** (day 19). The connector
+       * says which by naming `conversion`, and the two are kept apart for D-241's reason: `unreadable` puts
+       * "something is broken" on screen, and a broker whose volume step is not a whole hundredth of a lot
+       * is not something breaking.
+       */
+      if (!response.ok) {
+        const body = await bodyOf(response)
+        if (body.reason === 'conversion') return { state: 'refused', detail: body.error }
+        return { state: 'unreadable', detail: `the connector answered ${String(response.status)}: ${body.error}` }
+      }
+
+      let body: unknown
+      try {
+        body = await response.json()
+      } catch {
+        return { state: 'unreadable', detail: 'the connector did not answer with JSON' }
+      }
+
+      const parsed = BrokerSpecSchema.safeParse(body)
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]
+        return { state: 'unreadable', detail: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a specification'}` }
+      }
+      return { state: 'present', spec: parsed.data }
+    },
   }
 }
 
-async function errorOf(response: Response): Promise<string> {
+/** The connector's error body, as much of it as can be trusted. */
+async function bodyOf(response: Response): Promise<{ reason: string | null; error: string }> {
   const body: unknown = await response.json().catch(() => null)
-  return typeof body === 'object' && body !== null && 'error' in body && typeof body.error === 'string'
-    ? body.error
-    : 'no reason given'
+  const read = (key: string): string | null =>
+    typeof body === 'object' && body !== null && key in body && typeof (body as Record<string, unknown>)[key] === 'string'
+      ? ((body as Record<string, string>)[key] ?? null)
+      : null
+  return { reason: read('reason'), error: read('error') ?? 'no reason given' }
+}
+
+async function errorOf(response: Response): Promise<string> {
+  return (await bodyOf(response)).error
 }

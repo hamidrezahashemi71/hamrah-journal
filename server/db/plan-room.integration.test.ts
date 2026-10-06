@@ -171,6 +171,9 @@ describe('the instruments table', () => {
         lot_step: 1,
         min_lot: 1,
         value_source: 'SEEDED',
+        // Added by 0010, and NULL on the seeded row on purpose: no terminal has confirmed it, and
+        // recording a login here would be inventing evidence.
+        confirmed_login: null,
         created_at: '2026-09-12T00:00:00+03:30',
         updated_at: '2026-09-12T00:00:00+03:30',
       },

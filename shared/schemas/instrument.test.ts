@@ -10,6 +10,7 @@ const XAUUSD = {
   lot_step: 1,
   min_lot: 1,
   value_source: 'SEEDED',
+  confirmed_login: null,
   created_at: '2026-09-12T00:00:00+03:30',
   updated_at: '2026-09-12T00:00:00+03:30',
 }
@@ -17,6 +18,17 @@ const XAUUSD = {
 describe('the instrument row', () => {
   it('accepts the seeded XAUUSD row', () => {
     expect(InstrumentSchema.parse(XAUUSD)).toEqual(XAUUSD)
+  })
+
+  /**
+   * The login is nullable because most rows have never been confirmed by any terminal, and it is an
+   * account number rather than a free integer — zero is not an account (migration 0010 says the same
+   * in SQL, and the two are deliberately not the same check written once).
+   */
+  it('accepts a row a terminal confirmed, and refuses a login that is not an account', () => {
+    expect(InstrumentSchema.safeParse({ ...XAUUSD, value_source: 'MT5', confirmed_login: 53_196_379 }).success).toBe(true)
+    expect(InstrumentSchema.safeParse({ ...XAUUSD, confirmed_login: 0 }).success).toBe(false)
+    expect(InstrumentSchema.safeParse({ ...XAUUSD, confirmed_login: 53_196_379.5 }).success).toBe(false)
   })
 
   it('accepts a five-decimal pair', () => {

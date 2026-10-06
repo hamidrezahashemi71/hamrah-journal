@@ -13,11 +13,19 @@ from hamrah_journal_connector.server import BIND_HOST, make_handler, make_server
 class StubClient:
     def __init__(self, outcome):
         self.outcome = outcome
+        self.asked = []
 
-    def snapshot(self):
+    def _answer(self):
         if isinstance(self.outcome, Exception):
             raise self.outcome
         return self.outcome
+
+    def snapshot(self):
+        return self._answer()
+
+    def specification(self, symbol):
+        self.asked.append(symbol)
+        return self._answer()
 
 
 @pytest.fixture
@@ -25,10 +33,16 @@ def serve():
     servers = []
 
     def start(outcome):
-        server = make_server(StubClient(outcome), 0)
+        client = StubClient(outcome)
+        start.clients.append(client)
+        server = make_server(client, 0)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         servers.append(server)
         return f"http://{BIND_HOST}:{server.server_address[1]}"
+
+    # So a test can assert what the handler asked the client for, not only what
+    # came back - the query string is parsed here and nowhere else.
+    start.clients = []
 
     yield start
     for server in servers:
@@ -69,6 +83,37 @@ def test_absent_terminal_is_503_with_a_reason(serve):
 def test_unrepresentable_answer_is_502(serve, error):
     status, body = request(serve(error) + "/snapshot")
     assert status == 502 and "bad" in body["error"]
+
+
+class TestSymbol:
+    def test_answers_the_specification(self, serve):
+        wire = {"symbol": "XAUUSD", "price_scale": 100}
+        assert request(serve(wire) + "/symbol?name=XAUUSD") == (200, wire)
+
+    def test_passes_the_name_through(self, serve):
+        url = serve({})
+        request(url + "/symbol?name=EURUSD")
+        assert serve.clients[-1].asked == ["EURUSD"]
+
+    @pytest.mark.parametrize("query", ["", "?name=", "?name=%20%20", "?symbol=XAUUSD"])
+    def test_without_a_name_is_400_and_asks_nothing(self, serve, query):
+        url = serve({})
+        assert request(url + "/symbol" + query)[0] == 400
+        assert serve.clients[-1].asked == []
+
+    def test_absent_terminal_is_503(self, serve):
+        status, body = request(serve(TerminalAbsent("not running")) + "/symbol?name=XAUUSD")
+        assert (status, body["reason"]) == (503, "terminal")
+
+    def test_a_conversion_refusal_is_named_as_one(self, serve):
+        """502 with `reason: conversion` - a refusal the broker's own numbers
+        forced, not a defect in this app. The journal shows the two apart."""
+        status, body = request(serve(NormalizeError("tick value is not whole")) + "/symbol?name=XAUUSD")
+        assert (status, body["reason"]) == (502, "conversion")
+
+    def test_an_mt5_fault_carries_no_conversion_reason(self, serve):
+        status, body = request(serve(Mt5Error("symbol_info unavailable")) + "/symbol?name=XAUUSD")
+        assert status == 502 and "reason" not in body
 
 
 def test_unknown_path_is_404(serve):

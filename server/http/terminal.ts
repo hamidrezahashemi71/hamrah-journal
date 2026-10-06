@@ -1,10 +1,15 @@
 import { Hono } from 'hono'
 
+import { mayConfirm, specComparisonFor, type SpecComparison } from '../../shared/instrument-spec.ts'
+import type { SpecReading } from '../../shared/schemas/instrument-spec.ts'
+import type { Instrument } from '../../shared/schemas/instrument.ts'
+import { nowIsoWithOffset } from '../../shared/time.ts'
+import type { Db } from '../db/connection.ts'
+import * as instruments from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 
 /**
- * `GET /api/terminal` — what the MetaTrader terminal holds right now, read on request and wired to nothing
- * (day 16).
+ * **Everything the journal reads from MetaTrader** (day 16, day 19).
  *
  * **Mounted by `main.ts`, not inside `createApp`** (D-241). No route built by `createApp` can reach the
  * connector, because none is given it: the journal's existing paths cannot depend on MetaTrader by
@@ -13,19 +18,115 @@ import type { TerminalSource } from '../terminal/connector.ts'
  *
  * `connector_url` is the resolved address, for the same reason `/api/health` reports resolved paths: a test
  * run can assert which connector it was pointed at, rather than believe it (§7's banner).
+ *
+ * ## This sub-app is no longer GET-only, and what still holds (day 19)
+ *
+ * `POST /instruments/:symbol/confirm` is the first non-GET here. **Nothing about the MetaTrader side
+ * changed:** the connector answers GET and nothing else, its own guard refuses a write handler (R6), and
+ * this route sends it a GET like every other. What the POST writes is a row in the **journal's** database.
+ *
+ * It lives here rather than in `app.ts` because deciding whether the write is permitted requires reading
+ * the terminal, and D-241's property is precisely that `createApp` cannot do that. The dependency stays
+ * one-way: the MetaTrader sub-app may read the journal; no journal route may reach MetaTrader.
  */
-export function terminalRoutes(source: TerminalSource) {
-  return new Hono().get('/', async (c) => {
-    const reading = await source.read(c.req.raw.signal)
-    return c.json({ connector_url: source.url, reading })
-  })
+
+export interface InstrumentReading {
+  readonly instrument: Instrument
+  readonly reading: SpecReading
+  /** Null unless the specification was read — there is nothing to compare against otherwise. */
+  readonly comparison: SpecComparison | null
+  /** How many live cards show a money-at-risk figure computed from this row. Counted, not estimated. */
+  readonly cards_priced_by_it: number
+}
+
+async function compare(source: TerminalSource, db: Db, instrument: Instrument, signal?: AbortSignal): Promise<InstrumentReading> {
+  const cards_priced_by_it = instruments.countCardsPricedBy(db, instrument.symbol)
+  const reading = await source.readSpecification(instrument.symbol, signal)
+  if (reading.state !== 'present') return { instrument, reading, comparison: null, cards_priced_by_it }
+
+  /**
+   * **The answer must be about the symbol that was asked about** (`data-integrity-reviewer`, day 19).
+   *
+   * An earlier cut looked the journal row up again by the broker's echoed string and compared against
+   * *that*, while the confirm route wrote to the row it had asked about. The two are the same string
+   * today — `symbol_info` is exact-match and there is one row — but neither fact was enforced, and the
+   * consequence of them parting is precise: the verdict would be computed from one row's figures and
+   * `confirmed_login` stamped onto another's, so the row would carry a login that never vouched for it.
+   * Since that record exists purely to be trusted by a later reader, a wrong one is worse than none.
+   *
+   * So the comparison uses the row we already hold, and a disagreeing echo is a **connector defect**
+   * rather than a missing instrument: we asked about a symbol the journal certainly has, so "the journal
+   * does not have it" cannot be the right answer. D-252's rule is untouched — nothing is matched by
+   * prefix, suffix or near-miss; this refuses a mismatch instead of resolving one.
+   */
+  if (reading.spec.symbol !== instrument.symbol) {
+    return {
+      instrument,
+      reading: {
+        state: 'unreadable',
+        detail: `asked about ${instrument.symbol} and the connector answered about ${reading.spec.symbol}`,
+      },
+      comparison: null,
+      cards_priced_by_it,
+    }
+  }
+
+  return { instrument, reading, comparison: specComparisonFor(reading.spec, instrument), cards_priced_by_it }
+}
+
+/** `now` is injected for the same reason `createApp` injects it: a test pins the instant it writes. */
+export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date()) {
+  const stamp = (): string => nowIsoWithOffset(now())
+
+  return new Hono()
+    .get('/', async (c) => {
+      const reading = await source.read(c.req.raw.signal)
+      return c.json({ connector_url: source.url, reading })
+    })
+
+    /**
+     * What the terminal says about each instrument the journal holds, beside the journal's own row.
+     * One request per instrument — one row today, and a loop is honest about what it costs.
+     */
+    .get('/instruments', async (c) => {
+      const rows = instruments.listInstruments(db)
+      const read = await Promise.all(rows.map((row) => compare(source, db, row, c.req.raw.signal)))
+      return c.json({ connector_url: source.url, instruments: read })
+    })
+
+    /**
+     * **Record that a row's figures are the broker's. The server decides, never the client.**
+     *
+     * It re-reads the terminal and re-computes the verdict here rather than trusting anything sent to it.
+     * The client cannot be the authority for this: the screen that offers the button computed its verdict
+     * from a read that is already seconds old, and the figure at stake multiplies the money at risk on
+     * every card in the journal. A stale `confirmable` must not become a write.
+     *
+     * 409 with the comparison when it may not be confirmed — the refusal is the answer, and the screen
+     * shows it rather than a bare failure.
+     */
+    .post('/instruments/:symbol/confirm', async (c) => {
+      const symbol = c.req.param('symbol')
+      const instrument = instruments.getInstrument(db, symbol)
+      if (instrument === null) return c.json({ error: 'not found' } as const, 404)
+
+      const checked = await compare(source, db, instrument, c.req.raw.signal)
+      if (checked.reading.state !== 'present' || checked.comparison === null || !mayConfirm(checked.comparison)) {
+        return c.json({ error: 'the terminal does not confirm this instrument', checked }, 409)
+      }
+
+      // The login comes from the reading that was just judged, never from a second call: the row
+      // must name the terminal these figures were actually compared against (migration 0010).
+      const updated = instruments.confirmFromMt5(db, symbol, checked.reading.spec.account_login, stamp())
+      return updated === null ? c.json({ error: 'not found' } as const, 404) : c.json(updated)
+    })
 }
 
 export const TERMINAL_PATH = '/api/terminal'
 
 /** How `main.ts` mounts it; the integration test mounts it the same way. */
-export function mountTerminal(app: Hono, source: TerminalSource): void {
-  app.route(TERMINAL_PATH, terminalRoutes(source))
+export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date): void {
+  app.route(TERMINAL_PATH, terminalRoutes(source, db, now))
 }
 
 export type TerminalAppType = ReturnType<typeof terminalRoutes>

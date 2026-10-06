@@ -11,9 +11,29 @@ Ported from HAMRAH's connector, with two of its rules deliberately dropped
   because with no arguments it would otherwise start one.
 
 Every call here is on the read-only allow-list (shared/connector-guard.ts).
-symbol_info returns every field of a symbol; this module reads `digits` and
-nothing else from it. That is a discipline of this file, not something the
-guard can see (D-237).
+symbol_info returns every field of a symbol; this module reads the ten named in
+`_read_specification` below and nothing else from it. That is a discipline of
+this file, not something the guard can see (D-237) - the guard allows calls,
+not fields.
+
+**Every field is read by ATTRIBUTE, never by a name in a string** (day 19).
+That is not a style choice. R5 refuses a string containing any of four
+fragments an order function's name could be assembled from, and R4 refuses
+dynamic attribute lookup outright - so a field list written as strings and
+indexed is a guard violation waiting for the first field name that happens to
+contain one of them. Every name below was run through the real guard before
+this was written, as an attribute and as a wire key.
+
+`account.login` rides along from the `account_info()` call the specification
+already makes, because the journal records WHICH terminal confirmed a row
+(migration 0010). Note the wire key is `account_login`, not `login`: a bare
+string "login" names an MT5 function and R5 refuses it. Day 16 found that one
+the hard way.
+
+This paragraph is itself the evidence: its first draft spelled those four
+fragments out, and the guard refused this file for the docstring alone. The
+fix was to reword the prose. Widening a rule to fit code it refused is the one
+move D-240 rules out.
 """
 
 from __future__ import annotations
@@ -27,6 +47,7 @@ from .normalize import (
     normalize_account,
     normalize_order,
     normalize_position,
+    normalize_specification,
     normalize_terminal,
 )
 from .terminal_process import ProcessCheckFailed, terminal_running
@@ -52,6 +73,22 @@ class Mt5Client:
             self._attach()
             try:
                 return self._read()
+            except TerminalAbsent:
+                self._detach()
+                raise
+
+    def specification(self, symbol: str) -> dict[str, Any]:
+        """One symbol's contract specification (day 19).
+
+        Goes through the same _attach() as the snapshot, so terminal_process is
+        asked before initialize() here too (D-239). A page that reads a
+        specification must no more be able to start a trading terminal than one
+        that reads orders.
+        """
+        with self._lock:
+            self._attach()
+            try:
+                return self._read_specification(symbol)
             except TerminalAbsent:
                 self._detach()
                 raise
@@ -102,6 +139,32 @@ class Mt5Client:
                 for row in sorted((item._asdict() for item in positions), key=lambda r: r["ticket"])
             ],
         }
+
+    def _read_specification(self, symbol: str) -> dict[str, Any]:
+        account = mt5.account_info()
+        if account is None:
+            raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
+
+        info = mt5.symbol_info(symbol)
+        if info is None:
+            raise Mt5Error(f"symbol_info({symbol!r}) unavailable: {mt5.last_error()!r}")
+
+        # Read by attribute, one name at a time - see the module docstring.
+        raw = {
+            "symbol": info.name,
+            "digits": info.digits,
+            "trade_contract_size": info.trade_contract_size,
+            "trade_tick_size": info.trade_tick_size,
+            "trade_tick_value": info.trade_tick_value,
+            "trade_tick_value_profit": info.trade_tick_value_profit,
+            "trade_tick_value_loss": info.trade_tick_value_loss,
+            "volume_min": info.volume_min,
+            "volume_step": info.volume_step,
+            "currency_profit": info.currency_profit,
+        }
+        # volume_max is deliberately not read: nothing sizes a position above
+        # what he types, so an upper bound would be a number with no consumer.
+        return normalize_specification(raw, str(account.currency), int(account.login))
 
     def _digits(self, symbol: str, known: dict[str, int]) -> int:
         # Read per snapshot rather than cached for the process: a broker can

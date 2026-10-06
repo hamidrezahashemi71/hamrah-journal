@@ -62,6 +62,16 @@ export const InstrumentSchema = z.strictObject({
   /** In hundredths of a lot. Below this the trade cannot be placed at all, and is refused. */
   min_lot: z.int().positive(),
   value_source: ValueSourceSchema,
+  /**
+   * The MetaTrader login the figures above were checked against, or null when no terminal has
+   * confirmed them (migration 0010).
+   *
+   * **`instruments` is global; a confirmation is not.** It is one reading, from one terminal,
+   * logged in to one broker account. Recording only `value_source = 'MT5'` would say *a* terminal
+   * agreed and leave out the part a later reader needs — whose. The schema holds `MT5` if and only
+   * if a login is named, so the two cannot drift apart.
+   */
+  confirmed_login: z.int().positive().nullable(),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })

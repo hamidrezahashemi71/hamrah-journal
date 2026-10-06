@@ -185,24 +185,31 @@ test('an unbound account is asked once, by name, and never silently bound', asyn
 /**
  * **The route the design did not anticipate, found on the day it shipped** (D-256).
  *
- * `Alpari-MT5-Demo-53080421` is unbound; `Prop-Demo-2` is bound to `53167383`. On 2026-09-18 the
- * terminal was logged in to 53080421, and by the 21st it was logged in to **53167383** — so opening the
- * *unbound* account and pressing the fill offers to bind the account named for one login to the other
- * one. **The terminal changing accounts between the measurement and the check is the real-world route
- * into a wrong binding**, and nothing in D-244's three states sees it: from that account's point of
- * view the binding is simply absent, and ask-once is the correct answer to absent.
+ * As it stood on 2026-09-21: `Alpari-MT5-Demo-53080421` was unbound while `Prop-Demo-2` held
+ * `53167383`. On 2026-09-18 the terminal was logged in to 53080421, and by the 21st it was logged in
+ * to **53167383** — so opening the *unbound* account and pressing the fill offers to bind the account
+ * named for one login to the other one. **The terminal changing accounts between the measurement and
+ * the check is the real-world route into a wrong binding**, and nothing in D-244's three states sees
+ * it: from that account's point of view the binding is simply absent, and ask-once is the correct
+ * answer to absent.
  *
  * What stops it is migration 0009's partial unique index, built the same day for a different reason:
  * the login is already held, so the bind is refused and the refusal **names the account holding it**.
+ *
+ * **That journal state is history, and the hazard is not** (D-262, 2026-10-06). Alpari closed both
+ * demos; `Prop-Demo-2` was deleted; `Alpari-MT5-Demo-53080421` is kept history-only and *is* bound to
+ * 53080421; he now trades `Alpari_Demo_2_53196379`. He still changes logins between sessions, which is
+ * the only premise this test needs — and it needs none of those names, because it builds its own two
+ * accounts below.
  */
 test('offering to bind a login another account already holds is refused, naming that account', async ({ page }, info) => {
   const login = loginFor(info)
   await serve(page, login)
 
-  // The account that already holds this login — `Prop-Demo-2` in the real journal.
+  // The account that already holds this login — `Prop-Demo-2` when this was written.
   await accountBoundTo(page, `Holder ${String(login)}`, login)
 
-  // The one he happens to have open, which has never been bound — `Alpari-MT5-Demo-53080421`.
+  // The one he happens to have open, which has never been bound.
   const openAccount = await accountBoundTo(page, `Open ${String(login)}`, null)
   await openDayOf(page, openAccount, localDay())
   await openFillPanel(page)

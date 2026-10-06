@@ -1,12 +1,13 @@
 import pytest
 
-from fake_mt5 import AccountInfo
+from fake_mt5 import AccountInfo, consistent, gold
 
 from hamrah_journal_connector.normalize import (
     NormalizeError,
     normalize_account,
     normalize_order,
     normalize_position,
+    normalize_specification,
     price_scale,
     price_scaled,
     volume_hundredths,
@@ -118,6 +119,75 @@ class TestPosition:
     def test_unknown_type_refused(self):
         with pytest.raises(NormalizeError):
             normalize_position(position(type=5), digits=5)
+
+
+def spec(info, account_currency="USD", account_login=53196379):
+    """The raw mapping exactly as `Mt5Client._read_specification` assembles it:
+    `symbol` from `info.name`, and `volume_max` never read."""
+    raw = {key: value for key, value in info._asdict().items() if key != "volume_max"}
+    raw["symbol"] = raw.pop("name")
+    return normalize_specification(raw, account_currency, account_login)
+
+
+class TestSpecification:
+    def test_his_broker_as_it_actually_reads(self):
+        """The measurement of 2026-10-06 on login 53196379, turned into the
+        journal's integers. The two derivations of the same figure DISAGREE by
+        10x, and both are reported rather than reconciled here."""
+        assert spec(gold()) == {
+            "symbol": "XAUUSD",
+            "price_scale": 100,
+            "value_per_unit_minor": 1000,
+            "contract_value_per_unit_minor": 10000,
+            "lot_step": 1,
+            "min_lot": 1,
+            "currency_profit": "USD",
+            "account_currency": "USD",
+            "account_login": 53196379,
+            "tick_value_symmetric": True,
+        }
+
+    def test_carries_the_login_that_answered(self):
+        """`instruments` is global; a confirmation is not. The journal stores
+        which terminal agreed (migration 0010), so the login has to survive the
+        conversion rather than being looked up again later."""
+        assert spec(gold(), account_login=53080421)["account_login"] == 53080421
+
+    def test_a_broker_whose_two_derivations_agree(self):
+        wire = spec(consistent())
+        assert wire["value_per_unit_minor"] == wire["contract_value_per_unit_minor"] == 10000
+
+    def test_reports_the_currencies_rather_than_judging_them(self):
+        """Whether a profit currency disqualifies the figure is a comparison
+        against the account, which is the journal's decision, not a conversion."""
+        wire = spec(gold(currency_profit="EUR"), account_currency="USD")
+        assert (wire["currency_profit"], wire["account_currency"]) == ("EUR", "USD")
+
+    def test_asymmetric_tick_value_is_reported_not_refused(self):
+        assert spec(gold(trade_tick_value_loss=0.2))["tick_value_symmetric"] is False
+
+    @pytest.mark.parametrize("overrides, why", [
+        # At tick size 0.01 the figure is tick_value x 10000, so it takes a
+        # fifth decimal to land off the grid - 0.103 is exactly 1030.
+        ({"trade_tick_value": 0.10005}, "tick value per price unit"),
+        ({"trade_contract_size": 100.005}, "contract size per price unit"),
+        ({"volume_step": 0.001}, "whole hundredth"),
+        ({"volume_min": 0.015}, "whole hundredth"),
+        ({"trade_tick_size": 0.0}, "not positive"),
+        ({"trade_tick_value": 0.0}, "not positive"),
+        ({"volume_min": 0.0}, "not positive"),
+    ])
+    def test_refused_never_rounded(self, overrides, why):
+        with pytest.raises(NormalizeError, match=why):
+            spec(gold(**overrides))
+
+    def test_the_digit_count_sets_the_scale(self):
+        assert spec(gold(digits=5))["price_scale"] == 100000
+
+    def test_carries_no_upper_volume_bound(self):
+        """volume_max is read by nothing: nothing sizes a position above what
+        he types, so a bound here would be a number with no consumer."""
+        assert "volume_max" not in spec(gold())
 
 
 def account(trade_mode):

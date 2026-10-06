@@ -62,7 +62,7 @@ const app = createApp({
  * can reach it. `HAMRAH_CONNECTOR_URL` points it elsewhere — the e2e run points it at a port nothing serves.
  */
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
-mountTerminal(app, createTerminalSource(CONNECTOR_URL))
+mountTerminal(app, createTerminalSource(CONNECTOR_URL), db)
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

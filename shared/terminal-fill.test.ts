@@ -12,7 +12,7 @@ import { bindingOf, planFillFor } from './terminal-fill.ts'
  * implementation only proves the implementation agrees with itself.
  */
 
-/** The seeded row, exactly as migration 0002 wrote it: gold at two decimals. */
+/** The seeded row, exactly as migration 0002 wrote it and 0010 left it: gold at two decimals. */
 const XAUUSD: Instrument = {
   symbol: 'XAUUSD',
   price_scale: 100,
@@ -20,6 +20,7 @@ const XAUUSD: Instrument = {
   lot_step: 1,
   min_lot: 1,
   value_source: 'SEEDED',
+  confirmed_login: null,
   created_at: '2026-09-12T00:00:00+03:30',
   updated_at: '2026-09-12T00:00:00+03:30',
 }
