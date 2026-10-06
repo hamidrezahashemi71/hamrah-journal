@@ -56,6 +56,10 @@ const OTHER_REMOVERS: Readonly<Record<string, { calls: number; why: string }>> =
   'server/backup/store.ts#writeBackup': { calls: 2, why: 'a same-second backup folder, and its own temp folder' },
   'server/backup/store.ts#prune': { calls: 2, why: 'backups past BACKUPS_KEPT, and crashed temp folders' },
   'server/db/reset.ts#resetDataRoot': { calls: 2, why: 'db:reset, which refuses data/ unless its path is typed (D-202)' },
+  'server/db/pre-migration-image.ts#imageBeforeMigrations': {
+    calls: 3,
+    why: 'its own image folder when the copy or its verification failed, so nothing half-written is left where a later reader would trust it; and the -shm and empty -wal the verification read leaves beside the copy (D-261b). It only ever removes inside the folder it just created, and never under media/',
+  },
 }
 
 const UNLINKER = 'deleteMediaFiles'

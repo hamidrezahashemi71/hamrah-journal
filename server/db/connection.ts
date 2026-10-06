@@ -15,9 +15,24 @@ export type Db = Database.Database
  *   journal_mode = WAL   survives a hard kill mid-write
  *   synchronous  = NORMAL  the right durability trade for one local user
  */
-export function openDb(file: string): Db {
-  const db = new Database(file)
-  db.pragma('journal_mode = WAL')
+export interface OpenOptions {
+  /**
+   * Open without the ability to write, for reading a copy rather than the journal — a pre-migration
+   * image, checked before the migration it protects is allowed to run (`pre-migration-image.ts`).
+   *
+   * **`journal_mode` is skipped, and only then**: setting it is itself a write, so issuing it would fail
+   * on a connection that cannot write. The other two pragmas are per-connection settings that a reader
+   * is entitled to, and `foreign_keys` stays on so a read of a copy sees the same schema the journal does.
+   *
+   * Reading a WAL database this way needs its `-shm` beside it, which is exactly why the image copies all
+   * three files; without one, this throws and the migration is refused rather than run unprotected.
+   */
+  readonly readonly?: boolean
+}
+
+export function openDb(file: string, options: OpenOptions = {}): Db {
+  const db = new Database(file, options.readonly === true ? { readonly: true } : undefined)
+  if (options.readonly !== true) db.pragma('journal_mode = WAL')
   db.pragma('foreign_keys = ON')
   db.pragma('synchronous = NORMAL')
   return db

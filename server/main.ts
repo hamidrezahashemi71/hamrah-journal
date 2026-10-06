@@ -7,7 +7,8 @@ import { serve } from '@hono/node-server'
 
 import { createDailyBackup } from './backup/daily.ts'
 import { openDb } from './db/connection.ts'
-import { migrate } from './db/migrate.ts'
+import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
+import { imageBeforeMigrations } from './db/pre-migration-image.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, MEDIA_ROOT } from './db/paths.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
@@ -42,7 +43,19 @@ const CLIENT_URL =
 fs.mkdirSync(MEDIA_ROOT, { recursive: true })
 
 const db = openDb(DB_FILE)
-const applied = migrate(db)
+
+/**
+ * **Nothing migrates this journal without a full copy of it taken first** (D-261).
+ *
+ * Here rather than inside `migrate()` so a temp database in a test copies nothing: `makeTempDb` has no
+ * data to lose and 500 integration tests should not each write an image. Every real journal goes through
+ * this one call, because `main.ts` is the only thing that opens `DB_FILE`.
+ */
+const applied = migrate(db, MIGRATIONS_DIR, (pending) => {
+  fs.mkdirSync(BACKUPS_ROOT, { recursive: true })
+  const image = imageBeforeMigrations({ db, dbFile: DB_FILE, backupsRoot: BACKUPS_ROOT, pending, now: new Date() })
+  console.log(`pre-migration image: ${image}`)
+})
 if (applied.length > 0) {
   console.log(`migrated: ${applied.join(', ')}`)
 }

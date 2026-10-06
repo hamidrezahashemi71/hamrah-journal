@@ -7,6 +7,17 @@ import type { Db } from './connection.ts'
 export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.url))
 
 /**
+ * Called once with the versions about to be applied, **before the first one runs** — the only moment at
+ * which a copy of the database is still a copy of the state before them (D-261).
+ *
+ * **A throw here refuses the whole run.** That is the point rather than a side effect: if the image
+ * cannot be taken, the right outcome is an unmigrated journal and a server that says why, not a schema
+ * change with nothing to go back to. It is deliberately not called when nothing is pending, so an
+ * ordinary restart copies nothing.
+ */
+export type BeforeApply = (pending: readonly string[]) => void
+
+/**
  * Apply every migration that has not run yet, in filename order, and record it.
  *
  * No migration framework: plain numbered .sql files and one table. Three rules make that
@@ -48,7 +59,7 @@ export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.
  * while a rollback is still possible. Without it this would have bought a worse failure than the
  * one it prevents.
  */
-export function migrate(db: Db, dir: string = MIGRATIONS_DIR): string[] {
+export function migrate(db: Db, dir: string = MIGRATIONS_DIR, beforeApply?: BeforeApply): string[] {
   db.exec(
     `CREATE TABLE IF NOT EXISTS schema_migrations (
        version    TEXT PRIMARY KEY,
@@ -72,6 +83,10 @@ export function migrate(db: Db, dir: string = MIGRATIONS_DIR): string[] {
   // Nothing to do, so nothing is touched — a no-op migrate must not toggle a connection-wide
   // pragma on its way through.
   if (pending.length === 0) return pending
+
+  // Before anything is applied, and before the foreign keys are suspended: the image has to be a copy of
+  // the state a reader would have seen a moment ago, and a throw here must leave the connection untouched.
+  beforeApply?.(pending)
 
   const record = db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
   const restore = suspendForeignKeys(db)
