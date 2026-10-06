@@ -1,3 +1,4 @@
+import { fillConfirmationOf } from '../../shared/fill-confirms-instrument.ts'
 import type { InstrumentFill } from '../../shared/schemas/instrument-fill.ts'
 import { InstrumentSchema, type Instrument } from '../../shared/schemas/instrument.ts'
 import type { Db } from '../db/connection.ts'
@@ -9,12 +10,25 @@ import { visible } from './card-visibility.ts'
  * `value_per_unit_minor` that came back `undefined` because a column was renamed would not fail,
  * it would size every position by `NaN`.
  *
- * **Two writes, and neither changes a number** (day 19, day 20). The editing dialog
+ * **Two writes, neither changes a number, and neither destroys evidence** (day 19, day 20). The dialog
  * (`PHASE2_PLAN_CARD_SPEC.md` §15) is still a separate feature with its own session; `scope-warden`
  * ruled it out of 11b and it has not been built. Neither `confirmFromMt5` nor `confirmFromFill` below
  * is that dialog: they record *what evidence vouches for* the figures, and have no parameter that could
  * move one.
  */
+
+/**
+ * **What a confirmation did** — or why it did nothing (D-272).
+ *
+ * A bare `Instrument | null` cannot carry this: `null` already meant *no such symbol*, and the refusal that
+ * matters now — *a fill already proves these figures* — has to reach the screen **with the fill**, so he can
+ * see which execution stands in the way rather than being told no.
+ */
+export type ConfirmRefusal = 'unknown-instrument' | 'already-proved-by-a-fill'
+
+export type Confirmation =
+  | { readonly ok: true; readonly instrument: Instrument }
+  | { readonly ok: false; readonly reason: ConfirmRefusal; readonly fill: InstrumentFill | null }
 
 const COLUMNS = `symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, confirmed_login,
     fill_login, fill_ticket, fill_open_price_scaled, fill_close_price_scaled, fill_volume_lots_hundredths,
@@ -81,34 +95,31 @@ export function countCardsPricedBy(db: Db, symbol: string): number {
  *
  * `updatedAt` is an argument: this layer has no clock (the note on `updateAccount`).
  *
- * Returns the row as it now stands, or `null` when there is no such symbol.
+ * ## It REFUSES while a fill is stored, and no longer discards one (owner's ruling, 2026-10-06; D-272)
  *
- * ## It clears a fill confirmation, and that is forced rather than chosen (day 20)
+ * Until that ruling this function cleared the six fill columns on its way past, because `value_source`
+ * names one kind of evidence and the schema holds `MANUAL` if and only if a fill is present — so writing
+ * `MT5` over a fill-confirmed row meant discarding the fill. That was recorded as a known loss and is now
+ * simply **not allowed**: a fill is the broker having paid out, a specification reading is the broker
+ * describing itself, and the stronger evidence does not give way to the weaker because a button was
+ * pressed. `refuseIfProvedByAFill` below has the whole reasoning.
  *
- * `value_source` names **one** kind of evidence, and migration 0011 holds `MANUAL` if and only if the
- * six fill columns are present. So a row cannot say "MetaTrader agrees" and carry a fill at the same
- * time: writing `MT5` without clearing them would be refused by the schema, which is the correct
- * behaviour of a CHECK and not something to work around here.
- *
- * **The consequence, said plainly: confirming from MetaTrader DISCARDS the record of a fill that had
- * confirmed the same row.** That is a real loss and it is written down rather than hidden — it is also
- * unreachable on his broker today, because `symbol_info` contradicts itself and the MT5 confirm can
- * never become permitted (D-259). If it ever does, the right answer is almost certainly to refuse the
- * overwrite — a fill is stronger evidence than a self-description — and that is the owner's call, not
- * a decision for this function to make quietly on the way past.
+ * It is still unreachable on his broker (D-259), and that is *why* it had to be decided rather than left:
+ * a rule nobody can currently trip is a rule nobody will notice is wrong.
  */
-export function confirmFromMt5(db: Db, symbol: string, login: number, updatedAt: string): Instrument | null {
+export function confirmFromMt5(db: Db, symbol: string, login: number, updatedAt: string): Confirmation {
+  const refusal = refuseIfProvedByAFill(db, symbol)
+  if (refusal !== null) return refusal
+
   const changed = db
     .prepare(
       `UPDATE instruments
-          SET value_source = 'MT5', confirmed_login = ?, updated_at = ?,
-              fill_login = NULL, fill_ticket = NULL, fill_open_price_scaled = NULL,
-              fill_close_price_scaled = NULL, fill_volume_lots_hundredths = NULL, fill_profit_minor = NULL
-        WHERE symbol = ?`,
+          SET value_source = 'MT5', confirmed_login = ?, updated_at = ?
+        WHERE symbol = ? AND value_source <> 'MANUAL'`,
     )
     .run(login, updatedAt, symbol)
 
-  return changed.changes === 0 ? null : getInstrument(db, symbol)
+  return written(db, symbol, changed.changes)
 }
 
 /**
@@ -128,9 +139,16 @@ export function confirmFromMt5(db: Db, symbol: string, login: number, updatedAt:
  * question, decided by the route against a terminal whose login it has asserted; this layer's job is to
  * write what it is given, in one statement, or not at all.
  *
+ * **A second fill is REFUSED rather than written over the first** (owner's ruling, 2026-10-06; D-272) —
+ * including an identical resubmission, which is not worth telling apart: the screen already shows the
+ * stored fill, so a press that changes nothing should say so rather than quietly rewrite `updated_at`.
+ *
  * `updatedAt` is an argument: this layer has no clock.
  */
-export function confirmFromFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: string): Instrument | null {
+export function confirmFromFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
+  const refusal = refuseIfProvedByAFill(db, symbol)
+  if (refusal !== null) return refusal
+
   const changed = db
     .prepare(
       `UPDATE instruments
@@ -138,9 +156,48 @@ export function confirmFromFill(db: Db, symbol: string, fill: InstrumentFill, up
               fill_login = @login, fill_ticket = @ticket,
               fill_open_price_scaled = @open_price_scaled, fill_close_price_scaled = @close_price_scaled,
               fill_volume_lots_hundredths = @volume_lots_hundredths, fill_profit_minor = @profit_minor
-        WHERE symbol = @symbol`,
+        WHERE symbol = @symbol AND value_source <> 'MANUAL'`,
     )
     .run({ ...fill, symbol, updated_at: updatedAt })
 
-  return changed.changes === 0 ? null : getInstrument(db, symbol)
+  return written(db, symbol, changed.changes)
+}
+
+/**
+ * **Stored evidence is never replaced silently** (owner's ruling, 2026-10-06; D-272).
+ *
+ * Both confirmations refuse outright while a fill is stored on the row — a second fill does not take the
+ * place of the first, and a MetaTrader confirmation does not discard one. The earlier reading of this was
+ * that `value_source` names one kind of evidence so the newest write wins; the owner's ruling is the
+ * opposite, and it is the better rule: **a record whose job is to be believed by a later reader must not be
+ * able to vanish as a side effect of pressing a button.**
+ *
+ * It is enforced twice on purpose, and the two are not the same check written out:
+ *
+ *   * **this function** reads the row and returns the refusal *with the stored fill*, because the screen has
+ *     to be able to say which execution already vouches for the figures — a refusal he cannot act on is a
+ *     dead end with a polite tone (`FARSI_COPY_REVIEW.md` §22's rule);
+ *   * **`AND value_source <> 'MANUAL'`** in both UPDATEs, so the guarantee survives a caller that forgets to
+ *     ask. That clause is what makes this a property of the SQL rather than of a branch above it.
+ *
+ * **`confirmFromMt5` no longer nulls the six fill columns**, which it had to do while it was allowed to
+ * overwrite a fill. Now that it cannot, the nulling would only be reachable if this guard were bypassed —
+ * and in that case the right outcome is migration 0011's CHECK throwing, loudly, rather than this function
+ * tidying away the evidence on the way to a successful write.
+ */
+function refuseIfProvedByAFill(db: Db, symbol: string): Confirmation | null {
+  const existing = getInstrument(db, symbol)
+  if (existing === null) return { ok: false, reason: 'unknown-instrument', fill: null }
+
+  const fill = fillConfirmationOf(existing)
+  return fill === null ? null : { ok: false, reason: 'already-proved-by-a-fill', fill }
+}
+
+/** The row as it now stands — or, if the UPDATE matched nothing after the guard passed, the guard again. */
+function written(db: Db, symbol: string, changes: number): Confirmation {
+  if (changes === 0) return refuseIfProvedByAFill(db, symbol) ?? { ok: false, reason: 'unknown-instrument', fill: null }
+
+  const instrument = getInstrument(db, symbol)
+  if (instrument === null) throw new Error(`wrote ${symbol} and could not read it back`)
+  return { ok: true, instrument }
 }

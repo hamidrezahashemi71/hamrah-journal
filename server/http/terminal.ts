@@ -1,4 +1,4 @@
-import { Hono } from 'hono'
+import { Hono, type Context } from 'hono'
 
 import { fillComparisonFor, mayConfirmFromFill } from '../../shared/fill-confirms-instrument.ts'
 import { mayConfirm, specComparisonFor, type SpecComparison } from '../../shared/instrument-spec.ts'
@@ -8,6 +8,7 @@ import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import * as instruments from '../repository/instruments.ts'
+import type { Confirmation } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 
 /**
@@ -76,6 +77,23 @@ async function compare(source: TerminalSource, db: Db, instrument: Instrument, s
   return { instrument, reading, comparison: specComparisonFor(reading.spec, instrument), cards_priced_by_it }
 }
 
+/**
+ * **One ending for both confirmations** (D-272).
+ *
+ * `already-proved-by-a-fill` is a **409 carrying the fill**, not a bare failure: the screen has to be able
+ * to name the execution that already vouches for the figures, in his own language. It is the same rule as
+ * every other refusal here — say which two things disagree, and what he can do about it.
+ */
+function answer(c: Context, confirmation: Confirmation) {
+  if (confirmation.ok) return c.json(confirmation.instrument)
+  if (confirmation.reason === 'unknown-instrument') return c.json({ error: 'not found' } as const, 404)
+
+  return c.json(
+    { error: 'a real fill already proves this instrument, and evidence is not replaced', fill: confirmation.fill },
+    409,
+  )
+}
+
 /** `now` is injected for the same reason `createApp` injects it: a test pins the instant it writes. */
 export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date()) {
   const stamp = (): string => nowIsoWithOffset(now())
@@ -119,8 +137,7 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 
       // The login comes from the reading that was just judged, never from a second call: the row
       // must name the terminal these figures were actually compared against (migration 0010).
-      const updated = instruments.confirmFromMt5(db, symbol, checked.reading.spec.account_login, stamp())
-      return updated === null ? c.json({ error: 'not found' } as const, 404) : c.json(updated)
+      return answer(c, instruments.confirmFromMt5(db, symbol, checked.reading.spec.account_login, stamp()))
     })
 
     /**
@@ -174,8 +191,7 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
         return c.json({ error: 'this fill does not prove the journal’s figure', comparison }, 409)
       }
 
-      const updated = instruments.confirmFromFill(db, symbol, fill, stamp())
-      return updated === null ? c.json({ error: 'not found' } as const, 404) : c.json(updated)
+      return answer(c, instruments.confirmFromFill(db, symbol, fill, stamp()))
     })
 }
 

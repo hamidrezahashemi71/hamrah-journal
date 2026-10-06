@@ -50,6 +50,8 @@ const fa = {
     source: { SEEDED: 'دستی وارد شده', MANUAL: 'با معاملهٔ واقعی تأیید شد', MT5: 'از متاتریدر' },
     checkedAgainst: (login: string): ReactNode => sentence('بررسی‌شده روی حساب ', ltr(login)),
     confirm: 'تأیید از متاتریدر',
+    refusedByFill: (ticket: string): ReactNode =>
+      sentence('پوزیشن ', ltr(ticket), ' این نماد را اثبات کرده است، و معاملهٔ واقعی سندِ قوی‌تری از مشخصات است. چیزی تغییر نکرد.'),
     confirmed: 'از متاتریدر تأیید شد. هیچ عددی تغییر نکرد.',
     agrees: 'همهٔ عددها یکی است. تأیید فقط ثبت می‌کند که از کجا آمده‌اند و چیزی را عوض نمی‌کند.',
     wouldChange: (count: string): ReactNode =>
@@ -90,7 +92,7 @@ const fa = {
       open: 'قیمت باز شدن',
       close: 'قیمت بسته شدن',
       profit: 'سود/زیان',
-      profitHint: 'سودِ خودِ معامله، نه تغییر موجودی حساب — کمیسیون جزو این عدد نیست.',
+      profitHint: 'سود/زیانِ خودِ معامله، نه تغییر موجودی حساب — کمیسیون جزو این عدد نیست.',
       confirm: 'تأیید با این معامله',
       confirmed: 'با یک معاملهٔ واقعی تأیید شد. هیچ عددی تغییر نکرد.',
       storedBy: (ticket: string, login: string): ReactNode =>
@@ -103,10 +105,12 @@ const fa = {
       flat: 'این معامله در همان قیمتی بسته شده که باز شده؛ پس چیزی برای حساب کردن نیست.',
       wrongAccount: (terminal: string, claimed: string): ReactNode =>
         sentence('متاتریدر وارد حساب ', ltr(terminal), ' است و این معامله می‌گوید ', ltr(claimed), '. اول وارد آن حساب شوید.'),
+      alreadyProved: (ticket: string): ReactNode =>
+        sentence('پوزیشن ', ltr(ticket), ' این نماد را اثبات کرده است. سند جایگزین نمی‌شود؛ پس چیزی تغییر نکرد.'),
       notNumber: 'این یک عدد نیست',
       tooPrecise: (decimals: number): string => `این مقدار با ${String(decimals)} رقم اعشار ثبت می‌شود`,
       notATicket: 'تیکت همان عددی است که متاتریدر نشان می‌دهد، بدون فاصله',
-      notMoney: 'سود عددی مثل 5.26 است و نمی‌تواند صفر باشد',
+      notMoney: 'سود/زیان عددی مثل 5.26 است و نمی‌تواند صفر باشد',
     },
   },
 } satisfies Words<typeof en>

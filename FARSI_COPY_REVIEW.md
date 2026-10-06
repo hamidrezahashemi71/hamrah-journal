@@ -751,10 +751,27 @@ do about it.* The first one is the one that matters — it is how he would find 
 3. **`تیکت پوزیشن`, where §20 already uses `تیکت` alone.** Worth the extra word?
    **→ Ruled: keep `تیکت پوزیشن`.** Unchanged.
 
-### One thing he did not rule on, left alone deliberately
+### The two neighbours of the profit field — ruled, and now following it
 
-`spec.fill.profitHint` and `spec.fill.notMoney` still say `سود` on its own, where the field above them is now
-`سود/زیان`. His ruling named the **field**, so only the field changed. Say the word and both follow.
+`spec.fill.profitHint` and `spec.fill.notMoney` said `سود` on its own while the field above them had become
+`سود/زیان`. **Ruled 2026-10-06: both follow the field.** Applied — the hint now reads
+`سود/زیانِ خودِ معامله، نه تغییر موجودی حساب …` and the refusal
+`سود/زیان عددی مثل 5.26 است و نمی‌تواند صفر باشد`.
+
+### Two NEW strings — **PROPOSED, awaiting his ruling** (from the same day's second ruling)
+
+Evidence is now never replaced: a second fill is refused, and so is a MetaTrader confirmation while a fill
+stands (D-272). Both controls had to gain a sentence, and a refusal he cannot read is a dead end
+(§22's rule), so neither prints the server's English.
+
+| key | where | English | Farsi (proposed) |
+|---|---|---|---|
+| `spec.fill.alreadyProved` | the fill control, on a second press | Position 385735537 already proves this instrument. Evidence is never replaced, so nothing was changed. | پوزیشن 385735537 این نماد را اثبات کرده است. سند جایگزین نمی‌شود؛ پس چیزی تغییر نکرد. |
+| `spec.refusedByFill` | the **MetaTrader** control, refused by a stored fill | Position 385735537 already proves this instrument, and a fill is stronger evidence than a specification. Nothing was changed. | پوزیشن 385735537 این نماد را اثبات کرده است، و معاملهٔ واقعی سندِ قوی‌تری از مشخصات است. چیزی تغییر نکرد. |
+
+**One question on these.** `سند` is the word chosen for "evidence" — a document or a proof, which is what a
+stored fill is. `مدرک` is the commoner word. Which do you want? The rest of the screen does not use either
+yet, so this fixes the vocabulary for whatever reads evidence later.
 
 ### The arrow in `spec.fill.stored`, checked by looking (his instruction, 2026-10-06)
 

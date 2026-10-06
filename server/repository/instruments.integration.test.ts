@@ -2,10 +2,26 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from './accounts.ts'
 import { createCard } from './cards.ts'
-import { confirmFromFill, confirmFromMt5, countCardsPricedBy, getInstrument, listInstruments } from './instruments.ts'
+import {
+  confirmFromFill,
+  confirmFromMt5,
+  countCardsPricedBy,
+  getInstrument,
+  listInstruments,
+  type Confirmation,
+} from './instruments.ts'
+import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { createApp } from '../http/app.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+
+/**
+ * The row a confirmation wrote, or `null` when it refused (D-272). The tests below say which of the two
+ * they expect; this only spares every one of them the same two lines.
+ */
+function wrote(confirmation: Confirmation): Instrument | null {
+  return confirmation.ok ? confirmation.instrument : null
+}
 
 let temp: TempDb
 
@@ -75,6 +91,16 @@ describe('the instruments repository', () => {
   })
 })
 
+/** His fill: position 385735537 on login 53196379, 0.01 lot XAUUSD, 4146.74 -> 4152.00, $5.26. */
+const HIS_FILL = {
+  login: 53_196_379,
+  ticket: 'POSITION:385735537',
+  open_price_scaled: 414_674,
+  close_price_scaled: 415_200,
+  volume_lots_hundredths: 1,
+  profit_minor: 526,
+}
+
 describe('confirmFromMt5', () => {
   const AT = '2026-10-06T14:45:00+03:30'
   const LOGIN = 53_196_379
@@ -87,7 +113,7 @@ describe('confirmFromMt5', () => {
    */
   it('moves the source label and not one figure', () => {
     const before = getInstrument(temp.db, 'XAUUSD')
-    const after = confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)
+    const after = wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))
 
     expect(after?.value_source).toBe('MT5')
     expect(after?.updated_at).toBe(AT)
@@ -108,12 +134,12 @@ describe('confirmFromMt5', () => {
 
   /** The point of migration 0010: a confirmation that cannot say whose terminal made it is not evidence. */
   it('records the login the figures were checked against', () => {
-    expect(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)?.confirmed_login).toBe(LOGIN)
+    expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
   })
 
   it('names the new login when a different terminal confirms it later', () => {
     confirmFromMt5(temp.db, 'XAUUSD', 53_080_421, AT)
-    expect(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)?.confirmed_login).toBe(LOGIN)
+    expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
   })
 
   it('touches no other row', () => {
@@ -121,15 +147,39 @@ describe('confirmFromMt5', () => {
     expect(listInstruments(temp.db)).toHaveLength(1)
   })
 
-  /** Null rather than a silent no-op, so a caller cannot report success for a symbol it never wrote. */
-  it('returns null for a symbol that is not there, and writes nothing', () => {
-    expect(confirmFromMt5(temp.db, 'BTCUSD', LOGIN, AT)).toBeNull()
+  /** A named refusal rather than a silent no-op, so a caller cannot report success for a row it never wrote. */
+  it('refuses a symbol that is not there, and writes nothing', () => {
+    expect(confirmFromMt5(temp.db, 'BTCUSD', LOGIN, AT)).toEqual({
+      ok: false,
+      reason: 'unknown-instrument',
+      fill: null,
+    })
     expect(getInstrument(temp.db, 'XAUUSD')?.value_source).toBe('SEEDED')
   })
 
   it('is idempotent — confirming an already-confirmed row is not an error', () => {
     confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)
-    expect(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30')?.value_source).toBe('MT5')
+    expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30'))?.value_source).toBe('MT5')
+  })
+
+  /**
+   * **A specification reading does not take the place of a fill** (owner's ruling, 2026-10-06; D-272).
+   *
+   * The broker describing itself is weaker evidence than the broker having paid out, so the stronger
+   * record does not give way because a button was pressed. The refusal carries the fill, because the
+   * screen has to name the execution that stands in the way.
+   */
+  it('is refused while a real fill proves the row, and the fill is untouched', () => {
+    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+
+    const refused = confirmFromMt5(temp.db, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30')
+
+    expect(refused).toEqual({ ok: false, reason: 'already-proved-by-a-fill', fill: HIS_FILL })
+    const row = getInstrument(temp.db, 'XAUUSD')
+    expect(row?.value_source).toBe('MANUAL')
+    expect(row?.fill_ticket).toBe('POSITION:385735537')
+    expect(row?.confirmed_login).toBeNull()
+    expect(row?.updated_at).toBe(AT) // not even the timestamp moved
   })
 })
 
@@ -185,19 +235,11 @@ describe('a confirmation and its login cannot come apart', () => {
  */
 describe('confirmFromFill', () => {
   const AT = '2026-10-06T14:45:00+03:30'
-  const HIS_FILL = {
-    login: 53_196_379,
-    ticket: 'POSITION:385735537',
-    open_price_scaled: 414_674,
-    close_price_scaled: 415_200,
-    volume_lots_hundredths: 1,
-    profit_minor: 526,
-  }
 
   /** The same guarantee `confirmFromMt5` has, for the same reason: there is no parameter for a figure. */
   it('moves the source label and the evidence, and not one figure', () => {
     const before = getInstrument(temp.db, 'XAUUSD')
-    const after = confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    const after = wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))
 
     expect(after?.value_source).toBe('MANUAL')
     expect(after?.updated_at).toBe(AT)
@@ -207,7 +249,7 @@ describe('confirmFromFill', () => {
   })
 
   it('stores every part of the fill, so the claim can be re-checked later', () => {
-    const after = confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    const after = wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))
 
     expect({
       fill_login: after?.fill_login,
@@ -228,49 +270,37 @@ describe('confirmFromFill', () => {
 
   /** `confirmed_login` means `symbol_info` agreed. A fill is not that, and must not borrow the column. */
   it('leaves confirmed_login null', () => {
-    expect(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)?.confirmed_login).toBeNull()
+    expect(wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))?.confirmed_login).toBeNull()
   })
 
   /** A row names its current evidence, so one kind replaces the other — in one statement, never half. */
   it('replaces a MetaTrader confirmation, clearing its login', () => {
     confirmFromMt5(temp.db, 'XAUUSD', 53_196_379, AT)
-    const after = confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    const after = wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))
 
     expect(after?.value_source).toBe('MANUAL')
     expect(after?.confirmed_login).toBeNull()
     expect(after?.fill_ticket).toBe('POSITION:385735537')
   })
 
-  /**
-   * **The loss `confirmFromMt5` now causes, pinned so it cannot happen unnoticed.** `value_source` names
-   * one kind of evidence, so confirming from MetaTrader discards a stored fill. It is unreachable on his
-   * broker (D-259) and the right answer if it ever is reachable is probably to refuse — the owner's call.
-   */
-  it('is discarded by a later MetaTrader confirmation, which is written down rather than hidden', () => {
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
-    const after = confirmFromMt5(temp.db, 'XAUUSD', 53_196_379, AT)
-
-    expect(after?.value_source).toBe('MT5')
-    expect(after?.fill_ticket).toBeNull()
-    expect(after?.fill_profit_minor).toBeNull()
-  })
-
-  it('returns null for a symbol that is not there, and writes nothing', () => {
-    expect(confirmFromFill(temp.db, 'BTCUSD', HIS_FILL, AT)).toBeNull()
+  it('refuses a symbol that is not there, and writes nothing', () => {
+    expect(confirmFromFill(temp.db, 'BTCUSD', HIS_FILL, AT)).toEqual({
+      ok: false,
+      reason: 'unknown-instrument',
+      fill: null,
+    })
     expect(getInstrument(temp.db, 'XAUUSD')?.value_source).toBe('SEEDED')
   })
 
   /**
-   * **A second fill REPLACES the first, and the first one's ticket is gone** (`data-integrity-reviewer`,
-   * day 20 — the one loss path the first cut of this diff had neither documented nor pinned).
+   * **A second fill is REFUSED, and the first one stands** (owner's ruling, 2026-10-06; D-272).
    *
-   * It is not corruption: the route re-verifies the new fill against the row before this is reached, so
-   * what the column holds is always a fill that really does prove the figure. What is lost is
-   * *provenance* — which execution was the evidence — and the row holds one, so a later confirmation
-   * takes the place of an earlier one. D-271b records it; this makes the loss a red test rather than a
-   * sentence, so changing it is a decision and not an accident.
+   * The first cut of this feature let the newer fill overwrite the older, which `data-integrity-reviewer`
+   * found and D-271b recorded as a loss. The owner's ruling is that evidence is never discarded silently,
+   * so the second fill does not get written at all — and the refusal carries the fill that stands, so the
+   * screen can name it rather than just saying no.
    */
-  it('replaces an earlier fill, and the earlier ticket is not kept anywhere', () => {
+  it('refuses a second fill, keeps the first, and moves not even the timestamp', () => {
     confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
     const second = {
       ...HIS_FILL,
@@ -281,16 +311,29 @@ describe('confirmFromFill', () => {
       profit_minor: -942,
     }
 
-    const after = confirmFromFill(temp.db, 'XAUUSD', second, '2026-10-07T09:00:00+03:30')
+    const refused = confirmFromFill(temp.db, 'XAUUSD', second, '2026-10-07T09:00:00+03:30')
 
-    expect(after?.fill_ticket).toBe('POSITION:379255155')
-    expect(after?.fill_profit_minor).toBe(-942)
-    expect(after?.value_per_unit_minor).toBe(10_000)
+    expect(refused).toEqual({ ok: false, reason: 'already-proved-by-a-fill', fill: HIS_FILL })
+    const row = getInstrument(temp.db, 'XAUUSD')
+    expect(row?.fill_ticket).toBe('POSITION:385735537')
+    expect(row?.fill_profit_minor).toBe(526)
+    expect(row?.updated_at).toBe(AT)
+  })
+
+  /** Including the identical fill: the screen already shows it, so a second press says so (D-272). */
+  it('refuses even the very same fill a second time', () => {
+    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+
+    expect(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, '2026-10-07T09:00:00+03:30')).toEqual({
+      ok: false,
+      reason: 'already-proved-by-a-fill',
+      fill: HIS_FILL,
+    })
   })
 
   it('accepts a losing fill, whose profit is negative', () => {
     const losing = { ...HIS_FILL, open_price_scaled: 415_200, close_price_scaled: 414_674, profit_minor: -526 }
-    expect(confirmFromFill(temp.db, 'XAUUSD', losing, AT)?.fill_profit_minor).toBe(-526)
+    expect(wrote(confirmFromFill(temp.db, 'XAUUSD', losing, AT))?.fill_profit_minor).toBe(-526)
   })
 })
 

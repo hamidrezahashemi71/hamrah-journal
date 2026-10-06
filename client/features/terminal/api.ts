@@ -49,10 +49,22 @@ export async function readInstrumentSpecs(signal: AbortSignal): Promise<Instrume
  * terminal and re-decides before writing, so a verdict this screen computed seconds ago cannot become
  * a write on its own.
  */
-export async function confirmInstrumentFromMt5(symbol: string): Promise<Instrument> {
-  return unwrap<Instrument>(
-    await terminal.instruments[':symbol'].confirm.$post({ param: { symbol } }),
-  )
+export async function confirmInstrumentFromMt5(symbol: string): Promise<FillConfirmResult> {
+  const response = await terminal.instruments[':symbol'].confirm.$post({ param: { symbol } })
+  if (response.ok) return { ok: true, instrument: await response.json() }
+
+  /*
+    **It no longer goes through `unwrap`, for the reason the fill route never did** (D-272). `unwrap`
+    turns a refusal into a thrown `Error` carrying the server's ENGLISH `error` string, which the screen
+    then prints as-is — and since this control can now be refused because a fill already proves the row,
+    that refusal has to be sayable in Farsi, with the fill named. A refusal he cannot read is a dead end
+    with a polite tone (`FARSI_COPY_REVIEW.md` §22's rule).
+  */
+  const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>
+  if ('fill' in body) {
+    return { ok: false, refusal: { reason: 'already-proved-by-a-fill', fill: body.fill as InstrumentFill } }
+  }
+  return { ok: false, refusal: { reason: 'other', error: typeof body.error === 'string' ? body.error : String(response.status) } }
 }
 
 /**
@@ -72,6 +84,8 @@ export type FillConfirmRefusal =
   | { readonly reason: 'wrong-account'; readonly terminalLogin: number; readonly claimedLogin: number }
   /** No terminal to assert the login against. */
   | { readonly reason: 'terminal'; readonly reading: TerminalReading }
+  /** A fill already proves this row, and evidence is never replaced (D-272). Carries the fill that stands. */
+  | { readonly reason: 'already-proved-by-a-fill'; readonly fill: InstrumentFill }
   /** Anything else the server said, shown as it said it rather than guessed at. */
   | { readonly reason: 'other'; readonly error: string }
 
@@ -106,6 +120,9 @@ export async function confirmInstrumentFromFill(symbol: string, fill: Instrument
   if (response.ok) return { ok: true, instrument: await response.json() }
 
   const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>
+  if ('fill' in body) {
+    return { ok: false, refusal: { reason: 'already-proved-by-a-fill', fill: body.fill as InstrumentFill } }
+  }
   if ('comparison' in body) {
     return { ok: false, refusal: { reason: 'comparison', comparison: body.comparison as FillComparison } }
   }

@@ -95,6 +95,18 @@ async function post(url: string, body: unknown, symbol = 'XAUUSD') {
   })
 }
 
+/** A stand-in connector answering `/symbol` — what the MetaTrader confirm reads, unlike the fill route. */
+async function fakeSymbols(status: number, body: unknown): Promise<{ url: string }> {
+  fake = createServer((request, response) => {
+    const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
+    const serves = path === '/symbol'
+    response.writeHead(serves ? status : 404, { 'Content-Type': 'application/json' })
+    response.end(JSON.stringify(serves ? body : {}))
+  })
+  await new Promise<void>((resolve) => { fake?.listen(0, '127.0.0.1', resolve) })
+  return { url: `http://127.0.0.1:${String((fake.address() as AddressInfo).port)}` }
+}
+
 /** The terminal he was logged in to when the fill happened, serving `/snapshot` and nothing else. */
 async function hisTerminal(): Promise<{ url: string; paths: string[] }> {
   return fakeConnector(200, HIS_TERMINAL)
@@ -279,6 +291,61 @@ describe('a body that is not a fill', () => {
     })
 
     expect(response.status).toBe(400)
+  })
+})
+
+/**
+ * **Stored evidence is never replaced, through the route as well as the repository** (owner's ruling,
+ * 2026-10-06; D-272).
+ *
+ * The repository is where the guarantee lives, so these are not a second copy of those tests: they check
+ * that the refusal **reaches the screen as something it can act on** — a 409 carrying the fill that
+ * stands, rather than a bare failure or, worse, a 200.
+ */
+describe('an instrument a fill already proves', () => {
+  async function alreadyConfirmed(): Promise<string> {
+    const { url } = await hisTerminal()
+    expect((await post(url, HIS_FILL)).status).toBe(200)
+    return url
+  }
+
+  it('refuses a second fill with 409, and names the fill that stands', async () => {
+    const url = await alreadyConfirmed()
+    const second = { ...HIS_FILL, ticket: 'POSITION:379255155', profit_minor: 526 }
+
+    const response = await post(url, second)
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ fill: { ticket: 'POSITION:385735537' } })
+    expect(seeded().fill_ticket).toBe('POSITION:385735537')
+  })
+
+  /**
+   * The other control, refused for the same reason. It is unreachable on his broker (D-259), so the
+   * terminal here is made to agree with the journal — the only way the MT5 confirm is ever offered.
+   */
+  it('refuses a MetaTrader confirmation with 409, and the fill survives', async () => {
+    await alreadyConfirmed()
+    const agreeing = {
+      symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, contract_value_per_unit_minor: 10000,
+      lot_step: 1, min_lot: 1, currency_profit: 'USD', account_currency: 'USD',
+      account_login: LOGIN, tick_value_symmetric: true,
+    }
+    await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
+    fake = null
+    const { url } = await fakeSymbols(200, agreeing)
+
+    const response = await appWith(createTerminalSource(url)).request(
+      '/api/terminal/instruments/XAUUSD/confirm',
+      { method: 'POST' },
+    )
+
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ fill: { ticket: 'POSITION:385735537' } })
+    const row = seeded()
+    expect(row.value_source).toBe('MANUAL')
+    expect(row.confirmed_login).toBeNull()
+    expect(row.value_per_unit_minor).toBe(10_000)
   })
 })
 

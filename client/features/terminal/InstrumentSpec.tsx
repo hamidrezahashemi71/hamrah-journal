@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { SpecField, SpecRefusal } from '../../../shared/instrument-spec.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -148,10 +148,19 @@ function Blocked({ affected }: { affected: number }) {
   )
 }
 
+/**
+ * **A refusal here is an answer, not a thrown error** (D-272).
+ *
+ * This used to be `.then(onConfirmed).catch(show the message)`, which was right while the only way to
+ * fail was an exception. Now the server can refuse because a real fill already proves the row, and that
+ * refusal arrives as a 200-shaped *result* — so `.then(onConfirmed)` would have reported a write that
+ * never happened. **TypeScript could not catch it**: `onConfirmed` takes no arguments, so handing it one
+ * is legal. The union is read explicitly for that reason.
+ */
 function Confirm({ symbol, onConfirmed }: { symbol: string; onConfirmed: () => void }) {
   const spec = useSpecWords()
   const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState<string | null>(null)
+  const [failed, setFailed] = useState<ReactNode | null>(null)
 
   return (
     <>
@@ -164,14 +173,20 @@ function Confirm({ symbol, onConfirmed }: { symbol: string; onConfirmed: () => v
           setSaving(true)
           setFailed(null)
           confirmInstrumentFromMt5(symbol)
-            .then(onConfirmed)
+            .then((result) => {
+              if (result.ok) onConfirmed()
+              else if (result.refusal.reason === 'already-proved-by-a-fill') {
+                setFailed(spec.refusedByFill(result.refusal.fill.ticket))
+              } else if (result.refusal.reason === 'other') setFailed(result.refusal.error)
+              else setFailed(spec.blocked)
+            })
             .catch((cause: unknown) => { setFailed(cause instanceof Error ? cause.message : String(cause)) })
             .finally(() => { setSaving(false) })
         }}
       >
         {spec.confirm}
       </Button>
-      {failed !== null && <p className={styles.error} role="alert"><bdi dir="ltr">{failed}</bdi></p>}
+      {failed !== null && <p className={styles.error} role="alert">{failed}</p>}
     </>
   )
 }

@@ -36,12 +36,15 @@ const en = {
      * **`MANUAL` no longer means "corrected by hand", and §23's approved word for it is now wrong**
      * (day 20). Migration 0011 holds `MANUAL` if and only if a real fill is stored on the row, and
      * nothing in the app writes the label any other way — so the only thing it can mean is this.
-     * Recorded as a correction to §23 in `FARSI_COPY_REVIEW.md` §24, for the owner's ruling.
+     * Recorded as a correction to §23 in `FARSI_COPY_REVIEW.md` §24, and **approved 2026-10-06**.
      */
     source: { SEEDED: 'Typed in', MANUAL: 'Confirmed by a real fill', MT5: 'From MetaTrader' },
     /** Which terminal confirmed it — `instruments` is global, a confirmation is not (migration 0010). */
     checkedAgainst: (login: string): ReactNode => `checked against account ${login}`,
     confirm: 'Confirm from MetaTrader',
+    /** The MetaTrader control's own refusal, worded here rather than printed from the server (D-272). */
+    refusedByFill: (ticket: string): ReactNode =>
+      `Position ${ticket} already proves this instrument, and a fill is stronger evidence than a specification. Nothing was changed.`,
     confirmed: 'Confirmed from MetaTrader. No figure changed.',
     agrees: 'Every figure matches. Confirming records where they came from and changes nothing.',
     /** The sentence that stands between him and a silent rewrite of his own history. Counted, never quoted. */
@@ -67,7 +70,7 @@ const en = {
     refused: 'MetaTrader’s figures for this symbol cannot be converted exactly, so none of them is used.',
 
     /**
-     * **The second control: a real fill** (day 20) — `FARSI_COPY_REVIEW.md` §24, PROPOSED.
+     * **The second control: a real fill** (day 20) — `FARSI_COPY_REVIEW.md` §24, approved 2026-10-06.
      *
      * It exists because the control above is unreachable on his broker: `symbol_info` contradicts itself
      * and always will (D-259). A fill cannot contradict itself, so this is the one way the row can ever
@@ -96,6 +99,12 @@ const en = {
       flat: 'This fill opened and closed at the same price, so there is nothing to work out.',
       wrongAccount: (terminal: string, claimed: string): ReactNode =>
         `MetaTrader is logged in to account ${terminal}, and this fill says ${claimed}. Log in to that account first.`,
+      /**
+       * **Both controls refuse while a fill is stored** (D-272). It names the execution that stands,
+       * because a refusal he cannot act on is a dead end, and says plainly that nothing was destroyed.
+       */
+      alreadyProved: (ticket: string): ReactNode =>
+        `Position ${ticket} already proves this instrument. Evidence is never replaced, so nothing was changed.`,
       notNumber: 'This is not a number',
       tooPrecise: (decimals: number): string => `This is quoted to ${String(decimals)} decimal places`,
       notATicket: 'A ticket is the number MetaTrader shows, with no spaces',

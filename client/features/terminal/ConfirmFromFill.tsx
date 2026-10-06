@@ -219,6 +219,8 @@ function refusalText(refusal: FillConfirmRefusal, words: FillWords) {
         : words.disagrees(formatMinor(refusal.comparison.predictedMinor), formatMinor(refusal.comparison.reportedMinor))
     case 'wrong-account':
       return words.wrongAccount(String(refusal.terminalLogin), String(refusal.claimedLogin))
+    case 'already-proved-by-a-fill':
+      return words.alreadyProved(refusal.fill.ticket)
     case 'terminal':
       return words.needsTerminal
     case 'other':
