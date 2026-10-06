@@ -14,5 +14,10 @@ playwright-report/
 # The journal server's log when started at logon (scripts/README.md). Anchored, see /backup/ above.
 /logs/
 
+# The connector's pinned interpreter, written by install-startup.ps1. Generated rather than
+# committed for the same reason the startup .lnk is: it holds an absolute, machine-specific
+# path, and this machine's is not the next one's (D-263).
+/scripts/connector-python.txt
+
 # The owner's own note, kept untracked by his ruling (day 15b). Anchored.
 /start.txt

@@ -4,6 +4,9 @@ The journal is two things: the **server** (it holds the database and the screens
 (an installed Chrome app). The window does not start the server, so the server is started at logon and
 simply stays up. Decisions: ARCHITECTURE.md D-194 to D-200.
 
+On the machine where MetaTrader is open there is a third thing, the **connector**, and it starts at logon the
+same way. See *The MetaTrader connector* below. Decisions: D-245, D-268, D-269.
+
 ## How to run these commands
 
 `install-startup.ps1` is a PowerShell script. **Typing its name on its own does not work in any shell** —
@@ -34,9 +37,54 @@ Bypass -File` form works in both shells, so when in doubt, use it.
 |---|---|
 | `journal-server.cmd` | runs `node server/main.ts --client dist` from the repo root: the built app and the API on port 8787, against `data/`. Output goes to `logs\journal-server.log`. |
 | `journal-server-hidden.vbs` | runs the `.cmd` with no console window. The startup shortcut points here. |
-| `install-startup.ps1` | creates the startup shortcut and starts the server. `-Remove` deletes the shortcut, `-Start` starts the server now, `-Stop` stops it. |
+| `connector.cmd` | runs the MetaTrader connector on port 18813, with the interpreter pinned in `connector-python.txt`. Output goes to `logs\connector.log`. |
+| `connector-hidden.vbs` | runs that `.cmd` with no console window. The connector's startup shortcut points here. |
+| `connector-python.txt` | **generated, not committed** — the absolute path of the Python that has `MetaTrader5`. Written by `install-startup.ps1`. |
+| `install-startup.ps1` | creates both startup shortcuts and starts both. `-Server` / `-Connector` narrow it to one; `-Remove` deletes the shortcut(s), `-Start` starts now, `-Stop` stops. |
 
-`pnpm start` does the same as the `.cmd`, in a terminal.
+`pnpm start` does the same as the server `.cmd`, in a terminal. `pnpm connector` does the same as the
+connector `.cmd`, in a terminal, and is for development only.
+
+## The MetaTrader connector
+
+It reads the terminal that is already open and logged in: pending orders, open positions, and one
+symbol's contract specification. It **never** starts a terminal and it can never place an order — the
+read-only guard refuses that surface outright (D-236, D-239). No credentials anywhere.
+
+Install it once, from the repo root:
+
+```
+powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Connector
+```
+
+That picks the Python that has the `MetaTrader5` package, writes its absolute path into
+`scripts\connector-python.txt`, puts a shortcut in `shell:startup`, and starts it now.
+
+**Why the interpreter is pinned.** There are two Pythons on this machine and **both** have the package
+now (D-240, D-263), so "the one that has it" no longer names one, and whatever `python` happens to
+resolve to at logon is not a decision anybody made. The pin is re-resolved every time you run
+`-Connector` without `-Start`, so if you reinstall Python, run it again.
+
+### Is it running?
+
+| question | how |
+|---|---|
+| is it up? | open <http://127.0.0.1:18813/health> — `{"ok": true, ...}` |
+| does it see the terminal? | open <http://127.0.0.1:18813/snapshot> — the account and the orders, or `503` with `"reason": "terminal"` when MetaTrader is closed |
+| what does the journal think? | the **MetaTrader** page in the app, `#/terminal`. It says which connector address it read, and says absence plainly |
+| what happened at logon? | `logs\connector.log` — each start writes the date and the interpreter it used |
+
+There is no window and no tray icon, by design. The page and the log are how you see it.
+
+- **MetaTrader closed is normal.** The connector answers "terminal absent" and the journal says so. It
+  never opens the terminal (D-239).
+- **Starting before MetaTrader is normal** too — it attaches when asked, not at startup, so it does not
+  matter which comes up first at logon.
+- **Before `pnpm connector`:** `install-startup.ps1 -Connector -Stop`. Both use port 18813 and only one
+  can hold it, the same arrangement as the server and 8787. `pnpm dev` does **not** clash with the
+  connector; only `pnpm connector` does.
+- **Stop both at once:** `install-startup.ps1 -Stop` with no `-Server`/`-Connector` stops the server and
+  the connector. That is what to run before `pnpm dev`.
 
 ## Everyday
 
@@ -44,9 +92,9 @@ Bypass -File` form works in both shells, so when in doubt, use it.
   `install-startup.ps1 -Stop`, then `install-startup.ps1 -Start`. The server does not watch files, so it
   keeps serving the old build until it restarts. Nothing is cached in the browser, so the next window you
   open shows the new build.
-- **Before `pnpm dev`:** `install-startup.ps1 -Stop`. Development uses the same port, 8787, on purpose:
-  the two can never both be running against `data/`. If you forget, `pnpm dev` refuses to start and says so.
-  Start the server again afterwards with `-Start`.
+- **Before `pnpm dev`:** `install-startup.ps1 -Stop` — which now stops the connector too. Development uses
+  the same port, 8787, on purpose: the two can never both be running against `data/`. If you forget,
+  `pnpm dev` refuses to start and says so. Start them again afterwards with `-Start`.
 - **Nothing opens?** The server is not running. Read `logs\journal-server.log`: the most common causes are
   a missing build (`pnpm build`) and a `pnpm dev` still holding the port.
 - **Where is my data?** In `data\`, as always. Set the `HAMRAH_DATA_ROOT` environment variable to use a

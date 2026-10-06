@@ -1,86 +1,202 @@
 <#
 .SYNOPSIS
-  Puts the journal server in the Windows startup folder, or takes it out, starts it, or stops it.
+  Puts the journal server and the MetaTrader connector in the Windows startup folder, or takes them
+  out, starts them, or stops them.
 
 .DESCRIPTION
-  With no switch: creates "Hamrah Journal Server.lnk" in shell:startup, pointing at
-  journal-server-hidden.vbs, and starts the server now. Running it again replaces the same shortcut.
+  Two things start at logon, by the same mechanism: a shortcut in shell:startup pointing at a .vbs
+  that runs a .cmd with no console window.
 
-  -Remove  deletes the shortcut (the server keeps running until -Stop or logout).
-  -Start   starts the server now, hidden, without touching the shortcut.
-  -Stop    stops the process listening on port 8787 - do this before `pnpm dev`, which needs the port.
+    the journal server   port 8787    node       always needed
+    the connector        port 18813   python     only on the machine where MetaTrader is open
 
-  The shortcut is generated rather than committed because a .lnk holds absolute paths.
+  With no switch: creates both shortcuts and starts both. Running it again replaces them.
+
+  -Server     act on the journal server only.
+  -Connector  act on the connector only. Also re-resolves the pinned interpreter.
+  (neither)   act on both.
+
+  -Remove  deletes the shortcut(s) (whatever is running keeps running until -Stop or logout).
+  -Start   starts it now, hidden, without touching the shortcut.
+  -Stop    stops it - do this before `pnpm dev`, which needs both ports.
+
+  The shortcuts and scripts\connector-python.txt are generated rather than committed because they
+  hold absolute paths (D-195, D-263).
   See scripts\README.md.
 
 .EXAMPLE
   powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1
+  powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Stop
+  powershell -ExecutionPolicy Bypass -File scripts\install-startup.ps1 -Connector -Start
 #>
 param(
   [switch]$Remove,
   [switch]$Start,
-  [switch]$Stop
+  [switch]$Stop,
+  [switch]$Server,
+  [switch]$Connector
 )
 
 $ErrorActionPreference = 'Stop'
 
-$Port = 8787
-$Hidden = Join-Path $PSScriptRoot 'journal-server-hidden.vbs'
+$Root = Split-Path $PSScriptRoot -Parent
 $Startup = [Environment]::GetFolderPath('Startup')
-$Link = Join-Path $Startup 'Hamrah Journal Server.lnk'
-$Dist = Join-Path (Split-Path $PSScriptRoot -Parent) 'dist\index.html'
+$PinFile = Join-Path $PSScriptRoot 'connector-python.txt'
+
+# One description per thing that starts at logon. Everything below is driven by these, so the two
+# never drift apart in how they are started, stopped or reported on.
+$Targets = @(
+  [pscustomobject]@{
+    Name    = 'journal server'
+    Port    = 8787
+    Process = 'node'
+    Hidden  = Join-Path $PSScriptRoot 'journal-server-hidden.vbs'
+    Link    = Join-Path $Startup 'Hamrah Journal Server.lnk'
+    Log     = 'logs\journal-server.log'
+    Opens   = 'http://127.0.0.1:8787'
+  },
+  [pscustomobject]@{
+    Name    = 'MetaTrader connector'
+    Port    = 18813
+    Process = 'python'
+    Hidden  = Join-Path $PSScriptRoot 'connector-hidden.vbs'
+    Link    = Join-Path $Startup 'Hamrah Journal Connector.lnk'
+    Log     = 'logs\connector.log'
+    Opens   = 'http://127.0.0.1:18813/health'
+  }
+)
+
+function Select-Targets {
+  if ($Server -and -not $Connector) { return $Targets | Where-Object { $_.Port -eq 8787 } }
+  if ($Connector -and -not $Server) { return $Targets | Where-Object { $_.Port -eq 18813 } }
+  return $Targets
+}
 
 function Get-Listener {
+  param([int]$Port)
   Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Select-Object -First 1
 }
 
-function Stop-Journal {
-  $listener = Get-Listener
+<#
+  The interpreter the logon task will use, resolved once and written down.
+
+  D-240 recorded two Pythons here and D-263 recorded that BOTH now import MetaTrader5, so the old
+  "the one with the package" no longer identifies one. The candidates are tried in order and the
+  first that can import the package wins; if none can, this throws rather than writing a path that
+  would fail silently at logon with nothing but a line in a log.
+#>
+function Invoke-Quiet {
+  <#
+    Run a native command, return its exit code and stdout, and let a failure be an ANSWER rather
+    than an error. Probing for interpreters that may not exist means most of these calls are
+    expected to fail: `py -3.13` on a machine without 3.13 writes to stderr, and under this
+    script's `ErrorActionPreference = 'Stop'` PowerShell 5.1 turns that into a terminating
+    NativeCommandError even though the exit code is all we wanted to read.
+  #>
+  param([string]$Exe, [string[]]$CmdArgs)
+  $prior = $ErrorActionPreference
+  $ErrorActionPreference = 'Continue'
+  try {
+    $out = & $Exe @CmdArgs 2>$null
+    return [pscustomobject]@{ Code = $LASTEXITCODE; Out = ($out | Out-String).Trim() }
+  } catch {
+    return [pscustomobject]@{ Code = 1; Out = '' }
+  } finally {
+    $ErrorActionPreference = $prior
+  }
+}
+
+function Resolve-ConnectorPython {
+  $candidates = @()
+  foreach ($launcher in @('-3.12', '-3.13', '-3.14')) {
+    $found = Invoke-Quiet 'py' @($launcher, '-c', 'import sys; print(sys.executable)')
+    if ($found.Code -eq 0 -and $found.Out) { $candidates += $found.Out }
+  }
+  $onPath = (Get-Command python -ErrorAction SilentlyContinue).Source
+  if ($onPath) { $candidates += $onPath }
+
+  $tried = @()
+  foreach ($exe in ($candidates | Select-Object -Unique)) {
+    $tried += $exe
+    if ((Invoke-Quiet $exe @('-c', 'import MetaTrader5')).Code -eq 0) { return $exe }
+  }
+  throw "No Python with the MetaTrader5 package. Tried: $(if ($tried) { $tried -join ', ' } else { 'nothing - the py launcher found no runtimes and python is not on PATH' }). Install it with: py -3.12 -m pip install MetaTrader5"
+}
+
+function Set-ConnectorPin {
+  $exe = Resolve-ConnectorPython
+  # No BOM and no trailing newline: connector.cmd reads this with `set /p`, which would carry either
+  # straight into the path it then tries to run.
+  [IO.File]::WriteAllText($PinFile, $exe, [Text.UTF8Encoding]::new($false))
+  $version = (Invoke-Quiet $exe @('-c', 'import sys; print(sys.version.split()[0])')).Out
+  Write-Host "Pinned the connector to Python $version at $exe"
+}
+
+function Stop-Target {
+  param($Target)
+  $listener = Get-Listener -Port $Target.Port
   if ($null -eq $listener) {
-    Write-Host "Nothing is listening on port $Port."
+    Write-Host "Nothing is listening on port $($Target.Port) - the $($Target.Name) is not running."
     return
   }
   $process = Get-Process -Id $listener.OwningProcess
-  # Only ever a node process: anything else on this port is not ours to stop.
-  if ($process.ProcessName -ne 'node') {
-    throw "Port $Port is held by '$($process.ProcessName)' (pid $($process.Id)), not node. Not stopping it."
+  # Only ever the expected image: anything else on this port is not ours to stop.
+  if ($process.ProcessName -ne $Target.Process) {
+    throw "Port $($Target.Port) is held by '$($process.ProcessName)' (pid $($process.Id)), not $($Target.Process). Not stopping it."
   }
   Stop-Process -Id $process.Id
-  Write-Host "Stopped the journal server (pid $($process.Id))."
+  Write-Host "Stopped the $($Target.Name) (pid $($process.Id))."
 }
 
-function Start-Journal {
-  if ($null -ne (Get-Listener)) {
-    Write-Host "Something is already listening on port $Port - the server is probably running. Open http://127.0.0.1:$Port"
+function Start-Target {
+  param($Target)
+  if ($null -ne (Get-Listener -Port $Target.Port)) {
+    Write-Host "Something is already listening on port $($Target.Port) - the $($Target.Name) is probably running. $($Target.Opens)"
     return
   }
-  if (-not (Test-Path $Dist)) {
-    throw "No built app at $Dist. Run 'pnpm build' first."
+  if ($Target.Port -eq 8787 -and -not (Test-Path (Join-Path $Root 'dist\index.html'))) {
+    throw "No built app at $Root\dist\index.html. Run 'pnpm build' first."
   }
-  Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$Hidden`""
-  Write-Host "Started. Open http://127.0.0.1:$Port  (log: logs\journal-server.log)"
+  if ($Target.Port -eq 18813 -and -not (Test-Path $PinFile)) {
+    throw "No interpreter pinned. Run: install-startup.ps1 -Connector"
+  }
+  Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$($Target.Hidden)`""
+  Write-Host "Started the $($Target.Name). $($Target.Opens)  (log: $($Target.Log))"
 }
 
-if ($Stop) { Stop-Journal; return }
-if ($Start) { Start-Journal; return }
+$chosen = Select-Targets
+
+if ($Stop) { foreach ($t in $chosen) { Stop-Target $t }; return }
+
+if ($Start) {
+  if ($chosen.Port -contains 18813 -and -not (Test-Path $PinFile)) { Set-ConnectorPin }
+  foreach ($t in $chosen) { Start-Target $t }
+  return
+}
 
 if ($Remove) {
-  if (Test-Path $Link) {
-    Remove-Item $Link
-    Write-Host "Removed $Link"
-  } else {
-    Write-Host "No shortcut at $Link"
+  foreach ($t in $chosen) {
+    if (Test-Path $t.Link) {
+      Remove-Item $t.Link
+      Write-Host "Removed $($t.Link)"
+    } else {
+      Write-Host "No shortcut at $($t.Link)"
+    }
   }
   return
 }
 
-$shell = New-Object -ComObject WScript.Shell
-$shortcut = $shell.CreateShortcut($Link)
-$shortcut.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
-$shortcut.Arguments = "`"$Hidden`""
-$shortcut.WorkingDirectory = $PSScriptRoot
-$shortcut.Description = 'Starts the Hamrah journal server at logon (scripts\README.md)'
-$shortcut.Save()
-Write-Host "Created $Link"
+if ($chosen.Port -contains 18813) { Set-ConnectorPin }
 
-Start-Journal
+foreach ($t in $chosen) {
+  $shell = New-Object -ComObject WScript.Shell
+  $shortcut = $shell.CreateShortcut($t.Link)
+  $shortcut.TargetPath = Join-Path $env:WINDIR 'System32\wscript.exe'
+  $shortcut.Arguments = "`"$($t.Hidden)`""
+  $shortcut.WorkingDirectory = $PSScriptRoot
+  $shortcut.Description = "Starts the Hamrah $($t.Name) at logon (scripts\README.md)"
+  $shortcut.Save()
+  Write-Host "Created $($t.Link)"
+}
+
+foreach ($t in $chosen) { Start-Target $t }
