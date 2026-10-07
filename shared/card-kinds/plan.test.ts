@@ -113,23 +113,25 @@ describe('#plan and #trade carry the same position', () => {
    * Both directions. The loop above would pass if a kind grew an *extra* position column the other
    * did not have, which is drift wearing the other hat.
    *
-   * **They differ by exactly three fields, and the test names every one.** Until 11c′ this asserted
-   * identical lists; declaring `from_plan_card_id` on `#trade` turned it red, as it should have, and
-   * day 18's two on `#plan` turned it red again. Each time the honest move is to name the exception
-   * rather than loosen the rule to "the position columns match", which would let any other extra field
-   * through unremarked.
+   * **They differ by exactly two fields, and the test names both.** Until 11c′ this asserted identical
+   * lists; declaring `from_plan_card_id` on `#trade` turned it red, as it should have, and day 18's two
+   * on `#plan` turned it red again. Each time the honest move is to name the exception rather than
+   * loosen the rule to "the position columns match", which would let any other extra field through
+   * unremarked.
    *
-   * None of the three is part of the symmetry:
+   * **Day 21 moved `mt5_ticket` out of this list, which is what the previous note said would happen:**
+   * *"asymmetric today only … a `#trade` is filled from the opening deal, in its own session, and takes
+   * the column then."* It did, `filledFromTerminal` says so, and the two kinds now hold the ticket
+   * alike — a `#plan` from its order or position, a `#trade` from the opening deal.
+   *
+   * Neither of the two that remain is part of the symmetry:
    *
    * - `from_plan_card_id` points from the trade to the plan and never back.
    * - `plan_source` records where a plan's numbers came from. A trade has no such question — it is
-   *   what happened, and it is filled from a deal or typed.
-   * - `mt5_ticket` is asymmetric **today only**, and that is worth saying so nobody reads it as
-   *   settled: a `#trade` is filled from the opening deal, in its own session, and takes the column
-   *   then. `filledFromTerminal` is where that is declared, and this list follows it.
+   *   what happened, and a `DEAL:` ticket is its own evidence that the terminal supplied it.
    */
-  it('gives the two kinds identical field lists, but for the link, the source and the ticket', () => {
-    const PLAN_ONLY = ['plan_source', 'mt5_ticket']
+  it('gives the two kinds identical field lists, but for the link and the source', () => {
+    const PLAN_ONLY = ['plan_source']
     const TRADE_ONLY = ['from_plan_card_id']
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(

@@ -39,10 +39,12 @@ move D-240 rules out.
 from __future__ import annotations
 
 import threading
+import time
 from typing import Any, Callable
 
 import MetaTrader5 as mt5
 
+from .deals import normalize_clock, normalize_deal, split_deals
 from .normalize import (
     normalize_account,
     normalize_order,
@@ -61,9 +63,27 @@ class TerminalAbsent(RuntimeError):
     """No terminal to read: a normal state, not a fault (PHASE2_MT5_FILL_SPEC.md section 9)."""
 
 
+# How long to wait before re-reading a quote to see whether it has moved (day 21).
+#
+# `symbol_info` reports the last quote to the whole second and there is no
+# millisecond field on it, so a gap shorter than this cannot tell a live market
+# from a closed one - measured: eight reads with no wait returned the same second,
+# and a 250 ms gap advanced once and then stood still for three more. 1.5 s is a
+# human pressing a button, and the journal gives this read a longer deadline than
+# the snapshot's for exactly that reason.
+QUOTE_ADVANCE_WAIT_SECONDS = 1.5
+
+
 class Mt5Client:
-    def __init__(self, is_terminal_running: Callable[[], bool] = terminal_running) -> None:
+    def __init__(
+        self,
+        is_terminal_running: Callable[[], bool] = terminal_running,
+        sleep: Callable[[float], None] = time.sleep,
+        host_unix_ms: Callable[[], int] = lambda: int(time.time() * 1000),
+    ) -> None:
         self._is_terminal_running = is_terminal_running
+        self._sleep = sleep
+        self._host_unix_ms = host_unix_ms
         self._attached = False
         # The MetaTrader5 package is not documented as thread-safe; the server is threaded.
         self._lock = threading.Lock()
@@ -89,6 +109,28 @@ class Mt5Client:
             self._attach()
             try:
                 return self._read_specification(symbol)
+            except TerminalAbsent:
+                self._detach()
+                raise
+
+    def deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
+        """The executed deals in a window, with the clock samples (day 21).
+
+        **The bounds are integers, and that is load-bearing.** Measured on his
+        terminal: `history_deals_get` given a naive `datetime` reads it in the
+        HOST's time zone, so asking for "11:35 to 11:36" found nothing while the
+        deal it was looking for carries that very wall clock on the broker's side.
+        Integers are compared against the stamp itself, with nothing in between.
+
+        Same lock and same `_attach()` as `snapshot()`, so `terminal_process` is
+        asked before `initialize()` here too (D-239), and the account is read
+        inside the lock with the deals so that a login cannot be checked against
+        one set of rows and reported beside another (D-260's rule, one layer on).
+        """
+        with self._lock:
+            self._attach()
+            try:
+                return self._read_deals(int(unix_from), int(unix_to))
             except TerminalAbsent:
                 self._detach()
                 raise
@@ -165,6 +207,53 @@ class Mt5Client:
         # volume_max is deliberately not read: nothing sizes a position above
         # what he types, so an upper bound would be a number with no consumer.
         return normalize_specification(raw, str(account.currency), int(account.login))
+
+    def _read_deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
+        account = mt5.account_info()
+        if account is None:
+            raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
+
+        rows = mt5.history_deals_get(unix_from, unix_to)
+        if rows is None:
+            raise Mt5Error(f"the deal history could not be read: {mt5.last_error()!r}")
+
+        ordered = sorted((item._asdict() for item in rows), key=lambda r: (r["time_msc"], r["ticket"]))
+        kept, omitted = split_deals(ordered)
+
+        # One `symbol_info` per symbol, eagerly and in a fixed order, because this
+        # read wants two things from it: the scale, and the quote time that the
+        # clock is measured from. Reading it lazily per row would scatter the host
+        # clock readings across the whole conversion instead of taking them
+        # together, which is the one thing that makes several symbols agreeing
+        # worth anything.
+        digits: dict[str, int] = {}
+        samples: list[dict[str, Any]] = []
+        for symbol in sorted({str(row["symbol"]) for row in kept}):
+            host_unix_ms = self._host_unix_ms()
+            info = self._symbol(symbol)
+            digits[symbol] = int(info.digits)
+            samples.append({"symbol": symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms})
+
+        recheck: dict[str, Any] | None = None
+        if samples:
+            self._sleep(QUOTE_ADVANCE_WAIT_SECONDS)
+            symbol = str(samples[0]["symbol"])
+            host_unix_ms = self._host_unix_ms()
+            info = self._symbol(symbol)
+            recheck = {"symbol": symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms}
+
+        return {
+            "account": normalize_account(account),
+            "deals": [normalize_deal(row, digits[str(row["symbol"])]) for row in kept],
+            "balance_deals_omitted": omitted,
+            "clock": normalize_clock(samples, recheck),
+        }
+
+    def _symbol(self, symbol: str) -> Any:
+        info = mt5.symbol_info(symbol)
+        if info is None:
+            raise Mt5Error(f"symbol_info({symbol!r}) unavailable: {mt5.last_error()!r}")
+        return info
 
     def _digits(self, symbol: str, known: dict[str, int]) -> int:
         # Read per snapshot rather than cached for the process: a broker can

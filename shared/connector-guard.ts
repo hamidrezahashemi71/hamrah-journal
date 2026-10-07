@@ -20,10 +20,25 @@ import { tokenizePython, type PyToken } from './python-tokens.ts'
  * from it today is a discipline of the code that calls it, not something any rule here can see (D-237).
  */
 
-/** The only MetaTrader5 functions the connector may call (owner's ruling, day 16). */
+/**
+ * The only MetaTrader5 functions the connector may call (owner's ruling, day 16).
+ *
+ * **`history_deals_get` joined the list on day 21, and it is the only addition** — the `#trade` fill
+ * reads the opening deal, which D-237 had deferred to exactly this session ("`history_*` before the
+ * `#trade` fill"). The three other history functions stay refused and have their own firing cases in
+ * `connector-guard.test.ts`: `history_deals_total` answers a count the fill never asks for, and
+ * `history_orders_get` is a second surface with its own tickets, which D-233's namespace rule would
+ * have to be extended to before anything read it.
+ *
+ * Adding the name here also stops **R5** refusing it as a string, because R5 refuses the names of MT5
+ * functions that are *not* on this list. That is one entry doing two jobs, which is why it is the whole
+ * diff: establishing that was a measurement, not a reading — `connectorViolations` was run over the call
+ * and over every field of a deal, as an attribute and as a wire key, before this line was written. The
+ * call came back R2 and only R2; no field name trips R1 or R5 (day 21).
+ */
 export const MT5_ALLOWED: ReadonlySet<string> = new Set([
   'initialize', 'shutdown', 'terminal_info', 'account_info', 'last_error',
-  'orders_get', 'positions_get', 'symbol_info',
+  'orders_get', 'positions_get', 'symbol_info', 'history_deals_get',
 ])
 
 /** Every function the MetaTrader5 package documents — R5 refuses a string spelling any of the others. */

@@ -200,6 +200,18 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through the Risk figure',
     risk_input_mode: 'which risk box was typed last — display only, it has no box (§11)',
     from_plan_card_id: 'the link to the plan it answers; written by the dialog, never a field (D-104)',
+    /**
+     * **Declared on day 21, when `#trade` became fillable from the opening deal** (D-284). Exempt for
+     * exactly the reason the `#plan`'s is: the deal a trade was read off is provenance, not content, and
+     * nothing he types can set or change it.
+     *
+     * **The open question above applies here too, and is now slightly sharper.** A `#trade` carries no
+     * `plan_source`, so its ticket is the only thing that distinguishes an execution the terminal
+     * supplied from one he typed from memory — and nothing on any screen says which. Whether a filled
+     * card should carry a visible mark is still a display decision nobody has ruled on; this is exempt
+     * because it is genuinely not a field, not because that question has been answered.
+     */
+    mt5_ticket: 'the opening deal it was filled from; written by the fill, never a field (D-233, D-284)',
   },
 }
 

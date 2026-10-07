@@ -27,6 +27,10 @@ class StubClient:
         self.asked.append(symbol)
         return self._answer()
 
+    def deals(self, unix_from, unix_to):
+        self.asked.append((unix_from, unix_to))
+        return self._answer()
+
 
 @pytest.fixture
 def serve():
@@ -113,6 +117,49 @@ class TestSymbol:
 
     def test_an_mt5_fault_carries_no_conversion_reason(self, serve):
         status, body = request(serve(Mt5Error("symbol_info unavailable")) + "/symbol?name=XAUUSD")
+        assert status == 502 and "reason" not in body
+
+
+class TestDeals:
+    def test_answers_the_window(self, serve):
+        wire = {"account": {"number": 53196379}, "deals": [], "balance_deals_omitted": 0, "clock": {}}
+        assert request(serve(wire) + "/deals?from=1791244800&to=1791331200") == (200, wire)
+
+    def test_passes_the_bounds_through_as_integers(self, serve):
+        """Whole seconds, never a datetime: the real package reads a naive one in the
+        HOST's zone, which is not the clock the deal stamps are on (measured, day 21)."""
+        url = serve({})
+        request(url + "/deals?from=1791244800&to=1791331200")
+        assert serve.clients[-1].asked == [(1791244800, 1791331200)]
+
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "",
+            "?from=1791244800",
+            "?to=1791331200",
+            "?from=&to=1791331200",
+            "?from=1791244800.5&to=1791331200",  # not a whole second
+            "?from=yesterday&to=today",
+            "?from=1791331200&to=1791244800",  # backwards
+            "?from=1791244800&to=1791244800",  # empty
+        ],
+    )
+    def test_a_window_it_cannot_read_is_400_and_asks_nothing(self, serve, query):
+        url = serve({})
+        assert request(url + "/deals" + query)[0] == 400
+        assert serve.clients[-1].asked == []
+
+    def test_absent_terminal_is_503(self, serve):
+        status, body = request(serve(TerminalAbsent("not running")) + "/deals?from=1&to=2")
+        assert (status, body["reason"]) == (503, "terminal")
+
+    def test_a_conversion_refusal_is_named_as_one(self, serve):
+        status, body = request(serve(NormalizeError("commission is not whole")) + "/deals?from=1&to=2")
+        assert (status, body["reason"]) == (502, "conversion")
+
+    def test_an_mt5_fault_carries_no_conversion_reason(self, serve):
+        status, body = request(serve(Mt5Error("the deal history could not be read")) + "/deals?from=1&to=2")
         assert status == 502 and "reason" not in body
 
 

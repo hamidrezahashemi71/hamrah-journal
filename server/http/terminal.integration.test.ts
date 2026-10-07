@@ -8,7 +8,8 @@ import type { SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import type { TerminalReading } from '../../shared/schemas/terminal.ts'
 import * as instruments from '../repository/instruments.ts'
-import { createTerminalSource, type TerminalSource } from '../terminal/connector.ts'
+import { type TerminalSource } from '../terminal/connector.ts'
+import { connectorAt } from '../test-support/terminal-source.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { createApp } from './app.ts'
@@ -91,7 +92,7 @@ async function fakeSymbols(status: number, body: unknown): Promise<{ url: string
 }
 
 function sourceFor(url: string): TerminalSource {
-  return createTerminalSource(url)
+  return connectorAt(url)
 }
 
 async function readTerminal(app: ReturnType<typeof appWith>) {
@@ -103,7 +104,7 @@ async function readTerminal(app: ReturnType<typeof appWith>) {
 describe('GET /api/terminal', () => {
   it('shows a running connector’s snapshot, and says where it read it from', async () => {
     const url = await fakeConnector(200, SNAPSHOT)
-    expect(await readTerminal(appWith(createTerminalSource(url)))).toEqual({
+    expect(await readTerminal(appWith(connectorAt(url)))).toEqual({
       connector_url: url,
       reading: { state: 'present', snapshot: SNAPSHOT },
     })
@@ -111,23 +112,23 @@ describe('GET /api/terminal', () => {
 
   it('reads a connector with no terminal behind it as absence', async () => {
     const url = await fakeConnector(503, { ok: false, reason: 'terminal', error: 'not running' })
-    expect((await readTerminal(appWith(createTerminalSource(url)))).reading).toEqual({ state: 'absent', reason: 'terminal' })
+    expect((await readTerminal(appWith(connectorAt(url)))).reading).toEqual({ state: 'absent', reason: 'terminal' })
   })
 
   it('reads a port nothing serves as absence of the connector — a normal answer, not an error', async () => {
     const url = await fakeConnector(200, SNAPSHOT)
     await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
     fake = null
-    expect((await readTerminal(appWith(createTerminalSource(url)))).reading).toEqual({ state: 'absent', reason: 'connector' })
+    expect((await readTerminal(appWith(connectorAt(url)))).reading).toEqual({ state: 'absent', reason: 'connector' })
   })
 
   it('reads a malformed snapshot as unreadable, never as absent', async () => {
     const url = await fakeConnector(200, { ...SNAPSHOT, orders: [{ ...SNAPSHOT.orders[0], entry_scaled: 4394.12 }] })
-    expect((await readTerminal(appWith(createTerminalSource(url)))).reading.state).toBe('unreadable')
+    expect((await readTerminal(appWith(connectorAt(url)))).reading.state).toBe('unreadable')
   })
 
   it('answers nothing but GET', async () => {
-    const app = appWith(createTerminalSource(await fakeConnector(200, SNAPSHOT)))
+    const app = appWith(connectorAt(await fakeConnector(200, SNAPSHOT)))
     for (const method of ['POST', 'PUT', 'PATCH', 'DELETE']) {
       expect((await app.request('/api/terminal', { method })).status).toBe(404)
     }

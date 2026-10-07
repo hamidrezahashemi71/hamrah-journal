@@ -7,7 +7,8 @@ import type { FillComparison } from '../../shared/fill-confirms-instrument.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
 import * as instruments from '../repository/instruments.ts'
-import { createTerminalSource, type TerminalSource } from '../terminal/connector.ts'
+import { type TerminalSource } from '../terminal/connector.ts'
+import { connectorAt } from '../test-support/terminal-source.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { createApp } from './app.ts'
@@ -88,7 +89,7 @@ function seeded(): Instrument {
 
 /** Every case posts through the real app and real `fetch`, as he would from the screen. */
 async function post(url: string, body: unknown, symbol = 'XAUUSD') {
-  return appWith(createTerminalSource(url)).request(`/api/terminal/instruments/${symbol}/confirm-fill`, {
+  return appWith(connectorAt(url)).request(`/api/terminal/instruments/${symbol}/confirm-fill`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
@@ -204,8 +205,16 @@ describe('a fill that does not prove the figure', () => {
     const response = await post(url, { ...HIS_FILL, profit_minor: 53 })
 
     expect(response.status).toBe(409)
-    const body = (await response.json()) as { comparison: FillComparison }
-    expect(body.comparison.refusals).toEqual([{ reason: 'profit-disagrees', predictedMinor: 526, reportedMinor: 53 }])
+    const body = (await response.json()) as { error: string; comparison?: FillComparison }
+    /**
+     * **Which 409 this is, asserted before anything is read off it** (day 21). There are four, and the
+     * first of them — the terminal could not be read — carries no `comparison` at all. Without this line
+     * a fake connector that merely answered slowly reported itself as
+     * `TypeError: Cannot read properties of undefined (reading 'refusals')`, which says nothing about
+     * what went wrong (§7's banner; see `server/test-support/terminal-source.ts`).
+     */
+    expect(body.error, body.error).toContain('does not prove')
+    expect(body.comparison?.refusals).toEqual([{ reason: 'profit-disagrees', predictedMinor: 526, reportedMinor: 53 }])
     expect(seeded().value_source).toBe('SEEDED')
     expect(seeded().fill_ticket).toBeNull()
   })
@@ -282,7 +291,7 @@ describe('a body that is not a fill', () => {
 
   it('refuses a body that is not JSON at all', async () => {
     const { url } = await hisTerminal()
-    const app = appWith(createTerminalSource(url))
+    const app = appWith(connectorAt(url))
 
     const response = await app.request('/api/terminal/instruments/XAUUSD/confirm-fill', {
       method: 'POST',
@@ -335,7 +344,7 @@ describe('an instrument a fill already proves', () => {
     fake = null
     const { url } = await fakeSymbols(200, agreeing)
 
-    const response = await appWith(createTerminalSource(url)).request(
+    const response = await appWith(connectorAt(url)).request(
       '/api/terminal/instruments/XAUUSD/confirm',
       { method: 'POST' },
     )

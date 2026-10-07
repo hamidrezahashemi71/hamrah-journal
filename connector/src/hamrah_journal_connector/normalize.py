@@ -52,6 +52,23 @@ def volume_hundredths(lots: float) -> int:
     return int(hundredths)
 
 
+def signed_minor(value: float, what: str) -> int:
+    """Minor units of a figure the broker charged or paid. **Signed, and zero is a
+    real answer** - unlike `exact_minor`, which vouches for a specification and
+    refuses anything that is not positive (day 21).
+
+    Commission is negative (-0.07 -> -7), swap is 0 on every intraday deal he
+    has, and an opening deal's profit is exactly 0. None of those is a fault, so
+    none may be refused - but the exactness rule is the same one and for the same
+    reason: a figure that had to be rounded to become an integer is not what the
+    broker charged, and nothing downstream could tell.
+    """
+    minor = Decimal(repr(value)).scaleb(2)
+    if minor != minor.to_integral_value():
+        raise NormalizeError(f"{what} is not a whole number of minor units: {minor}")
+    return int(minor)
+
+
 def exact_minor(value: Decimal, what: str) -> int:
     """An exact integer number of minor units, or a refusal. **Never rounded.**
 

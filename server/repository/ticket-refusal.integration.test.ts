@@ -6,7 +6,7 @@ import { createCard, getCard, listAllCards, updateCard } from './cards.ts'
 import { takeBackup } from '../backup/export.ts'
 import { restoreNewestBackup } from '../backup/restore.ts'
 import { deleteCard, restoreCard } from './deleted-cards.ts'
-import { makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -50,21 +50,32 @@ describe('filling the same order twice', () => {
   })
 
   /**
-   * **D-235's plan/trade pair is allowed by the index and refused here — today, and correctly.**
+   * **D-235's plan/trade pair, finally reachable — day 21.**
    *
    * The index keys on `(account_id, kind, mt5_ticket)` precisely so a `#plan` and the `#trade` recorded
-   * from it may both hold one `POSITION:` ticket: three kinds about one position are three records of
-   * one thing, not three counts of it. `migrate-ticket.integration.test.ts` proves the table allows it.
+   * from it may both hold one ticket: three kinds about one position are three records of one thing, not
+   * three counts of it. `migrate-ticket.integration.test.ts` proved the table allowed it from the start.
    *
-   * The repository refuses it anyway, one layer up, because `#trade` does not **declare** `mt5_ticket`
-   * until the deal fill — so `CardSchema` forces the column null on it, reading the rule off the
-   * registry (`filledFromTerminal`). Zod stricter than the DDL is the safe direction (D-015), and the
-   * day `#trade` declares the column this test's subject changes with it.
+   * Until day 21 the repository refused it anyway, one layer up, because `#trade` did not **declare**
+   * `mt5_ticket` — so `CardSchema` forced the column null on it, reading the rule off the registry. That
+   * is what this test asserted, and its own note said the subject would change the day the deal fill
+   * declared the column. It has: `tradeKind.filledFromTerminal` is `['DEAL']`, and the pair is allowed.
    */
-  it('refuses a ticket on a kind that does not declare one — for now', () => {
+  it('lets a #plan and a #trade hold one ticket, which is what the index is keyed for', () => {
     createCard(temp.db, planWithTicket())
-    expect(() => createCard(temp.db, makeCard(accountId, { kind: 'TRADE', mt5_ticket: TICKET }))).toThrow(
-      /mt5_ticket/,
+    expect(() =>
+      createCard(temp.db, makeTradeCard(accountId, { mt5_ticket: TICKET })),
+    ).not.toThrow()
+  })
+
+  /** And the thing the index exists for: one execution cannot become two cards of one kind. */
+  it('refuses a second #trade on one deal, naming the ticket and the kind', () => {
+    const deal = { mt5_ticket: 'DEAL:341997839' } as const
+    createCard(temp.db, makeTradeCard(accountId, deal))
+
+    expect(() => createCard(temp.db, makeTradeCard(accountId, deal))).toThrow(CardTicketTaken)
+    expect(() => createCard(temp.db, makeTradeCard(accountId, deal))).toThrow(
+      /DEAL:341997839 is already on a #trade/,
     )
   })
 

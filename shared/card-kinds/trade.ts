@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { IdSchema, TimeframeSchema } from '../schemas/primitives.ts'
+import { IdSchema, TicketSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -47,6 +47,20 @@ export const TradePayloadSchema = z.strictObject({
   timeframe: TimeframeSchema.nullable(),
   ...POSITION_COLUMNS,
   from_plan_card_id: IdSchema.nullable().default(null),
+  /**
+   * **The deal this trade was filled from** — `DEAL:<n>`, and declared here because
+   * `filledFromTerminal` below is no longer empty (D-254's rule: a kind declares the column exactly
+   * when that list is non-empty, held by `index.test.ts`).
+   *
+   * Write-once, in the two places D-087 requires: `NEVER_UPDATED` in the repository and the update
+   * input's omit list, which it already shares with a `#plan`'s. A patch can never move a ticket
+   * from one card to another, because that would let one execution be counted twice without ever
+   * inserting a row (D-255).
+   *
+   * No column records *that* it was filled, the way a plan's `plan_source` does: a `DEAL:` prefix is
+   * only ever written at the connector boundary, so the ticket is its own evidence.
+   */
+  mt5_ticket: TicketSchema.nullable().default(null),
 })
 
 export const tradeKind = {
@@ -61,11 +75,14 @@ export const tradeKind = {
   linkedFrom: 'PLAN',
   settles: null,
   /**
-   * Empty **today**, not forever: a trade is filled from the **opening deal**, and that is its own
-   * session. `DEAL:` is a prefix with nothing behind it until then — no history call is on the
-   * connector's allow-list (D-237), so there is nothing to fill from.
+   * **The opening deal, since day 21.** `history_deals_get` joined the connector's allow-list in the
+   * same session, so `DEAL:` finally has something behind it (D-237 deferred it to exactly here).
+   *
+   * One namespace, and only the opening half of a position: the **closing** deal fills a `#result`,
+   * which is day 23's. That is why `DEAL` is claimed by this kind alone and why
+   * `shared/trade-fill.ts` refuses an `OUT` deal by name rather than quietly taking it.
    */
-  filledFromTerminal: [],
+  filledFromTerminal: ['DEAL'],
 } as const satisfies CardKindDefinition
 
 export type TradePayload = z.infer<typeof TradePayloadSchema>

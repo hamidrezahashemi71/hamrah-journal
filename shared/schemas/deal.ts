@@ -1,0 +1,145 @@
+import { z } from 'zod'
+
+import { PriceScaleSchema } from './instrument.ts'
+import {
+  BrokerAccountNumberSchema,
+  CurrencySchema,
+  MinorAmountSchema,
+  ScaledPriceSchema,
+  TicketSchema,
+  VolumeLotsSchema,
+} from './primitives.ts'
+
+/**
+ * **What the connector says about executed deals** (day 21) — the shape the `#trade` fill reads.
+ *
+ * A separate call from the snapshot, and a separate shape, because they answer different questions:
+ * `/snapshot` is what the terminal holds *now*, and this is what it *did*. The fill needs the second,
+ * and `#/terminal`'s page has no business reading a trading history to display a list of open orders.
+ *
+ * Every number is an integer on the way in (`PHASE2_MT5_FILL_SPEC.md` §6) — including, for the first
+ * time in this project, money the broker charged. `commission_minor` and `swap_minor` are signed and
+ * may be zero: a commission is negative, an intraday swap is nothing, and an opening deal's profit is
+ * exactly nothing. None of the three is a fault, so none may be refused.
+ *
+ * **The broker's own stamp crosses unconverted**, as a whole number of seconds on the broker's clock.
+ * It is `broker_time_unix` rather than a date-time string because the connector has no business
+ * claiming a zone it has not measured — `shared/broker-clock.ts` is where that is decided, and
+ * `brokerStampIso` is where this becomes something a person can read.
+ */
+
+/** A symbol as the broker names it — not `SymbolSchema`, which is the journal's own, stricter spelling. */
+const BrokerSymbolSchema = z.string().min(1).max(32)
+
+/**
+ * **`BALANCE` is absent on purpose.** The connector leaves his deposits out of the list and reports how
+ * many it left out, so a deal that reaches this schema is always an execution. A `BALANCE` member here
+ * would be a branch nothing could ever take, and a refusal written for it would be a sentence no one
+ * would ever see to correct.
+ */
+export const DealTypeSchema = z.enum(['BUY', 'SELL'])
+
+/**
+ * All four of MetaTrader's entry kinds, because all four are real. Which of them a `#trade` may be
+ * filled from is the journal's decision (`shared/trade-fill.ts`), and it refuses the others by the word
+ * rather than by a number.
+ */
+export const DealEntrySchema = z.enum(['IN', 'OUT', 'INOUT', 'OUT_BY'])
+
+export const DealSchema = z.strictObject({
+  /** Narrowed the way `TerminalOrderSchema` narrows its own: a deal row carries a `DEAL:` ticket. */
+  ticket: TicketSchema.refine((ticket) => ticket.startsWith('DEAL:'), 'an executed deal carries a DEAL: ticket'),
+  /**
+   * The order that produced this deal, and the position it belongs to — bare numbers, never tickets.
+   *
+   * They are here so that a `#plan` holding `ORDER:<n>` can find its deal by **asking the deal**, rather
+   * than by assuming MetaTrader numbers a position after the order that opened it. That assumption is
+   * true on his terminal — measured — and D-233 declined to depend on it, which these two fields are
+   * what makes possible. No ticket is ever built out of either (D-233: the namespace is written once, at
+   * the boundary, from the function the value came from).
+   */
+  order: z.int().positive(),
+  position_id: z.int().positive(),
+  symbol: BrokerSymbolSchema,
+  deal_type: DealTypeSchema,
+  entry: DealEntrySchema,
+  price_scale: PriceScaleSchema,
+  price_scaled: ScaledPriceSchema,
+  volume_lots_hundredths: VolumeLotsSchema,
+  /** Signed, and zero is a real answer — see the note at the top of this file. */
+  commission_minor: MinorAmountSchema,
+  swap_minor: MinorAmountSchema,
+  profit_minor: MinorAmountSchema,
+  /**
+   * Zero on every deal his broker has ever charged him, and read anyway. The journal has no column for
+   * a fee, so `trade-fill.ts` **refuses** a deal that carries one rather than dropping the money: a
+   * figure that is always zero is not a figure that may be assumed away.
+   */
+  fee_minor: MinorAmountSchema,
+  /** Whole seconds on the BROKER's clock, verbatim. Not an instant until something measures the offset. */
+  broker_time_unix: z.int().positive(),
+})
+
+/**
+ * One reading of a symbol's last-quote time, beside the host clock as it stood at that call.
+ *
+ * The pair is the measurement. Neither number means anything alone: the quote time is the broker's
+ * clock, the host reading is his, and the difference is the offset plus however stale the quote is.
+ */
+export const ClockSampleSchema = z.strictObject({
+  symbol: BrokerSymbolSchema,
+  quote_time: z.int().nonnegative(),
+  host_unix_ms: z.int().positive(),
+})
+
+/**
+ * The samples, and one later re-read of a symbol already sampled.
+ *
+ * **The refinement is D-264's lesson, one layer along:** a re-read of a symbol that was never sampled
+ * cannot be compared with anything, so it is not a clock the journal may refuse for being stale — it is
+ * a connector that answered about something else. That makes the whole reading `unreadable`, which is
+ * where a defect belongs (D-241), rather than a verdict in the clock's own union.
+ */
+export const ClockSamplesSchema = z
+  .strictObject({
+    samples: z.array(ClockSampleSchema),
+    recheck: ClockSampleSchema.nullable(),
+  })
+  .refine(
+    (clock) => clock.recheck === null || clock.samples.some((sample) => sample.symbol === clock.recheck?.symbol),
+    'the re-read names a symbol that was never sampled, so nothing can be compared with it',
+  )
+
+export const DealsSnapshotSchema = z.strictObject({
+  account: z.strictObject({
+    number: BrokerAccountNumberSchema,
+    company: z.string(),
+    server: z.string(),
+    currency: CurrencySchema,
+    trade_mode: z.enum(['DEMO', 'CONTEST', 'REAL']),
+  }),
+  deals: z.array(DealSchema),
+  /**
+   * How many balance rows were left out — his ten deposits, on the day this was built. Reported rather
+   * than silently dropped: a deposit is not a candidate for a trade, and a list that is quietly shorter
+   * than the broker's History tab is a list he cannot check.
+   */
+  balance_deals_omitted: z.int().nonnegative(),
+  clock: ClockSamplesSchema,
+})
+
+/** The same three states as a terminal reading, for the same reasons (`terminal.ts`, D-241). */
+export const DealsReadingSchema = z.discriminatedUnion('state', [
+  z.strictObject({ state: z.literal('absent'), reason: z.enum(['connector', 'terminal']) }),
+  z.strictObject({ state: z.literal('unreadable'), detail: z.string() }),
+  z.strictObject({ state: z.literal('refused'), detail: z.string() }),
+  z.strictObject({ state: z.literal('present'), snapshot: DealsSnapshotSchema }),
+])
+
+export type Deal = z.infer<typeof DealSchema>
+export type DealType = z.infer<typeof DealTypeSchema>
+export type DealEntry = z.infer<typeof DealEntrySchema>
+export type ClockSample = z.infer<typeof ClockSampleSchema>
+export type ClockSamples = z.infer<typeof ClockSamplesSchema>
+export type DealsSnapshot = z.infer<typeof DealsSnapshotSchema>
+export type DealsReading = z.infer<typeof DealsReadingSchema>

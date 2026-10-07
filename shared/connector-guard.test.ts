@@ -29,19 +29,59 @@ describe('R1 — the order surface', () => {
 })
 
 describe('R2 — the allow-list', () => {
-  it.each(['mt5.symbol_select("X", True)', 'mt5.history_deals_get(a, b)', 'mt5.login(1)', 'mt5.copy_rates_range()'])(
-    'flags %s',
-    (source) => {
-      expect(rulesIn(source)).toEqual(['R2'])
-    },
-  )
+  it.each([
+    'mt5.symbol_select("X", True)',
+    'mt5.login(1)',
+    'mt5.copy_rates_range()',
+    /**
+     * **The history functions that stay refused** (day 21). `history_deals_get` moved out of this list
+     * and into the allowed one when the `#trade` fill came to read deals — an inventory change, not a
+     * behavioural one. These three are what makes that a *narrowing* rather than "history is allowed
+     * now": a count the fill never asks for, and an order surface whose tickets D-233's namespace rule
+     * has nothing to say about yet.
+     */
+    'mt5.history_deals_total(a, b)',
+    'mt5.history_orders_get(a, b)',
+    'mt5.history_orders_total(a, b)',
+  ])('flags %s', (source) => {
+    expect(rulesIn(source)).toEqual(['R2'])
+  })
 
   it('lets every allowed call through', () => {
     const source = [
       'mt5.initialize()', 'mt5.shutdown()', 'mt5.terminal_info()', 'mt5.account_info()',
       'mt5.last_error()', 'mt5.orders_get()', 'mt5.positions_get()', 'mt5.symbol_info("XAUUSD")',
+      'mt5.history_deals_get(unix_from, unix_to)',
     ].join('\n')
     expect(rulesIn(source)).toEqual([])
+  })
+
+  /**
+   * **The guard allows calls, not fields** (D-237) — so every name a deal carries had to be checked by
+   * hand, as an attribute *and* as a wire key, before `normalize_deal` was written. Day 16 learned this
+   * the hard way: `login` names an MT5 function, and R5 refuses a string spelling one.
+   *
+   * `order` is the name worth looking at twice. R1 fires on `order_send`, `order_check` and
+   * `order_calc*`, and R5 on a string holding `order_`; a bare `order` is neither, and it is what the
+   * deal calls the order that produced it (`position_id` is the other). Kept as a test rather than as a
+   * sentence, because the thing that would break it is someone widening R1 to `order*`.
+   */
+  it('lets every field of a deal through, by attribute and as a wire key', () => {
+    const attributes = [
+      'x = (d.ticket, d.order, d.time, d.time_msc, d.type, d.entry, d.magic,',
+      '     d.position_id, d.reason, d.volume, d.price, d.commission, d.swap,',
+      '     d.profit, d.fee, d.symbol, d.comment, d.external_id)',
+    ].join('\n')
+    const wireKeys = [
+      'row = {"ticket": 1, "order": 2, "position_id": 3, "deal_type": 4, "entry": 5,',
+      '       "commission_minor": 6, "swap_minor": 7, "profit_minor": 8, "fee_minor": 9,',
+      '       "broker_time_unix": 10, "quote_time": 11}',
+    ].join('\n')
+    const enums = 'DEAL_TYPES = {0: "BUY", 1: "SELL", 2: "BALANCE"}\nDEAL_ENTRIES = {0: "IN", 1: "OUT"}'
+
+    expect(rulesIn(attributes)).toEqual([])
+    expect(rulesIn(wireKeys)).toEqual([])
+    expect(rulesIn(enums)).toEqual([])
   })
 })
 

@@ -75,6 +75,30 @@ describe('seedFrom — the plan as a starting point', () => {
     }
   })
 
+  /**
+   * **The ticket never crosses** (day 21, D-233).
+   *
+   * Both kinds declare `mt5_ticket` from this session on, so this is the column that would have been
+   * carried by default — and carrying it is the one thing D-233 forbids: a prefix is written once, at the
+   * connector boundary, from the MT5 function the value came from. A `#trade` holding its plan's
+   * `POSITION:` ticket would be claiming to have been filled from a position, in a **write-once** column
+   * the create route accepts, with no way to correct it afterwards.
+   *
+   * A trade's ticket is the opening deal, `DEAL:<n>`, and it comes from the deal fill or from nowhere.
+   */
+  it('never carries the plan’s MetaTrader ticket into the trade', () => {
+    const filled = card({
+      symbol: 'XAUUSD',
+      direction: 'LONG',
+      entry_price_scaled: 439_412,
+      mt5_ticket: 'POSITION:385816903',
+      plan_source: 'OPEN_POSITION',
+    })
+
+    expect(filled.mt5_ticket).toBe('POSITION:385816903')
+    expect(seedFrom(filled, CARD_KINDS.TRADE)).not.toHaveProperty('mt5_ticket')
+  })
+
   /** scope-warden's edge case: a partial plan must not come back with the gaps filled in. */
   it('carries an empty column as empty, and invents nothing', () => {
     const plan = card({ symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 439_412 })

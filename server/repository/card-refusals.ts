@@ -1,6 +1,7 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { planLinkRefusal } from '../../shared/card-kinds/link.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import { TicketSchema, type Ticket } from '../../shared/schemas/primitives.ts'
 import type { LinkTargets } from './cards.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMNS } from './card-columns.ts'
@@ -51,6 +52,30 @@ export function cardHoldingTicket(db: Db, accountId: string, kind: string, ticke
     )
     .get(accountId, kind, ticket)
   return row === undefined ? null : CardSchema.parse(row)
+}
+
+/**
+ * **Every ticket live cards of one kind already hold in one account** (day 21).
+ *
+ * The same question `cardHoldingTicket` answers, asked in advance and for a list: the `#trade` fill shows
+ * one row per deal in the terminal's history, and each has to say whether it has already been recorded.
+ * Asking per row would be one query per deal to answer a question one query answers.
+ *
+ * **Live only, for the same reason and with the same consequence** — it must permit exactly what
+ * `idx_cards_ticket` permits (D-258). A deleted card's ticket is free, so a deal it came from must be
+ * offered again, not greyed out against a card he cannot see.
+ *
+ * It returns tickets rather than cards because that is all the caller compares. The refusal that
+ * *names* the card is `cardHoldingTicket`'s, on the write that follows.
+ */
+export function ticketsHeldBy(db: Db, accountId: string, kind: string): Ticket[] {
+  const rows = db
+    .prepare(
+      `SELECT mt5_ticket FROM cards
+        WHERE account_id = ? AND kind = ? AND mt5_ticket IS NOT NULL AND ${visible('live')}`,
+    )
+    .all(accountId, kind)
+  return rows.map((row) => TicketSchema.parse((row as { mt5_ticket: unknown }).mt5_ticket))
 }
 
 /**

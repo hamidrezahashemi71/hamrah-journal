@@ -130,8 +130,10 @@ describe('the card-kind registry', () => {
 
   /**
    * **A namespace belongs to at most one kind**, or `kindFilledFrom` would have to choose and would be
-   * choosing silently. Today only `#plan` claims any; `DEAL` is claimed by nothing until the `#trade`
-   * and `#result` fills, and this is what will stop both of them claiming it.
+   * choosing silently. `#plan` claims `ORDER` and `POSITION`; `#trade` claims `DEAL` since day 21. This
+   * is what stops the `#result` fill (day 23) claiming `DEAL` as well — it fills from the **closing**
+   * deal, which is the same namespace, so the two cannot be told apart by a prefix. Whatever that
+   * session does, it does not do it by adding `DEAL` here.
    */
   it('lets no two kinds claim the same terminal namespace', () => {
     const claimed = CARD_KIND_LIST.flatMap((kind) => kind.filledFromTerminal)
@@ -142,8 +144,8 @@ describe('the card-kind registry', () => {
   it('finds the kind a terminal row of each namespace opens', () => {
     expect(kindFilledFrom('ORDER')?.id).toBe('PLAN')
     expect(kindFilledFrom('POSITION')?.id).toBe('PLAN')
-    // A deal is a finished thing. Nothing fills from one yet, and a plan never will (MT5 §11).
-    expect(kindFilledFrom('DEAL')).toBeNull()
+    // Day 21: an opening deal opens a `#trade`. A plan never will (MT5 §11).
+    expect(kindFilledFrom('DEAL')?.id).toBe('TRADE')
   })
 
   it('gives every kind a non-empty label', () => {

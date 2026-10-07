@@ -1,0 +1,114 @@
+import { Hono } from 'hono'
+
+import { brokerClockFrom, type BrokerClock } from '../../shared/broker-clock.ts'
+import { kindFilledFrom } from '../../shared/card-kinds/index.ts'
+import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
+import type { Deal, DealsReading } from '../../shared/schemas/deal.ts'
+import { bindingOf, type Binding } from '../../shared/terminal-fill.ts'
+import { tradeFillFor, type TradeFillOutcome } from '../../shared/trade-fill.ts'
+import type { Db } from '../db/connection.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { ticketsHeldBy } from '../repository/card-refusals.ts'
+import { listInstruments } from '../repository/instruments.ts'
+import type { TerminalSource } from '../terminal/connector.ts'
+
+/**
+ * **What MetaTrader's history says, and what the journal would make of each deal** (day 21).
+ *
+ * Its own file rather than another route in `terminal.ts`, which is 205 lines against a 250 ceiling
+ * (D-141) — and the seam is real: that file is about one instrument's figures, this is about
+ * executions.
+ *
+ * ## The verdict is computed HERE, not in the client
+ *
+ * The same reason the confirm routes re-decide rather than trust what they are sent: the screen that
+ * offers a control computed its verdict from a read that is already seconds old, and the next thing
+ * that happens is a write. A client that decided for itself would also be a second place where
+ * `tradeFillFor`'s rules live.
+ *
+ * ## What it reads, and what it refuses to depend on
+ *
+ * One connector call, whose account rides on the same lock as the deals (D-260's rule applied to a
+ * second pair of facts), plus two repository reads. **The window is generous and never depends on the
+ * clock**: a deal's membership of this list is decided by whole seconds either side of the day he is
+ * on, and which day it belongs to is still his — a fill never moves a card between days (§5).
+ */
+
+/** His day, plus a day either side, in whole seconds on the broker's clock. */
+const DAY_SECONDS = 24 * 60 * 60
+
+/**
+ * **Built from `Date.UTC`, deliberately.**
+ *
+ * The bounds are not instants and must not be computed as though they were: they are the broker's own
+ * clock, which is encoded as if it were UTC. Going through local time here would shift the window by
+ * this machine's offset — harmless today, because the window is a day wider than it needs to be in both
+ * directions, and still the wrong arithmetic to leave in a file about broker clocks.
+ */
+export function dealWindowFor(day: string): { from: number; to: number } {
+  const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
+  const midnight = Date.UTC(year, month - 1, date) / 1000
+  return { from: midnight - DAY_SECONDS, to: midnight + 2 * DAY_SECONDS }
+}
+
+/** One deal, beside what the journal would do with it. */
+export interface DealOffer {
+  readonly deal: Deal
+  readonly outcome: TradeFillOutcome
+}
+
+export interface DealsAnswer {
+  readonly connector_url: string | null
+  readonly reading: DealsReading
+  /** Null unless the deals were read — there is nothing to judge otherwise. */
+  readonly binding: Binding | null
+  readonly clock: BrokerClock | null
+  readonly offers: readonly DealOffer[]
+  /** The window asked for, so a test can assert which one was read rather than believe it (§7's banner). */
+  readonly window: { from: number; to: number }
+}
+
+export function terminalDealsRoutes(source: TerminalSource, db: Db) {
+  return new Hono().get('/', async (c) => {
+    const day = LocalDaySchema.safeParse(c.req.query('day'))
+    if (!day.success) return c.json({ error: 'a day is needed, as YYYY-MM-DD' } as const, 400)
+
+    const accountId = c.req.query('account')
+    const account = accountId === undefined ? null : getAccount(db, accountId)
+    if (account === null) return c.json({ error: 'not found' } as const, 404)
+
+    const window = dealWindowFor(day.data)
+    const reading = await source.readDeals(window.from, window.to, c.req.raw.signal)
+    if (reading.state !== 'present') {
+      return c.json({ connector_url: source.url, reading, binding: null, clock: null, offers: [], window })
+    }
+
+    /**
+     * **The binding is judged here and the offers are still computed.** A mismatch refuses the *fill*,
+     * which is the write, and the panel is what says so — D-244's refusal belongs on the control, not on
+     * the reading. Computing the list anyway means the screen can show him *which* account's history he
+     * is looking at beside *which* account he is in, which is the whole of why that refusal exists.
+     */
+    const binding = bindingOf(account.mt5_account_number, reading.snapshot.account.number)
+    const clock = brokerClockFrom(reading.snapshot.clock)
+    const instruments = listInstruments(db)
+
+    /**
+     * Which kind a `DEAL:` row opens is the registry's answer, never a literal here (D-254, rule 7) —
+     * so the tickets already spoken for are read for that kind rather than for one this file names.
+     */
+    const filled = kindFilledFrom('DEAL')
+    const taken = filled === null ? [] : ticketsHeldBy(db, account.id, filled.id)
+
+    const offers = reading.snapshot.deals.map((deal) => ({
+      deal,
+      outcome: tradeFillFor(deal, instruments, clock, taken),
+    }))
+
+    return c.json({ connector_url: source.url, reading, binding, clock, offers, window })
+  })
+}
+
+export const TERMINAL_DEALS_PATH = '/deals'
+
+export type TerminalDealsAppType = ReturnType<typeof terminalDealsRoutes>

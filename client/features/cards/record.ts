@@ -37,6 +37,17 @@ export function recordTargetFor(source: Card): RecordTarget | null {
  *   (D-083, D-113), measured against the trade's own balance. Copying the plan's would store the
  *   intention in the column that is supposed to record the execution — the exact column the later
  *   plan-versus-trade comparison reads. The form recomputes it from the seeded volume instead.
+ * - `mt5_ticket` — **added on day 21, and the reason is the whole of D-233.** A `#trade` declares the
+ *   column from this session on, so without this line a plan's `ORDER:<n>` or `POSITION:<n>` would be
+ *   copied into the trade recorded from it and saved: the create route accepts the ticket, and the
+ *   column is write-once, so it could never be corrected afterwards. A ticket's prefix comes from the
+ *   MT5 function the value came from, written once at the connector boundary and **never inferred** —
+ *   and a ticket carried across from another card is inference wearing a copy's clothes. A trade's
+ *   ticket is the opening deal it was filled from, `DEAL:<n>`, or it is nothing at all. The slippage
+ *   §13.2 is about comes from comparing the plan's numbers with the trade's, not from sharing a ticket.
+ *
+ *   Found by `client/features/cards/record.test.ts` going red on the registry change, which is the one
+ *   kind of red that is worth more than the test it broke.
  */
 const NOT_CARRIED = new Set([
   'body',
@@ -44,6 +55,7 @@ const NOT_CARRIED = new Set([
   'balance_at_plan_minor',
   'risk_pct_bp',
   'risk_input_mode',
+  'mt5_ticket',
 ])
 
 /**

@@ -10,6 +10,7 @@ import type { Db } from '../db/connection.ts'
 import * as instruments from '../repository/instruments.ts'
 import type { Confirmation } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import { terminalDealsRoutes, TERMINAL_DEALS_PATH } from './terminal-deals.ts'
 
 /**
  * **Everything the journal reads from MetaTrader** (day 16, day 19).
@@ -99,6 +100,15 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
+    /**
+     * **The deal history, in its own file** (day 21) — mounted here rather than written here, because
+     * this file is at its length ceiling and because executions are a different subject from one
+     * instrument's figures. Mounting it on this sub-app keeps D-241's property exactly as it was:
+     * everything that can reach MetaTrader still hangs off `main.ts`, and nothing `createApp` imports
+     * can reach any of it.
+     */
+    .route(TERMINAL_DEALS_PATH, terminalDealsRoutes(source, db))
+
     .get('/', async (c) => {
       const reading = await source.read(c.req.raw.signal)
       return c.json({ connector_url: source.url, reading })

@@ -1,3 +1,4 @@
+import { DealsSnapshotSchema, type DealsReading } from '../../shared/schemas/deal.ts'
 import { BrokerSpecSchema, type SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import { TerminalSnapshotSchema, type TerminalReading } from '../../shared/schemas/terminal.ts'
 
@@ -20,6 +21,16 @@ export interface TerminalSource {
    * the journal asks about the symbols **it** holds, and those need no open order to be asked about.
    */
   readSpecification(symbol: string, signal?: AbortSignal): Promise<SpecReading>
+  /**
+   * The executed deals in a window, with the account they were read beside and the samples the broker
+   * clock is measured from (day 21).
+   *
+   * **The bounds are whole seconds on the broker's own clock.** They are integers all the way to
+   * MetaTrader because a naive `datetime` is read there in the host's time zone — measured, not assumed.
+   * The window is deliberately generous, so which deals come back never depends on the clock verdict;
+   * only the converted instant does.
+   */
+  readDeals(unixFrom: number, unixTo: number, signal?: AbortSignal): Promise<DealsReading>
 }
 
 export const DEFAULT_CONNECTOR_URL = 'http://127.0.0.1:18813'
@@ -27,10 +38,18 @@ export const DEFAULT_CONNECTOR_URL = 'http://127.0.0.1:18813'
 /** A bound on the wait, so "absent" is an answer rather than a spinner (the day-16 brief, §3). */
 const TIMEOUT_MS = 1500
 
+/**
+ * The deals read's own bound: the connector waits ~1.5 s inside it to watch the broker's quote move
+ * (day 21), so 1500 ms would time out every single time. Still a bound, and still short enough that an
+ * absent connector is an answer.
+ */
+const DEALS_TIMEOUT_MS = 5000
+
 export function createTerminalSource(
   baseUrl: string,
   fetchImpl: typeof fetch = fetch,
   timeoutMs: number = TIMEOUT_MS,
+  dealsTimeoutMs: number = DEALS_TIMEOUT_MS,
 ): TerminalSource {
   const url = baseUrl.replace(/\/+$/, '')
 
@@ -38,8 +57,12 @@ export function createTerminalSource(
    * Everything the two reads share: the bounded wait, absence of the connector, absence of the terminal,
    * and a body that is not JSON. Only what a successful answer *means* differs, so only that is passed in.
    */
-  async function get(path: string, outer: AbortSignal | undefined): Promise<Response | 'absent-connector'> {
-    const signal = outer === undefined ? AbortSignal.timeout(timeoutMs) : AbortSignal.any([outer, AbortSignal.timeout(timeoutMs)])
+  async function get(
+    path: string,
+    outer: AbortSignal | undefined,
+    bound: number = timeoutMs,
+  ): Promise<Response | 'absent-connector'> {
+    const signal = outer === undefined ? AbortSignal.timeout(bound) : AbortSignal.any([outer, AbortSignal.timeout(bound)])
     try {
       return await fetchImpl(`${url}${path}`, { method: 'GET', signal, redirect: 'error' })
     } catch (cause: unknown) {
@@ -103,6 +126,40 @@ export function createTerminalSource(
         return { state: 'unreadable', detail: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a specification'}` }
       }
       return { state: 'present', spec: parsed.data }
+    },
+
+    /**
+     * **A longer deadline than the snapshot's, on purpose.** This read waits inside the connector to see
+     * whether the broker's quote advances — the only way, with a quote time measured in whole seconds, to
+     * tell a live market from a closed one — so the bound that makes "absent" an answer rather than a
+     * spinner has to allow for that wait. The wait is the connector's; the deadline is ours.
+     */
+    async readDeals(unixFrom, unixTo, outer) {
+      const response = await get(`/deals?from=${String(unixFrom)}&to=${String(unixTo)}`, outer, dealsTimeoutMs)
+      if (response === 'absent-connector') return { state: 'absent', reason: 'connector' }
+
+      if (response.status === 503) return { state: 'absent', reason: 'terminal' }
+
+      /** The same separation as a specification's: a refusal the broker's numbers forced is not a defect. */
+      if (!response.ok) {
+        const body = await bodyOf(response)
+        if (body.reason === 'conversion') return { state: 'refused', detail: body.error }
+        return { state: 'unreadable', detail: `the connector answered ${String(response.status)}: ${body.error}` }
+      }
+
+      let body: unknown
+      try {
+        body = await response.json()
+      } catch {
+        return { state: 'unreadable', detail: 'the connector did not answer with JSON' }
+      }
+
+      const parsed = DealsSnapshotSchema.safeParse(body)
+      if (!parsed.success) {
+        const issue = parsed.error.issues[0]
+        return { state: 'unreadable', detail: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a deal history'}` }
+      }
+      return { state: 'present', snapshot: parsed.data }
     },
   }
 }
