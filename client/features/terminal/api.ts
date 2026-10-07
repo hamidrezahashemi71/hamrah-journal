@@ -6,6 +6,7 @@ import type { InstrumentFill } from '../../../shared/schemas/instrument-fill.ts'
 import type { SpecReading } from '../../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { TerminalReading } from '../../../shared/schemas/terminal.ts'
+import type { DealsAnswer } from '../../../server/http/terminal-deals.ts'
 import type { TerminalAppType } from '../../../server/http/terminal.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -38,6 +39,22 @@ export interface InstrumentsAnswer {
 
 export async function readTerminal(signal: AbortSignal): Promise<TerminalAnswer> {
   return unwrap<TerminalAnswer>(await terminal.index.$get(undefined, { init: { signal } }))
+}
+
+/**
+ * **The day's executed deals, and what the journal would make of each** (day 21).
+ *
+ * A separate call from `readTerminal`, and deliberately so: `/snapshot` is what the terminal holds *now*
+ * and this is what it *did*. `#/terminal`'s page has no business reading a trading history to list open
+ * orders, and this read waits ~1.5 s inside the connector while the broker's quote is watched moving.
+ *
+ * Every verdict in the answer was computed on the **server** (`terminal-deals.ts`): a screen's verdict is
+ * seconds old by the time a control is pressed, and the next thing that happens is a write.
+ */
+export async function readDeals(day: string, accountId: string, signal: AbortSignal): Promise<DealsAnswer> {
+  return unwrap<DealsAnswer>(
+    await terminal.deals.$get({ query: { day, account: accountId } }, { init: { signal } }),
+  )
 }
 
 export async function readInstrumentSpecs(signal: AbortSignal): Promise<InstrumentsAnswer> {

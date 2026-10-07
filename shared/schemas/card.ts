@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
 import { assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
 import {
+  BrokerTimeSchema,
   DirectionSchema,
   IdSchema,
   IsoInstantSchema,
@@ -105,6 +106,20 @@ export const CardRowSchema = z.strictObject({
    */
   mt5_ticket: TicketSchema.nullable().default(null),
 
+  /**
+   * **What the broker charged, and what its clock said** — migration 0012, day 21B. `#trade` only,
+   * which the registry says and the rule below enforces.
+   *
+   * Signed and zero-permitting: a commission is negative, a swap he pays is negative, and every
+   * intraday deal he has carries a swap of exactly nothing. Kept apart from `profit_minor` because a
+   * `#result`'s figure is the net one (D-223) and Net R needs the two separately
+   * (`TRADING_MATH_AUDIT_AND_PLACEMENT.md` §1.6).
+   */
+  commission_minor: MinorAmountSchema.nullable().default(null),
+  swap_minor: MinorAmountSchema.nullable().default(null),
+  /** The broker's wall clock, verbatim, with no offset — `occurred_at` is the instant (D-276). */
+  mt5_broker_time: BrokerTimeSchema.nullable().default(null),
+
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
   created_at: IsoInstantSchema,
@@ -132,6 +147,9 @@ const KIND_CONDITIONAL_COLUMNS = [
   'plan_source',
   'from_plan_card_id',
   'mt5_ticket',
+  'commission_minor',
+  'swap_minor',
+  'mt5_broker_time',
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {

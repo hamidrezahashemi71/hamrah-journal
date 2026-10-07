@@ -788,3 +788,53 @@ and right-to-left, photographed, and measured:
 
 The one thing worth knowing: it is the *pair's order* doing the work, so if a future edit ever isolated the
 two prices together as one left-to-right run, the arrow would have to become `→` in the same edit.
+
+---
+
+## 25. Recording a trade from a deal (day 21B) — **PROPOSED, awaiting the owner's ruling**
+
+Nine strings, in `client/features/fill/locale/`, added beside §22's plan fill rather than in a file of
+their own — same panel, same vocabulary. **Under the standing rule these are proposals: correct the list
+and the files follow.** §22 and §21 are still awaiting a ruling too; §23's approval settled §23.
+
+Vocabulary reused rather than reinvented: `نماد` for instrument (ruled 2026-10-06, D-267), and `تیکت`,
+`ترمینال`, `متاتریدر` from §20 and §22. `#trade` stays Latin wherever the tag itself is shown, as `#plan`
+does. Every figure — tickets, symbols, counts, minor units — stays Latin inside `ltr` (D-163): a ticket
+read backwards is a different ticket.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `deals.title` | section heading in the fill panel | Trades executed | معامله‌های انجام‌شده |
+| `deals.fill` | the control on a deal's row | Record this trade | ثبت این معامله |
+| `deals.empty` | when the day has no executed deals | No executed trades in the terminal for this day. | برای این روز معاملهٔ انجام‌شده‌ای در ترمینال نیست. |
+| `deals.omitted` | one line under the rows | *N* balance entries (deposits and withdrawals) are not shown: they are not trades. | *N* ردیف موجودی (واریز و برداشت) نشان داده نشده: آن‌ها معامله نیستند. |
+| `deals.notAnOpening` | refusal, per row | This is the closing side of a *SYMBOL* position, not the entry. A result card will be filled from it later; the entry is the row above or below. | این سمت بستن یک پوزیشن *SYMBOL* است، نه ورود آن. بعداً کارت نتیجه از آن پر می‌شود؛ ورود، ردیف بالا یا پایین همین است. |
+| `deals.feeCharged` | refusal, per row | The broker charged a fee on this deal (*N* in minor units) and this journal has nowhere to record it, so nothing was filled. Record this trade by hand. | بروکر روی این معامله کارمزدی گرفته (*N* به یکای خرد) و این ژورنال جایی برای ثبتش ندارد، پس چیزی پر نشد. این معامله را دستی ثبت کنید. |
+| `deals.alreadyRecorded` | refusal, per row | *TICKET* is already on a #trade in this account, so it cannot be recorded twice. | *TICKET* همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود. |
+| `deals.clockUnmeasurable` | one line above the rows | The broker's clock could not be measured just now, so these trades will open with your own time rather than the broker's. The broker's own stamp is shown on each row and is saved with the card. | ساعت بروکر همین حالا اندازه‌گیری نشد، پس این معامله‌ها با زمان خودتان باز می‌شوند، نه زمان بروکر. مهر زمانی خود بروکر روی هر ردیف نشان داده شده و با کارت ذخیره می‌شود. |
+
+Two refusals are reused from §22 unchanged, because they are the same refusals: `unknownSymbol` (which is
+what refuses **US30**) and `scaleMismatch`.
+
+### Three questions for the ruling
+
+1. **`معامله‌های انجام‌شده` for "Trades executed".** It is the heading that separates the two halves of the
+   panel — the orders and positions a plan fills from, above, and the executions a trade fills from, below.
+   Is `انجام‌شده` right, or would `اجراشده` read better for an execution? The word has to distinguish *this
+   has happened* from *this is waiting*, since the panel shows both.
+
+2. **`ردیف موجودی` for a balance entry.** His ten deposits are left out of the list and counted, so the list
+   can be checked against MetaTrader's History tab. Is `ردیف موجودی` the right phrase for a deposit or
+   withdrawal row, or should it name them directly — `واریز و برداشت` alone, without `ردیف موجودی`?
+
+3. **Three refusals that must not read as faults.** A closing deal is the other half of a position; a fee is
+   something the journal cannot record rather than something he did wrong; an unmeasurable clock loses a
+   derived instant and nothing else. The English was written to avoid blame and the Farsi follows it. **If
+   any of the three reads like an error in Farsi, that is the thing to correct** — a refusal he reads as a
+   fault is one he will stop trusting.
+
+### One thing that is not a question
+
+`#trade` is left Latin inside a Farsi sentence (`روی یک #trade در این حساب`), exactly as `#plan` is in §22.
+It is the hashtag the card is named by on screen, so translating it would name something that does not
+appear anywhere.

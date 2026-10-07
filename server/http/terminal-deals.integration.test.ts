@@ -123,6 +123,7 @@ describe('his own day, read end to end', () => {
         seed: { symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_674, volume_lots_hundredths: 1 },
         mt5_ticket: 'DEAL:341997839',
         position_id: 385_735_537,
+        order: 385_735_537,
         commission_minor: -7,
         swap_minor: 0,
         broker_time: '2026-10-06T11:35:33',

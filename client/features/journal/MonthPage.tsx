@@ -16,7 +16,7 @@ import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { FillFromTerminal } from '../fill/FillFromTerminal.tsx'
-import { fillTargetFor } from '../fill/target.ts'
+import { dealFillTargetFor, fillTargetFor } from '../fill/target.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayPanel } from './DayPanel.tsx'
@@ -37,6 +37,9 @@ interface MonthPageProps {
   month: string
   day: string | null
 }
+
+/** Hoisted for the same reason as the one below: a fresh array each render is a fresh prop each render. */
+const EMPTY_CARDS: readonly Card[] = []
 
 /** Hoisted so the fallback is not a new array on every render (`rerender-memo-with-default-value`). */
 const NO_INSTRUMENTS: readonly Instrument[] = []
@@ -167,6 +170,14 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
                 onBound={account.reload}
                 // It opens a form; it does not write a card. He reads the numbers, then saves (D-024).
                 onFill={(filled) => { setComposing(fillTargetFor(filled)) }}
+                /**
+                 * The day whose history to read, and the cards to match a deal's position against. The day
+                 * a filled card is FILED under is still the tab he is on — this chooses which deals to
+                 * offer, never where one lands (§5).
+                 */
+                day={day ?? today}
+                cards={dayView.data?.cards ?? EMPTY_CARDS}
+                onDealFill={(filled, plans) => { setComposing(dealFillTargetFor(filled, plans)) }}
               />
             )
           }

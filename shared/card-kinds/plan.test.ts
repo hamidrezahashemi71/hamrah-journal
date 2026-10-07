@@ -124,15 +124,24 @@ describe('#plan and #trade carry the same position', () => {
    * the column then."* It did, `filledFromTerminal` says so, and the two kinds now hold the ticket
    * alike — a `#plan` from its order or position, a `#trade` from the opening deal.
    *
-   * Neither of the two that remain is part of the symmetry:
+   * Neither of those two is part of the symmetry:
    *
    * - `from_plan_card_id` points from the trade to the plan and never back.
    * - `plan_source` records where a plan's numbers came from. A trade has no such question — it is
    *   what happened, and a `DEAL:` ticket is its own evidence that the terminal supplied it.
+   *
+   * **Day 21B added three more to the trade's side, and they are the clearest asymmetry of the lot:**
+   * `commission_minor`, `swap_minor` and `mt5_broker_time`. A plan cannot carry them because nothing has
+   * been charged yet and no broker clock has stamped anything — they are facts about an execution, and a
+   * plan is an intention. It is the same reason `profit_minor` belongs to a `#result`: the symmetry this
+   * list protects is between what he *meant* to do and what he *did*, and a cost belongs to neither side
+   * of it until the doing happens.
+   *
+   * So: five exceptions, every one of them named, and both directions asserted for each.
    */
-  it('gives the two kinds identical field lists, but for the link and the source', () => {
+  it('gives the two kinds identical field lists, but for the link, the source and the costs', () => {
     const PLAN_ONLY = ['plan_source']
-    const TRADE_ONLY = ['from_plan_card_id']
+    const TRADE_ONLY = ['from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time']
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(
       Object.keys(TradePayloadSchema.shape).filter((key) => !TRADE_ONLY.includes(key)).sort(),
@@ -142,6 +151,14 @@ describe('#plan and #trade carry the same position', () => {
       expect(Object.hasOwn(PlanPayloadSchema.shape, column), `PLAN is missing ${column}`).toBe(true)
       expect(Object.hasOwn(TradePayloadSchema.shape, column), `TRADE grew ${column}`).toBe(false)
     }
-    expect(Object.hasOwn(PlanPayloadSchema.shape, 'from_plan_card_id')).toBe(false)
+    /**
+     * Both directions for every exception, not just the plan's. Until day 21B this asserted
+     * `from_plan_card_id` alone, by name; with four columns on the trade's side a loop is what keeps the
+     * claim honest — a plan that grew a cost column would otherwise pass unremarked.
+     */
+    for (const column of TRADE_ONLY) {
+      expect(Object.hasOwn(TradePayloadSchema.shape, column), `TRADE is missing ${column}`).toBe(true)
+      expect(Object.hasOwn(PlanPayloadSchema.shape, column), `PLAN grew ${column}`).toBe(false)
+    }
   })
 })

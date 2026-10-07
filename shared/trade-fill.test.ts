@@ -91,6 +91,9 @@ describe('his opening deal', () => {
           },
           mt5_ticket: 'DEAL:341997839',
           position_id: 385735537,
+          // Both numbers, because a plan may hold either namespace — and on his terminal they coincide,
+          // which is exactly the coincidence `target.ts` declines to depend on (D-233).
+          order: 385735537,
           commission_minor: -7,
           swap_minor: 0,
           broker_time: '2026-10-06T11:35:33',

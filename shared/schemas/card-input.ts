@@ -84,6 +84,19 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
    * it; that is the caller-property argument D-087 rejects, made about provenance.
    */
   plan_source: true,
+  /**
+   * **Write-once with the ticket, for the same reason** (day 21B). These three are what the terminal
+   * said: what it charged, what it financed, and what its clock read. A `PATCH` that could change them
+   * would let a card keep a deal's ticket while carrying another deal's costs — evidence and provenance
+   * pulled apart, in the columns Net R is computed from. The repository's UPDATE leaves them out too,
+   * so the guarantee is not a property of who calls (D-087, D-255).
+   *
+   * He can still correct a *typed* trade: these columns are null on one, and nothing in the form sends
+   * them. What he cannot do is edit what MetaTrader reported, which is the point.
+   */
+  commission_minor: true,
+  swap_minor: true,
+  mt5_broker_time: true,
 }))
 
 /**

@@ -209,7 +209,10 @@ describe('0008 on a journal that already exists', () => {
 
   /** Raw inserts, naming only the columns the table had at 0007 — the repository's SELECT is ahead of it. */
   function insertAt0007(table: string, row: Record<string, unknown>): void {
-    const columns = Object.keys(row).filter((column) => !['mt5_ticket', 'mt5_account_number'].includes(column))
+    // 0012's three joined this list on day 21B, for the reason the fixture is typed as a `Card`.
+    const columns = Object.keys(row).filter(
+      (column) => !['mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time'].includes(column),
+    )
     journal
       .prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`)
       .run(Object.fromEntries(columns.map((column) => [column, row[column]])))

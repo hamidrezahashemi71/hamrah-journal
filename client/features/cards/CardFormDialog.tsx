@@ -13,7 +13,7 @@ import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
-import type { FillTarget } from '../fill/target.ts'
+import type { DealFillTarget, FillTarget } from '../fill/target.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
 
@@ -38,6 +38,8 @@ export type CardFormTarget =
   | RecordTarget
   /** A new card pre-filled from MetaTrader — the numbers are the terminal's, the saving is his (day 18). */
   | FillTarget
+  /** A new `#trade` pre-filled from an executed deal — the costs and the broker's clock ride with it (21B). */
+  | DealFillTarget
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -76,6 +78,11 @@ export function CardFormDialog({
   const kindId = target.mode === 'edit' ? target.card.kind : target.kind
   const source = target.mode === 'record' ? target.from : undefined
   const filled = target.mode === 'fill' ? target.fill : undefined
+  /**
+   * A deal fill is its own target because what rides beside the payload differs: no `plan_source`, but
+   * what the broker charged, the broker's own stamp, and the link to the plan this execution answers.
+   */
+  const dealFill = target.mode === 'deal-fill' ? target : undefined
 
   const definition = getCardKind(kindId)
   const { Form, words: kindWords } = getCardKindUi(kindId)
@@ -93,7 +100,7 @@ export function CardFormDialog({
    * is never written to by anything in this dialog.
    */
   const [seed] = useState(() =>
-    source !== undefined ? seedFrom(source, definition) : filled?.seed,
+    source !== undefined ? seedFrom(source, definition) : (filled?.seed ?? dealFill?.fill.seed),
   )
 
   /**
@@ -150,9 +157,30 @@ export function CardFormDialog({
     const fromTerminal =
       filled === undefined ? {} : { mt5_ticket: filled.mt5_ticket, plan_source: filled.plan_source }
 
+    /**
+     * **What the broker said, beside the numbers he is saving** (21B). All four are write-once
+     * (`NEVER_UPDATED`), so the retry path below — an update — correctly sends none of them.
+     *
+     * `occurred_at` is sent **only when the broker's clock was measured**, and that is the whole of
+     * ruling 2: when it was not, the form keeps the instant it opened with — his own clock, as on any new
+     * card — and the broker's stamp is still stored beside it. Nothing here claims a time it could not
+     * derive (D-275, D-276). `day` is untouched either way: the tab is his (§6's date banner).
+     */
+    const fromDeal =
+      dealFill === undefined
+        ? {}
+        : {
+            mt5_ticket: dealFill.fill.mt5_ticket,
+            commission_minor: dealFill.fill.commission_minor,
+            swap_minor: dealFill.fill.swap_minor,
+            mt5_broker_time: dealFill.fill.broker_time,
+            ...(dealFill.fill.occurred_at === null ? {} : { occurred_at: dealFill.fill.occurred_at }),
+            ...(dealFill.fromPlanCardId === null ? {} : { from_plan_card_id: dealFill.fromPlanCardId }),
+          }
+
     const saved =
       existingId === null || existingId === undefined
-        ? await createCard({ ...input, ...link, ...fromTerminal, account_id: accountId, kind: kindId })
+        ? await createCard({ ...input, ...link, ...fromTerminal, ...fromDeal, account_id: accountId, kind: kindId })
         : await updateCard(existingId, input)
 
     setWritten(saved.id)
@@ -210,7 +238,7 @@ export function CardFormDialog({
            * carries the card id. `day` is the tab the dialog opened on, never the editable field:
            * the key has to be stable for the life of the form.
            */
-          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id ?? filled?.mt5_ticket))}
+          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id ?? filled?.mt5_ticket ?? dealFill?.fill.mt5_ticket))}
           onSubmit={handleSubmit}
           onCancel={handleClose}
         />

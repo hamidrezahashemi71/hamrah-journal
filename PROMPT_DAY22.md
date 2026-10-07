@@ -119,7 +119,15 @@ price boxes are inert.** That is the behaviour §1 exists to create, and nothing
 
 Only once §1 and §2 are green.
 
-### 3a. `server/db/migrations/0012_us30.sql`
+### 3a. `server/db/migrations/0013_us30.sql`
+
+> **Renumbered from `0012` by the owner's ruling, 2026-10-07, and that is the only edit day 21 made to
+> this file.** Day 21B took `0012` for the `#trade` fill's cost columns, and it runs first. The runner
+> applies migrations in lexicographic order and skips whatever `schema_migrations` already holds, so a
+> `0012` added *after* `0013` had been applied would run out of order on his existing database while
+> running in order on a fresh one — two different schemas from one set of files. D-273's wording ("before
+> `0012` ships") refers to **this** migration, whatever its number; the gate is this session, not a
+> filename.
 
 One `INSERT`. No `ALTER`, no backfill, no `UPDATE`.
 
@@ -192,8 +200,10 @@ commission — **must be refused**, carrying both figures.
 ### 3e. Applying it to the real journal
 
 **D-261b's pre-migration image rule applies.** Start the server normally so `main.ts`'s `beforeApply`
-runs; confirm the log names `backups/pre-migration-0012-<instant>/`, that it holds one self-sufficient
-`hamrah.db`, and that the image's `schema_migrations` does **not** contain `0012`. A failed image
+runs; confirm the log names `backups/pre-migration-0013-<instant>/`, that it holds one self-sufficient
+`hamrah.db`, and that the image's `schema_migrations` does **not** contain `0013`. (If 21B's `0012` has
+not yet been applied to the real journal, both are pending and the image is named for the range —
+`pre-migration-0012-0013-<instant>`, D-261b.) A failed image
 refuses the migration — that is the design, not an obstacle.
 
 Then, with MetaTrader open on **53196379**: US30 appears **first** on `#/terminal` (`ORDER BY symbol`),

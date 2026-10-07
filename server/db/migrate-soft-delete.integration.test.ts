@@ -48,10 +48,13 @@ afterEach(() => {
 
 /**
  * An INSERT naming every column the table had at 0006 — so every column added *after* it is filtered
- * out, not just 0007's. `mt5_ticket` joined the list on day 18 (0008); the fixture is typed as a `Card`
- * and so grows a key for every new column, while this database is deliberately an old one.
+ * out, not just 0007's. `mt5_ticket` joined the list on day 18 (0008) and 0012's three on day 21B; the
+ * fixture is typed as a `Card` and so grows a key for every new column, while this database is
+ * deliberately an old one. **This list is the price of that, and it is the right price:** the
+ * alternative is a fixture that stops being a `Card`, which is what makes the rest of the suite notice
+ * a new column at all.
  */
-const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number']
+const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time']
 
 /** A fixture without the columns a later migration added — the row as this database can hold it. */
 function omit(row: Record<string, unknown>, columns: readonly string[]): Record<string, unknown> {

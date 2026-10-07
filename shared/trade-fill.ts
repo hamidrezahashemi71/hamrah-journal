@@ -85,8 +85,18 @@ export type TradeRefusal =
 export interface TradeFill {
   seed: Pick<PositionColumns, 'symbol' | 'direction' | 'entry_price_scaled' | 'volume_lots_hundredths'>
   mt5_ticket: Ticket
-  /** The position this deal opened — the number, not a ticket, and what finds the `#plan` to link to. */
+  /**
+   * The position this deal opened and the order that produced it — **numbers, not tickets**, and what
+   * finds the `#plan` to link to.
+   *
+   * Both are carried because a plan may hold either namespace: one filled from an open position holds
+   * `POSITION:<n>`, one filled from a pending order holds `ORDER:<n>`, and each is matched against the
+   * field of the deal that names the same thing (`client/features/fill/target.ts`). In MT5 the two
+   * numbers are normally equal, which would make one comparison do — and D-233 declined to depend on
+   * that, so neither does this.
+   */
   position_id: number
+  order: number
   /** Signed minor units, read from the deal's own fields and never computed (see the note below). */
   commission_minor: number
   swap_minor: number
@@ -114,9 +124,11 @@ export type TradeFillOutcome = { ok: true; fill: TradeFill } | { ok: false; refu
 /**
  * **Commission and swap are READ, never modelled** (day 21).
  *
- * His own history disproves the obvious rule. "Seven dollars per lot per side" holds at 0.01 lot on gold
- * and nowhere else: the implied rate runs 7.00, 7.40, 7.50, 7.53 and 8.00 per lot across one afternoon,
- * and 1.00 on US30. What actually fits all fourteen of his deals is a fraction of the notional — but
+ * His own history disproves the rule of thumb everyone starts with — including, for a day, its author,
+ * who has since withdrawn it (owner's ruling, 2026-10-07). "Seven dollars per lot per side" holds at 0.01
+ * lot on gold and nowhere else: the implied rate runs 7.00, 7.40, 7.50, 7.53 and 8.00 per lot across one
+ * afternoon, and 1.00 on US30. The 0.01-lot cases agree with it **by rounding**, which is why a spot
+ * check confirms it and a 0.15-lot deal does not. What actually fits all fourteen of his deals is a fraction of the notional — but
  * that is an observation about Alpari on one day, not a rule this journal may hold, and the moment it
  * were written down as code it would be wrong for somebody.
  *
@@ -181,6 +193,7 @@ export function tradeFillFor(
       },
       mt5_ticket: deal.ticket,
       position_id: deal.position_id,
+      order: deal.order,
       commission_minor: deal.commission_minor,
       swap_minor: deal.swap_minor,
       broker_time: brokerStampIso(deal.broker_time_unix),

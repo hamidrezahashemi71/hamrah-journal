@@ -212,6 +212,30 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      * because it is genuinely not a field, not because that question has been answered.
      */
     mt5_ticket: 'the opening deal it was filled from; written by the fill, never a field (D-233, D-284)',
+    /**
+     * **Exempt, and NOT for the same reason as the ticket — this one is a real gap, named** (day 21B).
+     *
+     * `mt5_broker_time` is provenance, like the ticket: the broker's own stamp beside the instant derived
+     * from it, which nothing he types can set. That one is exempt on the same grounds as the two above.
+     *
+     * **The two costs are different, and it would be dishonest to file them next to it.** A commission is
+     * CONTENT: it is money the broker took out of his account, it is on the card, and no screen shows it.
+     * That is a gap in the product, not a column that is merely not a field — and it is the gap that
+     * `TRADING_MATH_AUDIT_AND_PLACEMENT.md` §1.6 has been describing all along, since Net R is
+     * `(gross − costs) ÷ initial risk` and the costs are what was missing.
+     *
+     * They are exempt **today** because the display belongs with the thing that needs it: day 23 brings the
+     * `#result` fill, the result→trade link and Net R, which is when a cost first has a figure to appear
+     * beside rather than sitting alone on a trade. Writing a Farsi label and a row for it now, a session
+     * before that, would be copy he reviews twice.
+     *
+     * So this is an exemption with an expiry, not a verdict: **if day 23 ships Net R and these are still
+     * invisible, this entry is the defect.** It is written here rather than in a decision row because this
+     * file is what will go red the moment someone does show them, which is the reminder that works.
+     */
+    commission_minor: 'what the broker charged; CONTENT, not provenance — display is day 23’s, with Net R (§1.6)',
+    swap_minor: 'financing on the position; CONTENT, exempt with the commission and for the same reason',
+    mt5_broker_time: 'the broker’s own clock beside the derived instant; written by the fill, never a field (D-276)',
   },
 }
 

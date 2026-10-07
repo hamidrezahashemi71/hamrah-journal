@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { IdSchema, TicketSchema, TimeframeSchema } from '../schemas/primitives.ts'
+import { BrokerTimeSchema, IdSchema, MinorAmountSchema, TicketSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -61,6 +61,30 @@ export const TradePayloadSchema = z.strictObject({
    * only ever written at the connector boundary, so the ticket is its own evidence.
    */
   mt5_ticket: TicketSchema.nullable().default(null),
+  /**
+   * **What the broker charged, and what its clock said** — migration 0012, day 21B.
+   *
+   * Signed and zero-permitting: a commission is negative, and every intraday deal he has carries a
+   * swap of exactly nothing. Stored **separately from `profit_minor`** because a `#result`'s figure is
+   * the net one (D-223), and Net R is `(gross − costs) ÷ initial risk` — a journal that only ever kept
+   * the net cannot tell the two apart afterwards, which is why every expectancy figure is optimistic
+   * until these exist (`TRADING_MATH_AUDIT_AND_PLACEMENT.md` §1.6).
+   *
+   * **Read from the deal, never computed.** There is no rate and no per-lot constant anywhere in this
+   * repo: the owner's own "7 USD per lot per side" holds at 0.01 lot on gold by rounding and nowhere
+   * else, and he has withdrawn it (D-278).
+   *
+   * There is no `fee`: it is zero on every deal his broker has charged, and `shared/trade-fill.ts`
+   * refuses one rather than keeping a column nothing reads (D-281).
+   */
+  commission_minor: MinorAmountSchema.nullable().default(null),
+  swap_minor: MinorAmountSchema.nullable().default(null),
+  /**
+   * The broker's wall clock, verbatim and with **no offset on it**, beside the instant `occurred_at`
+   * derives from it (D-276). Not an instant: no zone is claimed, because the connector measured none.
+   * `day` is never derived from either (§6's date banner).
+   */
+  mt5_broker_time: BrokerTimeSchema.nullable().default(null),
 })
 
 export const tradeKind = {

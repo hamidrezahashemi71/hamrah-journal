@@ -147,6 +147,24 @@ export const FilledTicketSchema = TicketSchema.refine(
   'a fill carries a POSITION: or DEAL: ticket — an ORDER: has not been executed',
 )
 
+/**
+ * **The broker's own wall clock, and nothing else** — `2026-10-06T11:35:33`, with no offset and no `Z`
+ * (day 21, D-276).
+ *
+ * Deliberately NOT `IsoInstantSchema`, which requires an offset. This is the one string in the journal
+ * that is a reading rather than an instant: MetaTrader stamps a deal with its server's clock, and the
+ * journal stores that verbatim beside the instant it derives from it, so a later fault in the conversion
+ * is recoverable rather than baked in (`PHASE2_MT5_FILL_SPEC.md` §5).
+ *
+ * **A trailing offset is refused**, because it is the one wrong value that would look right: `+03:00` on
+ * the end would claim the journal knows a zone it may never have measured, and the whole of D-275 is
+ * that the zone is measured or absent. Migration 0012's `broker_time_has_no_offset` CHECK says the same
+ * thing in GLOB, so neither layer is the only thing standing between a card and a false claim.
+ */
+export const BrokerTimeSchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'expected the broker clock as YYYY-MM-DDTHH:MM:SS, with no offset')
+
 export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP'])
 
 export const TimeframeSchema = z.enum(['M1', 'M5', 'M15', 'M45', 'H1', 'H4', 'D1', 'W1'])

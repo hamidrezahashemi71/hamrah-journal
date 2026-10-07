@@ -72,6 +72,46 @@ const fa = {
     ),
 
   note: 'عددها از ترمینال می‌آیند. تایم‌فریم، دلیل شما و زمان را خودتان می‌نویسید.',
+
+  /**
+   * **The `#trade` half — PROPOSED, awaiting the owner's ruling** (`FARSI_COPY_REVIEW.md` §25). Written
+   * after §22 and §23, so under the standing rule it joins that list rather than being treated as
+   * settled: he corrects the whole list, and this file follows.
+   *
+   * Vocabulary reused rather than reinvented: `نماد` for instrument (D-267), `تیکت`, `ترمینال`,
+   * `متاتریدر` from §20 and §22. `#trade` stays Latin wherever the tag itself is shown, as `#plan` does.
+   *
+   * Every figure — tickets, symbols, counts, minor units — stays Latin and is isolated with `ltr`
+   * (D-163): a ticket read backwards is a different ticket.
+   */
+  deals: {
+    title: 'معامله‌های انجام‌شده',
+    fill: 'ثبت این معامله',
+    empty: 'برای این روز معاملهٔ انجام‌شده‌ای در ترمینال نیست.',
+
+    omitted: (count: string): ReactNode =>
+      sentence(ltr(count), ' ردیف موجودی (واریز و برداشت) نشان داده نشده: آن‌ها معامله نیستند.'),
+
+    notAnOpening: (symbol: string): ReactNode =>
+      sentence(
+        'این سمت بستن یک پوزیشن ',
+        ltr(symbol),
+        ' است، نه ورود آن. بعداً کارت نتیجه از آن پر می‌شود؛ ورود، ردیف بالا یا پایین همین است.',
+      ),
+
+    feeCharged: (feeMinor: string): ReactNode =>
+      sentence(
+        'بروکر روی این معامله کارمزدی گرفته (',
+        ltr(feeMinor),
+        ' به یکای خرد) و این ژورنال جایی برای ثبتش ندارد، پس چیزی پر نشد. این معامله را دستی ثبت کنید.',
+      ),
+
+    alreadyRecorded: (ticket: string): ReactNode =>
+      sentence(ltr(ticket), ' همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود.'),
+
+    clockUnmeasurable:
+      'ساعت بروکر همین حالا اندازه‌گیری نشد، پس این معامله‌ها با زمان خودتان باز می‌شوند، نه زمان بروکر. مهر زمانی خود بروکر روی هر ردیف نشان داده شده و با کارت ذخیره می‌شود.',
+  },
 } satisfies Words<typeof en>
 
 export default fa

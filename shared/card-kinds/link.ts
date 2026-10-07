@@ -74,3 +74,25 @@ export function planLinkRefusal(card: LinkingCard, target: LinkTarget | null): s
 
   return null
 }
+
+
+/**
+ * **The cards a `kind` may be recorded from** — the candidates its link may point at.
+ *
+ * It lives here, in the registry's own folder, for the reason the lint rule exists: comparing a card's
+ * `kind` is legal **only** inside `shared/card-kinds/`, and a caller that needs the answer must ask rather
+ * than compare. Day 21B's deal fill is the caller that made that concrete — it has to find the `#plan` a
+ * deal's position was filled from, and writing `card.kind === 'PLAN'` in the client is exactly the defect
+ * `no-kind-literals.test.ts` and the ESLint rule both caught in its first draft.
+ *
+ * `linkedFrom` is the same field `planLinkRefusal` enforces the link against, so the candidates offered
+ * and the links permitted cannot disagree. A kind that is recorded from nothing has no candidates, which
+ * is the honest answer rather than "all of them".
+ */
+export function linkCandidates<T extends { readonly kind: CardKindId }>(
+  cards: readonly T[],
+  kind: CardKindId,
+): T[] {
+  const source = getCardKind(kind).linkedFrom
+  return source === null ? [] : cards.filter((card) => card.kind === source)
+}

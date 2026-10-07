@@ -57,6 +57,46 @@ const en = {
 
   /** Said once, above the rows: what the fill will and will not carry. */
   note: 'The numbers come from the terminal. The timeframe, your reasoning and the time are yours to write.',
+
+  /**
+   * **The `#trade` half** (day 21B) — `FARSI_COPY_REVIEW.md` §25, **proposed, not approved**, and on the
+   * list for his review like §22 and §23 before it.
+   *
+   * Same rule as above: a refusal names what it saw and what he can do about it. Three of these name
+   * something he cannot act on today and say so plainly rather than implying a fault — a closing deal is
+   * not an error, it is the other half of the position, and the card that records it does not exist yet.
+   */
+  deals: {
+    title: 'Trades executed',
+    fill: 'Record this trade',
+    empty: 'No executed trades in the terminal for this day.',
+
+    /** His deposits. Counted rather than dropped, so the list can be checked against the History tab. */
+    omitted: (count: string): ReactNode =>
+      `${count} balance entries (deposits and withdrawals) are not shown: they are not trades.`,
+
+    /**
+     * Not a fault, and worded so it does not read as one. The closing deal is what a `#result` is filled
+     * from, and that card cannot be filled yet — so this says what it is, not what went wrong.
+     */
+    notAnOpening: (symbol: string): ReactNode =>
+      `This is the closing side of a ${symbol} position, not the entry. A result card will be filled from it later; the entry is the row above or below.`,
+
+    /** The journal has no column for a fee, so the money would vanish. Named, with the figure. */
+    feeCharged: (feeMinor: string): ReactNode =>
+      `The broker charged a fee on this deal (${feeMinor} in minor units) and this journal has nowhere to record it, so nothing was filled. Record this trade by hand.`,
+
+    /** The double-fill guard, said as a sentence rather than as a constraint error (§7). */
+    alreadyRecorded: (ticket: string): ReactNode =>
+      `${ticket} is already on a #trade in this account, so it cannot be recorded twice.`,
+
+    /**
+     * The clock could not be measured — the market is closed, or the quote is not moving. The fill is
+     * still offered; what it will not do is claim a time it could not work out (D-275, D-276).
+     */
+    clockUnmeasurable:
+      'The broker’s clock could not be measured just now, so these trades will open with your own time rather than the broker’s. The broker’s own stamp is shown on each row and is saved with the card.',
+  },
 } as const
 
 export default en

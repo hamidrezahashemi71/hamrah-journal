@@ -1,16 +1,19 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { TerminalSnapshot } from '../../../shared/schemas/terminal.ts'
 import { bindingOf, type PlanFill } from '../../../shared/terminal-fill.ts'
+import type { TradeFill } from '../../../shared/trade-fill.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
-import { readTerminal } from '../terminal/api.ts'
+import { readDeals, readTerminal } from '../terminal/api.ts'
 import { TERMINAL_WORDS } from '../terminal/locale/index.ts'
 import { BindAccount } from './BindAccount.tsx'
+import { DealRows } from './DealRows.tsx'
 import { FillRows } from './FillRows.tsx'
 import { FILL_WORDS } from './locale/index.ts'
 import styles from './FillFromTerminal.module.css'
@@ -43,9 +46,17 @@ interface FillFromTerminalProps {
   /** Re-read the account after a binding is written, so the next fill sees it rather than asking again. */
   onBound: () => void
   onFill: (fill: PlanFill) => void
+  /**
+   * The day's tab, which is what the deal list is read for — and **the day a filled card is filed under
+   * stays his**: this is which history to show, never where the card lands (§5, and §6's date banner).
+   */
+  day: string
+  /** The day's cards, so a deal can find the `#plan` its position was filled from (§13.2's slippage). */
+  cards: readonly Card[]
+  onDealFill: (fill: TradeFill, plans: readonly Card[]) => void
 }
 
-export function FillFromTerminal({ account, instruments, onBound, onFill }: FillFromTerminalProps) {
+export function FillFromTerminal(props: FillFromTerminalProps) {
   const words = useWords(FILL_WORDS)
   const [open, setOpen] = useState(false)
 
@@ -54,15 +65,7 @@ export function FillFromTerminal({ account, instruments, onBound, onFill }: Fill
       <Button variant="ghost" size="sm" data-fill-from-terminal onClick={() => { setOpen(true) }}>
         {words.open}
       </Button>
-      {open && (
-        <FillPanel
-          account={account}
-          instruments={instruments}
-          onBound={onBound}
-          onFill={onFill}
-          onClose={() => { setOpen(false) }}
-        />
-      )}
+      {open && <FillPanel {...props} onClose={() => { setOpen(false) }} />}
     </>
   )
 }
@@ -77,6 +80,9 @@ function FillPanel({
   instruments,
   onBound,
   onFill,
+  day,
+  cards,
+  onDealFill,
   onClose,
 }: FillFromTerminalProps & { onClose: () => void }) {
   const words = useWords(FILL_WORDS)
@@ -85,11 +91,26 @@ function FillPanel({
   const answer = useResource(readTerminal, [])
   const reading = answer.data?.reading ?? null
 
+  /**
+   * **A second read, deliberately separate** (21B). `/snapshot` is what the terminal holds now and
+   * `/deals` is what it did — two questions, and `#/terminal`'s page has no business asking the second.
+   * Both are read on open and on "Read again", **never on a timer** (§10).
+   *
+   * Its account rides on the same connector lock as its deals, so the binding it reports cannot belong to
+   * a different read than the rows — which is D-260's rule applied to a second pair of facts.
+   */
+  const deals = useResource((signal) => readDeals(day, account.id, signal), [day, account.id])
+
+  const reload = (): void => {
+    answer.reload()
+    deals.reload()
+  }
+
   return (
     <section className={styles.panel} aria-label={words.title} data-fill-panel>
       <header className={styles.head}>
         <h3 className={styles.title}>{words.title}</h3>
-        <Button variant="ghost" size="sm" onClick={answer.reload} disabled={answer.loading}>
+        <Button variant="ghost" size="sm" onClick={reload} disabled={answer.loading || deals.loading}>
           {words.refresh}
         </Button>
         <Button variant="ghost" size="sm" onClick={onClose}>
@@ -102,7 +123,7 @@ function FillPanel({
       {answer.error !== null ? (
         <p className={styles.error} role="alert">
           {answer.error}{' '}
-          <Button variant="ghost" size="sm" onClick={answer.reload}>
+          <Button variant="ghost" size="sm" onClick={reload}>
             {common.tryAgain}
           </Button>
         </p>
@@ -122,6 +143,16 @@ function FillPanel({
           onBound={onBound}
           onFill={onFill}
           onDecline={onClose}
+          deals={
+            deals.data === null || deals.data.reading.state !== 'present' ? null : (
+              <DealRows
+                offers={deals.data.offers}
+                clock={deals.data.clock}
+                omitted={deals.data.reading.snapshot.balance_deals_omitted}
+                onFill={(fill) => { onDealFill(fill, cards) }}
+              />
+            )
+          }
         />
       )}
     </section>
@@ -148,6 +179,7 @@ function Bound({
   onBound,
   onFill,
   onDecline,
+  deals,
 }: {
   account: Account
   snapshot: TerminalSnapshot
@@ -155,6 +187,8 @@ function Bound({
   onBound: () => void
   onFill: (fill: PlanFill) => void
   onDecline: () => void
+  /** The executed deals, already judged — rendered only once the account matches, like the plan rows. */
+  deals: ReactNode
 }) {
   const words = useWords(FILL_WORDS)
   const binding = bindingOf(account.mt5_account_number, snapshot.account.number)
@@ -171,5 +205,10 @@ function Bound({
     return <BindAccount account={account} terminal={snapshot.account} onBound={onBound} onDecline={onDecline} />
   }
 
-  return <FillRows snapshot={snapshot} instruments={instruments} onFill={onFill} />
+  return (
+    <>
+      <FillRows snapshot={snapshot} instruments={instruments} onFill={onFill} />
+      {deals}
+    </>
+  )
 }

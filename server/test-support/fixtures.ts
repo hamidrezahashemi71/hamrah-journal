@@ -66,6 +66,11 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     from_plan_card_id: null,
     deleted_at: null,
     mt5_ticket: null,
+    // Nulled here for the reason `migrate-rebuild.integration.test.ts` states: a row written before a
+    // column existed reads back afterwards as itself plus nulls, and that test asserts it by equality.
+    commission_minor: null,
+    swap_minor: null,
+    mt5_broker_time: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
