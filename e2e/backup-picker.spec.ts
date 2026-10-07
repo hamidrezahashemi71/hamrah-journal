@@ -12,6 +12,12 @@ import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
  * start of every run (D-199), and this is the one spec whose subject is the restore itself — so it runs one.
  * Workers are 1 (`playwright.config.ts`), so no other spec is writing while the journal is replaced, and what
  * it is replaced with is the journal of a moment ago less one note.
+ *
+ * **Still true once the suite runs four shards at a time** (D-293), and more strongly than before. A shard is
+ * a whole `playwright test --shard=i/N` with `workers: 1` of its own, so the sentence above holds inside
+ * whichever shard this lands in — and the journal it replaces is now `data-e2e/s<i>`, which no other shard
+ * can see. That is the reason the suite was sharded rather than given more workers: this spec's assumption
+ * did not have to be re-examined, only re-read.
  */
 
 interface Taken {

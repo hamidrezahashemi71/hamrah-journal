@@ -5,7 +5,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard } from '../repository/cards.ts'
 import { createCardImage } from '../repository/card-images.ts'
@@ -117,7 +118,7 @@ describe('a migration that rebuilds the cards table', () => {
     expect(countImages()).toBe(2)
 
     writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
-    expect(migrate(temp.db, scratch)).toEqual(['0002_stub_rebuild.sql'])
+    expect(migrateDeliberately(temp.db, scratch)).toEqual(['0002_stub_rebuild.sql'])
 
     expect(countImages()).toBe(2)
 
@@ -138,7 +139,7 @@ describe('a migration that rebuilds the cards table', () => {
   it('leaves the cards themselves intact', () => {
     seedJournal()
     writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
-    migrate(temp.db, scratch)
+    migrateDeliberately(temp.db, scratch)
 
     const cards = (temp.db.prepare('SELECT COUNT(*) AS n FROM cards').get() as { n: number }).n
     expect(cards).toBe(1)
@@ -154,7 +155,7 @@ describe('a migration that rebuilds the cards table', () => {
   it('has the day index back afterwards', () => {
     seedJournal()
     writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
-    migrate(temp.db, scratch)
+    migrateDeliberately(temp.db, scratch)
 
     const index = temp.db
       .prepare(`SELECT name FROM sqlite_master WHERE type = 'index' AND name = ?`)
@@ -239,7 +240,7 @@ describe('the real migrations, applied to a journal that already exists', () => 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, first), path.join(scratch, first))
 
     legacy = openDb(path.join(temp.dataRoot, 'legacy.db'))
-    expect(migrate(legacy, scratch)).toEqual([first])
+    expect(migrateDeliberately(legacy, scratch)).toEqual([first])
 
     const account = makeAccount()
     insertLegacyAccount(legacy, account)
@@ -260,7 +261,7 @@ describe('the real migrations, applied to a journal that already exists', () => 
   })
 
   it('applies everything after the first, and keeps both screenshots', () => {
-    const applied = migrate(legacy, MIGRATIONS_DIR)
+    const applied = migrateDeliberately(legacy, MIGRATIONS_DIR)
     expect(applied.length).toBeGreaterThan(0)
     expect(applied).not.toContain('0001_init.sql')
 
@@ -277,7 +278,7 @@ describe('the real migrations, applied to a journal that already exists', () => 
    * belongs would still leave the right *number* of rows — and a count assertion would pass.
    */
   it('copies every existing column across unchanged', () => {
-    migrate(legacy, MIGRATIONS_DIR)
+    migrateDeliberately(legacy, MIGRATIONS_DIR)
 
     // `makeCard` already nulls every column the rebuild introduced, which is precisely the claim:
     // a row written before them reads back afterwards as itself, plus nulls.
@@ -285,7 +286,7 @@ describe('the real migrations, applied to a journal that already exists', () => 
   })
 
   it('leaves the images pointing at the card they always pointed at', () => {
-    migrate(legacy, MIGRATIONS_DIR)
+    migrateDeliberately(legacy, MIGRATIONS_DIR)
 
     const owners = legacy
       .prepare('SELECT DISTINCT card_id FROM card_images')
@@ -298,7 +299,7 @@ describe('the real migrations, applied to a journal that already exists', () => 
 
   /** The cascade still works afterwards, on a table that has been rebuilt with rows in it. */
   it('leaves the account cascade intact', () => {
-    migrate(legacy, MIGRATIONS_DIR)
+    migrateDeliberately(legacy, MIGRATIONS_DIR)
 
     legacy.prepare('DELETE FROM accounts WHERE id = ?').run(seeded.account)
 
@@ -327,7 +328,7 @@ describe('the runner turning foreign keys off around a migration', () => {
        CREATE TABLE marker (id INTEGER PRIMARY KEY);`,
     )
 
-    expect(() => migrate(temp.db, scratch)).toThrow(/foreign key/i)
+    expect(() => migrateDeliberately(temp.db, scratch)).toThrow(/foreign key/i)
 
     // Nothing applied: the card is back, its images are back, and the marker table never existed.
     expect(countImages()).toBe(2)
@@ -357,12 +358,12 @@ describe('the runner turning foreign keys off around a migration', () => {
     seedJournal()
 
     writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
-    migrate(temp.db, scratch)
+    migrateDeliberately(temp.db, scratch)
     expect(temp.db.pragma('foreign_keys', { simple: true })).toBe(1)
 
     fs.rmSync(path.join(scratch, '0002_stub_rebuild.sql'))
     writeMigration('0003_broken.sql', 'SELECT this is not valid sql;')
-    expect(() => migrate(temp.db, scratch)).toThrow()
+    expect(() => migrateDeliberately(temp.db, scratch)).toThrow()
     expect(temp.db.pragma('foreign_keys', { simple: true })).toBe(1)
   })
 
@@ -374,7 +375,7 @@ describe('the runner turning foreign keys off around a migration', () => {
   it('leaves cascades working, proven by one', () => {
     seedJournal()
     writeMigration('0002_stub_rebuild.sql', REBUILD_CARDS)
-    migrate(temp.db, scratch)
+    migrateDeliberately(temp.db, scratch)
 
     temp.db.prepare('DELETE FROM accounts').run()
     expect(countImages()).toBe(0)

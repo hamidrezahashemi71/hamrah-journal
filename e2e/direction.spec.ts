@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY, type Language } from '../client/app/language.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { localDay } from '../shared/time.ts'
 import { openADay } from './helpers.ts'
 
@@ -23,7 +24,7 @@ import { openADay } from './helpers.ts'
  */
 
 /** Must match `baseURL` in `playwright.config.ts` — localStorage is seeded per origin. */
-const ORIGIN = 'http://127.0.0.1:5173'
+const ORIGIN = WEB_ORIGIN
 
 const preferring = (language: Language) => ({
   storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: language }] }] },

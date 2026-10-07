@@ -639,6 +639,12 @@ Three lines each: what, why, what it rules out. Append here whenever a non-obvio
 | D-289 | **The `#trade` half of the fill's Farsi is `FARSI_COPY_REVIEW.md` §25 — PROPOSED, not approved**, and it joins the list with §22 and §23 rather than being treated as settled | the standing rule is that he corrects the whole list before anything is extracted, and §22 and §23 are still awaiting him (D-267 settled one question out of §22, not the section). Vocabulary is reused rather than reinvented — `نماد` for instrument (D-267), `تیکت`, `ترمینال`, `متاتریدر` from §20 and §22 — and every figure stays Latin inside `ltr` (D-163), because a ticket read backwards is a different ticket. **Three of the five refusals deliberately do not read as faults:** a closing deal is the other half of a position, a fee is something the journal cannot record rather than something he did wrong, and an unmeasurable clock loses a derived instant and nothing else | treating §24 as settled because §23 was approved; softening "closing deal" into an error; a Farsi string invented for a word §20 already chose |
 | D-290 | **A `.sql` file on disk is applied by the NEXT RESPAWN of the logon server, not by a deliberate restart — so 0012 applied itself at 11:47 on 2026-10-07, before `pnpm verify` had passed.** The wrapper `scripts\journal-server.cmd` restarts the server when it exits; the server applies pending migrations at start. 0012's own header says the opposite in writing — *"this file is inert to it until it is deliberately restarted"* — and **that sentence is false**. Per D-232 the header is **not edited** (a migration is append-only history); the correction lives here. **The rule it establishes: stop the logon server before creating or editing any `.sql`, not merely before `pnpm dev`** | §3's banner, as D-231 narrowed it, asks whether a **watcher** is running and checks process command lines for `--watch`. There is no watcher here, and I checked for one and said so — which is why the header's claim felt safe. The hazard is a different mechanism with the same outcome: **a crash-and-respawn is indistinguishable from a deliberate restart to a migration runner.** D-231's narrowing is therefore too narrow, and the check it describes cannot see this: no `--watch` appears anywhere. **What it cost, measured rather than assumed:** nothing. D-261b's pre-migration image was written as designed — `backups/pre-migration-0012-20261007T081725Z/hamrah.db`, verified to hold eleven migrations, no `0012`, no `commission_minor`, and all 44 cards / 2 accounts / 30 images — so the rollback point exists and the migration was additive with nulls. The danger is the general case: a migration applying itself to the real journal at a moment nobody chose, possibly from a tree whose tests have not run | reading §3's banner as covering this (it covers a watcher); editing a migration's header after it has run, which is what append-only forbids; treating "no `--watch` is running" as "a `.sql` file is inert"; relying on the image being written — it is the net, not the permission |
 | D-291 | **`pnpm verify` was run repeatedly while the logon journal server held port 8787, which is the one thing `install-startup.ps1 -Stop` exists to prevent** — its own help says so: *"do this before `pnpm dev`, which needs both ports."* The journal server exited `-1` at 10:27 and 11:46, and the connector at 10:27 and 11:46, each inside one of those runs; one `round-trip.spec.ts` case then failed on a 30-second `waitForResponse` for `GET /api/accounts`, which I classified as generic flakiness when it was **this** | **D-070 is exactly this hazard and §7's banner calls it the worst of the four:** *"the e2e run writing to the real journal, answered by a stale server holding the API port — every spec green, 71 junk accounts in his actual data."* **His data survived, and the thing that saved it is the thing built for it:** `health.setup.ts` (D-076) asserts which journal answers before any spec runs, and the journal still holds exactly two accounts, 42 live cards and 30 images, with nothing junk. **The honest correction to my own report:** calling that failure "the infrastructure signature, not the diff" was true about the diff and too kind about the cause — it was not ambient, it was a process error, and a flake blamed on the environment is a flake nobody fixes. **It also explains the connector deaths** the owner found and asked about: both services died inside verify runs, which makes a competing server far more likely than the MT5 attachment hypothesis I had offered | classifying a port conflict as ambient flakiness; running `verify` against a machine serving the real journal; reading D-076's protection as permission to leave the collision in place — it asserts which journal answers, and says nothing about which one gets killed |
+| D-292 | **D-290's mechanism is wrong, and the true one is worse because it is ordinary: a *deliberate* start applied 0012.** `scripts\journal-server.cmd` is fourteen lines with **no loop** — its last line is the `echo === exited with %ERRORLEVEL% ===`. There is no respawn, no scheduled task and no watchdog. Every start/exit pair in `logs\journal-server.log` is an `install-startup.ps1 -Stop` followed by a `-Start`: exit `-1` is `Stop-Process`, exit `1073807364` (`0x40010004`) is a console close at logoff, and `logs\connector.log` moves start-for-start with the server's, which a respawn of the server alone cannot do. 0012 was applied at `11:47:25`, 46 seconds after a `-Stop` at `11:46:39` | **The correction matters more than the error**, because the two mechanisms call for different fixes. A crash-respawn would be fixed by removing a loop; *this* is fixed only by making a start — any start — refuse (D-294). D-290's framing also hid where the harm came from: **the destructive remedy was the cause**, not the collision it was meant to prevent. `-Stop` acts on both targets, which is why the connector died alongside the server twice (D-291) — and `pnpm verify` has had its own API port since D-070, so it never needed 8787 at all. Per D-232 the migration header is not edited; the correction lives here, as D-290's does | "no loop in the wrapper" being read as "nothing applies migrations by itself"; fixing a respawn that does not exist; trusting a recorded mechanism over `wc -l` on the file it names |
+| D-293 | **The e2e suite runs as N independent `playwright test --shard=i/N` processes, each with its own API port, Vite port and journal** — `server/dev/test-ports.ts` owns the arithmetic (api `8799+i`, web `5173+i`, journal `data-e2e/s<i>`), `server/dev/e2e-shards.ts` launches them, `vite.config.ts` reads `HAMRAH_WEB_PORT`, and `e2e-root.ts` extends its deletion refusals to `data-e2e/s1`…`s8` and nothing else. Inside a shard **nothing changed**: still `workers: 1`, still `fullyParallel: false`, still both precondition projects, still `PROJECT_SLOT` | the e2e leg was **586 of a 612-second verify — 96%**, at ~1.5s for each of 349 tests; everything else together was 26s. `workers: 4` was the obvious move and was rejected: every mechanism this suite uses to know what it is talking to is built from *projects* — `health.setup.ts` (D-076) and `rtl.setup.ts` are setup projects every spec depends on, and `PROJECT_SLOT` hands out globally-unique MT5 logins by project name — so a server per worker means a project per worker, which breaks `PROJECT_SLOT` on 14 tests and moves D-076's assertion out of the structure that made it work. **A faster suite that re-opened D-070 would be a bad trade at any speed.** A shard re-runs all of it unexamined instead. `backup-picker.spec.ts`, which replaces the whole journal and says in writing that it relies on `workers: 1`, is still correct — now with a journal nobody else can see. Vite's dependency cache is warmed once before the fan-out, so four cold optimizers do not race for `node_modules/.vite` | raising `workers` (see above); sharing one `data-e2e/` between shards; a `startsWith` test for which folders may be deleted, which would accept `data-e2e/../data` |
+| D-294 | **A start never upgrades an existing journal. Only `pnpm db:migrate` does.** `server/db/migrate-policy.ts` is a pure decision — nothing pending is `none`; **nothing applied yet** is `create`; pending on an already-migrated database is `upgrade` if a person asked and **`refuse`** if not — and `migrate()` takes `{ deliberate }` **defaulting to false**, so a caller added later is guarded without anyone remembering to guard it. A refusal throws before `beforeApply`, before the pragma and before any transaction, naming every pending file, the journal and the command to type. `main.ts` prints it and exits 1 | D-292's mechanism: **every start of his journal server was a pending migration waiting to happen**, and the only thing between a new `.sql` and his data was whether someone remembered. Separating *create* from *upgrade* is what lets the refusal be absolute with no opt-out for tests, `db:reset` or a new machine — an empty database is not a journal. Keyed on an explicit flag rather than on whether the path *is* `data/`, which was considered and rejected: that protects one folder instead of stating a rule, and would still migrate a scratch root he cared about. Not an environment variable, per D-196 — `HAMRAH_MIGRATE=1` left in a profile is not a decision anybody made. The repository's own migration tests opt in through `server/test-support/migrate.ts`, which says why a test is a person. CLAUDE.md rule 19 closes the loop so he never finds his journal refusing to start | an env-var escape hatch; a path-based exemption; `deliberate` defaulting to true, which would guard only the callers someone thought of; a refusal that half-applies and then explains |
+| D-295 | **The port is claimed before the journal is opened** — `assertPortFree` in `server/http/listen.ts`, called in `main.ts` above `openDb`, and the `EADDRINUSE` handler now prints *the same message from the same place* | `main.ts` migrated at line 54 and bound at line 101, so **a server that could not have the port had already migrated whatever journal it was pointed at, and then exited 1** — and `pnpm dev`, `pnpm start` and the logon script are all pointed at `data/`. This is the outcome D-290 *described* even though its stated cause was wrong, and this path was real. The probe is explicitly **not** a replacement for the `EADDRINUSE` handler: there is an instant between it closing its socket and `serve()` opening one, and what makes that instant harmless is D-294 — the only database it could migrate in that window is an empty one. **The old message here is deleted:** it advised `install-startup.ps1 -Stop`, and following it is what killed both services (D-291). Caught in passing by the test that spawns a real server: `constructor(readonly port: number)` is rejected by Node's strip-only TypeScript mode, so `node server/main.ts` crashed on startup while `tsc --noEmit` and Vitest both passed it — **a TypeScript parameter property is a thing this repository cannot use** | a probe presented as a guarantee; two places wording the same refusal, which is how the old text came to recommend a destructive remedy long after it was wrong; trusting `tsc` about what `node` will actually run |
+| D-296 | **`pnpm verify` begins with a preflight that reports his live services and leaves them running** — `server/dev/preflight.ts`. It names what is on 8787 and 18813, says they are untouched, refuses only if a port *this run* needs is taken or if two shards were given the same one, and prints every shard's journal. Detection is a `listen()` expected to fail: nothing is sent, no connection is opened, and no socket of ours ever lands on his port | D-291's harm came from a *belief* — that a test run needed 8787 — acted on with a destructive remedy. The suite has had its own API port since D-070, so the belief was false, and a memory note saying so is what had already failed. This replaces it with a printed fact at the moment it would otherwise be guessed, and its refusal names the leftover test server as the thing to stop, never his. Two guards, deliberately at different levels: `test-ports.test.ts` sweeps **every shard of every permitted shard count** and proves the arithmetic can never produce 8787, 18813 or a journal outside `data-e2e/`; the preflight proves it of the run actually starting, which is what a hand-set `PORT` could still break | a preflight that stops anything; asserting only today's shard count, which would pass while `--shards=8` walked into his port; a TCP connect, which touches the holder for no extra information |
+| D-297 | **Two tiers, and only one is the gate** (CLAUDE.md rule 13). `pnpm verify:fast` is preflight + typecheck + lint + `vitest related` on the diff; `pnpm verify` is unchanged and still required once before every commit | a session runs the gate many times and the gate was ten minutes, so the wait, not the work, set the pace of a day. **Two items in the brief were dropped on measurement rather than built:** the unit and integration legs are **already** fully parallel (`pool: 'forks'`, `fileParallelism: true`, 15 workers — 1520 tests in 2.96s, 603 in 3.36s), so merging them saves ~3s of 612 and is not worth redefining the gate for; and caching a migrated template database in `makeTempDb` was gated on the integration leg mattering, which at 3.4s it does not. **And one was dropped on `scope-warden`'s binding verdict:** selecting "the e2e specs that cover touched features" needs a source-path → spec map, the one file here that would rot every time a feature folder moved. Sharding removed the need for it — the whole suite is now short enough to ask for with `--e2e` | `verify:fast` being reported as a substitute for the gate; a hand-maintained spec-coverage map; optimising the two legs that were already fast, which is where the brief's own premises pointed |
 ---
 
 ## 7. Testing strategy
@@ -1368,6 +1374,129 @@ correct is its hand-computed table, one row of which is checked against his brok
 
 Write expected values **by hand first**, then make the code produce them. A fixture generated by the
 implementation only proves the implementation agrees with itself.
+
+### 2026-10-07, the tooling session — what the suite cost, and what it costs now
+
+**Measured before anything was changed**, on a clean tree at commit `3a69bf4`, each leg timed
+separately with its own exit code read rather than a pipeline's:
+
+| leg | seconds | what it runs |
+|---|---|---|
+| typecheck | 7 | three TypeScript programs |
+| lint | 11 | eslint, whole tree |
+| `test:unit` | **4** | 85 files, **1520 tests** |
+| `test:integration` | **4** | 37 files, **603 tests** |
+| `test:e2e` | **586** | 349 tests, `workers: 1` |
+| **total** | **612** | |
+
+**The e2e leg is 96% of it.** That one number redirected the whole session, and two of the brief's
+three performance items were dropped on the strength of it rather than built:
+
+- **The unit and integration legs are already fully parallel.** Vitest 5 defaults to `pool: 'forks'`
+  with `fileParallelism: true` and `max(cpus-1, 1)` workers — 15 on this machine. 1520 tests in 2.96s
+  and 603 in 3.36s are not a suite waiting on a scheduler. Merging the two `vitest run` invocations
+  into one saves one cold start, about 3 seconds of 612, and the owner's own instruction was that the
+  gate's definition must not be weakened. Three seconds is not worth redefining it for. **Not done,
+  deliberately, and this table is why.**
+- **Caching a migrated template database in `makeTempDb`** — ~580 `mkdtemp` + 12-migration + `rmSync`
+  cycles sounded expensive and is 3.4 seconds. **Cut**, on the gate `scope-warden` set for it.
+
+`scope-warden` also cut the third item — selecting "the e2e specs that cover touched features" needs a
+source-path → spec map, the one file in this change that would rot every time a feature folder moved.
+Sharding removed the need for it.
+
+**After**, with the suite sharded four ways (D-293): the e2e leg ran in **268 seconds**, four shards
+finishing in 245–268s each. **This figure is honest but not yet a clean comparison**, and the reason is
+recorded rather than smoothed over: a second agent session was editing the working tree throughout
+(see below), and that run ended with 14 failures — `backup-picker.spec.ts` and six `deal-fill.spec.ts`
+cases, in both projects. Those were run to ground rather than averaged away: the same specs fail
+**unsharded on the same tree**, and the cause is the other session's in-flight change to the backup
+API's response shape (a new `{ written: false, latest: … }` union for de-duplicating identical backups,
+which is exactly why the spec reads `newest.cards` as `undefined`) plus its work on `shared/trade-fill.ts`
+and the deals path. **Sharding is not implicated in any of the 14.** A clean before/after on a quiet
+tree is the one measurement this report still owes.
+
+`pnpm verify:fast` measured **~27 seconds** end to end on this machine — preflight, typecheck 7s,
+lint 12s, and `vitest related` 8s, which with 66 changed files fanned out to 127 files and 2193 tests.
+
+#### The six red-proofs
+
+Every claim was made to fail first. Each mutation ran only the one affected test file, per the brief.
+
+| claim | mutation | what went red |
+|---|---|---|
+| nothing is migrated before the port is secured | disable `assertPortFree` | all 12 migrations applied to a journal the server then refuses to serve |
+| a start never upgrades an existing journal | `deliberate` defaults to `true` | the two startup refusal tests |
+| no shard can take his port | `DEFAULT_API_PORT = 8787` | shard 1/1's API port, named |
+| the shard-folder pattern holds | replace it with `startsWith` | 9 adversarial cases (`s0`, `s1x`, `data`, `s1/../../data`, …) |
+| the shard cap is enforced | drop the `<= MAX_SHARDS` comparison | `s9`, `s99`, and the every-shard sweep |
+| the web-port default cannot drift | `main.ts` literal → 5174 | the three-file agreement test |
+
+And the seventh, which is not a mutation but a reproduction: **D-070 was staged per shard.** A server
+was started on shard 2's API port pointed at shard 1's journal, and `health.setup.ts` refused the run,
+naming the expected journal, the answering journal and its pid. No spec ran.
+
+#### Two things found by accident, which is the point of red-proofing
+
+- **`node server/main.ts` was broken and three green checks said otherwise.**
+  `constructor(readonly port: number)` — a TypeScript parameter property — is rejected by Node's
+  strip-only type stripping with `ERR_UNSUPPORTED_TYPESCRIPT_SYNTAX`. `tsc --noEmit` accepted it,
+  eslint accepted it, and Vitest accepted it because Vitest *transforms* rather than strips. The first
+  thing that would have noticed was the owner starting his journal. What caught it was
+  `main-startup.integration.test.ts`, which spawns a real `node server/main.ts` — added for a different
+  reason entirely. **A parameter property is now something this repository cannot use** (D-295).
+- **An API banner that lied.** Shard 2's server printed `app http://127.0.0.1:5173 <- open this` while
+  its client was on 5174, because `CLIENT_URL` held a literal. Nobody follows that URL during a test
+  run, which is why it was worth fixing: D-039 and D-070 were both days lost to a harness misreporting
+  what it was talking to, and a banner that is wrong where it does not matter is one nobody can trust
+  where it does.
+
+#### What `data-integrity-reviewer` found, on a different model
+
+It returned **FAIL** on three findings, all real, all mine, all fixed and red-proofed where a proof
+was possible:
+
+1. **The shard cap was documented but not enforced.** The comment claimed `MAX_SHARDS` bounded the
+   folder name; `/^s[1-9][0-9]?$/` decided it alone, so `data-e2e/s9` through `s99` were accepted by a
+   **recursive delete** that described itself as stopping at eight. It could not escape `data-e2e/` —
+   the reviewer threw UNC prefixes, `\\?\`, trailing dots and spaces, case variants, 8.3-style names and
+   `..`-traversal at the containment check and every one was correctly refused — so no data was ever at
+   risk. But a safety claim the code does not implement is the defect, and the adversarial test list had
+   no `s9` in it. Both fixed.
+2. **`pnpm db:migrate` had no guard against running while the journal server holds the database.**
+   "Stop the server first" was a rule living only in a person's memory — the exact shape of thing this
+   session exists to replace with a refusal. It now refuses, and **this is the one message in the whole
+   change that tells anyone to stop his services**, because here that is the right answer.
+3. **`health.setup.ts` used a bare `startsWith`** for its containment check — the pattern `e2e-root.ts`'
+   own comment warns about by name, two files away. It would have accepted a sibling `data-e2e-scratch/`.
+   It now calls `isTestJournal`, so the function deciding which folders may be **deleted** is the one
+   deciding which may be **written**.
+
+#### A note on the tree this was built in
+
+A second agent session edited this working tree throughout, 12:28 onward — `shared/trade-fill.ts`,
+`shared/schemas/deal.ts`, the connector, the card form, `server/backup/export.ts`. For about twenty
+minutes `pnpm typecheck` was red on work that was none of this change's, and two intermittent
+integration failures were briefly mistaken for a flake class (D-285) when load from a second suite is a
+better explanation for both. **Nothing here was committed on a dirty tree**, and the lesson is worth the
+line: when a guard fails in a file the diff never touched, check `git status` and the mtimes before
+believing it.
+
+It also produced the one operational limit this design has, found by walking into it: **two e2e runs
+cannot share the machine.** Both allocate 8799–8802 and 5173–5176, so the second is refused by the
+preflight, by name, which is the designed outcome rather than a surprise. At 13:13 the other session
+started a four-shard run on these very ports and the refusal read correctly. If concurrent runs ever
+become normal rather than accidental, the fix is an offset — a `--shard-base` or a run id folded into
+the arithmetic in `server/dev/test-ports.ts` — and **not** a retry, which would put two suites in one
+journal. It was left unbuilt because nothing asked for it yet.
+
+One honest consequence, recorded because it was briefly a defect rather than a thought:
+`preflight.integration.test.ts`' first version probed the *real* 8799 and 5173, so it went red the
+moment the machine had an e2e run of its own — a test of the machine wearing the clothes of a test of
+the preflight. The cases that ask about reporting now inject `held`, and the ones that need a real
+socket put the shard on an ephemeral port through `shardsOverride`. The file's own header already said
+the live services were injected so it would pass on any desk; it just had not followed its own rule all
+the way down.
 
 ---
 

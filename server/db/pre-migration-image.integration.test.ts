@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { openDb } from './connection.ts'
-import { migrate } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 import { imageBeforeMigrations, versionLabel } from './pre-migration-image.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
@@ -44,7 +44,7 @@ function writeMigration(name: string, sql: string): void {
 
 function migrateWithImage(now = new Date('2026-10-06T08:21:24.219Z')): { applied: string[]; images: string[] } {
   const images: string[] = []
-  const applied = migrate(temp.db, scratch, (pending) => {
+  const applied = migrateDeliberately(temp.db, scratch, (pending) => {
     images.push(imageBeforeMigrations({ db: temp.db, dbFile: temp.dbFile, backupsRoot: backups, pending, now }))
   })
   return { applied, images }
@@ -138,7 +138,7 @@ describe('the pre-migration image', () => {
     fs.writeFileSync(blocked, 'not a directory', 'utf8')
 
     expect(() =>
-      migrate(temp.db, scratch, (pending) => {
+      migrateDeliberately(temp.db, scratch, (pending) => {
         imageBeforeMigrations({ db: temp.db, dbFile: temp.dbFile, backupsRoot: blocked, pending, now: new Date() })
       }),
     ).toThrow(/no migration was applied/)
@@ -155,7 +155,7 @@ describe('the pre-migration image', () => {
     writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
 
     expect(() =>
-      migrate(temp.db, scratch, (pending) => {
+      migrateDeliberately(temp.db, scratch, (pending) => {
         imageBeforeMigrations({
           db: temp.db,
           dbFile: path.join(scratch, 'no-such-journal.db'), // nothing to copy

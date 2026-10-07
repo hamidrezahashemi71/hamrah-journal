@@ -3,6 +3,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import type { Db } from './connection.ts'
+import { MigrationRefused, planMigration, refusalMessage } from './migrate-policy.ts'
 
 export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.url))
 
@@ -16,6 +17,18 @@ export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.
  * ordinary restart copies nothing.
  */
 export type BeforeApply = (pending: readonly string[]) => void
+
+export interface MigrateOptions {
+  readonly beforeApply?: BeforeApply
+  /**
+   * **True only from `pnpm db:migrate`.**
+   *
+   * It defaults to `false`, and that default is the fix: a caller added later is guarded without
+   * anyone remembering to guard it, and has to say out loud that a person asked. See
+   * `migrate-policy.ts` for what happened when nothing asked this question at all.
+   */
+  readonly deliberate?: boolean
+}
 
 /**
  * Apply every migration that has not run yet, in filename order, and record it.
@@ -59,7 +72,9 @@ export type BeforeApply = (pending: readonly string[]) => void
  * while a rollback is still possible. Without it this would have bought a worse failure than the
  * one it prevents.
  */
-export function migrate(db: Db, dir: string = MIGRATIONS_DIR, beforeApply?: BeforeApply): string[] {
+export function migrate(db: Db, dir: string = MIGRATIONS_DIR, options: MigrateOptions = {}): string[] {
+  // A no-op on any database that has been migrated before, which is every database that can reach the
+  // `refuse` branch below — so the refusal's claim that nothing was written is exact, not approximate.
   db.exec(
     `CREATE TABLE IF NOT EXISTS schema_migrations (
        version    TEXT PRIMARY KEY,
@@ -67,26 +82,33 @@ export function migrate(db: Db, dir: string = MIGRATIONS_DIR, beforeApply?: Befo
      )`,
   )
 
-  const applied = new Set(
-    db
-      .prepare('SELECT version FROM schema_migrations')
-      .all()
-      .map((row) => (row as { version: string }).version),
-  )
+  const applied = db
+    .prepare('SELECT version FROM schema_migrations')
+    .all()
+    .map((row) => (row as { version: string }).version)
+  const already = new Set(applied)
 
   const pending = fs
     .readdirSync(dir)
     .filter((file) => file.endsWith('.sql'))
     .sort()
-    .filter((file) => !applied.has(file))
+    .filter((file) => !already.has(file))
 
-  // Nothing to do, so nothing is touched — a no-op migrate must not toggle a connection-wide
-  // pragma on its way through.
-  if (pending.length === 0) return pending
+  /**
+   * **Whether this is a database being created or a journal being upgraded** (`migrate-policy.ts`).
+   *
+   * Nothing to do, so nothing is touched — a no-op migrate must not toggle a connection-wide pragma on
+   * its way through. And an existing journal is never upgraded by a start of any kind: the throw below
+   * happens before `beforeApply`, before the pragma, and before any transaction is opened.
+   */
+  const plan = planMigration({ applied, pending, deliberate: options.deliberate ?? false })
+
+  if (plan.action === 'none') return pending
+  if (plan.action === 'refuse') throw new MigrationRefused(refusalMessage({ pending, dbFile: db.name }))
 
   // Before anything is applied, and before the foreign keys are suspended: the image has to be a copy of
   // the state a reader would have seen a moment ago, and a throw here must leave the connection untouched.
-  beforeApply?.(pending)
+  options.beforeApply?.(pending)
 
   const record = db.prepare('INSERT INTO schema_migrations (version, applied_at) VALUES (?, ?)')
   const restore = suspendForeignKeys(db)

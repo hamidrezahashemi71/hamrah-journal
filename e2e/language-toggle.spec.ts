@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 
 /**
  * **The language control changes the language, the direction and the words — and changes them back** (12b-3).
@@ -19,7 +20,7 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
  * cannot be satisfied by the cold-load default; the attributes after them then check the settled document.
  */
 test.use({
-  storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:5173', localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }] }] },
+  storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }] }] },
 })
 
 test('choosing فارسی turns the app Farsi and right-to-left, and English turns it back', async ({ page }) => {

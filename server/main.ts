@@ -8,10 +8,12 @@ import { serve } from '@hono/node-server'
 import { createDailyBackup } from './backup/daily.ts'
 import { openDb } from './db/connection.ts'
 import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
+import { MigrationRefused } from './db/migrate-policy.ts'
 import { imageBeforeMigrations } from './db/pre-migration-image.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, MEDIA_ROOT } from './db/paths.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
+import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
 import { mountTerminal } from './http/terminal.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 
@@ -19,10 +21,13 @@ import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connecto
  * The server. Local only — it binds to loopback and there is no auth, because there is one user
  * on one machine and no network (D-001).
  *
- * Migrations run at startup: the database file is the app's own, nobody else writes to it, and a
- * schema that is one version behind the code is the failure this prevents.
+ * **A new database is migrated at startup; an existing journal is not.** The database file is the
+ * app's own and nobody else writes to it, so creating one here costs nothing and a schema one version
+ * behind its code is the failure that prevents. Upgrading an existing journal is a different act with a
+ * different risk, and it belongs to a person: `pnpm db:migrate`, never a start. See
+ * `db/migrate-policy.ts` for the morning that made the distinction necessary.
  */
-const PORT = Number(process.env.PORT ?? 8787)
+const PORT = Number(process.env.PORT ?? JOURNAL_SERVER_PORT)
 
 /**
  * **`--client <dir>`: serve the built app from this process too** (13c) — what `pnpm start` passes, and
@@ -37,8 +42,45 @@ const { values: flags } = parseArgs({ options: { client: { type: 'string' } } })
 const CLIENT_ROOT = flags.client === undefined ? null : path.resolve(REPO_ROOT, flags.client)
 if (CLIENT_ROOT !== null) assertClientBuilt(CLIENT_ROOT)
 
+/**
+ * **Where the app is, said correctly even when Vite is not on 5173.**
+ *
+ * This was the literal `http://127.0.0.1:5173`, and a sharded e2e run made it false: shard 2's API
+ * printed `app http://127.0.0.1:5173 <- open this` while its client was on 5174. Nobody follows that
+ * URL during a test run, which is exactly why it is worth fixing — a banner that is wrong when it does
+ * not matter is a banner nobody can trust when it does, and two of this project's worst days (D-039,
+ * D-070) were spent on a harness that misreported what it was talking to.
+ *
+ * `HAMRAH_WEB_PORT` is the variable `vite.config.ts` reads for the same purpose, and
+ * `client/app/dev-server.test.ts` asserts that the literal default here, there, and in
+ * `server/dev/test-ports.ts` are all the same number.
+ */
+const WEB_PORT = process.env.HAMRAH_WEB_PORT ?? '5173'
 const CLIENT_URL =
-  CLIENT_ROOT === null ? (process.env.CLIENT_URL ?? 'http://127.0.0.1:5173') : `http://127.0.0.1:${String(PORT)}`
+  CLIENT_ROOT === null
+    ? (process.env.CLIENT_URL ?? `http://127.0.0.1:${WEB_PORT}`)
+    : `http://127.0.0.1:${String(PORT)}`
+
+/**
+ * **The port is claimed before the journal is opened** (`http/listen.ts`).
+ *
+ * This used to be the other way round: migrations ran here and the bind happened ninety lines later, so
+ * a server that could not have the port had *already* migrated whatever journal it was pointed at and
+ * then exited 1. Pointed at `data/` — which `pnpm dev`, `pnpm start` and the logon script all are —
+ * that is a schema change to his real data as a side effect of a port clash.
+ *
+ * The `EADDRINUSE` handler further down stays: between this probe closing its socket and `serve()`
+ * opening one there is an instant, and that instant is why the handler is still the backstop. What the
+ * probe buys is the ordering, and `migrate-policy.ts` is what makes the remaining instant harmless —
+ * the only database it could migrate in that window is an empty one.
+ */
+try {
+  await assertPortFree(PORT)
+} catch (cause: unknown) {
+  if (!(cause instanceof PortTaken)) throw cause
+  console.error(cause.message)
+  process.exit(1)
+}
 
 fs.mkdirSync(MEDIA_ROOT, { recursive: true })
 
@@ -51,11 +93,27 @@ const db = openDb(DB_FILE)
  * data to lose and 500 integration tests should not each write an image. Every real journal goes through
  * this one call, because `main.ts` is the only thing that opens `DB_FILE`.
  */
-const applied = migrate(db, MIGRATIONS_DIR, (pending) => {
-  fs.mkdirSync(BACKUPS_ROOT, { recursive: true })
-  const image = imageBeforeMigrations({ db, dbFile: DB_FILE, backupsRoot: BACKUPS_ROOT, pending, now: new Date() })
-  console.log(`pre-migration image: ${image}`)
-})
+/**
+ * **And a start never upgrades an existing journal** (`migrate-policy.ts`, D-290's correction).
+ *
+ * `deliberate` is not passed, so it is false: an empty database is created and migrated, and a journal
+ * that is behind is refused by name with the command to type. Only `pnpm db:migrate` upgrades.
+ */
+let applied: readonly string[]
+try {
+  applied = migrate(db, MIGRATIONS_DIR, {
+    beforeApply: (pending) => {
+      fs.mkdirSync(BACKUPS_ROOT, { recursive: true })
+      const image = imageBeforeMigrations({ db, dbFile: DB_FILE, backupsRoot: BACKUPS_ROOT, pending, now: new Date() })
+      console.log(`pre-migration image: ${image}`)
+    },
+  })
+} catch (cause: unknown) {
+  if (!(cause instanceof MigrationRefused)) throw cause
+  console.error(cause.message)
+  db.close()
+  process.exit(1)
+}
 if (applied.length > 0) {
   console.log(`migrated: ${applied.join(', ')}`)
 }
@@ -131,19 +189,17 @@ const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (i
  * That is the same class of bug as D-059, in the other direction: there, the data root was wrong
  * and invisible; here, the *server* is wrong and invisible. Both are answered the same way — say
  * which one you are, loudly, and refuse to guess.
+ *
+ * **The backstop, not the check.** `assertPortFree` above runs before the database is opened and is
+ * what keeps a port clash from migrating a journal. This covers the instant between that probe and
+ * this bind, and prints the same message, from the same place, so the two can never give conflicting
+ * advice — which is how the old text here came to recommend `install-startup.ps1 -Stop` long after
+ * the suite had its own port, and following it killed the journal server and the connector (D-291).
  */
 server.on('error', (cause: NodeJS.ErrnoException) => {
   if (cause.code !== 'EADDRINUSE') throw cause
 
-  console.error(`
-  Port ${String(PORT)} is already in use, so this server did NOT start.
-
-  Something else is answering on it — almost certainly the journal server started at logon
-  (stop it with: powershell -File scripts/install-startup.ps1 -Stop), or a 'pnpm dev' left running
-  from an earlier session, writing to whatever data root IT was started with. Stop that one first.
-
-  Refusing to continue rather than letting the other process answer in this one's place.
-`)
+  console.error(new PortTaken(PORT).message)
   process.exit(1)
 })
 

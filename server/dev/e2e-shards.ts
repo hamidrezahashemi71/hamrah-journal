@@ -1,0 +1,153 @@
+import { spawn } from 'node:child_process'
+import { createRequire } from 'node:module'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { runPreflight } from './preflight.ts'
+import { DEFAULT_SHARDS, shardEnv, testShards, type TestShard } from './test-ports.ts'
+
+/**
+ * **`pnpm test:e2e` — the whole suite as several independent Playwright runs at once.**
+ *
+ * On 2026-10-07 the e2e leg was **586 seconds of a 612-second `pnpm verify`** — 96% of it, with 349
+ * tests at roughly a second and a half each, strictly in series behind `workers: 1`. Everything else in
+ * the chain put together was 26 seconds. A session runs verify many times, so that one leg was setting
+ * the pace of entire days.
+ *
+ * ## Why four processes rather than four workers
+ *
+ * `workers: 4` was the obvious move and was rejected. Every mechanism this suite uses to know what it
+ * is talking to is built out of Playwright *projects*: `health.setup.ts` and `rtl.setup.ts` are setup
+ * projects every spec declares a dependency on (D-076), and `PROJECT_SLOT` in the two fill specs hands
+ * out MT5 logins by project name because that column is globally unique. Giving each worker its own
+ * server means giving each one its own project, which breaks `PROJECT_SLOT` outright and moves D-076's
+ * assertion — the one thing that saved his journal on day 9 — out of the structure that made it work.
+ *
+ * A shard is a whole `playwright test --shard=i/N`: its own `webServer`, its own precondition
+ * projects, its own serial ordering. Nothing inside it changed, so nothing inside it had to be
+ * re-proved. The suite's own ordering guarantees survive untouched, four times over, and
+ * `backup-picker.spec.ts` — which replaces the entire journal and says in writing that it relies on
+ * `workers: 1` — is still correct, now with a journal nobody else can see.
+ *
+ * **A faster suite that re-opened D-070 would be a bad trade at any speed.**
+ *
+ * ## Vite's dependency cache is warmed once, on purpose
+ *
+ * Four Vite dev servers starting at the same instant all look at `node_modules/.vite`, find it cold,
+ * and pre-bundle the same dependencies into the same place. Doing that once up front costs a few
+ * seconds and removes a race that would otherwise be rare, confusing and blamed on the diff.
+ */
+const require_ = createRequire(import.meta.url)
+const PLAYWRIGHT_CLI = require_.resolve('@playwright/test/cli')
+const VITE_CLI = path.join(path.dirname(require_.resolve('vite/package.json')), 'bin', 'vite.js')
+// `fileURLToPath`, not `url.pathname`: on Windows that yields `/C:/Forex%20Trading/...`, which is
+// neither a path nor decoded — and this repository's own folder has a space in it.
+const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+
+interface Finished {
+  readonly shard: TestShard
+  readonly code: number
+  readonly seconds: number
+}
+
+/** Prefix every line so four interleaved runs stay readable. */
+function pipePrefixed(stream: NodeJS.ReadableStream | null, label: string, to: NodeJS.WriteStream): void {
+  let rest = ''
+  stream?.on('data', (chunk: Buffer) => {
+    const text = rest + chunk.toString()
+    const lines = text.split('\n')
+    rest = lines.pop() ?? ''
+    for (const line of lines) to.write(`${label} ${line}\n`)
+  })
+  stream?.on('end', () => {
+    if (rest !== '') to.write(`${label} ${rest}\n`)
+  })
+}
+
+function runShard(shard: TestShard, extra: readonly string[]): Promise<Finished> {
+  const started = Date.now()
+  const label = `[s${String(shard.index)}]`
+
+  const child = spawn(
+    process.execPath,
+    [PLAYWRIGHT_CLI, 'test', `--shard=${String(shard.index)}/${String(shard.total)}`, ...extra],
+    { env: { ...process.env, ...shardEnv(shard) }, stdio: ['ignore', 'pipe', 'pipe'] },
+  )
+
+  pipePrefixed(child.stdout, label, process.stdout)
+  pipePrefixed(child.stderr, label, process.stderr)
+
+  return new Promise<Finished>((resolve) => {
+    child.on('exit', (code) => {
+      resolve({ shard, code: code ?? 1, seconds: Math.round((Date.now() - started) / 1000) })
+    })
+  })
+}
+
+async function warmViteCache(): Promise<void> {
+  const child = spawn(process.execPath, [VITE_CLI, 'optimize'], {
+    cwd: REPO_ROOT,
+    env: process.env,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
+  pipePrefixed(child.stdout, '[warm]', process.stdout)
+  pipePrefixed(child.stderr, '[warm]', process.stderr)
+
+  await new Promise<void>((resolve) => {
+    // A failure here is not fatal: the shards would each warm their own cache, which is slower and
+    // racier but still correct. Saying so beats refusing the run over a cache.
+    child.on('exit', (code) => {
+      if (code !== 0) console.warn(`  (vite optimize exited ${String(code)}; the shards will warm their own cache)`)
+      resolve()
+    })
+  })
+}
+
+export function shardCountFrom(argv: readonly string[]): number {
+  const requested = argv.find((argument) => argument.startsWith('--shards='))?.split('=')[1]
+  return requested === undefined ? DEFAULT_SHARDS : Number(requested)
+}
+
+/** Everything that is not ours goes to Playwright — a spec path, `--grep`, `--headed`. */
+export function playwrightArgsFrom(argv: readonly string[]): string[] {
+  return argv.filter((argument) => !argument.startsWith('--shards='))
+}
+
+async function main(): Promise<void> {
+  const argv = process.argv.slice(2)
+  const total = shardCountFrom(argv)
+  const extra = playwrightArgsFrom(argv)
+
+  const report = await runPreflight({ shards: total })
+  console.log('preflight —')
+  for (const line of report.lines) console.log(line)
+  if (!report.ok) {
+    console.error('\n  preflight refused this run. Nothing of his was touched.\n')
+    process.exitCode = 1
+    return
+  }
+
+  console.log(`\n  warming Vite's dependency cache once, so ${String(total)} dev servers do not race for it\n`)
+  await warmViteCache()
+
+  const started = Date.now()
+  const finished = await Promise.all(testShards(total).map((shard) => runShard(shard, extra)))
+  const seconds = Math.round((Date.now() - started) / 1000)
+
+  console.log('\ne2e shards —')
+  for (const result of finished) {
+    console.log(
+      `  shard ${String(result.shard.index)}/${String(result.shard.total)}  ` +
+        `${result.code === 0 ? 'passed' : `FAILED (exit ${String(result.code)})`}  ${String(result.seconds)}s`,
+    )
+  }
+  console.log(`  total ${String(seconds)}s\n`)
+
+  // The real exit code: the first shard that failed, so a red shard cannot be mistaken for a green run.
+  const failed = finished.find((result) => result.code !== 0)
+  if (failed !== undefined) process.exitCode = failed.code
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main()
+}

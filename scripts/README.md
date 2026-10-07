@@ -85,6 +85,12 @@ There is no window and no tray icon, by design. The page and the log are how you
   connector; only `pnpm connector` does.
 - **Stop both at once:** `install-startup.ps1 -Stop` with no `-Server`/`-Connector` stops the server and
   the connector. That is what to run before `pnpm dev`.
+- **But NOT before `pnpm verify`.** The tests have had an API port of their own since D-070 and now have
+  their own everything: each e2e shard binds its own API port, its own Vite port and its own journal under
+  `data-e2e\s<N>`, and a guard test proves none of them can ever be 8787 or 18813. `pnpm verify` starts by
+  printing what of yours is running and saying it is being left alone. **Run it beside the journal server.**
+  On 2026-10-07 `-Stop` was run before verify on the belief that it needed 8787; it killed the server *and*
+  the connector twice, and the `-Start` afterwards applied migration 0012 to the real journal (D-291, D-292).
 
 ## Everyday
 
@@ -92,6 +98,11 @@ There is no window and no tray icon, by design. The page and the log are how you
   `install-startup.ps1 -Stop`, then `install-startup.ps1 -Start`. The server does not watch files, so it
   keeps serving the old build until it restarts. Nothing is cached in the browser, so the next window you
   open shows the new build.
+- **If the server refuses to start and says a migration is pending**, that is deliberate (D-294): a start
+  never upgrades your journal, because then it would happen at a moment nobody chose. Run **`pnpm
+  db:migrate`** — it copies the journal first and prints where the copy is — then start the server again.
+  A session that adds a migration is supposed to do this for you and tell you the copy's name, so if you
+  are reading this message, say so.
 - **Before `pnpm dev`:** `install-startup.ps1 -Stop` — which now stops the connector too. Development uses
   the same port, 8787, on purpose: the two can never both be running against `data/`. If you forget,
   `pnpm dev` refuses to start and says so. Start them again afterwards with `-Start`.

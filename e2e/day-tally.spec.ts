@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { CreateCardInput } from '../shared/schemas/card-input.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { openADay } from './helpers.ts'
@@ -71,7 +72,7 @@ test('a day with no trades says nothing, even with a result on it', async ({ pag
 
 test.describe('in Farsi', () => {
   test.use({
-    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:5173', localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
   })
 
   test('the tally keeps Latin figures inside the Farsi line', async ({ page }) => {

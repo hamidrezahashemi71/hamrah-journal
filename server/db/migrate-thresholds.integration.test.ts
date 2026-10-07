@@ -5,7 +5,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -33,7 +34,7 @@ beforeEach(() => {
     fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
   }
   journal = openDb(path.join(temp.dataRoot, 'at-0004.db'))
-  expect(migrate(journal, scratch)).toEqual(BEFORE_0005)
+  expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0005)
 })
 
 afterEach(() => {
@@ -45,7 +46,7 @@ afterEach(() => {
 /**
  * **Applies 0005 and stops** — corrected on day 18, as part of the audit `migrate-soft-delete` set off.
  *
- * This read `migrate(journal, MIGRATIONS_DIR)`, so it applied every migration written after 0005 too and
+ * This read `migrateDeliberately(journal, MIGRATIONS_DIR)`, so it applied every migration written after 0005 too and
  * asserted the state they produced: the `daily_loss_max_bp: 300` below came from **0006**, in a test
  * titled for 0005. That is a test asserting things about migrations that did not exist when it was
  * written — true by luck until one of them disagrees, which is exactly how 0008's index came to fail a
@@ -61,7 +62,7 @@ afterEach(() => {
  */
 function applyOnly(migration: string): string[] {
   fs.copyFileSync(path.join(MIGRATIONS_DIR, migration), path.join(scratch, migration))
-  return migrate(journal, scratch)
+  return migrateDeliberately(journal, scratch)
 }
 
 const THRESHOLDS_MIGRATION = '0005_account_thresholds.sql'

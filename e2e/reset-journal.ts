@@ -9,6 +9,11 @@ import { assertPlainDirectory, e2eRootFrom } from '../server/db/e2e-root.ts'
  *
  * A file held open — a stale server still using the test journal — makes the delete fail, and the run with
  * it. That is D-070's situation, now stopped before the first spec rather than discovered after.
+ *
+ * **Unchanged by sharding, which is the point.** Each shard's `webServer` runs this with its own
+ * `HAMRAH_DATA_ROOT`, so each empties `data-e2e/s<i>` and only that. `e2eRootFrom` now accepts `data-e2e`
+ * or one of its `s1`…`s8` children and still refuses everything else — including an unset variable, a
+ * link, and `data-e2e/../data` (D-293).
  */
 const root = e2eRootFrom(process.env)
 assertPlainDirectory(root)

@@ -8,7 +8,8 @@ import { createAccount } from '../repository/accounts.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 
 /**
  * **Migration 0008's two guarantees, held at the table** (day 18) — the ticket's shape, and the rule
@@ -184,7 +185,7 @@ describe('0008 on a journal that already exists', () => {
   let journal: Db
 
   /**
-   * **Applies 0008 and stops.** `migrate(journal, MIGRATIONS_DIR)` from the 0007 state would apply
+   * **Applies 0008 and stops.** `migrateDeliberately(journal, MIGRATIONS_DIR)` from the 0007 state would apply
    * every migration written after 0008 as well, so a test titled for 0008 would be asserting the state
    * produced by migrations that do not exist yet — true by luck until one of them lands, which is
    * exactly how `migrate-soft-delete` came to blame 0007 for 0008's index. Adding the file under test
@@ -192,14 +193,14 @@ describe('0008 on a journal that already exists', () => {
    */
   const applyOnly0008 = (): string[] => {
     fs.copyFileSync(path.join(MIGRATIONS_DIR, TICKET_MIGRATION), path.join(scratch, TICKET_MIGRATION))
-    return migrate(journal, scratch)
+    return migrateDeliberately(journal, scratch)
   }
 
   beforeEach(() => {
     scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-0008-'))
     for (const file of BEFORE_0008) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
     journal = openDb(path.join(temp.dataRoot, 'at-0007.db'))
-    expect(migrate(journal, scratch)).toEqual(BEFORE_0008)
+    expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0008)
   })
 
   afterEach(() => {

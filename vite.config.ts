@@ -54,6 +54,20 @@ function brandIcons(): Plugin {
 const API_PORT = process.env.PORT ?? '8787'
 const API_ORIGIN = `http://127.0.0.1:${API_PORT}`
 
+/**
+ * **And the port this dev server itself listens on, for the same reason** (sharded e2e).
+ *
+ * `PORT` gave the e2e run an API of its own; this gives it a *client* of its own. The suite now runs as
+ * four independent Playwright processes at once, each needing both. The default is unchanged, so
+ * `pnpm dev` is exactly where it has always been.
+ *
+ * `server/dev/test-ports.ts` owns the numbers and `DEFAULT_WEB_PORT` there must equal the literal
+ * below; `client/app/dev-server.test.ts` reads this file and asserts that it does, because two
+ * defaults that drift apart would put a shard's browser on one port and its `storageState` on another
+ * — which fails as a wrong *locale*, nowhere near the cause.
+ */
+const WEB_PORT = Number(process.env.HAMRAH_WEB_PORT ?? 5173)
+
 export default defineConfig({
   root: 'client',
   plugins: [react(), brandIcons()],
@@ -66,7 +80,8 @@ export default defineConfig({
     // Explicit IPv4 loopback, matching the API server. The default binds IPv6 only, which is a
     // needless source of "it works in the browser but not from a script" on this machine.
     host: '127.0.0.1',
-    port: 5173,
+    port: WEB_PORT,
+    // Still strict: a shard whose client quietly moved to 5174 would be answered by its neighbour.
     strictPort: true,
     proxy: {
       '/api': API_ORIGIN,

@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
+import { DEFAULT_WEB_PORT, shardEnv, testShard } from '../../server/dev/test-ports.ts'
+
 /**
  * A guard for a bug that nothing else in this repo could catch.
  *
@@ -19,6 +21,7 @@ import { describe, expect, it } from 'vitest'
 
 const CLIENT_ROOT = fileURLToPath(new URL('..', import.meta.url))
 const VITE_CONFIG = fileURLToPath(new URL('../../vite.config.ts', import.meta.url))
+const SERVER_MAIN = fileURLToPath(new URL('../../server/main.ts', import.meta.url))
 
 /** The prefixes vite.config.ts proxies, read from the config rather than duplicated here. */
 function proxiedPrefixes(): string[] {
@@ -58,5 +61,41 @@ describe('client sources never collide with a dev-server proxy prefix', () => {
     for (const prefix of prefixes) {
       expect(names).not.toContain(prefix)
     }
+  })
+})
+
+/**
+ * **The dev server's own port, which a sharded e2e run moves.**
+ *
+ * `vite.config.ts` cannot import `server/dev/test-ports.ts`: Vite loads its config before any alias or
+ * path mapping exists, and this one deliberately has no dependency on the server tree. `server/main.ts`
+ * could, but should not — production code does not depend on the test harness. So the default is a
+ * literal in three files, and this is what keeps them equal.
+ *
+ * Why it matters more than a tidy constant. Six specs seed a language preference into
+ * `storageState` for a specific **origin**, and an origin is a port. Move Vite to 5174 while
+ * `WEB_ORIGIN` still says 5173 and the preference is written for a site the browser never visits: the
+ * app comes up in its default language, and a dozen specs fail on missing English text with nothing
+ * mentioning a port. That is D-039's shape again — a mismatch between what the harness configured and
+ * what it was actually talking to — so it gets the same treatment, a test rather than a comment.
+ */
+describe('the dev server port is the one the test harness computes', () => {
+  /**
+   * Three files carry the literal, because neither of the first two may import the third: Vite loads
+   * its config before any alias exists, and `server/main.ts` is production code that has no business
+   * depending on the test harness. So the literal is duplicated on purpose and checked here.
+   */
+  it.each([
+    ['vite.config.ts', VITE_CONFIG, /process\.env\.HAMRAH_WEB_PORT \?\? (\d+)/],
+    ['server/main.ts', SERVER_MAIN, /process\.env\.HAMRAH_WEB_PORT \?\? '(\d+)'/],
+  ])('%s reads HAMRAH_WEB_PORT with the same literal default', (_name, file, pattern) => {
+    const configured = pattern.exec(fs.readFileSync(file, 'utf8'))?.[1]
+
+    expect(configured, 'this file no longer reads HAMRAH_WEB_PORT with a literal default').toBeDefined()
+    expect(Number(configured)).toBe(DEFAULT_WEB_PORT)
+  })
+
+  it('reads the same variable name the harness sets', () => {
+    expect(shardEnv(testShard(1, 4))).toHaveProperty('HAMRAH_WEB_PORT')
   })
 })

@@ -73,11 +73,30 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
 12. Components take explicit variants, not boolean-prop soup (`composition-patterns` skill).
 
 ### Process
-13. **`pnpm verify` green before every commit** — typecheck, lint, unit, integration, e2e.
+13. **Two tiers, and only one of them is the gate.**
+    - **`pnpm verify:fast`** while working, and for red-proofs — preflight, typecheck, lint, and
+      `vitest related` on what the diff touches. `--e2e` adds the whole (sharded) e2e suite.
+    - **`pnpm verify` green before every commit** — typecheck, lint, unit, integration, e2e.
+      Unchanged and never weakened. `verify:fast` is **not** a substitute and must never be
+      reported as one.
 14. **Plan mode first, every session.** Show the plan, wait for approval.
 15. Every non-obvious decision gets three lines in `ARCHITECTURE.md` §6: what, why, what it rules out.
 16. After any diff touching schema, migrations, deletes, or the balance: run `data-integrity-reviewer`.
 17. Before implementing any plan: run `scope-warden`.
+18. **Never touch the owner's live services.** The journal server (port 8787, serving the real
+    `data/`) and the MetaTrader connector (18813) may be running at any time. **Nothing in a test
+    run needs either.** Do not stop, restart, signal or reuse them — and in particular never run
+    `install-startup.ps1 -Stop`, which acts on *both* targets. On 2026-10-07 that command, run on
+    the belief that `pnpm verify` needed 8787, killed both services twice; the `-Start` that
+    followed applied migration 0012 to his real journal before verify had passed (D-291, D-290).
+    `pnpm verify` is safe to run beside them and says so: it begins with a preflight that reports
+    them and leaves them alone. The single exception is rule 19.
+19. **A session that adds a migration applies it, deliberately, as its last step.** A start never
+    upgrades an existing journal (D-294), so a new `.sql` left unapplied means the owner's journal
+    refuses to start — and he must never discover that. So, *after* the full `pnpm verify` is green:
+    stop the journal server and the connector, run **`pnpm db:migrate`**, start both again, confirm
+    both are listening, and report the pre-migration image's name. That is the only sanctioned
+    moment to touch those two services, and it is deliberate, verified and reported.
 
 ---
 
@@ -107,7 +126,15 @@ Load the skills at the right moment — `SPEC.md` §7 has the table.
 ```bash
 pnpm install
 pnpm dev          # server + client
-pnpm verify       # typecheck + lint + test:unit + test:integration + test:e2e
+pnpm verify       # the gate: typecheck + lint + test:unit + test:integration + test:e2e
+pnpm verify:fast  # while working: preflight + typecheck + lint + vitest related   (--e2e adds e2e)
+pnpm preflight    # just the report: what of his is running, and which ports this machine's run uses
 pnpm test:watch
+pnpm test:e2e           # all of e2e, as 4 parallel shards    (--shards=N to change the count)
+pnpm test:e2e:one <f>   # one Playwright run, unsharded — for debugging a single spec
 pnpm db:reset     # drop and re-migrate HAMRAH_DATA_ROOT's DB — refuses data/ unless its path is typed (D-202)
+pnpm db:migrate   # the ONLY thing that upgrades an existing journal (D-294). Takes an image first.
 ```
+
+Each e2e shard has its own API port, its own Vite port and its own journal under `data-e2e/s<N>`.
+No shard can land on 8787 or 18813, and a guard test asserts it (`server/dev/test-ports.test.ts`).

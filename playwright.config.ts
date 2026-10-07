@@ -1,9 +1,28 @@
 import { defineConfig } from '@playwright/test'
 
 import { DIRECTION_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
-import { E2E_DATA_ROOT } from './server/db/e2e-root.ts'
+import { currentRun, WEB_ORIGIN } from './server/dev/test-ports.ts'
 
-const BASE_URL = 'http://127.0.0.1:5173'
+/**
+ * **This config describes one shard, and the shard is whichever one the environment says.**
+ *
+ * `pnpm test:e2e` is now `server/dev/e2e-shards.ts`, which runs four of these at once — four whole
+ * `playwright test --shard=i/4` processes, each with its own API port, its own Vite port and its own
+ * journal. Inside a shard nothing changed: still `workers: 1`, still `fullyParallel: false`, still both
+ * precondition projects, still the same two projects in the same order.
+ *
+ * That is deliberate, and it is the reason this was done with shards rather than by raising `workers`.
+ * Every mechanism this suite relies on to know what it is talking to — `health.setup.ts` (D-076),
+ * `rtl.setup.ts`, `PROJECT_SLOT` in the fill specs, `backup-picker.spec.ts`' assumption that nothing
+ * else is writing while it replaces the journal — keeps working unexamined, four times over. Raising
+ * `workers` would have had to replace all four, and a faster suite that re-opened D-070 would be a bad
+ * trade at any speed.
+ *
+ * With nothing set, this is shard 1 of 1 and a bare `pnpm test:e2e:one` behaves as the whole suite
+ * always did.
+ */
+const RUN = currentRun()
+const BASE_URL = WEB_ORIGIN
 
 /**
  * **English text in a right-to-left document** — what the `e2e-rtl` project runs every spec in (D-153).
@@ -146,7 +165,7 @@ export default defineConfig({
      * watcher from the one place it has no purpose at all.
      */
     command: 'node e2e/reset-journal.ts && pnpm dev:test',
-    url: 'http://127.0.0.1:5173',
+    url: BASE_URL,
     /**
      * Its own database and media directory, thrown away at the start of every run.
      *
@@ -173,8 +192,11 @@ export default defineConfig({
      * this is the specific one.
      */
     env: {
-      HAMRAH_DATA_ROOT: E2E_DATA_ROOT,
-      PORT: '8799',
+      // This shard's journal and this shard's API port, from `server/dev/test-ports.ts`. A guard test
+      // there asserts that no shard, at any permitted shard count, can land on 8787 or on `data/`.
+      HAMRAH_DATA_ROOT: RUN.dataRoot,
+      PORT: String(RUN.api),
+      HAMRAH_WEB_PORT: String(RUN.web),
       /**
        * **A MetaTrader connector that is never there** (day 16, D-241). Port 9 serves nothing on this machine, so every
        * spec runs against the app most people have — no connector — whether or not his own is running on 18813. The

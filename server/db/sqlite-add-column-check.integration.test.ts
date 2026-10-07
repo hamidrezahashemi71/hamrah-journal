@@ -4,7 +4,8 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { makeAccount, makeCard, POSITION } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -136,7 +137,7 @@ describe(`ADD COLUMN with a CHECK naming another column, on SQLite ${SQLITE}`, (
         `ALTER TABLE cards ADD COLUMN probe_source TEXT DEFAULT 'X' CHECK (probe_source IS NULL OR kind = 'PLAN');`,
       )
 
-      expect(() => migrate(temp.db, scratch)).toThrow(/CHECK/)
+      expect(() => migrateDeliberately(temp.db, scratch)).toThrow(/CHECK/)
       expect(columnsOfCards()).not.toContain('probe_source')
       expect(temp.db.prepare(`SELECT 1 FROM schema_migrations WHERE version = '9999_probe.sql'`).get()).toBeUndefined()
     } finally {

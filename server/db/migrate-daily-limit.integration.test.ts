@@ -10,7 +10,8 @@ import { createAccount, getAccount, listAccounts, updateAccount } from '../repos
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 
 /**
  * **Migration 0006 against a journal that already has an account in it** (14, D-205).
@@ -43,7 +44,7 @@ beforeEach(() => {
     fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
   }
   journal = openDb(path.join(temp.dataRoot, 'at-0005.db'))
-  expect(migrate(journal, scratch)).toEqual(BEFORE_0006)
+  expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0006)
 })
 
 afterEach(() => {
@@ -57,13 +58,13 @@ const LIMIT_MIGRATION = '0006_daily_loss_limit.sql'
 /**
  * **0006 and nothing after it** — corrected on day 18, in the audit `migrate-soft-delete` set off.
  *
- * This file read `migrate(journal, MIGRATIONS_DIR)`, which applies every migration written after 0006 as
+ * This file read `migrateDeliberately(journal, MIGRATIONS_DIR)`, which applies every migration written after 0006 as
  * well, so a test titled for 0006 asserted a state that later migrations produced. Held by luck until one
  * of them disagreed — which is exactly how 0008's index came to fail a test about 0007.
  */
 function applyOnly0006(): string[] {
   fs.copyFileSync(path.join(MIGRATIONS_DIR, LIMIT_MIGRATION), path.join(scratch, LIMIT_MIGRATION))
-  return migrate(journal, scratch)
+  return migrateDeliberately(journal, scratch)
 }
 
 /**
@@ -72,7 +73,7 @@ function applyOnly0006(): string[] {
  * full column list, so those cases cannot run against a half-migrated journal at all.
  */
 function bringUpToDate(): void {
-  migrate(journal, MIGRATIONS_DIR)
+  migrateDeliberately(journal, MIGRATIONS_DIR)
 }
 
 describe('0006 on a journal that already exists', () => {

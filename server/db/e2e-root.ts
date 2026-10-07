@@ -23,12 +23,64 @@ export const E2E_DATA_ROOT = fileURLToPath(new URL('../../data-e2e', import.meta
 
 export class ResetRefused extends Error {}
 
+/**
+ * **A shard's own journal — `data-e2e/s1` … `data-e2e/s8`.**
+ *
+ * The e2e suite now runs as several independent Playwright processes at once, each with its own API
+ * port, its own Vite port and its own journal (`server/dev/test-ports.ts`). Sharing one `data-e2e/`
+ * between them would reintroduce by hand the thing the ports were separated to prevent: two runs
+ * writing one database, each believing it was alone.
+ *
+ * The folder *shape* is decided here rather than in the launcher, because this file is the one place
+ * that knows which folders may be destroyed (D-199, D-202) and a shard journal is destroyed at the
+ * start of every run. One file knows the name; everything else asks it.
+ *
+ * **The cap is enforced, not merely described.** An earlier version of this comment claimed `MAX_SHARDS`
+ * bounded the folder name while the pattern alone decided it, so `data-e2e/s9` … `s99` were accepted by a
+ * recursive delete that documented itself as stopping at eight. `data-integrity-reviewer` found the gap.
+ * The number is now parsed and compared, and `s9`/`s{MAX_SHARDS+1}` are in the adversarial test list.
+ */
+export const MAX_SHARDS = 8
+
+/** One level below `data-e2e`, `s` and a number with no leading zero. No separators, so no traversal. */
+const SHARD_FOLDER = /^s([1-9][0-9]?)$/
+
+export function e2eShardRoot(shard: number): string {
+  if (!Number.isInteger(shard) || shard < 1 || shard > MAX_SHARDS) {
+    throw new ResetRefused(
+      `shard ${String(shard)} is not a shard number — expected a whole number from 1 to ${String(MAX_SHARDS)}`,
+    )
+  }
+  return path.join(E2E_DATA_ROOT, `s${String(shard)}`)
+}
+
+/**
+ * `expected` itself, or one of its shard journals.
+ *
+ * `path.relative` is what makes this safe rather than a string prefix test: a prefix would accept
+ * `data-e2e-but-actually-his` and `data-e2e/../data`, and this accepts neither. Anything outside
+ * yields a `..` segment and anything deeper yields a separator, and `SHARD_FOLDER` permits neither.
+ */
+export function isTestJournal(root: string, expected: string = E2E_DATA_ROOT): boolean {
+  if (root === expected) return true
+
+  const named = SHARD_FOLDER.exec(path.relative(expected, root))
+  if (named === null) return false
+
+  // The cap, actually applied. `s9` is a plausible typo at four shards and must not name a deletable folder.
+  const shard = Number(named[1])
+  return shard >= 1 && shard <= MAX_SHARDS
+}
+
 /** The pure half: which folder the variable names, and whether that is the only one this may delete. */
 export function e2eRootFrom(env: NodeJS.ProcessEnv, expected: string = E2E_DATA_ROOT): string {
   const root = resolveDataRoot(env, '')
   if (root === '') throw new ResetRefused('HAMRAH_DATA_ROOT is not set, so there is no test journal to reset')
-  if (root !== expected) {
-    throw new ResetRefused(`HAMRAH_DATA_ROOT is ${root}, and only ${expected} may be reset`)
+  if (!isTestJournal(root, expected)) {
+    throw new ResetRefused(
+      `HAMRAH_DATA_ROOT is ${root}, and only ${expected} and its shard journals ` +
+        `(${path.join(expected, 's1')} … ${path.join(expected, `s${String(MAX_SHARDS)}`)}) may be reset`,
+    )
   }
   return root
 }
@@ -39,7 +91,9 @@ export function assertPlainDirectory(root: string, expected: string = E2E_DATA_R
   if (fs.lstatSync(root).isSymbolicLink()) throw new ResetRefused(`${root} is a link, not the test journal`)
   const real = fs.realpathSync.native(root)
   const expectedReal = path.join(fs.realpathSync.native(path.dirname(expected)), path.basename(expected))
-  if (real !== expectedReal) throw new ResetRefused(`${root} resolves to ${real}, not the test journal`)
+  if (!isTestJournal(real, expectedReal)) {
+    throw new ResetRefused(`${root} resolves to ${real}, not the test journal`)
+  }
 }
 
 /**

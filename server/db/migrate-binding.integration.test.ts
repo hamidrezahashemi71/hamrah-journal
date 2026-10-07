@@ -7,7 +7,8 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 
 /**
  * **0009 meeting a journal that already binds two accounts to one login** (D-244).
@@ -34,7 +35,7 @@ let journal: Db
 
 const applyOnly0009 = (): string[] => {
   fs.copyFileSync(path.join(MIGRATIONS_DIR, BINDING_MIGRATION), path.join(scratch, BINDING_MIGRATION))
-  return migrate(journal, scratch)
+  return migrateDeliberately(journal, scratch)
 }
 
 /** Raw, naming only the columns 0008 left: the repository refuses what this test has to create. */
@@ -54,7 +55,7 @@ beforeEach(() => {
   scratch = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-0009-'))
   for (const file of BEFORE_0009) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
   journal = openDb(path.join(temp.dataRoot, 'at-0008.db'))
-  expect(migrate(journal, scratch)).toEqual(BEFORE_0009)
+  expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0009)
 })
 
 afterEach(() => {

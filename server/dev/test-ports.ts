@@ -1,0 +1,124 @@
+import { e2eShardRoot, MAX_SHARDS } from '../db/e2e-root.ts'
+import { resolveDataRoot } from '../db/paths.ts'
+
+/**
+ * **Every port and journal a test run is allowed to use, and the arithmetic that keeps it off his.**
+ *
+ * The e2e suite runs as several independent Playwright processes, each a whole `playwright test
+ * --shard=i/N` with its own `webServer`. Serial inside a shard, parallel between them: that is
+ * deliberate, and it is why nothing about the suite's own ordering changed when this landed. What each
+ * shard needs is a journal and two ports nobody else has.
+ *
+ * ## Why the numbers live in one file with a test
+ *
+ * On 2026-10-07 the journal server and the connector were killed twice inside `pnpm verify` runs, and
+ * migration 0012 then applied itself to the real journal (D-290's correction, D-291). The *immediate*
+ * cause was a remedy — `install-startup.ps1 -Stop`, run on the belief that a test run needed port 8787
+ * — and the belief was simply wrong: the suite has had its own API port since D-070.
+ *
+ * So the fix is not another note saying "verify is safe to run". It is that the ports a run may use are
+ * computed in one place, and `test-ports.test.ts` asserts that **no shard, at any shard count this
+ * permits, can ever land on 8787 or 18813, or on a journal outside `data-e2e/`.** Change
+ * `DEFAULT_API_PORT` to 8787 and that test goes red before anything else does. The impossibility is
+ * asserted rather than documented, which is §7's standing rule about a harness's own assumptions.
+ *
+ * **Nothing here stops, signals or probes the owner's services.** `server/dev/preflight.ts` reports
+ * them and leaves them alone.
+ */
+
+/** His journal server (D-195), from the one place that owns the number. Never ours. */
+export { JOURNAL_SERVER_PORT } from '../http/listen.ts'
+
+/** His MetaTrader connector (D-241). The e2e run points at a dead port instead, never at this. */
+export const CONNECTOR_PORT = 18813
+
+/** Shard 1's ports. Later shards count up from these, one per shard. */
+export const DEFAULT_WEB_PORT = 5173
+export const DEFAULT_API_PORT = 8799
+
+/** Four, measured on a 16-core machine. `--shards=N` overrides it; `MAX_SHARDS` caps it. */
+export const DEFAULT_SHARDS = 4
+
+export interface TestShard {
+  /** 1-based, matching Playwright's own `--shard=i/N`. */
+  readonly index: number
+  readonly total: number
+  /** Vite, which the browser talks to. */
+  readonly web: number
+  /** The Hono API, which Vite proxies to. */
+  readonly api: number
+  readonly dataRoot: string
+}
+
+export function testShard(index: number, total: number = DEFAULT_SHARDS): TestShard {
+  if (!Number.isInteger(total) || total < 1 || total > MAX_SHARDS) {
+    throw new RangeError(`a run needs between 1 and ${String(MAX_SHARDS)} shards, not ${String(total)}`)
+  }
+  if (!Number.isInteger(index) || index < 1 || index > total) {
+    throw new RangeError(`shard ${String(index)} is not one of ${String(total)}`)
+  }
+
+  return {
+    index,
+    total,
+    web: DEFAULT_WEB_PORT + index - 1,
+    api: DEFAULT_API_PORT + index - 1,
+    // The folder shape — and the refusal that protects it — belong to e2e-root.ts (D-199, D-202).
+    dataRoot: e2eShardRoot(index),
+  }
+}
+
+export function testShards(total: number = DEFAULT_SHARDS): TestShard[] {
+  return Array.from({ length: total }, (_unused, offset) => testShard(offset + 1, total))
+}
+
+/**
+ * What a shard hands its `webServer`. `PORT` is the name both `server/main.ts` and `vite.config.ts`
+ * already read (D-070), so the API and the proxy in front of it cannot disagree about where it is.
+ */
+export function shardEnv(shard: TestShard): Record<string, string> {
+  return {
+    PORT: String(shard.api),
+    HAMRAH_WEB_PORT: String(shard.web),
+    HAMRAH_DATA_ROOT: shard.dataRoot,
+  }
+}
+
+export interface CurrentRun {
+  readonly api: number
+  readonly web: number
+  readonly dataRoot: string
+}
+
+/**
+ * **What *this* process was told to use** — the launcher's environment, or shard 1 of 1 if nothing set
+ * it, which is what a bare `pnpm test:e2e:one` gets.
+ *
+ * The data root goes through `resolveDataRoot`, the same function the server and the e2e reset read
+ * (D-196), so the three cannot disagree about which folder is meant — and a blank value means unset
+ * here too, rather than resolving against the working directory.
+ *
+ * **This is not where the root is validated.** It reports what was asked for; `e2e/health.setup.ts`
+ * asserts the answering server agrees *and* that the folder is under `data-e2e/`, computed from its own
+ * location rather than from the environment. Trusting a variable because the variable said so is the
+ * circularity §7's banner is about.
+ */
+export function currentRun(env: NodeJS.ProcessEnv = process.env): CurrentRun {
+  const fallback = testShard(1, 1)
+
+  return {
+    api: Number(env.PORT ?? String(fallback.api)),
+    web: Number(env.HAMRAH_WEB_PORT ?? String(fallback.web)),
+    dataRoot: resolveDataRoot(env, fallback.dataRoot),
+  }
+}
+
+/**
+ * **The origin this process's specs talk to.**
+ *
+ * Seven files used to carry the literal `http://127.0.0.1:5173` — six of them as a `storageState`
+ * origin, which must match `baseURL` exactly or the language preference is seeded for a site the
+ * browser never visits and the spec silently reads the app in the wrong language. One home, so a
+ * shard's port cannot disagree with its own storage.
+ */
+export const WEB_ORIGIN = `http://127.0.0.1:${String(currentRun().web)}`

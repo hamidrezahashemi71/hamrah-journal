@@ -7,7 +7,8 @@ import { createAccount } from '../repository/accounts.ts'
 import { makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 
 const MIGRATION = '0012_trade_costs_and_broker_time.sql'
 
@@ -176,7 +177,7 @@ describe('0012 on a journal that already exists', () => {
     scratch = fs.mkdtempSync(path.join(temp.dataRoot, 'before-0012-'))
     for (const file of BEFORE_0012) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
     journal = openDb(path.join(temp.dataRoot, 'at-0011.db'))
-    expect(migrate(journal, scratch)).toEqual(BEFORE_0012)
+    expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0012)
   })
 
   afterEach(() => {
@@ -201,7 +202,7 @@ describe('0012 on a journal that already exists', () => {
     }
 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
-    expect(migrate(journal, scratch)).toEqual([MIGRATION])
+    expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect(
       journal.prepare('SELECT commission_minor, swap_minor, mt5_broker_time FROM cards WHERE id = ?').get(card.id),
@@ -220,7 +221,7 @@ describe('0012 on a journal that already exists', () => {
     const indexesBefore = indexes()
 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
-    expect(migrate(journal, scratch)).toEqual([MIGRATION])
+    expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     /**
      * **The page the table lives on is the proof.** `ADD COLUMN` only rewrites the stored schema text, so

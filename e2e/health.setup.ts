@@ -2,6 +2,9 @@ import { fileURLToPath } from 'node:url'
 
 import { expect, test } from '@playwright/test'
 
+import { isTestJournal } from '../server/db/e2e-root.ts'
+import { currentRun } from '../server/dev/test-ports.ts'
+
 /**
  * **Before the first spec: check we are talking to the test journal.**
  *
@@ -36,7 +39,26 @@ import { expect, test } from '@playwright/test'
  *   writing is the fact that mattered.
  */
 
-const EXPECTED_DATA_ROOT = fileURLToPath(new URL('../data-e2e', import.meta.url))
+/**
+ * **Two questions, because a sharded run makes one of them circular.**
+ *
+ * Each shard has a journal of its own — `data-e2e/s1`, `s2`, … — handed to its server through
+ * `HAMRAH_DATA_ROOT`. The obvious update to this file was to compare the server's answer against that
+ * same variable, and it would have been worthless: the variable is where the server got the value, so
+ * the two agree by construction and the assertion proves only that one environment variable equals
+ * itself. That is precisely the trap §7's banner is about, and D-070 is what it costs.
+ *
+ * So the check is split:
+ *
+ * - **`E2E_ROOT` is computed from this file's own location**, never from the environment, and the
+ *   answering root must sit inside it. This is the half that cannot be fooled, and it is the half that
+ *   matters: whatever else is wrong, the run is not writing to `data/`.
+ * - **The exact root is still asserted**, so a shard answered by its neighbour's server — which would
+ *   have the right *parent* and the wrong journal — fails here rather than as a mystery about a card
+ *   that someone else deleted.
+ */
+const E2E_ROOT = fileURLToPath(new URL('../data-e2e', import.meta.url))
+const EXPECTED_DATA_ROOT = currentRun().dataRoot
 
 test('the API answering this run is the test one, writing to the test journal', async ({
   request,
@@ -56,12 +78,32 @@ test('the API answering this run is the test one, writing to the test journal', 
     pid: number
   }
 
+  /**
+   * The uncheatable half, asserted first so that a run against `data/` says *that* rather than
+   * something about shards. `E2E_ROOT` is this file's sibling folder; no environment variable can move
+   * it.
+   */
+  /**
+   * **Through `isTestJournal`, not `startsWith`** — on `data-integrity-reviewer`'s finding. A bare prefix
+   * test is the thing `e2e-root.ts`' own comment warns about by name, and it stood here anyway: it would
+   * have accepted a sibling `data-e2e-scratch/`. The same function that decides which folders may be
+   * *deleted* now decides which may be *written*, so the two cannot drift apart.
+   */
+  expect(
+    isTestJournal(health.data_root, E2E_ROOT),
+    'THE E2E RUN IS POINTED AT A JOURNAL OUTSIDE data-e2e/.\n' +
+      `  answering ${health.data_root}  (pid ${String(health.pid)})\n` +
+      `  and every test journal must be ${E2E_ROOT} or one of its s1…s8 shards\n` +
+      'If that is his real journal, stop this run. This is D-070.',
+  ).toBe(true)
+
   expect(
     health.data_root,
-    'THE E2E RUN IS POINTED AT THE WRONG JOURNAL.\n' +
+    'THIS SHARD IS POINTED AT THE WRONG JOURNAL.\n' +
       `  expected  ${EXPECTED_DATA_ROOT}\n` +
       `  answering ${health.data_root}  (pid ${String(health.pid)})\n` +
-      'Almost certainly a stale `pnpm dev` holding the API port. Stop it and run again. ' +
+      'Either a stale server is holding this shard’s API port, or two shards were given the same ' +
+      'port. Both show up here as the wrong journal answering. ' +
       'This is D-070: the specs will all pass against the wrong database if this is not checked.',
   ).toBe(EXPECTED_DATA_ROOT)
 

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { THEME_STORAGE_KEY } from '../client/app/theme.ts'
 import { openADay } from './helpers.ts'
 
@@ -104,7 +105,7 @@ test.describe('both preferences sit in the toolbar', () => {
 /** The moved words exist in Farsi too — the owner reads the screen itself, but the group names are mechanical. */
 test.describe('in Farsi', () => {
   test.use({
-    storageState: { cookies: [], origins: [{ origin: 'http://127.0.0.1:5173', localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
   })
 
   test('the pair is named in Farsi', async ({ page }) => {

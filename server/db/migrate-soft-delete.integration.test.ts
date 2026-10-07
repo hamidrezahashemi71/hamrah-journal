@@ -8,7 +8,8 @@ import { listImagesByCard } from '../repository/card-images.ts'
 import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
-import { migrate, MIGRATIONS_DIR } from './migrate.ts'
+import { MIGRATIONS_DIR } from './migrate.ts'
+import { migrateDeliberately } from '../test-support/migrate.ts'
 
 /**
  * **Migration 0007 against a journal that already has cards and screenshots in it** (14e, D-218).
@@ -37,7 +38,7 @@ beforeEach(() => {
     fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
   }
   journal = openDb(path.join(temp.dataRoot, 'at-0006.db'))
-  expect(migrate(journal, scratch)).toEqual(BEFORE_0007)
+  expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0007)
 })
 
 afterEach(() => {
@@ -75,7 +76,7 @@ function insertAt0006(table: string, row: Record<string, unknown>): void {
  */
 function applyOnly0007(): string[] {
   fs.copyFileSync(path.join(MIGRATIONS_DIR, '0007_soft_delete.sql'), path.join(scratch, '0007_soft_delete.sql'))
-  return migrate(journal, scratch)
+  return migrateDeliberately(journal, scratch)
 }
 
 describe('0007 on a journal that already exists', () => {
@@ -106,7 +107,7 @@ describe('0007 on a journal that already exists', () => {
   /**
    * **This test's subject is 0007, so it stops at 0007** — corrected on day 18.
    *
-   * It read `migrate(journal, MIGRATIONS_DIR)`, which applies everything after 0006 rather than 0007
+   * It read `migrateDeliberately(journal, MIGRATIONS_DIR)`, which applies everything after 0006 rather than 0007
    * alone, so it was really asserting "no migration from here to the end of the directory adds an index
    * to `cards`". That held by luck until 0008, whose whole point is an index (D-235), and then the test
    * failed naming 0007 for something 0007 does not do.
