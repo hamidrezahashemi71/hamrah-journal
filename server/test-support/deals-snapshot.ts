@@ -18,6 +18,13 @@ import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
  *
  * The clock samples are the measurement itself: US30 and XAUUSD two seconds apart against one host
  * reading, which is why agreement is judged on the quarter-hour grid and not as equality.
+ *
+ * **`opening_orders` holds ONE row, and the other three openings are deliberately absent** (21C). Order
+ * `385735537` is the one whose stop and target he read off his History tab on 2026-10-07 — SL 4141.49,
+ * TP 4151.99 — and it is what gives a recorded `#trade` a risk and an R:R at all. The other three were
+ * never measured, and a fixture whose docstring says it is what the connector really answered is the last
+ * place to put a number nobody read. Their absence is not a gap either: it is what exercises the path
+ * where no order is found, the stop box opens empty, and the fill is still offered.
  */
 export const DEALS: DealsSnapshot = {
   account: { number: 53_196_379, company: 'Alpari', server: 'Alpari-MT5-Demo', currency: 'USD', trade_mode: 'DEMO' },
@@ -48,6 +55,7 @@ export const DEALS: DealsSnapshot = {
       commission_minor: -112, swap_minor: 0, profit_minor: -18_825, fee_minor: 0, broker_time_unix: 1_791_304_219,
     },
   ],
+  opening_orders: [{ order: 385_735_537, stop_scaled: 414_149, target_scaled: 415_199 }],
   balance_deals_omitted: 10,
   clock: {
     samples: [

@@ -55,9 +55,21 @@ const PLAN_ON_THE_ORDER = card({
   plan_source: 'PENDING_ORDER',
 })
 
-/** The deal that opened the position the first plan describes: 0.15 lot at 4173.53, commission −1.13. */
+/**
+ * The deal that opened the position the first plan describes: 0.15 lot at 4173.53, commission −1.13.
+ *
+ * Its stop and target are **null**, which is his own history: the order that opened this one is not among
+ * the ones whose stop was read off his History tab, and nothing here invents a figure for it (21C).
+ */
 const fill = (over: Partial<TradeFill> = {}): TradeFill => ({
-  seed: { symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 417_353, volume_lots_hundredths: 15 },
+  seed: {
+    symbol: 'XAUUSD',
+    direction: 'LONG',
+    entry_price_scaled: 417_353,
+    volume_lots_hundredths: 15,
+    stop_price_scaled: null,
+    target_price_scaled: null,
+  },
   mt5_ticket: 'DEAL:342074340',
   position_id: 385_816_903,
   order: 385_816_903,

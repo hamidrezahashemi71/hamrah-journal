@@ -40,11 +40,11 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Any, Callable
+from typing import Any, Callable, Mapping, Sequence
 
 import MetaTrader5 as mt5
 
-from .deals import normalize_clock, normalize_deal, split_deals
+from .deals import normalize_clock, normalize_deal, normalize_opening_order, split_deals
 from .normalize import (
     normalize_account,
     normalize_order,
@@ -245,9 +245,63 @@ class Mt5Client:
         return {
             "account": normalize_account(account),
             "deals": [normalize_deal(row, digits[str(row["symbol"])]) for row in kept],
+            "opening_orders": self._opening_orders(unix_from, unix_to, kept, digits),
             "balance_deals_omitted": omitted,
             "clock": normalize_clock(samples, recheck),
         }
+
+    def _opening_orders(
+        self,
+        unix_from: int,
+        unix_to: int,
+        kept: Sequence[Mapping[str, Any]],
+        digits: Mapping[str, int],
+    ) -> list[dict[str, Any]]:
+        """The stop and target carried by the orders that opened these deals (21C).
+
+        **One windowed call, not one per deal.** The bounds are the same integers
+        the deals were read with - D-282's measurement applies unchanged, because
+        this is the same function family reading the same clock - and it is made
+        inside the caller's lock, so the orders cannot belong to a different read
+        than the deals they are paired with (D-260's rule, one layer on).
+
+        **Which time the window filters on, said rather than assumed**
+        (`data-integrity-reviewer`, 21C): `history_orders_get` selects on when an
+        order was *done*, and an opening order is done at the instant its deal
+        was executed - the same stamp, to the second. So a pending order placed
+        days before the window is still found when it filled inside it, and the
+        window being a day wider on each side (D-282) covers the edges. If that
+        is ever wrong on some server, the failure is an absence: the stop box
+        opens empty and the fill is still offered, never a stop from the wrong
+        order.
+
+        **The symbol set is NOT widened, and that is load-bearing.** The clock is
+        measured from one quote per symbol in the read and every one of them has to
+        agree; adding a cancelled order's symbol - whose market may have been shut
+        for hours - could turn a measurable clock into `symbols-disagree` and cost
+        him the instant on every row. So `digits` is taken as it stands and only
+        the opening orders of the deals already kept are converted.
+
+        **That filter is what the day-sync spec will widen**, deliberately and with
+        its own symbol handling; the *call* is what is being reused. An order the
+        terminal does not return is simply absent: the fill is still offered and the
+        stop box opens empty, exactly as an unmeasurable clock loses the derived
+        instant and nothing else.
+        """
+        wanted = {int(row["order"]) for row in kept}
+        if not wanted:
+            return []
+
+        rows = mt5.history_orders_get(unix_from, unix_to)
+        if rows is None:
+            raise Mt5Error(f"the order history could not be read: {mt5.last_error()!r}")
+
+        symbols = {int(row["order"]): str(row["symbol"]) for row in kept}
+        found = [item._asdict() for item in rows if int(item.ticket) in wanted]
+        return [
+            normalize_opening_order(row, symbols[int(row["ticket"])], digits[symbols[int(row["ticket"])]])
+            for row in sorted(found, key=lambda r: int(r["ticket"]))
+        ]
 
     def _symbol(self, symbol: str) -> Any:
         info = mt5.symbol_info(symbol)

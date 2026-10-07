@@ -19,7 +19,12 @@ import type { ReactNode } from 'react'
 const en = {
   /** The control in the day's bar. Short: it sits beside the card picker and Fold all. */
   open: 'Fill from MetaTrader',
-  title: 'Fill a plan from MetaTrader',
+  /**
+   * **Neutral since 21C** — it was "Fill a plan from MetaTrader", and the panel fills trades too. Ruled by
+   * the owner on 2026-10-07 (§25a), against the longer "Plans and trades from MetaTrader": the two
+   * sub-headings below already name both halves, and the control that opens the panel carries the verb.
+   */
+  title: 'From MetaTrader',
   close: 'Close',
   refresh: 'Read again',
   reading: 'Reading the terminal…',
@@ -55,12 +60,19 @@ const en = {
   scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>
     `The terminal prices ${symbol} to a scale of ${terminalScale} and this journal uses ${journalScale}. Filling it would put every price out by that factor, so nothing was filled.`,
 
-  /** Said once, above the rows: what the fill will and will not carry. */
-  note: 'The numbers come from the terminal. The timeframe, your reasoning and the time are yours to write.',
+  /**
+   * Said once, above the rows: what the fill will and will not carry.
+   *
+   * **"and the time" came out on 21C** (§25a, proposed). It was true of a `#plan`, which the terminal has
+   * no instant for — and false of a `#trade` recorded from a deal, whose time is the broker's own stamp
+   * converted to his offset. A sentence that is right about half a panel is worse than a shorter one.
+   */
+  note: 'The numbers come from the terminal. The timeframe and your reasoning are yours to write.',
 
   /**
-   * **The `#trade` half** (day 21B) — `FARSI_COPY_REVIEW.md` §25, **proposed, not approved**, and on the
-   * list for his review like §22 and §23 before it.
+   * **The `#trade` half** (day 21B) — `FARSI_COPY_REVIEW.md` §25, **APPROVED by the owner on 2026-10-07**
+   * with three corrections, which are marked on the three strings they changed. The heading and the note
+   * above are 21C's own and are §25a: the heading was ruled the same day, the note is still proposed.
    *
    * Same rule as above: a refusal names what it saw and what he can do about it. Three of these name
    * something he cannot act on today and say so plainly rather than implying a fault — a closing deal is
@@ -71,20 +83,35 @@ const en = {
     fill: 'Record this trade',
     empty: 'No executed trades in the terminal for this day.',
 
-    /** His deposits. Counted rather than dropped, so the list can be checked against the History tab. */
+    /**
+     * His deposits. Counted rather than dropped, so the list can be checked against the History tab.
+     *
+     * **Named directly since the owner's ruling of 2026-10-07** (§25 question 2): "deposit and withdrawal
+     * rows", not "balance entries" with the plain words in a bracket after it. `ردیف موجودی` goes with it.
+     */
     omitted: (count: string): ReactNode =>
-      `${count} balance entries (deposits and withdrawals) are not shown: they are not trades.`,
+      `${count} deposit and withdrawal rows are not shown; they are not trades.`,
 
     /**
      * Not a fault, and worded so it does not read as one. The closing deal is what a `#result` is filled
      * from, and that card cannot be filled yet — so this says what it is, not what went wrong.
+     *
+     * **The last clause names the position** since the owner's ruling of 2026-10-07: "the row above or
+     * below" did not say above or below *what*, in a list ordered by time where the two halves of one
+     * position can be hours apart.
      */
     notAnOpening: (symbol: string): ReactNode =>
-      `This is the closing side of a ${symbol} position, not the entry. A result card will be filled from it later; the entry is the row above or below.`,
+      `This is the closing side of a ${symbol} position, not the entry. A result card will be filled from it later; the entry row for this same position is above or below it in this list.`,
 
-    /** The journal has no column for a fee, so the money would vanish. Named, with the figure. */
-    feeCharged: (feeMinor: string): ReactNode =>
-      `The broker charged a fee on this deal (${feeMinor} in minor units) and this journal has nowhere to record it, so nothing was filled. Record this trade by hand.`,
+    /**
+     * The journal has no column for a fee, so the money would vanish. Named, with the figure.
+     *
+     * **In money, not in minor units** (the owner's ruling, 2026-10-07): he reads his History tab in
+     * dollars, and a journal that answers in hundredths is asking him to do the conversion. The caller
+     * formats it through `formatMinor` and adds the account's currency.
+     */
+    feeCharged: (fee: string): ReactNode =>
+      `The broker charged a fee on this deal (${fee}) and this journal has nowhere to record it, so nothing was filled. Record this trade by hand.`,
 
     /** The double-fill guard, said as a sentence rather than as a constraint error (§7). */
     alreadyRecorded: (ticket: string): ReactNode =>

@@ -33,6 +33,7 @@ from typing import Any, Mapping, Sequence
 
 from .normalize import (
     NormalizeError,
+    optional_price_scaled,
     price_scale,
     price_scaled,
     signed_minor,
@@ -103,6 +104,47 @@ def normalize_deal(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
         "profit_minor": signed_minor(raw["profit"], f"deal {ticket} profit"),
         "fee_minor": signed_minor(raw["fee"], f"deal {ticket} fee"),
         "broker_time_unix": int(raw["time"]),
+    }
+
+
+def normalize_opening_order(
+    raw: Mapping[str, Any], deal_symbol: str, digits: int
+) -> dict[str, Any]:
+    """The stop and the target the order that opened a deal was carrying.
+
+    **A deal carries neither.** `history_deals_get` has no `sl` and no `tp` at
+    all; what was set sits on the order, and the deal names that order in its own
+    `order` field. Without this a recorded `#trade` has no risk and no R:R, which
+    are the two figures the card exists to produce (owner's ruling, 2026-10-07).
+
+    **Three fields out, and nothing else.** No symbol and no scale: the deal
+    already carries both, and two scales for one symbol is two chances to format a
+    price against the wrong one. No ticket either - the `#trade`'s ticket stays
+    `DEAL:<n>`, so nothing here enters the `ORDER:` namespace and D-233 needs no
+    extension. No `state`, because nothing reads one today; the day-sync spec will
+    add it when something does, and the field it adds will not be a guess about
+    what it is for.
+
+    **A pairing whose symbol disagrees raises**, rather than filling a gold card
+    with an index's stop. This is the one place both rows are in hand at once, so
+    it is the only place the pairing can be checked at all - D-264's rule that a
+    reading must be about the thing that was asked about.
+
+    `optional_price_scaled` is reused rather than reimplemented: MetaTrader reports
+    `0.0` for a stop that was never set, and *absent* is what that means. A stop at
+    zero and no stop are not the same card.
+    """
+    order = int(raw["ticket"])
+    symbol = str(raw["symbol"])
+    if symbol != deal_symbol:
+        raise NormalizeError(
+            f"order {order}: the terminal reports it on {symbol!r}, "
+            f"but it opened a {deal_symbol!r} deal"
+        )
+    return {
+        "order": order,
+        "stop_scaled": optional_price_scaled(raw["sl"], digits),
+        "target_scaled": optional_price_scaled(raw["tp"], digits),
     }
 
 

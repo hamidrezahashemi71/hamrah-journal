@@ -81,6 +81,27 @@ export const DealSchema = z.strictObject({
 })
 
 /**
+ * **The stop and the target the order that opened a deal was carrying** (21C).
+ *
+ * A deal has no `sl` and no `tp` at all — MetaTrader keeps them on the order — so without this a
+ * recorded `#trade` has no risk and no R:R, which are the two figures the card exists to produce.
+ *
+ * **Three fields, and `order` is not a ticket.** It is the bare number the deal's own `order` field
+ * names, matched against it; nothing mints an `ORDER:<n>` from this, which is why reading a second
+ * history surface needed no extension of D-233. No symbol and no scale either: the deal carries both,
+ * and the connector refuses a pairing whose symbol disagrees at the one point where both rows are in
+ * hand.
+ *
+ * **Both prices are nullable because MetaTrader reports `0.0` for a stop that was never set**, and
+ * absent is what that means. A stop at zero and no stop are not the same card.
+ */
+export const OpeningOrderSchema = z.strictObject({
+  order: z.int().positive(),
+  stop_scaled: ScaledPriceSchema.nullable(),
+  target_scaled: ScaledPriceSchema.nullable(),
+})
+
+/**
  * One reading of a symbol's last-quote time, beside the host clock as it stood at that call.
  *
  * The pair is the measurement. Neither number means anything alone: the quote time is the broker's
@@ -120,6 +141,15 @@ export const DealsSnapshotSchema = z.strictObject({
   }),
   deals: z.array(DealSchema),
   /**
+   * The opening orders of the deals above, for their stops and targets alone (21C).
+   *
+   * **Shorter than `deals` is normal, not a gap.** Only the deals the connector kept have their orders
+   * looked up, a closing deal's order is not one of them, and an order the terminal does not return
+   * leaves that deal's stop empty with the fill still offered. Keyed by `order`, matched against the
+   * deal's own field — never by position, and never by MetaTrader's numbering convention.
+   */
+  opening_orders: z.array(OpeningOrderSchema),
+  /**
    * How many balance rows were left out — his ten deposits, on the day this was built. Reported rather
    * than silently dropped: a deposit is not a candidate for a trade, and a list that is quietly shorter
    * than the broker's History tab is a list he cannot check.
@@ -137,6 +167,7 @@ export const DealsReadingSchema = z.discriminatedUnion('state', [
 ])
 
 export type Deal = z.infer<typeof DealSchema>
+export type OpeningOrder = z.infer<typeof OpeningOrderSchema>
 export type DealType = z.infer<typeof DealTypeSchema>
 export type DealEntry = z.infer<typeof DealEntrySchema>
 export type ClockSample = z.infer<typeof ClockSampleSchema>

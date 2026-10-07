@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { folderBytes, listBackupSummaries } from '../backup/catalog.ts'
 import type { DailyBackup } from '../backup/daily.ts'
-import { takeBackup } from '../backup/export.ts'
+import { takeBackupIfChanged } from '../backup/export.ts'
 import { previewRestore, restoreBackup, restoreNewestBackup } from '../backup/restore.ts'
 import { BACKUPS_KEPT } from '../backup/store.ts'
 import type { Db } from '../db/connection.ts'
@@ -47,7 +47,17 @@ export function backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyB
      */
     .get('/', (c) => c.json(previewRestore(db, backupsRoot)))
 
-    .post('/', (c) => c.json(takeBackup(db, backupsRoot, mediaRoot, now()), 201))
+    /**
+     * **Back up now — unless the newest backup already holds exactly this journal** (21C).
+     *
+     * `201` when a folder was written, `200` when there was nothing to write: created, or not. The body
+     * says which, and when the one that already holds it was taken, so the screen can state the fact
+     * rather than report a non-event as a success.
+     */
+    .post('/', (c) => {
+      const outcome = takeBackupIfChanged(db, backupsRoot, mediaRoot, now())
+      return outcome.written ? c.json(outcome, 201) : c.json(outcome, 200)
+    })
 
     /**
      * Every backup, newest first, each with what it holds (14d, D-214), how many are kept, and

@@ -120,7 +120,15 @@ describe('his own day, read end to end', () => {
     expect(offerFor(body, 'DEAL:341997839')?.outcome).toEqual({
       ok: true,
       fill: {
-        seed: { symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_674, volume_lots_hundredths: 1 },
+        seed: {
+          symbol: 'XAUUSD',
+          direction: 'LONG',
+          entry_price_scaled: 414_674,
+          volume_lots_hundredths: 1,
+          // The order's, joined on by `dealOffersFor` from the deal's own `order` field (21C).
+          stop_price_scaled: 414_149,
+          target_price_scaled: 415_199,
+        },
         mt5_ticket: 'DEAL:341997839',
         position_id: 385_735_537,
         order: 385_735_537,
@@ -134,6 +142,11 @@ describe('his own day, read end to end', () => {
 
     const big = offerFor(body, 'DEAL:342074340')
     expect(big?.outcome.ok === true && big.outcome.fill.commission_minor).toBe(-113)
+    /**
+     * **And its stop is empty, end to end** (21C): no order was read for this one, so the journal knows of
+     * no stop on it — null, never a figure nobody set, and the fill is still offered.
+     */
+    expect(big?.outcome.ok === true && big.outcome.fill.seed.stop_price_scaled).toBeNull()
   })
 
   it('reports the deposits it left out rather than dropping them silently', async () => {

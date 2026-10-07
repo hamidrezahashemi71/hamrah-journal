@@ -1,6 +1,6 @@
 import { brokerStampIso, occurredAtFor, type BrokerClock } from './broker-clock.ts'
 import type { PositionColumns } from './card-kinds/position.ts'
-import type { Deal, DealEntry, DealType } from './schemas/deal.ts'
+import type { Deal, DealEntry, DealType, OpeningOrder } from './schemas/deal.ts'
 import type { Direction, Ticket } from './schemas/primitives.ts'
 import type { Instrument } from './schemas/instrument.ts'
 
@@ -75,15 +75,29 @@ export type TradeRefusal =
  * What the `#trade` form opens with.
  *
  * Filled: symbol, direction, the entry price actually paid, and the volume actually sent — four facts,
- * not four choices (`PHASE2_PLAN_CARD_SPEC.md` Part 5), plus the two figures the broker charged.
+ * not four choices (`PHASE2_PLAN_CARD_SPEC.md` Part 5), plus the two figures the broker charged, plus
+ * the stop and the target **the order that opened this deal was carrying** (21C).
+ *
+ * **Why the stop comes from the order and not from the position.** A deal carries neither. A position
+ * carries the *latest* pair, so a stop he moved to break-even would record a trade that risked nothing —
+ * and his positions were all closed, so there was no position to read at all (D-280). The opening order
+ * is the one row stamped with what was set at the fill, which is what a `#trade` records. Until 21C both
+ * were simply empty, and a trade with no stop has no risk and no R:R: the two figures the card exists
+ * for. Either may still be `null`, because either may genuinely not have been set.
  *
  * **Not filled, and correct to be empty:** the body and the timeframe, which are his judgement and
- * which MetaTrader has no opinion about. **Nor the stop or the target** — a deal does not carry them;
- * what was actually set sits on the position, and a `#trade` whose stop came from somewhere other than
- * the execution it records would be two sources in one card.
+ * which MetaTrader has no opinion about.
  */
 export interface TradeFill {
-  seed: Pick<PositionColumns, 'symbol' | 'direction' | 'entry_price_scaled' | 'volume_lots_hundredths'>
+  seed: Pick<
+    PositionColumns,
+    | 'symbol'
+    | 'direction'
+    | 'entry_price_scaled'
+    | 'volume_lots_hundredths'
+    | 'stop_price_scaled'
+    | 'target_price_scaled'
+  >
   mt5_ticket: Ticket
   /**
    * The position this deal opened and the order that produced it — **numbers, not tickets**, and what
@@ -149,17 +163,33 @@ function instrumentFor(symbol: string, instruments: readonly Instrument[]): Inst
  */
 export function tradeFillFor(
   deal: Deal,
+  openingOrder: OpeningOrder | null,
   instruments: readonly Instrument[],
   clock: BrokerClock,
   taken: readonly Ticket[],
 ): TradeFillOutcome {
-  if (deal.entry !== OPENING_ENTRY) {
-    return { ok: false, refusal: { reason: 'not-an-opening-deal', entry: deal.entry } }
-  }
-
+  /**
+   * **The symbol is asked about first, and that is the owner's ruling of 2026-10-07** — reversing the
+   * order this function shipped with, whose own test said *"what it is comes before what the journal
+   * knows about it"*.
+   *
+   * What overruled it is what the closing-deal sentence actually promises: *"a result card will be
+   * filled from it later"*. For **US30 that can never come true** — `cards.symbol REFERENCES
+   * instruments`, so no card of any kind can hold a symbol the journal has no row for, and D-273 holds
+   * that row until day 22. He pressed nothing and read a promise about a card that cannot exist. A
+   * refusal that is true and merely unhelpful is better than one that is false, and the unknown symbol
+   * is also the thing he can act on.
+   *
+   * `scale-mismatch` stays below the entry check, deliberately: it names a symbol the journal *does*
+   * have, so a closing deal on it really is a closing deal first.
+   */
   const instrument = instrumentFor(deal.symbol, instruments)
   if (instrument === undefined) {
     return { ok: false, refusal: { reason: 'unknown-symbol', symbol: deal.symbol } }
+  }
+
+  if (deal.entry !== OPENING_ENTRY) {
+    return { ok: false, refusal: { reason: 'not-an-opening-deal', entry: deal.entry } }
   }
 
   if (deal.price_scale !== instrument.price_scale) {
@@ -190,6 +220,14 @@ export function tradeFillFor(
         direction: DIRECTION_OPENED_BY[deal.deal_type],
         entry_price_scaled: deal.price_scaled,
         volume_lots_hundredths: deal.volume_lots_hundredths,
+        /**
+         * Null when the order was not read, and null when it carried no stop — **one meaning, which is
+         * the honest one**: the journal does not know of a stop on this trade. The two cases are
+         * distinguishable upstream and there is nothing a card could do differently with them, so they
+         * are not distinguished here into a figure nobody set.
+         */
+        stop_price_scaled: openingOrder?.stop_scaled ?? null,
+        target_price_scaled: openingOrder?.target_scaled ?? null,
       },
       mt5_ticket: deal.ticket,
       position_id: deal.position_id,

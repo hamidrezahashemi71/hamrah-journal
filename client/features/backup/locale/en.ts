@@ -51,6 +51,14 @@ const en = {
   damaged: 'Cannot be read',
   saved: (counts: JournalCounts): string =>
     `Saved ${describe(counts.accounts, 'account')}, ${describe(counts.cards, 'card')} and ${describe(counts.images, 'screenshot')}.`,
+  /**
+   * **A press that found nothing to save** (21C) — `FARSI_COPY_REVIEW.md` §26, **proposed**.
+   *
+   * It names the time, so the answer is a fact about his journal rather than a refusal: the backup he was
+   * about to take already exists. Said where `saved` is said, in the same quiet line.
+   */
+  unchanged: (at: ReactNode): ReactNode =>
+    sentence('Nothing has changed since the backup taken ', at, ' — no new copy was needed.'),
   writeError: 'Could not write the backup.',
   checkError: 'Could not check for a backup:',
   restoreDialog: {

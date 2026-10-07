@@ -24,6 +24,17 @@ export interface BackupResult extends JournalCounts {
   created_at: string
 }
 
+/**
+ * **What a press of "Back up now" did** (21C): wrote one, or found the newest already holding exactly
+ * this journal.
+ *
+ * Not an error and not a failure — the honest answer that there was nothing to save. `latest` names the
+ * backup that already holds it and when it was taken, so the panel can say *when* rather than only *no*.
+ */
+export type BackupOutcome =
+  | { written: true; result: BackupResult }
+  | { written: false; latest: BackupResult & { name: string } }
+
 export interface RestoreResult {
   restored: JournalCounts
   replaced: JournalCounts
@@ -67,8 +78,8 @@ export async function readBackupList(signal: AbortSignal): Promise<BackupList> {
   return unwrap<BackupList>(await api.api.backups.list.$get(undefined, { init: { signal } }))
 }
 
-export async function takeBackup(): Promise<BackupResult> {
-  return unwrap<BackupResult>(await api.api.backups.$post())
+export async function takeBackup(): Promise<BackupOutcome> {
+  return unwrap<BackupOutcome>(await api.api.backups.$post())
 }
 
 /** How large the data folder is, and how many deleted cards it keeps (14g §6). */

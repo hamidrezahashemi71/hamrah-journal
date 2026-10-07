@@ -34,14 +34,14 @@ describe('R2 — the allow-list', () => {
     'mt5.login(1)',
     'mt5.copy_rates_range()',
     /**
-     * **The history functions that stay refused** (day 21). `history_deals_get` moved out of this list
-     * and into the allowed one when the `#trade` fill came to read deals — an inventory change, not a
-     * behavioural one. These three are what makes that a *narrowing* rather than "history is allowed
-     * now": a count the fill never asks for, and an order surface whose tickets D-233's namespace rule
-     * has nothing to say about yet.
+     * **The history functions that stay refused** (day 21, narrowed again on 21C). `history_deals_get`
+     * moved out of this list when the `#trade` fill came to read deals, and `history_orders_get`
+     * followed on 21C when the fill came to read the stop and target the opening order carried — each
+     * an inventory change, not a behavioural one. **These two are what keeps that a *narrowing* rather
+     * than "history is allowed now"**: both answer counts nothing in this app asks for, and a count is
+     * exactly the shape that tempts a caller to loop over what it counted.
      */
     'mt5.history_deals_total(a, b)',
-    'mt5.history_orders_get(a, b)',
     'mt5.history_orders_total(a, b)',
   ])('flags %s', (source) => {
     expect(rulesIn(source)).toEqual(['R2'])
@@ -52,6 +52,7 @@ describe('R2 — the allow-list', () => {
       'mt5.initialize()', 'mt5.shutdown()', 'mt5.terminal_info()', 'mt5.account_info()',
       'mt5.last_error()', 'mt5.orders_get()', 'mt5.positions_get()', 'mt5.symbol_info("XAUUSD")',
       'mt5.history_deals_get(unix_from, unix_to)',
+      'mt5.history_orders_get(unix_from, unix_to)',
     ].join('\n')
     expect(rulesIn(source)).toEqual([])
   })
@@ -82,6 +83,29 @@ describe('R2 — the allow-list', () => {
     expect(rulesIn(attributes)).toEqual([])
     expect(rulesIn(wireKeys)).toEqual([])
     expect(rulesIn(enums)).toEqual([])
+  })
+
+  /**
+   * **The same measurement, for the order the deal was opened by** (21C) — taken before
+   * `history_orders_get` was added above, not after, which is D-283's own lesson about a guard cited as
+   * existing before it did.
+   *
+   * Every field of MetaTrader's `TradeOrder` is here, including the five that look most likely to trip
+   * something: `type` and `state` are plain words, `reason` and `comment` carry no function name, and
+   * `position_by_id` is not `order_`-anything. `sl` and `tp` are the two the fill is actually after.
+   */
+  it('lets every field of a history order through, by attribute and as a wire key', () => {
+    const attributes = [
+      'x = (o.ticket, o.time_setup, o.time_setup_msc, o.time_done, o.time_done_msc,',
+      '     o.time_expiration, o.type, o.type_time, o.type_filling, o.state, o.magic,',
+      '     o.position_id, o.position_by_id, o.reason, o.volume_initial, o.volume_current,',
+      '     o.price_open, o.sl, o.tp, o.price_current, o.price_stoplimit, o.symbol,',
+      '     o.comment, o.external_id)',
+    ].join('\n')
+    const wireKeys = 'row = {"order": 1, "stop_scaled": 2, "target_scaled": 3, "sl": 4, "tp": 5}'
+
+    expect(rulesIn(attributes)).toEqual([])
+    expect(rulesIn(wireKeys)).toEqual([])
   })
 })
 

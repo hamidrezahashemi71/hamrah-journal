@@ -54,6 +54,16 @@ interface FillFromTerminalProps {
   /** The day's cards, so a deal can find the `#plan` its position was filled from (§13.2's slippage). */
   cards: readonly Card[]
   onDealFill: (fill: TradeFill, plans: readonly Card[]) => void
+  /**
+   * **How many cards have been written since this page loaded** (21C) — a dependency of the deals read,
+   * not a number anything displays.
+   *
+   * Without it a deal he has just recorded keeps offering its button until he presses "Read again": the
+   * verdicts come from the server, and a save changes neither the day nor the account. Bumping a counter
+   * is how every other `useResource` in this app is told its data is stale (D-036: the caller says when,
+   * because it is the only thing that knows). It is still not a timer — nothing re-reads on its own (§10).
+   */
+  writes: number
 }
 
 export function FillFromTerminal(props: FillFromTerminalProps) {
@@ -83,6 +93,7 @@ function FillPanel({
   day,
   cards,
   onDealFill,
+  writes,
   onClose,
 }: FillFromTerminalProps & { onClose: () => void }) {
   const words = useWords(FILL_WORDS)
@@ -98,8 +109,14 @@ function FillPanel({
    *
    * Its account rides on the same connector lock as its deals, so the binding it reports cannot belong to
    * a different read than the rows — which is D-260's rule applied to a second pair of facts.
+   *
+   * **`writes` is the third dependency** (21C): a `#trade` saved from this panel changes which tickets are
+   * spoken for, and only the server knows that (`ticketsHeldBy`). Re-reading is what lets the row say
+   * *already recorded* with nothing pressed, with the verdict still computed in the one place the rule
+   * lives. The snapshot above deliberately does not take it: a saved card does not change what the
+   * terminal is holding.
    */
-  const deals = useResource((signal) => readDeals(day, account.id, signal), [day, account.id])
+  const deals = useResource((signal) => readDeals(day, account.id, signal), [day, account.id, writes])
 
   const reload = (): void => {
     answer.reload()
@@ -149,6 +166,7 @@ function FillPanel({
                 offers={deals.data.offers}
                 clock={deals.data.clock}
                 omitted={deals.data.reading.snapshot.balance_deals_omitted}
+                currency={account.currency}
                 onFill={(fill) => { onDealFill(fill, cards) }}
               />
             )

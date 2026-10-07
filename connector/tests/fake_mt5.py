@@ -123,6 +123,47 @@ DEPOSIT = deal(341932069, 0, 1791277691, 2, 0, 0, 0.0, 0.0, 0.0, 1000.0, symbol=
 HIS_DAY = (DEPOSIT, GOLD_IN, GOLD_OUT, US30_IN, BIG_IN, BIG_OUT)
 
 
+HistoryOrder = namedtuple(
+    "HistoryOrder",
+    "ticket time_setup time_setup_msc time_done time_done_msc time_expiration type"
+    " type_time type_filling state magic position_id position_by_id reason"
+    " volume_initial volume_current price_open sl tp price_current price_stoplimit"
+    " symbol comment external_id",
+)
+
+
+def history_order(ticket, time_done, sl, tp, symbol="XAUUSD", **overrides):
+    """A finished order, field for field as MetaTrader's `history_orders_get`
+    namedtuple - the same discipline `deal()` above follows, so a field the
+    connector starts reading is a field that was really there."""
+    row = {
+        "ticket": ticket, "time_setup": time_done - 1, "time_setup_msc": (time_done - 1) * 1000,
+        "time_done": time_done, "time_done_msc": time_done * 1000, "time_expiration": 0,
+        "type": 0, "type_time": 0, "type_filling": 1, "state": 4, "magic": 0,
+        "position_id": ticket, "position_by_id": 0, "reason": 0,
+        "volume_initial": 0.01, "volume_current": 0.0, "price_open": 0.0,
+        "sl": sl, "tp": tp, "price_current": 0.0, "price_stoplimit": 0.0,
+        "symbol": symbol, "comment": "", "external_id": "",
+    }
+    row.update(overrides)
+    return HistoryOrder(**row)
+
+
+# ---------------------------------------------------------------------------------
+# The one order whose stop and target he actually read off his History tab, on
+# 2026-10-07: order `385735537`, SL 4141.49, TP 4151.99 - the order that opened
+# `GOLD_IN`, which is how a recorded `#trade` gets a risk and an R:R at all (21C).
+#
+# **The other three openings are deliberately absent.** Their stops were never read
+# from his terminal, and a fixture that claims to be what the broker reported is the
+# last place to put a number nobody measured. Their absence is not a gap either: it
+# is what exercises the path where an order cannot be found, where the fill is still
+# offered and the stop box opens empty.
+# ---------------------------------------------------------------------------------
+GOLD_IN_ORDER = history_order(385735537, 1791286533, 4141.49, 4151.99)
+HIS_ORDERS = (GOLD_IN_ORDER,)
+
+
 def make() -> types.ModuleType:
     fake: Any = types.ModuleType("fake_metatrader5")
     fake.calls = []
@@ -163,8 +204,17 @@ def make() -> types.ModuleType:
             return None
         return tuple(row for row in fake.deals_result if unix_from <= row.time <= unix_to)
 
+    def history_orders_get(unix_from: Any = None, unix_to: Any = None, **kwargs: Any) -> Any:
+        """The finished orders in the window, filtered on when each one was done —
+        the same integer bounds the deals are read with (21C)."""
+        fake.calls.append("history_orders_get")
+        if fake.orders_history_result is None:
+            return None
+        return tuple(row for row in fake.orders_history_result if unix_from <= row.time_done <= unix_to)
+
     fake.symbol_info = symbol_info
     fake.history_deals_get = history_deals_get
+    fake.history_orders_get = history_orders_get
     reset(fake)
     return fake
 
@@ -177,6 +227,7 @@ def reset(fake: Any) -> None:
     fake.orders_result = ()
     fake.positions_result = ()
     fake.deals_result = ()
+    fake.orders_history_result = ()
     # A live market by default: each quote read moves on a second.
     fake.quote_step = 1
     fake.quote_bumps = 0

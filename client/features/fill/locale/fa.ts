@@ -20,7 +20,8 @@ import type en from './en.ts'
  */
 const fa = {
   open: 'پر کردن از متاتریدر',
-  title: 'پر کردن پلن از متاتریدر',
+  /** **Neutral since 21C, and the owner's ruling of 2026-10-07** (§25a): the panel fills trades too. */
+  title: 'از متاتریدر',
   close: 'بستن',
   refresh: 'خواندن دوباره',
   reading: 'در حال خواندن ترمینال…',
@@ -71,12 +72,13 @@ const fa = {
       ' استفاده می‌کند. پر کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس چیزی پر نشد.',
     ),
 
-  note: 'عددها از ترمینال می‌آیند. تایم‌فریم، دلیل شما و زمان را خودتان می‌نویسید.',
+  /** **«و زمان» برداشته شد در 21C** (§25a, proposed): زمانِ یک معاملهٔ ثبت‌شده از خود بروکر می‌آید. */
+  note: 'عددها از ترمینال می‌آیند. تایم‌فریم و دلیل شما را خودتان می‌نویسید.',
 
   /**
-   * **The `#trade` half — PROPOSED, awaiting the owner's ruling** (`FARSI_COPY_REVIEW.md` §25). Written
-   * after §22 and §23, so under the standing rule it joins that list rather than being treated as
-   * settled: he corrects the whole list, and this file follows.
+   * **The `#trade` half — APPROVED by the owner on 2026-10-07** (`FARSI_COPY_REVIEW.md` §25), with three
+   * corrections applied below and marked where they landed, and `معامله‌های انجام‌شده` kept as proposed
+   * (§25's question 1, answered). §22 and §21 are still awaiting him.
    *
    * Vocabulary reused rather than reinvented: `نماد` for instrument (D-267), `تیکت`, `ترمینال`,
    * `متاتریدر` from §20 and §22. `#trade` stays Latin wherever the tag itself is shown, as `#plan` does.
@@ -89,21 +91,24 @@ const fa = {
     fill: 'ثبت این معامله',
     empty: 'برای این روز معاملهٔ انجام‌شده‌ای در ترمینال نیست.',
 
+    /** The owner's wording, 2026-10-07 — §25 question 2, settled: `واریز و برداشت` names them directly. */
     omitted: (count: string): ReactNode =>
-      sentence(ltr(count), ' ردیف موجودی (واریز و برداشت) نشان داده نشده: آن‌ها معامله نیستند.'),
+      sentence(ltr(count), ' ردیف واریز و برداشت نشان داده نشده؛ این‌ها معامله نیستند.'),
 
+    /** The owner's last clause, 2026-10-07: the entry row is named as *this position's*. */
     notAnOpening: (symbol: string): ReactNode =>
       sentence(
         'این سمت بستن یک پوزیشن ',
         ltr(symbol),
-        ' است، نه ورود آن. بعداً کارت نتیجه از آن پر می‌شود؛ ورود، ردیف بالا یا پایین همین است.',
+        ' است، نه ورود آن. بعداً کارت نتیجه از آن پر می‌شود؛ ردیف ورودِ همین پوزیشن، بالاتر یا پایین‌تر در همین فهرست است.',
       ),
 
-    feeCharged: (feeMinor: string): ReactNode =>
+    /** The owner's ruling, 2026-10-07: the fee reads in dollars, not `به یکای خرد`. */
+    feeCharged: (fee: string): ReactNode =>
       sentence(
         'بروکر روی این معامله کارمزدی گرفته (',
-        ltr(feeMinor),
-        ' به یکای خرد) و این ژورنال جایی برای ثبتش ندارد، پس چیزی پر نشد. این معامله را دستی ثبت کنید.',
+        ltr(fee),
+        ') و این ژورنال جایی برای ثبتش ندارد، پس چیزی پر نشد. این معامله را دستی ثبت کنید.',
       ),
 
     alreadyRecorded: (ticket: string): ReactNode =>

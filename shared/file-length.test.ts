@@ -48,7 +48,10 @@ const RECORDED_ON_11E: Readonly<Record<string, number>> = Object.freeze({
 /** Today's ceilings. Lower one when a file shrinks; delete one when a file gets under the limit. Never add. */
 const GRANDFATHERED: Readonly<Record<string, number>> = {
   'server/http/app.ts': 487,
-  'client/features/cards/CardFormFrame.tsx': 396,
+  // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
+  // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
+  // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.
+  'client/features/cards/CardFormFrame.tsx': 384,
   // Day 18: the ticket rule would have taken this past its ceiling, so the write rules a CHECK cannot
   // express moved to `card-refusals.ts` and the ceiling came down with the file. A ratchet is never
   // paid for by deleting the reasoning — when the choice is trim the comments or extract, extract.

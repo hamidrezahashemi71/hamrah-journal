@@ -791,11 +791,12 @@ two prices together as one left-to-right run, the arrow would have to become `�
 
 ---
 
-## 25. Recording a trade from a deal (day 21B) — **PROPOSED, awaiting the owner's ruling**
+## 25. Recording a trade from a deal (day 21B) — **APPROVED by the owner, 2026-10-07**
 
 Nine strings, in `client/features/fill/locale/`, added beside §22's plan fill rather than in a file of
-their own — same panel, same vocabulary. **Under the standing rule these are proposals: correct the list
-and the files follow.** §22 and §21 are still awaiting a ruling too; §23's approval settled §23.
+their own — same panel, same vocabulary. **Approved with three corrections**, applied to the table below
+and marked `(ruled 2026-10-07)`; the heading `معامله‌های انجام‌شده` was ruled **kept**. §22 and §21 are
+still awaiting a ruling; §23's and §24's approvals settled those two.
 
 Vocabulary reused rather than reinvented: `نماد` for instrument (ruled 2026-10-06, D-267), and `تیکت`,
 `ترمینال`, `متاتریدر` from §20 and §22. `#trade` stays Latin wherever the tag itself is shown, as `#plan`
@@ -807,34 +808,82 @@ read backwards is a different ticket.
 | `deals.title` | section heading in the fill panel | Trades executed | معامله‌های انجام‌شده |
 | `deals.fill` | the control on a deal's row | Record this trade | ثبت این معامله |
 | `deals.empty` | when the day has no executed deals | No executed trades in the terminal for this day. | برای این روز معاملهٔ انجام‌شده‌ای در ترمینال نیست. |
-| `deals.omitted` | one line under the rows | *N* balance entries (deposits and withdrawals) are not shown: they are not trades. | *N* ردیف موجودی (واریز و برداشت) نشان داده نشده: آن‌ها معامله نیستند. |
-| `deals.notAnOpening` | refusal, per row | This is the closing side of a *SYMBOL* position, not the entry. A result card will be filled from it later; the entry is the row above or below. | این سمت بستن یک پوزیشن *SYMBOL* است، نه ورود آن. بعداً کارت نتیجه از آن پر می‌شود؛ ورود، ردیف بالا یا پایین همین است. |
-| `deals.feeCharged` | refusal, per row | The broker charged a fee on this deal (*N* in minor units) and this journal has nowhere to record it, so nothing was filled. Record this trade by hand. | بروکر روی این معامله کارمزدی گرفته (*N* به یکای خرد) و این ژورنال جایی برای ثبتش ندارد، پس چیزی پر نشد. این معامله را دستی ثبت کنید. |
+| `deals.omitted` | one line under the rows | *N* deposit and withdrawal rows are not shown; they are not trades. | *N* ردیف واریز و برداشت نشان داده نشده؛ این‌ها معامله نیستند. **(ruled 2026-10-07)** |
+| `deals.notAnOpening` | refusal, per row | This is the closing side of a *SYMBOL* position, not the entry. A result card will be filled from it later; the entry row for this same position is above or below it in this list. | این سمت بستن یک پوزیشن *SYMBOL* است، نه ورود آن. بعداً کارت نتیجه از آن پر می‌شود؛ ردیف ورودِ همین پوزیشن، بالاتر یا پایین‌تر در همین فهرست است. **(ruled 2026-10-07)** |
+| `deals.feeCharged` | refusal, per row | The broker charged a fee on this deal (*0.25 USD*) and this journal has nowhere to record it, so nothing was filled. Record this trade by hand. | بروکر روی این معامله کارمزدی گرفته (*0.25 USD*) و این ژورنال جایی برای ثبتش ندارد، پس چیزی پر نشد. این معامله را دستی ثبت کنید. **(ruled 2026-10-07: in money, not `به یکای خرد`)** |
 | `deals.alreadyRecorded` | refusal, per row | *TICKET* is already on a #trade in this account, so it cannot be recorded twice. | *TICKET* همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود. |
 | `deals.clockUnmeasurable` | one line above the rows | The broker's clock could not be measured just now, so these trades will open with your own time rather than the broker's. The broker's own stamp is shown on each row and is saved with the card. | ساعت بروکر همین حالا اندازه‌گیری نشد، پس این معامله‌ها با زمان خودتان باز می‌شوند، نه زمان بروکر. مهر زمانی خود بروکر روی هر ردیف نشان داده شده و با کارت ذخیره می‌شود. |
 
 Two refusals are reused from §22 unchanged, because they are the same refusals: `unknownSymbol` (which is
 what refuses **US30**) and `scaleMismatch`.
 
-### Three questions for the ruling
+### The three questions, answered on 2026-10-07
 
-1. **`معامله‌های انجام‌شده` for "Trades executed".** It is the heading that separates the two halves of the
-   panel — the orders and positions a plan fills from, above, and the executions a trade fills from, below.
-   Is `انجام‌شده` right, or would `اجراشده` read better for an execution? The word has to distinguish *this
-   has happened* from *this is waiting*, since the panel shows both.
+1. **`معامله‌های انجام‌شده` for "Trades executed" — KEPT.** `اجراشده` was offered as the alternative and
+   declined. The word still does the job the question asked of it: it separates *this has happened* from
+   *this is waiting*, in a panel that shows both.
 
-2. **`ردیف موجودی` for a balance entry.** His ten deposits are left out of the list and counted, so the list
-   can be checked against MetaTrader's History tab. Is `ردیف موجودی` the right phrase for a deposit or
-   withdrawal row, or should it name them directly — `واریز و برداشت` alone, without `ردیف موجودی`?
+2. **`ردیف موجودی` for a balance entry — REPLACED by `ردیف واریز و برداشت`.** The owner named them
+   directly, which was the second option in the question, and the English followed: "deposit and withdrawal
+   rows", not "balance entries" with the plain words in a bracket after it. The semicolon replaces the colon
+   in both languages.
 
-3. **Three refusals that must not read as faults.** A closing deal is the other half of a position; a fee is
-   something the journal cannot record rather than something he did wrong; an unmeasurable clock loses a
-   derived instant and nothing else. The English was written to avoid blame and the Farsi follows it. **If
-   any of the three reads like an error in Farsi, that is the thing to correct** — a refusal he reads as a
-   fault is one he will stop trusting.
+3. **The three refusals that must not read as faults — two corrections, and neither was about blame.**
+   `deals.notAnOpening`'s last clause did not say above or below *what*, in a list ordered by time where
+   the two halves of one position can be hours apart; it now names the position. And `deals.feeCharged`
+   stated the figure `به یکای خرد` — he reads his History tab in dollars, so a journal that answers in
+   hundredths is asking him to do the conversion. The figure is now money, with the account's currency, and
+   its sign stays the broker's.
 
 ### One thing that is not a question
 
 `#trade` is left Latin inside a Farsi sentence (`روی یک #trade در این حساب`), exactly as `#plan` is in §22.
 It is the hashtag the card is named by on screen, so translating it would name something that does not
 appear anywhere.
+
+---
+
+## 25a. The panel's own heading, and what it promises (day 21C) — **heading APPROVED 2026-10-07; the note still PROPOSED**
+
+Two strings the panel already had, both of which 21C made **untrue** rather than merely dated. They are kept
+out of §25's table above, which is approved as a table of nine, because these two are 21C's own — the
+heading was ruled on the same day, and the note still awaits him.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the panel's heading, and its region's accessible name | From MetaTrader | از متاتریدر |
+| `note` | one line under the heading | The numbers come from the terminal. The timeframe and your reasoning are yours to write. | عددها از ترمینال می‌آیند. تایم‌فریم و دلیل شما را خودتان می‌نویسید. |
+
+**Why each changed, and what it was.**
+
+1. `title` was `پر کردن پلن از متاتریدر` — *"fill a plan from MetaTrader"*. The panel has filled trades as
+   well as plans since 21B, so the heading named one of its two halves. Neutral rather than longer: `از
+   متاتریدر` sits above both, and the control that opens it already says `پر کردن از متاتریدر`, which does
+   not change. **RULED 2026-10-07: `از متاتریدر` stands.** The alternative offered was `پلن و معامله از
+   متاتریدر`, which names both halves and was declined — the two sub-headings below already say those words,
+   and the heading does not need to repeat the verb the button beside it carries.
+
+2. `note` ended `و زمان را خودتان می‌نویسید` — *"and the time are yours to write"*. That was true of a `#plan`,
+   which the terminal has no instant for, and it is **false of a `#trade` recorded from a deal**: its time is
+   the broker's own stamp converted to his offset (§25's `clockUnmeasurable` is the case where it is not).
+   A sentence that is right about half a panel is worse than a shorter one, so the clause came out rather
+   than being split in two. **The question:** should the note instead say where a trade's time comes from, or
+   is the row's own stamp — shown on every row — enough?
+
+---
+
+## 26. A backup press that found nothing to save (day 21C) — **PROPOSED, awaiting the owner's ruling**
+
+One string, in `client/features/backup/locale/`, beside §11's backup panel. The button used to write a new
+folder on every press even when nothing had changed; it now skips, and this is what it says instead.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `unchanged` | under the Back up now button, where `saved` is said | Nothing has changed since the backup taken *12 Sep at 14:30* — no new copy was needed. | از پشتیبانِ *12 Sep ساعت 14:30* چیزی تغییر نکرده — نسخهٔ تازه‌ای لازم نبود. |
+
+It is said in the same quiet line as `saved`, in the same style, and **not** as a warning: nothing went
+wrong, and the thing he pressed the button to find out — that his journal is backed up — is true. The time
+is named so the answer is a fact about his journal rather than a refusal, and it reuses §11's `takenAt`.
+
+**The question:** does `چیزی تغییر نکرده` read as *there was nothing to save* rather than as *the button did
+not work*? That is the one way this sentence could fail.

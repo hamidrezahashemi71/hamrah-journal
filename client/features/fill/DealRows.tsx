@@ -1,5 +1,6 @@
+import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
-import type { DealOffer } from '../../../server/http/terminal-deals.ts'
+import type { DealOffer } from '../../../shared/deal-offers.ts'
 import type { BrokerClock } from '../../../shared/broker-clock.ts'
 import type { TradeFill } from '../../../shared/trade-fill.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -38,10 +39,15 @@ interface DealRowsProps {
   clock: BrokerClock | null
   /** How many balance rows the connector left out — his deposits. Said once, never silently dropped. */
   omitted: number
+  /**
+   * The account's currency, for the one refusal that names money (the owner's §25 ruling, 2026-10-07: a
+   * fee reads in dollars, not in minor units). Threaded rather than looked up, like `instruments`.
+   */
+  currency: string
   onFill: (fill: TradeFill) => void
 }
 
-export function DealRows({ offers, clock, omitted, onFill }: DealRowsProps) {
+export function DealRows({ offers, clock, omitted, currency, onFill }: DealRowsProps) {
   const words = useWords(FILL_WORDS)
   const risk = useWords(RISK_WORDS)
 
@@ -85,9 +91,25 @@ export function DealRows({ offers, clock, omitted, onFill }: DealRowsProps) {
                 </Button>
               </>
             ) : (
-              <span className={styles.refusal} role="status">
-                {refusalText(outcome.refusal, words, deal.symbol)}
-              </span>
+              <>
+                <span className={styles.refusal} role="status">
+                  {refusalText(outcome.refusal, words, deal.symbol, currency)}
+                </span>
+                {/*
+                  **The one refusal that keeps its control, disabled** (21C). This row was fillable a
+                  moment ago and he pressed it; a button that is there and dead says *done*, where an
+                  absent one says *never offered* — and the row keeps its shape in a list that is read by
+                  scanning (UX rule 9). The other four were never offered, so they show nothing.
+
+                  A condition on a refusal's `reason`, not on a card kind: the registry rule (rule 7) is
+                  about kinds, and `refusalText` below is still the only exhaustive switch here.
+                */}
+                {outcome.refusal.reason === 'ticket-taken' && (
+                  <Button variant="secondary" size="sm" disabled>
+                    {words.deals.fill}
+                  </Button>
+                )}
+              </>
             )}
           </li>
         ))}
@@ -107,6 +129,7 @@ function refusalText(
   refusal: Exclude<DealOffer['outcome'], { ok: true }>['refusal'],
   words: Words<(typeof FILL_WORDS)['en']>,
   symbol: string,
+  currency: string,
 ) {
   switch (refusal.reason) {
     case 'unknown-symbol':
@@ -115,8 +138,13 @@ function refusalText(
       return words.scaleMismatch(refusal.symbol, String(refusal.terminalScale), String(refusal.journalScale))
     case 'not-an-opening-deal':
       return words.deals.notAnOpening(symbol)
+    /**
+     * **In dollars, not in minor units** (the owner's §25 ruling, 2026-10-07). `formatMinor` is the one
+     * display formatter (rule 1), and the sign stays the broker's: a charge reads negative on his History
+     * tab, and a figure quietly flipped here would not match the screen he is checking against.
+     */
     case 'fee-charged':
-      return words.deals.feeCharged(String(refusal.fee_minor))
+      return words.deals.feeCharged(`${formatMinor(refusal.fee_minor)} ${currency}`)
     case 'ticket-taken':
       return words.deals.alreadyRecorded(refusal.ticket)
   }

@@ -13,7 +13,7 @@ import {
   readStorage,
   takeBackup,
   type BackupList as BackupListData,
-  type BackupResult,
+  type BackupOutcome,
   type ReadableBackup,
 } from './api.ts'
 import { takenAtLabel } from './labels.ts'
@@ -42,7 +42,8 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const list = useResource(readBackupList, [])
   const storage = useResource(readStorage, [])
   const [saving, setSaving] = useState(false)
-  const [saved, setSaved] = useState<BackupResult | null>(null)
+  /** What the last press did — a folder written, or the newest already holding this journal (21C). */
+  const [saved, setSaved] = useState<BackupOutcome | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [chosen, setChosen] = useState<ReadableBackup | null>(null)
   const words = useWords(BACKUP_WORDS)
@@ -124,9 +125,18 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
         </p>
       )}
 
+      {/*
+        **A press that wrote nothing says so, and says when the copy that already holds it was taken**
+        (21C). `styles.done` either way: nothing went wrong, and the journal is backed up — which is the
+        thing he pressed the button to find out.
+      */}
       {saved !== null && (
         <p className={styles.done} role="status">
-          {words.saved(saved)}
+          {saved.written
+            ? words.saved(saved.result)
+            : words.unchanged(
+                <span className="tabular">{takenAtLabel(saved.latest.created_at, words.takenAt)}</span>,
+              )}
         </p>
       )}
 

@@ -53,6 +53,12 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const folds = useCardFolds()
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [calculating, setCalculating] = useState(false)
+  /**
+   * **How many cards have been written since this page loaded** (21C). Nothing displays it; the fill
+   * panel's deals read takes it as a dependency, so a deal he has just recorded says *already recorded*
+   * without him pressing "Read again". See `FillFromTerminal`'s `writes`.
+   */
+  const [writes, setWrites] = useState(0)
   // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
@@ -178,6 +184,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
                 day={day ?? today}
                 cards={dayView.data?.cards ?? EMPTY_CARDS}
                 onDealFill={(filled, plans) => { setComposing(dealFillTargetFor(filled, plans)) }}
+                writes={writes}
               />
             )
           }
@@ -208,6 +215,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onSaved={() => {
             setComposing(null)
             reloadAfterWrite()
+            // The fill panel reads the terminal, which `reloadAfterWrite` has no business doing — so it
+            // is told separately that a card now exists (21C).
+            setWrites((written) => written + 1)
             // Land where the new card went, so the trade he just recorded is on screen.
             if (day === null) navigate({ name: 'month', accountId, month: monthOf(today), day: today })
           }}

@@ -30,15 +30,25 @@ import { tokenizePython, type PyToken } from './python-tokens.ts'
  * `history_orders_get` is a second surface with its own tickets, which D-233's namespace rule would
  * have to be extended to before anything read it.
  *
- * Adding the name here also stops **R5** refusing it as a string, because R5 refuses the names of MT5
- * functions that are *not* on this list. That is one entry doing two jobs, which is why it is the whole
- * diff: establishing that was a measurement, not a reading — `connectorViolations` was run over the call
- * and over every field of a deal, as an attribute and as a wire key, before this line was written. The
- * call came back R2 and only R2; no field name trips R1 or R5 (day 21).
+ * **`history_orders_get` joined it on day 21C, by the owner's ruling, and D-233 needed no extension
+ * after all — because nothing mints a ticket from it.** A deal carries no stop and no target; the order
+ * that opened it does, and the deal names that order. Without them a recorded `#trade` has no risk and
+ * no R:R, which are the two figures the card exists to produce. The order is read for two prices and
+ * the trade's ticket stays `DEAL:<n>`, so the second ticket surface the sentence above was worried
+ * about is never entered. `history_deals_total` and `history_orders_total` stay refused: they answer
+ * counts nothing here asks for, and each keeps its own firing case.
+ *
+ * Adding a name here also stops **R5** refusing it as a string, because R5 refuses the names of MT5
+ * functions that are *not* on this list. That is one entry doing two jobs, which is why one line is the
+ * whole diff both times: establishing it was a measurement, not a reading — `connectorViolations` was
+ * run over the call and over every field of the row, as an attribute and as a wire key, before the line
+ * was written. Both calls came back R2 and only R2, and no field name of a deal or of an order trips R1
+ * or R5 — `type`, `state`, `reason`, `comment`, `external_id` and `position_by_id` included (day 21,
+ * day 21C).
  */
 export const MT5_ALLOWED: ReadonlySet<string> = new Set([
   'initialize', 'shutdown', 'terminal_info', 'account_info', 'last_error',
-  'orders_get', 'positions_get', 'symbol_info', 'history_deals_get',
+  'orders_get', 'positions_get', 'symbol_info', 'history_deals_get', 'history_orders_get',
 ])
 
 /** Every function the MetaTrader5 package documents — R5 refuses a string spelling any of the others. */

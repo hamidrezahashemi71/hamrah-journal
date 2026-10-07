@@ -4,14 +4,21 @@ from fake_mt5 import (
     BIG_IN,
     DEPOSIT,
     GOLD_IN,
+    GOLD_IN_ORDER,
     GOLD_OUT,
     HIS_DAY,
+    HIS_ORDERS,
     HOST_UNIX_MS,
     QUOTE_TIME,
     US30_IN,
     deal,
+    history_order,
 )
-from hamrah_journal_connector.deals import normalize_deal, split_deals
+from hamrah_journal_connector.deals import (
+    normalize_deal,
+    normalize_opening_order,
+    split_deals,
+)
 from hamrah_journal_connector.mt5_client import Mt5Client, Mt5Error, TerminalAbsent
 from hamrah_journal_connector.normalize import (
     NormalizeError,
@@ -130,6 +137,65 @@ class TestNormalizeDeal:
             normalize_deal(odd._asdict(), 2)
 
 
+class TestOpeningOrder:
+    """The stop and the target a deal does not carry and its opening order does (21C)."""
+
+    def test_his_own_order_field_for_field(self):
+        """Order `385735537`, read off his History tab on 2026-10-07: SL 4141.49,
+        TP 4151.99. This is what gives a recorded `#trade` a risk and an R:R."""
+        assert normalize_opening_order(GOLD_IN_ORDER._asdict(), "XAUUSD", 2) == {
+            "order": 385735537,
+            "stop_scaled": 414149,
+            "target_scaled": 415199,
+        }
+
+    def test_three_fields_out_and_no_ticket_among_them(self):
+        """No `ORDER:<n>` is minted, which is why D-233 needed no extension: the
+        `#trade`'s ticket stays the deal's, and the order is read for two prices."""
+        assert set(normalize_opening_order(GOLD_IN_ORDER._asdict(), "XAUUSD", 2)) == {
+            "order", "stop_scaled", "target_scaled",
+        }
+
+    def test_an_unset_stop_is_absent_rather_than_zero(self):
+        """MetaTrader reports 0.0 for a stop that was never set. A stop at zero and
+        no stop are not the same card, and only one of them has a risk."""
+        bare = history_order(385816903, 1791297973, 0.0, 0.0)
+        assert normalize_opening_order(bare._asdict(), "XAUUSD", 2) == {
+            "order": 385816903,
+            "stop_scaled": None,
+            "target_scaled": None,
+        }
+
+    def test_one_side_set_and_not_the_other(self):
+        half = history_order(385816903, 1791297973, 4160.0, 0.0)
+        converted = normalize_opening_order(half._asdict(), "XAUUSD", 2)
+        assert (converted["stop_scaled"], converted["target_scaled"]) == (416000, None)
+
+    def test_the_scale_is_the_deals_own(self):
+        """US30 is a one-decimal symbol on his server (D-274). The deal's digits are
+        passed in rather than looked up again: two lookups are two chances to format a
+        price against the wrong row."""
+        index = history_order(385787639, 1791294662, 51500.5, 51600.5, symbol="US30")
+        assert normalize_opening_order(index._asdict(), "US30", 1) == {
+            "order": 385787639,
+            "stop_scaled": 515005,
+            "target_scaled": 516005,
+        }
+
+    def test_a_pairing_on_another_symbol_is_refused(self):
+        """The one place both rows are in hand, so the only place the pairing can be
+        checked at all — and filling a gold card with an index's stop is exactly the
+        kind of number that looks real (D-264)."""
+        wrong = history_order(385787639, 1791294662, 51500.5, 51600.5, symbol="US30")
+        with pytest.raises(NormalizeError, match="it opened a 'XAUUSD' deal"):
+            normalize_opening_order(wrong._asdict(), "XAUUSD", 2)
+
+    def test_a_stop_that_does_not_fit_the_scale_is_refused(self):
+        odd = history_order(385735537, 1791286533, 4141.495, 4151.99)
+        with pytest.raises(NormalizeError, match="does not fit"):
+            normalize_opening_order(odd._asdict(), "XAUUSD", 2)
+
+
 class TestDealsRead:
     def test_reads_his_day(self, fresh_fake):
         fresh_fake.deals_result = HIS_DAY
@@ -149,7 +215,9 @@ class TestDealsRead:
         fresh_fake.deals_result = HIS_DAY
         reading_client().deals(*DAY)
         names = {call[0] if isinstance(call, tuple) else call for call in fresh_fake.calls}
-        assert names <= {"initialize", "account_info", "history_deals_get", "symbol_info"}
+        assert names <= {
+            "initialize", "account_info", "history_deals_get", "history_orders_get", "symbol_info",
+        }
 
     def test_one_symbol_info_per_symbol_plus_the_recheck(self, fresh_fake):
         fresh_fake.deals_result = HIS_DAY
@@ -221,4 +289,59 @@ class TestDealsRead:
     def test_a_symbol_the_terminal_cannot_describe_is_an_error(self, fresh_fake):
         fresh_fake.deals_result = (deal(1, 2, 1791286533, 0, 0, 2, 0.01, 25.0, -0.01, 0.0, symbol="XAGUSD"),)
         with pytest.raises(Mt5Error, match="symbol_info"):
+            reading_client().deals(*DAY)
+
+
+class TestOpeningOrdersRead:
+    """One windowed `history_orders_get` beside the deals, in the same lock (21C)."""
+
+    def test_his_days_opening_order_comes_back_with_its_stop(self, fresh_fake):
+        fresh_fake.deals_result = HIS_DAY
+        fresh_fake.orders_history_result = HIS_ORDERS
+        answer = reading_client(host_times=[0, 0, 1500]).deals(*DAY)
+        assert answer["opening_orders"] == [
+            {"order": 385735537, "stop_scaled": 414149, "target_scaled": 415199}
+        ]
+
+    def test_the_other_openings_are_absent_rather_than_guessed(self, fresh_fake):
+        """Their stops were never read off his terminal, so the fixture does not claim
+        one. An order that is not there leaves the stop empty and still offers the
+        fill — the same shape as an unmeasurable clock losing only the instant."""
+        fresh_fake.deals_result = HIS_DAY
+        fresh_fake.orders_history_result = HIS_ORDERS
+        answer = reading_client(host_times=[0, 0, 1500]).deals(*DAY)
+        assert [row["order"] for row in answer["opening_orders"]] == [385735537]
+        assert len(answer["deals"]) == 5
+
+    def test_only_the_kept_deals_own_openings_are_converted(self, fresh_fake):
+        """**The symbol set is not widened, and that is the reason.** The clock is
+        measured from one quote per symbol in the read and all of them have to agree,
+        so a cancelled order on a market that has been shut for hours could cost him
+        the instant on every row. The day-sync spec widens this filter deliberately,
+        with its own symbol handling; the call is what is reused."""
+        stranger = history_order(999_999_999, 1791286600, 1.0, 2.0, symbol="GBPJPY")
+        fresh_fake.deals_result = (GOLD_IN,)
+        fresh_fake.orders_history_result = (GOLD_IN_ORDER, stranger)
+        answer = reading_client().deals(*DAY)
+        assert [row["order"] for row in answer["opening_orders"]] == [385735537]
+        assert fresh_fake.calls.count("symbol_info") == 2
+
+    def test_the_window_filters_the_orders_too(self, fresh_fake):
+        fresh_fake.deals_result = (GOLD_IN,)
+        fresh_fake.orders_history_result = HIS_ORDERS
+        answer = reading_client().deals(GOLD_IN.time + 1, GOLD_IN.time + 2)
+        assert (answer["deals"], answer["opening_orders"]) == ([], [])
+
+    def test_no_deals_means_the_order_history_is_never_read(self, fresh_fake):
+        fresh_fake.deals_result = (DEPOSIT,)
+        answer = reading_client().deals(*DAY)
+        assert answer["opening_orders"] == []
+        assert "history_orders_get" not in fresh_fake.calls
+
+    def test_an_unreadable_order_history_is_an_error(self, fresh_fake):
+        """Loud, not empty: a read that failed must not look like a day on which he
+        set no stops."""
+        fresh_fake.deals_result = (GOLD_IN,)
+        fresh_fake.orders_history_result = None
+        with pytest.raises(Mt5Error, match="order history"):
             reading_client().deals(*DAY)

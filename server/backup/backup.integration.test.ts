@@ -11,7 +11,7 @@ import { createCard, listAllCards } from '../repository/cards.ts'
 import { writeMediaFile } from '../media/storage.ts'
 import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
-import { takeBackup } from './export.ts'
+import { takeBackup, takeBackupIfChanged } from './export.ts'
 import { previewRestore, restoreNewestBackup, snapshotRoot } from './restore.ts'
 import { BACKUPS_KEPT, listBackups, newestBackup, readBackupJournal } from './store.ts'
 
@@ -149,6 +149,85 @@ describe('taking a backup', () => {
 
     expect(newestBackup(backupsRoot)?.name).toBe(second.backup.name)
     expect(fs.readdirSync(backupsRoot).filter((name) => name.startsWith('.tmp-'))).toEqual([])
+  })
+})
+
+/**
+ * **A press that would write the same journal again writes nothing** (21C, the owner's finding: the button
+ * wrote a new folder every time, identical to the last).
+ *
+ * The thing being protected is the rotation. Seven are kept and each copies every screenshot in full, so
+ * three idle presses push the copy he actually needs out of the seven — CLAUDE.md priority 2 and the disk
+ * pointing the same way.
+ */
+describe('a backup that would be identical to the last', () => {
+  it('writes nothing and names the one that already holds it', () => {
+    seedJournalWithImage()
+    const first = takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, AT)
+    expect(first.written).toBe(true)
+
+    const again = takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, LATER)
+    expect(again.written).toBe(false)
+    expect(again.written === false && again.latest.created_at).toBe(
+      first.written === true ? first.result.created_at : '',
+    )
+    expect(listBackups(backupsRoot)).toHaveLength(1)
+  })
+
+  /** Every kind of change there is: a row added, a row edited, a row removed, an image added. */
+  it('writes when anything at all has changed', () => {
+    const { accountId, cardId } = seedJournalWithImage()
+    takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, AT)
+
+    createCard(temp.db, makeCard(accountId, { body: 'written after the backup' }))
+    expect(takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, LATER).written).toBe(true)
+
+    // Files as well as the row: a row pointing at nothing is a damaged journal, which `writeBackup`
+    // rightly refuses to copy around — and that is a different test, below.
+    const image = createCardImage(temp.db, makeImage(cardId))
+    writeMediaFile(temp.mediaRoot, image.file_path, new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
+    writeMediaFile(temp.mediaRoot, image.thumb_path ?? '', new Uint8Array([0x52, 0x49, 0x46, 0x46]))
+    expect(
+      takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, new Date(LATER.getTime() + 60_000)).written,
+    ).toBe(true)
+
+    deleteAccount(temp.db, temp.mediaRoot, accountId)
+    expect(
+      takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, new Date(LATER.getTime() + 120_000)).written,
+    ).toBe(true)
+  })
+
+  /**
+   * **The timestamp inside the newest backup is not what is compared**, so a journal that has not changed
+   * since a backup taken days ago is still recognised as unchanged. `created_at` and `trigger` are exactly
+   * the two fields a second press of an unchanged journal would differ in.
+   */
+  it('ignores when the other backup was taken, and why', () => {
+    seedJournalWithImage()
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT, 'daily')
+
+    const press = takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, new Date('2026-09-20T09:00:00Z'))
+    expect(press.written).toBe(false)
+  })
+
+  /**
+   * **A newest backup that cannot be read is a reason to WRITE one** — never a reason to decide there is
+   * nothing to do. This is the case where skipping would be silent data loss: a damaged copy on disk and a
+   * button that answers "nothing to save".
+   */
+  it('writes when the newest backup cannot be read', () => {
+    seedJournalWithImage()
+    const first = takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, AT)
+    const folder = first.written === true ? first.result.backup.directory : ''
+    fs.writeFileSync(path.join(folder, 'journal.json'), '{ not json')
+
+    expect(takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, LATER).written).toBe(true)
+    expect(listBackups(backupsRoot)).toHaveLength(2)
+  })
+
+  it('writes the first backup there has ever been', () => {
+    seedJournalWithImage()
+    expect(takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, AT).written).toBe(true)
   })
 })
 

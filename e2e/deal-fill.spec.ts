@@ -1,10 +1,11 @@
 import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 import FILL_EN from '../client/features/fill/locale/en.ts'
-import { brokerClockFrom } from '../shared/broker-clock.ts'
+import { clockTime, instantDateOf } from '../client/features/cards/time.ts'
 import { DEALS } from '../server/test-support/deals-snapshot.ts'
+import { brokerClockFrom, occurredAtFor } from '../shared/broker-clock.ts'
+import { dealOffersFor } from '../shared/deal-offers.ts'
 import { localDay } from '../shared/time.ts'
-import { tradeFillFor } from '../shared/trade-fill.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { openDayOf } from './account-api.ts'
 
@@ -57,9 +58,20 @@ const loginFor = (info: TestInfo): number => {
   return 52_000_000 + (slot ?? 0) * 1_000_000 + info.parallelIndex * 10_000 + (sequence += 1)
 }
 
-async function serve(page: Page, login: number, taken: string[] = []): Promise<void> {
+/**
+ * @param taken the tickets a live `#trade` holds, as the route reads them with `ticketsHeldBy`.
+ * @returns `holds`, which changes what the next read answers — **set explicitly by the test, never
+ *   counted per request**: the panel legitimately reads more than once on mount, so a stub that flipped
+ *   on the second read would be asserting a render count instead of a behaviour.
+ */
+async function serve(
+  page: Page,
+  login: number,
+  taken: string[] = [],
+): Promise<{ holds: (tickets: string[]) => void }> {
   const snapshot = { ...DEALS, account: { ...DEALS.account, number: login } }
   const clock = brokerClockFrom(snapshot.clock)
+  let held = taken
 
   await page.route('**/api/terminal', (route) =>
     route.fulfill({
@@ -86,13 +98,18 @@ async function serve(page: Page, login: number, taken: string[] = []): Promise<v
         binding: 'matching',
         clock,
         window: { from: 1, to: 2 },
-        offers: snapshot.deals.map((deal) => ({
-          deal,
-          outcome: tradeFillFor(deal, [XAUUSD], clock, taken),
-        })),
+        // Through the route's own join (`dealOffersFor`), so the stop a row offers is paired with its
+        // deal here exactly as the server would pair it — not by a rule written twice.
+        offers: dealOffersFor(snapshot, [XAUUSD], clock, held),
       },
     }),
   )
+
+  return {
+    holds: (tickets) => {
+      held = tickets
+    },
+  }
 }
 
 async function accountBoundTo(page: Page, name: string, mt5_account_number: number): Promise<string> {
@@ -120,6 +137,23 @@ async function openFillPanel(page: Page): Promise<void> {
 
 const rowOf = (page: Page, ticket: string) => page.locator(`[data-ticket="${ticket}"]`)
 
+/**
+ * **What the `#trade` form's time box must read for a deal** — the broker's stamp converted with the
+ * measured offset, which for his 2026-10-06 history is `+03:00`.
+ *
+ * On his machine `DEAL:341997839` (broker `11:35:33`) is **12:05** and `DEAL:342074340` (broker
+ * `14:46:13`) is **15:16** — the two the owner named on 2026-10-07, when the form opened at 11:57
+ * instead: his wall clock at the press. It is derived rather than written as `'12:05'` so the spec does
+ * not depend on the zone the server process happens to run in, exactly as `offers` above is derived
+ * rather than reimplemented. The defect it fails on is unaffected: a wall clock is not this.
+ */
+const MEASURED_OFFSET_MINUTES = 180
+const instantOf = (ticket: string): string => {
+  const deal = DEALS.deals.find((row) => row.ticket === ticket)
+  expect(deal, `${ticket} is in the snapshot`).toBeDefined()
+  return occurredAtFor(deal?.broker_time_unix ?? 0, MEASURED_OFFSET_MINUTES)
+}
+
 test('an opening deal records a trade, with the broker’s own commission and clock', async ({ page }, info) => {
   const login = loginFor(info)
   await serve(page, login)
@@ -138,9 +172,22 @@ test('an opening deal records a trade, with the broker’s own commission and cl
   await expect(dialog.getByLabel('Entry')).toHaveValue('4146.74')
   await expect(dialog.getByLabel('Volume (lots)')).toHaveValue('0.01')
 
-  /** A deal carries no stop and no target: what was set sits on the position, not on the execution. */
-  await expect(dialog.getByLabel('Stop')).toHaveValue('')
-  await expect(dialog.getByLabel('Target')).toHaveValue('')
+  /**
+   * **The stop and target the opening ORDER carried** (21C) — a deal carries neither, and without them
+   * the card has no risk and no R:R. 4141.49 / 4151.99 is what his own History tab shows on order
+   * `385735537`, which `DEAL:341997839` names in its `order` field.
+   */
+  await expect(dialog.getByLabel('Stop')).toHaveValue('4141.49')
+  await expect(dialog.getByLabel('Target')).toHaveValue('4151.99')
+
+  /**
+   * **The time is the broker's instant in his offset, not the wall clock at the press** (21C) — the
+   * defect the owner found on 2026-10-07, where this box read 11:57 for a deal stamped 11:35:33 at a
+   * measured +03:00. The instant's own date is shown beside it, because a deal fill has one to correct.
+   */
+  const instant = instantOf(DEAL_IN)
+  await expect(dialog.getByLabel('Time', { exact: true })).toHaveValue(clockTime(instant))
+  await expect(dialog.getByLabel('Happened on')).toHaveValue(instantDateOf(instant, localDay()))
 
   /** MetaTrader has no opinion about why he took it. */
   await expect(dialog.getByLabel('Notes')).toHaveValue('')
@@ -156,6 +203,40 @@ test('an opening deal records a trade, with the broker’s own commission and cl
   const card = page.locator('ol > li').first()
   await expect(card).toContainText('XAUUSD')
   await expect(card).toContainText('4146.74')
+  /** And the row keeps the instant: the form's value is what was saved, not overwritten on the way. */
+  await expect(card).toContainText(clockTime(instant))
+
+  /**
+   * **The whole point of reading the order: the card has a risk.** Worked out by hand — entry 4146.74 less
+   * the stop 4141.49 is 5.25 price units, and D-270 measured this symbol at `price × lots × 100` on his
+   * broker, so `5.25 × 0.01 × 100` is **5.25 USD**. Before 21C the stop was empty and this figure did not
+   * exist on a recorded trade at all.
+   */
+  await expect(card).toContainText('5.25')
+})
+
+/**
+ * **The second deal the owner named**, for the same reason and with a different answer: broker 14:46:13
+ * → 15:16 on his machine. One case proves the instant reaches the form; two prove it is *this* deal's
+ * instant and not a constant.
+ *
+ * Its opening order is not among the ones whose stop he read, so this is also where an absent order
+ * leaves the stop empty and the fill is still offered.
+ */
+test('a second deal opens at its own instant, with no stop when no order was read', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Deals second', login)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  await rowOf(page, BIG_DEAL_IN).getByRole('button', { name: FILL_EN.deals.fill }).click()
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByLabel('Time', { exact: true })).toHaveValue(clockTime(instantOf(BIG_DEAL_IN)))
+  await expect(dialog.getByLabel('Entry')).toHaveValue('4173.53')
+  await expect(dialog.getByLabel('Stop')).toHaveValue('')
+  await expect(dialog.getByLabel('Target')).toHaveValue('')
 })
 
 test('the same deal cannot be recorded twice — the index refuses it in words', async ({ page }, info) => {
@@ -193,7 +274,47 @@ test('a deal already recorded says so on its row when the server has seen it', a
 
   const row = rowOf(page, DEAL_IN)
   await expect(row).toContainText(DEAL_IN)
-  await expect(row.getByRole('button', { name: FILL_EN.deals.fill })).toHaveCount(0)
+  /**
+   * **Present and disabled, not gone** (21C). The row was fillable a moment ago, so a control that is
+   * there and dead says *done* where an absent one says *never offered* — and the row keeps its shape in
+   * a list that is read by scanning (UX rule 9).
+   */
+  await expect(row.getByRole('button', { name: FILL_EN.deals.fill })).toBeDisabled()
+})
+
+/**
+ * **A row says it is recorded the moment it is, with nothing pressed** (21C, the owner's third finding).
+ *
+ * **What this proves, said plainly:** the panel **asks again** after a save, with nothing pressed. The
+ * reading is stubbed, so `holds` is set to what the real route would answer from the moment the card
+ * exists — `ticketsHeldBy` finding the new `#trade` — and it is set *before* the save, because there is no
+ * read in between and a stub that flipped on a request count would be asserting a render count instead.
+ * Without the re-read the row keeps the control it had: the verdicts are the server's and the client marks
+ * nothing.
+ *
+ * That the server really answers `ticket-taken` for a held ticket is pinned twice elsewhere:
+ * `terminal-deals.integration.test.ts` against a real database, and the sibling test above.
+ */
+test('the row he just recorded says so immediately, with no Read again', async ({ page }, info) => {
+  const login = loginFor(info)
+  const deals = await serve(page, login)
+  const accountId = await accountBoundTo(page, 'Deals rere' + String(login), login)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  const row = rowOf(page, DEAL_IN)
+  await row.getByRole('button', { name: FILL_EN.deals.fill }).click()
+
+  deals.holds([DEAL_IN])
+  await page.getByRole('dialog').getByRole('button', { name: 'Add Trade' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  // The panel is still open and the row is still listed — a list shorter than his History tab is one he
+  // cannot check (D-287).
+  await expect(page.getByRole('region', { name: FILL_EN.title })).toBeVisible()
+  await expect(row).toContainText(DEAL_IN)
+  await expect(row.getByRole('button', { name: FILL_EN.deals.fill })).toBeDisabled()
+  await expect(row).toContainText('already on a #trade')
 })
 
 test('US30 is refused by name, and a closing deal is refused as a closing deal', async ({ page }, info) => {
@@ -219,5 +340,7 @@ test('US30 is refused by name, and a closing deal is refused as a closing deal',
   await expect(rowOf(page, BIG_DEAL_IN).getByRole('button', { name: FILL_EN.deals.fill })).toHaveCount(1)
 
   /** His ten deposits are counted rather than dropped, so the list can be checked against History. */
-  await expect(page.getByRole('region', { name: FILL_EN.title })).toContainText('10 balance entries')
+  await expect(page.getByRole('region', { name: FILL_EN.title })).toContainText(
+    '10 deposit and withdrawal rows',
+  )
 })

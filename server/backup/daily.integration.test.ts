@@ -205,14 +205,51 @@ describe('what does not take one', () => {
     expect(backups()).toHaveLength(2)
   })
 
-  it('a day already backed up by the button', async () => {
+  /**
+   * **A day already backed up by the button — and 21C changed what the button does on an unchanged
+   * journal, which changes this.**
+   *
+   * The press below finds yesterday's automatic backup already holding exactly this journal, so it writes
+   * nothing and answers `200`. The day is therefore *not* covered, and the note that follows takes its own
+   * automatic backup — which is the safe way round, and the reason this is asserted rather than left to be
+   * noticed: the day is covered by **a folder dated today**, never by a press having happened
+   * (`isDayCovered`). A press that marked the day while writing nothing would leave that note in no backup
+   * at all.
+   */
+  it('a day whose press found nothing to write still gets its automatic backup', async () => {
     const accountId = await createAccount()
     clock = onDay(1)
-    expect((await send('POST', '/api/backups')).status).toBe(201)
+    expect((await send('POST', '/api/backups')).status).toBe(200)
+    expect(backups()).toHaveLength(1)
+
     await writeNote(accountId, 'after pressing the button')
 
     expect(backups()).toHaveLength(2)
-    expect(readBackupJournal(backups()[0]!).trigger).toBe('manual')
+    expect(readBackupJournal(backups()[0]!).trigger).toBe('daily')
+  })
+
+  /**
+   * **And the press still writes for the case the automatic one cannot cover**: a change made *after* the
+   * day's first. The daily trigger fires once a day, so everything he writes after it is in no backup
+   * until he presses the button — which is the whole reason the button exists beside it (D-212, D-214).
+   */
+  it('a change made after the day’s automatic backup is what a press saves', async () => {
+    const accountId = await createAccount()
+    clock = onDay(1)
+    await writeNote(accountId, 'the first change of the day')
+    await writeNote(accountId, 'and one after it, in no backup yet')
+    expect(backups()).toHaveLength(2)
+
+    expect((await send('POST', '/api/backups')).status).toBe(201)
+
+    /**
+     * The count is still two because this suite's clock is **frozen per day**, so the press writes to the
+     * folder name the day's automatic backup already has and replaces it (`writeBackup`). That is a
+     * property of the fixture, not of his machine — which is why what is asserted here is the *contents*.
+     */
+    const newest = readBackupJournal(backups()[0]!)
+    expect(newest.trigger).toBe('manual')
+    expect(newest.cards.map((card) => card.body)).toContain('and one after it, in no backup yet')
   })
 
   it('a restarted server, when the disk already has today', async () => {

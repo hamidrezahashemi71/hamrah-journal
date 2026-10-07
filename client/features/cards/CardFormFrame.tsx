@@ -19,8 +19,9 @@ import { useKindLabel } from './kindLabel.ts'
 import type { AttachImages, CardPayload, CardWriteInput } from './kinds/types.ts'
 import { isSaveChord } from './keymap.ts'
 import { CARDS_WORDS } from './locale/index.ts'
-import { clockNow, clockTime, composeOccurredAt, instantDateOf, normaliseTimeInput } from './time.ts'
+import { normaliseTimeInput } from './time.ts'
 import { useCardDraft } from './useCardDraft.ts'
+import { useWhenFields, whenBaseline } from './useWhenFields.ts'
 import styles from './CardFormFrame.module.css'
 
 /**
@@ -110,36 +111,11 @@ export function CardFormFrame({
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
   const kindLabel = useKindLabel()
-  const [day, setDay] = useState(card?.day ?? initialDay)
   /**
-   * The time auto-fills from the system clock on a new card (UX rule 3), and shows the digits an
-   * existing card was written with — read off the string, never through `Date` (D-041).
-   *
-   * Captured once, and kept, because the draft baseline needs the *same* value: recomputing
-   * `clockNow()` each render would make the baseline fingerprint change every time the
-   * minute ticked over, and the form would save a draft of an untouched dialog once a minute.
+   * **When this card happened, and which tab it is filed under** — `useWhenFields`, which owns both and
+   * the two rules relating them. It also owns the instant a deal fill opens with (21C).
    */
-  const [initialTime] = useState(() => (card === undefined ? clockNow() : clockTime(card.occurred_at)))
-  const [time, setTime] = useState(initialTime)
-  // The date of the instant itself, which is a different question from `day` (D-049).
-  const [instantDate, setInstantDate] = useState(() =>
-    card === undefined ? initialDay : instantDateOf(card.occurred_at, card.day),
-  )
-
-  /**
-   * On a NEW card the tab is when it happened — there is no recorded instant yet to preserve, and
-   * the "Happened on" field is not shown because there is nothing to correct.
-   *
-   * This is the one place a journal day writes to an instant's date, it is guarded, and it exists
-   * only for cards that do not have one yet. On an edit the two are independent and this must not
-   * fire (D-049). Keeping the coupling here rather than in a ternary at the submit site means the
-   * composition below is unconditional — there is no branch there for a later reader to "simplify"
-   * into the defect this whole decision exists to prevent.
-   */
-  function handleDayChange(next: string): void {
-    setDay(next)
-    if (card === undefined) setInstantDate(next)
-  }
+  const when = useWhenFields(card, initialDay)
 
   const [timeError, setTimeError] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
@@ -166,11 +142,15 @@ export function CardFormFrame({
    */
   const pendingImageCount = media.staged.filter((entry) => entry.state !== 'kept').length
 
-  const content: DraftContent = { day, instantDate, time, values: draftValues, pendingImageCount }
+  const content: DraftContent = {
+    day: when.day,
+    instantDate: when.instantDate,
+    time: when.time,
+    values: draftValues,
+    pendingImageCount,
+  }
   const baseline: DraftContent = {
-    day: card?.day ?? initialDay,
-    instantDate: card === undefined ? initialDay : instantDateOf(card.occurred_at, card.day),
-    time: initialTime,
+    ...whenBaseline(when, card, initialDay),
     values: baselineValues,
     pendingImageCount: 0,
   }
@@ -181,9 +161,11 @@ export function CardFormFrame({
     content,
     baseline,
     onApply: (restored) => {
-      setDay(restored.day)
-      setInstantDate(restored.instantDate)
-      setTime(restored.time)
+      // The draft recorded both, so both are put back as they were — the instant's date **after** the
+      // day, because `changeDay`'s coupling would otherwise have the last word on a card without one.
+      when.changeDay(restored.day)
+      when.setInstantDate(restored.instantDate)
+      when.setTime(restored.time)
       onRestoreDraft(restored.values)
     },
   })
@@ -206,14 +188,14 @@ export function CardFormFrame({
      * so without this `1430` saved by the chord would be refused where a click saves it: correct by
      * accident of where the caret was. `setTime` too, so the field shows what was actually saved.
      */
-    const normalisedTime = normaliseTimeInput(time)
-    if (normalisedTime !== time) setTime(normalisedTime)
+    const normalisedTime = normaliseTimeInput(when.time)
+    if (normalisedTime !== when.time) when.setTime(normalisedTime)
 
     let occurredAt: string
     try {
-      // Unconditional: the instant's date is always `instantDate`. `day` cannot reach it from
-      // here at all — see `handleDayChange` for the one guarded place it seeds a new card.
-      occurredAt = composeOccurredAt(instantDate, normalisedTime, card?.occurred_at)
+      // Unconditional: the instant's date is always the instant's own. `day` cannot reach it from here
+      // at all — see `useWhenFields`' `changeDay` for the one guarded place it seeds a card without one.
+      occurredAt = when.compose(normalisedTime)
     } catch {
       setTimeError(words.when.timeRefusal(normalisedTime))
       return
@@ -232,7 +214,7 @@ export function CardFormFrame({
         ? (cardId) => commitImages(cardId, staged, images, media.markUploaded)
         : () => Promise.resolve()
 
-      await onSubmit({ ...payload, day, occurred_at: occurredAt }, attachImages)
+      await onSubmit({ ...payload, day: when.day, occurred_at: occurredAt }, attachImages)
 
       /**
        * Saved — nothing unsaved is left to keep. After `onSubmit`, deliberately: it resolves only once the
@@ -361,14 +343,20 @@ export function CardFormFrame({
       ) : null}
 
       <CardWhenFields
-        day={day}
-        onDayChange={handleDayChange}
-        instantDate={card === undefined ? null : instantDate}
-        onInstantDateChange={setInstantDate}
-        time={time}
-        onTimeChange={setTime}
+        day={when.day}
+        onDayChange={when.changeDay}
+        /*
+          Shown whenever there **is** an instant: on an edit, and on a card filled from a deal, where
+          the broker's own window can straddle midnight and the date is then the only thing on screen
+          that could be wrong. A card with no instant yet still hides it — a third date box on the
+          fast path would be a keystroke charged on every entry (UX rule 9).
+        */
+        instantDate={when.shownInstantDate}
+        onInstantDateChange={when.setInstantDate}
+        time={when.time}
+        onTimeChange={when.setTime}
         timeError={timeError}
-        clock={{ date: instantDate, previous: card?.occurred_at }}
+        clock={{ date: when.instantDate, previous: when.opening ?? undefined }}
       />
 
       {formError !== undefined && (

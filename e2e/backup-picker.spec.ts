@@ -27,10 +27,21 @@ interface Taken {
   images: number
 }
 
+/**
+ * A press of "Back up now" that really wrote one.
+ *
+ * **The `201` and `written` are both asserted** (21C): since the button skips a backup identical to the
+ * newest, a press that answered `200` would be a press that saved nothing — and this spec needs two
+ * backups holding two different journals to pick between. A card is written before each press, so each
+ * has something to save; if that ever stops being true, this fails here rather than three assertions
+ * later on a count that came back `undefined`.
+ */
 async function backUp(page: Page): Promise<Taken> {
   const response = await page.request.post('/api/backups')
   expect(response.status(), `the backup was written: ${await response.text()}`).toBe(201)
-  return (await response.json()) as Taken
+  const outcome = (await response.json()) as { written: boolean; result: Taken }
+  expect(outcome.written, 'the press had something to save').toBe(true)
+  return outcome.result
 }
 
 /** The English count, as `locale/en.ts` says it. */

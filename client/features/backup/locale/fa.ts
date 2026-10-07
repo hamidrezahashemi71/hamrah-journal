@@ -47,6 +47,9 @@ const fa = {
   damaged: 'قابل خواندن نیست',
   saved: (counts: JournalCounts): string =>
     `${describe(counts.accounts, 'حساب')}، ${describe(counts.cards, 'کارت')} و ${describe(counts.images, 'اسکرین‌شات')} ذخیره شد.`,
+  /** 21C — `FARSI_COPY_REVIEW.md` §26, **proposed, awaiting the owner's ruling**. */
+  unchanged: (at: ReactNode): ReactNode =>
+    sentence('از پشتیبانِ ', at, ' چیزی تغییر نکرده — نسخهٔ تازه‌ای لازم نبود.'),
   writeError: 'پشتیبان نوشته نشد.',
   checkError: 'بررسی پشتیبان ممکن نشد:',
   restoreDialog: {

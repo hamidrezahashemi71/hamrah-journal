@@ -2,10 +2,10 @@ import { Hono } from 'hono'
 
 import { brokerClockFrom, type BrokerClock } from '../../shared/broker-clock.ts'
 import { kindFilledFrom } from '../../shared/card-kinds/index.ts'
+import { dealOffersFor, type DealOffer } from '../../shared/deal-offers.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
-import type { Deal, DealsReading } from '../../shared/schemas/deal.ts'
+import type { DealsReading } from '../../shared/schemas/deal.ts'
 import { bindingOf, type Binding } from '../../shared/terminal-fill.ts'
-import { tradeFillFor, type TradeFillOutcome } from '../../shared/trade-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { ticketsHeldBy } from '../repository/card-refusals.ts'
@@ -51,11 +51,11 @@ export function dealWindowFor(day: string): { from: number; to: number } {
   return { from: midnight - DAY_SECONDS, to: midnight + 2 * DAY_SECONDS }
 }
 
-/** One deal, beside what the journal would do with it. */
-export interface DealOffer {
-  readonly deal: Deal
-  readonly outcome: TradeFillOutcome
-}
+/**
+ * One deal beside what the journal would do with it, and the join that pairs each with its opening
+ * order, both live in `shared/deal-offers.ts` (21C) — a rule, not a property of this route, and one the
+ * e2e's stub has to be able to reach without importing a server file.
+ */
 
 export interface DealsAnswer {
   readonly connector_url: string | null
@@ -100,10 +100,7 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db) {
     const filled = kindFilledFrom('DEAL')
     const taken = filled === null ? [] : ticketsHeldBy(db, account.id, filled.id)
 
-    const offers = reading.snapshot.deals.map((deal) => ({
-      deal,
-      outcome: tradeFillFor(deal, instruments, clock, taken),
-    }))
+    const offers = dealOffersFor(reading.snapshot, instruments, clock, taken)
 
     return c.json({ connector_url: source.url, reading, binding, clock, offers, window })
   })

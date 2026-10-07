@@ -10,7 +10,7 @@ import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listAllCardImages } from '../repository/card-images.ts'
 import { listAllCards } from '../repository/cards.ts'
-import { writeBackup, type StoredBackup } from './store.ts'
+import { newestBackup, readBackupJournal, writeBackup, type StoredBackup } from './store.ts'
 
 /**
  * Taking a backup.
@@ -77,5 +77,103 @@ export function takeBackup(
     accounts: payload.accounts.length,
     cards: payload.cards.length,
     images: payload.card_images.length,
+  }
+}
+
+/**
+ * **What a backup HOLDS, with the two fields that differ on every press removed** (21C).
+ *
+ * `created_at` is the moment it was taken and `trigger` is why, so two backups of an unchanged journal
+ * differ in exactly those two and nothing else. Everything that remains is the journal itself.
+ *
+ * **Both sides come through `BackupSchema`** — this one from `exportJournal`, the other from
+ * `readBackupJournal` — so the keys arrive in the schema's order on both, and this can be a string
+ * comparison rather than a deep walk with its own idea of equality.
+ *
+ * **The media are not hashed, and do not need to be.** An image's path is `mediaRelativePath(id, …)`, one
+ * path per row, written once and never rewritten in place; so an identical `card_images` list is an
+ * identical set of files. If that ever stops being true, this comment is where it breaks.
+ */
+function contentsOf(backup: Backup): string {
+  return JSON.stringify(Object.fromEntries(Object.entries(backup).filter(([key]) => !MOMENT_FIELDS.has(key))))
+}
+
+/**
+ * The two fields a second backup of an unchanged journal differs in, and the only two left out above.
+ *
+ * **Named as an exclusion rather than listing what IS compared**, deliberately: a field added to
+ * `BackupSchema` later is then compared from the day it exists, instead of being silently absent from the
+ * comparison until someone notices that changing it no longer triggers a backup. `satisfies` is what makes
+ * a renamed field a compile error here.
+ */
+const MOMENT_FIELDS: ReadonlySet<string> = new Set(['created_at', 'trigger'] satisfies (keyof Backup)[])
+
+/**
+ * A backup was written, or one identical to it already existed.
+ *
+ * `written: false` names the backup that already holds this journal, so the screen can say *when* rather
+ * than only *no*.
+ */
+export type BackupOutcome =
+  | { written: true; result: BackupResult }
+  | { written: false; latest: { name: string; created_at: string; accounts: number; cards: number; images: number } }
+
+/**
+ * **Back up unless the newest backup already holds exactly this journal** (owner's finding, 2026-10-07:
+ * the button wrote a new folder on every press, identical to the last).
+ *
+ * Skipping is not a refusal and it is not a failure — it is the honest answer that there was nothing to
+ * save. The cost of not skipping is real: seven are kept (`BACKUPS_KEPT`), every one copies every
+ * screenshot in full, and three idle presses push the copy he actually needs out of the rotation. That is
+ * CLAUDE.md priority 2 — data is never lost — pointing the same way as the disk.
+ *
+ * **`takeBackup` above is untouched, and this is only reachable from the manual button.** The daily
+ * trigger fires on a change, so it has nothing to skip; and the `_pre-restore` snapshot must be written
+ * *every* time, because the journal is about to be replaced and "identical" is a claim about the moment
+ * before, not after. A skip wired into `takeBackup` would have reached both.
+ *
+ * **An unreadable newest backup means WRITE.** A damaged copy is a reason to take a good one, never a
+ * reason to decide there is nothing to do; `readBackupJournal` throws on a missing or malformed
+ * `journal.json`, and that lands here as "not identical".
+ */
+export function takeBackupIfChanged(db: Db, backupsRoot: string, mediaRoot: string, now: Date): BackupOutcome {
+  const payload = exportJournal(db, now)
+  const newest = newestBackup(backupsRoot)
+
+  if (newest !== null) {
+    const held = readHeld(newest)
+    if (held !== null && contentsOf(held) === contentsOf(payload)) {
+      return {
+        written: false,
+        latest: {
+          name: newest.name,
+          created_at: held.created_at,
+          accounts: held.accounts.length,
+          cards: held.cards.length,
+          images: held.card_images.length,
+        },
+      }
+    }
+  }
+
+  const stored = writeBackup(backupsRoot, mediaRoot, payload, mediaPathsOf(payload.card_images), now)
+  return {
+    written: true,
+    result: {
+      backup: stored,
+      created_at: payload.created_at,
+      accounts: payload.accounts.length,
+      cards: payload.cards.length,
+      images: payload.card_images.length,
+    },
+  }
+}
+
+/** The newest backup's journal, or `null` when it cannot be read — which is a reason to write one. */
+function readHeld(newest: StoredBackup): Backup | null {
+  try {
+    return readBackupJournal(newest)
+  } catch {
+    return null
   }
 }
