@@ -1,5 +1,4 @@
 import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -10,6 +9,7 @@ import type { TerminalReading } from '../../shared/schemas/terminal.ts'
 import * as instruments from '../repository/instruments.ts'
 import { type TerminalSource } from '../terminal/connector.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
+import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { createApp } from './app.ts'
@@ -48,8 +48,8 @@ async function fakeConnector(status: number, body: unknown): Promise<string> {
     response.writeHead(request.url === '/snapshot' ? status : 404, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(body))
   })
-  await new Promise<void>((resolve) => { fake?.listen(0, '127.0.0.1', resolve) })
-  return `http://127.0.0.1:${String((fake.address() as AddressInfo).port)}`
+  const port = await listenFetchable(fake)
+  return `http://127.0.0.1:${String(port)}`
 }
 
 /**
@@ -87,8 +87,8 @@ async function fakeSymbols(status: number, body: unknown): Promise<{ url: string
     response.writeHead(status, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(body))
   })
-  await new Promise<void>((resolve) => { fake?.listen(0, '127.0.0.1', resolve) })
-  return { url: `http://127.0.0.1:${String((fake.address() as AddressInfo).port)}`, asked }
+  const port = await listenFetchable(fake)
+  return { url: `http://127.0.0.1:${String(port)}`, asked }
 }
 
 function sourceFor(url: string): TerminalSource {

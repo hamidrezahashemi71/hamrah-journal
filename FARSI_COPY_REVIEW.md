@@ -957,7 +957,7 @@ it opens. A row's own refusals (unknown symbol, scale, fee) reuse the fill's sen
 opening deal is `معاملهٔ ورود` — both now the glossary's. `notYet` changed accordingly; nothing else in §29 named
 either.
 
-## 30. Linking a card you typed, and a card you deleted (day 23B-1) — **PROPOSED, awaiting the owner's ruling**
+## 30. Linking a card you typed, and a card you deleted (day 23B-1) — **APPROVED by the owner, 2026-10-08**
 
 `client/features/day-sync/locale/`. A sync row beside a card you typed now offers three choices, and a row whose card
 you deleted says so. Tickets in these sentences are the bare number (`342040841`), as you asked; the hashtag beside
@@ -966,7 +966,7 @@ it says what the number is. `ساعت بروکر` beside each row's time is §28
 | key | where | English | Farsi |
 |---|---|---|---|
 | `twin(hashtag, time)` | under a row a typed card may already be | A #trade you wrote at 15:22 may already be this — so it is not ticked. | یک #trade که ساعت 15:22 نوشته‌اید شاید همین باشد — برای همین تیک نخورده. |
-| `choice.skip` | first choice, chosen by default | Skip | رد کن |
+| `choice.skip` | first choice, chosen by default | Skip | فعلاً نه |
 | `choice.write` | second choice | Write a new card | یک کارت تازه بنویس |
 | `choice.link(hashtag, time)` | third choice | Link to your #trade at 15:22 | وصل به #trade ساعت 15:22 خودتان |
 | `fills(columns)` | under a row with a typed card | Linking fills only what is empty on it: ticket, commission, swap, broker time. | وصل کردن فقط جاهای خالی آن را پر می‌کند: تیکت، کمیسیون، سواپ، ساعت بروکر. |
@@ -981,3 +981,28 @@ it says what the number is. `ساعت بروکر` beside each row's time is §28
 1. `وصل کردن` for "link" — or `پیوند دادن`?
 2. `رد کن` for "skip" reads curt. `فعلاً نه`?
 3. `تیکت` for the ticket number — the word MetaTrader's Persian build uses?
+
+**Answered on 2026-10-08 (day 23B-1b):** (1) `وصل کردن` — approved as written. (2) Skip is `فعلاً نه`, the word the
+fill panel already uses for its own cancel (`fill/locale/fa.ts`); `choice.skip` changed accordingly. (3) `تیکت` —
+kept as written.
+
+## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **PROPOSED, awaiting the owner's ruling**
+
+`client/features/day-sync/locale/`. The sync will propose one `#result` per closing deal — a partial close is two rows,
+one per deal. Only what the row says is here; the card itself shows nothing new (`scope-warden`, 23B-1b). Reused, not
+re-asked: `کمیسیون`, `سواپ`, `ساعت بروکر` (§28), `معاملهٔ خروج` / `معاملهٔ ورود` (§29), and §30's `twin` and `deleted`,
+which already name the row's own kind.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `net(amount)` | a `#result` row, its amount — profit + commission + swap of that one deal | net -4.13 USD | خالص -4.13 USD |
+| `fromTrade` | a `#result` row ticked with the `#trade` row above it | from its trade | از معاملهٔ خودش |
+| `fromTypedTrade(hashtag, time)` | a `#result` row whose trade is a card already in the journal | from your #trade at 14:01 | از #trade ساعت 14:01 خودتان |
+| `noTrade` | a `#result` row whose opening deal is in neither the journal nor this read | Its opening deal is not in the journal or in this read, so it is written without its #trade. | معاملهٔ ورودش نه در ژورنال است نه در این خواندن، پس بدون #trade خودش نوشته می‌شود. |
+| `notClosing(ticket)` | a deal that is neither an opening nor a closing one | 342040905 is not a closing deal, so no #result is written for it. | 342040905 معاملهٔ خروج نیست، پس #result برایش نوشته نمی‌شود. |
+| `notYet(o)` | below the rows — closing deals are no longer "not synced" | Not synced yet: 3 cancelled or expired orders. | هنوز همگام نشده: 3 سفارش لغوشده یا منقضی. |
+
+**The questions:**
+1. `خالص` for a deal's net — or `سود/زیان خالص`?
+2. `از معاملهٔ خودش` parallels §29's `از پلن خودش` — does it read naturally for a result?
+

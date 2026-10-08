@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
@@ -42,13 +42,29 @@ export function BrokerCostsLine({ facts, currency }: FactsProps) {
   )
 }
 
-/** Under the card's own time — `broker 11:35:33` — so the two clocks are read side by side. */
+/**
+ * Under the card's own time — `broker 11:35:33` — so the two clocks are read side by side.
+ *
+ * **Stacked, inside the time column** (day 23B-1b): the label on its own line, which may wrap between its words
+ * («ساعت بروکر»), then the stamp, which breaks only between its date and its time. As one unbreakable line it ran out
+ * of the 4rem column into the summary beside it (seen live on 2026-10-06; `e2e/broker-stamp.spec.ts` holds it).
+ * The spaces stay in the text, so it still reads `broker 2026-10-06 11:35:33`.
+ */
 export function BrokerClock({ stamp, day }: { stamp: string | null; day: string }): ReactNode {
   const words = useWords(BROKER_FACTS_WORDS)
   if (stamp === null) return undefined
+  const parts = brokerClockText(stamp, day).split(' ')
   return (
-    <span className={styles.clock}>
-      {words.brokerClock} <bdi dir="ltr">{brokerClockText(stamp, day)}</bdi>
+    <span className={styles.clock} data-broker-clock>
+      <span>{words.brokerClock}</span>{' '}
+      <bdi dir="ltr" className={styles.clockValue}>
+        {parts.map((part, index) => (
+          <Fragment key={part}>
+            {index > 0 && ' '}
+            <span className={styles.clockPart}>{part}</span>
+          </Fragment>
+        ))}
+      </bdi>
     </span>
   )
 }

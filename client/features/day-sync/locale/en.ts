@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 /**
  * Syncing a day with MetaTrader — `FARSI_COPY_REVIEW.md` §29, **approved 2026-10-08**, and §30 (day 23B-1: linking
- * a card he typed, a card he deleted), **proposed**.
+ * a card he typed, a card he deleted), **approved 2026-10-08**.
  *
  * The refusals of a single row (an unknown symbol, a scale, a fee) are the fill's own sentences, reused
  * rather than written twice (`FILL_WORDS`); these are only what the sync says that the fill never had to.

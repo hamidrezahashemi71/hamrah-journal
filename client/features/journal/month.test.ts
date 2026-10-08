@@ -130,7 +130,7 @@ describe('isMonth', () => {
 
 /**
  * The label a card row shows when its instant falls on a different date from the tab it is filed
- * under. It has to fit the 3.5rem time gutter, so it is the shortest form that stays unambiguous —
+ * under. It has to fit the 4rem time gutter, so it is the shortest form that stays unambiguous —
  * '10 Sep' rather than '09-10', which reads as a date either way round.
  */
 describe('shortDayLabel', () => {

@@ -6,8 +6,8 @@ import type en from './en.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §29 — **APPROVED by the owner, 2026-10-08**: «همگام‌سازی» for sync, a closing deal is
- * «معاملهٔ خروج» and an opening deal «معاملهٔ ورود». §30 (day 23B-1) — **PROPOSED, awaiting the owner's ruling**:
- * the link to a card he typed, and a card he deleted. **Correct anything in §30 and this file follows.**
+ * «معاملهٔ خروج» and an opening deal «معاملهٔ ورود». §30 (day 23B-1) — **APPROVED by the owner, 2026-10-08**:
+ * the link to a card he typed, and a card he deleted; skip is «فعلاً نه», as in the fill panel.
  * Vocabulary reused from approved sections: `متاتریدر`, `ترمینال`, `پلن` (§20, §22), `معامله`, `کمیسیون`, `سواپ`,
  * `ساعت بروکر` (§28), `خواندن دوباره`, `بستن`. Tickets, times and symbols stay Latin and isolated.
  */
@@ -31,7 +31,7 @@ const fa: Words<typeof en> = {
   twin: (hashtag: string, time: string): ReactNode =>
     sentence('یک ', ltr(hashtag), ' که ساعت ', ltr(time), ' نوشته‌اید شاید همین باشد — برای همین تیک نخورده.'),
   choice: {
-    skip: 'رد کن',
+    skip: 'فعلاً نه',
     write: 'یک کارت تازه بنویس',
     link: (hashtag: string, time: string): ReactNode => sentence('وصل به ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
   },

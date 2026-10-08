@@ -11,10 +11,15 @@
  * screen**. `1,234,567.89` is ~115px against 6.5rem = 104px, and prop accounts routinely run six
  * figures. Dropping the currency from the rail (result/View.tsx — the header states it once
  * already) buys the rest of the headroom without widening the column further into the entry text.
+ *
+ * The time column is 4rem, not 3.5rem, for the same kind of reason (day 23B-1b): it also holds the broker's
+ * stamp, and a stamp dated the day before (`2026-10-05`, the New York close) is 59.7px of 11px digits —
+ * measured by `e2e/broker-stamp.spec.ts` — against 3.5rem = 56px. Too narrow, it ran into the summary.
+ * Every row takes the same width, so the entry text still starts on one line down the day.
  */
 .row {
   display: grid;
-  grid-template-columns: 3.5rem 1fr 8rem;
+  grid-template-columns: 4rem 1fr 8rem;
   gap: var(--space-3);
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
@@ -23,7 +28,7 @@
 /* No balance on this row, so no rail: the entry takes its width (11d). Rows that do carry a balance
    keep the 8rem column, so the balances still line up with one another down the day. */
 .noRail {
-  grid-template-columns: 3.5rem 1fr;
+  grid-template-columns: 4rem 1fr;
 }
 
 .row:hover {
@@ -35,6 +40,8 @@
 }
 
 .when {
+  /* Its content wraps to the 4rem column rather than widening it — the broker stamp ran out of it (23B-1b). */
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 0.1rem;

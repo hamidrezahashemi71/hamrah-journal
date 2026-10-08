@@ -36,6 +36,23 @@ import { createTerminalSource, type TerminalSource } from '../terminal/connector
  */
 const TEST_BOUND_MS = 10_000
 
+/**
+ * **A rejected read says why** (day 23B-1b, D-327). `createTerminalSource` turns every rejected `fetch` into
+ * `absent` and keeps no cause — right for the product, where any of them means "not there". In a test it hid the
+ * cause of 23B-1's flake for a session: `expected 'absent' to be 'present'`, and nothing else. This prints the
+ * rejection and its cause beside the failing test before the source turns it into `absent`; it changes no answer.
+ */
+const sayingWhy: typeof fetch = async (input, init) => {
+  try {
+    return await fetch(input, init)
+  } catch (error: unknown) {
+    const cause = (error as { cause?: { code?: string; message?: string } }).cause
+    const url = input instanceof Request ? input.url : input.toString()
+    console.error(`connectorAt: ${url} rejected — ${String(error)}; cause: ${String(cause?.code ?? cause?.message)}`)
+    throw error
+  }
+}
+
 export function connectorAt(url: string): TerminalSource {
-  return createTerminalSource(url, undefined, TEST_BOUND_MS, TEST_BOUND_MS)
+  return createTerminalSource(url, sayingWhy, TEST_BOUND_MS, TEST_BOUND_MS)
 }

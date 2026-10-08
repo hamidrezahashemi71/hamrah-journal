@@ -1,5 +1,5 @@
 import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
+import { createServer as createNetServer } from 'node:net'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
@@ -8,6 +8,7 @@ import { createCard } from '../repository/cards.ts'
 import { createTerminalSource, type TerminalSource } from '../terminal/connector.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { DEALS, DEALS_CLOCK_STUCK, SYNTHETIC_STOP_DEALS } from '../test-support/deals-snapshot.ts'
+import { FETCH_BAD_PORTS, listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeAccount, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
@@ -45,8 +46,11 @@ function appWith(source: TerminalSource) {
   return app
 }
 
-/** A stand-in connector answering `/deals`, recording the window it was asked for. */
-async function fakeDeals(status: number, body: unknown): Promise<{ url: string; asked: string[] }> {
+/**
+ * A stand-in connector answering `/deals`, recording the window it was asked for — on a port `fetch` will call
+ * (`listenFetchable`, D-327). `first` is for the one test that hands it a bad port on purpose.
+ */
+async function fakeDeals(status: number, body: unknown, first = 0): Promise<{ url: string; asked: string[] }> {
   const asked: string[] = []
   fake = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
@@ -59,8 +63,8 @@ async function fakeDeals(status: number, body: unknown): Promise<{ url: string; 
     response.writeHead(status, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(body))
   })
-  await new Promise<void>((resolve) => { fake?.listen(0, '127.0.0.1', resolve) })
-  return { url: `http://127.0.0.1:${String((fake.address() as AddressInfo).port)}`, asked }
+  const port = await listenFetchable(fake, first)
+  return { url: `http://127.0.0.1:${String(port)}`, asked }
 }
 
 function accountBoundTo(login: number | null) {
@@ -346,5 +350,54 @@ describe('when there is nothing to read', () => {
     expect(body.reading.state).toBe('present')
     expect(body.offers).toEqual([])
     expect(body.clock).toMatchObject({ state: 'unmeasurable', reason: 'no-quote' })
+  })
+})
+
+/**
+ * **Why 23B-1's full run once read `absent` from a fake that was there** (D-327). `fetch` refuses the Fetch
+ * Standard's bad ports before connecting, and `listen(0)` on this machine can hand a fake one of them — measured as
+ * `http://127.0.0.1:10080/deals … bad port` under load. These hold the mechanism and the harness's answer to it.
+ */
+describe('a fake connector on a port fetch refuses', () => {
+  /** A bad port nothing on this machine is using, so the case is never skipped by chance. */
+  async function aFreeBadPort(): Promise<number> {
+    for (const port of [...FETCH_BAD_PORTS].filter((candidate) => candidate > 1024)) {
+      const probe = createNetServer()
+      const free = await new Promise<boolean>((resolve) => {
+        probe.once('error', () => { resolve(false) })
+        probe.listen(port, '127.0.0.1', () => { resolve(true) })
+      })
+      if (free) {
+        await new Promise<void>((resolve) => { probe.close(() => { resolve() }) })
+        return port
+      }
+    }
+    throw new Error('every bad port above 1024 is taken on this machine')
+  }
+
+  it('is read as absent — the failure 23B-1 saw, with the fake listening the whole time', async () => {
+    const port = await aFreeBadPort()
+    fake = createServer((_request, response) => { response.end('{}') })
+    await new Promise<void>((resolve) => { fake?.listen(port, '127.0.0.1', resolve) })
+    const { body } = await readDeals(connectorAt(`http://127.0.0.1:${String(port)}`), accountBoundTo(HIS_LOGIN).id)
+    expect(body.reading).toEqual({ state: 'absent', reason: 'connector' })
+  })
+
+  it('is never where a fake listens: handed one, it takes another, and the read is present', async () => {
+    const bad = await aFreeBadPort()
+    const { url } = await fakeDeals(200, DEALS, bad)
+    expect(url).not.toBe(`http://127.0.0.1:${String(bad)}`)
+    const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
+    expect(body.reading.state).toBe('present')
+  })
+
+  it('knows the same bad ports fetch does', async () => {
+    for (const port of FETCH_BAD_PORTS) {
+      const refusal = await fetch(`http://127.0.0.1:${String(port)}/`).then(
+        () => 'answered',
+        (error: unknown) => String((error as { cause?: { message?: string } }).cause?.message),
+      )
+      expect(refusal, `port ${String(port)}`).toBe('bad port')
+    }
   })
 })

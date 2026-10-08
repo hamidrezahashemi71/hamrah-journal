@@ -39,8 +39,25 @@
   color: var(--text-primary);
 }
 
+/*
+ * Stacked inside the card's 4rem time column (day 23B-1b): label, then stamp. Never one `nowrap` line — that ran
+ * out of the column into the summary beside it. Only each part of the stamp is unbreakable.
+ */
 .clock {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
   font-size: var(--text-xs);
+  line-height: 1.3;
   color: var(--text-secondary);
+}
+
+.clockValue {
+  display: flex;
+  flex-wrap: wrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.clockPart {
   white-space: nowrap;
 }

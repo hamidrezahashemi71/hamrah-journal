@@ -1,5 +1,4 @@
 import { createServer, type Server } from 'node:http'
-import type { AddressInfo } from 'node:net'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
@@ -14,6 +13,7 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { makeAccount, makeCardOfKind, makeTradeCard } from '../test-support/fixtures.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
+import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
@@ -55,8 +55,8 @@ async function connectorServing(snapshot: DealsSnapshot): Promise<TerminalSource
     response.writeHead(200, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(snapshot))
   })
-  await new Promise<void>((resolve) => { fake?.listen(0, '127.0.0.1', resolve) })
-  return connectorAt(`http://127.0.0.1:${String((fake.address() as AddressInfo).port)}`)
+  const port = await listenFetchable(fake)
+  return connectorAt(`http://127.0.0.1:${String(port)}`)
 }
 
 async function journal(snapshot: DealsSnapshot = DEALS) {
