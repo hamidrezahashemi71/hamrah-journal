@@ -1,0 +1,103 @@
+/*
+ * The day sync's preview (23A-2). It drops into the day under the control bar, beside the fill's panel and
+ * built the same way — a bordered block in the flow, not a dialog — because what it writes is listed in
+ * full above its one confirm, and every row can be unticked.
+ *
+ * Dense: it is checked against MetaTrader's History tab row by row (UX rule 9). Logical properties only.
+ */
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-block: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.title {
+  margin: 0;
+  margin-inline-end: auto;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.muted,
+.status,
+.note {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.status {
+  color: var(--text-primary);
+}
+
+.error {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--loss);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--border-control);
+}
+
+.row:first-child {
+  border-block-start: none;
+}
+
+.pick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  cursor: pointer;
+}
+
+.hashtag,
+.ticket {
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.figures {
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Never colour alone: the sentence says why the row is not written. */
+.refusal {
+  padding-block: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--loss);
+}
+
+.actions {
+  display: flex;
+  justify-content: flex-end;
+}

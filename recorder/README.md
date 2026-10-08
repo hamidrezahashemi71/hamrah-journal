@@ -40,6 +40,30 @@ one per login and broker day: `events-53196379-20261008.csv`.
 
 Report V1, V2 and the restart as **pass** or **fail**, and paste the lines.
 
+**Measured on 53196379, 2026-10-08: V1, V2 and the restart PASS** (lines in HAMRAH_DAY_SYNC_SPEC Addendum A).
+The first re-attach of the restart check lost both lines, with `error 5004` while the file was open in Notepad.
+Day 23A-2 fixed that (D-320), and the check below proves the fix.
+
+- **R — a write that fails is kept, then written once (23A-2's fix).** Compile the new version: copy it over
+  the old one, then press **Compile** and expect 0 errors and 0 warnings. Replace the EA on the chart with it,
+  then:
+  1. Open today's `events-…csv` in **Excel**, which locks the file. Notepad may not lock it.
+  2. Open a small demo trade and set its stop on the chart. This is a **live** event. Expected in the Experts
+     tab: `HamrahRecorder: 1 lines waiting for events-…csv (error 5004); the next attempt is in 5 s.`, then a
+     line like it every 5 s.
+  3. Close the trade. Expected: the count grows to 2.
+  4. Close Excel, which releases the file. Expected within 5 s: `every waiting line is written`. The file
+     then has the `POSITION` line and the `EXIT` line, **each once**.
+  5. Remove the EA and attach it again. That runs the backfill. Expected: **no** second `EXIT` line for
+     that trade.
+
+  If a line is missing or appears twice, report it with the Experts tab. 23C relies on the recorder only once R passes.
+
+  **Known, and accepted (D-320).** If the EA is removed, or the chart's symbol or timeframe changes, while lines
+  are still waiting, those lines are printed whole in the Experts tab (`HamrahRecorder: unwritten …`), not kept.
+  An `EXIT` or `STARTUP` line comes back with the next backfill. A stop move (`POSITION`) does not, so copy it
+  from the Experts tab if it matters.
+
 ## File format (v1)
 
 The format is designed to be reused by the live assistant.

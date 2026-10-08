@@ -25,6 +25,10 @@
  *   while the EA writes (Addendum A). A `FileOpen` that is not called on the spot (a macro) is refused.
  * - **M5** — paths: `RECORDER_DIR` is `"HamrahJournal\\"` and nothing else, every backslashed literal
  *   lives under it, and no literal holds `..` or `/`.
+ * - **M6** — a failed write is KEPT, never dropped (owner's requirement, 2026-10-08, D-320): a writing
+ *   `FileOpen` shares writes as well as reads, and no line says an event "is not recorded" — what the first
+ *   EA printed on the path that threw a line away (error 5004, the day file open in Notepad). That the kept
+ *   lines are retried on a timer is a fact about the whole file, held by the test against the real EA.
  *
  * **Tightened on 23A-1** after `data-integrity-reviewer` found ten ways past the first cut — `#include
  * <Expert\Expert.mqh>` trades without naming a trade function, `ChartApplyTemplate` attaches another EA,
@@ -32,7 +36,7 @@
  * Every `#include` is refused (M1): the recorder needs none, and a library is code this scan never reads.
  */
 
-export type RecorderRule = 'M1' | 'M2' | 'M3' | 'M4' | 'M5'
+export type RecorderRule = 'M1' | 'M2' | 'M3' | 'M4' | 'M5' | 'M6'
 
 export interface RecorderViolation {
   readonly path: string
@@ -93,6 +97,7 @@ export function recorderViolations(path: string, source: string): RecorderViolat
       }
       if (literal.includes('..') || literal.includes('/')) hit('M5', `a path that could leave ${RECORDER_FOLDER}: ${literal}`)
     }
+    if (/not recorded/i.test(text)) hit('M6', 'an event announced as not recorded — a failed write is kept and retried')
   })
   for (const call of fileOpenCalls(source)) {
     if (!/^\s*(RECORDER_DIR\s*\+|"HamrahJournal\\\\)/.test(call.args)) {
@@ -103,6 +108,9 @@ export function recorderViolations(path: string, source: string): RecorderViolat
     }
     if (call.args.includes('FILE_WRITE') && !call.args.includes('FILE_SHARE_READ')) {
       found.push({ path, line: call.line, rule: 'M4', reason: 'a write that locks the journal out (no FILE_SHARE_READ)' })
+    }
+    if (call.args.includes('FILE_WRITE') && !call.args.includes('FILE_SHARE_WRITE')) {
+      found.push({ path, line: call.line, rule: 'M6', reason: 'a write that fails while another program holds the file (no FILE_SHARE_WRITE)' })
     }
   }
   return found

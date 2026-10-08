@@ -22,12 +22,14 @@ import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
  * The clock samples are the measurement itself: US30 and XAUUSD two seconds apart against one host
  * reading, which is why agreement is judged on the quarter-hour grid and not as equality.
  *
- * **`opening_orders` holds ONE row, and the other three openings are deliberately absent** (21C). Order
- * `385735537` is the one whose stop and target he read off his History tab on 2026-10-07 — SL 4141.49,
- * TP 4151.99 — and it is what gives a recorded `#trade` a risk and an R:R at all. The other three were
- * never measured, and a fixture whose docstring says it is what the connector really answered is the last
- * place to put a number nobody read. Their absence is not a gap either: it is what exercises the path
- * where no order is found, the stop box opens empty, and the fill is still offered.
+ * **`opening_orders` holds ONE row, and it carries no stop and no target — the terminal's truth** (D-319,
+ * corrected on the owner's ruling, 2026-10-08). Until then this row said SL 4141.49 / TP 4151.99, "read off
+ * his History tab" — but those are the values a History tab's *position* row shows at close, i.e. the exit
+ * deal `342001982`'s `DEAL_SL`/`DEAL_TP`. Spike 21D read the order itself off his terminal: `sl 0.00, tp 0.00`.
+ * He enters at market and sets the stop on the chart afterwards (Addendum A), so the opening order is empty
+ * by how he trades. The 21C path that turns an order's stop into a risk is still proven — against
+ * `SYNTHETIC_STOP_DEALS` below, which says it is synthetic. The other three openings are absent: no order was
+ * read for them, which exercises the path where none is found.
  */
 export const DEALS: DealsSnapshot = {
   account: { number: 53_196_379, company: 'Alpari', server: 'Alpari-MT5-Demo', currency: 'USD', trade_mode: 'DEMO' },
@@ -58,7 +60,7 @@ export const DEALS: DealsSnapshot = {
       commission_minor: -112, swap_minor: 0, profit_minor: -18_825, fee_minor: 0, broker_time_unix: 1_791_304_219,
     },
   ],
-  opening_orders: [{ order: 385_735_537, stop_scaled: 414_149, target_scaled: 415_199 }],
+  opening_orders: [{ order: 385_735_537, stop_scaled: null, target_scaled: null }],
   /**
    * His three cancelled pending orders, exactly as spike 21D's CSV read them off his terminal (day 23A):
    * the last is the Buy Stop 0.20 @ 4195.97 placed 15:17:53 and cancelled 16:33:56 (HAMRAH_DAY_SYNC_SPEC
@@ -100,4 +102,15 @@ export const DEALS: DealsSnapshot = {
 export const DEALS_CLOCK_STUCK: DealsSnapshot = {
   ...DEALS,
   clock: { ...DEALS.clock, recheck: { symbol: 'US30', quote_time: 1_791_313_382, host_unix_ms: 1_791_302_585_624 } },
+}
+
+/**
+ * **SYNTHETIC — not his.** His day with one change: the opening order of `DEAL:341997839` carries SL 4141.49 /
+ * TP 4151.99 (the exit deal's stop, borrowed). Kept on the owner's ruling (D-319, 2026-10-08) so the 21C path —
+ * an order's stop becomes the `#trade`'s stop, and the stop a risk of 5.25 USD — stays proven, now under a name
+ * that cannot be mistaken for what his terminal answered.
+ */
+export const SYNTHETIC_STOP_DEALS: DealsSnapshot = {
+  ...DEALS,
+  opening_orders: [{ order: 385_735_537, stop_scaled: 414_149, target_scaled: 415_199 }],
 }

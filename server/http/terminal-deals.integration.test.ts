@@ -7,7 +7,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { createCard } from '../repository/cards.ts'
 import { createTerminalSource, type TerminalSource } from '../terminal/connector.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
-import { DEALS, DEALS_CLOCK_STUCK } from '../test-support/deals-snapshot.ts'
+import { DEALS, DEALS_CLOCK_STUCK, SYNTHETIC_STOP_DEALS } from '../test-support/deals-snapshot.ts'
 import { makeAccount, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
@@ -125,9 +125,10 @@ describe('his own day, read end to end', () => {
           direction: 'LONG',
           entry_price_scaled: 414_674,
           volume_lots_hundredths: 1,
-          // The order's, joined on by `dealOffersFor` from the deal's own `order` field (21C).
-          stop_price_scaled: 414_149,
-          target_price_scaled: 415_199,
+          // The order's, joined on by `dealOffersFor` from the deal's own `order` field (21C) — and his
+          // order carried none: he sets the stop after entry (D-319, corrected 2026-10-08).
+          stop_price_scaled: null,
+          target_price_scaled: null,
         },
         mt5_ticket: 'DEAL:341997839',
         position_id: 385_735_537,
@@ -147,6 +148,18 @@ describe('his own day, read end to end', () => {
      * no stop on it — null, never a figure nobody set, and the fill is still offered.
      */
     expect(big?.outcome.ok === true && big.outcome.fill.seed.stop_price_scaled).toBeNull()
+  })
+
+  /**
+   * **The 21C join, kept proven on a SYNTHETIC order** (D-319, the owner's ruling): an opening order that
+   * does carry a stop gives the offer that stop, paired by the deal's own `order` field.
+   */
+  it('gives a deal the stop its opening order carried (synthetic order)', async () => {
+    const { url } = await fakeDeals(200, SYNTHETIC_STOP_DEALS)
+    const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
+    const gold = offerFor(body, 'DEAL:341997839')
+    expect(gold?.outcome.ok === true && gold.outcome.fill.seed.stop_price_scaled).toBe(414_149)
+    expect(gold?.outcome.ok === true && gold.outcome.fill.seed.target_price_scaled).toBe(415_199)
   })
 
   it('reports the deposits it left out rather than dropping them silently', async () => {

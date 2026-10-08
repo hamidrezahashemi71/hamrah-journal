@@ -27,6 +27,9 @@
 //| Times are the broker's clock: a deal's own DEAL_TIME_MSC, and    |
 //| TimeTradeServer() (whole seconds, so msc ends in 000) for a      |
 //| position change.                                                 |
+//|                                                                  |
+//| One file, past the repository's ~250-line rule on purpose: the   |
+//| guard refuses every include, so the EA cannot be split (D-320).  |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
 #property version   "1.00"
@@ -34,21 +37,58 @@
 
 #define EVENTS_HEADER "#hamrah-events v1"
 #define BACKFILL_DAYS 7
+// A line that cannot be written is KEPT and retried (owner's requirement, 2026-10-08): on his
+// first re-attach the day file was open in Notepad, the write failed with 5004, and the first
+// version of this EA threw both lines away. 10000 lines is weeks of his events; past it a new
+// line is refused with its own log line, never silently.
+#define RETRY_SECONDS 5
+#define MAX_WAITING 10000
 
 const string RECORDER_DIR = "HamrahJournal\\";
 
-// Keys already in each day's file, so a restart or a backfill adds nothing twice.
+// Keys already IN each day's file, so a restart or a backfill adds nothing twice. A file is
+// listed in g_loaded_files only once its keys were actually read (or it does not exist yet).
 string g_loaded_files[];
 string g_keys[];
+
+// Lines waiting to be written, oldest first: the file, the line, and its dedupe key.
+string g_waiting_leaf[];
+string g_waiting_line[];
+string g_waiting_key[];
+bool   g_retrying = false;
 
 //+------------------------------------------------------------------+
 int OnInit()
   {
    PrintFormat("HamrahRecorder: started. Algo trading allowed for this EA = %s (V1: record this, it should be false).",
                MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false");
+   EventSetTimer(RETRY_SECONDS);
    BackfillExits();
    RecordStartupPositions();
    return(INIT_SUCCEEDED);
+  }
+
+//+------------------------------------------------------------------+
+//| Removed from the chart: one last attempt, then every line still  |
+//| waiting is printed whole, so nothing is lost without a trace.    |
+//+------------------------------------------------------------------+
+void OnDeinit(const int reason)
+  {
+   EventKillTimer();
+   Flush();
+   int left = ArraySize(g_waiting_line);
+   if(left == 0)
+      return;
+   PrintFormat("HamrahRecorder: removed with %d lines still unwritten; they are printed below.", left);
+   for(int i = 0; i < left; i++)
+      PrintFormat("HamrahRecorder: unwritten %s %s", g_waiting_leaf[i], g_waiting_line[i]);
+  }
+
+//+------------------------------------------------------------------+
+void OnTimer()
+  {
+   if(ArraySize(g_waiting_line) > 0)
+      Flush();
   }
 
 //+------------------------------------------------------------------+
@@ -133,15 +173,15 @@ void RecordStartupPositions()
   }
 
 //+------------------------------------------------------------------+
-//| One line, appended; the file is closed again at once so the     |
-//| journal can read it (FILE_SHARE_READ). `key` empty = no dedupe.  |
+//| One event: its line joins the queue, and the queue is written.   |
+//| `key` empty = no dedupe (POSITION lines: every move is a line).  |
 //+------------------------------------------------------------------+
 void WriteEvent(const string kind, const long msc, const long position, const long deal,
                 const string symbol, const double sl, const double tp, const string key)
   {
    long login = AccountInfoInteger(ACCOUNT_LOGIN);
    string leaf = EventFileLeaf(login, msc);
-   if(key != "" && KeyKnown(leaf, key))
+   if(key != "" && (KeyInFile(leaf, key) || KeyWaiting(leaf, key)))
       return;
 
    // A symbol the terminal cannot describe (not in Market Watch) would read 0 digits
@@ -153,20 +193,103 @@ void WriteEvent(const string kind, const long msc, const long position, const lo
                               kind, msc, login, position, deal, symbol,
                               DoubleToString(sl, digits), DoubleToString(tp, digits));
 
-   int handle = FileOpen(RECORDER_DIR + leaf, FILE_READ | FILE_WRITE | FILE_SHARE_READ | FILE_TXT | FILE_ANSI | FILE_COMMON);
-   if(handle == INVALID_HANDLE)
+   int n = ArraySize(g_waiting_line);
+   if(n >= MAX_WAITING)
      {
-      PrintFormat("HamrahRecorder: could not open %s (error %d); this event is not recorded.", leaf, GetLastError());
+      PrintFormat("HamrahRecorder: %d lines are already waiting for a file that cannot be written; this line is refused: %s %s",
+                  n, leaf, line);
       return;
      }
-   if(FileSize(handle) == 0)
-      FileWriteString(handle, EVENTS_HEADER + "\n");
-   FileSeek(handle, 0, SEEK_END);
-   FileWriteString(handle, line + "\n");
-   FileClose(handle);
+   ArrayResize(g_waiting_leaf, n + 1);
+   ArrayResize(g_waiting_line, n + 1);
+   ArrayResize(g_waiting_key, n + 1);
+   g_waiting_leaf[n] = leaf;
+   g_waiting_line[n] = line;
+   g_waiting_key[n] = key;
+   Flush();
+  }
 
-   if(key != "")
-      RememberKey(leaf, key);
+//+------------------------------------------------------------------+
+//| Writes the waiting lines oldest first, and stops at the first    |
+//| that fails: it stays, with everything after it, for OnTimer. One |
+//| path for live and backfilled lines, so the file keeps their order|
+//+------------------------------------------------------------------+
+void Flush()
+  {
+   int total = ArraySize(g_waiting_line);
+   int done = 0;
+   int error = 0;
+   while(done < total)
+     {
+      string leaf = g_waiting_leaf[done];
+      string key = g_waiting_key[done];
+      if(key != "")
+        {
+         // The file's keys must be READ before a keyed line goes in: a file that was
+         // locked when this line was queued may already hold it (the restart's lines,
+         // written by an earlier run), and writing it again would be a duplicate.
+         if(!LoadKeys(leaf))
+           {
+            error = GetLastError();
+            break;
+           }
+         if(KeyInFile(leaf, key))
+           {
+            done++;
+            continue;
+           }
+        }
+      error = AppendLine(leaf, g_waiting_line[done]);
+      if(error != 0)
+         break;
+      if(key != "")
+         RememberKey(leaf, key);
+      done++;
+     }
+
+   if(done > 0)
+     {
+      ArrayRemove(g_waiting_leaf, 0, done);
+      ArrayRemove(g_waiting_line, 0, done);
+      ArrayRemove(g_waiting_key, 0, done);
+     }
+   int left = ArraySize(g_waiting_line);
+   if(left > 0)
+     {
+      PrintFormat("HamrahRecorder: %d lines waiting for %s (error %d); the next attempt is in %d s.",
+                  left, g_waiting_leaf[0], error, RETRY_SECONDS);
+      g_retrying = true;
+      return;
+     }
+   if(g_retrying)
+      PrintFormat("HamrahRecorder: every waiting line is written (%d in this attempt).", done);
+   g_retrying = false;
+  }
+
+//+------------------------------------------------------------------+
+//| One line appended, the file closed again at once. Shares reads   |
+//| AND writes, so a reader holding it open does not refuse us.      |
+//| Returns 0, or the error that kept the line out.                  |
+//+------------------------------------------------------------------+
+int AppendLine(const string leaf, const string line)
+  {
+   ResetLastError();
+   int handle = FileOpen(RECORDER_DIR + leaf,
+                         FILE_READ | FILE_WRITE | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(handle == INVALID_HANDLE)
+     {
+      int error = GetLastError();
+      return(error == 0 ? -1 : error);
+     }
+   bool ok = true;
+   if(FileSize(handle) == 0)
+      ok = FileWriteString(handle, EVENTS_HEADER + "\n") > 0;
+   FileSeek(handle, 0, SEEK_END);
+   if(ok)
+      ok = FileWriteString(handle, line + "\n") > 0;
+   int error = ok ? 0 : GetLastError();
+   FileClose(handle);
+   return(ok ? 0 : (error == 0 ? -1 : error));
   }
 
 //+------------------------------------------------------------------+
@@ -180,14 +303,24 @@ string EventFileLeaf(const long login, const long msc)
   }
 
 //+------------------------------------------------------------------+
-//| The dedupe keys of a file are read once, then kept in memory.   |
+//| Whether the file already holds the key. A file whose keys could  |
+//| not be read answers false here, and Flush reads it again before  |
+//| writing, so a false here never becomes a duplicate.              |
 //+------------------------------------------------------------------+
-bool KeyKnown(const string name, const string key)
+bool KeyInFile(const string name, const string key)
   {
    LoadKeys(name);
    string wanted = name + "|" + key;
    for(int i = 0; i < ArraySize(g_keys); i++)
       if(g_keys[i] == wanted)
+         return(true);
+   return(false);
+  }
+
+bool KeyWaiting(const string name, const string key)
+  {
+   for(int i = 0; i < ArraySize(g_waiting_key); i++)
+      if(g_waiting_key[i] == key && g_waiting_leaf[i] == name)
          return(true);
    return(false);
   }
@@ -199,31 +332,40 @@ void RememberKey(const string name, const string key)
    g_keys[n] = name + "|" + key;
   }
 
-void LoadKeys(const string name)
+//+------------------------------------------------------------------+
+//| Reads a file's keys once. True when they are known - read, or no |
+//| file yet. False when the file exists and could not be read: it   |
+//| is NOT marked loaded then, so the next call tries again.         |
+//+------------------------------------------------------------------+
+bool LoadKeys(const string name)
   {
    for(int i = 0; i < ArraySize(g_loaded_files); i++)
       if(g_loaded_files[i] == name)
-         return;
+         return(true);
+
+   if(FileIsExist(RECORDER_DIR + name, FILE_COMMON))
+     {
+      ResetLastError();
+      int handle = FileOpen(RECORDER_DIR + name, FILE_READ | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+      if(handle == INVALID_HANDLE)
+         return(false);
+      while(!FileIsEnding(handle))
+        {
+         string line = FileReadString(handle);
+         string parts[];
+         if(StringSplit(line, ',', parts) != 9)
+            continue;
+         if(parts[1] == "EXIT")
+            RememberKey(name, "EXIT:" + parts[5]);
+         else if(parts[1] == "STARTUP")
+            RememberKey(name, "STARTUP:" + parts[4]);
+        }
+      FileClose(handle);
+     }
+
    int n = ArraySize(g_loaded_files);
    ArrayResize(g_loaded_files, n + 1);
    g_loaded_files[n] = name;
-
-   if(!FileIsExist(RECORDER_DIR + name, FILE_COMMON))
-      return;
-   int handle = FileOpen(RECORDER_DIR + name, FILE_READ | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
-   if(handle == INVALID_HANDLE)
-      return;
-   while(!FileIsEnding(handle))
-     {
-      string line = FileReadString(handle);
-      string parts[];
-      if(StringSplit(line, ',', parts) != 9)
-         continue;
-      if(parts[1] == "EXIT")
-         RememberKey(name, "EXIT:" + parts[5]);
-      else if(parts[1] == "STARTUP")
-         RememberKey(name, "STARTUP:" + parts[4]);
-     }
-   FileClose(handle);
+   return(true);
   }
 //+------------------------------------------------------------------+

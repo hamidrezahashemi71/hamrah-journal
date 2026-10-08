@@ -150,17 +150,20 @@ def history_order(ticket, time_done, sl, tp, symbol="XAUUSD", **overrides):
 
 
 # ---------------------------------------------------------------------------------
-# The one order whose stop and target he actually read off his History tab, on
-# 2026-10-07: order `385735537`, SL 4141.49, TP 4151.99 - the order that opened
-# `GOLD_IN`, which is how a recorded `#trade` gets a risk and an R:R at all (21C).
+# The order that opened `GOLD_IN`, `385735537`, exactly as spike 21D read it off
+# his terminal: sl 0.00, tp 0.00 (D-319, corrected on the owner's ruling,
+# 2026-10-08). He enters at market and sets the stop on the chart afterwards, so
+# the opening order carries none. The 4141.49 / 4151.99 this row used to hold is
+# the EXIT deal's stop - what a History tab's position row shows at close.
 #
-# **The other three openings are deliberately absent.** Their stops were never read
-# from his terminal, and a fixture that claims to be what the broker reported is the
-# last place to put a number nobody measured. Their absence is not a gap either: it
-# is what exercises the path where an order cannot be found, where the fill is still
-# offered and the stop box opens empty.
+# `SYNTHETIC_STOP_ORDER` keeps the conversion path proven: the same order with that
+# borrowed stop, under a name that does not claim to be his.
+#
+# **The other three openings are deliberately absent.** No order was read for them,
+# and their absence exercises the path where an order cannot be found.
 # ---------------------------------------------------------------------------------
-GOLD_IN_ORDER = history_order(385735537, 1791286533, 4141.49, 4151.99)
+GOLD_IN_ORDER = history_order(385735537, 1791286533, 0.0, 0.0)
+SYNTHETIC_STOP_ORDER = history_order(385735537, 1791286533, 4141.49, 4151.99)
 HIS_ORDERS = (GOLD_IN_ORDER,)
 
 # ---------------------------------------------------------------------------------

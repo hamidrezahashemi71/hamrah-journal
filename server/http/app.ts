@@ -2,8 +2,6 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { ZodError } from 'zod'
 
-import { getCardKind } from '../../shared/card-kinds/index.ts'
-import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import {
   CreateAccountInputSchema,
   UpdateAccountInputSchema,
@@ -21,6 +19,7 @@ import * as accounts from '../repository/accounts.ts'
 import * as cardImages from '../repository/card-images.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
+import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
 import { healthRoutes } from './health.ts'
@@ -414,36 +413,6 @@ export function createApp({
      * ever shadowing it.
      */
     .get('/media/*', (c) => serveMediaFile(mediaRoot, c.req.path.slice('/media/'.length)))
-}
-
-/**
- * The account's derived balance, frozen onto a card at the moment it is created — or `null` for a
- * kind that carries no position (`PHASE2_PLAN_CARD_SPEC.md` Part 3 §14).
- *
- * **Whether to compute one is read off the registry**, not decided by a `switch (kind)`: a column
- * belongs to a kind exactly when that kind's payload schema declares it, which is the same rule
- * `CardSchema` applies to the row (D-015). A fifth kind that carries a position gets this with no
- * edit here; one that does not never pays for the query.
- *
- * Why store it at all, when D-003 says the balance is never stored: the two are different things.
- * D-003 forbids caching a value that is a function of *current* state. This freezes an **input**
- * that was current then — the denominator the risk percentage was chosen against. Recomputed
- * against today's balance, a 1% plan made at $10,000 reads 0.83% once the account reaches
- * $12,000: a figure that was never true and that nobody chose.
- *
- * A missing account returns null and lets the foreign key refuse the insert, rather than
- * inventing a second "no such account" path that would have to be kept in step with it.
- */
-function balanceAtPlan(db: Db, kind: CardKindId, accountId: string): number | null {
-  if (!Object.hasOwn(getCardKind(kind).schema.shape, 'balance_at_plan_minor')) return null
-
-  const account = accounts.getAccount(db, accountId)
-  if (account === null) return null
-
-  return currentBalance(
-    account.initial_balance_minor,
-    cards.listBalanceAffectingCards(db, accountId),
-  )
 }
 
 /** `original_name` is metadata and stops at the row — it never reaches a path (D-050, §5). */

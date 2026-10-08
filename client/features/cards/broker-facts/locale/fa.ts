@@ -2,14 +2,14 @@ import type { Words } from '../../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * **PROPOSED, awaiting the owner's ruling** — `FARSI_COPY_REVIEW.md` §28 (day 23A). `بروکر` and `کمیسیون`
- * are words he already approved (§23, §25); `سواپ` is new.
+ * `FARSI_COPY_REVIEW.md` §28 — **APPROVED by the owner, 2026-10-08**: `سواپ` as written, and the stamp under
+ * the card's time reads `ساعت بروکر 11:35:33`.
  */
 const words: Words<typeof en> = {
   commission: 'کمیسیون',
   swap: 'سواپ',
   brokerTime: 'زمان بروکر',
-  brokerClock: 'بروکر',
+  brokerClock: 'ساعت بروکر',
 }
 
 export default words

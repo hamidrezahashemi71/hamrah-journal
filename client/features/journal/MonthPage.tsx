@@ -15,6 +15,7 @@ import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
+import { SyncDay } from '../day-sync/SyncDay.tsx'
 import { FillFromTerminal } from '../fill/FillFromTerminal.tsx'
 import { dealFillTargetFor, fillTargetFor } from '../fill/target.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
@@ -169,23 +170,29 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onRecord={startRecording}
           fill={
             account.data === null ? undefined : (
-              <FillFromTerminal
-                account={account.data}
-                instruments={instrumentRows}
-                // The binding was just written, so the next read must see it rather than ask again.
-                onBound={account.reload}
-                // It opens a form; it does not write a card. He reads the numbers, then saves (D-024).
-                onFill={(filled) => { setComposing(fillTargetFor(filled)) }}
-                /**
-                 * The day whose history to read, and the cards to match a deal's position against. The day
-                 * a filled card is FILED under is still the tab he is on — this chooses which deals to
-                 * offer, never where one lands (§5).
-                 */
-                day={day ?? today}
-                cards={dayView.data?.cards ?? EMPTY_CARDS}
-                onDealFill={(filled, plans) => { setComposing(dealFillTargetFor(filled, plans)) }}
-                writes={writes}
-              />
+              <>
+                <FillFromTerminal
+                  account={account.data}
+                  instruments={instrumentRows}
+                  // The binding was just written, so the next read must see it rather than ask again.
+                  onBound={account.reload}
+                  // It opens a form; it does not write a card. He reads the numbers, then saves (D-024).
+                  onFill={(filled) => { setComposing(fillTargetFor(filled)) }}
+                  /**
+                   * The day whose history to read, and the cards to match a deal's position against. The day
+                   * a filled card is FILED under is still the tab he is on — this chooses which deals to
+                   * offer, never where one lands (§5).
+                   */
+                  day={day ?? today}
+                  cards={dayView.data?.cards ?? EMPTY_CARDS}
+                  onDealFill={(filled, plans) => { setComposing(dealFillTargetFor(filled, plans)) }}
+                  writes={writes}
+                />
+                {/* One press per day (23A-2): its preview, then one confirm. Off a day tab it has no day to act on. */}
+                {day !== null && (
+                  <SyncDay account={account.data} day={day} onSynced={() => { reloadAfterWrite(); setWrites((written) => written + 1) }} />
+                )}
+              </>
             )
           }
         />

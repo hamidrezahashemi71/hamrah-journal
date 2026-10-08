@@ -52,13 +52,25 @@ describe('each rule fires, and not on its near-misses', () => {
 
   it.each([
     ['outside the Common folder', 'int h = FileOpen(RECORDER_DIR + leaf, FILE_READ|FILE_TXT);'],
-    ['a write that locks the reader out', 'int h = FileOpen(RECORDER_DIR + leaf, FILE_WRITE|FILE_READ|FILE_TXT|FILE_COMMON);'],
+    ['a write that locks the reader out', 'int h = FileOpen(RECORDER_DIR + leaf, FILE_WRITE|FILE_READ|FILE_SHARE_WRITE|FILE_TXT|FILE_COMMON);'],
   ])('M4 flags a FileOpen %s', (_label, source) => {
     expect(rulesIn(source)).toEqual(['M4'])
   })
 
   it('M5 flags a path outside the recorder folder', () => {
     expect(rulesIn('string name = "Other\\\\events.csv";')).toEqual(['M5'])
+  })
+
+  /**
+   * **M6 — a failed write is kept** (owner's requirement, 2026-10-08, D-320). On the first re-attach of his
+   * restart check the day file was open in Notepad, `FileOpen` failed with 5004 and the EA printed that the
+   * event was not kept, twice: both lines were gone, and came back only because the backfill ran again.
+   */
+  it.each([
+    ['a write that fails while another program holds the file', 'int h = FileOpen(RECORDER_DIR + leaf, FILE_WRITE|FILE_SHARE_READ|FILE_TXT|FILE_COMMON);'],
+    ['an event thrown away on a failed write', 'Print("could not open the file; this event is not recorded.");'],
+  ])('M6 flags %s', (_label, source) => {
+    expect(rulesIn(source)).toEqual(['M6'])
   })
 
   /**
@@ -84,7 +96,7 @@ describe('each rule fires, and not on its near-misses', () => {
     const source = [
       'const string RECORDER_DIR = "HamrahJournal\\\\";',
       'int h = FileOpen(RECORDER_DIR + leaf,',
-      '                 FILE_READ|FILE_WRITE|FILE_SHARE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON);',
+      '                 FILE_READ|FILE_WRITE|FILE_SHARE_READ|FILE_SHARE_WRITE|FILE_TXT|FILE_ANSI|FILE_COMMON);',
       'HistoryDealGetDouble(deal, DEAL_SL);',
       'void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request,',
       '                        const MqlTradeResult &result) {}',
@@ -110,6 +122,17 @@ describe('the recorder in this repository is read-only', () => {
 
   it('holds exactly one EA — the floor, so green never means "scanned nothing"', () => {
     expect(files.filter((name) => name.endsWith('.mq5'))).toEqual(['HamrahRecorder.mq5'])
+  })
+
+  /**
+   * **M6's other half, about the whole file rather than a line**: what a failed write keeps is retried on a
+   * timer, so a live event survives a locked file as a backfilled one does. No test here can run MQL5
+   * (D-314) — `recorder/README.md`'s check R is the behaviour's proof, on his terminal.
+   */
+  it('retries what a failed write kept, on a timer (M6)', () => {
+    const source = readFileSync(join(ROOT, SOME_FILE), 'utf8')
+    expect(source, 'an OnTimer handler').toMatch(/void\s+OnTimer\s*\(\s*\)/)
+    expect(source, 'a timer set when the EA starts').toMatch(/EventSetTimer\s*\(/)
   })
 
   it('has no violation in any source file', () => {

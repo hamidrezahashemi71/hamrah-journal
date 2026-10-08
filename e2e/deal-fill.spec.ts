@@ -2,11 +2,12 @@ import { expect, test, type Page, type TestInfo } from '@playwright/test'
 
 import FILL_EN from '../client/features/fill/locale/en.ts'
 import { clockTime, instantDateOf } from '../client/features/cards/time.ts'
-import { DEALS } from '../server/test-support/deals-snapshot.ts'
+import { DEALS, SYNTHETIC_STOP_DEALS } from '../server/test-support/deals-snapshot.ts'
 import { brokerClockFrom, occurredAtFor } from '../shared/broker-clock.ts'
 import { dealOffersFor } from '../shared/deal-offers.ts'
 import { localDay } from '../shared/time.ts'
 import type { Card } from '../shared/schemas/card.ts'
+import type { DealsSnapshot } from '../shared/schemas/deal.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { openDayOf } from './account-api.ts'
 import { readForm } from './form-cases.ts'
@@ -71,8 +72,9 @@ async function serve(
   page: Page,
   login: number,
   taken: string[] = [],
+  served: DealsSnapshot = DEALS,
 ): Promise<{ holds: (tickets: string[]) => void }> {
-  const snapshot = { ...DEALS, account: { ...DEALS.account, number: login } }
+  const snapshot = { ...served, account: { ...served.account, number: login } }
   const clock = brokerClockFrom(snapshot.clock)
   let held = taken
 
@@ -178,12 +180,12 @@ test('an opening deal records a trade, with the broker’s own commission and cl
   await expect(dialog.getByLabel('Volume (lots)')).toHaveValue('0.01')
 
   /**
-   * **The stop and target the opening ORDER carried** (21C) — a deal carries neither, and without them
-   * the card has no risk and no R:R. 4141.49 / 4151.99 is what his own History tab shows on order
-   * `385735537`, which `DEAL:341997839` names in its `order` field.
+   * **The stop and target the opening ORDER carried — none, on his terminal** (D-319, corrected on the
+   * owner's ruling, 2026-10-08). He enters at market and sets the stop afterwards, so order `385735537`
+   * holds `sl 0.00, tp 0.00` and the boxes open empty. The path that fills them is the synthetic test below.
    */
-  await expect(dialog.getByLabel('Stop')).toHaveValue('4141.49')
-  await expect(dialog.getByLabel('Target')).toHaveValue('4151.99')
+  await expect(dialog.getByLabel('Stop')).toHaveValue('')
+  await expect(dialog.getByLabel('Target')).toHaveValue('')
 
   /**
    * **The time is the broker's instant in his offset, not the wall clock at the press** (21C) — the
@@ -231,6 +233,35 @@ test('an opening deal records a trade, with the broker’s own commission and cl
   await expect(card).toContainText('broker 2026-10-06 11:35:33')
   await expect(card).toContainText('-0.07 USD')
   await expect(card).toContainText('0.00 USD')
+})
+
+/**
+ * **SYNTHETIC — the 21C path kept proven** (D-319, the owner's ruling of 2026-10-08): the same deal, served with
+ * an opening order that does carry SL 4141.49 / TP 4151.99 (`SYNTHETIC_STOP_DEALS`, the exit deal's stop
+ * borrowed). His own order carried none; this is what the journal does when one does.
+ */
+test('an opening order’s stop reaches the form and gives the trade its risk (synthetic order)', async ({ page }, info) => {
+  const login = loginFor(info)
+  await serve(page, login, [], SYNTHETIC_STOP_DEALS)
+  const accountId = await accountBoundTo(page, 'Synthetic stop', login)
+  await openDayOf(page, accountId, localDay())
+  await openFillPanel(page)
+
+  await rowOf(page, DEAL_IN).getByRole('button', { name: FILL_EN.deals.fill }).click()
+  const dialog = page.getByRole('dialog')
+
+  /**
+   * **The stop and target the opening ORDER carried** (21C) — a deal carries neither, and without them
+   * the card has no risk and no R:R. `DEAL:341997839` names order `385735537` in its `order` field.
+   */
+  await expect(dialog.getByLabel('Stop')).toHaveValue('4141.49')
+  await expect(dialog.getByLabel('Target')).toHaveValue('4151.99')
+
+  await dialog.getByRole('button', { name: 'Add Trade' }).click()
+  await expect(dialog).toBeHidden()
+  await page.reload()
+  await page.getByRole('button', { name: 'Unfold all' }).click()
+  const card = page.locator('ol > li').first()
 
   /**
    * **The whole point of reading the order: the card has a risk.** Worked out by hand — entry 4146.74 less

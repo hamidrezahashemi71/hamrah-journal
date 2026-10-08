@@ -899,7 +899,7 @@ under them, is why. It was proposed and approved in the same session, before any
 |---|---|---|---|
 | `position.pickSymbolFirst` | under Entry / Stop / Target, while Symbol is empty and there is more than one instrument | Pick a symbol first — the price format depends on it. | اول نماد را انتخاب کنید — قالب قیمت به آن بستگی دارد. |
 
-## 28. The broker's figures on a trade (day 23A) — **PROPOSED, awaiting the owner's ruling**
+## 28. The broker's figures on a trade (day 23A) — **APPROVED by the owner, 2026-10-08**
 
 Four strings, in `client/features/cards/broker-facts/locale/`. A `#trade` recorded from a deal has carried
 the broker's commission, swap and own clock since 21B; nothing showed them until now. They appear in two
@@ -912,10 +912,43 @@ them; a hand-written trade shows none of the four.
 | `commission` | card line and form read-out, before *-0.07 USD* | Commission | کمیسیون |
 | `swap` | card line and form read-out, before *0.00 USD* | Swap | سواپ |
 | `brokerTime` | form read-out, before *2026-10-06 11:35:33* | Broker time | زمان بروکر |
-| `brokerClock` | under the card's own time, before *11:35:33* | broker | بروکر |
+| `brokerClock` | under the card's own time, before *11:35:33* | broker | ساعت بروکر |
 
 `بروکر` and `کمیسیون` are words already approved (§23, §25's `profitHint`). **The questions:**
 
 1. Is `سواپ` the word you use, or do you say `سوآپ` or `بهره`? MetaTrader's Persian build is the reference.
 2. Under the time, `بروکر 11:35:33` is two words. Does it read as *the broker's clock said 11:35:33*, or
    does it want `ساعت بروکر`? Space is tight there: it sits under `12:05` in the card's narrow time column.
+
+**Answered on 2026-10-08:** (1) `سواپ` — approved as written. (2) `ساعت بروکر` — the stamp reads
+`ساعت بروکر 11:35:33`. English is unchanged (`broker 11:35:33`).
+
+## 29. Syncing a day with MetaTrader (day 23A-2) — **PROPOSED, awaiting the owner's ruling**
+
+`client/features/day-sync/locale/`. The control in the day's bar, beside "Fill from MetaTrader", and the preview
+it opens. A row's own refusals (unknown symbol, scale, fee) reuse the fill's sentences (§22, §25).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `open` | the day's bar | Sync this day | همگام‌سازی این روز |
+| `title` | the panel's heading | Sync this day with MetaTrader | همگام‌سازی این روز با متاتریدر |
+| `close` / `refresh` / `reading` | panel | Close / Read again / Reading the terminal… | بستن / خواندن دوباره / در حال خواندن ترمینال… |
+| `note` | under the heading | Nothing is written until you confirm. Notes, timeframe and screenshots stay yours to add. | تا تأیید نکنید چیزی نوشته نمی‌شود. یادداشت، تایم‌فریم و تصویرها را خودتان اضافه می‌کنید. |
+| `write(n)` | the confirm | Write 3 cards | نوشتن 3 کارت |
+| `writing` | while writing | Writing… | در حال نوشتن… |
+| `nothingToWrite` | no rows | Nothing new on this day: the journal already holds everything MetaTrader shows. | در این روز چیز تازه‌ای نیست: ژورنال همهٔ آنچه متاتریدر نشان می‌دهد را دارد. |
+| `written(n)` | after the confirm | 2 cards written. | 2 کارت نوشته شد. |
+| `fromPlan` | a trade row with its plan | from its plan | از پلن خودش |
+| `twin(time)` | under a row a typed card may already be | A #trade you wrote at 15:22 may already be this deal — left unticked so it is not written twice. | معامله‌ای که ساعت 15:22 نوشته‌اید شاید همین معامله باشد — تیک نخورده تا دوبار نوشته نشود. |
+| `synced(n)` | below the rows | Already in the journal: 2. | از قبل در ژورنال: 2. |
+| `notYet(o, c)` | below the rows | Not synced yet: 3 cancelled or expired orders, 2 closing deals. | هنوز همگام نشده: 3 سفارش لغوشده یا منقضی، 2 معاملهٔ بسته‌شدن. |
+| `noEntry` | a stop-limit order | … names no entry price (a stop-limit's is not read), so no plan is written for it. | … قیمت ورود ندارد (قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود. |
+| `orderUnreadable` | an order whose symbol the terminal cannot describe | …: the terminal cannot describe GBPJPY, so it is not priced. | …: ترمینال نماد GBPJPY را توصیف نمی‌کند، پس قیمت‌گذاری نمی‌شود. |
+| `orderUnconvertible` | an order that will not convert exactly | … could not be read exactly: … | … دقیق خوانده نشد: … |
+| `clockRefused` | the whole sync refused | The broker's clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one. | ساعت بروکر سنجیده نشد، پس معلوم نیست هر معامله مال کدام روز است و چیزی همگام نمی‌شود. وقتی بازار باز است دوباره بخوانید؛ یک معامله را هنوز می‌توان از پنل کناری پر کرد. |
+| `bindingRefused` | the whole sync refused | This journal account is not bound to the terminal's login. Bind it from "Fill from MetaTrader" first. | این حساب ژورنال به حساب ترمینال وصل نیست. اول از «پر کردن از متاتریدر» وصلش کنید. |
+| `changed` | a 409 | MetaTrader or the journal changed since this preview. Here is the new one — check it and confirm again. | متاتریدر یا ژورنال از این پیش‌نمایش به بعد تغییر کرده است. این نسخهٔ تازه است — بررسی کنید و دوباره تأیید کنید. |
+
+**The questions:**
+1. `همگام‌سازی` for "sync" — or do you say `سینک`?
+2. `معاملهٔ بسته‌شدن` for a closing deal reads stiffly. Is `معاملهٔ خروج` better?

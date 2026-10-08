@@ -96,3 +96,12 @@ export function linkCandidates<T extends { readonly kind: CardKindId }>(
   const source = getCardKind(kind).linkedFrom
   return source === null ? [] : cards.filter((card) => card.kind === source)
 }
+
+/**
+ * **The cards of one kind** (day 23A-2) — the plain comparison, here because this folder is the only place it
+ * is legal (rule 7, `no-kind-literals.test.ts`). The day sync asks it for "the live cards a `DEAL:` row would
+ * be", with the kind read off the registry (`kindFilledFrom('DEAL')`), so the engine names none.
+ */
+export function cardsOfKind<T extends { readonly kind: CardKindId }>(cards: readonly T[], kind: CardKindId): T[] {
+  return cards.filter((card) => card.kind === kind)
+}

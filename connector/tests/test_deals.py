@@ -11,6 +11,7 @@ from fake_mt5 import (
     GOLD_OUT,
     HIS_DAY,
     HIS_ORDERS,
+    SYNTHETIC_STOP_ORDER,
     HOST_UNIX_MS,
     QUOTE_TIME,
     US30_IN,
@@ -145,9 +146,18 @@ class TestOpeningOrder:
     """The stop and the target a deal does not carry and its opening order does (21C)."""
 
     def test_his_own_order_field_for_field(self):
-        """Order `385735537`, read off his History tab on 2026-10-07: SL 4141.49,
-        TP 4151.99. This is what gives a recorded `#trade` a risk and an R:R."""
+        """Order `385735537` as his terminal holds it (D-319): sl 0.00, tp 0.00 -
+        he set the stop after entry, so the order carries none."""
         assert normalize_opening_order(GOLD_IN_ORDER._asdict(), "XAUUSD", 2) == {
+            "order": 385735537,
+            "stop_scaled": None,
+            "target_scaled": None,
+        }
+
+    def test_an_order_carrying_a_stop_field_for_field(self):
+        """SYNTHETIC (D-319): the same order with SL 4141.49 / TP 4151.99. This is
+        what gives a recorded `#trade` a risk and an R:R when an order has a stop."""
+        assert normalize_opening_order(SYNTHETIC_STOP_ORDER._asdict(), "XAUUSD", 2) == {
             "order": 385735537,
             "stop_scaled": 414149,
             "target_scaled": 415199,
@@ -300,9 +310,19 @@ class TestDealsRead:
 class TestOpeningOrdersRead:
     """One windowed `history_orders_get` beside the deals, in the same lock (21C)."""
 
-    def test_his_days_opening_order_comes_back_with_its_stop(self, fresh_fake):
+    def test_his_days_opening_order_comes_back_with_no_stop(self, fresh_fake):
+        """His order carried none (D-319): read, and empty - not absent."""
         fresh_fake.deals_result = HIS_DAY
         fresh_fake.orders_history_result = HIS_ORDERS
+        answer = reading_client(host_times=[0, 0, 1500]).deals(*DAY)
+        assert answer["opening_orders"] == [
+            {"order": 385735537, "stop_scaled": None, "target_scaled": None}
+        ]
+
+    def test_an_opening_order_comes_back_with_its_stop(self, fresh_fake):
+        """SYNTHETIC (D-319): an order that carries a stop brings it through the read."""
+        fresh_fake.deals_result = HIS_DAY
+        fresh_fake.orders_history_result = (SYNTHETIC_STOP_ORDER,)
         answer = reading_client(host_times=[0, 0, 1500]).deals(*DAY)
         assert answer["opening_orders"] == [
             {"order": 385735537, "stop_scaled": 414149, "target_scaled": 415199}

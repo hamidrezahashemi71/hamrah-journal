@@ -69,8 +69,15 @@ const NOTHING_TAKEN: readonly Ticket[] = []
  */
 const NO_ORDER = null
 
-/** The order that opened `DEAL:341997839`, as his History tab shows it: SL 4141.49, TP 4151.99. */
+/**
+ * **SYNTHETIC** — an opening order that carries a stop (D-319, the owner's ruling of 2026-10-08). His real
+ * order `385735537` carried none (`HIS_ORDER` below); 4141.49 / 4151.99 is the exit deal's stop, borrowed so
+ * the order-to-stop path stays proven under a name that does not claim to be his.
+ */
 const GOLD_ORDER: OpeningOrder = { order: 385735537, stop_scaled: 414149, target_scaled: 415199 }
+
+/** His order `385735537`, as spike 21D read it off his terminal: `sl 0.00, tp 0.00` — no stop, no target. */
+const HIS_ORDER: OpeningOrder = { order: 385735537, stop_scaled: null, target_scaled: null }
 
 const originalTz = process.env.TZ
 
@@ -157,13 +164,19 @@ describe('his opening deal', () => {
   /**
    * **The stop and the target come from the order that opened the deal** (21C, the owner's ruling). A
    * deal carries neither, and until this a recorded `#trade` had no risk and no R:R — the two figures
-   * the card exists to produce. 4141.49 and 4151.99 are what his own History tab shows on order
-   * `385735537`.
+   * the card exists to produce. The order here is SYNTHETIC (`GOLD_ORDER`); his own carried none.
    */
   it('seeds the stop and target the opening order carried', () => {
     const outcome = tradeFillFor(deal(), GOLD_ORDER, JOURNAL, MEASURED, NOTHING_TAKEN)
     expect(outcome.ok && outcome.fill.seed.stop_price_scaled).toBe(414149)
     expect(outcome.ok && outcome.fill.seed.target_price_scaled).toBe(415199)
+  })
+
+  /** **His real order, as his terminal holds it** (D-319): it carried no stop, so the trade has none. */
+  it('seeds no stop and no target when his opening order carried none', () => {
+    const outcome = tradeFillFor(deal(), HIS_ORDER, JOURNAL, MEASURED, NOTHING_TAKEN)
+    expect(outcome.ok && outcome.fill.seed.stop_price_scaled).toBeNull()
+    expect(outcome.ok && outcome.fill.seed.target_price_scaled).toBeNull()
   })
 
   it('seeds the six columns it fills and no others', () => {
