@@ -42,10 +42,13 @@ test('every screen is one centred column, 600px at most, in a window three times
       await page.goto('/#/accounts')
       await expect(page.getByRole('button', { name: 'New account' })).toBeVisible()
     }
-    const column = await boxOf(page.locator('#root > div'), `the ${screen} column`)
+    const column = await boxOf(page.locator('[data-column]'), `the ${screen} column`)
     expect(column.width, `the ${screen} column is at most 600px`).toBeLessThanOrEqual(600)
-    const before = column.x
-    const after = 1920 - (column.x + column.width)
+    /** Centred in what the sidebar leaves (UX-1, D-367): it sits on the inline-start side, so which side depends on `dir`. */
+    const nav = await boxOf(page.locator('[data-sidebar]'), 'the sidebar')
+    const [start, end] = (await isRtl(page)) ? [0, nav.x] : [nav.x + nav.width, 1920]
+    const before = column.x - start
+    const after = end - (column.x + column.width)
     expect(Math.abs(before - after), `the ${screen} column has as much room on either side`).toBeLessThanOrEqual(1)
 
     if (screen === 'month') {

@@ -1161,7 +1161,7 @@ broker's, and the signed amount (`+500.00 USD`), with no new word.
 2. «اختلاف ساعت» for the broker's *offset* (in `clockAssumed`) — or «منطقهٔ زمانی»?
 3. «جای‌گذاری می‌شود» for a deal being *placed* on its date — or «ثبت می‌شود»?
 
-## 34. Closures, withdrawn plans, and the fill panel's clock (day 23B-5) — **PROPOSED, awaiting the owner's ruling**
+## 34. Closures, withdrawn plans, and the fill panel's clock (day 23B-5) — **APPROVED by the owner, 2026-10-09** (applied in UX-1)
 
 Shipped marked PROPOSED, as 23B-1d through 23B-4 did. «اختلاف ساعت» reused as approved in §35. Tickets, offsets and
 times stay Latin and isolated.
@@ -1176,8 +1176,46 @@ times stay Latin and isolated.
 | `closeOnly(n)` / `closed(n)` (day-sync) | the confirm when only closures are chosen / after it | Close 2 plans / 2 plans closed. | بستن 2 پلن / 2 پلن بسته شد. |
 | `withdraw` (plan-closure) | the button on an open plan holding no order | I withdrew this plan | این پلن را کنار گذاشتم |
 | `withdrawn(time)` + `reopen` (plan-closure) | the line on a withdrawn plan, and its undo | Withdrawn at 17:02. · Reopen | ساعت 17:02 کنار گذاشته شد. · باز کردن دوباره |
-| `byBroker(ticket, state, time)` (plan-closure) | the line on a plan the broker's order state closed | Closed by MetaTrader: order 385836186 cancelled at broker 16:33:56. | متاتریدر بستش: سفارش 385836186 در ساعت بروکر 16:33:56 لغو شد. |
+| `byBroker(ticket, state, time)` (plan-closure) — **re-worded by his ruling** | the line on a plan the broker's order state closed | Closed by MetaTrader: order 385836186 cancelled at broker 16:33:56. | cancelled: با لغو سفارش 385836186 در متاتریدر بسته شد (ساعت بروکر 16:33:56). · expired: با منقضی شدن سفارش 385836186 بسته شد (ساعت بروکر …). · rejected: با رد شدن سفارش 385836186 بسته شد (ساعت بروکر …). |
 | `note`, `amount`, `ticket`, `locked` (`#balance` form) | the edit form of a deposit — his text only | Note · Amount · Ticket · Amount, ticket and time are MetaTrader's and stay as it wrote them. | یادداشت · مبلغ · تیکت · مبلغ، تیکت و زمان از متاتریدر است و همان‌طور که نوشته مانده. |
 | `title`, `cards`, `sum`, `twice`, `save`, `back` (opening-balance warning) | before a changed initial balance is saved, when `#balance` cards precede the first trade (D-357 (1)) | Before you change the initial balance · These #balance cards are before your first trade: · Together they are 500.00 USD; the new initial balance is 500.00 USD. · They add up to the new initial balance exactly — so that money would count twice … · Save anyway · Back to the form | پیش از تغییر موجودی اولیه · این کارت‌های #balance پیش از نخستین معاملهٔ شما هستند: · روی هم 500.00 USD می‌شوند؛ موجودی اولیهٔ تازه 500.00 USD است. · دقیقاً با موجودی اولیهٔ تازه برابرند — پس این پول دو بار شمرده می‌شود … · با این حال ذخیره کن · بازگشت به فرم |
 
 **The questions:** (1) «کنار گذاشتم» for *withdrew* a plan — or «لغو کردم»? (2) «بست» for the broker *closing* a plan.
+
+> **His rulings (2026-10-09).** Q1: «کنار گذاشتم» **approved** — «لغو کردم» would collide with MetaTrader's own *cancel*.
+> Q2: a bare «بست» **rejected** — a plan the broker closed must say *why*: «با لغو سفارش در متاتریدر بسته شد» /
+> «با منقضی شدن سفارش بسته شد» / «با رد شدن سفارش بسته شد». `byBroker` now takes the raw order state so each language
+> builds its own cause; the ticket and the broker's time stay Latin and isolated. Every other row is approved as proposed.
+
+
+## 36. Delete all, archive, the sidebar (UX-1) — **PROPOSED, awaiting the owner's ruling**
+
+Shipped marked PROPOSED, as every section after the review has been. Reused, not re-asked: «حذف», «بازگردانی» (the undo
+strip, §17), «برای همیشه حذف» (§21), «تصویر», «حساب‌ها», «ویرایش», «متاتریدر», «محاسبهٔ حجم» (the calculator's approved
+title, §7), «پشتیبان» (the backup panel's title). The sidebar's items are each page's own approved title, so only four
+words in it are new. Counts and dates stay Latin and isolated.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `wholeDay.open` / `openLabel(n)` (deletion) | the small bin button in the day's bar, and its name | Delete all · Delete all 3 cards of this day… | حذف همه · حذف همهٔ 3 کارت این روز… |
+| `wholeDay.title(day)` | the confirmation's title | Delete every card of 2026-10-09? | همهٔ کارت‌های 2026-10-09 حذف شود؟ |
+| `wholeDay.body(cards, images)` | its count | This deletes 3 cards and 2 images. / … They have no images. | 3 کارت و 2 تصویر حذف می‌شود. / 3 کارت حذف می‌شود. تصویری ندارند. |
+| `wholeDay.linked(n)` | when cards on other days are linked to these | 1 card on another day is linked to these — a trade recorded from a plan, or a result of a trade. It stays, but loses that link once these are deleted for good. | 1 کارت در روزهای دیگر به این‌ها وصل است — معامله‌ای که از یک پلن ثبت شده، یا نتیجهٔ یک معامله. می‌مانند، ولی وقتی این‌ها برای همیشه حذف شوند آن پیوند را از دست می‌دهند. |
+| `wholeDay.scope` | always | No card of another day or another account is deleted. | هیچ کارتی از روزهای دیگر یا حساب‌های دیگر حذف نمی‌شود. |
+| `wholeDay.window(s)` | the warning | You can undo it for 15 seconds; after that they are deleted for good, with their images. | تا 15 ثانیه می‌توانید بازگردانی کنید؛ بعد از آن با تصویرهایشان برای همیشه حذف می‌شوند. |
+| `wholeDay.confirm(n)` / `changed` / `error` | the button; a day that changed since the dialog opened; a failure | Delete 3 cards · The day changed since this opened, so nothing was deleted. The numbers above are the day as it is now. · Could not delete the cards. | حذف 3 کارت · روز از وقتی این پنجره باز شد تغییر کرد، پس چیزی حذف نشد. عددهای بالا وضع کنونی روز است. · کارت‌ها حذف نشدند. |
+| `row.archive` / `row.archiveError` (accounts) | the row's button; its failure | Archive · Could not archive the account. | بایگانی · حساب بایگانی نشد. |
+| `archived.title` / `link(n)` | the page, and the link under the list | Archived accounts · Archived accounts (1) | حساب‌های بایگانی‌شده · حساب‌های بایگانی‌شده (1) |
+| `archived.empty` | its empty state | No archived accounts. Archive one from Accounts to keep it out of the way without deleting anything. | حساب بایگانی‌شده‌ای نیست. از صفحهٔ حساب‌ها یکی را بایگانی کنید تا بی آن‌که چیزی حذف شود از جلوی چشم برود. |
+| `archived.note` | above the list | An archived account keeps its cards, images and backups. It is only off the list and the switcher. | حساب بایگانی‌شده کارت‌ها، تصویرها و پشتیبان‌هایش را نگه می‌دارد؛ فقط از فهرست و انتخاب حساب کنار می‌رود. |
+| `archived.on(day)` / `open` / `restore` / `restoreError` | the row's line and buttons | archived 2026-10-09 · Open · Back to accounts · Could not put the account back. | بایگانی 2026-10-09 · باز کردن · بازگرداندن به حساب‌ها · حساب به فهرست برنگشت. |
+| `nav.label` / `account` / `journal` (app) | the sidebar's name, the switcher's label, its first item | Journal navigation · Account · Journal | پیمایش ژورنال · حساب · ژورنال |
+| `nav.calculatorNeedsAccount` | the calculator item's hint off a journal | Open an account's journal to size a position against its balance. | برای محاسبهٔ حجم با موجودی یک حساب، اول ژورنال آن حساب را باز کنید. |
+
+The bin's name says "delete all"; restoring an account to the list is «بازگرداندن به حساب‌ها», kept apart from a backup's
+«بازیابی/بازگردانی» so the two never read as one action.
+
+**The questions:**
+1. «بایگانی» for *archive* — or «کنار گذاشتن» (which §34 now uses for a withdrawn plan)?
+2. «بازگرداندن به حساب‌ها» for *unarchive* — or «خروج از بایگانی»?
+3. «پیمایش ژورنال» for the sidebar's accessible name (screen readers only) — or «منوی ژورنال»?

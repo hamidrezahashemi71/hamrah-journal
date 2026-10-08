@@ -36,6 +36,7 @@ export function makeAccount(overrides: Partial<Account> = {}): Account {
     rr_min_hundredths: null,
     daily_loss_max_bp: null,
     mt5_account_number: null,
+    archived_at: null,
     created_at: INSTANT,
     updated_at: INSTANT,
     ...overrides,
@@ -188,4 +189,13 @@ export function makeImage(cardId: string, overrides: Partial<CardImage> = {}): C
     created_at: INSTANT,
     ...overrides,
   }
+}
+
+/**
+ * An account as the table holds it **before migration 0016** — no `archived_at` (UX-1, D-366). For the migration tests
+ * that stop at an earlier migration and write raw rows: the fixture is typed as an `Account`, and so grows a key for
+ * every new column, while their database is deliberately an old one (`migrate-soft-delete`'s ADDED_AFTER lists).
+ */
+export function accountBefore0016(account: Account): Omit<Account, 'archived_at'> {
+  return Object.fromEntries(Object.entries(account).filter(([column]) => column !== 'archived_at')) as Omit<Account, 'archived_at'>
 }

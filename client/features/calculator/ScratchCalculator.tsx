@@ -18,6 +18,9 @@ import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
 import { soleSymbol } from '../cards/risk/symbol.ts'
 import styles from './ScratchCalculator.module.css'
 
+/** Whether it is open — and the sidebar's press that opens it (D-367). */
+export { useCalculatorOpen } from './calculatorRequests.ts'
+
 /**
  * **"What size should I take?" — answered, and nothing saved.** `PHASE2_PLAN_CARD_SPEC.md` Part 4 §18.
  *

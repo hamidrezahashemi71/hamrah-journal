@@ -22,7 +22,7 @@ export function ClosureLine({ closure, onChanged }: { closure: PlanClosure; onCh
   if (closure.source === 'BROKER') {
     return (
       <p className={styles.line} data-plan-closure="BROKER">
-        {words.byBroker(ticketNumber(closure.order_ticket), words.ended[closure.order_state], clockTimeSeconds(closure.broker_time))}
+        {words.byBroker(ticketNumber(closure.order_ticket), closure.order_state, clockTimeSeconds(closure.broker_time))}
       </p>
     )
   }

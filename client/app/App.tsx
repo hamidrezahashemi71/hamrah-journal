@@ -1,8 +1,10 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 
 import { localDay } from '../../shared/time.ts'
 import { listAccounts } from '../features/accounts/api.ts'
 import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
+import { ArchivedPage } from '../features/accounts/ArchivedPage.tsx'
+import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
@@ -10,7 +12,9 @@ import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
 import { useWords } from './locale/useWords.ts'
+import { landingAccount, readLastAccount, writeLastAccount } from './landing.ts'
 import { Preferences } from './Preferences.tsx'
+import { Sidebar } from './sidebar/Sidebar.tsx'
 import { navigateReplacing, useRoute } from './useRoute.ts'
 import styles from './App.module.css'
 
@@ -26,6 +30,8 @@ const PREFERENCES = <Preferences />
  */
 export function App() {
   const route = useRoute()
+  /** Presses of the sidebar's calculator item: `MonthPage` opens it over the journal it owns (D-367). */
+  const [calculatorRequests, setCalculatorRequests] = useState(0)
   const words = useWords(APP_WORDS)
   const common = useWords(COMMON_WORDS)
 
@@ -34,22 +40,28 @@ export function App() {
     document.title = words.title
   }, [words.title])
 
-  // An empty hash is not a destination. Send it to the first account's current month, or to the
-  // accounts screen when there are none — replacing the entry, so `#/` never becomes a place the
-  // back button returns to.
+  // The account on screen is the one an empty hash lands on next time (UX-1 item 4, D-365).
+  const onAccount = route.name === 'month' ? route.accountId : null
+  useEffect(() => {
+    if (onAccount !== null) writeLastAccount(() => window.localStorage, onAccount)
+  }, [onAccount])
+
+  // An empty hash is not a destination. Send it to the account he used last — or the first not archived — at its
+  // current month, or to the accounts screen when there is none; replacing the entry, so `#/` never becomes a place
+  // the back button returns to.
   useEffect(() => {
     if (window.location.hash !== '' && window.location.hash !== '#/') return
 
     const controller = new AbortController()
     listAccounts(controller.signal)
       .then((accounts) => {
-        const first = accounts[0]
+        const landing = landingAccount(accounts, readLastAccount(() => window.localStorage))
         navigateReplacing(
-          first === undefined
+          landing === null
             ? { name: 'accounts' }
             : {
                 name: 'month',
-                accountId: first.id,
+                accountId: landing.id,
                 month: monthOf(localDay()),
                 day: localDay(),
               },
@@ -67,11 +79,16 @@ export function App() {
     // Every screen sits in one centred column, whatever the window's width (PHASE4 spec §3). One wrapper here
     // rather than a width on each page, so a fourth route cannot forget it.
     <ToolbarEndContext value={PREFERENCES}>
-      <div className={styles.column}>
+      <CalculatorRequests value={calculatorRequests}>
+      <div className={styles.shell}>
+      <Sidebar route={route} onOpenCalculator={() => { setCalculatorRequests((count) => count + 1) }} />
+      <div className={styles.column} data-column>
         {route.name === 'month' ? (
           <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
         ) : route.name === 'terminal' ? (
           <TerminalPage />
+        ) : route.name === 'archived' ? (
+          <ArchivedPage />
         ) : route.name === 'unknown' ? (
           <div className={styles.page}>
             <Toolbar title={words.notFound.title} />
@@ -83,9 +100,11 @@ export function App() {
             </div>
           </div>
         ) : (
-          <AccountsPage />
+          <AccountsPage backupsOpen={route.name === 'accounts' && route.backups === true} />
         )}
       </div>
+      </div>
+      </CalculatorRequests>
     </ToolbarEndContext>
   )
 }

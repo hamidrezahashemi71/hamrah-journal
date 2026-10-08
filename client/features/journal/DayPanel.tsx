@@ -9,6 +9,7 @@ import type { Resource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { CardList } from '../cards/CardList.tsx'
+import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
@@ -105,7 +106,14 @@ export function DayPanel({
   return (
     <div className={styles.body} {...panel}>
       {day !== null && (
-        <DayControls folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} fill={fill} />
+        <DayControls
+          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} fill={fill}
+          deleteAll={
+            dayView.data !== null && (
+              <DeleteDayCards accountId={accountId} day={day} cards={dayView.data.cards} deletion={deletion} />
+            )
+          }
+        />
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}

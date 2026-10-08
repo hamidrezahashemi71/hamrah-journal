@@ -61,10 +61,16 @@
   border-radius: var(--radius);
 }
 
+/*
+ * A grid, not a flex row (UX-1 item 7): name, balance and actions on line one, and the reconcile line on a line of its
+ * own beneath them, the full width — so nothing long ever competes with the name for its column.
+ */
 .item {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
   align-items: center;
-  gap: var(--space-3);
+  column-gap: var(--space-3);
+  row-gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   border-bottom: 1px solid var(--border);
 }
@@ -94,8 +100,21 @@
 }
 
 .name {
+  overflow: hidden;
   font-size: var(--text-base);
   font-weight: var(--weight-medium);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.reconcile {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+
+/* Bound, but still reading (or bound to no login it can ask): no empty line under the row. */
+.reconcile:empty {
+  display: none;
 }
 
 .meta {

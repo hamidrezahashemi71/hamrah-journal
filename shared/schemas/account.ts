@@ -76,6 +76,12 @@ const DEFAULTS_FOR_COLUMNS_ADDED_LATER = {
 export const AccountSchema = AccountFieldsSchema.extend({
   id: IdSchema,
   ...DEFAULTS_FOR_COLUMNS_ADDED_LATER,
+  /**
+   * **When he archived it, or null** (UX-1 item 4, migration 0016, D-366). Not a field a person types, so on neither
+   * input schema: it is set and cleared only by the archive routes. Defaulted, so a backup from before 0016 restores
+   * every account as not archived (D-086).
+   */
+  archived_at: IsoInstantSchema.nullable().default(null),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })

@@ -1,17 +1,27 @@
 import type { ReactNode } from 'react'
 
+import type { ClosedOrderState } from '../../../../shared/schemas/plan-closure.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** §34, PROPOSED (23B-5). */
+/**
+ * The cause, as the owner ruled it (§34, 2026-10-09): a closed plan says *why* — «با لغو سفارش در متاتریدر بسته شد»,
+ * never a bare «بست».
+ */
+const CAUSE: Record<ClosedOrderState, (ticket: ReactNode) => ReactNode> = {
+  CANCELED: (ticket) => sentence('با لغو سفارش ', ticket, ' در متاتریدر بسته شد'),
+  EXPIRED: (ticket) => sentence('با منقضی شدن سفارش ', ticket, ' بسته شد'),
+  REJECTED: (ticket) => sentence('با رد شدن سفارش ', ticket, ' بسته شد'),
+}
+
+/** §34, APPROVED 2026-10-09 (withdraw = «کنار گذاشتم», not «لغو کردم», which is MetaTrader's cancel). */
 const words: Words<typeof en> = {
   withdraw: 'این پلن را کنار گذاشتم',
   withdrawn: (time: string): ReactNode => sentence('ساعت ', ltr(time), ' کنار گذاشته شد.'),
   reopen: 'باز کردن دوباره',
-  ended: { CANCELED: 'لغو شد', EXPIRED: 'منقضی شد', REJECTED: 'رد شد' },
-  byBroker: (ticket: string, state: string, brokerTime: string): ReactNode =>
-    sentence('متاتریدر بستش: سفارش ', ltr(ticket), ' در ساعت بروکر ', ltr(brokerTime), ` ${state}.`),
+  byBroker: (ticket: string, state: ClosedOrderState, brokerTime: string): ReactNode =>
+    sentence(CAUSE[state](ltr(ticket)), ' (ساعت بروکر ', ltr(brokerTime), ').'),
 }
 
 export default words

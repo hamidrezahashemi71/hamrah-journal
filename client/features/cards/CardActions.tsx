@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
+import styles from './CardActions.module.css'
 import { CARDS_WORDS } from './locale/index.ts'
 
 /**
@@ -30,12 +31,22 @@ export function CardActions({ onEdit, onDelete, children }: CardActionsProps) {
   return (
     <>
       {children}
-      {onEdit !== null && (
-        <Button size="sm" variant="ghost" onClick={onEdit}>
+      {/*
+        A kind with no form keeps Edit's *place*, hidden and out of the tab order, so Delete sits in the same corner
+        on every card (UX-1 item 1, D-362). Extra actions go before it and grow away from the corner.
+      */}
+      {onEdit !== null ? (
+        <Button size="sm" variant="ghost" onClick={onEdit} data-card-edit>
           {words.edit}
         </Button>
+      ) : (
+        <span className={styles.editPlace} aria-hidden="true" inert>
+          <Button size="sm" variant="ghost" tabIndex={-1}>
+            {words.edit}
+          </Button>
+        </span>
       )}
-      <Button size="sm" variant="ghost" onClick={onDelete}>
+      <Button size="sm" variant="ghost" onClick={onDelete} data-card-delete>
         {words.delete}
       </Button>
     </>

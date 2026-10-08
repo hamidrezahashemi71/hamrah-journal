@@ -33,7 +33,7 @@ import { WriteRefused } from './refusals.ts'
 
 const COLUMNS =
   'id, name, account_type, broker, currency, opened_on, initial_balance_minor, ' +
-  'risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, mt5_account_number, created_at, updated_at'
+  'risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, mt5_account_number, archived_at, created_at, updated_at'
 
 export interface AccountChildCounts {
   cards: number
@@ -70,8 +70,16 @@ function assertBindingFree(db: Db, row: Account): void {
   const held = accountBoundTo(db, row.mt5_account_number)
   if (held === null || held.id === row.id) return
 
+  /**
+   * An archived account keeps its login (so putting it back never collides) — and is on no list, so the sentence says
+   * where to find it (`data-integrity-reviewer`, UX-1, D-366).
+   */
+  const where =
+    held.archived_at === null
+      ? 'clear it there first'
+      : 'that account is archived — put it back on the accounts list from Archived accounts, clear it there, and archive it again'
   throw new AccountBindingTaken(
-    `MetaTrader account ${String(row.mt5_account_number)} is already linked to "${held.name}"; clear it there first`,
+    `MetaTrader account ${String(row.mt5_account_number)} is already linked to "${held.name}"; ${where}`,
   )
 }
 
@@ -82,7 +90,7 @@ export function createAccount(db: Db, account: Account): Account {
     `INSERT INTO accounts (${COLUMNS})
      VALUES (@id, @name, @account_type, @broker, @currency, @opened_on,
              @initial_balance_minor, @risk_pct_max_bp, @rr_min_hundredths, @daily_loss_max_bp,
-             @mt5_account_number, @created_at, @updated_at)`,
+             @mt5_account_number, @archived_at, @created_at, @updated_at)`,
   ).run(row)
   return row
 }
@@ -130,6 +138,21 @@ export function updateAccount(
   ).run(next)
 
   return next
+}
+
+/**
+ * **Archive an account, or put it back on the list** (UX-1 item 4, migration 0016, D-366) — `archivedAt` null is the
+ * way back. This column and nothing else: no card, image, backup or binding moves, and `updated_at` is left alone, since
+ * archiving is not an edit of the account (as restoring a card is not, D-218). Null when there is no such account.
+ * Archiving one already archived keeps its first instant — the date he put it away is the one worth showing.
+ */
+export function setAccountArchived(db: Db, id: string, archivedAt: string | null): Account | null {
+  const sql =
+    archivedAt === null
+      ? 'UPDATE accounts SET archived_at = NULL WHERE id = @id'
+      : 'UPDATE accounts SET archived_at = COALESCE(archived_at, @archivedAt) WHERE id = @id'
+  const info = db.prepare(sql).run(archivedAt === null ? { id } : { id, archivedAt })
+  return info.changes === 0 ? null : getAccount(db, id)
 }
 
 /**

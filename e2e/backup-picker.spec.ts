@@ -65,7 +65,7 @@ test('he picks the backup from before the mistake, and gets exactly that journal
   const newest = await backUp(page)
   expect(newest.cards).toBe(good.cards + 1)
 
-  await page.goto('/#/accounts')
+  await page.goto('/#/accounts?backups')
   const rows = page.getByRole('list', { name: 'Backups to restore from' }).getByRole('listitem')
   // Newest first: the mistake, then the good one. Their minute can be the same; their counts are not.
   await expect(rows.nth(0)).toContainText(cardsText(newest.cards))
@@ -86,6 +86,6 @@ test('he picks the backup from before the mistake, and gets exactly that journal
   await expect(day).not.toContainText('Wrong entry')
 
   // Both backups are still there to go back to — a restore takes nothing out of the rotation.
-  await page.goto('/#/accounts')
+  await page.goto('/#/accounts?backups')
   await expect(rows.nth(0)).toContainText(cardsText(newest.cards))
 })

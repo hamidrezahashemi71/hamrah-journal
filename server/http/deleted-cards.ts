@@ -1,5 +1,8 @@
+import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
+import { z } from 'zod'
 
+import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import { backupsHoldingCard } from '../backup/catalog.ts'
 import type { Db } from '../db/connection.ts'
@@ -15,6 +18,7 @@ import {
   listDeletedCardsByDay,
   restoreCard,
 } from '../repository/deleted-cards.ts'
+import { countDayDeletion, deleteDayCards } from '../repository/day-deletion.ts'
 
 /**
  * Deleting a card and taking it back (14e, D-218), mounted at `/api` by `app.ts` — and, since 14g, destroying one that
@@ -33,6 +37,9 @@ export interface DeletedCardRouteDeps {
 }
 
 const notFound = { error: 'not found' } as const
+
+/** The cards the confirmation counted: the only ones a "delete all" may mark. */
+const DayDeletionSchema = z.strictObject({ ids: z.array(IdSchema) })
 
 export function deletedCardRoutes({ db, now, mediaRoot, backupsRoot }: DeletedCardRouteDeps) {
   return new Hono()
@@ -58,6 +65,29 @@ export function deletedCardRoutes({ db, now, mediaRoot, backupsRoot }: DeletedCa
     .delete('/cards/:id', (c) => {
       const images = deleteCard(db, c.req.param('id'), nowIsoWithOffset(now()))
       return images === null ? c.json(notFound, 404) : c.json({ images })
+    })
+
+    /** What "delete all" for the day would mark and cost — read when its confirmation opens (rule 6, UX-1 item 2). */
+    .get('/accounts/:id/days/:day/delete-counts', (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      const day = LocalDaySchema.safeParse(c.req.param('day'))
+      if (!day.success) return c.json({ error: 'not a day' }, 400)
+      return c.json(countDayDeletion(db, account.id, day.data))
+    })
+
+    /**
+     * "Delete all" for one account's day (UX-1 item 2, D-363): every live card of it marked, in one transaction —
+     * answered with the cards marked, which the client's one fifteen-second window then holds. `ids` are the cards the
+     * confirmation counted; a day that no longer holds exactly those is a 409 with its new counts, and nothing marked.
+     */
+    .delete('/accounts/:id/days/:day/cards', zValidator('json', DayDeletionSchema), (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      const day = LocalDaySchema.safeParse(c.req.param('day'))
+      if (!day.success) return c.json({ error: 'not a day' }, 400)
+      const result = deleteDayCards(db, account.id, day.data, c.req.valid('json').ids, nowIsoWithOffset(now()))
+      return 'changed' in result ? c.json({ error: 'the day changed', counts: result.changed }, 409) : c.json(result.marked)
     })
 
     /** Put a deleted card back as it was. A card that is not deleted is a 404: there is nothing to restore. */

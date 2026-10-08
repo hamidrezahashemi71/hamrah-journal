@@ -78,6 +78,7 @@ describe('accounts', () => {
       rr_min_hundredths: null,
       daily_loss_max_bp: null, // no daily limit either (D-205)
       mt5_account_number: null, // and bound to no broker account until a fill asks (D-244)
+      archived_at: null, // and on the list: only the archive route puts one away (D-366)
       id: '00000000-0000-4000-8000-000000000001',
       created_at: AT,
       updated_at: AT,

@@ -8,7 +8,7 @@ import type { TradeFill } from '../../../shared/trade-fill.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button } from '../../design/index.ts'
+import { BelowBar, Button, Skeleton } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { readDeals, readTerminal } from '../terminal/api.ts'
 import { TERMINAL_WORDS } from '../terminal/locale/index.ts'
@@ -75,7 +75,11 @@ export function FillFromTerminal(props: FillFromTerminalProps) {
       <Button variant="ghost" size="sm" data-fill-from-terminal onClick={() => { setOpen(true) }}>
         {words.open}
       </Button>
-      {open && <FillPanel {...props} onClose={() => { setOpen(false) }} />}
+      {open && (
+        <BelowBar>
+          <FillPanel {...props} onClose={() => { setOpen(false) }} />
+        </BelowBar>
+      )}
     </>
   )
 }
@@ -145,7 +149,7 @@ function FillPanel({
           </Button>
         </p>
       ) : answer.loading || reading === null ? (
-        <p className={styles.muted}>{words.reading}</p>
+        <Skeleton variant="fill-rows" label={words.reading} />
       ) : reading.state === 'absent' ? (
         <p className={styles.muted} role="status">{terminal.absent[reading.reason]}</p>
       ) : reading.state === 'unreadable' ? (

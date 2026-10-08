@@ -9,7 +9,18 @@
  * The hairlines give the column an edge, so the toolbar's and header's rules end where the content does rather
  * than stopping in mid-air (D-031: separation by rule, not by shadow).
  */
+/*
+ * The sidebar and the column (UX-1 item 4, D-367): one fixed 10rem rail at every width, and the column — still D-176's
+ * 600px at most — centred in what is left. The window's minimum supported width is 640px (D-368).
+ */
+.shell {
+  display: grid;
+  grid-template-columns: 10rem minmax(0, 1fr);
+  align-items: start;
+}
+
 .column {
+  inline-size: 100%;
   max-inline-size: 600px;
   min-block-size: 100vh;
   margin-inline: auto;

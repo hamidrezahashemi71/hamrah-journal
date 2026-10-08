@@ -1,0 +1,22 @@
+/* Icon-first and quiet: a bin and a short word, the size of the bar's other small controls (UX-1 item 2). */
+.icon {
+  inline-size: 0.95rem;
+  block-size: 0.95rem;
+  flex: none;
+}
+
+.label {
+  margin-inline-start: var(--space-1);
+  font-size: var(--text-xs);
+}
+
+.line {
+  margin: 0;
+  line-height: var(--leading-body);
+}
+
+.warning {
+  margin: 0;
+  color: var(--loss);
+  font-size: var(--text-sm);
+}

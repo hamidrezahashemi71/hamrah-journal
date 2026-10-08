@@ -25,6 +25,7 @@ import { accountBalanceMinor, listAccountsWithBalance } from './account-balance.
 import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
 import { clockNoticeRoutes } from './clock-notice.ts'
+import { accountRoutes } from './account-routes.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
 import { planRoutes } from './plans.ts'
 import { healthRoutes } from './health.ts'
@@ -168,6 +169,8 @@ export function createApp({
       const account = accounts.createAccount(db, {
         ...input,
         id: newId(),
+        // A new account is on the list; only the archive route puts one away (0016, D-366).
+        archived_at: null,
         created_at: at,
         updated_at: at,
       })
@@ -189,13 +192,6 @@ export function createApp({
     .delete('/api/accounts/:id', (c) => {
       const removed = accounts.deleteAccount(db, mediaRoot, c.req.param('id'))
       return removed === null ? c.json(notFound, 404) : c.json(removed)
-    })
-
-    /** The true child counts, so a delete confirmation can state them (SPEC.md §5). */
-    .get('/api/accounts/:id/counts', (c) => {
-      const id = c.req.param('id')
-      if (accounts.getAccount(db, id) === null) return c.json(notFound, 404)
-      return c.json(accounts.countAccountChildren(db, id))
     })
 
     /** The month page: a tab per day with its card count, plus the account balance. */
@@ -303,6 +299,8 @@ export function createApp({
     .route('/api', clockNoticeRoutes({ db, now }))
     /** The open plans, and "I withdrew this plan" with its undo — `plans.ts` (23B-5, D-359). */
     .route('/api', planRoutes({ db, now, newId }))
+    /** An account's counts, archiving it and putting it back — `account-routes.ts` (UX-1 item 4, D-366). */
+    .route('/api', accountRoutes({ db, now }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

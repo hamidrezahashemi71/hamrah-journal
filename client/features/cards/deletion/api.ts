@@ -4,6 +4,30 @@ import { unwrap } from '../../../app/useResource.ts'
 
 /** Taking a deleted card back, and finding the ones a day holds (14e, D-218). Deleting stays in `cards/api.ts`. */
 
+/** What "delete all" for a day would mark and cost — read when its confirmation opens (UX-1 item 2, rule 6). */
+export interface DayDeletionCounts {
+  ids: string[]
+  images: number
+  /** Cards on other days (or deleted) linked to one of these — each loses that link when they are destroyed. */
+  linked_elsewhere: number
+}
+
+export async function readDayDeletionCounts(accountId: string, day: string, signal: AbortSignal): Promise<DayDeletionCounts> {
+  return unwrap<DayDeletionCounts>(
+    await api.api.accounts[':id'].days[':day']['delete-counts'].$get({ param: { id: accountId, day } }, { init: { signal } }),
+  )
+}
+
+/**
+ * "Delete all" for one account's day (UX-1 item 2, D-363): exactly the cards the confirmation counted, marked and
+ * answered — or `changed` when the day no longer holds exactly those, and nothing was marked.
+ */
+export async function deleteDayCards(accountId: string, day: string, ids: readonly string[]): Promise<{ marked: Card[] } | { changed: true }> {
+  const response = await api.api.accounts[':id'].days[':day'].cards.$delete({ param: { id: accountId, day }, json: { ids: [...ids] } })
+  if (response.status === 409) return { changed: true }
+  return { marked: await unwrap<Card[]>(response) }
+}
+
 export async function restoreCard(id: string): Promise<Card> {
   return unwrap<Card>(await api.api.cards[':id'].restore.$post({ param: { id } }))
 }

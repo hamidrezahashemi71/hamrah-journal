@@ -36,6 +36,27 @@ const fa = {
     deleteSelected: 'حذف انتخاب‌شده‌ها برای همیشه…',
   },
   // `FARSI_COPY_REVIEW.md` §19, approved by the owner on 2026-09-17 (14g, D-224).
+  /** "Delete all" for the day (UX-1 item 2) — §36, **PROPOSED**. */
+  wholeDay: {
+    open: 'حذف همه',
+    openLabel: (count: number): string => `حذف همهٔ ${String(count)} کارت این روز…`,
+    title: (day: string): ReactNode => sentence('همهٔ کارت‌های ', ltr(day), ' حذف شود؟'),
+    body: (cards: number, images: number): ReactNode =>
+      images === 0
+        ? sentence(ltr(String(cards)), ' کارت حذف می‌شود. تصویری ندارند.')
+        : sentence(ltr(String(cards)), ' کارت و ', ltr(String(images)), ' تصویر حذف می‌شود.'),
+    scope: 'هیچ کارتی از روزهای دیگر یا حساب‌های دیگر حذف نمی‌شود.',
+    linked: (count: number): ReactNode =>
+      sentence(
+        ltr(String(count)), ' کارت در روزهای دیگر به این‌ها وصل است — معامله‌ای که از یک پلن ثبت شده، یا نتیجهٔ یک معامله. ',
+        'می‌مانند، ولی وقتی این‌ها برای همیشه حذف شوند آن پیوند را از دست می‌دهند.',
+      ),
+    changed: 'روز از وقتی این پنجره باز شد تغییر کرد، پس چیزی حذف نشد. عددهای بالا وضع کنونی روز است.',
+    window: (seconds: number): ReactNode =>
+      sentence('تا ', ltr(String(seconds)), ' ثانیه می‌توانید بازگردانی کنید؛ بعد از آن با تصویرهایشان برای همیشه حذف می‌شوند.'),
+    confirm: (count: number): string => `حذف ${String(count)} کارت`,
+    error: 'کارت‌ها حذف نشدند.',
+  },
   permanent: {
     open: 'حذف برای همیشه…',
     title: (label: string): string => `این ${label} برای همیشه حذف شود؟`,

@@ -28,6 +28,31 @@ const en = {
     /** Its own words, so one view never offers two controls reading the same thing. */
     deleteSelected: 'Delete selected permanently…',
   },
+  /**
+   * **"Delete all" for the day** (UX-1 item 2, D-363) — `FARSI_COPY_REVIEW.md` §36, **PROPOSED**. The counts are the
+   * day's own; the window and its undo are the strip's, so the sentence says what the strip will do.
+   */
+  wholeDay: {
+    open: 'Delete all',
+    openLabel: (count: number): string => `Delete all ${String(count)} cards of this day…`,
+    title: (day: string): ReactNode => sentence('Delete every card of ', ltr(day), '?'),
+    body: (cards: number, images: number): ReactNode =>
+      images === 0
+        ? sentence('This deletes ', ltr(String(cards)), ` card${cards === 1 ? '' : 's'}. ${cards === 1 ? 'It has' : 'They have'} no images.`)
+        : sentence('This deletes ', ltr(String(cards)), ` card${cards === 1 ? '' : 's'} and `, ltr(String(images)), ` image${images === 1 ? '' : 's'}.`),
+    scope: 'No card of another day or another account is deleted.',
+    linked: (count: number): ReactNode =>
+      sentence(
+        ltr(String(count)), count === 1 ? ' card on another day is' : ' cards on other days are',
+        ' linked to these — a trade recorded from a plan, or a result of a trade. ',
+        count === 1 ? 'It stays, but loses that link' : 'They stay, but lose that link', ' once these are deleted for good.',
+      ),
+    changed: 'The day changed since this opened, so nothing was deleted. The numbers above are the day as it is now.',
+    window: (seconds: number): ReactNode =>
+      sentence('You can undo it for ', ltr(String(seconds)), ' seconds; after that they are deleted for good, with their images.'),
+    confirm: (count: number): string => `Delete ${String(count)} card${count === 1 ? '' : 's'}`,
+    error: 'Could not delete the cards.',
+  },
   /** Destroying a card already deleted (14g, D-224) — reachable only from a deleted card's row. */
   permanent: {
     open: 'Delete permanently…',

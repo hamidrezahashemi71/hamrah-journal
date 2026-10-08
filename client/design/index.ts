@@ -3,6 +3,7 @@
  * "Nothing invented after today."
  */
 export { Arrow } from './Arrow.tsx'
+export { BarSlotProvider, BelowBar } from './BelowBar.tsx'
 export { Button, type ButtonSize, type ButtonVariant } from './Button.tsx'
 export { CardShell, type CardFold } from './CardShell.tsx'
 export { Dialog } from './Dialog.tsx'
@@ -10,4 +11,5 @@ export { Field, Select, TextArea, TextInput } from './Field.tsx'
 export { NO_VALUE, SelectMenu, type SelectMenuItem } from './SelectMenu.tsx'
 export { Money } from './Money.tsx'
 export { Mark } from './Mark.tsx'
+export { Skeleton, type SkeletonVariant } from './Skeleton.tsx'
 export { Toolbar, ToolbarEndContext } from './Toolbar.tsx'

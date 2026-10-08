@@ -306,3 +306,41 @@ test('a row beside a #trade he typed starts on Skip, and linking it sends the li
   /** The re-read after the confirm: the four written are synced; the linked one is left to the server (stubbed here). */
   await expect(panel).toContainText(SYNC_EN.synced(4))
 })
+
+/**
+ * **The open preview never covers the cards** (UX-1 item 6, D-369, reported 23B-5). His day's eight rows — three of them
+ * cancelled orders — used to open *inside* the sticky day bar, so the bar grew to the panel's height and every card
+ * scrolled under it. Now the panel is ordinary content below the bar: the bar stays one line, and the day's last card
+ * can be scrolled to and is the thing under the pointer — nothing sticky sits on top of it.
+ */
+test('the open preview sits below the day bar, the bar stays one line, and the last card is reachable', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, login)
+  await serve(page, accountId, login)
+  for (let index = 0; index < 8; index += 1) {
+    const response = await page.request.post('/api/cards', { data: { account_id: accountId, kind: 'NOTE', day: DAY, body: `Card ${String(index + 1)}` } })
+    expect(response.ok(), await response.text()).toBe(true)
+  }
+  await openDayOf(page, accountId, DAY)
+  const bar = page.locator('[data-day-controls]')
+  const closedHeight = (await bar.boundingBox())?.height ?? 0
+
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const panel = panelOf(page)
+  await expect(panel.locator('[data-sync-ended="CANCELED"]')).toHaveCount(3)
+  await expect(bar.locator('[data-day-sync-panel]')).toHaveCount(0)
+  expect((await bar.boundingBox())?.height).toBe(closedHeight)
+
+  const last = page.locator('ol > li').filter({ hasText: 'Card 8' })
+  await last.scrollIntoViewIfNeeded()
+  const box = await last.boundingBox()
+  const barBottom = await bar.evaluate((element) => element.getBoundingClientRect().bottom)
+  expect(box).not.toBeNull()
+  expect(box?.y ?? 0).toBeGreaterThanOrEqual(barBottom)
+  const covered = await last.evaluate((element) => {
+    const rect = element.getBoundingClientRect()
+    const hit = document.elementFromPoint(rect.left + rect.width / 2, rect.top + Math.min(rect.height / 2, 12))
+    return hit === null || !element.contains(hit)
+  })
+  expect(covered, 'something sticky sits on the last card').toBe(false)
+})

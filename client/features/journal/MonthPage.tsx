@@ -8,7 +8,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { Button, Toolbar } from '../../design/index.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
-import { ScratchCalculator } from '../calculator/ScratchCalculator.tsx'
+import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
 import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
@@ -53,7 +53,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
   const folds = useCardFolds()
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
-  const [calculating, setCalculating] = useState(false)
+  const [calculating, setCalculating] = useCalculatorOpen()
   /**
    * **How many cards have been written since this page loaded** (21C). Nothing displays it; the fill
    * panel's deals read takes it as a dependency, so a deal he has just recorded says *already recorded*
@@ -76,7 +76,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
    * day to write in; `C` does not, because the calculator writes nothing.
    */
   useCardKeymap({
-    enabled: composing === null && deletion.deleting === null && !calculating,
+    enabled: composing === null && deletion.deleting === null && !deletion.askingDay && !calculating,
     ...(day === null
       ? {}
       : {

@@ -1,11 +1,10 @@
-import type { CSSProperties, Ref } from 'react'
-
-import type { ReactNode } from 'react'
+import { useState, type CSSProperties, type ReactNode, type Ref } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { FoldControls } from '../cards/fold/FoldControls.tsx'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
+import { BarSlotProvider } from '../../design/index.ts'
 import styles from './MonthPage.module.css'
 
 /**
@@ -32,20 +31,31 @@ interface DayControlsProps {
    * The MetaTrader fill's control, or nothing (day 18). Passed in as a slot rather than rendered here,
    * so this bar stays a bar: it knows where its controls sit and not what they read from. The fill owns
    * a terminal read and an account binding, neither of which the day's layout has any business seeing.
+   *
+   * A panel the slot's controls open goes **below** the bar, through `BelowBar`, not inside it (UX-1, D-369): the
+   * bar stays one line tall however tall the preview is, and the cards stay reachable.
    */
   fill?: ReactNode
+  /** "Delete all" for the day (UX-1 item 2) — built by the panel, which holds the day's cards and the deletion. */
+  deleteAll?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, fill }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, fill, deleteAll }: DayControlsProps) {
+  const [panels, setPanels] = useState<HTMLDivElement | null>(null)
   return (
-    <div
-      className={styles.dayControls}
-      data-day-controls
-      style={{ '--sticky-offset': `${String(stickyOffset)}px` } as CSSProperties}
-    >
-      <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} onPick={onPick} />
-      <FoldControls folds={folds} />
-      {fill}
-    </div>
+    <>
+      <div
+        className={styles.dayControls}
+        data-day-controls
+        data-sticky-bar
+        style={{ '--sticky-offset': `${String(stickyOffset)}px` } as CSSProperties}
+      >
+        <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} onPick={onPick} />
+        <FoldControls folds={folds} />
+        {deleteAll}
+        <BarSlotProvider value={panels}>{fill}</BarSlotProvider>
+      </div>
+      <div ref={setPanels} data-day-panels />
+    </>
   )
 }

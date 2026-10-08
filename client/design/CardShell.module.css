@@ -18,6 +18,9 @@
  * Every row takes the same width, so the entry text still starts on one line down the day.
  */
 .row {
+  /* The header's one line: a small button's height (`Button.module.css` .sm). The rail starts under it (D-362). */
+  --card-header-block: 26px;
+
   display: grid;
   grid-template-columns: 4rem 1fr 8rem;
   gap: var(--space-3);
@@ -74,10 +77,40 @@
   gap: var(--space-1);
 }
 
+/*
+ * The header is one line of a fixed height — a small button's (`Button.module.css` .sm) — so the actions' top is the
+ * same on every card, and the rail below can start exactly under it.
+ *
+ * On a rail row it runs across the rail, by the rail's width and gap: the actions' corner is then the row's own
+ * inline-end edge on every card (UX-1 item 1, D-362), and the balance starts on the line under the header.
+ */
 .header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--card-header-block);
+}
+
+.row:not(.noRail) .header {
+  margin-inline-end: calc(-8rem - var(--space-3));
+}
+
+/* Hashtag and meta: they shrink and truncate, never push the actions out of their corner. */
+.lead {
+  flex: 1 1 auto;
+  min-inline-size: 0;
   display: flex;
   align-items: baseline;
   gap: var(--space-2);
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.trailing {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
 }
 
 /* The hashtag carries the kind. It is the artifact this app inherits from the Telegram channel
@@ -89,6 +122,9 @@
 }
 
 .meta {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
@@ -96,7 +132,7 @@
 /* The amount sits at the trailing edge of the header, so profit and loss form their own column
    down the page even before the eye reaches the rail. */
 .amount {
-  margin-inline-start: auto;
+  flex: none;
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
   font-variant-numeric: tabular-nums;
@@ -124,14 +160,14 @@
   color: var(--text-secondary);
   border-inline-start: 1px solid var(--border);
   padding-inline-start: var(--space-3);
+  /* Under the header, which crosses this column on its first line (D-362). */
+  margin-block-start: calc(var(--card-header-block) + var(--space-1));
 }
 
 /* ── Folding (14c, D-208) ─────────────────────────────────────────────────────────────────
-   The chevron holds the header's trailing edge, like the amount — so when a row has an amount, the amount keeps
-   the edge's auto margin and the chevron follows it. Always visible: unlike Edit and Delete it is a way of
+   The chevron holds the header's trailing edge, after the actions (D-362). Always visible: unlike Edit and Delete it is a way of
    reading the day, and a control that appears only on hover is one the keyboard never learns exists. */
 .fold {
-  margin-inline-start: auto;
   align-self: center;
   display: inline-grid;
   place-items: center;
@@ -149,8 +185,9 @@
   transition: color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
 }
 
-.amount ~ .fold {
-  margin-inline-start: 0;
+/* A row with nothing to fold keeps the chevron's place, so its Delete sits where every other row's does. */
+.foldPlace {
+  min-inline-size: 1.5rem;
 }
 
 .fold:hover {

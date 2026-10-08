@@ -84,27 +84,39 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
 
   const entry = (
     <div className={styles.entry}>
+      {/*
+        **One fixed corner for the actions** (UX-1 item 1, D-362): the header is `[hashtag · meta] [amount] [actions ·
+        chevron]`, the last group pinned to the row's inline-end edge — on a rail row the header runs across the rail
+        (CSS), so that edge is the same on every card. The lead truncates rather than pushing; the chevron's place is
+        kept even on a row with nothing to fold, so Delete never moves by its width.
+      */}
       <div className={styles.header}>
-        {/*
-          A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
-          `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
-          isolates it and adds no character to the text (D-155).
-        */}
-        <span className={styles.hashtag}>
-          <bdi dir="ltr">{kind.hashtag}</bdi>
+        <span className={styles.lead}>
+          {/*
+            A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
+            `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
+            isolates it and adds no character to the text (D-155).
+          */}
+          <span className={styles.hashtag}>
+            <bdi dir="ltr">{kind.hashtag}</bdi>
+          </span>
+          {meta !== undefined && <span className={styles.meta}>{meta}</span>}
         </span>
-        {meta !== undefined && <span className={styles.meta}>{meta}</span>}
         {amount !== undefined && <span className={styles.amount}>{amount}</span>}
-        {actions !== undefined && <span className={styles.actions}>{actions}</span>}
-        {/*
-          A real <button> (Radix renders one), which is what keeps a press on it from opening the card:
-          `OWN_CLICK_SELECTOR` ignores every button (D-208). The header around it still opens the card.
-        */}
-        {folding !== null && (
-          <Collapsible.Trigger className={styles.fold} aria-label={folding.label} title={folding.label}>
-            <Chevron open={folding.open} />
-          </Collapsible.Trigger>
-        )}
+        <span className={styles.trailing}>
+          {actions !== undefined && <span className={styles.actions} data-card-actions>{actions}</span>}
+          {/*
+            A real <button> (Radix renders one), which is what keeps a press on it from opening the card:
+            `OWN_CLICK_SELECTOR` ignores every button (D-208). The header around it still opens the card.
+          */}
+          {folding !== null ? (
+            <Collapsible.Trigger className={styles.fold} aria-label={folding.label} title={folding.label}>
+              <Chevron open={folding.open} />
+            </Collapsible.Trigger>
+          ) : (
+            <span className={styles.foldPlace} aria-hidden="true" />
+          )}
+        </span>
       </div>
       {folding !== null ? (
         <>

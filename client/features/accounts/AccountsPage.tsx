@@ -5,16 +5,16 @@ import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, Money, Toolbar } from '../../design/index.ts'
+import { Button, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { BackupPanel } from '../backup/BackupPanel.tsx'
-import { JOURNAL_WORDS } from '../journal/locale/index.ts'
 import { monthOf } from '../journal/month.ts'
 import { AccountReconcile } from '../reconcile/AccountReconcile.tsx'
 import { AccountForm } from './AccountForm.tsx'
+import { AccountRow } from './AccountRow.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
 import { openingBalanceWarning, type OpeningBalanceWarning as OpeningBalanceWarningFacts } from '../../../shared/reconcile/opening-balance-cards.ts'
-import { createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
+import { archiveAccount, createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
 import { OpeningBalanceWarning } from './opening-balance/OpeningBalanceWarning.tsx'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './AccountsPage.module.css'
@@ -28,7 +28,8 @@ import styles from './AccountsPage.module.css'
  */
 type Panel = { mode: 'none' } | { mode: 'create' } | { mode: 'edit'; account: Account }
 
-export function AccountsPage() {
+/** `backupsOpen`: arrived by the sidebar's Backups link (`#/accounts?backups`), so the backup panel opens unfolded. */
+export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean }) {
   const accounts = useResource(listAccounts, [])
   const [panel, setPanel] = useState<Panel>({ mode: 'none' })
   const [deleting, setDeleting] = useState<Account | null>(null)
@@ -36,7 +37,23 @@ export function AccountsPage() {
   const [saving, setSaving] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
   const words = useWords(ACCOUNTS_WORDS)
   const common = useWords(COMMON_WORDS)
-  const journal = useWords(JOURNAL_WORDS)
+  const [archiveError, setArchiveError] = useState<string | null>(null)
+  /**
+   * The list leaves out what he archived (UX-1 item 4, D-366) — the account and everything in it are still there, on
+   * `#/archived`. Everything below that reads "the accounts" reads this.
+   */
+  const listed = accounts.data?.filter((account) => account.archived_at === null) ?? null
+  const archivedCount = (accounts.data?.length ?? 0) - (listed?.length ?? 0)
+
+  async function handleArchive(account: Account): Promise<void> {
+    setArchiveError(null)
+    try {
+      await archiveAccount(account.id)
+      accounts.reload()
+    } catch {
+      setArchiveError(words.row.archiveError)
+    }
+  }
 
   async function handleCreate(input: AccountInput): Promise<void> {
     const created = await createAccount(input)
@@ -83,7 +100,7 @@ export function AccountsPage() {
           `accounts.data !== null` meant a failed read left no way to create an account at all,
           only to retry the read — and creating one does not depend on having read the others.
         */}
-        {panel.mode === 'none' && accounts.data?.length !== 0 && (
+        {panel.mode === 'none' && listed?.length !== 0 && (
           <Button variant="primary" onClick={() => { setPanel({ mode: 'create' }) }}>
             {words.new}
           </Button>
@@ -104,7 +121,7 @@ export function AccountsPage() {
 
         {/* An empty state says what to do next (UX rule 8), and puts the form right there
             rather than behind a button — there is exactly one thing to do here. */}
-        {accounts.data?.length === 0 && panel.mode === 'none' && (
+        {listed?.length === 0 && panel.mode === 'none' && (
           <div className={styles.empty}>
             <h2 className={styles.emptyTitle}>{words.empty.title}</h2>
             <p className={styles.muted}>{words.empty.body}</p>
@@ -155,63 +172,34 @@ export function AccountsPage() {
           </section>
         )}
 
-        {accounts.data !== null && accounts.data.length > 0 && (
+        {archiveError !== null && (
+          <p className={styles.error} role="alert">
+            {archiveError}
+          </p>
+        )}
+
+        {listed !== null && listed.length > 0 && (
           <ul className={styles.list}>
-            {accounts.data.map((account) => (
-              <li key={account.id} className={styles.item}>
-                <button
-                  type="button"
-                  className={styles.open}
-                  onClick={() => {
-                    navigate({
-                      name: 'month',
-                      accountId: account.id,
-                      month: monthOf(localDay()),
-                      day: localDay(),
-                    })
-                  }}
-                >
-                  <span className={styles.name} dir="auto">
-                    {account.name}
-                  </span>
-                  {/*
-                    `dir="auto"` on the *broker alone*, not on the row.
-
-                    On the whole span it was inert: direction comes from the **first strong
-                    directional character**, and that is the `D`/`L`/`P` of `DEMO`/`LIVE`/`PROP`,
-                    so a Farsi broker name could never flip anything. Worse than missing, because a
-                    grep for `dir=` counted it as done. Only the user's own text decides its own
-                    direction; the type and the date are isolated by the locale (12b-3).
-                  */}
-                  <span className={styles.meta}>
-                    {words.row.meta(account.account_type, <span dir="auto">{account.broker}</span>, account.opened_on)}
-                  </span>
-                </button>
-
-                {/*
-                  The balance now first — what the day view and the month header show, from the server's one balance
-                  path (23B-1d) — and the starting balance under it, as the secondary line it is. Labelled with the
-                  header's own approved word, so no new copy was needed.
-                */}
-                <span className={styles.balance}>
-                  <span aria-label={journal.header.balance} title={journal.header.balance} data-account-balance>
-                    <Money minor={account.balance_minor} currency={account.currency} />
-                  </span>
-                  <span className={styles.balanceLabel} data-account-starting>
-                    {words.row.starting} <Money minor={account.initial_balance_minor} currency={account.currency} />
-                  </span>
-                  {account.mt5_account_number !== null && <AccountReconcile account={account} onSynced={accounts.reload} />}
-                </span>
-
-                <span className={styles.rowActions}>
-                  <Button size="sm" variant="ghost" onClick={() => { setPanel({ mode: 'edit', account }) }}>
-                    {words.row.edit}
-                  </Button>
-                  <Button size="sm" variant="danger" onClick={() => { setDeleting(account) }}>
-                    {words.row.delete}
-                  </Button>
-                </span>
-              </li>
+            {listed.map((account) => (
+              <AccountRow
+                key={account.id}
+                account={account}
+                actions={
+                  <>
+                    <Button size="sm" variant="ghost" onClick={() => { setPanel({ mode: 'edit', account }) }}>
+                      {words.row.edit}
+                    </Button>
+                    {/* Reversible, so no confirmation (as a withdrawn plan, D-359): it moves to `#/archived`, whole. */}
+                    <Button size="sm" variant="ghost" data-archive-account onClick={() => { void handleArchive(account) }}>
+                      {words.row.archive}
+                    </Button>
+                    <Button size="sm" variant="danger" onClick={() => { setDeleting(account) }}>
+                      {words.row.delete}
+                    </Button>
+                  </>
+                }
+                below={account.mt5_account_number !== null && <AccountReconcile account={account} onSynced={accounts.reload} />}
+              />
             ))}
           </ul>
         )}
@@ -223,7 +211,13 @@ export function AccountsPage() {
           can still hold a backup worth restoring, and that is exactly the situation after the
           mistake a restore exists to undo.
         */}
-        <BackupPanel onRestored={accounts.reload} />
+        {archivedCount > 0 && (
+          <Button variant="ghost" size="sm" data-archived-link onClick={() => { navigate({ name: 'archived' }) }}>
+            {words.archived.link(archivedCount)}
+          </Button>
+        )}
+
+        <BackupPanel onRestored={accounts.reload} open={backupsOpen} />
       </div>
 
       {deleting !== null && (

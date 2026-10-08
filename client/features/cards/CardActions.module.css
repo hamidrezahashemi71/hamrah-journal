@@ -1,0 +1,5 @@
+/* Edit's place on a kind with no form (D-362): its width, none of its presence. */
+.editPlace {
+  display: inline-flex;
+  visibility: hidden;
+}

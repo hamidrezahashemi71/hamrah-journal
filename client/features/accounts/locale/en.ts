@@ -34,6 +34,20 @@ const en = {
     starting: 'starting',
     edit: 'Edit',
     delete: 'Delete',
+    /** UX-1 item 4 — `FARSI_COPY_REVIEW.md` §36, **PROPOSED**. */
+    archive: 'Archive',
+    archiveError: 'Could not archive the account.',
+  },
+  /** The archived accounts (UX-1 item 4, D-366) — §36, **PROPOSED**. */
+  archived: {
+    title: 'Archived accounts',
+    link: (count: number): string => `Archived accounts (${String(count)})`,
+    empty: 'No archived accounts. Archive one from Accounts to keep it out of the way without deleting anything.',
+    on: (day: string): ReactNode => sentence('archived ', day),
+    open: 'Open',
+    restore: 'Back to accounts',
+    restoreError: 'Could not put the account back.',
+    note: 'An archived account keeps its cards, images and backups. It is only off the list and the switcher.',
   },
   form: {
     name: 'Name',

@@ -46,6 +46,20 @@ export function startWindow(
   ]
 }
 
+/**
+ * Several cards soft-deleted at once — "delete all" for a day (UX-1 item 2, D-363). Exactly as if each had been deleted
+ * in turn at the same instant: they join this place's window, and nothing elsewhere moves.
+ */
+export function startWindowWith(
+  batches: readonly DeleteBatch[],
+  cards: readonly Card[],
+  place: string,
+  now: number,
+  windowMs: number = DELETE_WINDOW_MS,
+): DeleteBatch[] {
+  return cards.reduce<DeleteBatch[]>((current, card) => startWindow(current, card, place, now, windowMs), [...batches])
+}
+
 /** Which windows have run out, and which are still running. Every window, wherever it was opened. */
 export function dueBatches(
   batches: readonly DeleteBatch[],

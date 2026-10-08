@@ -7,6 +7,7 @@ import {
   dueBatches,
   secondsLeft,
   startWindow,
+  startWindowWith,
   visibleBatch,
   withoutBatch,
 } from './deletionWindow.ts'
@@ -57,6 +58,30 @@ describe('startWindow', () => {
     const both = startWindow(yesterday, card('b'), 'today', AT + 2_000)
     expect(both).toHaveLength(2)
     expect(both.find((batch) => batch.place === 'yesterday')).toEqual(yesterday[0])
+  })
+})
+
+describe('startWindowWith — "delete all" for a day (UX-1 item 2, D-363)', () => {
+  it('puts every card of the day into this place’s one window, joining one already running', () => {
+    const running = startWindow([], card('earlier'), 'today', AT)
+    const batches = startWindowWith(running, [card('a'), card('b'), card('c')], 'today', AT + 4_000)
+    expect(batches).toHaveLength(1)
+    expect(batches[0]).toMatchObject({ cards: [card('earlier'), card('a'), card('b'), card('c')], endsAt: AT + 4_000 + DELETE_WINDOW_MS })
+  })
+
+  it('leaves another day’s window, and so its cards’ fate, exactly as it was', () => {
+    const yesterday = startWindow([], card('y'), 'yesterday', AT)
+    const batches = startWindowWith(yesterday, [card('a'), card('b')], 'today', AT + 9_000)
+    expect(batches.find((batch) => batch.place === 'yesterday')).toEqual(yesterday[0])
+
+    /** At yesterday's zero only yesterday's card is due; today's two are still undoable. */
+    const { due, waiting } = dueBatches(batches, AT + DELETE_WINDOW_MS)
+    expect(due.flatMap((batch) => batch.cards)).toEqual([card('y')])
+    expect(waiting.flatMap((batch) => batch.cards)).toEqual([card('a'), card('b')])
+  })
+
+  it('opens nothing for an empty day', () => {
+    expect(startWindowWith([], [], 'today', AT)).toEqual([])
   })
 })
 

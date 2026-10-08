@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
-import { makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { accountBefore0016, makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { openDb, type Db } from './connection.ts'
@@ -76,7 +76,7 @@ describe('0014 on a journal at 0013', () => {
     journal = openDb(path.join(temp.dataRoot, 'at-0013.db'))
     expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0014)
 
-    insertInto(journal, 'accounts', { ...account })
+    insertInto(journal, 'accounts', accountBefore0016(account))
     for (const card of cards) insertInto(journal, 'cards', before0014(card))
     for (const image of images) insertInto(journal, 'card_images', { ...image })
 

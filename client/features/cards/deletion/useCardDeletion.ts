@@ -10,6 +10,7 @@ import {
   dueBatches,
   secondsLeft,
   startWindow,
+  startWindowWith,
   visibleBatch,
   withoutBatch,
   type DeleteBatch,
@@ -60,6 +61,14 @@ export interface CardDeletion {
   ask: (card: Card) => void
   cancel: () => void
   deleted: () => void
+  /** "Delete all" for the day: its confirmation is open (UX-1 item 2, D-363). */
+  askingDay: boolean
+  askDay: () => void
+  cancelDay: () => void
+  /** The day's cards were just soft-deleted, all at once: they join this place's one window, as single deletes do. */
+  deletedDay: (cards: readonly Card[]) => void
+  /** The day changed under the confirmation: the page re-reads it, and the confirmation states the new counts. */
+  dayChanged: () => void
   restored: () => void
   /** A card destroyed from the day's deleted list: the balance does not move, but the page re-reads and re-checks it. */
   destroyed: () => void
@@ -80,6 +89,7 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
   // Its own words, in the language in force: what it has to say is about deleting, which is this hook's subject.
   const words = useWords(DELETION_WORDS).strip
   const [deleting, setDeleting] = useState<Card | null>(null)
+  const [askingDay, setAskingDay] = useState(false)
   const [batches, setBatches] = useState<readonly DeleteBatch[]>([])
   const [now, setNow] = useState(() => Date.now())
   const [failure, setFailure] = useState<string | null>(null)
@@ -152,6 +162,20 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
       setDeleting(null)
       wrote()
     },
+    askingDay,
+    askDay: () => {
+      setFailure(null)
+      setAskingDay(true)
+    },
+    cancelDay: () => { setAskingDay(false) },
+    deletedDay: (cards) => {
+      const moment = Date.now()
+      setNow(moment)
+      setBatches((current) => startWindowWith(current, cards, place, moment))
+      setAskingDay(false)
+      wrote()
+    },
+    dayChanged: () => { wrote() },
     /** A card taken back from the day's deleted list, which is not this window's business. */
     restored: () => { wrote() },
     /** Destroyed for good from the day's deleted list (23B-2): the list re-reads, and so does the reconciliation. */

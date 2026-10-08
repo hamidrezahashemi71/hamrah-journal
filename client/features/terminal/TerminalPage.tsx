@@ -1,7 +1,7 @@
 import type { TerminalSnapshot } from '../../../shared/schemas/terminal.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, Toolbar } from '../../design/index.ts'
+import { Button, Skeleton, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { readInstrumentSpecs, readTerminal } from './api.ts'
 import { InstrumentSpec } from './InstrumentSpec.tsx'
@@ -56,7 +56,7 @@ export function TerminalPage() {
           {answer.error !== null ? (
             <p className={styles.error} role="alert">{answer.error}</p>
           ) : answer.loading || reading === null ? (
-            <p className={styles.muted}>{words.reading}</p>
+            <Skeleton variant="terminal-facts" label={words.reading} />
           ) : reading.state === 'absent' ? (
             <p className={styles.absent} role="status">{words.absent[reading.reason]}</p>
           ) : reading.state === 'unreadable' ? (

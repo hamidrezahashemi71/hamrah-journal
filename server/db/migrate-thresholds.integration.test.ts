@@ -79,7 +79,7 @@ function readAt0005(id: string): unknown {
 }
 
 /** The columns 0006 and 0008 add — absent from this database, so absent from what it is compared to. */
-const ADDED_AFTER_0005 = ['daily_loss_max_bp', 'mt5_account_number']
+const ADDED_AFTER_0005 = ['daily_loss_max_bp', 'mt5_account_number', 'archived_at']
 
 function expectedAt0005(
   account: Account,

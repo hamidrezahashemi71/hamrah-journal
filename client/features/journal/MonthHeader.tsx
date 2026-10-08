@@ -45,7 +45,7 @@ export function MonthHeader({ month, view, reconciliation, clockChanges, account
   const words = useWords(JOURNAL_WORDS).header
 
   return (
-    <header className={styles.header} ref={ref}>
+    <header className={styles.header} ref={ref} data-sticky-bar>
       <div className={styles.monthNav}>
         {/* The arrows point the way the screen runs: the earlier month is at the start edge (13a, spec Part E). */}
         <Button variant="ghost" size="sm" aria-label={words.previousMonth} onClick={() => { onShiftMonth(-1) }}>

@@ -42,6 +42,15 @@ export async function listAccounts(signal: AbortSignal): Promise<AccountWithBala
   return unwrap<AccountWithBalance[]>(await api.api.accounts.$get(undefined, { init: { signal } }))
 }
 
+/** Archive an account, or put it back on the list (UX-1 item 4, D-366): one stamp, nothing else moves. */
+export async function archiveAccount(id: string): Promise<Account> {
+  return unwrap<Account>(await api.api.accounts[':id'].archive.$post({ param: { id } }))
+}
+
+export async function unarchiveAccount(id: string): Promise<Account> {
+  return unwrap<Account>(await api.api.accounts[':id'].unarchive.$post({ param: { id } }))
+}
+
 export async function createAccount(input: AccountInput): Promise<Account> {
   return unwrap<Account>(await api.api.accounts.$post({ json: input }))
 }

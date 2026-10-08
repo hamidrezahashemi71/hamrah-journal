@@ -9,6 +9,16 @@ const en = {
     title: 'Not found',
     body: 'That address does not point anywhere in this journal.',
   },
+  /**
+   * The sidebar (UX-1 item 4, D-367) — `FARSI_COPY_REVIEW.md` §36, **PROPOSED**. Its other items reuse each page's own
+   * approved title (Accounts, Archived accounts, MetaTrader, Position size, Backup), so only these are new.
+   */
+  nav: {
+    label: 'Journal navigation',
+    account: 'Account',
+    journal: 'Journal',
+    calculatorNeedsAccount: "Open an account's journal to size a position against its balance.",
+  },
 }
 
 export default en

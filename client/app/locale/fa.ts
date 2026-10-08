@@ -8,6 +8,13 @@ const fa = {
     title: 'پیدا نشد',
     body: 'این نشانی به جایی در این ژورنال نمی‌رسد.',
   },
+  /** UX-1 — §36، پیشنهادی. */
+  nav: {
+    label: 'پیمایش ژورنال',
+    account: 'حساب',
+    journal: 'ژورنال',
+    calculatorNeedsAccount: 'برای محاسبهٔ حجم با موجودی یک حساب، اول ژورنال آن حساب را باز کنید.',
+  },
 } satisfies Words<typeof en>
 
 export default fa

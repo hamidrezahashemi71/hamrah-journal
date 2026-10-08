@@ -177,7 +177,8 @@ test('orders and positions are listed with namespaced tickets and exact figures,
   await expect(position.getByRole('cell')).toHaveText(['POSITION:375371968', 'EURUSD', 'Short', '0.04', '1.16752', '—', '1.16252'])
 
   expect(requests.length).toBeGreaterThan(0)
-  expect(new Set(requests)).toEqual(new Set(['GET /api/terminal', 'GET /api/terminal/instruments']))
+  // The sidebar's account list (UX-1, D-367) is the one request that is not the terminal's — a read of the journal.
+  expect(new Set(requests)).toEqual(new Set(['GET /api/accounts', 'GET /api/terminal', 'GET /api/terminal/instruments']))
 })
 
 test('a stop-limit order shows its limit as the entry and the price that arms it beneath', async ({ page }) => {
@@ -223,7 +224,7 @@ test('it reads again only when asked', async ({ page }) => {
   await page.getByRole('button', { name: 'Read again' }).click()
   await expect.poll(() => requests.length).toBe(settled + 2)
   await expect(terminal.getByRole('status')).toBeVisible()
-  expect(new Set(requests)).toEqual(new Set(['GET /api/terminal', 'GET /api/terminal/instruments']))
+  expect(new Set(requests)).toEqual(new Set(['GET /api/accounts', 'GET /api/terminal', 'GET /api/terminal/instruments']))
 })
 
 test.describe('the instrument specification (day 19)', () => {

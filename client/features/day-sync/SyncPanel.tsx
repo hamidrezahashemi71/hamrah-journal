@@ -5,7 +5,7 @@ import type { Account } from '../../../shared/schemas/account.ts'
 import type { DaySyncAnswer } from '../../../server/http/day-sync.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button } from '../../design/index.ts'
+import { Button, Skeleton } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { TERMINAL_WORDS } from '../terminal/locale/index.ts'
 import { applyDaySync, applyMissingSync, readDaySync, readMissingSync, type ApplyResult, type Choices } from './api.ts'
@@ -138,7 +138,7 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
           <Button variant="ghost" size="sm" onClick={reload}>{common.tryAgain}</Button>
         </p>
       ) : answer === null || (read.loading && fresh === null) ? (
-        <p className={styles.muted}>{words.reading}</p>
+        <Skeleton variant="sync-rows" label={words.reading} />
       ) : answer.reading.state === 'absent' ? (
         <p className={styles.muted} role="status">{terminal.absent[answer.reading.reason]}</p>
       ) : answer.reading.state === 'unreadable' || answer.reading.state === 'refused' ? (

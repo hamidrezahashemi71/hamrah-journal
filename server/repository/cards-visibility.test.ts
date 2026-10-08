@@ -148,6 +148,8 @@ describe('every query against cards chooses whether it sees deleted cards', () =
     'server/repository/cards.ts#listBalanceAffectingCards',
     'server/repository/open-plans.ts#OPEN_PLANS_SQL',
     'server/repository/deleted-cards.ts#deleteCard',
+    'server/repository/day-deletion.ts#deleteDayCards',
+    'server/repository/day-deletion.ts#countDayDeletion',
     'server/repository/deleted-cards.ts#restoreCard',
     'server/repository/deleted-cards.ts#listDeletedCardsByDay',
   ])('%s carries its predicate', (site) => {

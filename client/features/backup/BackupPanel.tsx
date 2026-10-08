@@ -1,3 +1,5 @@
+import * as Collapsible from '@radix-ui/react-collapsible'
+import { useDirection } from '@radix-ui/react-direction'
 import { useState } from 'react'
 
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
@@ -36,8 +38,14 @@ const DATA_FOLDER = 'data'
  * journal is safe; these live *inside* `data/`, so they survive a mistake in the app and not a lost
  * drive. Leaving that to be inferred would be the kind of quiet over-promise that is only discovered on
  * the day it matters.
+ *
+ * **Folded by default since UX-1 (item 3, D-364)** — it was the loudest thing on a screen about accounts. The header
+ * line stays: the chevron, the title, the last backup with its counts, and "Back up now". Unfolding shows the rest, and
+ * restore is still two presses to its dialog (unfold, then the backup's Restore). **A problem is never folded away**:
+ * a failed daily backup or a list that could not be read holds it open, and what a press said shows either way.
+ * `open` is the sidebar's Backups link (`#/accounts?backups`), which arrives unfolded.
  */
-export function BackupPanel({ onRestored }: { onRestored: () => void }) {
+export function BackupPanel({ onRestored, open: openFromLink = false }: { onRestored: () => void; open?: boolean }) {
   const state = useResource(readBackupState, [])
   const list = useResource(readBackupList, [])
   const storage = useResource(readStorage, [])
@@ -46,6 +54,9 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
   const [saved, setSaved] = useState<BackupOutcome | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [chosen, setChosen] = useState<ReadableBackup | null>(null)
+  const [unfolded, setUnfolded] = useState(openFromLink)
+  // Folded, the chevron points the way the line runs — `CardShell`'s rule, from the one value `<html dir>` comes from.
+  const rtl = useDirection() === 'rtl'
   const words = useWords(BACKUP_WORDS)
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
@@ -71,31 +82,40 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
 
   const backup = state.data?.backup ?? null
   const loadError = state.error ?? list.error
+  /** Something he must see: it holds the panel open whatever was pressed (D-364). */
+  const problem = loadError !== null || (list.data?.daily.enabled === true && list.data.daily.failure !== null)
+  const open = unfolded || problem
 
   return (
-    <section className={styles.panel} aria-labelledby="backup-heading">
-      <div className={styles.header}>
-        <h2 className={styles.title} id="backup-heading">
-          {words.title}
-        </h2>
+    <Collapsible.Root open={open} onOpenChange={setUnfolded} asChild>
+      <section className={styles.panel} aria-labelledby="backup-heading" data-backup-panel={open ? 'open' : 'folded'}>
+        <div className={styles.header}>
+          {/* The heading holds the toggle — the accordion pattern — so the title is what he presses to unfold it. */}
+          <h2 className={styles.title} id="backup-heading">
+            <Collapsible.Trigger className={styles.toggle} disabled={problem}>
+              <span className={styles.chevron} aria-hidden="true">{open ? '▾' : rtl ? '◂' : '▸'}</span>
+              {words.title}
+            </Collapsible.Trigger>
+          </h2>
 
-        <div className={styles.actions}>
-          <Button variant="secondary" disabled={saving} onClick={() => void handleBackup()}>
-            {saving ? words.saving : words.now}
-          </Button>
+          <p className={styles.status}>
+            {state.loading && words.checking}
+
+            {!state.loading && backup === null && words.none}
+
+            {/* The time isolates its own figures (`takenAt`), so the span only sets the digits' width. */}
+            {backup !== null &&
+              words.last(<span className="tabular">{takenAtLabel(backup.created_at, words.takenAt)}</span>, backup)}
+          </p>
+
+          <div className={styles.actions}>
+            <Button variant="ghost" size="sm" disabled={saving} onClick={() => void handleBackup()}>
+              {saving ? words.saving : words.now}
+            </Button>
+          </div>
         </div>
-      </div>
 
-      <p className={styles.status}>
-        {state.loading && words.checking}
-
-        {!state.loading && backup === null && words.none}
-
-        {/* The time isolates its own figures (`takenAt`), so the span only sets the digits' width. */}
-        {backup !== null &&
-          words.last(<span className="tabular">{takenAtLabel(backup.created_at, words.takenAt)}</span>, backup)}
-      </p>
-
+        <Collapsible.Content className={styles.content}>
       {list.data !== null && <DailyLine data={list.data} />}
 
       {list.data !== null && list.data.backups.length > 0 && (
@@ -124,6 +144,7 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
           {words.storage(sizeLabel(storage.data.bytes), storage.data.deletedCards)}
         </p>
       )}
+        </Collapsible.Content>
 
       {/*
         **A press that wrote nothing says so, and says when the copy that already holds it was taken**
@@ -169,7 +190,8 @@ export function BackupPanel({ onRestored }: { onRestored: () => void }) {
           }}
         />
       )}
-    </section>
+      </section>
+    </Collapsible.Root>
   )
 }
 

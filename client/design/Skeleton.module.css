@@ -1,0 +1,94 @@
+/* The outline of the rows that are coming (UX-1 item 5, D-370): hairline-coloured bars, one gentle sweep. */
+.skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 1.5rem;
+}
+
+.sync-rows {
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.fill-rows {
+  padding-block: var(--space-1);
+}
+
+.terminal-facts {
+  justify-content: space-between;
+}
+
+.bar {
+  display: block;
+  block-size: 0.7rem;
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--border) 0%, var(--border-strong) 50%, var(--border) 100%);
+  background-size: 200% 100%;
+  animation: sweep 1.4s var(--ease-out) infinite;
+}
+
+.tick {
+  inline-size: 0.9rem;
+  block-size: 0.9rem;
+}
+
+.tag {
+  inline-size: 3.5rem;
+}
+
+.clock {
+  inline-size: 2.75rem;
+}
+
+.text {
+  flex: 1;
+  max-inline-size: 16rem;
+}
+
+.button {
+  inline-size: 4.5rem;
+  block-size: 1.4rem;
+  margin-inline-start: auto;
+}
+
+.label {
+  inline-size: 6rem;
+}
+
+.value {
+  inline-size: 9rem;
+}
+
+/* Kept for assistive tech and for the specs that wait on the words; not drawn. */
+.hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@keyframes sweep {
+  from {
+    background-position: 100% 0;
+  }
+
+  to {
+    background-position: -100% 0;
+  }
+}
+
+/* Motion that only says "working": with reduced motion, a still outline says the same. */
+@media (prefers-reduced-motion: reduce) {
+  .bar {
+    animation: none;
+  }
+}
