@@ -77,6 +77,7 @@ const fill = (over: Partial<TradeFill> = {}): TradeFill => ({
   swap_minor: 0,
   broker_time: '2026-10-06T14:46:13',
   occurred_at: '2026-10-06T15:16:13+03:30',
+  clock_assumed: false,
   scale: 100,
   ...over,
 })

@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import type { BrokerClock } from './broker-clock.ts'
+import type { ChosenOffset } from './clock-history.ts'
 import type { Deal, OpeningOrder } from './schemas/deal.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { Ticket } from './schemas/primitives.ts'
@@ -38,8 +38,9 @@ const XAUUSD: Instrument = {
 
 const JOURNAL = [XAUUSD] as const
 
-const MEASURED: BrokerClock = { state: 'measured', offset_minutes: 180 }
-const UNMEASURED: BrokerClock = { state: 'unmeasurable', reason: 'quote-not-advancing', detail: 'the market is closed' }
+const MEASURED: ChosenOffset = { offset_minutes: 180, assumed: false }
+/** The clock this read could not measure: nothing is placed (the day-21 fallback). */
+const UNMEASURED = null
 
 const deal = (overrides: Partial<Deal> = {}): Deal => ({
   ticket: 'DEAL:341997839',
@@ -119,6 +120,7 @@ describe('his opening deal', () => {
           swap_minor: 0,
           broker_time: '2026-10-06T11:35:33',
           occurred_at: '2026-10-06T12:05:33+03:30',
+          clock_assumed: false,
           scale: 100,
         },
       })
@@ -237,7 +239,7 @@ describe('the clock, and what a fill does without one', () => {
   it('moves the instant with the measured offset, and nothing else about the fill', () => {
     inTehran(() => {
       const summer = tradeFillFor(deal(), NO_ORDER, JOURNAL, MEASURED, NOTHING_TAKEN)
-      const winter = tradeFillFor(deal(), NO_ORDER, JOURNAL, { state: 'measured', offset_minutes: 120 }, NOTHING_TAKEN)
+      const winter = tradeFillFor(deal(), NO_ORDER, JOURNAL, { offset_minutes: 120, assumed: false }, NOTHING_TAKEN)
       expect(summer.ok && summer.fill.occurred_at).toBe('2026-10-06T12:05:33+03:30')
       expect(winter.ok && winter.fill.occurred_at).toBe('2026-10-06T13:05:33+03:30')
       // The stamp is the broker's and the offset is ours, so the one cannot move the other.

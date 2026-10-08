@@ -149,6 +149,7 @@ describe('his own day, read end to end', () => {
         swap_minor: 0,
         broker_time: '2026-10-06T11:35:33',
         occurred_at: expect.stringMatching(/^2026-10-06T\d\d:\d\d:33[+-]\d\d:\d\d$/) as string,
+        clock_assumed: false, // the read's own measurement is of the deal's own date (D-358)
         scale: 100,
       },
     })

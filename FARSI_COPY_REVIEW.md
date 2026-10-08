@@ -1154,3 +1154,12 @@ broker's, and the signed amount (`+500.00 USD`), with no new word.
 1. «واریز یا برداشت» for the kind's name — or «تراز» / «تراکنش حساب»?
 2. «اختلاف ساعت» for the broker's *offset* (in `clockAssumed`) — or «منطقهٔ زمانی»?
 3. «جای‌گذاری می‌شود» for a deal being *placed* on its date — or «ثبت می‌شود»?
+
+## 34. Closures, withdrawn plans, and the fill panel's clock (day 23B-5) — **PROPOSED, awaiting the owner's ruling**
+
+Shipped marked PROPOSED, as 23B-1d through 23B-4 did. «اختلاف ساعت» reused as approved in §35. Tickets, offsets and
+times stay Latin and isolated.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `deals.clockAssumed` (fill) | under a row of the fill panel placed with an offset measured on another date | The broker's clock was not measured for this date, so this trade opens with the offset measured on another date — check its time. | ساعت بروکر برای این تاریخ سنجیده نشده، پس این معامله با اختلاف ساعتِ تاریخ دیگری باز می‌شود — زمانش را بررسی کنید. |

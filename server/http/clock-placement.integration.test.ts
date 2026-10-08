@@ -15,6 +15,7 @@ import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { createApp } from './app.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
+import type { DealsAnswer } from './terminal-deals.ts'
 import { mountTerminal } from './terminal.ts'
 
 /**
@@ -94,12 +95,14 @@ async function journal(kept: readonly Measurement[]) {
     (await (await app.request(`/api/terminal/missing-sync?account=${account.id}`)).json()) as DaySyncAnswer
   const daySync = async (day: string): Promise<DaySyncAnswer> =>
     (await (await app.request(`/api/terminal/day-sync?account=${account.id}&day=${day}`)).json()) as DaySyncAnswer
+  const fillPanel = async (day: string): Promise<DealsAnswer> =>
+    (await (await app.request(`/api/terminal/deals?account=${account.id}&day=${day}`)).json()) as DealsAnswer
   const applyMissing = (fingerprint: string | null, ticked: string[]) =>
     app.request('/api/terminal/missing-sync', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account: account.id, fingerprint, ticked }),
     })
-  return { account, missing, daySync, applyMissing }
+  return { account, missing, daySync, fillPanel, applyMissing }
 }
 
 const rowsOf = (answer: DaySyncAnswer) => (answer.proposal?.ok === true ? answer.proposal.rows : [])
@@ -148,5 +151,38 @@ describe('a deal of broker 10-23 22:50, read on 10-27 after the clock moved', ()
     expect(again.proposal?.ok === true ? again.proposal.synced.map((row) => row.ticket) : []).toEqual(['DEAL:900000101'])
     expect(listCardsByDay(temp.db, account.id, '2026-10-23')).toEqual([written])
     expect(listCardsByDay(temp.db, account.id, '2026-10-24')).toEqual([])
+  })
+})
+
+/**
+ * **The fill panel places a deal by the offset of its own date too** (day 23B-5, D-353 closed). Until now
+ * `dealOffersFor` converted with the read's offset, so a `#trade` filled by hand on 10-27 from the deal of broker
+ * 10-23 22:50 opened its form at 00:20 — an hour late, and on the next day. The form's time box is editable and
+ * the tab is still his (§5); what this pins is the time the form OPENS with, and that it says when it assumed.
+ */
+describe('the fill panel, read on 10-27 after the clock moved', () => {
+  const offered = (answer: DealsAnswer) =>
+    answer.offers.map(({ deal, outcome }) =>
+      outcome.ok ? { ticket: deal.ticket, at: outcome.fill.occurred_at, assumed: outcome.fill.clock_assumed } : { ticket: deal.ticket })
+
+  it('opens the 10-23 22:50 deal at his 23:20 on 10-23, with the offset measured for its date', async () => {
+    const { fillPanel } = await journal(ACROSS)
+    expect(offered(await fillPanel('2026-10-23'))).toEqual([
+      { ticket: 'DEAL:900000101', at: '2026-10-23T23:20:00+03:30', assumed: false },
+    ])
+  })
+
+  it('uses the earlier offset between two measurements that disagree, and says the clock was assumed', async () => {
+    const { fillPanel } = await journal(GAP)
+    expect(offered(await fillPanel('2026-10-23'))).toEqual([
+      { ticket: 'DEAL:900000101', at: '2026-10-23T23:20:00+03:30', assumed: true },
+    ])
+  })
+
+  it('before any kept measurement it can only use the read’s own offset — and says so', async () => {
+    const { fillPanel } = await journal([])
+    expect(offered(await fillPanel('2026-10-23'))).toEqual([
+      { ticket: 'DEAL:900000101', at: '2026-10-24T00:20:00+03:30', assumed: true },
+    ])
   })
 })

@@ -107,7 +107,8 @@ async function serve(
         balance_deals_on_day: 10,
         // Through the route's own join (`dealOffersFor`), so the stop a row offers is paired with its
         // deal here exactly as the server would pair it — not by a rule written twice.
-        offers: dealOffersFor(snapshot, [XAUUSD], clock, held),
+        // No kept history: the stub's journal has none, so each deal is placed by this read's own measurement (D-358).
+        offers: dealOffersFor(snapshot, [XAUUSD], held, []),
       },
     }),
   )

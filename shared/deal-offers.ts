@@ -1,7 +1,8 @@
-import type { BrokerClock } from './broker-clock.ts'
+import { measurementOf } from './broker-clock.ts'
 import { kindFilledFrom } from './card-kinds/index.ts'
 import { linkCandidates } from './card-kinds/link.ts'
 import type { CardKindId } from './card-kinds/types.ts'
+import { offsetFor, withReading, type Measurement } from './clock-history.ts'
 import type { Deal, DealsSnapshot } from './schemas/deal.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { Ticket } from './schemas/primitives.ts'
@@ -35,17 +36,31 @@ export interface DealOffer {
  *
  * A deal with no matching order gets `null` and is **still offered** — see `tradeFillFor`'s seed: the
  * journal then knows of no stop on that trade, which is the honest answer and not a refusal.
+ *
+ * **Each deal is placed by the offset valid on its own date** (day 23B-5, D-358; D-353's gap closed): the kept
+ * history with this read's own measurement last (`withReading`), as both syncs place theirs (D-352) — so a deal of
+ * 10-23 filled by hand on 10-27, after the broker's clock moved, opens its form at the hour it happened. `clockHistory`
+ * is required with no default, for D-352's reason: forgetting it must not quietly place by today's offset. A clock
+ * this read could not measure places nothing (the day-21 fallback, unchanged): the form keeps his own time.
  */
 export function dealOffersFor(
   snapshot: DealsSnapshot,
   instruments: readonly Instrument[],
-  clock: BrokerClock,
   taken: readonly Ticket[],
+  clockHistory: readonly Measurement[],
 ): DealOffer[] {
+  const reading = measurementOf(snapshot.clock)
+  const history = reading === null ? null : withReading(clockHistory, reading)
   const byOrder = new Map(snapshot.opening_orders.map((order) => [order.order, order]))
   return snapshot.deals.map((deal) => ({
     deal,
-    outcome: tradeFillFor(deal, byOrder.get(deal.order) ?? null, instruments, clock, taken),
+    outcome: tradeFillFor(
+      deal,
+      byOrder.get(deal.order) ?? null,
+      instruments,
+      history === null ? null : offsetFor(deal.broker_time_unix, history),
+      taken,
+    ),
   }))
 }
 

@@ -1,4 +1,5 @@
-import { brokerStampIso, occurredAtFor, type BrokerClock } from './broker-clock.ts'
+import { brokerStampIso, occurredAtFor } from './broker-clock.ts'
+import type { ChosenOffset } from './clock-history.ts'
 import type { PositionColumns } from './card-kinds/position.ts'
 import type { Deal, DealEntry, DealType, OpeningOrder } from './schemas/deal.ts'
 import type { Direction, Ticket } from './schemas/primitives.ts'
@@ -125,6 +126,8 @@ export interface TradeFill {
    * null means is that nothing here will claim an instant it cannot derive — which is the whole of §5.
    */
   occurred_at: string | null
+  /** **No measurement vouches for the deal's own date** (`offsetFor`, 23B-5, D-358) — false when `occurred_at` is null. */
+  clock_assumed: boolean
   /**
    * The scale both systems agreed on. Carried rather than looked up again, so that anything *showing*
    * these integers formats them with the scale they were *checked* against: two lookups are two chances
@@ -158,6 +161,7 @@ function instrumentFor(symbol: string, instruments: readonly Instrument[]): Inst
 /**
  * **What a `#trade` form opens with for this deal, or why it may not open at all.**
  *
+ * @param offset the broker offset valid on the deal's own date (`offsetFor`), or null when the clock was not measured.
  * @param taken the tickets already held by a live `#trade` in this account — read from the store, never
  *   inferred from what this function has already answered.
  */
@@ -165,7 +169,7 @@ export function tradeFillFor(
   deal: Deal,
   openingOrder: OpeningOrder | null,
   instruments: readonly Instrument[],
-  clock: BrokerClock,
+  offset: ChosenOffset | null,
   taken: readonly Ticket[],
 ): TradeFillOutcome {
   /**
@@ -235,7 +239,8 @@ export function tradeFillFor(
       commission_minor: deal.commission_minor,
       swap_minor: deal.swap_minor,
       broker_time: brokerStampIso(deal.broker_time_unix),
-      occurred_at: clock.state === 'measured' ? occurredAtFor(deal.broker_time_unix, clock.offset_minutes) : null,
+      occurred_at: offset === null ? null : occurredAtFor(deal.broker_time_unix, offset.offset_minutes),
+      clock_assumed: offset !== null && offset.assumed,
       scale: instrument.price_scale,
     },
   }

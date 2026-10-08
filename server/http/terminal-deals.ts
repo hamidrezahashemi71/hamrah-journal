@@ -8,6 +8,7 @@ import type { DealsReading } from '../../shared/schemas/deal.ts'
 import { bindingOf, type Binding } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { ticketsHeldBy } from '../repository/card-refusals.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
@@ -142,7 +143,8 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db, now: () => D
     const filled = kindFilledFrom('DEAL', 'opening')
     const taken = filled === null ? [] : ticketsHeldBy(db, account.id, filled.id)
 
-    const offers = dealOffersFor(reading.snapshot, instruments, clock, taken)
+    // Each deal placed by the offset of its own date, with the measurement just kept among them (23B-5, D-358).
+    const offers = dealOffersFor(reading.snapshot, instruments, taken, listOffsets(db, account.id))
 
     const balance_deals_on_day = balanceDealsOnDay(day.data, reading.snapshot.balance_deal_times)
 

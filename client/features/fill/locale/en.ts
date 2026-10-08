@@ -123,6 +123,8 @@ const en = {
      */
     clockUnmeasurable:
       'The broker’s clock could not be measured just now, so these trades will open with your own time rather than the broker’s. The broker’s own stamp is shown on each row and is saved with the card.',
+    /** Under a row placed with an offset no measurement of its own date vouches for (23B-5, D-358). */
+    clockAssumed: 'The broker’s clock was not measured for this date, so this trade opens with the offset measured on another date — check its time.',
   },
 } as const
 

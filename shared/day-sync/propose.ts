@@ -147,9 +147,8 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
       closings.push(deal)
       continue
     }
-    // The fill's own instant is replaced below by the placed one; it is handed the same offset so the two cannot differ.
-    const dealClock = { state: 'measured', offset_minutes: placed(deal.broker_time_unix).offset_minutes } as const
-    const outcome = tradeFillFor(deal, openingOrders.get(deal.order) ?? null, instruments, dealClock, tradeTickets)
+    // Handed the placed offset itself, so the fill's instant and the row's are one placement (23B-5, D-358).
+    const outcome = tradeFillFor(deal, openingOrders.get(deal.order) ?? null, instruments, placed(deal.broker_time_unix), tradeTickets)
     if (!outcome.ok) {
       if (outcome.refusal.reason === 'ticket-taken') synced.push({ ticket: deal.ticket, kind: tradeKind.id })
       else refused.push({ ticket: deal.ticket, symbol: deal.symbol, refusal: outcome.refusal })

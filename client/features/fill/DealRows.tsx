@@ -92,6 +92,10 @@ export function DealRows({ offers, clock, omitted, currency, onFill }: DealRowsP
                 <Button variant="secondary" size="sm" onClick={() => { onFill(outcome.fill) }}>
                   {words.deals.fill}
                 </Button>
+                {/* Placed with an offset no measurement of the deal's own date vouches for (23B-5, D-358). */}
+                {outcome.fill.clock_assumed && (
+                  <span className={`${styles.muted} ${styles.wholeLine}`} data-fill-clock-assumed>{words.deals.clockAssumed}</span>
+                )}
               </>
             ) : (
               <>
