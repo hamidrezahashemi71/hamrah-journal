@@ -1,3 +1,4 @@
+import type { Measurement } from '../clock-history.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
@@ -35,6 +36,19 @@ interface SyncFacts {
    */
   readonly openedOn?: string
   readonly snapshot: DealsSnapshot
+  /**
+   * **The broker's clock as kept so far** (`broker_clock_offsets`, oldest broker day first; day 23B-4). Each stamp is
+   * placed by the offset valid on its date; this read's own measurement is appended by the engine. Required, with no
+   * default: forgetting it must not quietly place every deal by today's offset.
+   */
+  readonly clockHistory: readonly Measurement[]
+  /**
+   * **What a deposit or a withdrawal is judged against** (23B-4): the account's initial balance, and whether this read
+   * reaches back to the day it opened (the exact-sum rule, `openingDeposits`). Null: no balance row is proposed — a
+   * caller that does not know the account cannot tell the initial balance's money from new money. Required, so the
+   * routes cannot leave it out by forgetting it.
+   */
+  readonly balanceFacts: { readonly initialBalanceMinor: number; readonly readsTheOpening: boolean } | null
   readonly instruments: readonly Instrument[]
   readonly binding: Binding
   /** Every live card in the account that holds a ticket, of any kind — what is already synced. */

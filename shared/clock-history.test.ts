@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { occurredAtFor } from './broker-clock.ts'
-import { offsetFor, type Measurement } from './clock-history.ts'
+import { clockChanges, offsetFor, placeStamp, withReading, type Measurement } from './clock-history.ts'
 import { localDay } from './time.ts'
 
 /**
@@ -99,3 +99,87 @@ describe('offsetFor when no measurement vouches for the date — "clock assumed"
     })
   })
 })
+
+describe('placeStamp and withReading (23B-4)', () => {
+  it('places a stamp exactly as offsetFor and occurredAtFor do by hand', () => {
+    expect(placeStamp(broker('2026-10-23', '22:50'), ACROSS_THE_CHANGE)).toEqual({
+      instant: '2026-10-23T23:20:00+03:30', day: '2026-10-23', offset_minutes: 180, assumed: false,
+    })
+  })
+
+  it('puts this read’s own measurement last, after everything kept', () => {
+    const today = { broker_day: '2026-10-27', offset_minutes: 120 }
+    expect(withReading(ACROSS_THE_CHANGE, today)).toEqual([...ACROSS_THE_CHANGE, today])
+    expect(withReading([], today)).toEqual([today])
+  })
+})
+
+describe('clockChanges — the one-time notice (23B-4)', () => {
+  const kept = (broker_day: string, offset_minutes: number, noticed_at: string | null = null) => ({ broker_day, offset_minutes, noticed_at })
+
+  it('names a measurement whose offset differs from the one before it', () => {
+    expect(clockChanges([kept('2026-10-20', 180), kept('2026-10-23', 180), kept('2026-10-26', 120)])).toEqual([
+      { broker_day: '2026-10-26', from_minutes: 180, to_minutes: 120 },
+    ])
+  })
+
+  it('says nothing about the first measurement ever — nothing moved', () => {
+    expect(clockChanges([kept('2026-10-20', 180)])).toEqual([])
+    expect(clockChanges([])).toEqual([])
+  })
+
+  it('never offers a change he dismissed again', () => {
+    expect(clockChanges([kept('2026-10-20', 180), kept('2026-10-26', 120, '2026-10-26T10:00:00+03:30')])).toEqual([])
+  })
+
+  it('names a day measured with two offsets, in the order they were taken', () => {
+    expect(clockChanges([kept('2026-10-25', 180), kept('2026-10-25', 120)])).toEqual([
+      { broker_day: '2026-10-25', from_minutes: 180, to_minutes: 120 },
+    ])
+  })
+})
+
+/**
+ * **Never a wrong offset without saying so** (`scope-warden`'s redirect, 23B-4). A clock that changes once, at a broker
+ * midnight (Alpari's moves at 03:00 on a Sunday, when no deal is made), measured truthfully on a random set of days
+ * ending with the read's own:
+ * whatever `offsetFor` answers without `assumed` must be the offset that was really in force on the stamp's date. A
+ * deterministic generator, so a failure is reproducible from its seed.
+ */
+describe('offsetFor, over random histories', () => {
+  it('is right on every date it does not mark assumed', () => {
+    let seed = 20_261_025
+    const next = (below: number): number => {
+      // Park–Miller: every product stays below 2^53, so the sequence is exact and the same on every run.
+      seed = (seed * 48_271) % 2_147_483_647
+      return seed % below
+    }
+    const dayOf = (index: number): string => brokerDay(Date.UTC(2026, 9, 1) / 1000 + index * 86_400)
+    let judged = 0
+    for (let trial = 0; trial < 2_000; trial += 1) {
+      const change = 1 + next(28)
+      const before = 15 * (next(57) - 28)
+      const after = before + 15 * (1 + next(8)) * (next(2) === 0 ? 1 : -1)
+      const truth = (index: number): number => (index < change ? before : after)
+      // The last day is always measured: it is the read itself, which every sync appends (`withReading`), so no deal is
+      // ever dated after the latest measurement.
+      const measured = Array.from({ length: 30 }, (_unused, index) => index).filter((index) => index === 29 || next(4) === 0)
+      const [first, ...rest] = measured.map((index) => ({ broker_day: dayOf(index), offset_minutes: truth(index) }))
+      if (first === undefined) continue
+      const day = next(30)
+      const chosen = offsetFor(brokerUnixOf(dayOf(day), next(86_400)), [first, ...rest])
+      if (chosen.assumed) continue
+      judged += 1
+      expect({ trial, day, offset: chosen.offset_minutes }).toEqual({ trial, day, offset: truth(day) })
+    }
+    // A generator that never produced a measured date would pass vacuously — it did once, before Park–Miller.
+    expect(judged).toBeGreaterThan(500)
+  })
+})
+
+function brokerDay(unix: number): string {
+  return new Date(unix * 1000).toISOString().split('T')[0] ?? ''
+}
+function brokerUnixOf(day: string, second: number): number {
+  return Date.parse(`${day}T00:00:00Z`) / 1000 + second
+}

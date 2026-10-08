@@ -123,7 +123,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         ref={headerRef}
         month={month}
         view={view}
-        reconciliation={data.reconciliation}
+        reconciliation={data.reconciliation} clockChanges={data.clockChanges}
         account={account.data}
         onSynced={() => { reloadAfterWrite(); setWrites((written) => written + 1) }}
         currency={currency}

@@ -1,4 +1,4 @@
-import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
+import { WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 
 /**
@@ -39,7 +39,7 @@ export const CALCULATOR_KEY = 'c'
 
 /** `'1' -> 'ANALYSIS'`, in registry order. */
 export const KIND_FOR_DIGIT: ReadonlyMap<string, CardKindId> = new Map(
-  CARD_KIND_LIST.slice(0, MAX_DIGIT_SHORTCUTS).map((kind, index) => [String(index + 1), kind.id]),
+  WRITABLE_KIND_LIST.slice(0, MAX_DIGIT_SHORTCUTS).map((kind, index) => [String(index + 1), kind.id]),
 )
 
 /** The same map read the other way, for the hint each picker button renders. */

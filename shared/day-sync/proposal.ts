@@ -19,6 +19,7 @@ export type RowColumns = Partial<Pick<
   Card,
   | 'symbol' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'volume_lots_hundredths'
   | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time' | 'profit_minor' | 'loss_minor'
+  | 'amount_minor'
 >> & { readonly occurred_at: string }
 
 /**
@@ -99,6 +100,12 @@ export interface SyncRow {
   /** Prices are integers at this scale; carried so the preview formats them with the scale checked. */
   readonly scale: number
   /**
+   * **The broker's clock was not measured for this row's date** (23B-4, owner's ruling): the row is placed with the
+   * earlier offset — before the first measurement, or between two that disagree — and the preview says so. In the
+   * fingerprint, so a measurement landing between preview and confirm is a 409, never a silent re-placement.
+   */
+  readonly clock_assumed: boolean
+  /**
    * The plan this row is recorded from: a live card already holding the ticket, or a plan row of this
    * same sync (written first, in the same transaction). Null when there is none.
    */
@@ -118,6 +125,12 @@ export interface SyncRow {
    * nothing but his own two cards says they belong together. When he ticks it, it is the card's plan link.
    */
   readonly plan_twin: HandWrittenTwin | null
+  /**
+   * **A deposit or a withdrawal before the first trade, among opening rows that do not add up to the initial balance**
+   * (23B-4, D-339's rule kept): what they sum to beside the initial balance. Such a row starts unticked — the initial
+   * balance may already hold that money, and ticking it could count it twice. Null on every other row.
+   */
+  readonly opening_sum: { readonly sum_minor: number; readonly initial_minor: number } | null
   /**
    * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
    * card unasked), he deleted the card that held it (D-324), or — on a `#result` — the `#trade` row it settles is

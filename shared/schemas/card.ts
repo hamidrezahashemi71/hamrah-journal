@@ -126,6 +126,11 @@ export const CardRowSchema = z.strictObject({
   swap_minor: MinorAmountSchema.nullable().default(null),
   /** The broker's wall clock, verbatim, with no offset — `occurred_at` is the instant (D-276). */
   mt5_broker_time: BrokerTimeSchema.nullable().default(null),
+  /**
+   * **A deposit (+) or a withdrawal (−)** — 0015, the `#balance` kind's only money (23B-4). Kept out of
+   * `profit_minor`/`loss_minor`, which are a result's: it moves the balance and never P/L (D-340).
+   */
+  amount_minor: MinorAmountSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -158,6 +163,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'commission_minor',
   'swap_minor',
   'mt5_broker_time',
+  'amount_minor',
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {

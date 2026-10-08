@@ -8,6 +8,7 @@ import { listLiveCardsFrom, listTicketedCards } from '../repository/card-batch.t
 import type { TerminalSource } from '../terminal/connector.ts'
 import { accountBalanceMinor } from './account-balance.ts'
 import { readMissing } from './missing-sync.ts'
+import { listOffsets } from '../repository/broker-clock-offsets.ts'
 
 /**
  * **The reconciliation badge's one read** (day 23B-2): the journal's balance against MetaTrader's, and on a
@@ -42,6 +43,7 @@ export function reconciliationRoutes(source: TerminalSource, db: Db, now: () => 
           state: 'read', snapshot: missing.reading.snapshot, proposal: missing.answer.proposal,
           ticketed: listTicketedCards(db, account.id), scopeCards: listLiveCardsFrom(db, account.id, account.opened_on),
           openedOn: account.opened_on, initialBalanceMinor: account.initial_balance_minor,
+          clockHistory: listOffsets(db, account.id),
         }
     return reconcile(journal, mt5, history)
   }

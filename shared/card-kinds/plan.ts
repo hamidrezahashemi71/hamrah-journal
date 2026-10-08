@@ -64,6 +64,7 @@ export const planKind = {
   schema: PlanPayloadSchema,
   /** A plan is drawn on a chart before it is taken, so it carries screenshots like the rest. */
   hasImages: true,
+  entry: 'form',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

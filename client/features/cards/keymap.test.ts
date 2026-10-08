@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
+import { CARD_KIND_LIST, WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import {
   CALCULATOR_KEY,
   digitForKind,
@@ -61,18 +61,24 @@ describe('the digits come from the registry', () => {
    * map is exactly the registry, positionally, so a fifth kind is reachable by `5` the moment it is
    * registered and nobody has to remember a keyboard file exists.
    */
-  it('assigns each kind the digit of its position in CARD_KIND_LIST', () => {
-    for (const [index, kind] of CARD_KIND_LIST.entries()) {
+  it('assigns each kind he writes the digit of its position among them', () => {
+    for (const [index, kind] of WRITABLE_KIND_LIST.entries()) {
       expect(digitForKind(kind.id), `${kind.id} is kind number ${String(index + 1)}`).toBe(
         String(index + 1),
       )
     }
-    expect(KIND_FOR_DIGIT.size).toBe(CARD_KIND_LIST.length)
+    expect(KIND_FOR_DIGIT.size).toBe(WRITABLE_KIND_LIST.length)
   })
 
-  it('has no shortcut on 0, or on any digit past the registry', () => {
+  /** 23B-4: a kind only a sync writes has no digit, and the five he learned did not move. */
+  it('gives a sync-only kind no digit, and leaves the five digits where they were', () => {
+    for (const kind of CARD_KIND_LIST.filter((one) => one.entry === 'sync-only')) expect(digitForKind(kind.id)).toBeNull()
+    expect(['1', '2', '3', '4', '5'].map(kindForDigit)).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'])
+  })
+
+  it('has no shortcut on 0, or on any digit past the kinds he writes', () => {
     expect(kindForDigit('0')).toBeNull()
-    expect(kindForDigit(String(CARD_KIND_LIST.length + 1))).toBeNull()
+    expect(kindForDigit(String(WRITABLE_KIND_LIST.length + 1))).toBeNull()
   })
 
   it('is not confused by a letter or an empty key', () => {

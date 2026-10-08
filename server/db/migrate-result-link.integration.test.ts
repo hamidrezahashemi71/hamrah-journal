@@ -38,9 +38,9 @@ afterEach(() => {
 /** The constraint that refused a write, by name — never a bare /CHECK/, which any rule satisfies. */
 const refusedBy = (constraint: string): RegExp => new RegExp(`CHECK constraint failed: ${constraint}`)
 
-/** A row as a journal before 0014 holds it: the new column does not exist there. */
+/** A row as a journal before 0014 holds it: the new column does not exist there, nor 0015's `amount_minor` (23B-4). */
 const before0014 = (row: object): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'settles_card_id'))
+  Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'settles_card_id' && column !== 'amount_minor'))
 
 function insertInto(db: Db, table: string, row: Record<string, unknown>): void {
   const columns = Object.keys(row)
@@ -121,7 +121,7 @@ describe('0014 on a journal at 0013', () => {
     ])
     // The ticket rule still refuses a second live card holding one deal — the index came back unique.
     expect(() => {
-      insertInto(journal, 'cards', { ...makeTradeCard(account.id, { mt5_ticket: trade.mt5_ticket }), settles_card_id: null })
+      insertInto(journal, 'cards', { ...before0014(makeTradeCard(account.id, { mt5_ticket: trade.mt5_ticket })), settles_card_id: null })
     }).toThrow(/UNIQUE constraint failed/)
   })
 

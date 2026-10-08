@@ -9,6 +9,12 @@ describe('dayTally', () => {
     expect(dayTally(['PLAN', 'TRADE', 'TRADE', 'RESULT', 'NOTE'])).toEqual({ opened: 2, settled: 1 })
   })
 
+  /** D-340 (23B-4): a deposit or a withdrawal is not a trade and closes none — the tally never counts one. */
+  it('counts no deposit or withdrawal as a trade or a result', () => {
+    expect(dayTally(['TRADE', 'BALANCE', 'RESULT', 'BALANCE'])).toBeNull()
+    expect(dayTally(['TRADE', 'TRADE', 'BALANCE', 'RESULT'])).toEqual({ opened: 2, settled: 1 })
+  })
+
   it('says nothing when every trade has a result', () => {
     expect(dayTally(['TRADE', 'RESULT', 'TRADE', 'RESULT'])).toBeNull()
   })

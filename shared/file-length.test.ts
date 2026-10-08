@@ -49,8 +49,9 @@ const RECORDED_ON_11E: Readonly<Record<string, number>> = Object.freeze({
 const GRANDFATHERED: Readonly<Record<string, number>> = {
   // Day 22: `/api/health`'s build identity (D-308) would have taken this past its ceiling, so the route and
   // its D-070 reasoning moved to `health.ts` whole. Eighteen lines paid off. Day 23A-2: `balanceAtPlan` moved
-  // to `balance-at-plan.ts` when the day sync became a second caller — thirty-one more.
-  'server/http/app.ts': 436,
+  // to `balance-at-plan.ts` when the day sync became a second caller — thirty-one more. Day 23B-4: the clock
+  // notice's mount would have grown it, so the card counts route moved to `deleted-cards.ts`, beside its delete.
+  'server/http/app.ts': 425,
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.

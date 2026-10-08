@@ -72,6 +72,7 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     commission_minor: null,
     swap_minor: null,
     mt5_broker_time: null,
+    amount_minor: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
@@ -144,8 +145,15 @@ const SAMPLE_COLUMNS: Record<string, unknown> = {
   timeframe: 'M15',
   profit_minor: 0,
   loss_minor: 0,
+  amount_minor: 100_000,
   ...POSITION,
 }
+
+/**
+ * A kind only a sync writes (`#balance`, 23B-4) always carries the broker's ticket and stamp — its schema requires them.
+ * Only such a kind gets these, so no other kind's sample starts holding a ticket a test did not give it.
+ */
+const SYNC_ONLY_SAMPLE: Record<string, unknown> = { mt5_ticket: 'DEAL:400000001', mt5_broker_time: '2026-10-06T16:31:40' }
 
 export function makeCardOfKind(
   accountId: string,
@@ -160,7 +168,8 @@ export function makeCardOfKind(
     ]),
   )
 
-  return makeCard(accountId, { kind: kind.id, ...filled, ...overrides })
+  const synced = kind.entry === 'sync-only' ? SYNC_ONLY_SAMPLE : {}
+  return makeCard(accountId, { kind: kind.id, ...filled, ...synced, ...overrides })
 }
 
 export function makeImage(cardId: string, overrides: Partial<CardImage> = {}): CardImage {

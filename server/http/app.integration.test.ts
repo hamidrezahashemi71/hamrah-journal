@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createApp } from './app.ts'
 import { createCardImage } from '../repository/card-images.ts'
-import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { CARD_KIND_LIST, WRITABLE_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import { createCard } from '../repository/cards.ts'
 import { makeCardOfKind, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
@@ -211,6 +211,26 @@ describe('cards', () => {
     expect(((await response.json()) as { error: string }).error).toMatch(/profit_minor/)
   })
 
+  /** 23B-4: a `#balance` is the broker's fact, written by a sync only — never created or edited by a request. */
+  it('refuses to create a card of a kind only a sync writes', async () => {
+    const accountId = await createAccount()
+    const response = await post('/api/cards', {
+      account_id: accountId, kind: 'BALANCE', amount_minor: 50_000, mt5_ticket: 'DEAL:400000001', mt5_broker_time: '2026-10-06T16:31:40',
+    })
+    expect(response.status).toBe(400)
+    // The validator answers with the schema's issues; the sentence is the refinement's own.
+    expect(JSON.stringify(await response.json())).toMatch(/written by a sync only/)
+  })
+
+  it('refuses to edit a card of a kind only a sync writes, and leaves it as it was', async () => {
+    const accountId = await createAccount()
+    const synced = createCard(temp.db, makeCardOfKind(accountId, CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition))
+    const response = await patch(`/api/cards/${synced.id}`, { body: 'typed over' })
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error: string }).error).toMatch(/written by a sync only, and is not edited/)
+    expect(await (await app.request(`/api/accounts/${accountId}/days/${synced.day}`)).json()).toMatchObject({ cards: [synced] })
+  })
+
   it('rejects a card for an account that does not exist, as a 400 not a 500', async () => {
     const response = await post('/api/cards', {
       account_id: '00000000-0000-4000-8000-000000000999',
@@ -370,10 +390,11 @@ describe('the balance a position was sized against', () => {
    * **Which kinds those are is read off the registry, not listed here.** The route decides the
    * same way — a column belongs to a kind exactly when that kind's payload schema declares it
    * (D-015) — so a test that named three kinds would be a second copy of the rule, and would go
-   * quietly out of date the moment a fifth kind arrived.
+   * quietly out of date the moment a fifth kind arrived. Only the kinds a request may create (23B-4): a sync-only kind is
+   * refused before this column is reached, and its own null is written by the sync (`reconciliation.integration`).
    */
   it.each(
-    CARD_KIND_LIST.filter((kind) => !Object.hasOwn(kind.schema.shape, 'balance_at_plan_minor')),
+    WRITABLE_KIND_LIST.filter((kind) => !Object.hasOwn(kind.schema.shape, 'balance_at_plan_minor')),
   )('is null on a $id', async (definition) => {
     const accountId = await createAccount()
     const created = await post('/api/cards', createBodyFor(accountId, definition))

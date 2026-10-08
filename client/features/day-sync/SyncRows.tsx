@@ -93,6 +93,7 @@ export function SyncRows({
         {columns.volume_lots_hundredths != null && <> <bdi dir="ltr">{formatLots(columns.volume_lots_hundredths)}</bdi></>}
         {columns.entry_price_scaled != null && <> <bdi dir="ltr">{formatScaled(columns.entry_price_scaled, row.scale)}</bdi></>}
         {net !== null && <> · <span data-sync-net>{words.net(`${formatMinor(net)} ${currency}`)}</span></>}
+        {columns.amount_minor != null && <> · <bdi dir="ltr" data-sync-amount>{`${columns.amount_minor > 0 ? '+' : ''}${formatMinor(columns.amount_minor)} ${currency}`}</bdi></>}
         {cost !== null && <> · <bdi dir="ltr">{cost}</bdi></>}
         {row.plan !== null && <> · {words.fromPlan}</>}
         {row.settles !== null && 'row_ticket' in row.settles && <> · {words.fromTrade}</>}

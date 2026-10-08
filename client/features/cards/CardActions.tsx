@@ -18,7 +18,8 @@ import { CARDS_WORDS } from './locale/index.ts'
  * slot rather than an `onRecord` prop, so this component stays ignorant of what the extra action is.
  */
 interface CardActionsProps {
-  onEdit: () => void
+  /** Null for a kind only a sync writes (23B-4): it has no form, so there is nothing to edit — delete stays. */
+  onEdit: (() => void) | null
   onDelete: () => void
   children?: ReactNode
 }
@@ -29,9 +30,11 @@ export function CardActions({ onEdit, onDelete, children }: CardActionsProps) {
   return (
     <>
       {children}
-      <Button size="sm" variant="ghost" onClick={onEdit}>
-        {words.edit}
-      </Button>
+      {onEdit !== null && (
+        <Button size="sm" variant="ghost" onClick={onEdit}>
+          {words.edit}
+        </Button>
+      )}
       <Button size="sm" variant="ghost" onClick={onDelete}>
         {words.delete}
       </Button>

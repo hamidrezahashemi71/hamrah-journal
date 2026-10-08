@@ -3,13 +3,14 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { BACKUP_FORMAT_VERSION } from '../../shared/schemas/backup.ts'
 import { openDb } from '../db/connection.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
 import { createCard, listAllCards } from '../repository/cards.ts'
 import { writeMediaFile } from '../media/storage.ts'
-import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
+import { makeAccount, makeCard, makeCardOfKind, makeImage } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { takeBackup, takeBackupIfChanged } from './export.ts'
 import { previewRestore, restoreNewestBackup, snapshotRoot } from './restore.ts'
@@ -256,6 +257,24 @@ describe('restoring', () => {
     restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
 
     expect(listAccounts(temp.db)).toEqual([account])
+  })
+
+  /**
+   * **A `#balance` card comes back whole** (23B-4, `scope-warden`'s redirect for the reviewer): its signed amount, its
+   * ticket and the broker's stamp — the money a backup that dropped `amount_minor` would silently take out of the
+   * balance, or a restore would refuse the whole file over.
+   */
+  it('carries a deposit and a withdrawal through a backup and a restore, amount, ticket and stamp included', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const deposit = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.BALANCE, { amount_minor: 50_000, mt5_ticket: 'DEAL:400000001' }))
+    const withdrawal = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.BALANCE, { amount_minor: -20_000, mt5_ticket: 'DEAL:400000002' }))
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+    deleteAccount(temp.db, temp.mediaRoot, account.id)
+
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    const byId = (cards: readonly { id: string }[]) => [...cards].sort((a, b) => a.id.localeCompare(b.id))
+    expect(byId(listAllCards(temp.db))).toEqual(byId([deposit, withdrawal]))
   })
 
   /**

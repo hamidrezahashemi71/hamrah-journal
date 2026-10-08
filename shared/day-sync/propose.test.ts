@@ -37,7 +37,7 @@ const ACCOUNT = 'acct-his'
 const DAY = '2026-10-06'
 
 function input(overrides: Partial<DaySyncInput> = {}): DaySyncInput {
-  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], ...overrides }
+  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], clockHistory: [], balanceFacts: null, ...overrides }
 }
 
 const ok = (proposal: ReturnType<typeof proposeDaySync>) => {

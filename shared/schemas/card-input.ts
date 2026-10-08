@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { CARD_KINDS } from '../card-kinds/index.ts'
 import { CardRowSchema } from './card.ts'
 import { patchOf } from './patch.ts'
 
@@ -46,6 +47,10 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   body: true,
   profit_minor: true,
   loss_minor: true,
+}).refine((input) => CARD_KINDS[input.kind].entry === 'form', {
+  // A kind only a sync writes (the `#balance` kind, 23B-4) has no form, so no request may create one (owner's ruling).
+  path: ['kind'],
+  message: 'this kind is written by a sync only',
 })
 
 /**

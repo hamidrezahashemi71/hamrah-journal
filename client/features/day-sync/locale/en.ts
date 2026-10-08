@@ -87,6 +87,12 @@ const words = {
     `Its opening deal, on ${day}, is before this account opened in the journal, so it is written without its ${hashtag}.`,
   missingNothing: 'Nothing is missing: the journal holds every deal MetaTrader shows since this account opened.',
 
+  /** §35, PROPOSED (23B-4): an opening deposit or withdrawal, among ones that do not add up to the initial balance. */
+  openingSum: (sum: string, initial: string): ReactNode =>
+    `Before your first trade, deposits and withdrawals add up to ${sum}, not the initial balance of ${initial}, so it is not ticked. Tick it only if the initial balance does not already hold it.`,
+  /** §35, PROPOSED (23B-4): the row is placed with an offset measured on another date (before the first, or in a gap). */
+  clockAssumed: 'The broker’s clock was not measured for this date, so its time uses the offset measured on another date — check it.',
+
   clockRefused: 'The broker’s clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one.',
   bindingRefused: 'This journal account is not bound to the terminal’s login. Bind it from “Fill from MetaTrader” first.',
   changed: 'MetaTrader or the journal changed since this preview. Here is the new one — check it and confirm again.',

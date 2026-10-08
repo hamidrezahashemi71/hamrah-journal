@@ -10,6 +10,7 @@ import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { listDeletedTicketedCards, listLiveCardsFrom, listTicketedCards } from '../repository/card-batch.ts'
 import { listOpenPlans } from '../repository/cards.ts'
 import { listInstruments } from '../repository/instruments.ts'
@@ -40,6 +41,9 @@ export async function readMissing(
   recordMeasuredClock(db, account, reading.snapshot, now) // the clock's history, before 10-25 (23B-3)
   const proposal = proposeSync({
     snapshot: reading.snapshot,
+    clockHistory: listOffsets(db, account.id),
+    // The read starts a broker day before the account opened, so it always holds the opening (23B-4).
+    balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: true }, // after the record above, so this read's own is kept first (23B-4)
     instruments: listInstruments(db),
     binding: bindingOf(account.mt5_account_number, reading.snapshot.account.number),
     ticketed: listTicketedCards(db, account.id),

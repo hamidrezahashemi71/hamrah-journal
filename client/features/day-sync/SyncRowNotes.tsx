@@ -17,7 +17,7 @@ export function settledHashtag(row: SyncRow): string {
   return settled === null ? '' : getCardKind(settled).hashtag
 }
 
-/** The lines under a row: why it is not ticked, and what a link would fill and keep. */
+/** The lines under a row: a clock assumed for its date, why it is not ticked, and what a link would fill and keep. */
 export function RowNotes({ row, currency }: { row: SyncRow; currency: string }) {
   const words = useWords(DAY_SYNC_WORDS)
   const hashtag = getCardKind(row.kind).hashtag
@@ -27,6 +27,12 @@ export function RowNotes({ row, currency }: { row: SyncRow; currency: string }) 
   )
   return (
     <>
+      {row.clock_assumed && <p className={styles.note} data-sync-clock-assumed>{words.clockAssumed}</p>}
+      {row.opening_sum !== null && (
+        <p className={styles.note} data-sync-opening-sum>
+          {words.openingSum(`${formatMinor(row.opening_sum.sum_minor)} ${currency}`, `${formatMinor(row.opening_sum.initial_minor)} ${currency}`)}
+        </p>
+      )}
       {row.twin !== null && <p className={styles.note}>{words.twin(hashtag, clockTime(row.twin.occurred_at))}</p>}
       {row.link !== null && row.link.fills.length > 0 && <p className={styles.note}>{words.fills(named(row.link.fills))}</p>}
       {kept.length > 0 && <p className={styles.note}>{words.keeps(kept.join(', '))}</p>}

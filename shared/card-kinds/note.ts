@@ -14,6 +14,7 @@ export const noteKind = {
   accent: 'kind-note',
   schema: NotePayloadSchema,
   hasImages: true,
+  entry: 'form',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

@@ -61,6 +61,17 @@ export function historyWindowFor(openedOn: string, now: Date): { from: number; t
   return { from: brokerMidnight(openedOn) - DAY_SECONDS, to: Math.floor(now.getTime() / 1000) + 2 * DAY_SECONDS }
 }
 
+/**
+ * **Whether a read from `window.from` holds the day the account opened** (23B-4; the exact-sum rule, `openingDeposits`).
+ * "Sync what's missing" always does. A day sync does on the opening day's tab and the next one — the window starts a
+ * broker day before the tab — and on no later tab, where "before the first trade" could only mean the first trade of
+ * three days. The next tab misses only the stretch of his first local day before the broker's midnight (half an hour at
+ * +03:00); an opening deposit made in it would make the sum fail, which offers the rows unticked — never covers one.
+ */
+export function readsTheOpening(window: { readonly from: number }, openedOn: string): boolean {
+  return window.from <= brokerMidnight(openedOn)
+}
+
 function brokerMidnight(day: string): number {
   const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
   return Date.UTC(year, month - 1, date) / 1000

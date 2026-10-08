@@ -17,7 +17,7 @@ const brokerDay = (stamp: number): string => brokerStampIso(stamp).slice(0, 10)
 
 function input(overrides: Partial<OpeningDepositsInput> = {}): OpeningDepositsInput {
   return {
-    balanceDeals: HIS, deals: DEALS.deals, openedOn: '2026-10-06', initialBalanceMinor: 1_000_000, dayOf: brokerDay, ...overrides,
+    balanceDeals: HIS, deals: DEALS.deals, openedOn: '2026-10-06', initialBalanceMinor: 1_000_000, dayOf: brokerDay, readsTheOpening: true, ...overrides,
   }
 }
 const row = (ticket: string, broker_time_unix: number, amount_minor: number): BalanceDeal => ({ ticket, broker_time_unix, amount_minor })
@@ -61,6 +61,30 @@ describe('the deposits his initial balance already holds', () => {
   })
 
   it('covers nothing on an account with no balance rows', () => {
-    expect(openingDeposits(input({ balanceDeals: [] }))).toEqual({ covered: [], uncovered: [] })
+    expect(openingDeposits(input({ balanceDeals: [] }))).toEqual({ covered: [], uncovered: [], unmatchedOpening: [], openingSumMinor: 0 })
+  })
+})
+
+describe('what a sync makes of the rows the initial balance does not hold (23B-4)', () => {
+  it('names the opening rows that do not add up, and what they add up to — a sync offers them unticked', () => {
+    const { unmatchedOpening, openingSumMinor } = openingDeposits(input({ initialBalanceMinor: 999_999 }))
+    expect([unmatchedOpening.length, openingSumMinor]).toEqual([10, 1_000_000])
+  })
+
+  it('names none when the opening rows add up exactly, and none after the first trade', () => {
+    const later = [row('DEAL:1', FIRST_TRADE + 60, 50_000)]
+    const { unmatchedOpening, uncovered } = openingDeposits(input({ balanceDeals: [...HIS, ...later] }))
+    expect([unmatchedOpening, tickets(uncovered)]).toEqual([[], ['DEAL:1']])
+  })
+
+  /**
+   * The day sync of a quiet day far from the opening reads three days and may hold no trade before a deposit. Judged as
+   * opening money it would be covered when it happens to equal the initial balance, and offered unticked when not —
+   * both wrong. A read that cannot see the opening judges every row as an ordinary one.
+   */
+  it('judges no row as opening money when the read does not reach the day the account opened', () => {
+    const quiet = [row('DEAL:7', FIRST_TRADE + 5 * 86_400, 1_000_000)]
+    const { covered, uncovered, unmatchedOpening } = openingDeposits(input({ balanceDeals: quiet, deals: [], readsTheOpening: false }))
+    expect([covered, tickets(uncovered), unmatchedOpening]).toEqual([[], ['DEAL:7'], []])
   })
 })

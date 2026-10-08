@@ -183,9 +183,18 @@ export interface KindWords {
  * What a kind registers on the client. A missing half — or missing words — is a compile error, and a
  * guard test proves both components are really components.
  */
-export interface CardKindUi {
+export type CardKindUi = CardKindUiCommon & (
+  /** He writes it: the picker, its digit, the form, and an edit. */
+  | { entry: 'form'; Form: (props: CardFormProps) => React.ReactNode }
+  /**
+   * Only a sync writes it (`#balance`, 23B-4): no form, so nothing here could open one — no picker button, no digit, no
+   * edit. Mirrors the shared registry's `entry` (`registry.test.ts`).
+   */
+  | { entry: 'sync-only' }
+)
+
+interface CardKindUiCommon {
   View: (props: CardViewProps) => React.ReactNode
-  Form: (props: CardFormProps) => React.ReactNode
   /**
    * **The line a folded card keeps** (14c §3) — a per-kind answer to "what is this card?", chosen here rather than
    * by a `switch` anywhere else. Usually one of `fold/CardSummary.tsx`'s shapes.

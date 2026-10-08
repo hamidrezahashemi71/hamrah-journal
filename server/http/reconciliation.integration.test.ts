@@ -75,9 +75,11 @@ async function journal(terminal: Terminal = {}) {
   }))
   const badge = async (): Promise<Reconciliation> =>
     (await (await app.request(`/api/terminal/reconciliation?account=${account.id}`)).json()) as Reconciliation
-  const syncWhatIsMissing = async (): Promise<number> => {
+  /** Every row the preview ticks, less any he unticks. */
+  const syncWhatIsMissing = async (untick: readonly string[] = []): Promise<number> => {
     const seen = (await (await app.request(`/api/terminal/missing-sync?account=${account.id}`)).json()) as DaySyncAnswer
-    const ticked = seen.proposal?.ok === true ? seen.proposal.rows.filter((row) => row.choice === 'write').map((row) => row.ticket) : []
+    const offered = seen.proposal?.ok === true ? seen.proposal.rows.filter((row) => row.choice === 'write').map((row) => row.ticket) : []
+    const ticked = offered.filter((ticket) => !untick.includes(ticket))
     const response = await app.request('/api/terminal/missing-sync', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ account: account.id, fingerprint: seen.fingerprint, ticked }),
@@ -97,6 +99,31 @@ describe('the reconciliation badge', () => {
 
     expect(await syncWhatIsMissing()).toBe(201)
     expect(await badge()).toEqual({ state: 'reconciled', journal_minor: MT5_AFTER, mt5_minor: MT5_AFTER })
+  })
+
+  /**
+   * **Acceptance 2 (23B-4): a deposit made after the first trade reaches ✅ only once its `#balance` row is synced.**
+   * +500.00 at broker 16:31:40 on 10-06: MetaTrader's balance holds it, the initial balance does not. It is named as an
+   * unsynced `#balance` with its full amount; synced with everything but it, the badge is still ⚠ by exactly 500.00.
+   */
+  it('reaches ✅ on a mid-history deposit only after its #balance row is synced', async () => {
+    const deposit = { ticket: 'DEAL:400000001', broker_time_unix: 1_791_304_300, amount_minor: 50_000 }
+    const deals: DealsSnapshot = { ...DEALS, account: { ...DEALS.account, number: HIS_LOGIN }, balance_deals: [...DEALS.balance_deals, deposit] }
+    const { badge, syncWhatIsMissing } = await journal({ deals, balance: MT5_AFTER + 50_000 })
+
+    const before = await badge()
+    expect(before.state === 'differs' && [before.difference_minor, before.unexplained_minor]).toEqual([MT5_AFTER - INITIAL + 50_000, 0])
+    expect(before.state === 'differs' && before.causes.filter((cause) => cause.ticket === deposit.ticket)).toEqual([
+      { cause: 'unsynced', ticket: deposit.ticket, day: '2026-10-06', kind: 'BALANCE', effect_minor: 50_000, held_back: null },
+    ])
+
+    expect(await syncWhatIsMissing([deposit.ticket])).toBe(201)
+    const without = await badge()
+    expect(without.state === 'differs' && [without.difference_minor, without.causes.map((cause) => cause.ticket), without.unexplained_minor])
+      .toEqual([50_000, [deposit.ticket], 0])
+
+    expect(await syncWhatIsMissing()).toBe(201)
+    expect(await badge()).toEqual({ state: 'reconciled', journal_minor: MT5_AFTER + 50_000, mt5_minor: MT5_AFTER + 50_000 })
   })
 
   it('is ⚠ by one cent, not ✅', async () => {

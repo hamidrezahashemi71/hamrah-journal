@@ -1,14 +1,14 @@
-import { brokerClockFrom, brokerStampIso, occurredAtFor } from '../broker-clock.ts'
+import { brokerStampIso, measurementOf } from '../broker-clock.ts'
 import { balanceEffectMinor } from '../card-kinds/balance.ts'
 import { kindFilledFrom } from '../card-kinds/index.ts'
 import { cardsOfKind } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
+import { placeStamp, withReading, type Measurement } from '../clock-history.ts'
 import type { DaySyncProposal, SyncRow } from '../day-sync/proposal.ts'
 import type { Card } from '../schemas/card.ts'
 import type { Deal, DealsSnapshot } from '../schemas/deal.ts'
 import type { Ticket } from '../schemas/primitives.ts'
 import type { Binding } from '../terminal-fill.ts'
-import { localDay } from '../time.ts'
 import { openingDeposits } from './opening-deposits.ts'
 
 /**
@@ -35,14 +35,17 @@ export type Unavailable =
   | { readonly reason: 'binding'; readonly binding: Exclude<Binding, 'matching'>; readonly terminal_login: number }
 
 /** Why a row the sync would write is not written by default — the ones the journal may not decide by itself. */
-export type HeldBack = 'twin' | 'deleted' | 'opening-unrecorded' | 'trade-row-skipped'
+export type HeldBack = 'twin' | 'deleted' | 'opening-unrecorded' | 'trade-row-skipped' | 'opening-sum'
 
 export type ReconcileCause =
   /** A deal the journal has no card for yet; `held_back` null means "sync what's missing" writes it as offered. */
   | { readonly cause: 'unsynced'; readonly ticket: Ticket; readonly day: string; readonly kind: CardKindId; readonly effect_minor: number; readonly held_back: HeldBack | null }
   /** A deal the journal refuses to record by name — an unknown symbol, a fee, a reversal. */
   | { readonly cause: 'refused'; readonly ticket: Ticket; readonly symbol: string; readonly reason: string; readonly effect_minor: number }
-  /** A deposit or a withdrawal the journal does not hold, and the initial balance does not cover. */
+  /**
+   * A deposit or a withdrawal the journal does not hold, the initial balance does not cover, and the proposal does not
+   * offer as a `#balance` row (23B-4: only when the proposal itself was refused) — else it is `unsynced`, once.
+   */
   | { readonly cause: 'balance-operation'; readonly ticket: Ticket; readonly broker_time: string; readonly effect_minor: number }
   /** A card holding a closing deal's ticket whose money is not the deal's — a value he typed or edited, kept. */
   | { readonly cause: 'result-differs'; readonly ticket: Ticket; readonly card_id: string; readonly recorded_minor: number; readonly deal_minor: number; readonly effect_minor: number }
@@ -80,6 +83,8 @@ export type History =
       readonly scopeCards: readonly Card[]
       readonly openedOn: string
       readonly initialBalanceMinor: number
+      /** The broker's clock as kept (23B-4): a balance row is placed on its day by the offset valid on its date. */
+      readonly clockHistory: readonly Measurement[]
     }
 
 /** The two figures agree: there is nothing to explain, so no history is asked for. */
@@ -96,20 +101,24 @@ export function reconcile(journal_minor: number, mt5_minor: number, history: His
   return { state: 'differs', journal_minor, mt5_minor, difference_minor, causes, causes_unknown, unexplained_minor: difference_minor - explained }
 }
 
-function causesOf(history: History): { causes: ReconcileCause[]; causes_unknown: CausesUnknown | null } {
-  if (history.state === 'unread') return { causes: [], causes_unknown: { reason: 'history', detail: history.detail } }
-  const { snapshot, proposal } = history
-  const clock = brokerClockFrom(snapshot.clock)
-  const dayOf = clock.state === 'measured'
-    ? (stamp: number): string => localDay(new Date(Date.parse(occurredAtFor(stamp, clock.offset_minutes))))
-    : null
+function causesOf(read: History): { causes: ReconcileCause[]; causes_unknown: CausesUnknown | null } {
+  if (read.state === 'unread') return { causes: [], causes_unknown: { reason: 'history', detail: read.detail } }
+  const { snapshot, proposal } = read
+  // A balance row a card already holds, or the proposal offers (or calls synced), is not a second cause (23B-4).
+  const accountedFor = new Set([
+    ...read.ticketed.flatMap((card) => card.mt5_ticket ?? []),
+    ...(proposal.ok ? [...proposal.rows, ...proposal.synced].map((row) => row.ticket) : []),
+  ])
+  const reading = measurementOf(snapshot.clock)
+  const placedBy = reading === null ? null : withReading(read.clockHistory, reading)
+  const dayOf = placedBy === null ? null : (stamp: number): string => placeStamp(stamp, placedBy).day
   const deposits = openingDeposits({
-    balanceDeals: snapshot.balance_deals, deals: snapshot.deals, openedOn: history.openedOn,
-    initialBalanceMinor: history.initialBalanceMinor, dayOf,
-  }).uncovered.map((row): ReconcileCause => ({
+    balanceDeals: snapshot.balance_deals, deals: snapshot.deals, openedOn: read.openedOn,
+    initialBalanceMinor: read.initialBalanceMinor, dayOf, readsTheOpening: true,
+  }).uncovered.filter((row) => !accountedFor.has(row.ticket)).map((row): ReconcileCause => ({
     cause: 'balance-operation', ticket: row.ticket, broker_time: brokerStampIso(row.broker_time_unix), effect_minor: row.amount_minor,
   }))
-  const differs = resultsThatDiffer(snapshot.deals, history.ticketed)
+  const differs = resultsThatDiffer(snapshot.deals, read.ticketed)
 
   if (!proposal.ok) {
     const detail = proposal.refusal.reason === 'clock' ? proposal.refusal.detail : proposal.refusal.binding
@@ -118,7 +127,7 @@ function causesOf(history: History): { causes: ReconcileCause[]; causes_unknown:
   const unsynced = proposal.rows.flatMap((row): ReconcileCause[] => {
     const effect = rowEffect(row)
     if (effect === null) return []
-    const effect_minor = lessTypedTwin(row, effect, history.scopeCards)
+    const effect_minor = lessTypedTwin(row, effect, read.scopeCards)
     return [{ cause: 'unsynced', ticket: row.ticket, day: row.day, kind: row.kind, effect_minor, held_back: heldBack(row, proposal.rows) }]
   })
   const refused = proposal.refused.flatMap((row): ReconcileCause[] => {
@@ -130,8 +139,8 @@ function causesOf(history: History): { causes: ReconcileCause[]; causes_unknown:
 
 /** What the card a row would write does to the balance — through the registry, as for any card (D-332). */
 function rowEffect(row: SyncRow): number | null {
-  const { profit_minor = null, loss_minor = null, commission_minor = null, swap_minor = null } = row.columns
-  return balanceEffectMinor({ id: row.ticket, kind: row.kind, profit_minor, loss_minor, commission_minor, swap_minor })
+  const { profit_minor = null, loss_minor = null, commission_minor = null, swap_minor = null, amount_minor = null } = row.columns
+  return balanceEffectMinor({ id: row.ticket, kind: row.kind, profit_minor, loss_minor, commission_minor, swap_minor, amount_minor })
 }
 
 /**
@@ -150,6 +159,7 @@ function heldBack(row: SyncRow, rows: readonly SyncRow[]): HeldBack | null {
   if (row.choice === 'write') return null
   if (row.twin !== null) return 'twin'
   if (row.deleted !== null) return 'deleted'
+  if (row.opening_sum !== null) return 'opening-sum'
   if (row.settles !== null && 'opening' in row.settles && row.settles.opening === 'unrecorded') return 'opening-unrecorded'
   const settles = row.settles
   return settles !== null && 'row_ticket' in settles && rows.some((one) => one.ticket === settles.row_ticket) ? 'trade-row-skipped' : null

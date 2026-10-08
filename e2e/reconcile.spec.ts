@@ -65,7 +65,7 @@ async function serve(page: Page, accountId: string, login: number) {
     const openPlans = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as Card[]
     const ticketed = day.cards.filter((card) => card.mt5_ticket !== null)
     const proposal = proposeSync({
-      snapshot, instruments, binding: 'matching', ticketed, deletedTicketed: [], openPlans,
+      snapshot, instruments, binding: 'matching', ticketed, deletedTicketed: [], openPlans, clockHistory: [], balanceFacts: null,
       scopeCards: day.cards, inScope: (one) => one >= DAY,
     })
     return { proposal, ticketed, scopeCards: day.cards }
@@ -79,7 +79,7 @@ async function serve(page: Page, accountId: string, login: number) {
     const month = (await (await page.request.get(`/api/accounts/${accountId}/months/${DAY.slice(0, 7)}`)).json()) as { balance_minor: number }
     const { proposal, ticketed, scopeCards } = await read()
     const body: Reconciliation = reconcile(month.balance_minor, MT5_AFTER, {
-      state: 'read', snapshot, proposal, ticketed, scopeCards, openedOn: DAY, initialBalanceMinor: INITIAL,
+      state: 'read', snapshot, proposal, ticketed, scopeCards, openedOn: DAY, initialBalanceMinor: INITIAL, clockHistory: [],
     })
     await route.fulfill({ json: body })
   })

@@ -1,0 +1,7 @@
+/* What a `#balance` card was (23B-4): one quiet line — a deposit or a withdrawal, and its ticket. No prose: the card is
+   the broker's fact, written by a sync, and has no body of his. */
+.what {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}

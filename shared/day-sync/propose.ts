@@ -1,5 +1,6 @@
-import { brokerClockFrom, brokerStampIso, occurredAtFor } from '../broker-clock.ts'
+import { brokerClockFrom, brokerStampIso, measurementOf } from '../broker-clock.ts'
 import { kindFilledFrom } from '../card-kinds/index.ts'
+import { placeStamp, withReading } from '../clock-history.ts'
 import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
@@ -7,11 +8,11 @@ import type { DayOrder, OrderState } from '../schemas/day-order.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { planFillFor } from '../terminal-fill.ts'
-import { localDay } from '../time.ts'
 import { tradeFillFor, type TradeFill } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
 import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
 import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
+import { balanceRowsOf } from './balance-rows.ts'
 import { resultRows } from './result-rows.ts'
 import type { DaySyncInput, SyncInput } from './sync-input.ts'
 
@@ -52,8 +53,18 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   if (clock.state !== 'measured') {
     return { ok: false, refusal: { reason: 'clock', clock: clock.reason, detail: clock.detail } }
   }
-  const instantOf = (stamp: number): string => occurredAtFor(stamp, clock.offset_minutes)
-  const dayOf = (stamp: number): string => localDay(new Date(Date.parse(instantOf(stamp))))
+  const reading = measurementOf(snapshot.clock)
+  if (reading === null) throw new Error('a measured clock always has the re-read quote it was measured from')
+  /**
+   * **Each stamp is placed by the offset valid on its own date** (owner's ruling; D-348, wired 23B-4): the kept history
+   * with this read's measurement last. Before the first measurement, or between two that disagree, the earlier offset is
+   * used and the row says the clock was assumed. A card already written is never re-dated — only new rows are placed.
+   */
+  const history = withReading(input.clockHistory, reading)
+  const placed = (stamp: number) => placeStamp(stamp, history)
+  const instantOf = (stamp: number): string => placed(stamp).instant
+  const dayOf = (stamp: number): string => placed(stamp).day
+  const assumedOf = (stamp: number): boolean => placed(stamp).assumed
   const isToday = (stamp: number): boolean => input.inScope(dayOf(stamp))
   /** A row's look-alikes: the cards filed on its own day — on the day sync, every card of the tab, as before. */
   const onDay = (cards: readonly Card[], day: string): Card[] => cards.filter((card) => card.day === day)
@@ -106,6 +117,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     rows.push(withChoice(
       {
         ticket: order.ticket, kind: planKind.id, day, symbol: order.symbol, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
+        clock_assumed: assumedOf(order.setup_unix),
         columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
         plan: null,
       },
@@ -135,7 +147,9 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
       closings.push(deal)
       continue
     }
-    const outcome = tradeFillFor(deal, openingOrders.get(deal.order) ?? null, instruments, clock, tradeTickets)
+    // The fill's own instant is replaced below by the placed one; it is handed the same offset so the two cannot differ.
+    const dealClock = { state: 'measured', offset_minutes: placed(deal.broker_time_unix).offset_minutes } as const
+    const outcome = tradeFillFor(deal, openingOrders.get(deal.order) ?? null, instruments, dealClock, tradeTickets)
     if (!outcome.ok) {
       if (outcome.refusal.reason === 'ticket-taken') synced.push({ ticket: deal.ticket, kind: tradeKind.id })
       else refused.push({ ticket: deal.ticket, symbol: deal.symbol, refusal: outcome.refusal })
@@ -147,6 +161,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     rows.push(withChoice(
       {
         ticket: deal.ticket, kind: tradeKind.id, day, symbol: deal.symbol, broker_time: fill.broker_time, scale: fill.scale,
+        clock_assumed: assumedOf(deal.broker_time_unix),
         columns: {
           ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
           mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
@@ -164,12 +179,16 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     const results = resultRows({
       resultKind: resultKind.id, tradeKind: tradeKind.id, closings, deals: snapshot.deals, instruments,
       ticketed: input.ticketed, scopeCards: input.scopeCards, deletedTicketed: input.deletedTicketed,
-      tradeRows: cardsOfKind(rows, tradeKind.id), instantOf, dayOf, openedOn: input.openedOn ?? null,
+      tradeRows: cardsOfKind(rows, tradeKind.id), instantOf, dayOf, assumedOf, openedOn: input.openedOn ?? null,
     })
     rows.push(...results.rows)
     synced.push(...results.synced)
     refused.push(...results.refused)
   }
+
+  const operations = balanceRowsOf(input, placed) // deposits and withdrawals (23B-4)
+  rows.push(...operations.rows)
+  synced.push(...operations.synced)
 
   for (const order of [...snapshot.orders_refused].sort((a, b) => a.ticket.localeCompare(b.ticket))) {
     refused.push({ ticket: order.ticket, symbol: order.symbol, refusal: { reason: order.reason, detail: order.detail } })
@@ -204,7 +223,7 @@ function planOf(
   return null
 }
 
-type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'choice'>
+type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'opening_sum' | 'choice'>
 
 /**
  * **The row as the preview offers it.** A twin, or a card he deleted holding this ticket, makes the default
@@ -221,6 +240,7 @@ function withChoice(core: RowCore, twin: Card | null, deleted: DeletedHolder | n
     // A ticket's plan outranks a typed one: only a deal no ticket links to is offered his own plan (D-326) — and not
     // beside a twin that already names its plan, where linking could never land it (`data-integrity-reviewer`, 23B-1).
     plan_twin: typedPlan === null || core.plan !== null || (twin !== null && twin.from_plan_card_id !== null) ? null : twinFacts(typedPlan),
+    opening_sum: null,
     choice: twin === null && deleted === null ? 'write' : 'skip',
   }
 }

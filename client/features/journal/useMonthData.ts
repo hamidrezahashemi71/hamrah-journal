@@ -4,6 +4,7 @@ import { useResource } from '../../app/useResource.ts'
 import type { Exposure } from '../cards/kinds/types.ts'
 import { readInstruments } from '../cards/risk/api.ts'
 import { readOpenPlans } from '../open-plans/api.ts'
+import { readClockChanges } from '../clock-notice/api.ts'
 import { readReconciliation } from '../reconcile/api.ts'
 import { readAccount, readDay, readMonth } from './api.ts'
 
@@ -44,6 +45,8 @@ export function useMonthData(accountId: string, month: string, day: string | nul
    * timer. Account-wide, like the open plans: the month on screen does not change it.
    */
   const reconciliation = useResource((signal) => readReconciliation(accountId, signal), [accountId])
+  /** A change of the broker's clock he has not dismissed (23B-4): a journal read, re-read beside the badge. */
+  const clockChanges = useResource((signal) => readClockChanges(accountId, signal), [accountId])
 
   /**
    * Re-read after a write. **All four**, always: a new card changes the day's list and the count on
@@ -60,6 +63,7 @@ export function useMonthData(accountId: string, month: string, day: string | nul
     view.reload()
     openPlans.reload()
     reconciliation.reload()
+    clockChanges.reload()
   }
 
   /**
@@ -75,5 +79,5 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   /** What a plan written now has on top of it: the open plans, and — only when the day is today — the day's loss. */
   const exposure: Exposure = { openPlans: openPlans.data, todayLimit: day === localDay() ? dayLimit : null }
 
-  return { account, view, dayView, openPlans, instruments, reconciliation, dayLimit, exposure, reloadAfterWrite }
+  return { account, view, dayView, openPlans, instruments, reconciliation, clockChanges, dayLimit, exposure, reloadAfterWrite }
 }

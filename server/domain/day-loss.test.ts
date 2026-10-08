@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { balanceEffectMinor, effectOf, pnlEffectMinor, type BalanceCard } from '../../shared/card-kinds/balance.ts'
 import { dayLimitCheck } from '../../shared/day-limit.ts'
-import { balanceAtDayStart, dayLoss, dayLossPricedBy, type DayLossInput } from './balance.ts'
+import { balanceAtDayStart, dayLoss, type DayLossInput } from './balance.ts'
 
 /**
  * A day's realised result and the balance it started from (14, D-205). **Worked by hand**, from a $10,000.00 opening:
@@ -20,7 +19,7 @@ const OPENING = 1_000_000
 function result(id: string, day: string, occurredAt: string, profit: number, loss: number): DayLossInput {
   return {
     id, kind: 'RESULT', day, occurred_at: occurredAt, profit_minor: profit, loss_minor: loss,
-    commission_minor: null, swap_minor: null, sort_index: 0,
+    commission_minor: null, swap_minor: null, amount_minor: null, sort_index: 0,
   }
 }
 
@@ -65,7 +64,7 @@ describe('dayLoss', () => {
   it('charges a trade’s own costs to the day it is filed under, and to every later day’s start', () => {
     const entry: DayLossInput = {
       id: 't', kind: 'TRADE', day: '2026-09-16', occurred_at: '2026-09-16T10:58:00+03:30', profit_minor: null,
-      loss_minor: null, commission_minor: -37, swap_minor: 0, sort_index: 0,
+      loss_minor: null, commission_minor: -37, swap_minor: 0, amount_minor: null, sort_index: 0,
     }
     expect(dayLoss(OPENING, [...RESULTS, entry], '2026-09-16')).toEqual({
       day_net_minor: -37_587,
@@ -76,27 +75,19 @@ describe('dayLoss', () => {
 })
 
 /**
- * **D-340, binding: a deposit or a withdrawal moves the BALANCE and never the day's P/L** (owner's ruling; day 23B-3).
+ * **D-340, binding: a deposit or a withdrawal moves the BALANCE and never the day's P/L** (owner's ruling; 23B-3 built the
+ * split, 23B-4 the kind). Each card below is a real `#balance` card, priced by the registry through the **production**
+ * `dayLoss` — no stand-in and no seam: its amount is in `balanceTerms` and nothing is in `pnlTerms`.
  *
- * The `#balance` kind is registered in 23B-4, so the card here is a stand-in priced the way it will declare itself:
- * its amount in `balanceTerms`, nothing in `pnlTerms`. A NOTE carries the amount in `profit_minor` for this file only
- * — the pricing below, not the kind, is what is under test. Every other card is priced by the registry.
- *
- * Red-proof: `dayLossPricedBy` made to net the day through `pricing.balance` turns the first two cases red.
+ * Red-proof (23B-4): `#balance` given `pnlTerms` equal to its `balanceTerms` turns the first three cases red.
  */
-const AMOUNT_TERM = [{ column: 'profit_minor', sign: 1, whenAbsent: 'refuse' }] as const
-const isDeposit = (card: BalanceCard): boolean => card.id.startsWith('deposit')
-const WITH_DEPOSITS = dayLossPricedBy({
-  pnl: (card) => (isDeposit(card) ? effectOf(card, [], 'P/L') : pnlEffectMinor(card)),
-  balance: (card) => (isDeposit(card) ? effectOf(card, AMOUNT_TERM, 'balance') : balanceEffectMinor(card)),
-})
-
 function deposit(id: string, day: string, amount: number): DayLossInput {
   return {
-    id, kind: 'NOTE', day, occurred_at: `${day}T12:00:00+03:30`, profit_minor: amount, loss_minor: null,
-    commission_minor: null, swap_minor: null, sort_index: 0,
+    id, kind: 'BALANCE', day, occurred_at: `${day}T12:00:00+03:30`, profit_minor: null, loss_minor: null,
+    commission_minor: null, swap_minor: null, amount_minor: amount, sort_index: 0,
   }
 }
+const WITH_DEPOSITS = dayLoss
 
 describe('dayLoss and a balance operation (D-340)', () => {
   it('leaves the day’s net untouched by a deposit made that day', () => {

@@ -61,7 +61,9 @@ const deal = (overrides: Partial<Deal>): Deal => ({
 const OPEN = deal({})
 const CLOSE = deal({ ticket: 'DEAL:900000002', order: 900_000_002, deal_type: 'SELL', entry: 'OUT', profit_minor: 500, broker_time_unix: MIDNIGHT + 43_200 })
 const BEFORE = deal({ ticket: 'DEAL:900000003', order: 900_000_003, position_id: 778, broker_time_unix: MIDNIGHT - 3 * DAY_SECONDS + 43_200 })
-const TWO_DAYS: DealsSnapshot = { ...DEALS, deals: [BEFORE, OPEN, CLOSE], orders: [] }
+// No balance rows: these cases are about deals. His ten real deposits would fall after this synthetic 10-05 trade and so
+// be new money, ten `#balance` rows — `balance-rows.test.ts` and the reconciliation's acceptance hold that (23B-4).
+const TWO_DAYS: DealsSnapshot = { ...DEALS, deals: [BEFORE, OPEN, CLOSE], orders: [], balance_deals: [], balance_deal_times: [] }
 
 async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date) {
   fake = createServer((request, response) => {

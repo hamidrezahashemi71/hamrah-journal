@@ -183,6 +183,11 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
   ],
   NOTE: [asIs('Note', 'body')],
+  /**
+   * **No form, so nothing to compare** (23B-4): a `#balance` card is written by a sync only. Its amount, ticket and
+   * broker stamp are drawn on the card itself, and the engine's tests compare those with the broker's row.
+   */
+  BALANCE: [],
 }
 
 /** Columns every row has that no form shows, and why each is fine unshown. */

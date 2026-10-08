@@ -29,7 +29,11 @@ export { TICKET_NAMESPACES, TicketSchema, type Ticket, type TicketNamespace } fr
  * The registry pairs the two (`filledFromTerminal`), and `kindFilledFrom` asks for both, so no caller can mean
  * "a deal" without saying which.
  */
-export type TerminalSide = 'opening' | 'closing'
+/**
+ * `balance` (23B-4): a deposit or a withdrawal — a `DEAL:` row on neither side of any position, which the connector
+ * already reads apart from the trading deals (`balance_deals`).
+ */
+export type TerminalSide = 'opening' | 'closing' | 'balance'
 
 /** One MetaTrader object a kind is filled from: its namespace and the side of the position it stands for. */
 export interface TerminalSource {

@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { getCardKind } from '../shared/card-kinds/index.ts'
+import { CARD_KINDS, getCardKind } from '../shared/card-kinds/index.ts'
 import { CARD_KIND_IDS } from '../shared/card-kinds/types.ts'
 import { apply, CASES, readForm } from './form-cases.ts'
 import { dialogClosed, openADay } from './helpers.ts'
@@ -45,8 +45,10 @@ async function documentMode(page: Page): Promise<{ dir: string | null; lang: str
   return page.locator('html').evaluate((html) => ({ dir: html.getAttribute('dir'), lang: html.getAttribute('lang') }))
 }
 
-test('every card kind has a round-trip case', () => {
-  expect([...new Set(CASES.map((entry) => entry.kind))].sort()).toEqual([...CARD_KIND_IDS].sort())
+/** Every kind he writes with a form; a kind only a sync writes (`#balance`, 23B-4) has no form to round-trip. */
+test('every card kind he writes has a round-trip case', () => {
+  const written = CARD_KIND_IDS.filter((id) => CARD_KINDS[id].entry === 'form')
+  expect([...new Set(CASES.map((entry) => entry.kind))].sort()).toEqual([...written].sort())
 })
 
 for (const entry of CASES) {

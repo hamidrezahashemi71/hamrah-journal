@@ -28,6 +28,8 @@ const words = {
     deleted: 'You deleted the card that held it, so it is not ticked.',
     openingUnrecorded: (hashtag: string): ReactNode => sentence('Its opening deal is in no ', ltr(hashtag), ', so it is not ticked.'),
     tradeRowSkipped: (hashtag: string): ReactNode => sentence('It travels with its ', ltr(hashtag), ' row, which is not ticked.'),
+    /** §35, PROPOSED (23B-4): an opening deposit among ones that do not add up to the initial balance. */
+    openingSum: 'It is before your first trade, and those deposits and withdrawals do not add up to the initial balance, so it is not ticked — the initial balance may already hold it.',
   },
   refused: (ticket: string, amount: string, why: ReactNode): ReactNode =>
     sentence(ltr(ticket), ' (', ltr(amount), ') is not recorded by the journal: ', why, '.'),
@@ -37,10 +39,14 @@ const words = {
     reversal: 'it is a reversal (INOUT)',
     other: (reason: string): ReactNode => ltr(reason),
   },
+  /**
+   * §35, PROPOSED (23B-4) — re-worded: deposits are `#balance` rows now, so this is said only when the history could not
+   * be turned into rows (the clock, or another login), and the line under the causes says which.
+   */
   deposit: (amount: string, time: string, ticket: string): ReactNode =>
-    sentence('A deposit of ', ltr(amount), ' at broker ', ltr(time), ' (', ltr(ticket), ') is not in the journal — it cannot record deposits and withdrawals yet.'),
+    sentence('A deposit of ', ltr(amount), ' at broker ', ltr(time), ' (', ltr(ticket), ') is not in the journal yet.'),
   withdrawal: (amount: string, time: string, ticket: string): ReactNode =>
-    sentence('A withdrawal of ', ltr(amount), ' at broker ', ltr(time), ' (', ltr(ticket), ') is not in the journal — it cannot record deposits and withdrawals yet.'),
+    sentence('A withdrawal of ', ltr(amount), ' at broker ', ltr(time), ' (', ltr(ticket), ') is not in the journal yet.'),
   resultDiffers: (hashtag: string, ticket: string, recorded: string, deal: string): ReactNode =>
     sentence('Your ', ltr(hashtag), ' for ', ltr(ticket), ' says ', ltr(recorded), '; the deal says ', ltr(deal), '. Your value is kept.'),
   unexplained: (amount: string): ReactNode => sentence('Not explained by any of these: ', ltr(amount), '.'),

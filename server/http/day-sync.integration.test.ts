@@ -65,7 +65,9 @@ async function journal(snapshot: DealsSnapshot = DEALS) {
   const source = await connectorServing(snapshot)
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
   mountTerminal(app, source, temp.db)
-  const account = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN }))
+  // As his 53196379 stands (23B-4): opened on 10-06 with 10,000.00 — the sum of the ten deposits in `DEALS`, which the
+  // exact-sum rule therefore covers, so none is a `#balance` row here (D-339).
+  const account = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN, opened_on: '2026-10-06', initial_balance_minor: 1_000_000 }))
 
   const preview = async (): Promise<DaySyncAnswer> =>
     (await (await app.request(`/api/terminal/day-sync?day=${DAY}&account=${account.id}`)).json()) as DaySyncAnswer

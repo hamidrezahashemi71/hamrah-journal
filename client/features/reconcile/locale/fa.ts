@@ -32,6 +32,8 @@ const fa: Words<typeof en> = {
     deleted: 'کارتی را که این را داشت حذف کرده‌اید، پس تیک نخورده.',
     openingUnrecorded: (hashtag: string): ReactNode => sentence('معاملهٔ ورودش در هیچ ', ltr(hashtag), ' نیست، پس تیک نخورده.'),
     tradeRowSkipped: (hashtag: string): ReactNode => sentence('همراه ردیف ', ltr(hashtag), ' خودش است که تیک نخورده.'),
+    // §35, PROPOSED (23B-4).
+    openingSum: 'پیش از نخستین معاملهٔ شماست و این واریز و برداشت‌ها با موجودی اولیه جور درنمی‌آیند، پس تیک نخورده — شاید موجودی اولیه آن را از قبل داشته باشد.',
   },
   refused: (ticket: string, amount: string, why: ReactNode): ReactNode =>
     sentence(ltr(ticket), ' (', ltr(amount), ') را ژورنال ثبت نمی‌کند: ', why, '.'),
@@ -42,9 +44,9 @@ const fa: Words<typeof en> = {
     other: (reason: string): ReactNode => ltr(reason),
   },
   deposit: (amount: string, time: string, ticket: string): ReactNode =>
-    sentence('واریز ', ltr(amount), ' در ساعت بروکر ', ltr(time), ' (', ltr(ticket), ') در ژورنال نیست — ژورنال هنوز واریز و برداشت را ثبت نمی‌کند.'),
+    sentence('واریز ', ltr(amount), ' در ساعت بروکر ', ltr(time), ' (', ltr(ticket), ') هنوز در ژورنال نیست.'),
   withdrawal: (amount: string, time: string, ticket: string): ReactNode =>
-    sentence('برداشت ', ltr(amount), ' در ساعت بروکر ', ltr(time), ' (', ltr(ticket), ') در ژورنال نیست — ژورنال هنوز واریز و برداشت را ثبت نمی‌کند.'),
+    sentence('برداشت ', ltr(amount), ' در ساعت بروکر ', ltr(time), ' (', ltr(ticket), ') هنوز در ژورنال نیست.'),
   resultDiffers: (hashtag: string, ticket: string, recorded: string, deal: string): ReactNode =>
     sentence(ltr(hashtag), ' شما برای ', ltr(ticket), ' می‌گوید ', ltr(recorded), '؛ معامله می‌گوید ', ltr(deal), '. مقدار شما می‌ماند.'),
   unexplained: (amount: string): ReactNode => sentence('توضیح داده نشده با هیچ‌کدام: ', ltr(amount), '.'),

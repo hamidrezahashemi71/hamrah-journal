@@ -182,7 +182,7 @@ describe('0012 on a journal that already exists', () => {
     const card = makeCard(account.id)
     const withoutTheNewColumns = (row: Record<string, unknown>): Record<string, unknown> =>
       Object.fromEntries(
-        Object.entries(row).filter(([column]) => !['commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id'].includes(column)),
+        Object.entries(row).filter(([column]) => !['commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor'].includes(column)),
       )
 
     for (const [table, row] of [['accounts', account], ['cards', card]] as [string, Record<string, unknown>][]) {

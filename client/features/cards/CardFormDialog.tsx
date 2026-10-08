@@ -11,7 +11,7 @@ import { Dialog } from '../../design/index.ts'
 import { createCard, updateCard } from './api.ts'
 import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
-import { getCardKindUi } from './kinds/index.ts'
+import { formOf, getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
 import { dealSeed, type DealFillTarget, type FillTarget } from '../fill/target.ts'
 import { CARDS_WORDS } from './locale/index.ts'
@@ -84,8 +84,8 @@ export function CardFormDialog({
   const dealFill = target.mode === 'deal-fill' ? target : undefined
 
   const definition = getCardKind(kindId)
-  const { Form, words: kindWords } = getCardKindUi(kindId)
-  const kindLabel = useWords(kindWords).label
+  const Form = formOf(kindId)
+  const kindLabel = useWords(getCardKindUi(kindId).words).label
   const words = useWords(CARDS_WORDS).kinds
   const title =
     card !== undefined

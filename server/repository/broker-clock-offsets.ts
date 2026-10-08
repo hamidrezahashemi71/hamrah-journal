@@ -60,3 +60,17 @@ export function putBackOffset(db: Db, row: BrokerClockOffset): void {
      DO UPDATE SET noticed_at = COALESCE(broker_clock_offsets.noticed_at, excluded.noticed_at)`,
   ).run(BrokerClockOffsetSchema.parse(row))
 }
+
+/**
+ * **He has seen the notice that the broker's offset changed** (23B-4). Sets `noticed_at` once — `WHERE noticed_at IS
+ * NULL`, so a second press, or a second tab, never moves the first dismissal. True when this press dismissed it.
+ */
+export function markNoticed(db: Db, key: { account_id: string; broker_day: string; offset_minutes: number }, at: string): boolean {
+  const { changes } = db
+    .prepare(
+      `UPDATE broker_clock_offsets SET noticed_at = @at
+        WHERE account_id = @account_id AND broker_day = @broker_day AND offset_minutes = @offset_minutes AND noticed_at IS NULL`,
+    )
+    .run({ ...key, at })
+  return changes === 1
+}

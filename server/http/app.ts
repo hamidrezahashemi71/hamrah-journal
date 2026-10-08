@@ -22,6 +22,7 @@ import * as instruments from '../repository/instruments.ts'
 import { accountBalanceMinor, listAccountsWithBalance } from './account-balance.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
+import { clockNoticeRoutes } from './clock-notice.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
 import { healthRoutes } from './health.ts'
 import {
@@ -301,22 +302,10 @@ export function createApp({
       return updated === null ? c.json(notFound, 404) : c.json(updated)
     })
 
-    /**
-     * The true child counts for a card, so its delete confirmation can state them (SPEC.md §5),
-     * exactly as `/api/accounts/:id/counts` does one level up.
-     *
-     * Every card answers `{ images: 0 }` until day 8 makes images creatable. It is a real query
-     * regardless: a hardcoded zero here would be a sentence that quietly goes wrong the day
-     * images arrive, and nothing would fail to say so.
-     */
-    .get('/api/cards/:id/counts', (c) => {
-      const id = c.req.param('id')
-      if (cards.getCard(db, id) === null) return c.json(notFound, 404)
-      return c.json({ images: cardImages.countImagesByCard(db, id) })
-    })
-
-    /** Deleting a card, restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
+    /** Deleting a card (and its counts), restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
     .route('/api', deletedCardRoutes({ db, now, mediaRoot, backupsRoot }))
+    /** The one-time notice that the broker's clock moved — `clock-notice.ts` (23B-4). */
+    .route('/api', clockNoticeRoutes({ db, now }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

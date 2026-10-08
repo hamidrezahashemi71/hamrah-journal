@@ -10,13 +10,14 @@ import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { listDeletedTicketedCards, listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay, listOpenPlans } from '../repository/cards.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
-import { dealWindowFor } from './terminal-deals.ts'
+import { dealWindowFor, readsTheOpening } from './terminal-deals.ts'
 
 /**
  * **"Sync this day with MetaTrader": the preview, and the one confirm that writes it** (day 23A-2,
@@ -54,6 +55,8 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       day,
       openedOn: account.opened_on,
       snapshot: reading.snapshot,
+      clockHistory: listOffsets(db, account.id),
+      balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: readsTheOpening(window, account.opened_on) }, // after the record above, so this read's own is kept first (23B-4)
       instruments: listInstruments(db),
       binding: bindingOf(account.mt5_account_number, reading.snapshot.account.number),
       ticketed: listTicketedCards(db, account.id),

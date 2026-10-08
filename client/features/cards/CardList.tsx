@@ -93,7 +93,7 @@ export function CardList({
               // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
               // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
               onClick={(event) => {
-                if (clickOpensCard(event.target, window.getSelection())) onEdit(card)
+                if (definition.entry === 'form' && clickOpensCard(event.target, window.getSelection())) onEdit(card)
               }}
             >
               <View
@@ -114,7 +114,7 @@ export function CardList({
                 // decides where its controls sit (D-040).
                 actions={
                   <CardActions
-                    onEdit={() => { onEdit(card) }}
+                    onEdit={definition.entry === 'form' ? () => { onEdit(card) } : null}
                     onDelete={() => { onDelete(card) }}
                   >
                     {recordsAs !== null && (

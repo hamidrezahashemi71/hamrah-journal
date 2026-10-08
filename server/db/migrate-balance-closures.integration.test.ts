@@ -42,6 +42,10 @@ function insertInto(db: Db, table: string, row: Record<string, unknown>): void {
   db.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`).run(row)
 }
 
+/** A card as a journal at 0014 holds it: `amount_minor` is 0015's, and the fixtures carry it since 23B-4. */
+const at0014 = (card: object): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(card).filter(([column]) => column !== 'amount_minor'))
+
 const count = (db: Db, table: string): number => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n
 
 const AT = '2026-10-08T12:00:00+03:30'
@@ -84,7 +88,7 @@ describe('0015 on a journal at 0014', () => {
     expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE_0015)
 
     insertInto(journal, 'accounts', { ...account })
-    for (const card of cards) insertInto(journal, 'cards', { ...card })
+    for (const card of cards) insertInto(journal, 'cards', at0014(card))
     for (const image of images) insertInto(journal, 'card_images', { ...image })
 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
@@ -118,7 +122,7 @@ describe('0015 on a journal at 0014', () => {
       'idx_cards_ticket',
     ])
     expect(() => {
-      insertInto(journal, 'cards', { ...makeTradeCard(account.id, { mt5_ticket: trade.mt5_ticket }) })
+      insertInto(journal, 'cards', at0014(makeTradeCard(account.id, { mt5_ticket: trade.mt5_ticket })))
     }).toThrow(/UNIQUE constraint failed/)
   })
 

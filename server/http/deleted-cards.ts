@@ -5,6 +5,7 @@ import { backupsHoldingCard } from '../backup/catalog.ts'
 import type { Db } from '../db/connection.ts'
 import * as accounts from '../repository/accounts.ts'
 import { countImagesByCard } from '../repository/card-images.ts'
+import { getCard } from '../repository/cards.ts'
 import {
   countLinkedCards,
   countSettlingCards,
@@ -35,6 +36,21 @@ const notFound = { error: 'not found' } as const
 
 export function deletedCardRoutes({ db, now, mediaRoot, backupsRoot }: DeletedCardRouteDeps) {
   return new Hono()
+    /**
+     * The true child counts for a card, so its delete confirmation can state them (SPEC.md §5),
+     * exactly as `/api/accounts/:id/counts` does one level up. Moved here from `app.ts` on 23B-4, beside the delete
+     * it is asked for, when the clock notice's mount would have taken `app.ts` past its ceiling.
+     *
+     * Every card answered `{ images: 0 }` until day 8 made images creatable. It is a real query
+     * regardless: a hardcoded zero here would be a sentence that quietly goes wrong the day
+     * images arrive, and nothing would fail to say so.
+     */
+    .get('/cards/:id/counts', (c) => {
+      const id = c.req.param('id')
+      if (getCard(db, id) === null) return c.json(notFound, 404)
+      return c.json({ images: countImagesByCard(db, id) })
+    })
+
     /**
      * Mark a card deleted. It answers with the image count its confirmation stated — every one of those images is
      * still on disk. A card already deleted is a 404, like one that never existed.

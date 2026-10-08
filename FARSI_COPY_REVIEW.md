@@ -1125,3 +1125,32 @@ isolated.
 «کمیسیون». Every row approved as proposed. One row still says what is true *today* and will change when it stops being
 true: `deposit` / `withdrawal` end «ژورنال هنوز واریز و برداشت را ثبت نمی‌کند» — deposits become syncable rows with the
 `#balance` kind in 23B-4, and that session brings the new sentence here as PROPOSED.
+
+## 35. The broker clock by date, and the `#balance` kind (day 23B-4) — **PROPOSED, awaiting the owner's ruling**
+
+(§34 is held for 23B-5's closures, as the queue names it.) Shipped marked PROPOSED, as 23B-1d and 23B-2 did. Files:
+`client/features/cards/kinds/balance/locale/`, `client/features/clock-notice/locale/`, and rows in
+`client/features/day-sync/locale/` and `client/features/reconcile/locale/`. Reused, not re-asked: «واریز» and «برداشت»
+(§33), «موجودی» (balance, the month header), «اولیه» (initial, `#/accounts`), «ساعت بروکر» (§28), «تیک» (§30),
+«متاتریدر». Offsets, amounts, tickets and days stay Latin and isolated (`+03:00`, `+500.00 USD`).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `label` (kind) | the kind's name — the delete dialog, the deleted list | Deposit or withdrawal | واریز یا برداشت |
+| `deposit` (kind) | the line under a `#balance` card with a positive amount | Deposit | واریز |
+| `withdrawal` (kind) | the same, a negative amount | Withdrawal | برداشت |
+| `clockAssumed` (day-sync) | under a sync row placed with an offset measured on another date | The broker's clock was not measured for this date, so its time uses the offset measured on another date — check it. | ساعت بروکر برای این تاریخ سنجیده نشده، پس زمانش با اختلاف ساعتِ تاریخ دیگری حساب شده — بررسی‌اش کنید. |
+| `openingSum(sum, initial)` (day-sync) | under an opening deposit among ones that do not add up to the initial balance | Before your first trade, deposits and withdrawals add up to 10,000.01 USD, not the initial balance of 10,000.00 USD, so it is not ticked. Tick it only if the initial balance does not already hold it. | پیش از نخستین معامله، واریز و برداشت‌ها روی هم 10,000.01 USD می‌شوند، نه موجودی اولیهٔ 10,000.00 USD، پس تیک نخورده. فقط اگر موجودی اولیه آن را از قبل ندارد تیکش بزنید. |
+| `heldBack.openingSum` (reconcile) | after an unsynced `#balance` cause held back for that reason | It is before your first trade, and those deposits and withdrawals do not add up to the initial balance, so it is not ticked — the initial balance may already hold it. | پیش از نخستین معاملهٔ شماست و این واریز و برداشت‌ها با موجودی اولیه جور درنمی‌آیند، پس تیک نخورده — شاید موجودی اولیه آن را از قبل داشته باشد. |
+| `deposit(amount, time, ticket)` (reconcile) — **re-worded** | a deposit no card holds and no sync could offer (the clock or the login refused it) | A deposit of +500.00 USD at broker 2026-10-06 16:31:40 (400000001) is not in the journal yet. | واریز +500.00 USD در ساعت بروکر 2026-10-06 16:31:40 (400000001) هنوز در ژورنال نیست. |
+| `withdrawal(amount, time, ticket)` (reconcile) — **re-worded** | the same, a withdrawal | A withdrawal of -500.00 USD at broker … is not in the journal yet. | برداشت -500.00 USD در ساعت بروکر … هنوز در ژورنال نیست. |
+| `moved(from, to, day)` (clock notice) | one line under the balance, once, after the broker's offset changed | MetaTrader's clock moved from +03:00 to +02:00 (broker 2026-10-26). Each deal is placed by the clock of its own date; cards already written keep their time. | ساعت متاتریدر از +03:00 به +02:00 تغییر کرد (بروکر 2026-10-26). هر معامله با ساعتِ تاریخ خودش جای‌گذاری می‌شود؛ کارت‌هایی که قبلاً نوشته شده‌اند زمانشان را نگه می‌دارند. |
+| `dismiss` (clock notice) | its button | Got it | متوجه شدم |
+
+A `#balance` row in a sync preview reuses everything already approved: the hashtag, the ticket, his time and the
+broker's, and the signed amount (`+500.00 USD`), with no new word.
+
+**The questions:**
+1. «واریز یا برداشت» for the kind's name — or «تراز» / «تراکنش حساب»?
+2. «اختلاف ساعت» for the broker's *offset* (in `clockAssumed`) — or «منطقهٔ زمانی»?
+3. «جای‌گذاری می‌شود» for a deal being *placed* on its date — or «ثبت می‌شود»?

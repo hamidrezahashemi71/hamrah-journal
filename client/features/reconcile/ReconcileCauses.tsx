@@ -36,6 +36,8 @@ export function ReconcileCauses({ differs, currency }: { differs: Differs; curre
         return words.heldBack.openingUnrecorded(openingHashtag)
       case 'trade-row-skipped':
         return words.heldBack.tradeRowSkipped(openingHashtag)
+      case 'opening-sum':
+        return words.heldBack.openingSum
     }
   }
 

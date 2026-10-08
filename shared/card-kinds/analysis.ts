@@ -16,6 +16,7 @@ export const analysisKind = {
   accent: 'kind-analysis',
   schema: AnalysisPayloadSchema,
   hasImages: true,
+  entry: 'form',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

@@ -39,6 +39,7 @@ export const COLUMN_NAMES = [
   'commission_minor',
   'swap_minor',
   'mt5_broker_time',
+  'amount_minor',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

@@ -137,3 +137,20 @@ export function assertLinkAllowed(db: Db, row: Card, links: LinkTargets): void {
     (row.settles_card_id === null ? null : settlesLinkRefusal(row, find(db, row.settles_card_id)))
   if (refusal !== null) throw new CardLinkRefused(refusal)
 }
+
+/** A card he may not edit: its kind is written by a sync only (23B-4). */
+export class CardNotEditable extends WriteRefused {
+  override name = 'CardNotEditable'
+}
+
+/**
+ * **A card of a kind only a sync writes is never edited** (owner's ruling, day 23B-4: the `#balance` kind has no form
+ * and no edit). It is the broker's fact — a deposit's amount, ticket and stamp — so a patch could only make it disagree
+ * with MetaTrader. Delete and restore are unaffected. Passed the card `updateCard` read, and handed it back.
+ */
+export function refuseSyncOnlyEdit(card: Card | null): Card | null {
+  if (card !== null && getCardKind(card.kind).entry === 'sync-only') {
+    throw new CardNotEditable(`a ${getCardKind(card.kind).hashtag} card is written by a sync only, and is not edited`)
+  }
+  return card
+}

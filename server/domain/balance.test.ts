@@ -16,7 +16,7 @@ const OPENING = 1_000_000
 function result(id: string, occurredAt: string, profit: number, loss: number, sort = 0): BalanceInput {
   return {
     id, kind: 'RESULT', occurred_at: occurredAt, profit_minor: profit, loss_minor: loss,
-    commission_minor: null, swap_minor: null, sort_index: sort,
+    commission_minor: null, swap_minor: null, amount_minor: null, sort_index: sort,
   }
 }
 
@@ -24,7 +24,7 @@ function result(id: string, occurredAt: string, profit: number, loss: number, so
 function trade(id: string, occurredAt: string, commission: number | null, swap: number | null): BalanceInput {
   return {
     id, kind: 'TRADE', occurred_at: occurredAt, profit_minor: null, loss_minor: null,
-    commission_minor: commission, swap_minor: swap, sort_index: 0,
+    commission_minor: commission, swap_minor: swap, amount_minor: null, sort_index: 0,
   }
 }
 

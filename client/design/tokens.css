@@ -80,6 +80,10 @@
   --kind-trade: #c7a56b;
   --kind-result: #b49ac7;
   --kind-note: #93ae97;
+  /* `#balance` (23B-4): a deposit or a withdrawal — a slate grey, because it is not trading. No hue of its own to
+     compete with the five, and none near `--profit` or `--loss`, since it is neither. 6.39:1 on `--bg-raised`, inside
+     the band the others occupy. */
+  --kind-balance: #a5a9b3;
 
   /* ── Semantic colour ────────────────────────────────────────────────────────────────── */
 
@@ -329,6 +333,7 @@
   --kind-trade: #7a5a1e;
   --kind-result: #5c4a80;
   --kind-note: #3f6b48;
+  --kind-balance: #545b69;
 
   color-scheme: light;
 }

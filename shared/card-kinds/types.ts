@@ -17,12 +17,12 @@ import type { TerminalSource } from '../schemas/terminal.ts'
  * actually runs is worth more than never renumbering. It is also as cheap as it will ever be —
  * four cards had been written when this changed.
  */
-export const CARD_KIND_IDS = ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'] as const
+export const CARD_KIND_IDS = ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE'] as const
 
 export type CardKindId = (typeof CARD_KIND_IDS)[number]
 
 /** The money columns a kind may count in the balance (D-312). Each is integer minor units. */
-export type BalanceColumn = 'profit_minor' | 'loss_minor' | 'commission_minor' | 'swap_minor'
+export type BalanceColumn = 'profit_minor' | 'loss_minor' | 'commission_minor' | 'swap_minor' | 'amount_minor'
 
 /**
  * **One column a kind counts in the derived balance, and with which sign** (R-b, D-312; day 23B-1c).
@@ -62,6 +62,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
   /** The Zod schema for this kind's payload: the fields beyond the common card columns. */
   readonly schema: S
   readonly hasImages: boolean
+  /**
+   * **How a card of this kind comes to exist** (day 23B-4) — `form`: he writes it, from the picker, its digit and its
+   * form, and may edit it; `sync-only`: only a sync writes it (`#balance`), so it has no form, no place in the picker
+   * and no edit, and the card routes refuse a create or a patch of it. A variant, not a flag (rule 12).
+   */
+  readonly entry: 'form' | 'sync-only'
   /**
    * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
    * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a

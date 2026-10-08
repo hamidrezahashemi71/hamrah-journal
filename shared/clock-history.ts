@@ -1,4 +1,5 @@
-import { brokerStampIso } from './broker-clock.ts'
+import { brokerStampIso, occurredAtFor } from './broker-clock.ts'
+import { localDay } from './time.ts'
 
 /**
  * **Which broker offset a stamp was written under** (owner's ruling, day 23B-3; D-348). Pure.
@@ -55,4 +56,59 @@ export function offsetFor(brokerTimeUnix: number, measurements: readonly [Measur
 
   const next = ordered.find((one) => one.broker_day > date)
   return { offset_minutes: chosen.offset_minutes, assumed: next !== undefined && next.offset_minutes !== chosen.offset_minutes }
+}
+
+/** A broker stamp placed in his time: the instant, the local day it is filed on, and whether the offset was assumed. */
+export interface Placement {
+  readonly instant: string
+  readonly day: string
+  readonly offset_minutes: number
+  readonly assumed: boolean
+}
+
+/**
+ * **Where a broker stamp lands** (day 23B-4): the offset valid on its date (`offsetFor`), the instant that gives, and his
+ * local day of that instant — the one day a synced card is filed on. Every sync row and the reconciliation's opening
+ * deposits are placed through this, so no two of them can place one stamp differently.
+ */
+export function placeStamp(brokerTimeUnix: number, measurements: readonly [Measurement, ...Measurement[]]): Placement {
+  const { offset_minutes, assumed } = offsetFor(brokerTimeUnix, measurements)
+  const instant = occurredAtFor(brokerTimeUnix, offset_minutes)
+  return { instant, day: localDay(new Date(Date.parse(instant))), offset_minutes, assumed }
+}
+
+/**
+ * **The history a read places by: the kept measurements, then the one this read just took** (23B-4). Today's is always
+ * last, so it is the latest measurement whether or not the route stored it first — and a sync never places by a history
+ * that lacks the reading it was refused without (D-321).
+ */
+export function withReading(kept: readonly Measurement[], reading: Measurement): [Measurement, ...Measurement[]] {
+  const [first = reading, ...rest] = [...kept, reading]
+  return [first, ...rest]
+}
+
+/** A kept measurement as the notice reads it: its day, its offset, and whether he has dismissed it. */
+export interface NoticeableMeasurement extends Measurement {
+  readonly noticed_at: string | null
+}
+
+/** One change of the broker's offset he has not been told about yet. */
+export interface ClockChange {
+  readonly broker_day: string
+  readonly from_minutes: number
+  readonly to_minutes: number
+}
+
+/**
+ * **Every change of offset he has not dismissed** (the one-time notice, owner's ruling; day 23B-4). A measurement is a
+ * change when its offset differs from the one taken before it — in `measurements`' own order, which is the repository's
+ * `broker_day, measured_at`. The very first measurement is no change: nothing moved. A change he dismissed
+ * (`noticed_at`) is never offered again.
+ */
+export function clockChanges(measurements: readonly NoticeableMeasurement[]): ClockChange[] {
+  return measurements.flatMap((one, index): ClockChange[] => {
+    const before = measurements[index - 1]
+    if (before === undefined || before.offset_minutes === one.offset_minutes || one.noticed_at !== null) return []
+    return [{ broker_day: one.broker_day, from_minutes: before.offset_minutes, to_minutes: one.offset_minutes }]
+  })
 }

@@ -1,11 +1,13 @@
 import type { Ref } from 'react'
 
+import type { ClockChange } from '../../../shared/clock-history.ts'
 import type { Reconciliation } from '../../../shared/reconcile/reconcile.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
+import { ClockNotice } from '../clock-notice/ClockNotice.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
 import { jalaliMonthRange } from './jalali.ts'
@@ -28,6 +30,8 @@ interface MonthHeaderProps {
   view: Resource<MonthView>
   /** The balance against MetaTrader's (23B-2), with the account its "sync what's missing" acts on — null until it loads. */
   reconciliation: Resource<Reconciliation>
+  /** A change of the broker's clock not yet dismissed — said once, under the balance (23B-4). */
+  clockChanges: Resource<readonly ClockChange[]>
   account: Account | null
   onSynced: () => void
   currency: string
@@ -37,7 +41,7 @@ interface MonthHeaderProps {
   ref?: Ref<HTMLElement>
 }
 
-export function MonthHeader({ month, view, reconciliation, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
+export function MonthHeader({ month, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
 
   return (
@@ -94,6 +98,7 @@ export function MonthHeader({ month, view, reconciliation, account, onSynced, cu
         </span>
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
+      {account !== null && <ClockNotice changes={clockChanges} accountId={account.id} />}
     </header>
   )
 }

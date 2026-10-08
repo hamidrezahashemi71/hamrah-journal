@@ -31,6 +31,8 @@ export interface ResultRowsInput {
   readonly tradeRows: readonly SyncRow[]
   readonly instantOf: (stamp: number) => string
   readonly dayOf: (stamp: number) => string
+  /** Whether the offset a stamp is placed by was assumed rather than measured for its date (23B-4). */
+  readonly assumedOf: (stamp: number) => boolean
   /** The day the account opened, or null when the caller did not say: an opening before it is the initial balance's. */
   readonly openedOn: string | null
 }
@@ -84,6 +86,7 @@ export function resultRows(input: ResultRowsInput): ResultRows {
       symbol: fill.symbol,
       broker_time: fill.broker_time,
       scale: deal.price_scale,
+      clock_assumed: input.assumedOf(deal.broker_time_unix),
       columns: {
         profit_minor: fill.profit_minor, loss_minor: fill.loss_minor, mt5_ticket: fill.mt5_ticket,
         commission_minor: fill.commission_minor, swap_minor: fill.swap_minor, mt5_broker_time: fill.broker_time,
@@ -96,6 +99,7 @@ export function resultRows(input: ResultRowsInput): ResultRows {
       link: null,
       deleted,
       plan_twin: null,
+      opening_sum: null,
       choice: twin === null && deleted === null && !tradeSkipped && !tradeUnrecorded ? 'write' : 'skip',
     })
   }

@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import type { TerminalSide, TicketNamespace } from '../schemas/terminal.ts'
 import { analysisKind } from './analysis.ts'
+import { balanceOperationKind } from './balance-operation.ts'
 import { noteKind } from './note.ts'
 import { planKind } from './plan.ts'
 import { resultKind } from './result.ts'
@@ -25,10 +26,18 @@ export const CARD_KINDS = {
   TRADE: tradeKind,
   RESULT: resultKind,
   NOTE: noteKind,
+  BALANCE: balanceOperationKind,
 } as const satisfies Record<CardKindId, CardKindDefinition>
 
 /** The definitions in display order — what a list or a toolbar iterates. */
 export const CARD_KIND_LIST: readonly CardKindDefinition[] = CARD_KIND_IDS.map((id) => CARD_KINDS[id])
+
+/**
+ * **The kinds he writes himself** (23B-4), in display order — what the new-card picker shows and the digits are drawn
+ * from. A kind only a sync writes (`entry: 'sync-only'`, the `#balance` kind) is in neither, and since it is registered
+ * last, no digit of the five he learned moved.
+ */
+export const WRITABLE_KIND_LIST: readonly CardKindDefinition[] = CARD_KIND_LIST.filter((definition) => definition.entry === 'form')
 
 /** Derived from the registry, so the enum, the registry and the DB CHECK cannot disagree. */
 export const CardKindIdSchema = z.enum(CARD_KIND_IDS)

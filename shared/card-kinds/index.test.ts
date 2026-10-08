@@ -11,6 +11,7 @@ import {
   kindLinkDepth,
   kindRecordedFrom,
   kindSettledBy,
+  WRITABLE_KIND_LIST,
 } from './index.ts'
 import { CARD_KIND_IDS } from './types.ts'
 
@@ -20,8 +21,15 @@ import { CARD_KIND_IDS } from './types.ts'
  */
 describe('the card-kind registry', () => {
   /** The order is Part 2 §9's lifecycle, with the catch-all last. See the note in `types.ts`. */
-  it('holds exactly the five kinds, in display order', () => {
-    expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'])
+  /** The sixth (23B-4) is registered last, so no digit of the five he writes moved. */
+  it('holds exactly the six kinds, in display order', () => {
+    expect([...CARD_KIND_IDS]).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE', 'BALANCE'])
+  })
+
+  /** Only `#balance` is written by a sync alone; every kind he writes has a form (23B-4). */
+  it('lets exactly one kind be written by a sync only', () => {
+    expect(CARD_KIND_LIST.filter((kind) => kind.entry === 'sync-only').map((kind) => kind.id)).toEqual(['BALANCE'])
+    expect(WRITABLE_KIND_LIST.map((kind) => kind.id)).toEqual(['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'])
   })
 
   it('registers every id, and every definition knows its own id', () => {
@@ -33,7 +41,7 @@ describe('the card-kind registry', () => {
 
   it('renders each hashtag as the lowercase of its id, and never repeats one', () => {
     const hashtags = CARD_KIND_LIST.map((kind) => kind.hashtag)
-    expect(hashtags).toEqual(['#analysis', '#plan', '#trade', '#result', '#note'])
+    expect(hashtags).toEqual(['#analysis', '#plan', '#trade', '#result', '#note', '#balance'])
     expect(new Set(hashtags).size).toBe(hashtags.length)
   })
 
@@ -44,8 +52,11 @@ describe('the card-kind registry', () => {
     }
   })
 
-  /** R-b (D-312, 23B-1c): a `#result` counts its net, a `#trade` its own commission and swap. Nothing else moves it. */
-  it('lets exactly two kinds move the balance: a RESULT by its net, a TRADE by its own costs', () => {
+  /**
+   * R-b (D-312, 23B-1c): a `#result` counts its net, a `#trade` its own commission and swap; and since 23B-4 a
+   * `#balance` its signed amount. Nothing else moves it.
+   */
+  it('lets exactly three kinds move the balance: a RESULT by its net, a TRADE by its own costs, a BALANCE by its amount', () => {
     const terms = CARD_KIND_LIST.filter((kind) => kind.balanceTerms.length > 0).map((kind) => [
       kind.id,
       kind.balanceTerms.map((term) => `${term.sign > 0 ? '+' : '-'}${term.column}`),
@@ -53,6 +64,7 @@ describe('the card-kind registry', () => {
     expect(terms).toEqual([
       ['TRADE', ['+commission_minor', '+swap_minor']],
       ['RESULT', ['+profit_minor', '-loss_minor']],
+      ['BALANCE', ['+amount_minor']],
     ])
   })
 
@@ -70,14 +82,16 @@ describe('the card-kind registry', () => {
   })
 
   /**
-   * **Today they are equal for every kind** — a result's net and a trade's costs are both trading. They part only with
+   * **They are equal for every kind but one** — a result's net and a trade's costs are both trading. They part only with
    * a kind that moves the balance and is not P/L: the `#balance` kind (23B-4), which must then be the one exception
    * this test names, and nothing else.
    */
-  it('prices every kind’s P/L as its balance, until a balance operation is a kind', () => {
-    for (const kind of CARD_KIND_LIST) {
+  it('prices every kind’s P/L as its balance — except the balance operation, whose P/L is nothing (D-340)', () => {
+    for (const kind of CARD_KIND_LIST.filter((one) => one.id !== 'BALANCE')) {
       expect(kind.pnlTerms, kind.id).toEqual(kind.balanceTerms)
     }
+    expect(CARD_KINDS.BALANCE.pnlTerms).toEqual([])
+    expect(CARD_KINDS.BALANCE.balanceTerms).not.toEqual([])
   })
 
   /**

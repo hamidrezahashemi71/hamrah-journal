@@ -6,7 +6,7 @@ import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { UpdateCardInput } from '../../shared/schemas/card-input.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER } from './card-columns.ts'
-import { assertLinkAllowed, assertTicketFree } from './card-refusals.ts'
+import { assertLinkAllowed, assertTicketFree, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -256,7 +256,7 @@ export function updateCard(
   patch: CardUpdate,
   updatedAt: string,
 ): Card | null {
-  const current = getCard(db, id)
+  const current = refuseSyncOnlyEdit(getCard(db, id))
   if (current === null) return null
 
   /**

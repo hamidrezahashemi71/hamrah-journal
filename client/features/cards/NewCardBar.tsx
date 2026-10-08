@@ -1,6 +1,6 @@
 import type { CSSProperties, Ref } from 'react'
 
-import { CARD_KIND_LIST } from '../../../shared/card-kinds/index.ts'
+import { WRITABLE_KIND_LIST } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { digitForKind } from './keymap.ts'
@@ -46,7 +46,7 @@ export function NewCardBar({ onPick, variant = 'bar', disabled = false, ref }: N
   return (
     <div className={variant === 'compact' ? styles.compact : styles.bar} ref={ref}>
       {variant === 'bar' && <span className={styles.label}>{words.new}</span>}
-      {CARD_KIND_LIST.map((definition) => {
+      {WRITABLE_KIND_LIST.map((definition) => {
         const digit = digitForKind(definition.id)
 
         return (
