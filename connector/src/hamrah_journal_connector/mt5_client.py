@@ -44,6 +44,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 import MetaTrader5 as mt5
 
+from .day_orders import day_orders
 from .deals import normalize_clock, normalize_deal, normalize_opening_order, split_deals
 from .normalize import (
     normalize_account,
@@ -228,7 +229,7 @@ class Mt5Client:
             raise Mt5Error(f"the deal history could not be read: {mt5.last_error()!r}")
 
         ordered = sorted((item._asdict() for item in rows), key=lambda r: (r["time_msc"], r["ticket"]))
-        kept, omitted = split_deals(ordered)
+        kept, balance_times = split_deals(ordered)
 
         # One `symbol_info` per symbol, eagerly and in a fixed order, because this
         # read wants two things from it: the scale, and the quote time that the
@@ -252,18 +253,38 @@ class Mt5Client:
             info = self._symbol(symbol)
             recheck = {"symbol": symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms}
 
+        # One windowed order read serves both the opening orders (21C) and the
+        # day's orders (23A). Taken after the clock's recheck, so any `symbol_info`
+        # a cancelled order's symbol needs cannot land between the samples. The
+        # active list is read FIRST: an order finishing between the two calls then
+        # appears in both (kept once, as history) rather than in neither.
+        active = mt5.orders_get()
+        history = mt5.history_orders_get(unix_from, unix_to)
+        if history is None or active is None:
+            raise Mt5Error(f"the order history could not be read: {mt5.last_error()!r}")
+        history_rows = [item._asdict() for item in history]
+        finished = {int(row["ticket"]) for row in history_rows}
+        still_active = [item._asdict() for item in active if int(item.ticket) not in finished]
+        orders, orders_refused = day_orders([*history_rows, *still_active], digits, self._digits_or_none)
+
         return {
             "account": normalize_account(account),
             "deals": [normalize_deal(row, digits[str(row["symbol"])]) for row in kept],
-            "opening_orders": self._opening_orders(unix_from, unix_to, kept, digits),
-            "balance_deals_omitted": omitted,
+            "opening_orders": self._opening_orders(history_rows, kept, digits),
+            "orders": orders,
+            "orders_refused": orders_refused,
+            "balance_deal_times": balance_times,
             "clock": normalize_clock(samples, recheck),
         }
 
+    def _digits_or_none(self, symbol: str) -> int | None:
+        """A symbol's scale, or None when the terminal cannot describe it (23A)."""
+        info = mt5.symbol_info(symbol)
+        return None if info is None else int(info.digits)
+
     def _opening_orders(
         self,
-        unix_from: int,
-        unix_to: int,
+        history_rows: Sequence[Mapping[str, Any]],
         kept: Sequence[Mapping[str, Any]],
         digits: Mapping[str, int],
     ) -> list[dict[str, Any]]:
@@ -292,22 +313,16 @@ class Mt5Client:
         him the instant on every row. So `digits` is taken as it stands and only
         the opening orders of the deals already kept are converted.
 
-        **That filter is what the day-sync spec will widen**, deliberately and with
-        its own symbol handling; the *call* is what is being reused. An order the
+        **The day sync widens the order list, not this filter** (23A): `_day_orders`
+        reads the same rows with its own symbol handling, and the call is made once,
+        by the caller, for both. An order the
         terminal does not return is simply absent: the fill is still offered and the
         stop box opens empty, exactly as an unmeasurable clock loses the derived
         instant and nothing else.
         """
         wanted = {int(row["order"]) for row in kept}
-        if not wanted:
-            return []
-
-        rows = mt5.history_orders_get(unix_from, unix_to)
-        if rows is None:
-            raise Mt5Error(f"the order history could not be read: {mt5.last_error()!r}")
-
         symbols = {int(row["order"]): str(row["symbol"]) for row in kept}
-        found = [item._asdict() for item in rows if int(item.ticket) in wanted]
+        found = [row for row in history_rows if int(row["ticket"]) in wanted]
         return [
             normalize_opening_order(row, symbols[int(row["ticket"])], digits[symbols[int(row["ticket"])]])
             for row in sorted(found, key=lambda r: int(r["ticket"]))

@@ -1,0 +1,68 @@
+import { z } from 'zod'
+
+import { PriceScaleSchema } from './instrument.ts'
+import { DirectionSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema } from './primitives.ts'
+
+/**
+ * **Every order of the read window, as the day sync reads it** (day 23A, HAMRAH_DAY_SYNC_SPEC §3).
+ *
+ * The fields are the nine the owner ruled in on 2026-10-08 (`state`, `type`, `time_setup`, `time_done`,
+ * `position_id`, `volume_initial`, `price_open`, `sl`, `tp`) under the names `connector-guard.test.ts`
+ * measured before the connector wrote them — `placed_type` rather than `order_type`, because R5 refuses
+ * a string holding `order_`.
+ *
+ * **What it does not say is who decides what.** Which local day an order belongs to is the journal's,
+ * from the clock it measured (D-279), so the stamps cross as the broker's own whole seconds. What an
+ * order becomes — a `#plan` for a pending order, nothing for a market order (owner's ruling R-c) — is
+ * the registry's, never this shape's.
+ */
+
+const BrokerSymbolSchema = z.string().min(1).max(32)
+
+/** MetaTrader's ENUM_ORDER_TYPE, all nine as words. Which become a `#plan` is decided elsewhere. */
+export const PlacedTypeSchema = z.enum([
+  'BUY', 'SELL', 'BUY_LIMIT', 'SELL_LIMIT', 'BUY_STOP', 'SELL_STOP', 'BUY_STOP_LIMIT', 'SELL_STOP_LIMIT', 'CLOSE_BY',
+])
+
+/** MetaTrader's ENUM_ORDER_STATE, all ten as words — the broker's own record of how an order ended. */
+export const OrderStateSchema = z.enum([
+  'STARTED', 'PLACED', 'CANCELED', 'PARTIAL', 'FILLED', 'REJECTED', 'EXPIRED',
+  'REQUEST_ADD', 'REQUEST_MODIFY', 'REQUEST_CANCEL',
+])
+
+export const DayOrderSchema = z.strictObject({
+  ticket: TicketSchema.refine((ticket) => ticket.startsWith('ORDER:'), 'an order carries an ORDER: ticket'),
+  symbol: BrokerSymbolSchema,
+  placed_type: PlacedTypeSchema,
+  /** Null only for CLOSE_BY, which opens nothing. */
+  direction: DirectionSchema.nullable(),
+  state: OrderStateSchema,
+  setup_unix: z.int().positive(),
+  /** Null while the order is still active: MetaTrader's 0 means "not done yet". */
+  done_unix: z.int().positive().nullable(),
+  /** Null when the order opened no position (a cancelled pending order). */
+  position_id: z.int().positive().nullable(),
+  volume_lots_hundredths: VolumeLotsSchema,
+  price_scale: PriceScaleSchema,
+  /** Null for a market order (it named no price) and for a stop-limit (`price_stoplimit` is not read). */
+  entry_scaled: ScaledPriceSchema.nullable(),
+  stop_scaled: ScaledPriceSchema.nullable(),
+  target_scaled: ScaledPriceSchema.nullable(),
+})
+
+/**
+ * An order refused row by row, never priced: its symbol the terminal could not describe, or a value that would
+ * not convert exactly (an unknown type or state, a price finer than its digits). One odd order never fails the
+ * read beside it (`data-integrity-reviewer`, 23A-1); `detail` is the converter's own sentence, empty for a symbol.
+ */
+export const DayOrderRefusalSchema = z.strictObject({
+  ticket: TicketSchema,
+  symbol: z.string().max(32),
+  reason: z.enum(['symbol-unreadable', 'unconvertible']),
+  detail: z.string(),
+})
+
+export type PlacedType = z.infer<typeof PlacedTypeSchema>
+export type OrderState = z.infer<typeof OrderStateSchema>
+export type DayOrder = z.infer<typeof DayOrderSchema>
+export type DayOrderRefusal = z.infer<typeof DayOrderRefusalSchema>

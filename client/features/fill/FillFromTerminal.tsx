@@ -165,7 +165,7 @@ function FillPanel({
               <DealRows
                 offers={deals.data.offers}
                 clock={deals.data.clock}
-                omitted={deals.data.reading.snapshot.balance_deals_omitted}
+                omitted={deals.data.balance_deals_on_day}
                 currency={account.currency}
                 onFill={(fill) => { onDealFill(fill, cards) }}
               />

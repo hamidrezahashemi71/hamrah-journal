@@ -1,6 +1,9 @@
 import pytest
 
 from fake_mt5 import (
+    BUY_STOP_020,
+    SELL_LIMIT_015,
+    CANCELLED_ORDERS,
     BIG_IN,
     DEPOSIT,
     GOLD_IN,
@@ -57,10 +60,11 @@ class TestSignedMinor:
 
 
 class TestSplitDeals:
-    def test_balance_rows_are_left_out_and_counted(self):
-        kept, omitted = split_deals([row._asdict() for row in HIS_DAY])
+    def test_balance_rows_are_left_out_and_their_stamps_kept(self):
+        kept, balance_times = split_deals([row._asdict() for row in HIS_DAY])
         assert [row["ticket"] for row in kept] == [341997839, 342001982, 342046468, 342074340, 342133428]
-        assert omitted == 1
+        # 2026-10-06 09:08:11 on the broker's clock - which day it counts on is the journal's call.
+        assert balance_times == [1791277691]
 
     def test_an_unknown_deal_type_is_refused_by_number(self):
         odd = deal(1, 2, 1791286533, 7, 0, 2, 0.01, 4146.74, -0.07, 0.0)
@@ -203,7 +207,7 @@ class TestDealsRead:
         assert [row["ticket"] for row in answer["deals"]] == [
             "DEAL:341997839", "DEAL:342001982", "DEAL:342046468", "DEAL:342074340", "DEAL:342133428",
         ]
-        assert answer["balance_deals_omitted"] == 1
+        assert answer["balance_deal_times"] == [1791277691]
         assert answer["account"]["number"] == 12345678
 
     def test_the_window_is_the_deals_own_stamp(self, fresh_fake):
@@ -217,6 +221,7 @@ class TestDealsRead:
         names = {call[0] if isinstance(call, tuple) else call for call in fresh_fake.calls}
         assert names <= {
             "initialize", "account_info", "history_deals_get", "history_orders_get", "symbol_info",
+            "orders_get",
         }
 
     def test_one_symbol_info_per_symbol_plus_the_recheck(self, fresh_fake):
@@ -265,7 +270,7 @@ class TestDealsRead:
     def test_a_day_of_deposits_only_omits_them_and_samples_nothing(self, fresh_fake):
         fresh_fake.deals_result = (DEPOSIT,)
         answer = reading_client().deals(*DAY)
-        assert (answer["deals"], answer["balance_deals_omitted"]) == ([], 1)
+        assert (answer["deals"], answer["balance_deal_times"]) == ([], [1791277691])
         assert answer["clock"]["recheck"] is None
 
     def test_never_initializes_without_a_running_terminal(self, fresh_fake):
@@ -324,7 +329,14 @@ class TestOpeningOrdersRead:
         fresh_fake.orders_history_result = (GOLD_IN_ORDER, stranger)
         answer = reading_client().deals(*DAY)
         assert [row["order"] for row in answer["opening_orders"]] == [385735537]
-        assert fresh_fake.calls.count("symbol_info") == 2
+        # The stranger's symbol is never sampled for the clock...
+        assert [sample["symbol"] for sample in answer["clock"]["samples"]] == ["XAUUSD"]
+        # ...and the day read asks for its scale only after the recheck (23A): XAUUSD,
+        # XAUUSD again, then GBPJPY - which this fake cannot describe, so it is refused by name.
+        assert fresh_fake.calls.count("symbol_info") == 3
+        assert answer["orders_refused"] == [
+            {"ticket": "ORDER:999999999", "symbol": "GBPJPY", "reason": "symbol-unreadable", "detail": ""}
+        ]
 
     def test_the_window_filters_the_orders_too(self, fresh_fake):
         fresh_fake.deals_result = (GOLD_IN,)
@@ -332,11 +344,17 @@ class TestOpeningOrdersRead:
         answer = reading_client().deals(GOLD_IN.time + 1, GOLD_IN.time + 2)
         assert (answer["deals"], answer["opening_orders"]) == ([], [])
 
-    def test_no_deals_means_the_order_history_is_never_read(self, fresh_fake):
+    def test_no_deals_still_reads_the_days_orders(self, fresh_fake):
+        """Changed on 23A: a day of cancelled orders and no deals is a day the sync
+        has something to say about, so the order history is read regardless; only
+        the opening-order pairing is empty, as before."""
         fresh_fake.deals_result = (DEPOSIT,)
+        fresh_fake.orders_history_result = CANCELLED_ORDERS
         answer = reading_client().deals(*DAY)
         assert answer["opening_orders"] == []
-        assert "history_orders_get" not in fresh_fake.calls
+        assert [row["ticket"] for row in answer["orders"]] == [
+            "ORDER:385835207", "ORDER:385835371", "ORDER:385836186",
+        ]
 
     def test_an_unreadable_order_history_is_an_error(self, fresh_fake):
         """Loud, not empty: a read that failed must not look like a day on which he
@@ -344,4 +362,61 @@ class TestOpeningOrdersRead:
         fresh_fake.deals_result = (GOLD_IN,)
         fresh_fake.orders_history_result = None
         with pytest.raises(Mt5Error, match="order history"):
+            reading_client().deals(*DAY)
+
+
+class TestDayOrders:
+    """The day read's orders (23A), against his own three cancelled orders of 10-06."""
+
+    def test_the_buy_stop_he_cancelled_comes_back_as_the_broker_left_it(self, fresh_fake):
+        fresh_fake.deals_result = (DEPOSIT,)
+        fresh_fake.orders_history_result = CANCELLED_ORDERS
+        answer = reading_client().deals(*DAY)
+        assert answer["orders"][-1] == {
+            "ticket": "ORDER:385836186", "symbol": "XAUUSD", "placed_type": "BUY_STOP",
+            "direction": "LONG", "state": "CANCELED",
+            "setup_unix": 1791299873, "done_unix": 1791304436, "position_id": None,
+            "volume_lots_hundredths": 20, "price_scale": 100, "entry_scaled": 419597,
+            "stop_scaled": None, "target_scaled": None,
+        }
+
+    def test_an_active_order_is_read_too_and_has_no_done_stamp(self, fresh_fake):
+        fresh_fake.deals_result = ()
+        fresh_fake.orders_result = (BUY_STOP_020._replace(state=1, time_done=0),)
+        answer = reading_client().deals(*DAY)
+        assert [(row["state"], row["done_unix"]) for row in answer["orders"]] == [("PLACED", None)]
+        assert "orders_get" in fresh_fake.calls
+
+    def test_a_market_order_names_no_entry(self, fresh_fake):
+        fresh_fake.deals_result = (GOLD_IN,)
+        fresh_fake.orders_history_result = HIS_ORDERS
+        answer = reading_client(host_times=[0, 0, 1500]).deals(*DAY)
+        assert [(row["placed_type"], row["entry_scaled"], row["position_id"]) for row in answer["orders"]] == [
+            ("BUY", None, 385735537)
+        ]
+
+    def test_an_unknown_state_is_refused_by_number_and_alone(self, fresh_fake):
+        """One odd order is refused by its ticket; the deals and the other orders
+        are still read (`data-integrity-reviewer`, 23A-1)."""
+        fresh_fake.deals_result = (GOLD_IN,)
+        fresh_fake.orders_history_result = (BUY_STOP_020._replace(state=42), SELL_LIMIT_015)
+        answer = reading_client(host_times=[0, 0, 1500]).deals(*DAY)
+        assert answer["orders_refused"] == [{
+            "ticket": "ORDER:385836186", "symbol": "XAUUSD", "reason": "unconvertible",
+            "detail": "order 385836186: unknown order state 42",
+        }]
+        assert [row["ticket"] for row in answer["orders"]] == ["ORDER:385835207"]
+        assert [row["ticket"] for row in answer["deals"]] == ["DEAL:341997839"]
+
+    def test_an_order_finishing_between_the_two_reads_is_kept_once(self, fresh_fake):
+        fresh_fake.deals_result = ()
+        fresh_fake.orders_result = (BUY_STOP_020._replace(state=1, time_done=0),)
+        fresh_fake.orders_history_result = (BUY_STOP_020,)
+        answer = reading_client().deals(*DAY)
+        assert [(row["ticket"], row["state"]) for row in answer["orders"]] == [("ORDER:385836186", "CANCELED")]
+
+    def test_an_unreadable_active_list_is_an_error(self, fresh_fake):
+        fresh_fake.deals_result = ()
+        fresh_fake.orders_result = None
+        with pytest.raises(Mt5Error, match="order history could not be read"):
             reading_client().deals(*DAY)

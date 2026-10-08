@@ -13,7 +13,7 @@ import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
-import type { DealFillTarget, FillTarget } from '../fill/target.ts'
+import { dealSeed, type DealFillTarget, type FillTarget } from '../fill/target.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
 import { SeededInstantContext } from './seededInstant.ts'
@@ -95,11 +95,11 @@ export function CardFormDialog({
         : words.newTitle(kindLabel)
 
   /**
-   * The plan's numbers, captured once — the form reads them only when it opens, and the plan itself
-   * is never written to by anything in this dialog.
+   * The plan's numbers — or a deal's, with what the broker charged (23A) — captured once: the form reads
+   * them only when it opens, and the plan itself is never written to by anything in this dialog.
    */
   const [seed] = useState(() =>
-    source !== undefined ? seedFrom(source, definition) : (filled?.seed ?? dealFill?.fill.seed),
+    source !== undefined ? seedFrom(source, definition) : (filled?.seed ?? dealSeed(dealFill)),
   )
 
   /**

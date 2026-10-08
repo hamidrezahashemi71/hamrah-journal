@@ -139,7 +139,7 @@ class TestSymbol:
 
 class TestDeals:
     def test_answers_the_window(self, serve):
-        wire = {"account": {"number": 53196379}, "deals": [], "balance_deals_omitted": 0, "clock": {}}
+        wire = {"account": {"number": 53196379}, "deals": [], "balance_deal_times": [], "clock": {}}
         assert request(serve(wire) + "/deals?from=1791244800&to=1791331200") == (200, wire)
 
     def test_passes_the_bounds_through_as_integers(self, serve):

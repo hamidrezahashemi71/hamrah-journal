@@ -1,0 +1,121 @@
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { recorderViolations, type RecorderRule } from './recorder-guard.ts'
+import { ROOT } from './source-files.ts'
+
+/**
+ * **The recorder EA can never trade** — its guard, built before the EA existed (day 23A, guard first),
+ * and proven red against a fixture that sends an order before the tree scan below was trusted.
+ *
+ * The EA is the one piece of this project that runs *inside* MetaTrader, where a trade function is one
+ * line away. The connector's guard cannot read MQL5, so this scan is the recorder's own (`recorder-guard.ts`).
+ */
+
+const RECORDER = 'recorder'
+const SOME_FILE = 'recorder/HamrahRecorder.mq5'
+
+/** The only file types the folder may hold: the source the scan reads, and its instructions. */
+const ALLOWED_EXTENSIONS = ['.mq5', '.mqh', '.md']
+
+const rulesIn = (source: string): RecorderRule[] =>
+  [...new Set(recorderViolations(SOME_FILE, source).map((violation) => violation.rule))].sort()
+
+describe('each rule fires, and not on its near-misses', () => {
+  it.each([
+    ['an order sent', 'bool ok = OrderSend(request, result);'],
+    ['an order sent without waiting', 'OrderSendAsync(request, result);'],
+    ['a trade pre-check', 'MqlTradeCheckResult check = {};'],
+    ['the trade class', 'CTrade trade;'],
+    ['the trade library', '#include <Trade\\Trade.mqh>'],
+    ['a position closed', 'trade.PositionClose(ticket);'],
+    ['a stop moved', 'trade.PositionModify(ticket, sl, tp);'],
+    ['an order deleted', 'trade.OrderDelete(ticket);'],
+    ['a trade action', 'request.action = TRADE_ACTION_SLTP;'],
+  ])('M1 flags %s', (_label, source) => {
+    expect(rulesIn(source)).toContain('M1')
+  })
+
+  it.each([
+    ['a DLL', '#import "user32.dll"'],
+    ['the network', 'WebRequest("GET", url, "", 5000, data, result, headers);'],
+    ['a phone push, until ruled', 'SendNotification("stop not set");'],
+  ])('M2 flags %s', (_label, source) => {
+    expect(rulesIn(source)).toContain('M2')
+  })
+
+  it('M3 flags a file removed', () => {
+    expect(rulesIn('FileDelete("HamrahJournal\\\\x.csv", FILE_COMMON);')).toContain('M3')
+  })
+
+  it.each([
+    ['outside the Common folder', 'int h = FileOpen(RECORDER_DIR + leaf, FILE_READ|FILE_TXT);'],
+    ['a write that locks the reader out', 'int h = FileOpen(RECORDER_DIR + leaf, FILE_WRITE|FILE_READ|FILE_TXT|FILE_COMMON);'],
+  ])('M4 flags a FileOpen %s', (_label, source) => {
+    expect(rulesIn(source)).toEqual(['M4'])
+  })
+
+  it('M5 flags a path outside the recorder folder', () => {
+    expect(rulesIn('string name = "Other\\\\events.csv";')).toEqual(['M5'])
+  })
+
+  /**
+   * **The bypasses `data-integrity-reviewer` found on 23A-1**, each a way to trade or to write outside
+   * `HamrahJournal\` that the first cut of this scan let through. Added here red before the rules changed.
+   */
+  it.each([
+    ['a library that trades without naming a trade function', '#include <Expert\\Expert.mqh>', 'M1'],
+    ['a template that attaches another EA', 'ChartApplyTemplate(0, "x.tpl");', 'M2'],
+    ['a file written without FileOpen', 'FileSave("x.bin", data, FILE_COMMON);', 'M3'],
+    ['a screenshot, which writes a file', 'ChartScreenShot(0, "x.png", 800, 600);', 'M3'],
+    ['a database, which writes a file', 'DatabaseOpen("x.db", DATABASE_OPEN_CREATE);', 'M3'],
+    ['a write to the root of Common\\Files', 'int h = FileOpen("x.csv", FILE_WRITE|FILE_SHARE_READ|FILE_COMMON);', 'M4'],
+    ['a FileOpen through a macro', '#define OPEN FileOpen', 'M4'],
+    ['a forward-slash path', 'string n = "Other/x.csv";', 'M5'],
+    ['a path climbing out', 'string n = "HamrahJournal\\\\..\\\\x.csv";', 'M5'],
+    ['the folder redefined', 'const string RECORDER_DIR = "Other";', 'M5'],
+  ])('flags %s', (_label, source, rule) => {
+    expect(rulesIn(source)).toContain(rule)
+  })
+
+  it('passes what the recorder actually does', () => {
+    const source = [
+      'const string RECORDER_DIR = "HamrahJournal\\\\";',
+      'int h = FileOpen(RECORDER_DIR + leaf,',
+      '                 FILE_READ|FILE_WRITE|FILE_SHARE_READ|FILE_TXT|FILE_ANSI|FILE_COMMON);',
+      'HistoryDealGetDouble(deal, DEAL_SL);',
+      'void OnTradeTransaction(const MqlTradeTransaction &trans, const MqlTradeRequest &request,',
+      '                        const MqlTradeResult &result) {}',
+      'if(trans.type == TRADE_TRANSACTION_POSITION) {}',
+      'datetime now = TimeTradeServer();',
+      'string side = "BUY";',
+    ].join('\n')
+    expect(rulesIn(source)).toEqual([])
+  })
+})
+
+describe('the recorder in this repository is read-only', () => {
+  it('has a recorder folder to scan', () => {
+    expect(existsSync(join(ROOT, RECORDER)), `${RECORDER}/ is missing — the guard would scan nothing`).toBe(true)
+  })
+
+  const files = existsSync(join(ROOT, RECORDER)) ? readdirSync(join(ROOT, RECORDER)) : []
+
+  it('holds only files the scan can read, and no compiled EA', () => {
+    const unreadable = files.filter((name) => !ALLOWED_EXTENSIONS.some((extension) => name.endsWith(extension)))
+    expect(unreadable, 'an .ex5 or anything else is code this scan cannot read').toEqual([])
+  })
+
+  it('holds exactly one EA — the floor, so green never means "scanned nothing"', () => {
+    expect(files.filter((name) => name.endsWith('.mq5'))).toEqual(['HamrahRecorder.mq5'])
+  })
+
+  it('has no violation in any source file', () => {
+    const violations = files
+      .filter((name) => name.endsWith('.mq5') || name.endsWith('.mqh'))
+      .flatMap((name) => recorderViolations(`${RECORDER}/${name}`, readFileSync(join(ROOT, RECORDER, name), 'utf8')))
+    expect(violations).toEqual([])
+  })
+})

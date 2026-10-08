@@ -107,6 +107,39 @@ describe('R2 — the allow-list', () => {
     expect(rulesIn(attributes)).toEqual([])
     expect(rulesIn(wireKeys)).toEqual([])
   })
+
+  /**
+   * **The day read's own wire keys and words** (day 23A, guard first — measured before `deals.py`
+   * gained a line). The attributes it reads are the nine the owner ruled in on 2026-10-08 and are
+   * already proven above; what is new is what the connector *names* them on the wire.
+   *
+   * **`placed_type`, not `order_type`, and that is the point of the test**: R5 refuses any string holding
+   * `order_`, so the obvious key would have been refused by the guard rather than by a reviewer — and
+   * widening R5 to fit is D-240's forbidden move. `REQUEST_CANCEL` and `CANCELED` are the words worth a
+   * second look: neither holds `_send`, `_check` or `_calc`.
+   *
+   * The balance rows' broker stamps (Addendum B) ride in the same answer, so their key is measured here
+   * too.
+   */
+  it('lets the day read’s order keys, its state and type words, and the balance stamps through', () => {
+    const wireKeys = [
+      'row = {"ticket": 1, "symbol": 2, "placed_type": 3, "direction": 4, "state": 5,',
+      '       "setup_unix": 6, "done_unix": 7, "position_id": 8, "volume_lots_hundredths": 9,',
+      '       "price_scale": 10, "entry_scaled": 11, "stop_scaled": 12, "target_scaled": 13}',
+      'answer = {"orders": [], "orders_refused": [], "balance_deal_times": []}',
+    ].join('\n')
+    const words = [
+      'PLACED_TYPES = {0: "BUY", 1: "SELL", 2: "BUY_LIMIT", 3: "SELL_LIMIT", 4: "BUY_STOP",',
+      '                5: "SELL_STOP", 6: "BUY_STOP_LIMIT", 7: "SELL_STOP_LIMIT", 8: "CLOSE_BY"}',
+      'STATES = {0: "STARTED", 1: "PLACED", 2: "CANCELED", 3: "PARTIAL", 4: "FILLED", 5: "REJECTED",',
+      '          6: "EXPIRED", 7: "REQUEST_ADD", 8: "REQUEST_MODIFY", 9: "REQUEST_CANCEL"}',
+      'refused = {"reason": "symbol-unreadable", "detail": ""}',
+      'refused = {"reason": "unconvertible", "detail": "order 1: unknown order state 42"}',
+    ].join('\n')
+
+    expect(rulesIn(wireKeys)).toEqual([])
+    expect(rulesIn(words)).toEqual([])
+  })
 })
 
 describe('R3 — one import, one alias, one file', () => {

@@ -6,8 +6,11 @@ import { DEALS } from '../server/test-support/deals-snapshot.ts'
 import { brokerClockFrom, occurredAtFor } from '../shared/broker-clock.ts'
 import { dealOffersFor } from '../shared/deal-offers.ts'
 import { localDay } from '../shared/time.ts'
+import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { openDayOf } from './account-api.ts'
+import { readForm } from './form-cases.ts'
+import { screenVsRow } from './screen-vs-row.ts'
 
 /**
  * **Recording a `#trade` from an executed deal** (day 21B) — his own 2026-10-06 history, served through
@@ -98,6 +101,8 @@ async function serve(
         binding: 'matching',
         clock,
         window: { from: 1, to: 2 },
+        // The route counts the deposits on the day (Addendum B); all ten of his are on the broker's 10-06.
+        balance_deals_on_day: 10,
         // Through the route's own join (`dealOffersFor`), so the stop a row offers is paired with its
         // deal here exactly as the server would pair it — not by a rule written twice.
         offers: dealOffersFor(snapshot, [XAUUSD], clock, held),
@@ -192,8 +197,21 @@ test('an opening deal records a trade, with the broker’s own commission and cl
   /** MetaTrader has no opinion about why he took it. */
   await expect(dialog.getByLabel('Notes')).toHaveValue('')
 
+  /**
+   * **What the broker charged, on the form before the save** (23A) — a read-out, never a box, and the
+   * whole form is then held against the row it writes: the one case where the three columns 21B exempted
+   * hold values, so `screen-vs-row.ts`'s new entries compare something other than null with null.
+   */
+  await expect(dialog).toContainText('-0.07 USD')
+  const screen = await readForm(page)
+
   await dialog.getByRole('button', { name: 'Add Trade' }).click()
   await expect(dialog).toBeHidden()
+
+  const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${localDay()}`)).json()) as { cards: Card[] }
+  const [saved] = day.cards
+  expect(saved?.commission_minor).toBe(-7)
+  expect(screenVsRow(screen, saved as Card, [XAUUSD]), 'what the screen showed at save, against the row').toEqual([])
 
   await page.reload()
   await page.getByRole('button', { name: 'Unfold all' }).click()
@@ -205,6 +223,14 @@ test('an opening deal records a trade, with the broker’s own commission and cl
   await expect(card).toContainText('4146.74')
   /** And the row keeps the instant: the form's value is what was saved, not overwritten on the way. */
   await expect(card).toContainText(clockTime(instant))
+  /**
+   * **And the broker's own clock and charge beside it** (23A, the owner's ask): `broker 11:35:33` under his
+   * time — dated, because the stub files today's card for a deal the broker stamped on 2026-10-06 — and the
+   * commission it took. Swap is a real 0.00, shown as such rather than hidden.
+   */
+  await expect(card).toContainText('broker 2026-10-06 11:35:33')
+  await expect(card).toContainText('-0.07 USD')
+  await expect(card).toContainText('0.00 USD')
 
   /**
    * **The whole point of reading the order: the card has a risk.** Worked out by hand — entry 4146.74 less
@@ -317,7 +343,7 @@ test('the row he just recorded says so immediately, with no Read again', async (
   await expect(row).toContainText('already on a #trade')
 })
 
-test('US30 is refused by name, and a closing deal is refused as a closing deal', async ({ page }, info) => {
+test('a symbol with no row is refused by name, and a closing deal is refused as a closing deal', async ({ page }, info) => {
   const login = loginFor(info)
   await serve(page, login)
   const accountId = await accountBoundTo(page, 'Deals refused', login)
@@ -325,9 +351,10 @@ test('US30 is refused by name, and a closing deal is refused as a closing deal',
   await openFillPanel(page)
 
   /**
-   * **The broker's exact string, because that string is the thing he has to map** (D-252). The journal
-   * deliberately holds no US30 row — D-273 holds it until the default-instrument hazard is fixed — so this
-   * refusal is reachable on his own account, today.
+   * **The broker's exact string, because that string is the thing he has to map** (D-252). US30 stands in
+   * for a symbol the journal has no row for: **this stub's instrument list is `[XAUUSD]` alone**, which is
+   * what makes the refusal reachable here. On his own journal US30 has been offered since migration 0013
+   * (day 22, D-307); this comment said otherwise until day 23A corrected it.
    */
   const us30 = rowOf(page, DEAL_US30)
   await expect(us30).toContainText('US30')

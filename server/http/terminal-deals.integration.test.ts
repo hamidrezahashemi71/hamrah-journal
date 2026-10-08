@@ -152,7 +152,21 @@ describe('his own day, read end to end', () => {
   it('reports the deposits it left out rather than dropping them silently', async () => {
     const { url } = await fakeDeals(200, DEALS)
     const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
-    expect(body.reading.state === 'present' && body.reading.snapshot.balance_deals_omitted).toBe(10)
+    expect(body.balance_deals_on_day).toBe(10)
+  })
+
+  /**
+   * **Addendum B's red proof**: the window is three days wide, so a deposit a second before the broker's
+   * midnight and one at the next midnight are both *read* — and neither is *this day's*. Counting the
+   * window gave 12 here; the day is 10.
+   */
+  it('counts only the deposits on the broker’s day, not the window’s', async () => {
+    const midnight = 1_791_244_800
+    const stamps = [midnight - 1, ...DEALS.balance_deal_times, midnight + 86_400]
+    const { url } = await fakeDeals(200, { ...DEALS, balance_deal_times: stamps })
+    const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
+    expect(body.reading.state === 'present' && body.reading.snapshot.balance_deal_times).toHaveLength(12)
+    expect(body.balance_deals_on_day).toBe(10)
   })
 
   /**
@@ -313,7 +327,7 @@ describe('when there is nothing to read', () => {
   })
 
   it('reports an empty history as an empty list, not as absence', async () => {
-    const empty = { ...DEALS, deals: [], balance_deals_omitted: 0, clock: { samples: [], recheck: null } }
+    const empty = { ...DEALS, deals: [], balance_deal_times: [], clock: { samples: [], recheck: null } }
     const { url } = await fakeDeals(200, empty)
     const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
     expect(body.reading.state).toBe('present')

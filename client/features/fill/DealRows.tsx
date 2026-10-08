@@ -37,8 +37,11 @@ import styles from './FillFromTerminal.module.css'
 interface DealRowsProps {
   offers: readonly DealOffer[]
   clock: BrokerClock | null
-  /** How many balance rows the connector left out — his deposits. Said once, never silently dropped. */
-  omitted: number
+  /**
+   * How many balance rows fall on this broker day — his deposits (Addendum B: the day's, not the read
+   * window's). Said once, never silently dropped; null when nothing was counted, never a zero nobody read.
+   */
+  omitted: number | null
   /**
    * The account's currency, for the one refusal that names money (the owner's §25 ruling, 2026-10-07: a
    * fee reads in dollars, not in minor units). Threaded rather than looked up, like `instruments`.
@@ -56,7 +59,7 @@ export function DealRows({ offers, clock, omitted, currency, onFill }: DealRowsP
       <>
         <h4 className={styles.title}>{words.deals.title}</h4>
         <p className={styles.muted}>{words.deals.empty}</p>
-        {omitted > 0 && <p className={styles.muted}>{words.deals.omitted(String(omitted))}</p>}
+        {omitted !== null && omitted > 0 && <p className={styles.muted}>{words.deals.omitted(String(omitted))}</p>}
       </>
     )
   }
@@ -115,7 +118,7 @@ export function DealRows({ offers, clock, omitted, currency, onFill }: DealRowsP
         ))}
       </ul>
 
-      {omitted > 0 && <p className={styles.muted}>{words.deals.omitted(String(omitted))}</p>}
+      {omitted !== null && omitted > 0 && <p className={styles.muted}>{words.deals.omitted(String(omitted))}</p>}
     </>
   )
 }

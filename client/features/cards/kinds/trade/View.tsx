@@ -1,4 +1,5 @@
 import { CardShell } from '../../../../design/index.ts'
+import { BrokerClock, BrokerCostsLine } from '../../broker-facts/BrokerFacts.tsx'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
@@ -21,6 +22,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, in
       dateTime={card.occurred_at}
       actions={actions}
       dateNote={dateNote}
+      // The broker's own clock beside his (day 23A): `12:05`, and under it `broker 11:35:33`.
+      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} />}
       media={media}
       fold={fold}
       meta={card.timeframe ?? undefined}
@@ -33,6 +36,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, in
         // construction, and he copies a trade's too. 14b's plan-only restriction was an unevidenced guess.
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {/* What the broker charged, read off the deal (21B) — shown since 23A, as the display guard demanded. */}
+      <BrokerCostsLine facts={card} currency={currency} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

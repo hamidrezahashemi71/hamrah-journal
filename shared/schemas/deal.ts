@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { DayOrderRefusalSchema, DayOrderSchema } from './day-order.ts'
 import { PriceScaleSchema } from './instrument.ts'
 import {
   BrokerAccountNumberSchema,
@@ -149,12 +150,19 @@ export const DealsSnapshotSchema = z.strictObject({
    * deal's own field — never by position, and never by MetaTrader's numbering convention.
    */
   opening_orders: z.array(OpeningOrderSchema),
+  /** Every order of the window and every active one, for the day sync (23A, `day-order.ts`). */
+  orders: z.array(DayOrderSchema),
+  orders_refused: z.array(DayOrderRefusalSchema),
   /**
-   * How many balance rows were left out — his ten deposits, on the day this was built. Reported rather
-   * than silently dropped: a deposit is not a candidate for a trade, and a list that is quietly shorter
-   * than the broker's History tab is a list he cannot check.
+   * The broker stamps of the balance rows left out — his ten deposits, on the day this was built.
+   * Reported rather than silently dropped: a deposit is not a candidate for a trade, and a list that is
+   * quietly shorter than the broker's History tab is a list he cannot check.
+   *
+   * **Stamps, not a count** (day 23A, HAMRAH_DAY_SYNC_SPEC Addendum B): the window is three days wide
+   * (D-282), so a count here would charge yesterday's deposit to today's tab. The journal decides which
+   * fall on the day (`balanceDealsOnDay`).
    */
-  balance_deals_omitted: z.int().nonnegative(),
+  balance_deal_times: z.array(z.int().nonnegative()),
   clock: ClockSamplesSchema,
 })
 

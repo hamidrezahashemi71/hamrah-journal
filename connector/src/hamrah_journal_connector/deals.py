@@ -52,19 +52,24 @@ DEAL_TYPES = {0: "BUY", 1: "SELL", 2: BALANCE}
 DEAL_ENTRIES = {0: "IN", 1: "OUT", 2: "INOUT", 3: "OUT_BY"}
 
 
-def split_deals(rows: Sequence[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], int]:
-    """The trading deals, and how many balance rows were left out of them."""
+def split_deals(rows: Sequence[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], list[int]]:
+    """The trading deals, and the broker stamps of the balance rows left out of them.
+
+    **Stamps, not a count** (day 23A, Addendum B). The read window is the day plus a
+    day either side (D-282), so a count taken here holds every deposit in three days;
+    which of them fall on the day he is looking at is the journal's to decide, on the
+    broker's clock, beside the window it asked for."""
     kept: list[Mapping[str, Any]] = []
-    omitted = 0
+    balance_times: list[int] = []
     for row in rows:
         word = DEAL_TYPES.get(row["type"])
         if word is None:
             raise NormalizeError(f"deal {row['ticket']}: unknown deal type {row['type']}")
         if word == BALANCE:
-            omitted += 1
+            balance_times.append(int(row["time"]))
         else:
             kept.append(row)
-    return kept, omitted
+    return kept, balance_times
 
 
 def normalize_deal(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:

@@ -34,6 +34,11 @@ interface CardShellProps {
    * displays is a row sorted by a value the reader cannot check.
    */
   dateNote?: ReactNode
+  /**
+   * A second clock under the time — the broker's own stamp on a card a deal filled (day 23A). Built by the
+   * kind and placed here, like `dateNote`; the shell neither reads nor formats it.
+   */
+  stamp?: ReactNode
   meta?: ReactNode
   amount?: ReactNode
   balance?: ReactNode
@@ -67,7 +72,7 @@ export interface CardFold {
   label: string
 }
 
-export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balance, actions, media, fold, children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
   const body = (
@@ -132,6 +137,7 @@ export function CardShell({ kind, time, dateTime, dateNote, meta, amount, balanc
             {dateNote}
           </span>
         )}
+        {stamp}
       </div>
 
       {folding !== null ? (

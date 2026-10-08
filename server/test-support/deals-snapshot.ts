@@ -16,7 +16,8 @@ import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
  *   (D-274). Until day 22 the journal had no row for it (D-273) and it was here to be refused by the
  *   broker's exact string; since 0013 it is offered, and that refusal is proved by deleting the row in
  *   the one test that needs its absence (`terminal-deals.integration.test.ts`).
- * - `balance_deals_omitted: 10` is his ten deposits, left out by the connector and counted.
+ * - `balance_deal_times` are his ten deposits, left out by the connector, at their real broker stamps
+ *   (spike 21D's CSV: 09:08:11, then 09:11:11 to 09:11:27, all on the broker's 2026-10-06).
  *
  * The clock samples are the measurement itself: US30 and XAUUSD two seconds apart against one host
  * reading, which is why agreement is judged on the quarter-hour grid and not as equality.
@@ -58,7 +59,34 @@ export const DEALS: DealsSnapshot = {
     },
   ],
   opening_orders: [{ order: 385_735_537, stop_scaled: 414_149, target_scaled: 415_199 }],
-  balance_deals_omitted: 10,
+  /**
+   * His three cancelled pending orders, exactly as spike 21D's CSV read them off his terminal (day 23A):
+   * the last is the Buy Stop 0.20 @ 4195.97 placed 15:17:53 and cancelled 16:33:56 (HAMRAH_DAY_SYNC_SPEC
+   * §6). The day's market orders are left out here for the same reason as the three unmeasured opening
+   * orders above: nothing in this fixture claims a row nobody read through the connector.
+   */
+  orders: [
+    {
+      ticket: 'ORDER:385835207', symbol: 'XAUUSD', placed_type: 'SELL_LIMIT', direction: 'SHORT', state: 'CANCELED',
+      setup_unix: 1_791_299_781, done_unix: 1_791_299_798, position_id: null, volume_lots_hundredths: 15,
+      price_scale: 100, entry_scaled: 419_418, stop_scaled: null, target_scaled: null,
+    },
+    {
+      ticket: 'ORDER:385835371', symbol: 'XAUUSD', placed_type: 'SELL_LIMIT', direction: 'SHORT', state: 'CANCELED',
+      setup_unix: 1_791_299_806, done_unix: 1_791_299_847, position_id: null, volume_lots_hundredths: 20,
+      price_scale: 100, entry_scaled: 419_398, stop_scaled: null, target_scaled: null,
+    },
+    {
+      ticket: 'ORDER:385836186', symbol: 'XAUUSD', placed_type: 'BUY_STOP', direction: 'LONG', state: 'CANCELED',
+      setup_unix: 1_791_299_873, done_unix: 1_791_304_436, position_id: null, volume_lots_hundredths: 20,
+      price_scale: 100, entry_scaled: 419_597, stop_scaled: null, target_scaled: null,
+    },
+  ],
+  orders_refused: [],
+  balance_deal_times: [
+    1_791_277_691, 1_791_277_871, 1_791_277_873, 1_791_277_875, 1_791_277_876,
+    1_791_277_879, 1_791_277_881, 1_791_277_883, 1_791_277_885, 1_791_277_887,
+  ],
   clock: {
     samples: [
       { symbol: 'US30', quote_time: 1_791_313_382, host_unix_ms: 1_791_302_584_123 },

@@ -163,6 +163,27 @@ def history_order(ticket, time_done, sl, tp, symbol="XAUUSD", **overrides):
 GOLD_IN_ORDER = history_order(385735537, 1791286533, 4141.49, 4151.99)
 HIS_ORDERS = (GOLD_IN_ORDER,)
 
+# ---------------------------------------------------------------------------------
+# His three cancelled pending orders of 2026-10-06, exactly as spike 21D's CSV read
+# them off his terminal (`deals_2026-10-06.csv`, run 2026-10-08): type, state,
+# setup and done stamps on the broker's clock, volume and price. The last is the
+# Buy Stop 0.20 @ 4195.97 placed 15:17 and cancelled 16:33 that HAMRAH_DAY_SYNC_SPEC
+# §6 is about. None carried a stop or a target.
+# ---------------------------------------------------------------------------------
+SELL_LIMIT_015 = history_order(
+    385835207, 1791299798, 0.0, 0.0, type=3, state=2, time_setup=1791299781, position_id=0,
+    volume_initial=0.15, volume_current=0.15, price_open=4194.18,
+)
+SELL_LIMIT_020 = history_order(
+    385835371, 1791299847, 0.0, 0.0, type=3, state=2, time_setup=1791299806, position_id=0,
+    volume_initial=0.20, volume_current=0.20, price_open=4193.98,
+)
+BUY_STOP_020 = history_order(
+    385836186, 1791304436, 0.0, 0.0, type=4, state=2, time_setup=1791299873, position_id=0,
+    volume_initial=0.20, volume_current=0.20, price_open=4195.97,
+)
+CANCELLED_ORDERS = (SELL_LIMIT_015, SELL_LIMIT_020, BUY_STOP_020)
+
 
 def make() -> types.ModuleType:
     fake: Any = types.ModuleType("fake_metatrader5")

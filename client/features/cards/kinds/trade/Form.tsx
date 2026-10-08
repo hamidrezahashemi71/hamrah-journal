@@ -13,6 +13,7 @@ import { RiskGroup, RiskPair, VolumeField } from '../../risk/RiskFields.tsx'
 import { NoBalance } from '../../risk/RiskNotices.tsx'
 import { RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
+import { BrokerFactsReadout } from '../../broker-facts/BrokerFacts.tsx'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
 /**
@@ -157,6 +158,8 @@ export function TradeForm({
         </RiskGroup>
       )}
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
+      {/* The broker's commission, swap and stamp, when a deal supplied them — shown, never a box (23A). */}
+      <BrokerFactsReadout facts={card ?? seed} currency={currency} />
     </CardFormFrame>
   )
 }

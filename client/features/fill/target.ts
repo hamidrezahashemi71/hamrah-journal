@@ -106,3 +106,14 @@ export function dealFillTargetFor(fill: TradeFill, plans: readonly Card[]): Deal
   if (filled === null) return null
   return { mode: 'deal-fill', kind: filled.id, fill, fromPlanCardId: planForDeal(fill, plans)?.id ?? null }
 }
+
+/**
+ * **What a deal's form opens with**: the deal's numbers, plus what the broker charged and its own stamp
+ * (day 23A). The form only *shows* those three — the dialog writes them from the fill, write-once — so a
+ * seed carrying them changes nothing that is saved, and lets the form say what will be.
+ */
+export function dealSeed(target: DealFillTarget | undefined): Partial<Card> | undefined {
+  if (target === undefined) return undefined
+  const { fill } = target
+  return { ...fill.seed, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor, mt5_broker_time: fill.broker_time }
+}

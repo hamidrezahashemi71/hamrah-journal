@@ -46,9 +46,26 @@ const DAY_SECONDS = 24 * 60 * 60
  * directions, and still the wrong arithmetic to leave in a file about broker clocks.
  */
 export function dealWindowFor(day: string): { from: number; to: number } {
-  const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
-  const midnight = Date.UTC(year, month - 1, date) / 1000
+  const midnight = brokerMidnight(day)
   return { from: midnight - DAY_SECONDS, to: midnight + 2 * DAY_SECONDS }
+}
+
+function brokerMidnight(day: string): number {
+  const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
+  return Date.UTC(year, month - 1, date) / 1000
+}
+
+/**
+ * **How many balance rows fall on this day — not in the window** (day 23A, Addendum B).
+ *
+ * The window is three days wide so that membership never depends on the clock (D-282); a count of the
+ * window's deposits would put yesterday's on today's tab. The day here is the broker's, `[midnight,
+ * midnight + 1 d)` on its own clock, as the spec words it — the same clock the stamps are on, so no
+ * offset is applied and none can be wrong.
+ */
+export function balanceDealsOnDay(day: string, stamps: readonly number[]): number {
+  const midnight = brokerMidnight(day)
+  return stamps.filter((stamp) => stamp >= midnight && stamp < midnight + DAY_SECONDS).length
 }
 
 /**
@@ -66,6 +83,8 @@ export interface DealsAnswer {
   readonly offers: readonly DealOffer[]
   /** The window asked for, so a test can assert which one was read rather than believe it (§7's banner). */
   readonly window: { from: number; to: number }
+  /** Deposits and withdrawals on this broker day; null unless the deals were read. */
+  readonly balance_deals_on_day: number | null
 }
 
 export function terminalDealsRoutes(source: TerminalSource, db: Db) {
@@ -80,7 +99,7 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db) {
     const window = dealWindowFor(day.data)
     const reading = await source.readDeals(window.from, window.to, c.req.raw.signal)
     if (reading.state !== 'present') {
-      return c.json({ connector_url: source.url, reading, binding: null, clock: null, offers: [], window })
+      return c.json({ connector_url: source.url, reading, binding: null, clock: null, offers: [], window, balance_deals_on_day: null })
     }
 
     /**
@@ -102,7 +121,9 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db) {
 
     const offers = dealOffersFor(reading.snapshot, instruments, clock, taken)
 
-    return c.json({ connector_url: source.url, reading, binding, clock, offers, window })
+    const balance_deals_on_day = balanceDealsOnDay(day.data, reading.snapshot.balance_deal_times)
+
+    return c.json({ connector_url: source.url, reading, binding, clock, offers, window, balance_deals_on_day })
   })
 }
 

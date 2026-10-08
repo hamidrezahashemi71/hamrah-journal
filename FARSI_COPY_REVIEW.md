@@ -898,3 +898,24 @@ under them, is why. It was proposed and approved in the same session, before any
 | key | where | English | Farsi |
 |---|---|---|---|
 | `position.pickSymbolFirst` | under Entry / Stop / Target, while Symbol is empty and there is more than one instrument | Pick a symbol first — the price format depends on it. | اول نماد را انتخاب کنید — قالب قیمت به آن بستگی دارد. |
+
+## 28. The broker's figures on a trade (day 23A) — **PROPOSED, awaiting the owner's ruling**
+
+Four strings, in `client/features/cards/broker-facts/locale/`. A `#trade` recorded from a deal has carried
+the broker's commission, swap and own clock since 21B; nothing showed them until now. They appear in two
+places: one quiet line on the card under the position (commission and swap), the broker's clock under the
+card's own time, and a read-out in the form when a deal filled it. Shown only when the broker supplied
+them; a hand-written trade shows none of the four.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `commission` | card line and form read-out, before *-0.07 USD* | Commission | کمیسیون |
+| `swap` | card line and form read-out, before *0.00 USD* | Swap | سواپ |
+| `brokerTime` | form read-out, before *2026-10-06 11:35:33* | Broker time | زمان بروکر |
+| `brokerClock` | under the card's own time, before *11:35:33* | broker | بروکر |
+
+`بروکر` and `کمیسیون` are words already approved (§23, §25's `profitHint`). **The questions:**
+
+1. Is `سواپ` the word you use, or do you say `سوآپ` or `بهره`? MetaTrader's Persian build is the reference.
+2. Under the time, `بروکر 11:35:33` is two words. Does it read as *the broker's clock said 11:35:33*, or
+   does it want `ساعت بروکر`? Space is tight there: it sits under `12:05` in the card's narrow time column.

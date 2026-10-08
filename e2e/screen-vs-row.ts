@@ -157,6 +157,17 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     // A trade has no Risk % box: the percentage it stores is what its size came to, and the read-out is
     // the only place that is on screen (D-083, D-113, D-121).
     { key: 'figure:Risk', columns: ['risk_pct_bp'], screen: (text) => riskFigure(text).pct, row: ({ row }) => row.risk_pct_bp },
+    /**
+     * **The broker's figures, shown since 23A — the 21B exemption, retired as it said it would be.** A read-out
+     * (`BrokerFactsReadout`), never a box: the dialog writes them from the fill.
+     *
+     * **Not `optional`, on purpose.** A hand-written trade shows none and holds null, which agree. A filled
+     * trade whose read-out went missing would read as null against `-7` — which is exactly the regression an
+     * `optional` entry would let through by skipping it.
+     */
+    { key: 'figure:Commission', columns: ['commission_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.commission_minor },
+    { key: 'figure:Swap', columns: ['swap_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.swap_minor },
+    { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
   ],
   RESULT: [
     { key: 'Profit', columns: ['profit_minor'], screen: money, row: ({ row }) => row.profit_minor },
@@ -213,29 +224,10 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      */
     mt5_ticket: 'the opening deal it was filled from; written by the fill, never a field (D-233, D-284)',
     /**
-     * **Exempt, and NOT for the same reason as the ticket — this one is a real gap, named** (day 21B).
-     *
-     * `mt5_broker_time` is provenance, like the ticket: the broker's own stamp beside the instant derived
-     * from it, which nothing he types can set. That one is exempt on the same grounds as the two above.
-     *
-     * **The two costs are different, and it would be dishonest to file them next to it.** A commission is
-     * CONTENT: it is money the broker took out of his account, it is on the card, and no screen shows it.
-     * That is a gap in the product, not a column that is merely not a field — and it is the gap that
-     * `TRADING_MATH_AUDIT_AND_PLACEMENT.md` §1.6 has been describing all along, since Net R is
-     * `(gross − costs) ÷ initial risk` and the costs are what was missing.
-     *
-     * They are exempt **today** because the display belongs with the thing that needs it: day 23 brings the
-     * `#result` fill, the result→trade link and Net R, which is when a cost first has a figure to appear
-     * beside rather than sitting alone on a trade. Writing a Farsi label and a row for it now, a session
-     * before that, would be copy he reviews twice.
-     *
-     * So this is an exemption with an expiry, not a verdict: **if day 23 ships Net R and these are still
-     * invisible, this entry is the defect.** It is written here rather than in a decision row because this
-     * file is what will go red the moment someone does show them, which is the reminder that works.
+     * `commission_minor`, `swap_minor` and `mt5_broker_time` were exempt here from 21B with an expiry — *"if
+     * day 23 ships … and these are still invisible, this entry is the defect"*. Day 23A shows them (the card
+     * and the form's read-out), so they moved to `SHOWN.TRADE` above and are compared like any other figure.
      */
-    commission_minor: 'what the broker charged; CONTENT, not provenance — display is day 23’s, with Net R (§1.6)',
-    swap_minor: 'financing on the position; CONTENT, exempt with the commission and for the same reason',
-    mt5_broker_time: 'the broker’s own clock beside the derived instant; written by the fill, never a field (D-276)',
   },
 }
 
