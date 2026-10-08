@@ -1,0 +1,57 @@
+import type { BlankFillColumn } from '../../shared/day-sync/proposal.ts'
+import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Db } from '../db/connection.ts'
+import { assertLinkAllowed, assertTicketFree, CardLinkRefused } from './card-refusals.ts'
+import { visible } from './card-visibility.ts'
+import { getCard } from './cards.ts'
+
+/**
+ * **A card he typed, linked to the broker fact it was about — its blank columns filled, nothing else touched**
+ * (day 23B-1, R-a, D-311, D-323).
+ *
+ * The only write in the app that changes a ticket, a plan link or a broker figure on an existing row, and it
+ * can only go one way: **empty → value, once**. Each column is its own `UPDATE … WHERE <col> IS NULL`, so a
+ * value he typed is never replaced even if a caller asked for it, and a column filled since is left alone.
+ * `NEVER_UPDATED` and the update input are untouched: the form's PATCH still cannot reach any of these (D-255).
+ *
+ * The rules a CHECK cannot see run first, on the row as it would be: the plan link's kind and account (D-091)
+ * and the ticket's uniqueness (D-235) — the same functions a create passes. And the ticket is the identity of
+ * the link: if it was not written, the link did not happen, and the whole sync is refused rather than leaving
+ * the costs of one deal on a card that names none.
+ */
+export interface BlankFill {
+  readonly card_id: string
+  readonly values: Partial<Record<BlankFillColumn, string | number>>
+}
+
+export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
+  const current = getCard(db, fill.card_id)
+  if (current === null) throw new CardLinkRefused(`the card ${fill.card_id} this row was to be linked to is no longer in the journal`)
+
+  const blanks = (Object.entries(fill.values) as [BlankFillColumn, string | number][]).filter(([column]) => current[column] === null)
+  const ticket = fill.values.mt5_ticket
+  if (ticket !== undefined && current.mt5_ticket !== null) {
+    throw new CardLinkRefused(`the card ${fill.card_id} already holds ${current.mt5_ticket}, so it cannot also be ${String(ticket)}`)
+  }
+  /** A plan link asked for where he chose another is refused, never dropped: a 201 that did not link is the defect. */
+  const plan = fill.values.from_plan_card_id
+  if (plan !== undefined && current.from_plan_card_id !== null && current.from_plan_card_id !== plan) {
+    throw new CardLinkRefused(`the card ${fill.card_id} is already recorded from ${current.from_plan_card_id}, so it cannot also be from ${String(plan)}`)
+  }
+  if (blanks.length === 0) return current
+
+  const next = CardSchema.parse({ ...current, ...Object.fromEntries(blanks), updated_at: updatedAt })
+  if (current.from_plan_card_id === null) assertLinkAllowed(db, next, 'live')
+  assertTicketFree(db, next)
+
+  for (const [column, value] of blanks) {
+    // `column` is one of BLANK_FILL_COLUMNS — a constant, never input.
+    const info = db
+      .prepare(`UPDATE cards SET ${column} = ?, updated_at = ? WHERE id = ? AND ${column} IS NULL AND ${visible('live')}`)
+      .run(value, updatedAt, fill.card_id)
+    if (info.changes !== 1 && column === 'mt5_ticket') {
+      throw new CardLinkRefused(`the card ${fill.card_id} could not take ${String(value)}`)
+    }
+  }
+  return getCard(db, fill.card_id) ?? next
+}

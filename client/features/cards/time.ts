@@ -21,6 +21,17 @@ export function clockTime(occurredAt: string): string {
   return `${match[1] ?? ''}:${match[2] ?? ''}`
 }
 
+const CLOCK_SECONDS = /^\d{4}-\d{2}-\d{2}T(\d{2}:\d{2}:\d{2})/
+
+/**
+ * **The clock time to the second** (day 23B-1, D-325) — for the day sync's preview, where two deals six seconds apart
+ * must not read as one. Off the stored string like `clockTime`; works on an instant and on the broker's own stamp,
+ * which carries no offset.
+ */
+export function clockTimeSeconds(stamp: string): string {
+  return CLOCK_SECONDS.exec(stamp)?.[1] ?? '--:--:--'
+}
+
 /**
  * **The one source of "now" for the time field** (UX rule 3) — what a new card opens with, and what the Now
  * button puts back (14c, D-211). One function, so the two cannot disagree about which clock or which shape: it is

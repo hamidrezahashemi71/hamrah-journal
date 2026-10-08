@@ -132,6 +132,16 @@ export const TicketSchema = z
 export type Ticket = z.infer<typeof TicketSchema>
 
 /**
+ * **The ticket's number alone, for a sentence he reads** — `342040841`, not `DEAL:342040841` (owner's ruling,
+ * 2026-10-08, the queue's 4a, D-325). Display only, and only where the kind beside it already says what the
+ * number is (a `#trade` row's is a deal, a `#plan` row's an order). Everything that stores, compares or sends a
+ * ticket keeps the namespace, which is the point of D-233.
+ */
+export function ticketNumber(ticket: Ticket): string {
+  return ticket.slice(ticket.indexOf(':') + 1)
+}
+
+/**
  * **A ticket for something that has actually been EXECUTED** — a position or a deal, never a pending
  * order (day 20).
  *

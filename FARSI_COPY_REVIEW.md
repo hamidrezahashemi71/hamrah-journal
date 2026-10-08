@@ -923,7 +923,7 @@ them; a hand-written trade shows none of the four.
 **Answered on 2026-10-08:** (1) `سواپ` — approved as written. (2) `ساعت بروکر` — the stamp reads
 `ساعت بروکر 11:35:33`. English is unchanged (`broker 11:35:33`).
 
-## 29. Syncing a day with MetaTrader (day 23A-2) — **PROPOSED, awaiting the owner's ruling**
+## 29. Syncing a day with MetaTrader (day 23A-2) — **APPROVED by the owner, 2026-10-08**
 
 `client/features/day-sync/locale/`. The control in the day's bar, beside "Fill from MetaTrader", and the preview
 it opens. A row's own refusals (unknown symbol, scale, fee) reuse the fill's sentences (§22, §25).
@@ -939,9 +939,9 @@ it opens. A row's own refusals (unknown symbol, scale, fee) reuse the fill's sen
 | `nothingToWrite` | no rows | Nothing new on this day: the journal already holds everything MetaTrader shows. | در این روز چیز تازه‌ای نیست: ژورنال همهٔ آنچه متاتریدر نشان می‌دهد را دارد. |
 | `written(n)` | after the confirm | 2 cards written. | 2 کارت نوشته شد. |
 | `fromPlan` | a trade row with its plan | from its plan | از پلن خودش |
-| `twin(time)` | under a row a typed card may already be | A #trade you wrote at 15:22 may already be this deal — left unticked so it is not written twice. | معامله‌ای که ساعت 15:22 نوشته‌اید شاید همین معامله باشد — تیک نخورده تا دوبار نوشته نشود. |
+| `twin(time)` | under a row a typed card may already be | *Replaced in 23B-1 by §30's `twin(hashtag, time)`, which names the row's own kind.* | — |
 | `synced(n)` | below the rows | Already in the journal: 2. | از قبل در ژورنال: 2. |
-| `notYet(o, c)` | below the rows | Not synced yet: 3 cancelled or expired orders, 2 closing deals. | هنوز همگام نشده: 3 سفارش لغوشده یا منقضی، 2 معاملهٔ بسته‌شدن. |
+| `notYet(o, c)` | below the rows | Not synced yet: 3 cancelled or expired orders, 2 closing deals. | هنوز همگام نشده: 3 سفارش لغوشده یا منقضی، 2 معاملهٔ خروج. |
 | `noEntry` | a stop-limit order | … names no entry price (a stop-limit's is not read), so no plan is written for it. | … قیمت ورود ندارد (قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود. |
 | `orderUnreadable` | an order whose symbol the terminal cannot describe | …: the terminal cannot describe GBPJPY, so it is not priced. | …: ترمینال نماد GBPJPY را توصیف نمی‌کند، پس قیمت‌گذاری نمی‌شود. |
 | `orderUnconvertible` | an order that will not convert exactly | … could not be read exactly: … | … دقیق خوانده نشد: … |
@@ -952,3 +952,32 @@ it opens. A row's own refusals (unknown symbol, scale, fee) reuse the fill's sen
 **The questions:**
 1. `همگام‌سازی` for "sync" — or do you say `سینک`?
 2. `معاملهٔ بسته‌شدن` for a closing deal reads stiffly. Is `معاملهٔ خروج` better?
+
+**Answered on 2026-10-08:** (1) `همگام‌سازی` — approved as written. (2) A closing deal is `معاملهٔ خروج`, and an
+opening deal is `معاملهٔ ورود` — both now the glossary's. `notYet` changed accordingly; nothing else in §29 named
+either.
+
+## 30. Linking a card you typed, and a card you deleted (day 23B-1) — **PROPOSED, awaiting the owner's ruling**
+
+`client/features/day-sync/locale/`. A sync row beside a card you typed now offers three choices, and a row whose card
+you deleted says so. Tickets in these sentences are the bare number (`342040841`), as you asked; the hashtag beside
+it says what the number is. `ساعت بروکر` beside each row's time is §28's approved word, reused.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `twin(hashtag, time)` | under a row a typed card may already be | A #trade you wrote at 15:22 may already be this — so it is not ticked. | یک #trade که ساعت 15:22 نوشته‌اید شاید همین باشد — برای همین تیک نخورده. |
+| `choice.skip` | first choice, chosen by default | Skip | رد کن |
+| `choice.write` | second choice | Write a new card | یک کارت تازه بنویس |
+| `choice.link(hashtag, time)` | third choice | Link to your #trade at 15:22 | وصل به #trade ساعت 15:22 خودتان |
+| `fills(columns)` | under a row with a typed card | Linking fills only what is empty on it: ticket, commission, swap, broker time. | وصل کردن فقط جاهای خالی آن را پر می‌کند: تیکت، کمیسیون، سواپ، ساعت بروکر. |
+| `keeps(columns)` | when your card already holds a different value | What you typed stays: commission -1.00 USD. | آنچه خودتان نوشته‌اید می‌ماند: کمیسیون -1.00 USD. |
+| `column.*` | the names in the two lines above | ticket / the plan it came from / commission / swap / broker time | تیکت / پلنی که از آن آمده / کمیسیون / سواپ / ساعت بروکر |
+| `planTwin(hashtag, time)` | a checkbox under a deal no ticket links to a plan | Taken from your #plan of 15:21 | از #plan ساعت 15:21 خودتان گرفته شده |
+| `deleted(hashtag, when)` | under a row whose card you deleted | You deleted the #trade that held this, on 2026-10-07 09:00 — so it is not ticked. Tick it to write it again, or restore the deleted card instead. | این روی یک #trade بود که در 2026-10-07 09:00 پاکش کردید — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید، یا کارت پاک‌شده را برگردانید. |
+| `confirm(w, l)` | the confirm, when some rows are links | Write 2 cards · link 1 | نوشتن 2 کارت · وصل کردن 1 |
+| `writtenAndLinked(w, l)` | after that confirm | 2 written, 1 linked. | 2 کارت نوشته شد، 1 کارت وصل شد. |
+
+**The questions:**
+1. `وصل کردن` for "link" — or `پیوند دادن`?
+2. `رد کن` for "skip" reads curt. `فعلاً نه`?
+3. `تیکت` for the ticket number — the word MetaTrader's Persian build uses?

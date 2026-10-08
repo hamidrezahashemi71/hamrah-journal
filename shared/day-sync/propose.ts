@@ -1,6 +1,6 @@
 import { brokerClockFrom, brokerStampIso, occurredAtFor } from '../broker-clock.ts'
 import { kindFilledFrom } from '../card-kinds/index.ts'
-import { cardsOfKind } from '../card-kinds/link.ts'
+import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder, OrderState } from '../schemas/day-order.ts'
@@ -10,7 +10,9 @@ import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { planFillFor, type Binding } from '../terminal-fill.ts'
 import { localDay } from '../time.ts'
 import { tradeFillFor, type TradeFill } from '../trade-fill.ts'
-import type { DaySyncProposal, HandWrittenTwin, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
+import { linkFillFor } from './link-fill.ts'
+import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
+import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
 
 /**
  * **The day sync's engine: one reading of MetaTrader, and the journal as it stands, in — the proposal out**
@@ -21,8 +23,9 @@ import type { DaySyncProposal, HandWrittenTwin, RowRefusal, SyncedRow, SyncRow }
  * one-card fills already obey — `planFillFor` for a `#plan`, `tradeFillFor` for a `#trade` — so a synced card
  * and a filled card cannot disagree about a price, a scale or a cost.
  *
- * This session's rows are **`#plan` from a pending order and `#trade` from an opening deal** (D-310). Results,
- * closures and links to hand-written cards are 23B's; what they would act on is counted, never written.
+ * The rows are **`#plan` from a pending order and `#trade` from an opening deal** (D-310). A row beside a card he
+ * typed may be linked to it, filling only its blank columns (23B-1, D-311, D-323). Results and closures are
+ * 23B-1b's and 23B-2's; what they would act on is counted, never written.
  */
 
 export interface DaySyncInput {
@@ -35,17 +38,14 @@ export interface DaySyncInput {
   readonly ticketed: readonly Card[]
   /** The day's live cards, for hand-written look-alikes. */
   readonly dayCards: readonly Card[]
+  /** Every DELETED card in the account that holds a ticket: a row it held is proposed unticked (D-324). */
+  readonly deletedTicketed: readonly Card[]
+  /** The account's open plans — a plan no live trade is recorded from — for a typed plan a deal came from (D-326). */
+  readonly openPlans: readonly Card[]
 }
 
 /** How an order ended without filling: 23B-2's closures, counted here (D-310: no plan already dead). */
 const ENDED: readonly OrderState[] = ['CANCELED', 'EXPIRED', 'REJECTED']
-
-/**
- * A hand-written `#trade` this close to a deal may already be it (§4's "time within N minutes"). Fifteen, measured:
- * his own 2026-10-06 pair is the 0.15-lot deal at 15:16:13 and the `#trade` he typed at 15:22 — 5 min 47 s. A twin
- * only unticks a row, so a wider window costs him a tick, never a card.
- */
-const TWIN_WINDOW_MS = 15 * 60 * 1000
 
 export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   const { day, snapshot, instruments, binding } = input
@@ -68,6 +68,7 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   const plans = planKind === null ? [] : cardsOfKind(input.ticketed, planKind.id)
   const planTickets = new Set(plans.map((card) => card.mt5_ticket))
   const handPlans = planKind === null ? [] : cardsOfKind(input.dayCards, planKind.id).filter((card) => card.mt5_ticket === null)
+  const deletedPlans = planKind === null ? [] : cardsOfKind(input.deletedTicketed, planKind.id)
 
   const rows: SyncRow[] = []
   const planOrders = new Map<string, DayOrder>()
@@ -106,17 +107,23 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     const { fill } = outcome
     planOrders.set(order.ticket, order)
     const occurredAt = instantOf(order.setup_unix)
-    const twin = twinOf(fill.seed, occurredAt, handPlans)
-    rows.push({
-      ticket: order.ticket, kind: planKind.id, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
-      columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
-      plan: null, twin, ticked: twin === null,
-    })
+    rows.push(withChoice(
+      {
+        ticket: order.ticket, kind: planKind.id, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
+        columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
+        plan: null,
+      },
+      twinOf(fill.seed, occurredAt, handPlans),
+      deletedHolding(deletedPlans, [order.ticket, ...(position === null ? [] : [position])]),
+      null,
+    ))
   }
 
   const openingOrders = new Map(snapshot.opening_orders.map((order) => [order.order, order]))
   const tradeTickets = tradeKind === null ? [] : cardsOfKind(input.ticketed, tradeKind.id).flatMap((card) => card.mt5_ticket ?? [])
   const handTrades = tradeKind === null ? [] : cardsOfKind(input.dayCards, tradeKind.id).filter((card) => card.mt5_ticket === null)
+  const deletedTrades = tradeKind === null ? [] : cardsOfKind(input.deletedTicketed, tradeKind.id)
+  const typedOpenPlans = tradeKind === null ? [] : linkCandidates(input.openPlans, tradeKind.id).filter((card) => card.mt5_ticket === null)
 
   for (const deal of byStamp(snapshot.deals, (row) => row.broker_time_unix)) {
     if (tradeKind === null || !isToday(deal.broker_time_unix)) continue
@@ -132,17 +139,19 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     }
     const { fill } = outcome
     const occurredAt = instantOf(deal.broker_time_unix)
-    const twin = twinOf(fill.seed, occurredAt, handTrades)
-    rows.push({
-      ticket: deal.ticket, kind: tradeKind.id, broker_time: fill.broker_time, scale: fill.scale,
-      columns: {
-        ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
-        mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
+    rows.push(withChoice(
+      {
+        ticket: deal.ticket, kind: tradeKind.id, broker_time: fill.broker_time, scale: fill.scale,
+        columns: {
+          ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
+          mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
+        },
+        plan: planOf(fill, plans, planOrders),
       },
-      plan: planOf(fill, plans, planOrders),
-      twin,
-      ticked: twin === null,
-    })
+      twinOf(fill.seed, occurredAt, handTrades),
+      deletedHolding(deletedTrades, [fill.mt5_ticket]),
+      twinOf(fill.seed, occurredAt, typedOpenPlans),
+    ))
   }
 
   for (const order of [...snapshot.orders_refused].sort((a, b) => a.ticket.localeCompare(b.ticket))) {
@@ -178,25 +187,22 @@ function planOf(
   return null
 }
 
-/**
- * **A card he wrote by hand that may already be this row** (§4): of the row's own kind, holding no ticket, same
- * symbol, side and volume, within fifteen minutes. Asked for `#trade` rows and `#plan` rows alike — his own
- * 2026-10-06 example is a typed PLAN beside a typed TRADE (`data-integrity-reviewer` found plans unasked,
- * 23A-2). It is NAMED and the row is left unticked — never linked, never overwritten; linking is 23B-1's (D-311).
- */
-function twinOf(
-  seed: Pick<Card, 'symbol' | 'direction' | 'volume_lots_hundredths'>,
-  occurredAt: string,
-  handWritten: readonly Card[],
-): HandWrittenTwin | null {
-  const at = Date.parse(occurredAt)
-  const twin = handWritten.find(
-    (card) =>
-      card.symbol === seed.symbol &&
-      card.direction === seed.direction &&
-      card.volume_lots_hundredths === seed.volume_lots_hundredths &&
-      Math.abs(Date.parse(card.occurred_at) - at) <= TWIN_WINDOW_MS,
-  )
-  return twin === undefined ? null : { card_id: twin.id, occurred_at: twin.occurred_at, updated_at: twin.updated_at }
-}
+type RowCore = Omit<SyncRow, 'twin' | 'link' | 'deleted' | 'plan_twin' | 'choice'>
 
+/**
+ * **The row as the preview offers it.** A twin, or a card he deleted holding this ticket, makes the default
+ * `skip` — never `write`, which would put a second card beside his own or bring back one he removed, and never
+ * `link`, which is his choice alone (R-a). Both are named on the row, so the reason is on screen.
+ */
+function withChoice(core: RowCore, twin: Card | null, deleted: DeletedHolder | null, typedPlan: Card | null): SyncRow {
+  return {
+    ...core,
+    twin: twin === null ? null : twinFacts(twin),
+    link: twin === null ? null : linkFillFor(core, twin),
+    deleted,
+    // A ticket's plan outranks a typed one: only a deal no ticket links to is offered his own plan (D-326) — and not
+    // beside a twin that already names its plan, where linking could never land it (`data-integrity-reviewer`, 23B-1).
+    plan_twin: typedPlan === null || core.plan !== null || (twin !== null && twin.from_plan_card_id !== null) ? null : twinFacts(typedPlan),
+    choice: twin === null && deleted === null ? 'write' : 'skip',
+  }
+}

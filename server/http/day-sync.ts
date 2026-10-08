@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import { proposeDaySync } from '../../shared/day-sync/propose.ts'
 import type { DaySyncProposal, SyncRow } from '../../shared/day-sync/proposal.ts'
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import { CardSchema } from '../../shared/schemas/card.ts'
 import type { DealsReading } from '../../shared/schemas/deal.ts'
 import { IdSchema, LocalDaySchema, TicketSchema } from '../../shared/schemas/primitives.ts'
 import { bindingOf } from '../../shared/terminal-fill.ts'
@@ -13,8 +13,8 @@ import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { createCardsTogether, listTicketedCards } from '../repository/card-batch.ts'
-import { getMaxSortIndex, listCardsByDay, WriteRefused } from '../repository/cards.ts'
+import { applyDaySyncWrites, listDeletedTicketedCards, listTicketedCards, type SyncWrite } from '../repository/card-batch.ts'
+import { getMaxSortIndex, listCardsByDay, listOpenPlans, WriteRefused } from '../repository/cards.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
@@ -45,8 +45,12 @@ const ApplySchema = z.strictObject({
   day: LocalDaySchema,
   account: IdSchema,
   fingerprint: z.string().regex(/^[0-9a-f]{64}$/),
-  /** The rows he left ticked, by ticket. */
+  /** The rows to WRITE as new cards, by ticket. */
   ticked: z.array(TicketSchema),
+  /** The rows to LINK to the card he typed, filling its blanks only (23B-1, D-311). Absent from a 23A-2 client. */
+  linked: z.array(TicketSchema).default([]),
+  /** The rows whose card is recorded from the `#plan` he typed beside it (23B-1, D-326). */
+  with_plan: z.array(TicketSchema).default([]),
 })
 
 export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date()) {
@@ -64,6 +68,8 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       binding: bindingOf(account.mt5_account_number, reading.snapshot.account.number),
       ticketed: listTicketedCards(db, account.id),
       dayCards: listCardsByDay(db, account.id, day),
+      deletedTicketed: listDeletedTicketedCards(db, account.id),
+      openPlans: listOpenPlans(db, account.id),
     })
     return { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }
@@ -84,24 +90,11 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
         return c.json({ error: 'MetaTrader or the journal changed since the preview', answer: fresh } as const, 409)
       }
 
-      const rows = fresh.proposal.rows
-      const unknown = body.ticked.filter((ticket) => !rows.some((row) => row.ticket === ticket))
-      if (unknown.length > 0) return c.json({ error: `not a row of this preview: ${unknown.join(', ')}` } as const, 400)
-
-      const chosen = rows.filter((row) => body.ticked.includes(row.ticket))
-      /**
-       * A trade recorded from a plan row of THIS sync is written with that plan or not at all: written alone it
-       * would land unlinked, and the next sync calls it already synced, so the link could never be made
-       * (`data-integrity-reviewer`, 23A-2). The panel ticks the two together; this holds it for any caller.
-       */
-      const orphaned = chosen.flatMap((row) =>
-        row.plan !== null && 'row_ticket' in row.plan && !body.ticked.includes(row.plan.row_ticket) ? [`${row.ticket} (${row.plan.row_ticket})`] : [],
-      )
-      if (orphaned.length > 0) {
-        return c.json({ error: `recorded from a plan row left unticked — tick both or neither: ${orphaned.join(', ')}` } as const, 400)
-      }
+      const refusal = choiceRefusal(fresh.proposal.rows, body.ticked, body.linked) ?? planTwinRefusal(fresh.proposal.rows, body)
+      if (refusal !== null) return c.json({ error: refusal } as const, 400)
       try {
-        const written = createCardsTogether(db, cardsFor(chosen, body.account, body.day))
+        const at = nowIsoWithOffset(now())
+        const written = applyDaySyncWrites(db, writesFor(fresh.proposal.rows, body, at), at)
         return c.json({ written }, 201)
       } catch (error) {
         if (error instanceof WriteRefused) return c.json({ error: error.message, answer: fresh } as const, 409)
@@ -110,28 +103,94 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
     })
 
   /**
-   * The rows as cards, in the proposal's order — plans before the trades recorded from them, each id known
-   * before its trade is built. Every column the server owns is set here: the day is the tab's (§2), the sort
+   * The rows as writes, in the proposal's order — plans before the trades recorded from them, each plan's id
+   * known before its trade is built: a new card's own, or the id of the card he typed that the plan row was
+   * linked to. Every column the server owns is set here for a new card: the day is the tab's (§2), the sort
    * index follows the day's last, and the balance is the one a form save would freeze (`balanceAtPlan`).
-   * Judgement stays empty: no body, no timeframe, no risk he asked for.
+   * Judgement stays empty: no body, no timeframe, no risk he asked for. A link carries only what `link.fills`
+   * named — the five R-a columns, never a price or a time (D-323).
    */
-  function cardsFor(chosen: readonly SyncRow[], accountId: string, day: string): Card[] {
-    const at = nowIsoWithOffset(now())
-    const written = new Map<string, string>()
-    let sortIndex = getMaxSortIndex(db, accountId, day)
-    return chosen.map((row) => {
+  function writesFor(rows: readonly SyncRow[], body: z.infer<typeof ApplySchema>, at: string): SyncWrite[] {
+    const ids = new Map<string, string>()
+    let sortIndex = getMaxSortIndex(db, body.account, body.day)
+    const planId = (row: SyncRow): string | null => {
+      if (row.plan === null) return body.with_plan.includes(row.ticket) ? (row.plan_twin?.card_id ?? null) : null
+      return 'card_id' in row.plan ? row.plan.card_id : (ids.get(row.plan.row_ticket) ?? null)
+    }
+
+    return rows.flatMap((row): SyncWrite[] => {
+      if (body.linked.includes(row.ticket) && row.twin !== null && row.link !== null) {
+        ids.set(row.ticket, row.twin.card_id)
+        const plan = planId(row)
+        const fills = body.with_plan.includes(row.ticket) ? [...row.link.fills, 'from_plan_card_id' as const] : row.link.fills
+        const values = Object.fromEntries(fills.flatMap((column) => {
+          const value = column === 'from_plan_card_id' ? plan : row.columns[column]
+          return value === null || value === undefined ? [] : [[column, value]]
+        }))
+        return [{ fill: { card_id: row.twin.card_id, values } }]
+      }
+      if (!body.ticked.includes(row.ticket)) return []
       const id = crypto.randomUUID()
-      written.set(row.ticket, id)
+      ids.set(row.ticket, id)
       sortIndex = nextSortIndex(sortIndex)
-      const plan = row.plan === null ? null : 'card_id' in row.plan ? row.plan.card_id : (written.get(row.plan.row_ticket) ?? null)
-      return CardSchema.parse({
-        ...row.columns,
-        id, account_id: accountId, day, kind: row.kind, timeframe: null, body: '', profit_minor: null, loss_minor: null,
-        risk_input_mode: null, risk_pct_bp: null, balance_at_plan_minor: balanceAtPlan(db, row.kind, accountId),
-        from_plan_card_id: plan, deleted_at: null, sort_index: sortIndex, created_at: at, updated_at: at,
-      })
+      return [{
+        create: CardSchema.parse({
+          ...row.columns,
+          id, account_id: body.account, day: body.day, kind: row.kind, timeframe: null, body: '', profit_minor: null, loss_minor: null,
+          risk_input_mode: null, risk_pct_bp: null, balance_at_plan_minor: balanceAtPlan(db, row.kind, body.account),
+          from_plan_card_id: planId(row), deleted_at: null, sort_index: sortIndex, created_at: at, updated_at: at,
+        }),
+      }]
     })
   }
+}
+
+/**
+ * **What a confirm may not ask for**, as a sentence — or null. The client cannot send rows, only tickets, and
+ * these are the ticket sets that mean nothing or would write something he could not have seen:
+ *
+ * - a ticket not in the preview (a closing deal is 23B-1b's);
+ * - one row both written and linked — a new card AND his own filled would be the double record a twin exists
+ *   to prevent;
+ * - a link on a row with no twin, or two rows linked to one card he typed (only the first could take a ticket);
+ * - a trade recorded from a plan row of this sync, chosen without that plan row (`data-integrity-reviewer`,
+ *   23A-2): written or linked alone it would land unlinked, and the next sync calls it already synced.
+ */
+export function choiceRefusal(rows: readonly SyncRow[], ticked: readonly string[], linked: readonly string[]): string | null {
+  const unknown = [...ticked, ...linked].filter((ticket) => !rows.some((row) => row.ticket === ticket))
+  if (unknown.length > 0) return `not a row of this preview: ${unknown.join(', ')}`
+  const both = ticked.filter((ticket) => linked.includes(ticket))
+  if (both.length > 0) return `written and linked at once — choose one: ${both.join(', ')}`
+  const linkedRows = rows.filter((row) => linked.includes(row.ticket))
+  const twinless = linkedRows.filter((row) => row.twin === null).map((row) => row.ticket)
+  if (twinless.length > 0) return `no card of yours to link to: ${twinless.join(', ')}`
+  const twins = linkedRows.map((row) => row.twin?.card_id)
+  const shared = linkedRows.filter((row, index) => twins.indexOf(row.twin?.card_id) !== index).map((row) => row.ticket)
+  if (shared.length > 0) return `one card of yours linked to two rows: ${shared.join(', ')}`
+
+  const chosen = new Set([...ticked, ...linked])
+  const orphaned = rows.flatMap((row) =>
+    chosen.has(row.ticket) && row.plan !== null && 'row_ticket' in row.plan && !chosen.has(row.plan.row_ticket)
+      ? [`${row.ticket} (${row.plan.row_ticket})`]
+      : [],
+  )
+  return orphaned.length > 0 ? `recorded from a plan row left unticked — tick both or neither: ${orphaned.join(', ')}` : null
+}
+
+/**
+ * **A typed plan chosen as a row's plan** (D-326) must be one the preview offered, on a row he is writing or
+ * linking — a plan link on a skipped row would be a choice with nothing to land on — and one typed plan is the
+ * plan of one row: the preview offered it to each look-alike deal, and only he can say which one it was.
+ */
+function planTwinRefusal(rows: readonly SyncRow[], body: z.infer<typeof ApplySchema>): string | null {
+  const asked = rows.filter((row) => body.with_plan.includes(row.ticket))
+  const offered = asked.length === body.with_plan.length && asked.every((row) => row.plan_twin !== null)
+  if (!offered) return `no plan of yours was offered for: ${body.with_plan.join(', ')}`
+  const skipped = asked.filter((row) => !body.ticked.includes(row.ticket) && !body.linked.includes(row.ticket))
+  if (skipped.length > 0) return `a plan chosen for a row that is not written or linked: ${skipped.map((row) => row.ticket).join(', ')}`
+  const plans = asked.map((row) => row.plan_twin?.card_id)
+  const twice = asked.filter((row, index) => plans.indexOf(row.plan_twin?.card_id) !== index)
+  return twice.length > 0 ? `one plan of yours chosen for two rows: ${twice.map((row) => row.ticket).join(', ')}` : null
 }
 
 export const DAY_SYNC_PATH = '/day-sync'

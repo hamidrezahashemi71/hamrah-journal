@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { IsoInstantSchema } from '../../../shared/schemas/primitives.ts'
 import {
   clockTime,
+  clockTimeSeconds,
   composeOccurredAt,
   currentOffset,
   filedElsewhere,
@@ -10,6 +11,17 @@ import {
   normaliseTimeInput,
   offsetOf,
 } from './time.ts'
+
+describe('clockTimeSeconds (D-325)', () => {
+  it.each([
+    { at: '2026-10-06T14:06:04+03:30', shown: '14:06:04' },
+    { at: '2026-10-06T14:06:11+03:30', shown: '14:06:11' },
+    { at: '2026-10-06T13:36:04', shown: '13:36:04' }, // the broker's stamp: no offset
+    { at: 'not a time', shown: '--:--:--' },
+  ])('shows $at as $shown', ({ at, shown }) => {
+    expect(clockTimeSeconds(at)).toBe(shown)
+  })
+})
 
 describe('clockTime', () => {
   it.each([

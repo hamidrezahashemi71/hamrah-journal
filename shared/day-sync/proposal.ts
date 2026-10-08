@@ -21,13 +21,44 @@ export type RowColumns = Partial<Pick<
   | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time'
 >> & { readonly occurred_at: string }
 
-/** A card in the journal that looks like this deal and holds no ticket — never linked here (D-311, 23B-1). */
+/**
+ * A card in the journal that looks like this deal and holds no ticket. Linked only on his choice, and then
+ * only its BLANK columns are filled (R-a, D-311, built 23B-1).
+ */
 export interface HandWrittenTwin {
   readonly card_id: string
   readonly occurred_at: string
   /** In the fingerprint: an edit to the twin between preview and apply changes what was shown. */
   readonly updated_at: string
 }
+
+/**
+ * **The columns a link may fill on a hand-written card** (R-a, D-311) — each written once, empty → value, by a
+ * `WHERE <col> IS NULL` guard. Nothing else on his card is ever touched by a sync: not a price, not the time,
+ * not `plan_source`, whose null still truthfully says *he typed this intention* (D-323).
+ */
+export const BLANK_FILL_COLUMNS = ['mt5_ticket', 'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time'] as const
+export type BlankFillColumn = (typeof BLANK_FILL_COLUMNS)[number]
+
+/** What linking a row to its twin would do: the columns it fills, and the ones he typed that it keeps. */
+export interface LinkFill {
+  readonly fills: readonly BlankFillColumn[]
+  /** A column he already holds a different value in — kept, and named so he knows the broker's differs. */
+  readonly keeps: readonly { readonly column: BlankFillColumn; readonly typed: string | number }[]
+}
+
+/**
+ * **A card of this kind he deleted, holding this row's ticket** (23B-1, D-324). A deleted card's ticket is free
+ * (D-229), so the row is proposed — but **unticked**, with a line saying he deleted it: a sync never quietly
+ * writes back what he chose to remove.
+ */
+export interface DeletedHolder {
+  readonly card_id: string
+  readonly deleted_at: string
+}
+
+/** What a row will do when he confirms. `link` is never a default (R-a: matched only on his choice). */
+export type SyncChoice = 'write' | 'link' | 'skip'
 
 export interface SyncRow {
   /** The broker ticket the row writes — `ORDER:<n>` or `DEAL:<n>` — and the row's id in the apply. */
@@ -44,8 +75,20 @@ export interface SyncRow {
    */
   readonly plan: { readonly card_id: string } | { readonly row_ticket: Ticket } | null
   readonly twin: HandWrittenTwin | null
-  /** Ticked unless a hand-written twin may already be this deal (D-311: never a second card unasked). */
-  readonly ticked: boolean
+  /** Present exactly when `twin` is: what choosing `link` would fill and keep. */
+  readonly link: LinkFill | null
+  readonly deleted: DeletedHolder | null
+  /**
+   * **A `#plan` he typed that this deal may have been taken from** (23B-1, D-326) — only on a row whose kind is
+   * recorded from a plan, and only when no ticket names one (`plan` is null). Opt-in, never ticked by default:
+   * nothing but his own two cards says they belong together. When he ticks it, it is the card's plan link.
+   */
+  readonly plan_twin: HandWrittenTwin | null
+  /**
+   * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
+   * card unasked) or he deleted the card that held it (D-324) — then `skip`.
+   */
+  readonly choice: Exclude<SyncChoice, 'link'>
 }
 
 export interface SyncedRow {
@@ -62,7 +105,7 @@ export type RowRefusal =
 export interface NotYetSynced {
   /** Cancelled, expired or rejected orders set up today: 23B-2's closures. */
   readonly ended_orders: number
-  /** OUT, OUT_BY and INOUT deals today: 23B-1's results. */
+  /** OUT, OUT_BY and INOUT deals today: 23B-1b's results. */
   readonly closing_deals: number
 }
 

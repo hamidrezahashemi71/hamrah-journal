@@ -1,10 +1,12 @@
 import type { ReactNode } from 'react'
 
 /**
- * Syncing a day with MetaTrader (day 23A-2) — `FARSI_COPY_REVIEW.md` §29, **proposed**.
+ * Syncing a day with MetaTrader — `FARSI_COPY_REVIEW.md` §29, **approved 2026-10-08**, and §30 (day 23B-1: linking
+ * a card he typed, a card he deleted), **proposed**.
  *
  * The refusals of a single row (an unknown symbol, a scale, a fee) are the fill's own sentences, reused
  * rather than written twice (`FILL_WORDS`); these are only what the sync says that the fill never had to.
+ * A ticket in a sentence is its bare number (D-325): the hashtag beside it says what the number is.
  */
 const words = {
   open: 'Sync this day',
@@ -15,13 +17,42 @@ const words = {
   note: 'Nothing is written until you confirm. Notes, timeframe and screenshots stay yours to add.',
 
   write: (count: number) => (count === 1 ? 'Write 1 card' : `Write ${String(count)} cards`),
+  /** §30: the confirm when some rows are links. */
+  confirm: (writes: number, links: number) =>
+    writes === 0
+      ? links === 1 ? 'Link 1 card' : `Link ${String(links)} cards`
+      : `${writes === 1 ? 'Write 1 card' : `Write ${String(writes)} cards`} · link ${String(links)}`,
   writing: 'Writing…',
   nothingToWrite: 'Nothing new on this day: the journal already holds everything MetaTrader shows.',
   written: (count: number) => (count === 1 ? '1 card written.' : `${String(count)} cards written.`),
+  /** §30: after a confirm that linked. */
+  writtenAndLinked: (writes: number, links: number) => `${String(writes)} written, ${String(links)} linked.`,
 
   fromPlan: 'from its plan',
-  /** A deal that a card he typed may already be — never linked here (D-311). */
-  twin: (time: string): ReactNode => `A #trade you wrote at ${time} may already be this deal — left unticked so it is not written twice.`,
+  /** A row a card he typed may already be (D-311). `hashtag` is the row's own kind. */
+  twin: (hashtag: string, time: string): ReactNode =>
+    `A ${hashtag} you wrote at ${time} may already be this — so it is not ticked.`,
+  choice: {
+    skip: 'Skip',
+    write: 'Write a new card',
+    link: (hashtag: string, time: string): ReactNode => `Link to your ${hashtag} at ${time}`,
+  },
+  /** §30: the `#plan` he typed that this deal may have been taken from (D-326). Opt-in. */
+  planTwin: (hashtag: string, time: string): ReactNode => `Taken from your ${hashtag} of ${time}`,
+  /** What a link fills on his card — only what is empty there (R-a, D-323). */
+  fills: (columns: string): ReactNode => `Linking fills only what is empty on it: ${columns}.`,
+  keeps: (columns: string): ReactNode => `What you typed stays: ${columns}.`,
+  column: {
+    mt5_ticket: 'ticket',
+    from_plan_card_id: 'the plan it came from',
+    commission_minor: 'commission',
+    swap_minor: 'swap',
+    mt5_broker_time: 'broker time',
+  },
+  /** A row whose card he deleted (D-324). */
+  deleted: (hashtag: string, when: string): ReactNode =>
+    `You deleted the ${hashtag} that held this, on ${when} — so it is not ticked. Tick it to write it again, or restore the deleted card instead.`,
+
   synced: (count: number) => `Already in the journal: ${String(count)}.`,
   notYet: (orders: number, closes: number) =>
     `Not synced yet: ${String(orders)} cancelled or expired orders, ${String(closes)} closing deals.`,

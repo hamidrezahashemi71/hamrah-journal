@@ -36,7 +36,7 @@ const ACCOUNT = 'acct-his'
 const DAY = '2026-10-06'
 
 function input(overrides: Partial<DaySyncInput> = {}): DaySyncInput {
-  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], ...overrides }
+  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], ...overrides }
 }
 
 const ok = (proposal: ReturnType<typeof proposeDaySync>) => {
@@ -56,10 +56,10 @@ const opening = (overrides: Partial<Deal>): Deal => ({
 describe('his 2026-10-06', () => {
   it('proposes a #trade for each of his three openings, in the order he took them, all ticked', () => {
     const { rows } = ok(proposeDaySync(input()))
-    expect(rows.map((row) => [row.ticket, row.kind, row.ticked])).toEqual([
-      ['DEAL:341997839', 'TRADE', true],
-      ['DEAL:342046468', 'TRADE', true],
-      ['DEAL:342074340', 'TRADE', true],
+    expect(rows.map((row) => [row.ticket, row.kind, row.choice])).toEqual([
+      ['DEAL:341997839', 'TRADE', 'write'],
+      ['DEAL:342046468', 'TRADE', 'write'],
+      ['DEAL:342074340', 'TRADE', 'write'],
     ])
   })
 
@@ -135,9 +135,9 @@ describe('a pending order', () => {
 
   it('becomes a ticked #plan at its setup time, and its deal a #trade recorded from that plan', () => {
     const { rows } = ok(proposeDaySync(input({ snapshot })))
-    expect(rows.map((row) => [row.ticket, row.kind, row.ticked, row.plan])).toEqual([
-      ['ORDER:900000010', 'PLAN', true, null],
-      ['DEAL:900000011', 'TRADE', true, { row_ticket: 'ORDER:900000010' }],
+    expect(rows.map((row) => [row.ticket, row.kind, row.choice, row.plan])).toEqual([
+      ['ORDER:900000010', 'PLAN', 'write', null],
+      ['DEAL:900000011', 'TRADE', 'write', { row_ticket: 'ORDER:900000010' }],
     ])
     expect(rows[0]?.columns).toMatchObject({
       plan_source: 'PENDING_ORDER', mt5_ticket: 'ORDER:900000010', entry_price_scaled: 414_000,
@@ -169,7 +169,7 @@ describe('a #trade he wrote by hand (§4, D-311)', () => {
       id: 'typed', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 15,
     })
     const big = ok(proposeDaySync(input({ dayCards: [typed] }))).rows.find((row) => row.ticket === 'DEAL:342074340')
-    expect(big?.ticked).toBe(false)
+    expect(big?.choice).toBe('skip')
     expect(big?.twin).toEqual({ card_id: 'typed', occurred_at: typed.occurred_at, updated_at: typed.updated_at })
   })
 
@@ -184,7 +184,7 @@ describe('a #trade he wrote by hand (§4, D-311)', () => {
       id: 'typed-plan', day: DAY, occurred_at: '2026-10-06T12:35:00+03:30', symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 15,
     })
     const [row] = ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [], orders: [order] }, dayCards: [typed] }))).rows
-    expect(row?.ticked).toBe(false)
+    expect(row?.choice).toBe('skip')
     expect(row?.twin?.card_id).toBe('typed-plan')
   })
 
@@ -192,6 +192,127 @@ describe('a #trade he wrote by hand (§4, D-311)', () => {
     const otherVolume = makeTradeCard(ACCOUNT, { id: 'a', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 20 })
     const ticketed = makeTradeCard(ACCOUNT, { id: 'b', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15, mt5_ticket: 'DEAL:1' })
     const rows = ok(proposeDaySync(input({ dayCards: [otherVolume, ticketed] }))).rows
-    expect(rows.every((row) => row.ticked && row.twin === null)).toBe(true)
+    expect(rows.every((row) => row.choice === 'write' && row.twin === null)).toBe(true)
+  })
+})
+
+describe('a ticket whose card he deleted (D-324)', () => {
+  /**
+   * The owner's ruling, 2026-10-08: a deal whose `#trade` he deleted is offered again — its ticket is free (D-229)
+   * — but **unticked**, with the card it was on named. Never silently ticked again.
+   */
+  it('is proposed on skip, naming the deleted card, and is never ticked again by default', () => {
+    const deleted = makeTradeCard(ACCOUNT, { id: 'gone', mt5_ticket: 'DEAL:341997839', deleted_at: '2026-10-07T09:00:00+03:30' })
+    const [gold, ...rest] = ok(proposeDaySync(input({ deletedTicketed: [deleted] }))).rows
+    expect(gold).toMatchObject({ ticket: 'DEAL:341997839', choice: 'skip', deleted: { card_id: 'gone', deleted_at: deleted.deleted_at } })
+    expect(rest.map((row) => [row.choice, row.deleted])).toEqual([['write', null], ['write', null]])
+  })
+
+  it('names a deleted #plan by its order or by its position', () => {
+    const order: DayOrder = {
+      ticket: 'ORDER:900000030', symbol: 'XAUUSD', placed_type: 'BUY_LIMIT', direction: 'LONG', state: 'FILLED',
+      setup_unix: BROKER_MIDNIGHT + 43_200, done_unix: BROKER_MIDNIGHT + 43_800, position_id: 900_000_031,
+      volume_lots_hundredths: 10, price_scale: 100, entry_scaled: 414_000, stop_scaled: null, target_scaled: null,
+    }
+    const snapshot: DealsSnapshot = { ...DEALS, deals: [], orders: [order] }
+    for (const ticket of ['ORDER:900000030', 'POSITION:900000031']) {
+      const deleted = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { id: ticket, mt5_ticket: ticket, deleted_at: '2026-10-07T09:00:00+03:30' })
+      const [row] = ok(proposeDaySync(input({ snapshot, deletedTicketed: [deleted] }))).rows
+      expect([row?.choice, row?.deleted?.card_id]).toEqual(['skip', ticket])
+    }
+  })
+
+  it('a deleted card of ANOTHER kind holding the ticket does not count', () => {
+    const plan = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { id: 'p', mt5_ticket: 'POSITION:385735537', deleted_at: '2026-10-07T09:00:00+03:30' })
+    const rows = ok(proposeDaySync(input({ deletedTicketed: [plan] }))).rows
+    expect(rows.every((row) => row.deleted === null && row.choice === 'write')).toBe(true)
+  })
+})
+
+describe('linking a row to the card he typed (R-a, D-311, D-323)', () => {
+  const typedTrade = (overrides: Partial<Card> = {}) => makeTradeCard(ACCOUNT, {
+    id: 'typed', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 15,
+    ...overrides,
+  })
+  const big = (dayCards: Card[], extra: Partial<DaySyncInput> = {}) =>
+    ok(proposeDaySync(input({ dayCards, ...extra }))).rows.find((row) => row.ticket === 'DEAL:342074340')
+
+  it('would fill his card’s blank ticket, costs and broker stamp — never a price or a time', () => {
+    expect(big([typedTrade()])?.link).toEqual({
+      fills: ['mt5_ticket', 'commission_minor', 'swap_minor', 'mt5_broker_time'],
+      keeps: [],
+    })
+  })
+
+  it('keeps a value he typed and names it, rather than filling over it', () => {
+    expect(big([typedTrade({ commission_minor: -100 })])?.link).toEqual({
+      fills: ['mt5_ticket', 'swap_minor', 'mt5_broker_time'],
+      keeps: [{ column: 'commission_minor', typed: -100 }],
+    })
+  })
+
+  it('says nothing of a value he typed that already agrees', () => {
+    expect(big([typedTrade({ swap_minor: 0 })])?.link?.fills).not.toContain('swap_minor')
+    expect(big([typedTrade({ swap_minor: 0 })])?.link?.keeps).toEqual([])
+  })
+
+  it('fills the plan link when the deal’s plan is a card he holds, and keeps a different one he chose', () => {
+    const plan = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { id: 'plan-big', mt5_ticket: 'POSITION:385816903', plan_source: 'OPEN_POSITION' })
+    expect(big([typedTrade()], { ticketed: [plan] })?.link?.fills).toContain('from_plan_card_id')
+    const other = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { id: 'other' })
+    expect(big([typedTrade({ from_plan_card_id: other.id })], { ticketed: [plan] })?.link?.keeps)
+      .toEqual([{ column: 'from_plan_card_id', typed: 'other' }])
+  })
+
+  it('a #plan row offers his typed plan only the ticket — `plan_source` stays his', () => {
+    const order: DayOrder = {
+      ticket: 'ORDER:900000020', symbol: 'XAUUSD', placed_type: 'BUY_STOP', direction: 'LONG', state: 'PLACED',
+      setup_unix: BROKER_MIDNIGHT + 43_200, done_unix: null, position_id: null, volume_lots_hundredths: 15,
+      price_scale: 100, entry_scaled: 419_597, stop_scaled: null, target_scaled: null,
+    }
+    const typed = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, {
+      id: 'typed-plan', day: DAY, occurred_at: '2026-10-06T12:35:00+03:30', symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 15,
+    })
+    const [row] = ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [], orders: [order] }, dayCards: [typed] }))).rows
+    expect(row?.link).toEqual({ fills: ['mt5_ticket'], keeps: [] })
+  })
+
+  it('has no link on a row with no twin', () => {
+    expect(ok(proposeDaySync(input())).rows.every((row) => row.link === null)).toBe(true)
+  })
+})
+
+describe('a #plan he typed that a deal was taken from (D-326)', () => {
+  /** His other half of the pair: the `#plan` he typed at 15:21 for the 0.15-lot market deal of 15:16:13. */
+  const typedPlan = (overrides: Partial<Card> = {}) => makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, {
+    id: 'typed-plan', day: DAY, occurred_at: '2026-10-06T15:21:00+03:30', symbol: 'XAUUSD', direction: 'LONG',
+    volume_lots_hundredths: 15, ...overrides,
+  })
+  const big = (extra: Partial<DaySyncInput>) => ok(proposeDaySync(input(extra))).rows.find((row) => row.ticket === 'DEAL:342074340')
+
+  it('is offered on the deal’s row, from the open plans, and the row stays on write — the plan is opt-in', () => {
+    const plan = typedPlan()
+    expect(big({ openPlans: [plan] })).toMatchObject({
+      choice: 'write', plan: null,
+      plan_twin: { card_id: 'typed-plan', occurred_at: plan.occurred_at, updated_at: plan.updated_at },
+    })
+  })
+
+  it('is not offered when a ticket already names the deal’s plan', () => {
+    const ticketed = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { id: 'by-ticket', mt5_ticket: 'POSITION:385816903', plan_source: 'OPEN_POSITION' })
+    expect(big({ openPlans: [typedPlan()], ticketed: [ticketed] })?.plan_twin).toBeNull()
+  })
+
+  it('is not offered beside a typed #trade that already names its plan (data-integrity-reviewer, 23B-1)', () => {
+    const typed = makeTradeCard(ACCOUNT, {
+      id: 'typed', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', symbol: 'XAUUSD', direction: 'LONG',
+      volume_lots_hundredths: 15, from_plan_card_id: 'another',
+    })
+    expect(big({ openPlans: [typedPlan()], dayCards: [typed] })?.plan_twin).toBeNull()
+  })
+
+  it('is not a plan that holds a ticket, or one of another volume', () => {
+    expect(big({ openPlans: [typedPlan({ mt5_ticket: 'ORDER:1', plan_source: 'PENDING_ORDER' })] })?.plan_twin).toBeNull()
+    expect(big({ openPlans: [typedPlan({ volume_lots_hundredths: 20 })] })?.plan_twin).toBeNull()
   })
 })

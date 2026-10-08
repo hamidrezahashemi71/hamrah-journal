@@ -5,9 +5,11 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * **PROPOSED, awaiting the owner's ruling** — `FARSI_COPY_REVIEW.md` §29 (day 23A-2). **Correct anything in §29
- * and this file follows.** Vocabulary reused from approved sections: `متاتریدر`, `ترمینال`, `پلن` (§20, §22),
- * `معامله` (the brief's glossary), `خواندن دوباره`, `بستن`. Tickets, times and symbols stay Latin and isolated.
+ * `FARSI_COPY_REVIEW.md` §29 — **APPROVED by the owner, 2026-10-08**: «همگام‌سازی» for sync, a closing deal is
+ * «معاملهٔ خروج» and an opening deal «معاملهٔ ورود». §30 (day 23B-1) — **PROPOSED, awaiting the owner's ruling**:
+ * the link to a card he typed, and a card he deleted. **Correct anything in §30 and this file follows.**
+ * Vocabulary reused from approved sections: `متاتریدر`, `ترمینال`, `پلن` (§20, §22), `معامله`, `کمیسیون`, `سواپ`,
+ * `ساعت بروکر` (§28), `خواندن دوباره`, `بستن`. Tickets, times and symbols stay Latin and isolated.
  */
 const fa: Words<typeof en> = {
   open: 'همگام‌سازی این روز',
@@ -18,16 +20,40 @@ const fa: Words<typeof en> = {
   note: 'تا تأیید نکنید چیزی نوشته نمی‌شود. یادداشت، تایم‌فریم و تصویرها را خودتان اضافه می‌کنید.',
 
   write: (count: number) => `نوشتن ${String(count)} کارت`,
+  confirm: (writes: number, links: number) =>
+    writes === 0 ? `وصل کردن ${String(links)} کارت` : `نوشتن ${String(writes)} کارت · وصل کردن ${String(links)}`,
   writing: 'در حال نوشتن…',
   nothingToWrite: 'در این روز چیز تازه‌ای نیست: ژورنال همهٔ آنچه متاتریدر نشان می‌دهد را دارد.',
   written: (count: number) => `${String(count)} کارت نوشته شد.`,
+  writtenAndLinked: (writes: number, links: number) => `${String(writes)} کارت نوشته شد، ${String(links)} کارت وصل شد.`,
 
   fromPlan: 'از پلن خودش',
-  twin: (time: string): ReactNode =>
-    sentence('معامله‌ای که ساعت ', ltr(time), ' نوشته‌اید شاید همین معامله باشد — تیک نخورده تا دوبار نوشته نشود.'),
+  twin: (hashtag: string, time: string): ReactNode =>
+    sentence('یک ', ltr(hashtag), ' که ساعت ', ltr(time), ' نوشته‌اید شاید همین باشد — برای همین تیک نخورده.'),
+  choice: {
+    skip: 'رد کن',
+    write: 'یک کارت تازه بنویس',
+    link: (hashtag: string, time: string): ReactNode => sentence('وصل به ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
+  },
+  planTwin: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان گرفته شده'),
+  fills: (columns: string): ReactNode => `وصل کردن فقط جاهای خالی آن را پر می‌کند: ${columns}.`,
+  keeps: (columns: string): ReactNode => `آنچه خودتان نوشته‌اید می‌ماند: ${columns}.`,
+  column: {
+    mt5_ticket: 'تیکت',
+    from_plan_card_id: 'پلنی که از آن آمده',
+    commission_minor: 'کمیسیون',
+    swap_minor: 'سواپ',
+    mt5_broker_time: 'ساعت بروکر',
+  },
+  deleted: (hashtag: string, when: string): ReactNode =>
+    sentence(
+      'این روی یک ', ltr(hashtag), ' بود که در ', ltr(when),
+      ' پاکش کردید — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید، یا کارت پاک‌شده را برگردانید.',
+    ),
+
   synced: (count: number) => `از قبل در ژورنال: ${String(count)}.`,
   notYet: (orders: number, closes: number) =>
-    `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی، ${String(closes)} معاملهٔ بسته‌شدن.`,
+    `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی، ${String(closes)} معاملهٔ خروج.`,
 
   noEntry: (ticket: string): ReactNode =>
     sentence(ltr(ticket), ' قیمت ورود ندارد (قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود.'),

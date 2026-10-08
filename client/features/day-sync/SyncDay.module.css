@@ -90,6 +90,37 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* His time first; the broker's stamp beside it, quieter (D-325). */
+.broker {
+  color: var(--text-secondary);
+}
+
+/* A row beside a card he typed: three plain choices in one compact line. */
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.choices > legend {
+  padding: 0;
+  margin-block-end: var(--space-1);
+  cursor: default;
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
 /* Never colour alone: the sentence says why the row is not written. */
 .refusal {
   padding-block: var(--space-1);

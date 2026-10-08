@@ -28,9 +28,11 @@ export async function applyDaySync(
   day: string,
   accountId: string,
   fingerprint: string,
-  ticked: readonly string[],
+  choices: { readonly ticked: readonly string[]; readonly linked: readonly string[]; readonly with_plan: readonly string[] },
 ): Promise<ApplyResult> {
-  const response = await terminal['day-sync'].$post({ json: { day, account: accountId, fingerprint, ticked: [...ticked] } })
+  const { ticked, linked, with_plan } = choices
+  const json = { day, account: accountId, fingerprint, ticked: [...ticked], linked: [...linked], with_plan: [...with_plan] }
+  const response = await terminal['day-sync'].$post({ json })
   const body: unknown = await response.json()
   if (response.status === 201) return { state: 'written', written: (body as { written: Card[] }).written }
   if (response.status === 409 && typeof body === 'object' && body !== null && 'answer' in body) {

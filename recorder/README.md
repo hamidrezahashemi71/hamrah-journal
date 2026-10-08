@@ -59,6 +59,16 @@ Day 23A-2 fixed that (D-320), and the check below proves the fix.
 
   If a line is missing or appears twice, report it with the Experts tab. 23C relies on the recorder only once R passes.
 
+  **R — PASS, measured on 53196379, 2026-10-08.** Today's file was held open in Excel through a stop-set and a close.
+  Both lines were written exactly once after Excel closed:
+  ```
+  v1,POSITION,1791463627000,53196379,386812340,0,XAUUSD,4116.05,0.00
+  v1,EXIT,1791463655020,53196379,386812340,342994587,XAUUSD,4116.05,0.00
+  ```
+  The Experts tab printed `1 lines waiting … (error 5004); the next attempt is in 5 s` five times, then
+  `2 lines waiting` four times, then `every waiting line is written (2 in this attempt)`.
+  **The recorder is cleared for 23C.**
+
   **Known, and accepted (D-320).** If the EA is removed, or the chart's symbol or timeframe changes, while lines
   are still waiting, those lines are printed whole in the Experts tab (`HamrahRecorder: unwritten …`), not kept.
   An `EXIT` or `STARTUP` line comes back with the next backfill. A stop move (`POSITION`) does not, so copy it

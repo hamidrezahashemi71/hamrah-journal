@@ -1,24 +1,34 @@
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMNS } from './card-columns.ts'
+import { fillBlanks, type BlankFill } from './card-link.ts'
 import { createCard } from './cards.ts'
 import { visible } from './card-visibility.ts'
 
+/** One write of the day sync: a new card, or a card he typed with its blanks filled (23B-1, D-323). */
+export type SyncWrite = { readonly create: Card } | { readonly fill: BlankFill }
+
 /**
- * **Several cards written as one** (day 23A-2) — the day sync's apply.
+ * **Several cards written as one** (day 23A-2; links since 23B-1) — the day sync's apply.
  *
  * Every card goes through `createCard`, so the ticket index (D-235), the link rule (D-091) and the row's own
  * CHECKs refuse exactly what they refuse for a card saved from the form. What this adds is that the cards are
  * ALL written or NONE is: one confirm in the preview is one transaction (HAMRAH_DAY_SYNC_SPEC §2), so a refusal
  * on the third card leaves no first two behind for him to find and undo by hand.
  *
+ * A link is in the same transaction (D-311): a refused fill — a twin that took a ticket since, a plan link to the
+ * wrong kind — undoes the cards written before it, and the other way round.
+ *
  * Order is the caller's and it matters: a `#trade` recorded from a `#plan` of the same sync is written after it,
  * because its link must point at a row that exists.
  */
-export function createCardsTogether(db: Db, cards: readonly Card[]): Card[] {
-  const write = db.transaction((rows: readonly Card[]) => rows.map((row) => createCard(db, row)))
-  return write(cards)
+export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updatedAt: string): Card[] {
+  const write = db.transaction((all: readonly SyncWrite[]) =>
+    all.map((one) => ('create' in one ? createCard(db, one.create) : fillBlanks(db, one.fill, updatedAt))),
+  )
+  return write(writes)
 }
+
 
 /**
  * **Every live card in the account that holds a MetaTrader ticket, of any kind** — what the day sync counts as
@@ -28,6 +38,17 @@ export function createCardsTogether(db: Db, cards: readonly Card[]): Card[] {
 export function listTicketedCards(db: Db, accountId: string): Card[] {
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND mt5_ticket IS NOT NULL AND ${visible('live')}`)
+    .all(accountId)
+  return rows.map((row) => CardSchema.parse(row))
+}
+
+/**
+ * **Every DELETED card in the account that holds a ticket** (23B-1, D-324). Not to stop a row — a deleted card's
+ * ticket is free (D-229) — but to say so: the row it held is proposed unticked, with a line naming what he did.
+ */
+export function listDeletedTicketedCards(db: Db, accountId: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND mt5_ticket IS NOT NULL AND ${visible('deleted')}`)
     .all(accountId)
   return rows.map((row) => CardSchema.parse(row))
 }
