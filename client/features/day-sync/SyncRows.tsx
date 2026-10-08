@@ -27,6 +27,7 @@ type Proposal = Extract<DaySyncProposal, { ok: true }>
  */
 export function SyncRows({
   proposal,
+  over,
   picks,
   onChoose,
   withPlan,
@@ -34,6 +35,8 @@ export function SyncRows({
   currency,
 }: {
   proposal: Proposal
+  /** The tab alone, or every day since the account opened — then each row names the day it is written on (23B-2). */
+  over: 'day' | 'every-day'
   picks: Picks
   onChoose: (ticket: string, choice: SyncChoice) => void
   withPlan: ReadonlySet<string>
@@ -82,6 +85,7 @@ export function SyncRows({
     const net = columns.profit_minor == null || columns.loss_minor == null ? null : columns.profit_minor - columns.loss_minor
     return (
       <span className={styles.figures}>
+        {over === 'every-day' && <><bdi dir="ltr" data-sync-day>{row.day}</bdi>{' '}</>}
         <bdi dir="ltr">{clockTimeSeconds(columns.occurred_at)}</bdi>{' '}
         <span className={styles.broker}>{broker.brokerClock} <bdi dir="ltr">{clockTimeSeconds(row.broker_time)}</bdi></span>{' '}
         <bdi dir="ltr">{row.symbol}</bdi>
@@ -110,7 +114,7 @@ export function SyncRows({
   return (
     <>
       {proposal.rows.length === 0 ? (
-        <p className={styles.muted} role="status">{words.nothingToWrite}</p>
+        <p className={styles.muted} role="status">{over === 'day' ? words.nothingToWrite : words.missingNothing}</p>
       ) : (
         <ul className={styles.rows}>
           {proposal.rows.map((row) => (

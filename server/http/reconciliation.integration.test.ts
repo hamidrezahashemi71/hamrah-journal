@@ -1,0 +1,136 @@
+import { createServer, type Server } from 'node:http'
+
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+
+import type { Reconciliation } from '../../shared/reconcile/reconcile.ts'
+import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
+import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { DEALS } from '../test-support/deals-snapshot.ts'
+import { makeAccount } from '../test-support/fixtures.ts'
+import { listenFetchable } from '../test-support/fetchable-port.ts'
+import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
+import { connectorAt } from '../test-support/terminal-source.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { createApp } from './app.ts'
+import type { DaySyncAnswer } from './day-sync.ts'
+import { mountTerminal } from './terminal.ts'
+
+/**
+ * **The reconciliation badge's read, through the real app** (day 23B-2), against a stand-in connector answering
+ * `/snapshot` with MetaTrader's balance and `/deals` with his 2026-10-06. The acceptance, in miniature: ⚠ with every
+ * cause named and nothing unexplained, then one "sync what's missing", then ✅. **Never a false ✅** is the other half:
+ * a cent off, an absent terminal, another login, an unreadable history.
+ */
+
+let temp: TempDb
+let fake: Server | null = null
+const originalTz = process.env.TZ
+
+beforeAll(() => {
+  process.env.TZ = 'Asia/Tehran'
+})
+afterAll(() => {
+  process.env.TZ = originalTz
+})
+beforeEach(() => {
+  temp = makeTempDb()
+})
+afterEach(async () => {
+  temp.cleanup()
+  if (fake !== null) await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
+  fake = null
+})
+
+const HIS_LOGIN = 53_196_379
+const INITIAL = 1_000_000
+/** MetaTrader after the fixture's five deals: 10,000.00 − 1.21 of entry commission + 5.19 − 189.37. */
+const MT5_AFTER = INITIAL - 121 + 519 - 18_937
+
+interface Terminal {
+  readonly balance?: number
+  readonly login?: number
+  readonly deals?: DealsSnapshot | 503
+}
+
+async function journal(terminal: Terminal = {}) {
+  const login = terminal.login ?? HIS_LOGIN
+  const snapshot: TerminalSnapshot = { ...SNAPSHOT, account: { ...SNAPSHOT.account, number: login, balance_minor: terminal.balance ?? MT5_AFTER } }
+  const deals = terminal.deals ?? { ...DEALS, account: { ...DEALS.account, number: login } }
+  fake = createServer((request, response) => {
+    const path = new URL(request.url ?? '', 'http://x').pathname
+    if (path === '/deals' && deals === 503) {
+      response.writeHead(503, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify({ ok: false, reason: 'terminal', error: 'the terminal went away' }))
+      return
+    }
+    response.writeHead(200, { 'Content-Type': 'application/json' })
+    response.end(JSON.stringify(path === '/snapshot' ? snapshot : deals))
+  })
+  const port = await listenFetchable(fake)
+  const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
+  mountTerminal(app, connectorAt(`http://127.0.0.1:${String(port)}`), temp.db)
+  const account = createAccount(temp.db, makeAccount({
+    name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN, opened_on: '2026-10-06', initial_balance_minor: INITIAL,
+  }))
+  const badge = async (): Promise<Reconciliation> =>
+    (await (await app.request(`/api/terminal/reconciliation?account=${account.id}`)).json()) as Reconciliation
+  const syncWhatIsMissing = async (): Promise<number> => {
+    const seen = (await (await app.request(`/api/terminal/missing-sync?account=${account.id}`)).json()) as DaySyncAnswer
+    const ticked = seen.proposal?.ok === true ? seen.proposal.rows.filter((row) => row.choice === 'write').map((row) => row.ticket) : []
+    const response = await app.request('/api/terminal/missing-sync', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ account: account.id, fingerprint: seen.fingerprint, ticked }),
+    })
+    return response.status
+  }
+  return { account, app, badge, syncWhatIsMissing }
+}
+
+describe('the reconciliation badge', () => {
+  it('is ⚠ before the sync, naming every missing deal; one "sync what’s missing" later it is ✅', async () => {
+    const { badge, syncWhatIsMissing } = await journal()
+    const before = await badge()
+    expect(before.state).toBe('differs')
+    if (before.state !== 'differs') return
+    expect([before.difference_minor, before.causes.length, before.unexplained_minor, before.causes_unknown]).toEqual([MT5_AFTER - INITIAL, 5, 0, null])
+
+    expect(await syncWhatIsMissing()).toBe(201)
+    expect(await badge()).toEqual({ state: 'reconciled', journal_minor: MT5_AFTER, mt5_minor: MT5_AFTER })
+  })
+
+  it('is ⚠ by one cent, not ✅', async () => {
+    const { badge, syncWhatIsMissing } = await journal({ balance: MT5_AFTER + 1 })
+    await syncWhatIsMissing()
+    const after = await badge()
+    expect(after.state === 'differs' && [after.difference_minor, after.causes, after.unexplained_minor]).toEqual([1, [], 1])
+  })
+
+  it('cannot reconcile when no connector answers', async () => {
+    const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
+    mountTerminal(app, connectorAt('http://127.0.0.1:9'), temp.db)
+    const account = createAccount(temp.db, makeAccount({ mt5_account_number: HIS_LOGIN, initial_balance_minor: MT5_AFTER }))
+    const answer = (await (await app.request(`/api/terminal/reconciliation?account=${account.id}`)).json()) as Reconciliation
+    expect(answer).toEqual({ state: 'unavailable', unavailable: { reason: 'connector' } })
+  })
+
+  it('cannot reconcile against another login, even when the figures would agree', async () => {
+    const { badge } = await journal({ login: 61_000_001, balance: INITIAL })
+    expect(await badge()).toEqual({
+      state: 'unavailable', unavailable: { reason: 'binding', binding: 'mismatched', terminal_login: 61_000_001 },
+    })
+  })
+
+  it('keeps the difference when the history cannot be read, saying the causes are unknown', async () => {
+    const { badge } = await journal({ deals: 503 })
+    const answer = await badge()
+    expect(answer.state === 'differs' && [answer.difference_minor, answer.causes_unknown]).toEqual([
+      MT5_AFTER - INITIAL, { reason: 'history', detail: 'terminal' },
+    ])
+  })
+
+  it('is a 404 for an account that does not exist', async () => {
+    const { app } = await journal()
+    expect((await app.request('/api/terminal/reconciliation?account=nobody')).status).toBe(404)
+  })
+})

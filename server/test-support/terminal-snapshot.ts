@@ -7,7 +7,7 @@ import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
  */
 export const SNAPSHOT: TerminalSnapshot = {
   terminal: { name: 'MetaTrader 5', build: 6182, connected: true },
-  account: { number: 12345678, company: 'Alpari', server: 'Alpari-MT5-Demo', currency: 'USD', trade_mode: 'DEMO' },
+  account: { number: 12345678, company: 'Alpari', server: 'Alpari-MT5-Demo', currency: 'USD', trade_mode: 'DEMO', balance_minor: 1_000_000 },
   orders: [
     {
       ticket: 'ORDER:375371967', symbol: 'XAUUSD', direction: 'LONG', pending_type: 'BUY_LIMIT',

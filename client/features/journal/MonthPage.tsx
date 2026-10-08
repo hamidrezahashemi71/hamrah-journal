@@ -123,6 +123,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         ref={headerRef}
         month={month}
         view={view}
+        reconciliation={data.reconciliation}
+        account={account.data}
+        onSynced={() => { reloadAfterWrite(); setWrites((written) => written + 1) }}
         currency={currency}
         onShiftMonth={(delta) => { navigate({ name: 'month', accountId, month: shiftMonth(month, delta), day: null }) }}
         onToday={() => { navigate({ name: 'month', accountId, month: monthOf(today), day: today }) }}

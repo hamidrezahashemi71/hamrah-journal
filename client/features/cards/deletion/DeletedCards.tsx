@@ -39,9 +39,11 @@ interface DeletedCardsProps {
   currency: string
   instruments: readonly Instrument[]
   onRestored: () => void
+  /** One or more destroyed for good: this list re-reads through `version`, and the page re-checks its balance (23B-2). */
+  onDestroyed: () => void
 }
 
-export function DeletedCards({ accountId, day, version, currency, instruments, onRestored }: DeletedCardsProps) {
+export function DeletedCards({ accountId, day, version, currency, instruments, onRestored, onDestroyed }: DeletedCardsProps) {
   const deletionWords = useWords(DELETION_WORDS)
   const words = deletionWords.day
   const common = useWords(COMMON_WORDS)
@@ -101,7 +103,7 @@ export function DeletedCards({ accountId, day, version, currency, instruments, o
                 selected={selected.has(card.id)}
                 onSelect={(on) => { toggle(card.id, on) }}
                 onRestored={onRestored}
-                onDestroyed={deleted.reload}
+                onDestroyed={onDestroyed}
               />
             ))}
           </ul>
@@ -110,12 +112,12 @@ export function DeletedCards({ accountId, day, version, currency, instruments, o
       {destroyingSelection && (
         <PermanentDeleteDialog
           cards={chosen}
-          onPartlyDeleted={deleted.reload}
+          onPartlyDeleted={onDestroyed}
           onCancel={() => { setDestroyingSelection(false) }}
           onDeleted={() => {
             setDestroyingSelection(false)
             setSelected(new Set())
-            deleted.reload()
+            onDestroyed()
           }}
         />
       )}

@@ -200,7 +200,16 @@ class TestAccount:
         raw = account(trade_mode=mode)
         assert normalize_account(raw) == {
             "number": 1, "company": "B", "server": "S", "currency": "USD", "trade_mode": name,
+            "balance_minor": 150,
         }
+
+    def test_the_balance_is_exact_minor_units_or_refused(self):
+        """BALANCE, not equity (day 23B-2): 9927.92 is 992792, and a fraction of a cent
+        is refused rather than rounded - the badge compares it to the cent."""
+        assert normalize_account(AccountInfo(1, 0, "B", "S", "USD", 9927.92))["balance_minor"] == 992792
+        assert normalize_account(AccountInfo(1, 0, "B", "S", "USD", -0.01))["balance_minor"] == -1
+        with pytest.raises(NormalizeError, match="whole number of minor units"):
+            normalize_account(AccountInfo(1, 0, "B", "S", "USD", 9927.925))
 
     def test_unknown_mode_refused(self):
         with pytest.raises(NormalizeError):

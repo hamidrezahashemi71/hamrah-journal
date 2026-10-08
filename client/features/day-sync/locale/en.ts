@@ -66,7 +66,10 @@ const words = {
   fromTypedTrade: (hashtag: string, time: string): ReactNode => `from your ${hashtag} at ${time}`,
   noTrade: (hashtag: string): ReactNode =>
     `Its opening deal is not in the journal or in this read, so it is written without its ${hashtag}.`,
-  /** §31, PROPOSED (23B-1d): the opening deal was read, on another day, and no card holds it — `noTrade` would be false. */
+  /**
+   * §31, APPROVED 2026-10-08 (23B-2): the opening deal was read, on another day, and no card holds it — `noTrade` would be
+   * false. The row starts unticked since 23B-2 (owner's ruling), so "is written without one" is what a tick would do.
+   */
   tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
     `Its opening deal, on ${day}, is in no ${hashtag} yet, so it is written without one. Sync that day first to link them.`,
   /** §31, approved 2026-10-08 (reworded 23B-1c): a reversal — the only deal that is neither side. */
@@ -76,6 +79,13 @@ const words = {
   noEntry: (ticket: string): ReactNode => `${ticket} names no entry price (a stop-limit's is not read), so no plan is written for it.`,
   orderUnreadable: (ticket: string, symbol: string): ReactNode => `${ticket}: the terminal cannot describe ${symbol}, so it is not priced.`,
   orderUnconvertible: (ticket: string, detail: string): ReactNode => `${ticket} could not be read exactly: ${detail}`,
+
+  /** §33, PROPOSED (23B-2): the same panel over every day since the account opened ("sync what's missing"). */
+  missingTitle: 'Sync what’s missing',
+  /** §33, PROPOSED (23B-2): a close whose opening deal is before the account opened — the initial balance holds its entry. */
+  beforeOpened: (hashtag: string, day: string): ReactNode =>
+    `Its opening deal, on ${day}, is before this account opened in the journal, so it is written without its ${hashtag}.`,
+  missingNothing: 'Nothing is missing: the journal holds every deal MetaTrader shows since this account opened.',
 
   clockRefused: 'The broker’s clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one.',
   bindingRefused: 'This journal account is not bound to the terminal’s login. Bind it from “Fill from MetaTrader” first.',

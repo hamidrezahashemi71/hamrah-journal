@@ -10,6 +10,7 @@ import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { BackupPanel } from '../backup/BackupPanel.tsx'
 import { JOURNAL_WORDS } from '../journal/locale/index.ts'
 import { monthOf } from '../journal/month.ts'
+import { AccountReconcile } from '../reconcile/AccountReconcile.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
 import { createAccount, listAccounts, updateAccount, type AccountInput } from './api.ts'
@@ -163,6 +164,7 @@ export function AccountsPage() {
                   <span className={styles.balanceLabel} data-account-starting>
                     {words.row.starting} <Money minor={account.initial_balance_minor} currency={account.currency} />
                   </span>
+                  {account.mt5_account_number !== null && <AccountReconcile account={account} onSynced={accounts.reload} />}
                 </span>
 
                 <span className={styles.rowActions}>

@@ -1,8 +1,12 @@
 import type { Ref } from 'react'
 
+import type { Reconciliation } from '../../../shared/reconcile/reconcile.ts'
+import type { Account } from '../../../shared/schemas/account.ts'
+
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
+import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
 import { jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
@@ -22,6 +26,10 @@ import styles from './MonthHeader.module.css'
 interface MonthHeaderProps {
   month: string
   view: Resource<MonthView>
+  /** The balance against MetaTrader's (23B-2), with the account its "sync what's missing" acts on — null until it loads. */
+  reconciliation: Resource<Reconciliation>
+  account: Account | null
+  onSynced: () => void
   currency: string
   onShiftMonth: (delta: number) => void
   onToday: () => void
@@ -29,7 +37,7 @@ interface MonthHeaderProps {
   ref?: Ref<HTMLElement>
 }
 
-export function MonthHeader({ month, view, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
+export function MonthHeader({ month, view, reconciliation, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
 
   return (
@@ -84,6 +92,7 @@ export function MonthHeader({ month, view, currency, onShiftMonth, onToday, ref 
             <span className={styles.muted}>…</span>
           )}
         </span>
+        {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
     </header>
   )

@@ -24,12 +24,15 @@ export interface ResultRowsInput {
   readonly deals: readonly Deal[]
   readonly instruments: readonly Instrument[]
   readonly ticketed: readonly Card[]
-  readonly dayCards: readonly Card[]
+  /** The live cards of the days in scope; a row's typed look-alikes are the ones filed on its own day. */
+  readonly scopeCards: readonly Card[]
   readonly deletedTicketed: readonly Card[]
   /** This sync's `#trade` rows, already decided. */
   readonly tradeRows: readonly SyncRow[]
   readonly instantOf: (stamp: number) => string
   readonly dayOf: (stamp: number) => string
+  /** The day the account opened, or null when the caller did not say: an opening before it is the initial balance's. */
+  readonly openedOn: string | null
 }
 
 export interface ResultRows {
@@ -41,7 +44,7 @@ export interface ResultRows {
 export function resultRows(input: ResultRowsInput): ResultRows {
   const { resultKind, tradeKind } = input
   const taken = cardsOfKind(input.ticketed, resultKind).flatMap((card) => card.mt5_ticket ?? [])
-  const handResults = cardsOfKind(input.dayCards, resultKind).filter((card) => card.mt5_ticket === null)
+  const handResults = cardsOfKind(input.scopeCards, resultKind).filter((card) => card.mt5_ticket === null)
   const deletedResults = cardsOfKind(input.deletedTicketed, resultKind)
   const tradeCards = cardsOfKind(input.ticketed, tradeKind)
 
@@ -59,18 +62,25 @@ export function resultRows(input: ResultRowsInput): ResultRows {
     }
     const { fill } = outcome
     const occurredAt = input.instantOf(deal.broker_time_unix)
+    const day = input.dayOf(deal.broker_time_unix)
     const settles = settlesOf(deal, input, tradeCards)
     // Oldest deal first claims a typed result; a claimed one is no twin for a later deal (one card, one row).
-    const twin = resultTwinOf(fill.profit_minor - fill.loss_minor, occurredAt, handResults.filter((card) => !claimed.has(card.id)))
+    const unclaimed = handResults.filter((card) => card.day === day && !claimed.has(card.id))
+    const twin = resultTwinOf(fill.profit_minor - fill.loss_minor, occurredAt, unclaimed)
     if (twin !== null) claimed.add(twin.id)
     const deleted = deletedHolding(deletedResults, [fill.mt5_ticket])
     // A result travels with the trade row it settles (23B-1d): if that row starts on skip, so does this one.
     const tradeSkipped = settles !== null && 'row_ticket' in settles &&
       input.tradeRows.some((row) => row.ticket === settles.row_ticket && row.choice === 'skip')
+    // Its opening deal was read and no `#trade` holds it: written now, it would stay unlinked for good (D-335), so it
+    // starts unticked and he syncs that day first (owner's ruling, 23B-2). On "sync what's missing" the opening's
+    // own row is in the same preview, so there it is a `row_ticket`, not `unrecorded`.
+    const tradeUnrecorded = 'opening' in settles && settles.opening === 'unrecorded'
 
     rows.push({
       ticket: fill.mt5_ticket,
       kind: resultKind,
+      day,
       symbol: fill.symbol,
       broker_time: fill.broker_time,
       scale: deal.price_scale,
@@ -86,7 +96,7 @@ export function resultRows(input: ResultRowsInput): ResultRows {
       link: null,
       deleted,
       plan_twin: null,
-      choice: twin === null && deleted === null && !tradeSkipped ? 'write' : 'skip',
+      choice: twin === null && deleted === null && !tradeSkipped && !tradeUnrecorded ? 'write' : 'skip',
     })
   }
   return { rows, synced, refused }
@@ -104,5 +114,8 @@ function settlesOf(deal: Deal, input: ResultRowsInput, tradeCards: readonly Card
   const card = tradeCards.find((one) => one.mt5_ticket === opening.ticket)
   if (card !== undefined) return { card_id: card.id, occurred_at: card.occurred_at }
   if (input.tradeRows.some((row) => row.ticket === opening.ticket)) return { row_ticket: opening.ticket }
-  return { opening: 'unrecorded', day: input.dayOf(opening.broker_time_unix) }
+  const day = input.dayOf(opening.broker_time_unix)
+  // Opened before the account opened in the journal: no `#trade` will ever hold it (`data-integrity-reviewer`, 23B-2).
+  if (input.openedOn !== null && day < input.openedOn) return { opening: 'before-opened', day }
+  return { opening: 'unrecorded', day }
 }

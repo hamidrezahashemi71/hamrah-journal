@@ -61,11 +61,22 @@ class TestSignedMinor:
 
 
 class TestSplitDeals:
-    def test_balance_rows_are_left_out_and_their_stamps_kept(self):
-        kept, balance_times = split_deals([row._asdict() for row in HIS_DAY])
+    def test_balance_rows_are_left_out_and_kept_as_ticket_stamp_and_amount(self):
+        kept, balance = split_deals([row._asdict() for row in HIS_DAY])
         assert [row["ticket"] for row in kept] == [341997839, 342001982, 342046468, 342074340, 342133428]
         # 2026-10-06 09:08:11 on the broker's clock - which day it counts on is the journal's call.
-        assert balance_times == [1791277691]
+        assert balance == [{"ticket": "DEAL:341932069", "broker_time_unix": 1791277691, "amount_minor": 100000}]
+
+    def test_a_withdrawal_keeps_its_sign(self):
+        out = deal(341932070, 0, 1791277700, 2, 0, 0, 0.0, 0.0, 0.0, -250.5, symbol="", comment="Withdrawal")
+        assert split_deals([out._asdict()])[1] == [
+            {"ticket": "DEAL:341932070", "broker_time_unix": 1791277700, "amount_minor": -25050},
+        ]
+
+    def test_an_amount_that_is_not_whole_cents_is_refused(self):
+        odd = deal(341932071, 0, 1791277700, 2, 0, 0, 0.0, 0.0, 0.0, 1000.005, symbol="", comment="Deposit")
+        with pytest.raises(NormalizeError, match="whole number of minor units"):
+            split_deals([odd._asdict()])
 
     def test_an_unknown_deal_type_is_refused_by_number(self):
         odd = deal(1, 2, 1791286533, 7, 0, 2, 0.01, 4146.74, -0.07, 0.0)
@@ -218,7 +229,11 @@ class TestDealsRead:
             "DEAL:341997839", "DEAL:342001982", "DEAL:342046468", "DEAL:342074340", "DEAL:342133428",
         ]
         assert answer["balance_deal_times"] == [1791277691]
+        assert answer["balance_deals"] == [
+            {"ticket": "DEAL:341932069", "broker_time_unix": 1791277691, "amount_minor": 100000},
+        ]
         assert answer["account"]["number"] == 12345678
+        assert answer["account"]["balance_minor"] == 1000000
 
     def test_the_window_is_the_deals_own_stamp(self, fresh_fake):
         fresh_fake.deals_result = HIS_DAY

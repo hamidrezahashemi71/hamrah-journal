@@ -4,16 +4,16 @@ import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder, OrderState } from '../schemas/day-order.ts'
-import { sideOfDeal, type Deal, type DealsSnapshot } from '../schemas/deal.ts'
-import type { Instrument } from '../schemas/instrument.ts'
+import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
-import { planFillFor, type Binding } from '../terminal-fill.ts'
+import { planFillFor } from '../terminal-fill.ts'
 import { localDay } from '../time.ts'
 import { tradeFillFor, type TradeFill } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
 import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
 import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
 import { resultRows } from './result-rows.ts'
+import type { DaySyncInput, SyncInput } from './sync-input.ts'
 
 /**
  * **The day sync's engine: one reading of MetaTrader, and the journal as it stands, in — the proposal out**
@@ -29,27 +29,18 @@ import { resultRows } from './result-rows.ts'
  * blank columns (23B-1, D-311, D-323). Closures are 23B-2's; what they would act on is counted, never written.
  */
 
-export interface DaySyncInput {
-  /** The tab he is on — the only day the sync acts on (§2). */
-  readonly day: string
-  readonly snapshot: DealsSnapshot
-  readonly instruments: readonly Instrument[]
-  readonly binding: Binding
-  /** Every live card in the account that holds a ticket, of any kind — what is already synced. */
-  readonly ticketed: readonly Card[]
-  /** The day's live cards, for hand-written look-alikes. */
-  readonly dayCards: readonly Card[]
-  /** Every DELETED card in the account that holds a ticket: a row it held is proposed unticked (D-324). */
-  readonly deletedTicketed: readonly Card[]
-  /** The account's open plans — a plan no live trade is recorded from — for a typed plan a deal came from (D-326). */
-  readonly openPlans: readonly Card[]
-}
+export type { DaySyncInput, SyncInput }
 
 /** How an order ended without filling: 23B-2's closures, counted here (D-310: no plan already dead). */
 const ENDED: readonly OrderState[] = ['CANCELED', 'EXPIRED', 'REJECTED']
 
 export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
-  const { day, snapshot, instruments, binding } = input
+  const { day, dayCards, ...facts } = input
+  return proposeSync({ ...facts, inScope: (one) => one === day, scopeCards: dayCards })
+}
+
+export function proposeSync(input: SyncInput): DaySyncProposal {
+  const { snapshot, instruments, binding } = input
   if (binding !== 'matching') return { ok: false, refusal: { reason: 'binding', binding } }
 
   /**
@@ -63,13 +54,15 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   }
   const instantOf = (stamp: number): string => occurredAtFor(stamp, clock.offset_minutes)
   const dayOf = (stamp: number): string => localDay(new Date(Date.parse(instantOf(stamp))))
-  const isToday = (stamp: number): boolean => dayOf(stamp) === day
+  const isToday = (stamp: number): boolean => input.inScope(dayOf(stamp))
+  /** A row's look-alikes: the cards filed on its own day — on the day sync, every card of the tab, as before. */
+  const onDay = (cards: readonly Card[], day: string): Card[] => cards.filter((card) => card.day === day)
 
   const planKind = kindFilledFrom('ORDER', 'opening')
   const tradeKind = kindFilledFrom('DEAL', 'opening')
   const plans = planKind === null ? [] : cardsOfKind(input.ticketed, planKind.id)
   const planTickets = new Set(plans.map((card) => card.mt5_ticket))
-  const handPlans = planKind === null ? [] : cardsOfKind(input.dayCards, planKind.id).filter((card) => card.mt5_ticket === null)
+  const handPlans = planKind === null ? [] : cardsOfKind(input.scopeCards, planKind.id).filter((card) => card.mt5_ticket === null)
   const deletedPlans = planKind === null ? [] : cardsOfKind(input.deletedTicketed, planKind.id)
 
   const rows: SyncRow[] = []
@@ -109,13 +102,14 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     const { fill } = outcome
     planOrders.set(order.ticket, order)
     const occurredAt = instantOf(order.setup_unix)
+    const day = dayOf(order.setup_unix)
     rows.push(withChoice(
       {
-        ticket: order.ticket, kind: planKind.id, symbol: order.symbol, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
+        ticket: order.ticket, kind: planKind.id, day, symbol: order.symbol, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
         columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
         plan: null,
       },
-      twinOf(fill.seed, occurredAt, handPlans),
+      twinOf(fill.seed, occurredAt, onDay(handPlans, day)),
       deletedHolding(deletedPlans, [order.ticket, ...(position === null ? [] : [position])]),
       null,
     ))
@@ -123,7 +117,7 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
 
   const openingOrders = new Map(snapshot.opening_orders.map((order) => [order.order, order]))
   const tradeTickets = tradeKind === null ? [] : cardsOfKind(input.ticketed, tradeKind.id).flatMap((card) => card.mt5_ticket ?? [])
-  const handTrades = tradeKind === null ? [] : cardsOfKind(input.dayCards, tradeKind.id).filter((card) => card.mt5_ticket === null)
+  const handTrades = tradeKind === null ? [] : cardsOfKind(input.scopeCards, tradeKind.id).filter((card) => card.mt5_ticket === null)
   const deletedTrades = tradeKind === null ? [] : cardsOfKind(input.deletedTicketed, tradeKind.id)
   const typedOpenPlans = tradeKind === null ? [] : linkCandidates(input.openPlans, tradeKind.id).filter((card) => card.mt5_ticket === null)
 
@@ -149,18 +143,19 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     }
     const { fill } = outcome
     const occurredAt = instantOf(deal.broker_time_unix)
+    const day = dayOf(deal.broker_time_unix)
     rows.push(withChoice(
       {
-        ticket: deal.ticket, kind: tradeKind.id, symbol: deal.symbol, broker_time: fill.broker_time, scale: fill.scale,
+        ticket: deal.ticket, kind: tradeKind.id, day, symbol: deal.symbol, broker_time: fill.broker_time, scale: fill.scale,
         columns: {
           ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
           mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
         },
         plan: planOf(fill, plans, planOrders),
       },
-      twinOf(fill.seed, occurredAt, handTrades),
+      twinOf(fill.seed, occurredAt, onDay(handTrades, day)),
       deletedHolding(deletedTrades, [fill.mt5_ticket]),
-      twinOf(fill.seed, occurredAt, typedOpenPlans),
+      twinOf(fill.seed, occurredAt, onDay(typedOpenPlans, day)),
     ))
   }
 
@@ -168,8 +163,8 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   if (resultKind !== null && tradeKind !== null) {
     const results = resultRows({
       resultKind: resultKind.id, tradeKind: tradeKind.id, closings, deals: snapshot.deals, instruments,
-      ticketed: input.ticketed, dayCards: input.dayCards, deletedTicketed: input.deletedTicketed,
-      tradeRows: cardsOfKind(rows, tradeKind.id), instantOf, dayOf,
+      ticketed: input.ticketed, scopeCards: input.scopeCards, deletedTicketed: input.deletedTicketed,
+      tradeRows: cardsOfKind(rows, tradeKind.id), instantOf, dayOf, openedOn: input.openedOn ?? null,
     })
     rows.push(...results.rows)
     synced.push(...results.synced)

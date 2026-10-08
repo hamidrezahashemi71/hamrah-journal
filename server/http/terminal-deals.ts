@@ -50,6 +50,16 @@ export function dealWindowFor(day: string): { from: number; to: number } {
   return { from: midnight - DAY_SECONDS, to: midnight + 2 * DAY_SECONDS }
 }
 
+/**
+ * **Every day since the account opened** (day 23B-2, "sync what's missing" and the reconciliation's causes): from the
+ * broker midnight a day before `opened_on` — the same day's margin as `dealWindowFor` — to two days past now. Now is
+ * read on the host's clock and the bound is the broker's, so the end is two days wide: the broker's clock is hours
+ * ahead of UTC, never days, and a deal stamped in the future is not one this window must exclude.
+ */
+export function historyWindowFor(openedOn: string, now: Date): { from: number; to: number } {
+  return { from: brokerMidnight(openedOn) - DAY_SECONDS, to: Math.floor(now.getTime() / 1000) + 2 * DAY_SECONDS }
+}
+
 function brokerMidnight(day: string): number {
   const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
   return Date.UTC(year, month - 1, date) / 1000

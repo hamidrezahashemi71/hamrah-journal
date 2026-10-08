@@ -54,7 +54,7 @@ const fa: Words<typeof en> = {
   synced: (count: number) => `از قبل در ژورنال: ${String(count)}.`,
   notYet: (orders: number) => `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی.`,
 
-  // §31 — approved 2026-10-08 (23B-1d), except `tradeNotInJournal`, PROPOSED.
+  // §31 — approved 2026-10-08 (23B-1d); `tradeNotInJournal` approved as proposed, 2026-10-08 (23B-2).
   net: (amount: string): ReactNode => sentence('نتیجهٔ خالص ', ltr(amount)),
   fromTrade: 'مربوط به همین معامله',
   fromTypedTrade: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
@@ -71,6 +71,12 @@ const fa: Words<typeof en> = {
     sentence(ltr(ticket), ': ترمینال نماد ', ltr(symbol), ' را توصیف نمی‌کند، پس قیمت‌گذاری نمی‌شود.'),
   orderUnconvertible: (ticket: string, detail: string): ReactNode =>
     sentence(ltr(ticket), ' دقیق خوانده نشد: ', ltr(detail)),
+
+  // §33, PROPOSED (23B-2).
+  missingTitle: 'همگام‌سازی آنچه جا مانده',
+  beforeOpened: (hashtag: string, day: string): ReactNode =>
+    sentence('معاملهٔ ورودش، در ', ltr(day), '، پیش از باز شدن این حساب در ژورنال است، پس بدون ', ltr(hashtag), ' خودش نوشته می‌شود.'),
+  missingNothing: 'چیزی جا نمانده: ژورنال همهٔ معامله‌هایی را که متاتریدر از باز شدن این حساب نشان می‌دهد دارد.',
 
   clockRefused: 'ساعت بروکر سنجیده نشد، پس معلوم نیست هر معامله مال کدام روز است و چیزی همگام نمی‌شود. وقتی بازار باز است دوباره بخوانید؛ یک معامله را هنوز می‌توان از پنل کناری پر کرد.',
   bindingRefused: 'این حساب ژورنال به حساب ترمینال وصل نیست. اول از «پر کردن از متاتریدر» وصلش کنید.',

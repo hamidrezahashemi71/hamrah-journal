@@ -109,7 +109,12 @@ def normalize_terminal(raw: Mapping[str, Any]) -> dict[str, Any]:
 
 def normalize_account(raw: Any) -> dict[str, Any]:
     """Read by attribute: the read-only guard refuses the name of an MT5
-    function spelled as a string, and the account's number is called `login`."""
+    function spelled as a string, and the account's number is called `login`.
+
+    **`balance`, not `equity`** (owner's ruling, day 23B-2): the figure the
+    journal's derived balance is reconciled against. It is read and compared,
+    never stored (D-003) - the journal's balance stays a consequence of its cards.
+    """
     number = int(raw.login)
     if raw.trade_mode not in TRADE_MODES:
         raise NormalizeError(f"account {number}: unknown trade mode {raw.trade_mode}")
@@ -119,6 +124,7 @@ def normalize_account(raw: Any) -> dict[str, Any]:
         "server": str(raw.server),
         "currency": str(raw.currency),
         "trade_mode": TRADE_MODES[raw.trade_mode],
+        "balance_minor": signed_minor(raw.balance, f"account {number} balance"),
     }
 
 

@@ -140,6 +140,23 @@ describe('R2 — the allow-list', () => {
     expect(rulesIn(wireKeys)).toEqual([])
     expect(rulesIn(words)).toEqual([])
   })
+
+  /**
+   * **The account's balance and the balance rows' amounts** (day 23B-2, guard first — measured before
+   * `normalize.py` or `deals.py` gained a line). The owner ruled `account_info()`'s BALANCE (not equity) in for
+   * the reconciliation badge, and the deposits and withdrawals as rows. Both attributes, `account.balance` and a
+   * deal's `profit`, are read by name; what is new is the wire's three keys, none holding an R5 fragment.
+   */
+  it('lets the account balance and the balance rows’ amounts through, by attribute and as wire keys', () => {
+    const attributes = 'x = (account.balance, row["profit"], row["ticket"], row["time"])'
+    const wireKeys = [
+      'account = {"number": 1, "balance_minor": 2}',
+      'answer = {"balance_deals": [{"ticket": 1, "broker_time_unix": 2, "amount_minor": 3}]}',
+    ].join('\n')
+
+    expect(rulesIn(attributes)).toEqual([])
+    expect(rulesIn(wireKeys)).toEqual([])
+  })
 })
 
 describe('R3 — one import, one alias, one file', () => {

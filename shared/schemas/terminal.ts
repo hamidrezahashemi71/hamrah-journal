@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { PriceScaleSchema } from './instrument.ts'
-import { CurrencySchema, DirectionSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema, type TicketNamespace } from './primitives.ts'
+import { CurrencySchema, DirectionSchema, MinorAmountSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema, type TicketNamespace } from './primitives.ts'
 
 /**
  * **What the MetaTrader connector says, as the journal reads it** (day 16). Read-only and wired to nothing:
@@ -76,6 +76,8 @@ export const TerminalSnapshotSchema = z.strictObject({
     currency: CurrencySchema,
     /** The terminal's own account type — not the journal account's `account_type`, which is a different fact (D-238). */
     trade_mode: z.enum(['DEMO', 'CONTEST', 'REAL']),
+    /** `account_info()`'s BALANCE, not equity (day 23B-2): what the reconciliation badge compares, never stored (D-003). */
+    balance_minor: MinorAmountSchema,
   }),
   orders: z.array(TerminalOrderSchema),
   positions: z.array(TerminalPositionSchema),

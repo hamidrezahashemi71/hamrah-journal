@@ -65,12 +65,18 @@ export interface DeletedHolder {
  * - `row_ticket`: the opening deal is a `#trade` row of this same sync, written (or linked) before the result.
  * - `opening: 'unread'`: the opening deal is in neither the journal nor this read — written without its trade.
  * - `opening: 'unrecorded'`: the opening deal is in this read, on `day`, but no `#trade` holds it — the same.
+ * - `opening: 'before-opened'`: the same, on a day before `opened_on` — the initial balance holds it, so it never will.
  */
 export type SettlesTarget =
   | { readonly card_id: string; readonly occurred_at: string }
   | { readonly row_ticket: Ticket }
   | { readonly opening: 'unread' }
   | { readonly opening: 'unrecorded'; readonly day: string }
+  /**
+   * The opening deal is in this read, on a day **before the account opened** in the journal (23B-2): its entry is inside
+   * the initial balance, so no `#trade` is ever written for it and the result is written without one, ticked.
+   */
+  | { readonly opening: 'before-opened'; readonly day: string }
 
 /** What a row will do when he confirms. `link` is never a default (R-a: matched only on his choice). */
 export type SyncChoice = 'write' | 'link' | 'skip'
@@ -79,6 +85,12 @@ export interface SyncRow {
   /** The broker ticket the row writes — `ORDER:<n>` or `DEAL:<n>` — and the row's id in the apply. */
   readonly ticket: Ticket
   readonly kind: CardKindId
+  /**
+   * **The journal day the card is written on** (day 23B-2): the local day of its instant. On the day sync it is always
+   * the tab (only the tab's facts become rows, §2); on "sync what's missing" each row keeps its own, and the apply
+   * writes each card on it.
+   */
+  readonly day: string
   /** The journal's spelling of the instrument, for the preview only — a `#result` has no symbol column. Never written. */
   readonly symbol: string
   readonly columns: RowColumns
@@ -109,7 +121,8 @@ export interface SyncRow {
   /**
    * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
    * card unasked), he deleted the card that held it (D-324), or — on a `#result` — the `#trade` row it settles is
-   * itself on skip, since the two travel together (23B-1d) — then `skip`.
+   * itself on skip, since the two travel together (23B-1d), or no `#trade` holds its opening deal although it was read
+   * (`unrecorded`: written now, the link could never be made, D-335; owner's ruling, 23B-2) — then `skip`.
    */
   readonly choice: Exclude<SyncChoice, 'link'>
 }

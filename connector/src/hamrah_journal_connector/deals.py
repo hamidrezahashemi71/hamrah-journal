@@ -20,11 +20,11 @@ state takes, this one is the shapes its history takes.
    belongs with the other fill decisions in `shared/trade-fill.ts` where it has a
    test of its own.
 
-Balance deals - his ten deposits - are left out of the list and counted. A
-deposit is not a candidate for a trade, and it carries price 0.0 and volume 0.0,
-which `price_scaled` and `volume_hundredths` rightly refuse: converting before
-filtering would make one deposit refuse the whole day's history. The count is
-there so nothing has vanished unannounced.
+Balance deals - his ten deposits - are left out of the list of trades and
+sent beside it, as ticket, stamp and amount (day 23B-2). A deposit is not a
+candidate for a trade, and it carries price 0.0 and volume 0.0, which
+`price_scaled` and `volume_hundredths` rightly refuse: converting before
+filtering would make one deposit refuse the whole day's history.
 """
 
 from __future__ import annotations
@@ -52,24 +52,34 @@ DEAL_TYPES = {0: "BUY", 1: "SELL", 2: BALANCE}
 DEAL_ENTRIES = {0: "IN", 1: "OUT", 2: "INOUT", 3: "OUT_BY"}
 
 
-def split_deals(rows: Sequence[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], list[int]]:
-    """The trading deals, and the broker stamps of the balance rows left out of them.
+def split_deals(rows: Sequence[Mapping[str, Any]]) -> tuple[list[Mapping[str, Any]], list[dict[str, Any]]]:
+    """The trading deals, and the balance rows left out of them - each as its
+    ticket, its broker stamp and its signed amount.
 
-    **Stamps, not a count** (day 23A, Addendum B). The read window is the day plus a
-    day either side (D-282), so a count taken here holds every deposit in three days;
-    which of them fall on the day he is looking at is the journal's to decide, on the
-    broker's clock, beside the window it asked for."""
+    **Stamps first, amounts since** (day 23A Addendum B; day 23B-2). The read
+    window is the day plus a day either side (D-282), so which of these fall on
+    the day he is looking at is the journal's to decide, on the broker's clock.
+    The amount is the row's `profit` - a deposit positive, a withdrawal negative
+    - converted by `signed_minor`, the one exact path every money figure here
+    takes. Three fields and nothing else: the comment is the broker's free text
+    and nothing reads it. Converted only after the type has said what the row
+    is, so a deposit's price and volume of 0.0 are never touched."""
     kept: list[Mapping[str, Any]] = []
-    balance_times: list[int] = []
+    balance: list[dict[str, Any]] = []
     for row in rows:
         word = DEAL_TYPES.get(row["type"])
         if word is None:
             raise NormalizeError(f"deal {row['ticket']}: unknown deal type {row['type']}")
         if word == BALANCE:
-            balance_times.append(int(row["time"]))
+            ticket = int(row["ticket"])
+            balance.append({
+                "ticket": f"DEAL:{ticket}",
+                "broker_time_unix": int(row["time"]),
+                "amount_minor": signed_minor(row["profit"], f"balance deal {ticket} amount"),
+            })
         else:
             kept.append(row)
-    return kept, balance_times
+    return kept, balance
 
 
 def normalize_deal(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:

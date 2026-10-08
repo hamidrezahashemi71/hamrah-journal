@@ -51,15 +51,16 @@ const fa = {
       ),
     linkedDeleted: (count: number, hashtag: string): ReactNode =>
       sentence(ltr(String(count)), ' ', ltr(hashtag), ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
-    // §31, approved 2026-10-08 with the owner's change: «کارت‌های نتیجهٔ همین معامله», not «تسویه می‌کند» (23B-1d).
+    // §31, re-ruled by the owner 2026-10-08 (23B-2), word for word. The singular («کارت می‌ماند؛ فقط پیوندش») is
+    // derived from his plural sentence, and is the one form he did not see written out.
     settledBy: (count: number, _hashtag: string, from: string): ReactNode =>
       sentence(
-        'این ', ltr(from), ' ', ltr(String(count)), ' کارت نتیجهٔ همین معامله دارد. ',
+        'این ', ltr(from), '، ', ltr(String(count)), ' کارت نتیجه دارد. ',
         count === 1 ? 'کارت می‌ماند؛ فقط پیوندش' : 'کارت‌ها می‌مانند؛ فقط پیوندشان',
-        ' با آن از بین می‌رود و دیگر برنمی‌گردد.',
+        ' با این معامله از بین می‌رود و برنمی‌گردد.',
       ),
     settledByDeleted: (count: number): ReactNode =>
-      sentence(ltr(String(count)), ' کارت نتیجهٔ همین معامله هم حذف‌شده است و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
+      sentence(ltr(String(count)), ' کارت نتیجهٔ حذف‌شده هم مال همین معامله است؛ اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     balance: 'موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود.',
     // Proposed for the owner's ruling — `FARSI_COPY_REVIEW.md` §21 (day 17 §3).
     manyTitle: (count: number): string => `${count} کارت برای همیشه حذف شوند؟`,
@@ -69,7 +70,7 @@ const fa = {
         : sentence('این کار ', ltr(String(cards)), ' کارت و ', ltr(String(images)), ' تصویرشان را از ژورنال حذف می‌کند، همراه با فایل‌های تصویر روی دیسک.'),
     manyLinked: (count: number): ReactNode =>
       sentence(ltr(String(count)), ' کارت که از این‌ها ثبت شده‌اند پیوندشان را از دست می‌دهند و دیگر برنمی‌گردد.'),
-    // §31, PROPOSED (23B-1d).
+    // §31, APPROVED 2026-10-08 (23B-2), as proposed.
     manySettled: (count: number): ReactNode =>
       sentence(ltr(String(count)), ' کارت نتیجهٔ این معامله‌ها می‌مانند؛ فقط پیوندشان از بین می‌رود و دیگر برنمی‌گردد.'),
     manyBackupsHold: (holding: number, kept: number, takenAt: ReactNode): ReactNode =>

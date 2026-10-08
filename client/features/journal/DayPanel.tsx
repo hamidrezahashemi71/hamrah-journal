@@ -154,7 +154,7 @@ export function DayPanel({
         <p className={styles.muted}>{words.page.emptyDay}</p>
       )}
       {day !== null && (
-        <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} />
+        <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />
       )}
 
     </div>

@@ -31,6 +31,12 @@ export interface TerminalSource {
    * only the converted instant does.
    */
   readDeals(unixFrom: number, unixTo: number, signal?: AbortSignal): Promise<DealsReading>
+  /**
+   * **The same read over the account's whole life** (day 23B-2) — "sync what's missing" and the reconciliation's
+   * causes. One call, the same answer as `readDeals`, under a longer bound: a history of weeks is more rows to
+   * convert than a day's, on top of the connector's own wait for the quote to move.
+   */
+  readHistory(unixFrom: number, unixTo: number, signal?: AbortSignal): Promise<DealsReading>
 }
 
 export const DEFAULT_CONNECTOR_URL = 'http://127.0.0.1:18813'
@@ -45,11 +51,15 @@ const TIMEOUT_MS = 1500
  */
 const DEALS_TIMEOUT_MS = 5000
 
+/** The whole-history read's bound (day 23B-2): still a bound, so an absent connector is still an answer. */
+const HISTORY_TIMEOUT_MS = 15_000
+
 export function createTerminalSource(
   baseUrl: string,
   fetchImpl: typeof fetch = fetch,
   timeoutMs: number = TIMEOUT_MS,
   dealsTimeoutMs: number = DEALS_TIMEOUT_MS,
+  historyTimeoutMs: number = HISTORY_TIMEOUT_MS,
 ): TerminalSource {
   const url = baseUrl.replace(/\/+$/, '')
 
@@ -135,32 +145,45 @@ export function createTerminalSource(
      * spinner has to allow for that wait. The wait is the connector's; the deadline is ours.
      */
     async readDeals(unixFrom, unixTo, outer) {
-      const response = await get(`/deals?from=${String(unixFrom)}&to=${String(unixTo)}`, outer, dealsTimeoutMs)
-      if (response === 'absent-connector') return { state: 'absent', reason: 'connector' }
-
-      if (response.status === 503) return { state: 'absent', reason: 'terminal' }
-
-      /** The same separation as a specification's: a refusal the broker's numbers forced is not a defect. */
-      if (!response.ok) {
-        const body = await bodyOf(response)
-        if (body.reason === 'conversion') return { state: 'refused', detail: body.error }
-        return { state: 'unreadable', detail: `the connector answered ${String(response.status)}: ${body.error}` }
-      }
-
-      let body: unknown
-      try {
-        body = await response.json()
-      } catch {
-        return { state: 'unreadable', detail: 'the connector did not answer with JSON' }
-      }
-
-      const parsed = DealsSnapshotSchema.safeParse(body)
-      if (!parsed.success) {
-        const issue = parsed.error.issues[0]
-        return { state: 'unreadable', detail: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a deal history'}` }
-      }
-      return { state: 'present', snapshot: parsed.data }
+      return readDealsWithin(unixFrom, unixTo, outer, dealsTimeoutMs)
     },
+
+    async readHistory(unixFrom, unixTo, outer) {
+      return readDealsWithin(unixFrom, unixTo, outer, historyTimeoutMs)
+    },
+  }
+
+  async function readDealsWithin(
+    unixFrom: number,
+    unixTo: number,
+    outer: AbortSignal | undefined,
+    bound: number,
+  ): Promise<DealsReading> {
+    const response = await get(`/deals?from=${String(unixFrom)}&to=${String(unixTo)}`, outer, bound)
+    if (response === 'absent-connector') return { state: 'absent', reason: 'connector' }
+
+    if (response.status === 503) return { state: 'absent', reason: 'terminal' }
+
+    /** The same separation as a specification's: a refusal the broker's numbers forced is not a defect. */
+    if (!response.ok) {
+      const body = await bodyOf(response)
+      if (body.reason === 'conversion') return { state: 'refused', detail: body.error }
+      return { state: 'unreadable', detail: `the connector answered ${String(response.status)}: ${body.error}` }
+    }
+
+    let body: unknown
+    try {
+      body = await response.json()
+    } catch {
+      return { state: 'unreadable', detail: 'the connector did not answer with JSON' }
+    }
+
+    const parsed = DealsSnapshotSchema.safeParse(body)
+    if (!parsed.success) {
+      const issue = parsed.error.issues[0]
+      return { state: 'unreadable', detail: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a deal history'}` }
+    }
+    return { state: 'present', snapshot: parsed.data }
   }
 }
 

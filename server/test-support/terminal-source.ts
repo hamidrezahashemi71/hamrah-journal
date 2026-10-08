@@ -54,5 +54,5 @@ const sayingWhy: typeof fetch = async (input, init) => {
 }
 
 export function connectorAt(url: string): TerminalSource {
-  return createTerminalSource(url, sayingWhy, TEST_BOUND_MS, TEST_BOUND_MS)
+  return createTerminalSource(url, sayingWhy, TEST_BOUND_MS, TEST_BOUND_MS, TEST_BOUND_MS)
 }

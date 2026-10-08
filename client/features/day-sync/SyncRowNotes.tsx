@@ -34,7 +34,9 @@ export function RowNotes({ row, currency }: { row: SyncRow; currency: string }) 
         <p className={styles.note} data-sync-settles={row.settles.opening}>
           {row.settles.opening === 'unread'
             ? words.noTrade(settledHashtag(row))
-            : words.tradeNotInJournal(settledHashtag(row), row.settles.day)}
+            : row.settles.opening === 'before-opened'
+              ? words.beforeOpened(settledHashtag(row), row.settles.day)
+              : words.tradeNotInJournal(settledHashtag(row), row.settles.day)}
         </p>
       )}
       {row.deleted !== null && (

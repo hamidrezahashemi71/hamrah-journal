@@ -24,15 +24,26 @@ export type ApplyResult =
   | { readonly state: 'changed'; readonly answer: DaySyncAnswer }
   | { readonly state: 'refused'; readonly message: string }
 
-export async function applyDaySync(
-  day: string,
-  accountId: string,
-  fingerprint: string,
-  choices: { readonly ticked: readonly string[]; readonly linked: readonly string[]; readonly with_plan: readonly string[] },
-): Promise<ApplyResult> {
-  const { ticked, linked, with_plan } = choices
-  const json = { day, account: accountId, fingerprint, ticked: [...ticked], linked: [...linked], with_plan: [...with_plan] }
-  const response = await terminal['day-sync'].$post({ json })
+export type Choices = { readonly ticked: readonly string[]; readonly linked: readonly string[]; readonly with_plan: readonly string[] }
+
+export async function applyDaySync(day: string, accountId: string, fingerprint: string, choices: Choices): Promise<ApplyResult> {
+  const json = { day, account: accountId, fingerprint, ...lists(choices) }
+  return applied(await terminal['day-sync'].$post({ json }))
+}
+
+/** "Sync what's missing" (23B-2): the same preview and confirm, over every day since the account opened. */
+export async function readMissingSync(accountId: string, signal: AbortSignal): Promise<DaySyncAnswer> {
+  return unwrap<DaySyncAnswer>(await terminal['missing-sync'].$get({ query: { account: accountId } }, { init: { signal } }))
+}
+
+export async function applyMissingSync(accountId: string, fingerprint: string, choices: Choices): Promise<ApplyResult> {
+  return applied(await terminal['missing-sync'].$post({ json: { account: accountId, fingerprint, ...lists(choices) } }))
+}
+
+const lists = ({ ticked, linked, with_plan }: Choices) => ({ ticked: [...ticked], linked: [...linked], with_plan: [...with_plan] })
+
+/** One reading of a confirm's answer, for both syncs: they share the server's apply (`sync-apply.ts`). */
+async function applied(response: Response): Promise<ApplyResult> {
   const body: unknown = await response.json()
   if (response.status === 201) return { state: 'written', written: (body as { written: Card[] }).written }
   if (response.status === 409 && typeof body === 'object' && body !== null && 'answer' in body) {

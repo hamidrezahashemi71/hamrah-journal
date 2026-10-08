@@ -11,6 +11,8 @@ import * as instruments from '../repository/instruments.ts'
 import type { Confirmation } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
+import { MISSING_SYNC_PATH, missingSyncRoutes } from './missing-sync.ts'
+import { RECONCILIATION_PATH, reconciliationRoutes } from './reconciliation.ts'
 import { terminalDealsRoutes, TERMINAL_DEALS_PATH } from './terminal-deals.ts'
 
 /**
@@ -112,6 +114,12 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 
     /** The day sync's preview and apply (23A-2) — its own file, on this sub-app for D-241's reason above. */
     .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now))
+
+    /** "Sync what's missing" (23B-2): the same apply over every day since the account opened. */
+    .route(MISSING_SYNC_PATH, missingSyncRoutes(source, db, now))
+
+    /** The reconciliation badge (23B-2): the journal's balance against MetaTrader's, and why they differ. */
+    .route(RECONCILIATION_PATH, reconciliationRoutes(source, db, now))
 
     .get('/', async (c) => {
       const reading = await source.read(c.req.raw.signal)

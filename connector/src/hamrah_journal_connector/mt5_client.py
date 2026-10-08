@@ -229,7 +229,7 @@ class Mt5Client:
             raise Mt5Error(f"the deal history could not be read: {mt5.last_error()!r}")
 
         ordered = sorted((item._asdict() for item in rows), key=lambda r: (r["time_msc"], r["ticket"]))
-        kept, balance_times = split_deals(ordered)
+        kept, balance_deals = split_deals(ordered)
 
         # One `symbol_info` per symbol, eagerly and in a fixed order, because this
         # read wants two things from it: the scale, and the quote time that the
@@ -273,7 +273,9 @@ class Mt5Client:
             "opening_orders": self._opening_orders(history_rows, kept, digits),
             "orders": orders,
             "orders_refused": orders_refused,
-            "balance_deal_times": balance_times,
+            "balance_deals": balance_deals,
+            # Addendum B's stamps, unchanged on the wire: derived from the rows above, never read twice.
+            "balance_deal_times": [row["broker_time_unix"] for row in balance_deals],
             "clock": normalize_clock(samples, recheck),
         }
 

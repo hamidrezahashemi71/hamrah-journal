@@ -1,0 +1,74 @@
+import { useState, type ReactNode } from 'react'
+
+import { formatMinor } from '../../../shared/money.ts'
+import type { Reconciliation, Unavailable } from '../../../shared/reconcile/reconcile.ts'
+import type { Account } from '../../../shared/schemas/account.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import type { Resource } from '../../app/useResource.ts'
+import { Button, Dialog } from '../../design/index.ts'
+import { SyncPanel } from '../day-sync/SyncPanel.tsx'
+import { RECONCILE_WORDS } from './locale/index.ts'
+import { ReconcileCauses, signedAmount } from './ReconcileCauses.tsx'
+import styles from './Reconcile.module.css'
+
+/**
+ * **The reconciliation badge** (day 23B-2) — beside the account's balance, on the day view and on `#/accounts`.
+ *
+ * ✅ when the journal's derived balance equals MetaTrader's BALANCE to the cent; ⚠ with the exact difference
+ * otherwise, beside a "sync what's missing" action that opens the causes and the all-days preview; "cannot reconcile"
+ * when MetaTrader cannot be read or is on another login — never a ✅ it did not measure. An account bound to no login
+ * shows nothing, and so does a badge that has not had its first answer yet.
+ *
+ * It reads nothing itself: the page owns the read and re-reads it on load and after every card write.
+ */
+interface ReconcileBadgeProps {
+  reconciliation: Resource<Reconciliation>
+  account: Account
+  /** Cards were written by "sync what's missing": the page re-reads, the badge with it. */
+  onSynced: () => void
+}
+
+export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileBadgeProps) {
+  const words = useWords(RECONCILE_WORDS)
+  const [open, setOpen] = useState(false)
+  const answer = reconciliation.data
+  if (answer === null) return null
+
+  if (answer.state === 'reconciled') {
+    return <span className={styles.reconciled} role="status" data-reconcile="reconciled">{words.reconciled}</span>
+  }
+  if (answer.state === 'unavailable') {
+    const why = unavailableText(answer.unavailable, words.unavailable)
+    return why === null ? null : (
+      <span className={styles.unavailable} role="status" data-reconcile="unavailable">
+        {words.cannot} · {why}
+      </span>
+    )
+  }
+
+  const money = (minor: number): string => `${formatMinor(minor)} ${account.currency}`
+  return (
+    <span className={styles.differs}>
+      <span role="status" data-reconcile="differs" data-reconcile-difference={answer.difference_minor}>
+        {words.differs(signedAmount(answer.difference_minor, account.currency))}
+      </span>
+      <Button variant="ghost" size="sm" data-sync-missing onClick={() => { setOpen(true) }}>{words.syncMissing}</Button>
+      <Dialog open={open} title={words.title} onClose={() => { setOpen(false) }} dismiss="explicit">
+        <p className={styles.note}>{words.figures(money(answer.journal_minor), money(answer.mt5_minor))}</p>
+        <ReconcileCauses differs={answer} currency={account.currency} />
+        <SyncPanel account={account} scope={{ over: 'every-day' }} onSynced={onSynced} onClose={() => { setOpen(false) }} />
+      </Dialog>
+    </span>
+  )
+}
+
+/** What to say for each way the balance could not be read — or nothing, for an account bound to no login. */
+function unavailableText(
+  unavailable: Unavailable,
+  words: { connector: string; terminal: string; unreadable: string; mismatched: (login: string) => ReactNode },
+): ReactNode {
+  if (unavailable.reason === 'binding') {
+    return unavailable.binding === 'unbound' ? null : words.mismatched(String(unavailable.terminal_login))
+  }
+  return words[unavailable.reason]
+}

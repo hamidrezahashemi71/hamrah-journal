@@ -986,7 +986,7 @@ it says what the number is. `ساعت بروکر` beside each row's time is §28
 fill panel already uses for its own cancel (`fill/locale/fa.ts`); `choice.skip` changed accordingly. (3) `تیکت` —
 kept as written.
 
-## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **APPROVED by the owner, 2026-10-08** (the `notClosing` row and the two delete-dialog rows ruled on 2026-10-08, see below), except `tradeNotInJournal` and `manySettled`, **PROPOSED**
+## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **APPROVED by the owner, 2026-10-08**, every row (the delete-dialog sentences re-ruled word for word, and `tradeNotInJournal` and `manySettled` approved as proposed, on 2026-10-08 — see the end of this section)
 
 `client/features/day-sync/locale/`. The sync will propose one `#result` per closing deal — a partial close is two rows,
 one per deal. Only what the row says is here; the card itself shows nothing new (`scope-warden`, 23B-1b). Reused, not
@@ -1044,8 +1044,70 @@ they stay, only the link goes"). As shipped — **please check the wording the c
 | `tradeNotInJournal(hashtag, day)` | a `#result` row whose opening deal *was* read — on another day — but no `#trade` holds it; `noTrade` ("not in this read") would be false there | Its opening deal, on 2026-10-05, is in no #trade yet, so it is written without one. Sync that day first to link them. | معاملهٔ ورودش، در 2026-10-05، هنوز در هیچ #trade نیست، پس بدون آن نوشته می‌شود. برای پیوندشان، اول آن روز را همگام کنید. |
 | `manySettled(count)` | deleting a **selection** for good, where no one hashtag is true of every card | 2 result cards of these stay; only their link is lost, and cannot be put back. | 2 کارت نتیجهٔ این معامله‌ها می‌مانند؛ فقط پیوندشان از بین می‌رود و دیگر برنمی‌گردد. |
 
+**Ruled on 2026-10-08 (day 23B-2).** `tradeNotInJournal` and `manySettled` — **approved as proposed**. The two
+delete-dialog sentences — **re-ruled word for word**, and shipped exactly so; the English now follows them:
+
+| key | English | Farsi |
+|---|---|---|
+| `settledBy(count, hashtag, from)` | This #trade has 2 result cards. The cards stay; only their link to this trade is lost, and does not come back. | این #trade، 2 کارت نتیجه دارد. کارت‌ها می‌مانند؛ فقط پیوندشان با این معامله از بین می‌رود و برنمی‌گردد. |
+| `settledByDeleted(count)` | 1 deleted result card also belongs to this trade; if restored, it comes back without this link. | 1 کارت نتیجهٔ حذف‌شده هم مال همین معامله است؛ اگر بازگردانی شود، بدون این پیوند برمی‌گردد. |
+
+**Two things to check.**
+- **`settledBy` with one card** is derived from the plural: «این #trade، 1 کارت نتیجه دارد. کارت می‌ماند؛ فقط پیوندش با
+  این معامله از بین می‌رود و برنمی‌گردد.» You saw only the plural written out.
+- **`tradeNotInJournal`** says «پس بدون آن نوشته می‌شود» ("so it is written without one"). Since 23B-2 that row starts
+  **unticked**, on your ruling, so the sentence now says what ticking it would do. It still reads true and was kept
+  as approved. Say if you want it to say "so it is not ticked" instead.
+
 ## 32. The accounts list: the balance now (day 23B-1d) — **no new copy**
 
 Each account row shows its current balance first and the starting balance under it. The current figure is labelled with
 the month header's approved `balance` («موجودی») and the second line keeps `row.starting` («اولیه»). Nothing
 here needs a ruling; it is recorded so the reuse is visible.
+
+## 33. The reconciliation badge and "sync what's missing" (day 23B-2) — **PROPOSED, awaiting the owner's ruling**
+
+`client/features/reconcile/locale/` and two rows in `client/features/day-sync/locale/`. Shipped marked PROPOSED, as
+23B-1d did. Reused, not re-asked: `متاتریدر`, `ژورنال`, `ترمینال` (§20, §22), `همگام‌سازی`, `معاملهٔ ورود` (§29),
+`ساعت بروکر` (§28), `تیک` (§30). **New words:** «تطبیق» for *reconcile*, «اختلاف» for *the difference*, «واریز» and
+«برداشت» for *deposit* and *withdrawal*, «کارمزد» for a broker's *fee*.
+
+Amounts arrive with their sign and currency (`-185.39 USD`, `+5.19 USD`). Tickets, days and times stay Latin and
+isolated.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `reconciled` | beside the balance, when the journal equals MetaTrader to the cent | ✅ Matches MetaTrader | ✅ با متاتریدر یکی است |
+| `differs(difference)` | beside the balance, otherwise — MetaTrader's balance less the journal's | ⚠ Off from MetaTrader by -185.39 USD | ⚠ اختلاف با متاتریدر: -185.39 USD |
+| `cannot` | when MetaTrader cannot be read, followed by why | Cannot reconcile | تطبیق ممکن نیست |
+| `unavailable.connector` | why | the connector is not running | رابط متاتریدر اجرا نیست |
+| `unavailable.terminal` | why | MetaTrader is not running | متاتریدر باز نیست |
+| `unavailable.unreadable` | why | MetaTrader's answer could not be read | پاسخ متاتریدر خوانده نشد |
+| `unavailable.mismatched(login)` | why — the terminal is on another account | the terminal is on login 61000001, not this account's | ترمینال روی حساب 61000001 است، نه حساب این ژورنال |
+| `syncMissing` | the action beside ⚠ | Sync what's missing | همگام‌سازی آنچه جا مانده |
+| `title` | the dialog it opens | Reconcile with MetaTrader | تطبیق با متاتریدر |
+| `figures(journal, mt5)` | the dialog's first line | Journal 10,000.00 USD · MetaTrader 9,814.61 USD | ژورنال 10,000.00 USD · متاتریدر 9,814.61 USD |
+| `causesTitle` | heading of the causes | Why they differ | چرا فرق دارند |
+| `unsynced(hashtag, ticket, day, amount)` | a deal the journal has no card for | #result 342001982 of 2026-10-06 is not in the journal yet (+5.19 USD). | #result 342001982 روز 2026-10-06 هنوز در ژورنال نیست (+5.19 USD). |
+| `heldBack.twin` | after it — a card he typed may be it | A card you typed may already be it, so it is not ticked — your card is kept. | کارتی که خودتان نوشته‌اید شاید همین باشد، پس تیک نخورده — کارت شما می‌ماند. |
+| `heldBack.deleted` | after it — he deleted its card | You deleted the card that held it, so it is not ticked. | کارتی را که این را داشت حذف کرده‌اید، پس تیک نخورده. |
+| `heldBack.openingUnrecorded(hashtag)` | after it — its opening deal is in no `#trade` | Its opening deal is in no #trade, so it is not ticked. | معاملهٔ ورودش در هیچ #trade نیست، پس تیک نخورده. |
+| `heldBack.tradeRowSkipped(hashtag)` | after it — its `#trade` row is unticked | It travels with its #trade row, which is not ticked. | همراه ردیف #trade خودش است که تیک نخورده. |
+| `refused(ticket, amount, why)` | a deal the journal refuses by name | 342001982 (+5.09 USD) is not recorded by the journal: it carries a fee the journal has no column for. | 342001982 (+5.09 USD) را ژورنال ثبت نمی‌کند: کارمزدی دارد که ژورنال ستونی برایش ندارد. |
+| `refusedWhy.unknownSymbol` | why | its symbol is not in the journal | نمادش در ژورنال نیست |
+| `refusedWhy.reversal` | why | it is a reversal (INOUT) | یک معاملهٔ برگشتی (INOUT) است |
+| `deposit(amount, time, ticket)` | a deposit after the first trade, or one the initial balance does not hold | A deposit of +500.00 USD at broker 2026-10-06 16:31:40 (400000001) is not in the journal — it cannot record deposits and withdrawals yet. | واریز +500.00 USD در ساعت بروکر 2026-10-06 16:31:40 (400000001) در ژورنال نیست — ژورنال هنوز واریز و برداشت را ثبت نمی‌کند. |
+| `withdrawal(amount, time, ticket)` | the same, a withdrawal | A withdrawal of -500.00 USD at broker … | برداشت -500.00 USD در ساعت بروکر … |
+| `resultDiffers(hashtag, ticket, recorded, deal)` | a `#result` whose money is not its deal's | Your #result for 342001982 says +5.26 USD; the deal says +5.19 USD. Your value is kept. | #result شما برای 342001982 می‌گوید +5.26 USD؛ معامله می‌گوید +5.19 USD. مقدار شما می‌ماند. |
+| `unexplained(amount)` | under the causes, when they do not add up | Not explained by any of these: +0.01 USD. | توضیح داده نشده با هیچ‌کدام: +0.01 USD. |
+| `allExplained` | under the causes, when they do | These explain the whole difference. | این‌ها همهٔ اختلاف را توضیح می‌دهند. |
+| `causesUnknown.history` | the history could not be read | MetaTrader's history could not be read, so the causes are unknown. | تاریخچهٔ متاتریدر خوانده نشد، پس دلیل‌ها معلوم نیست. |
+| `causesUnknown.clock` | the broker's clock was not measured | The broker's clock could not be measured, so the deals cannot be placed on their days. | ساعت بروکر سنجیده نشد، پس معامله‌ها را نمی‌شود روی روزشان گذاشت. |
+| `missingTitle` (day-sync) | the all-days panel's heading | Sync what's missing | همگام‌سازی آنچه جا مانده |
+| `beforeOpened(hashtag, day)` (day-sync) | a close whose opening deal is before the account opened in the journal | Its opening deal, on 2026-10-05, is before this account opened in the journal, so it is written without its #trade. | معاملهٔ ورودش، در 2026-10-05، پیش از باز شدن این حساب در ژورنال است، پس بدون #trade خودش نوشته می‌شود. |
+| `missingNothing` (day-sync) | the panel, when nothing is missing | Nothing is missing: the journal holds every deal MetaTrader shows since this account opened. | چیزی جا نمانده: ژورنال همهٔ معامله‌هایی را که متاتریدر از باز شدن این حساب نشان می‌دهد دارد. |
+
+**The questions:**
+1. «تطبیق» for *reconcile* — or «مقایسه» / «هم‌خوانی»?
+2. «یکی است» for *matches* — or «برابر است»?
+3. «کارمزد» for a broker's *fee*, beside the approved «کمیسیون» for commission?

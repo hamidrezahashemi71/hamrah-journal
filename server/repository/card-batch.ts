@@ -52,3 +52,14 @@ export function listDeletedTicketedCards(db: Db, accountId: string): Card[] {
     .all(accountId)
   return rows.map((row) => CardSchema.parse(row))
 }
+
+/**
+ * **Every live card of the account filed on or after a day** (day 23B-2) — the cards "sync what's missing" compares
+ * its rows with, each only against the cards of its own day. `day` is `YYYY-MM-DD`, so the comparison is the calendar's.
+ */
+export function listLiveCardsFrom(db: Db, accountId: string, fromDay: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day >= ? AND ${visible('live')}`)
+    .all(accountId, fromDay)
+  return rows.map((row) => CardSchema.parse(row))
+}

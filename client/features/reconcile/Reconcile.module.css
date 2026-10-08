@@ -1,0 +1,48 @@
+/*
+ * The reconciliation badge (day 23B-2). Small, beside the balance, and quiet when the two figures agree: the balance
+ * is the number he reads; the badge only says whether MetaTrader says the same. ⚠ is in the loss colour, as the
+ * day-sync spec §5 asks ("different → shown in red"); "cannot reconcile" is secondary ink, because a terminal that is
+ * not running is not a wrong balance.
+ */
+.reconciled {
+  font-size: var(--text-xs);
+  color: var(--compliance-within);
+}
+
+.unavailable {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.differs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--loss);
+}
+
+.note {
+  margin: 0 0 var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.causes {
+  margin-block: var(--space-3);
+}
+
+.causesTitle {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.list {
+  margin: 0 0 var(--space-2);
+  padding-inline-start: var(--space-4);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+}

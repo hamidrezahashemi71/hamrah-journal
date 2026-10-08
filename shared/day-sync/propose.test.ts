@@ -403,6 +403,18 @@ describe('a #result from each closing deal (23B-1d)', () => {
     expect(unrecorded.map((row) => row.settles)).toEqual([{ opening: 'unrecorded', day: '2026-10-05' }])
   })
 
+  /**
+   * **An unrecorded opening unticks its result** (owner's ruling, 23B-2). Written now, the result could never be
+   * linked — `settles_card_id` is write-once (D-335) — so it starts on skip and he syncs the opening's day first. An
+   * `unread` opening is not this case: nothing he could sync would bring it into the read, and D-335 accepted it.
+   */
+  it('starts a close on skip when its opening deal was read on another day and no #trade holds it', () => {
+    const close = opening({ ticket: 'DEAL:900000009', position_id: 777, entry: 'OUT', profit_minor: 50 })
+    const yesterday = opening({ ticket: 'DEAL:900000008', position_id: 777, broker_time_unix: BROKER_MIDNIGHT - 36_000 })
+    const [row] = resultsOf(ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [yesterday, close], orders: [] } }))))
+    expect([row?.settles, row?.choice]).toEqual([{ opening: 'unrecorded', day: '2026-10-05' }, 'skip'])
+  })
+
   it('is "already synced" once a live #result holds its ticket', () => {
     const held = makeCardOfKind(ACCOUNT, CARD_KINDS.RESULT, { id: 'r', mt5_ticket: 'DEAL:342001982', profit_minor: 519, loss_minor: 0 })
     const proposal = ok(proposeDaySync(input({ ticketed: [held] })))

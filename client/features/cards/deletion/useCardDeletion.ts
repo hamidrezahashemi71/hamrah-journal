@@ -61,6 +61,8 @@ export interface CardDeletion {
   cancel: () => void
   deleted: () => void
   restored: () => void
+  /** A card destroyed from the day's deleted list: the balance does not move, but the page re-reads and re-checks it. */
+  destroyed: () => void
   undo: () => void
   dismiss: () => void
 }
@@ -152,6 +154,8 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
     },
     /** A card taken back from the day's deleted list, which is not this window's business. */
     restored: () => { wrote() },
+    /** Destroyed for good from the day's deleted list (23B-2): the list re-reads, and so does the reconciliation. */
+    destroyed: () => { wrote() },
     /**
      * Undo: everything in this place's window comes back, and the window ends. **Each card on its own terms**, so
      * one refusal does not strand the rest, and the journal is re-read whatever happened — a partial restore that

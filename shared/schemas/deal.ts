@@ -105,6 +105,17 @@ export const DealSchema = z.strictObject({
 })
 
 /**
+ * **A deposit or a withdrawal** — a balance row of the deal history (day 23B-2). Its ticket, its broker stamp and
+ * its signed amount (a deposit positive, a withdrawal negative), and nothing else: the broker's comment is free text
+ * nobody reads. Not a `Deal` — it has no symbol, price or volume, and is not a candidate for any card a trade fills.
+ */
+export const BalanceDealSchema = z.strictObject({
+  ticket: TicketSchema.refine((ticket) => ticket.startsWith('DEAL:'), 'a balance row carries a DEAL: ticket'),
+  broker_time_unix: z.int().positive(),
+  amount_minor: MinorAmountSchema,
+})
+
+/**
  * **The stop and the target the order that opened a deal was carrying** (21C).
  *
  * A deal has no `sl` and no `tp` at all — MetaTrader keeps them on the order — so without this a
@@ -162,6 +173,8 @@ export const DealsSnapshotSchema = z.strictObject({
     server: z.string(),
     currency: CurrencySchema,
     trade_mode: z.enum(['DEMO', 'CONTEST', 'REAL']),
+    /** `account_info()`'s BALANCE, not equity (day 23B-2): compared with the journal's, never stored (D-003). */
+    balance_minor: MinorAmountSchema,
   }),
   deals: z.array(DealSchema),
   /**
@@ -186,6 +199,8 @@ export const DealsSnapshotSchema = z.strictObject({
    * fall on the day (`balanceDealsOnDay`).
    */
   balance_deal_times: z.array(z.int().nonnegative()),
+  /** The same balance rows, whole (day 23B-2): what reconciliation names and what 23B-3 will sync as rows. */
+  balance_deals: z.array(BalanceDealSchema),
   clock: ClockSamplesSchema,
 })
 
@@ -198,6 +213,7 @@ export const DealsReadingSchema = z.discriminatedUnion('state', [
 ])
 
 export type Deal = z.infer<typeof DealSchema>
+export type BalanceDeal = z.infer<typeof BalanceDealSchema>
 export type OpeningOrder = z.infer<typeof OpeningOrderSchema>
 export type DealType = z.infer<typeof DealTypeSchema>
 export type DealEntry = z.infer<typeof DealEntrySchema>

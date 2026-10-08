@@ -32,7 +32,10 @@ import type { Deal, DealsSnapshot } from '../../shared/schemas/deal.ts'
  * read for them, which exercises the path where none is found.
  */
 export const DEALS: DealsSnapshot = {
-  account: { number: 53_196_379, company: 'Alpari', server: 'Alpari-MT5-Demo', currency: 'USD', trade_mode: 'DEMO' },
+  // 9,928.63: `account_info().balance` at the end of his 10-06, which D-277 reconciled to the cent from the day's deals.
+  account: {
+    number: 53_196_379, company: 'Alpari', server: 'Alpari-MT5-Demo', currency: 'USD', trade_mode: 'DEMO', balance_minor: 992_863,
+  },
   deals: [
     {
       ticket: 'DEAL:341997839', order: 385_735_537, position_id: 385_735_537, symbol: 'XAUUSD',
@@ -89,6 +92,16 @@ export const DEALS: DealsSnapshot = {
     1_791_277_691, 1_791_277_871, 1_791_277_873, 1_791_277_875, 1_791_277_876,
     1_791_277_879, 1_791_277_881, 1_791_277_883, 1_791_277_885, 1_791_277_887,
   ],
+  /**
+   * The same ten deposits, whole (day 23B-2): **1,000.00 each, measured** (D-277: ten deposits of 1000, Σ 10,000.00 =
+   * his initial balance). Only the first ticket, `341932069`, was read off his terminal (the Python fixture's
+   * `DEPOSIT`); **the other nine tickets are SYNTHETIC**, numbered on from it — nothing reads a deposit's ticket for
+   * more than identity.
+   */
+  balance_deals: [
+    1_791_277_691, 1_791_277_871, 1_791_277_873, 1_791_277_875, 1_791_277_876,
+    1_791_277_879, 1_791_277_881, 1_791_277_883, 1_791_277_885, 1_791_277_887,
+  ].map((stamp, index) => ({ ticket: `DEAL:${String(341_932_069 + index)}`, broker_time_unix: stamp, amount_minor: 100_000 })),
   clock: {
     samples: [
       { symbol: 'US30', quote_time: 1_791_313_382, host_unix_ms: 1_791_302_584_123 },

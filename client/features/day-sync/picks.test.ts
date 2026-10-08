@@ -6,7 +6,7 @@ import { choose, defaultPicks, picked } from './picks.ts'
 /** Just enough of a row for the picks: its ticket, its default, its plan, whether a typed twin is beside it. */
 function row(ticket: string, overrides: Partial<SyncRow> = {}): SyncRow {
   return {
-    ticket, kind: 'TRADE', symbol: 'XAUUSD', columns: { occurred_at: '2026-10-06T12:00:00+03:30' }, broker_time: '2026-10-06T11:30:00',
+    ticket, kind: 'TRADE', day: '2026-10-06', symbol: 'XAUUSD', columns: { occurred_at: '2026-10-06T12:00:00+03:30' }, broker_time: '2026-10-06T11:30:00',
     scale: 100, plan: null, settles: null, twin: null, link: null, deleted: null, plan_twin: null, choice: 'write', ...overrides,
   }
 }

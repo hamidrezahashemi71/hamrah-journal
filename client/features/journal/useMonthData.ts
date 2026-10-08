@@ -4,6 +4,7 @@ import { useResource } from '../../app/useResource.ts'
 import type { Exposure } from '../cards/kinds/types.ts'
 import { readInstruments } from '../cards/risk/api.ts'
 import { readOpenPlans } from '../open-plans/api.ts'
+import { readReconciliation } from '../reconcile/api.ts'
 import { readAccount, readDay, readMonth } from './api.ts'
 
 /**
@@ -39,9 +40,15 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   const instruments = useResource(readInstruments, [])
 
   /**
-   * Re-read after a write. **All three**, always: a new card changes the day's list and the count on
-   * its tab, a Result also moves the balance in the header, and a recorded trade takes its plan out of
-   * the open list — four things derived from three requests.
+   * **Does the balance equal MetaTrader's** (day 23B-2) — read on load and re-read after every write below, never on a
+   * timer. Account-wide, like the open plans: the month on screen does not change it.
+   */
+  const reconciliation = useResource((signal) => readReconciliation(accountId, signal), [accountId])
+
+  /**
+   * Re-read after a write. **All four**, always: a new card changes the day's list and the count on
+   * its tab, a Result also moves the balance in the header, a recorded trade takes its plan out of
+   * the open list, and the balance moving is exactly what the reconciliation badge re-checks (23B-2).
    *
    * This is what `useResource` having no cache costs and buys (D-036): the caller says when data
    * is stale, because it is the only thing that knows. The alternative is cache keys and
@@ -52,6 +59,7 @@ export function useMonthData(accountId: string, month: string, day: string | nul
     dayView.reload()
     view.reload()
     openPlans.reload()
+    reconciliation.reload()
   }
 
   /**
@@ -67,5 +75,5 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   /** What a plan written now has on top of it: the open plans, and — only when the day is today — the day's loss. */
   const exposure: Exposure = { openPlans: openPlans.data, todayLimit: day === localDay() ? dayLimit : null }
 
-  return { account, view, dayView, openPlans, instruments, dayLimit, exposure, reloadAfterWrite }
+  return { account, view, dayView, openPlans, instruments, reconciliation, dayLimit, exposure, reloadAfterWrite }
 }
