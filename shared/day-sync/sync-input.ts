@@ -57,4 +57,6 @@ interface SyncFacts {
   readonly deletedTicketed: readonly Card[]
   /** The account's open plans — a plan no live trade is recorded from — for a typed plan a deal came from (D-326). */
   readonly openPlans: readonly Card[]
+  /** The ids of the account's plans a closure already holds (23B-5): an ended order's plan already closed is synced. */
+  readonly closedPlanIds: readonly string[]
 }

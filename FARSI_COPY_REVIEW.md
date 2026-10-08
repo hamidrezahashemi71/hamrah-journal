@@ -1126,7 +1126,13 @@ isolated.
 true: `deposit` / `withdrawal` end «ژورنال هنوز واریز و برداشت را ثبت نمی‌کند» — deposits become syncable rows with the
 `#balance` kind in 23B-4, and that session brings the new sentence here as PROPOSED.
 
-## 35. The broker clock by date, and the `#balance` kind (day 23B-4) — **PROPOSED, awaiting the owner's ruling**
+## 35. The broker clock by date, and the `#balance` kind (day 23B-4) — **RULED by the owner, 2026-10-08 (applied in 23B-5)**
+
+> **His rulings.** Q1: «واریز یا برداشت» **approved**. Q2: «اختلاف ساعت» **approved**. Q3: «جای‌گذاری می‌شود» **replaced** —
+> the clock notice is now his own sentence, verbatim: «ساعت متاتریدر از +03:00 به +02:00 تغییر کرد (بروکر 2026-10-26). هر
+> معامله با ساعتِ همان تاریخ، در روز درستش ثبت می‌شود؛ کارت‌های قبلی زمانشان را نگه می‌دارند.» `clockAssumed` was
+> re-checked for the same word: it never held «جای‌گذاری», so it stands as approved. Opening deposits that do not add up
+> start unticked — approved. Rows below not named in a ruling stay as proposed.
 
 (§34 is held for 23B-5's closures, as the queue names it.) Shipped marked PROPOSED, as 23B-1d and 23B-2 did. Files:
 `client/features/cards/kinds/balance/locale/`, `client/features/clock-notice/locale/`, and rows in
@@ -1163,3 +1169,15 @@ times stay Latin and isolated.
 | key | where | English | Farsi |
 |---|---|---|---|
 | `deals.clockAssumed` (fill) | under a row of the fill panel placed with an offset measured on another date | The broker's clock was not measured for this date, so this trade opens with the offset measured on another date — check its time. | ساعت بروکر برای این تاریخ سنجیده نشده، پس این معامله با اختلاف ساعتِ تاریخ دیگری باز می‌شود — زمانش را بررسی کنید. |
+| `ended.*` (day-sync, plan-closure) | how an order ended | cancelled / expired / rejected | لغو شد / منقضی شد / رد شد |
+| `endedOrder(state, time)` (day-sync) | under a `#plan` row for an order already ended, unticked | This order was cancelled at broker 16:33:56, so it is not ticked. If you tick it, the plan is written already closed. | این سفارش در ساعت بروکر 16:33:56 لغو شد، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود. |
+| `closeAll(n)` (day-sync) | the one tick for the plans the broker's order state closes | Close the 2 plans MetaTrader ended | بستن 2 پلنی که سفارششان در متاتریدر تمام شد |
+| `closureLine(...)` (day-sync) | one closure in the preview | #plan 15:48 — order 385836186 cancelled at broker 16:33:56 | #plan 15:48 — سفارش 385836186 در ساعت بروکر 16:33:56 لغو شد |
+| `closeOnly(n)` / `closed(n)` (day-sync) | the confirm when only closures are chosen / after it | Close 2 plans / 2 plans closed. | بستن 2 پلن / 2 پلن بسته شد. |
+| `withdraw` (plan-closure) | the button on an open plan holding no order | I withdrew this plan | این پلن را کنار گذاشتم |
+| `withdrawn(time)` + `reopen` (plan-closure) | the line on a withdrawn plan, and its undo | Withdrawn at 17:02. · Reopen | ساعت 17:02 کنار گذاشته شد. · باز کردن دوباره |
+| `byBroker(ticket, state, time)` (plan-closure) | the line on a plan the broker's order state closed | Closed by MetaTrader: order 385836186 cancelled at broker 16:33:56. | متاتریدر بستش: سفارش 385836186 در ساعت بروکر 16:33:56 لغو شد. |
+| `note`, `amount`, `ticket`, `locked` (`#balance` form) | the edit form of a deposit — his text only | Note · Amount · Ticket · Amount, ticket and time are MetaTrader's and stay as it wrote them. | یادداشت · مبلغ · تیکت · مبلغ، تیکت و زمان از متاتریدر است و همان‌طور که نوشته مانده. |
+| `title`, `cards`, `sum`, `twice`, `save`, `back` (opening-balance warning) | before a changed initial balance is saved, when `#balance` cards precede the first trade (D-357 (1)) | Before you change the initial balance · These #balance cards are before your first trade: · Together they are 500.00 USD; the new initial balance is 500.00 USD. · They add up to the new initial balance exactly — so that money would count twice … · Save anyway · Back to the form | پیش از تغییر موجودی اولیه · این کارت‌های #balance پیش از نخستین معاملهٔ شما هستند: · روی هم 500.00 USD می‌شوند؛ موجودی اولیهٔ تازه 500.00 USD است. · دقیقاً با موجودی اولیهٔ تازه برابرند — پس این پول دو بار شمرده می‌شود … · با این حال ذخیره کن · بازگشت به فرم |
+
+**The questions:** (1) «کنار گذاشتم» for *withdrew* a plan — or «لغو کردم»? (2) «بست» for the broker *closing* a plan.

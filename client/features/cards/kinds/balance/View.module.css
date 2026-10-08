@@ -1,7 +1,42 @@
-/* What a `#balance` card was (23B-4): one quiet line — a deposit or a withdrawal, and its ticket. No prose: the card is
-   the broker's fact, written by a sync, and has no body of his. */
+/* What a `#balance` card was (23B-4): one quiet line — a deposit or a withdrawal, and its ticket. Since 23B-5 his own
+   text and screenshots sit under it, as on every kind. */
 .what {
   margin: 0;
   font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+/* The form's read-out of what MetaTrader wrote (23B-5): the broker-facts read-out's shape, locked. */
+.readout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-6);
+  align-items: baseline;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+
+.part {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+
+.label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.value {
+  color: var(--text-primary);
+}
+
+.muted {
+  margin: 0;
+  font-size: var(--text-xs);
   color: var(--text-secondary);
 }

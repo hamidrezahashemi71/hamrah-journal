@@ -1,0 +1,34 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import { openADay } from './helpers.ts'
+import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
+
+/**
+ * **"I withdrew this plan", and its undo** (day 23B-5, HAMRAH_DAY_SYNC_SPEC §6, D-359). An open plan he typed — no order
+ * behind it — is withdrawn from its own row: it leaves the open plans and their risk, says when it was withdrawn, and
+ * "Reopen" puts it back. Reversible, so no confirmation; the button is on the row, beside "Record the trade".
+ */
+
+const planRow = (page: Page): Locator => page.locator('ol > li').filter({ hasText: '#plan' })
+const openPlans = (page: Page): Locator => page.getByRole('region', { name: /^Open plans/ })
+
+test('he withdraws an open plan, it leaves the open plans, and "Reopen" puts it back', async ({ page }) => {
+  await openADay(page, 'Withdraw a plan')
+  const accountId = accountOnPage(page)
+  await postCard(page, goldPlan(accountId, todayAndYesterday().today, 439_000, 10))
+  await page.reload()
+  await expect(openPlans(page).getByText('XAUUSD')).toBeVisible()
+
+  await planRow(page).getByRole('button', { name: 'I withdrew this plan' }).click()
+
+  await expect(planRow(page).locator('[data-plan-closure="WITHDRAWN"]')).toHaveText(/^Withdrawn at \d{2}:\d{2}\.\s*Reopen$/)
+  await expect(openPlans(page).getByText('XAUUSD')).toHaveCount(0)
+  await expect(planRow(page).getByRole('button', { name: 'I withdrew this plan' })).toHaveCount(0)
+  await expect(planRow(page).getByRole('button', { name: /^Record the/ })).toHaveCount(0)
+
+  await planRow(page).getByRole('button', { name: 'Reopen' }).click()
+
+  await expect(planRow(page).locator('[data-plan-closure]')).toHaveCount(0)
+  await expect(openPlans(page).getByText('XAUUSD')).toBeVisible()
+  await expect(planRow(page).getByRole('button', { name: 'I withdrew this plan' })).toBeVisible()
+})

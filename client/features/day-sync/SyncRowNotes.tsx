@@ -2,7 +2,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { clockTime } from '../cards/time.ts'
+import { clockTime, clockTimeSeconds } from '../cards/time.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import styles from './SyncDay.module.css'
 
@@ -28,6 +28,11 @@ export function RowNotes({ row, currency }: { row: SyncRow; currency: string }) 
   return (
     <>
       {row.clock_assumed && <p className={styles.note} data-sync-clock-assumed>{words.clockAssumed}</p>}
+      {row.closure !== null && (
+        <p className={styles.note} data-sync-ended={row.closure.state}>
+          {words.endedOrder(words.ended[row.closure.state], clockTimeSeconds(row.closure.broker_time))}
+        </p>
+      )}
       {row.opening_sum !== null && (
         <p className={styles.note} data-sync-opening-sum>
           {words.openingSum(`${formatMinor(row.opening_sum.sum_minor)} ${currency}`, `${formatMinor(row.opening_sum.initial_minor)} ${currency}`)}

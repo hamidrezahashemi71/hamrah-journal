@@ -51,19 +51,18 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // its D-070 reasoning moved to `health.ts` whole. Eighteen lines paid off. Day 23A-2: `balanceAtPlan` moved
   // to `balance-at-plan.ts` when the day sync became a second caller — thirty-one more. Day 23B-4: the clock
   // notice's mount would have grown it, so the card counts route moved to `deleted-cards.ts`, beside its delete.
-  'server/http/app.ts': 425,
+  // Day 23B-5: the open-plans read moved to `plans.ts`, beside the withdrawal that changes what it answers.
+  'server/http/app.ts': 422,
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.
   'client/features/cards/CardFormFrame.tsx': 384,
-  // Day 18: the ticket rule would have taken this past its ceiling, so the write rules a CHECK cannot
-  // express moved to `card-refusals.ts` and the ceiling came down with the file. A ratchet is never
-  // paid for by deleting the reasoning — when the choice is trim the comments or extract, extract.
-  'server/repository/cards.ts': 279,
   // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off.
   'client/features/cards/risk/RiskFields.tsx': 291,
   'client/features/cards/risk/recompute.ts': 310,
+  // `server/repository/cards.ts` paid its debt off on day 23B-5 and left this list: the closures' predicate would have
+  // grown it, so the open plans moved to `open-plans.ts` whole (D-141's note — extract, never trim the reasoning).
   // `shared/schemas/card.ts` paid its debt off on day 18 and left this list. `mt5_ticket` could not be
   // added to a file 57 lines over the limit, so the two cross-column rules — pure, and naming no kind —
   // moved to `card-rules.ts` and the row schema came in at 244. An entry removed, never to return.

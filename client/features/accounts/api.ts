@@ -1,6 +1,7 @@
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 import type { Account, AccountWithBalance } from '../../../shared/schemas/account.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
 
 /**
  * Every account request the client makes, in one place.
@@ -61,4 +62,10 @@ export async function readAccountCounts(
 
 export async function deleteAccount(id: string): Promise<AccountChildCounts> {
   return unwrap<AccountChildCounts>(await api.api.accounts[':id'].$delete({ param: { id } }))
+}
+
+/** The account's `#balance` cards before its first trade (23B-5, D-361) — what changing its initial balance warns about. */
+export async function readOpeningBalanceCards(id: string): Promise<Card[]> {
+  const answer = await unwrap<{ opening_balance_cards: Card[] }>(await api.api.accounts[':id'].$get({ param: { id } }))
+  return answer.opening_balance_cards
 }

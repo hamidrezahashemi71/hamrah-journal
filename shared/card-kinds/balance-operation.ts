@@ -7,8 +7,9 @@ import type { CardKindDefinition } from './types.ts'
  * **A deposit or a withdrawal** — the `#balance` kind (owner's ruling, day 23B-2; column 0015; built 23B-4).
  *
  * One of MetaTrader's balance rows (deal type BALANCE), as the broker wrote it: the signed amount — a deposit positive,
- * a withdrawal negative — its `DEAL:` ticket and the broker's stamp. **Sync-only**: no form, not in the picker, and no
- * edit; it is written by a day sync or "sync what's missing" and by nothing else, so all three columns are required.
+ * a withdrawal negative — its `DEAL:` ticket and the broker's stamp. **Sync-only**: not in the picker, never created by
+ * hand; it is written by a day sync or "sync what's missing" and by nothing else, so all three columns are required.
+ * Since 23B-5 he edits its text and images like any card's (owner's ruling, D-360); those three stay MetaTrader's.
  *
  * **It moves the balance and nothing else** (D-340, binding): money he added or took out is never profit, never loss.
  * So it has `balanceTerms` and **no `pnlTerms`** — the day's net, the daily-loss %, and any drawdown, high, profit lock
@@ -28,8 +29,9 @@ export const balanceOperationKind = {
   label: 'Balance',
   accent: 'kind-balance',
   schema: BalanceOperationPayloadSchema,
-  hasImages: false,
-  /** Written by a sync only — never by the form, the picker or an edit (owner's ruling, 23B-4). */
+  /** His screenshots, like every kind's (owner's ruling, 23B-5, D-360). */
+  hasImages: true,
+  /** Written by a sync only — never created from the form or the picker (23B-4); edited for his text only (23B-5, D-360). */
   entry: 'sync-only',
   /** The amount, with its own sign: it is what the broker's balance moved by. */
   balanceTerms: [{ column: 'amount_minor', sign: 1, whenAbsent: 'refuse' }],

@@ -4,6 +4,7 @@ import { AnalysisForm } from './analysis/Form.tsx'
 import analysisEn from './analysis/locale/en.ts'
 import analysisFa from './analysis/locale/fa.ts'
 import { AnalysisView } from './analysis/View.tsx'
+import { BalanceForm } from './balance/Form.tsx'
 import balanceEn from './balance/locale/en.ts'
 import balanceFa from './balance/locale/fa.ts'
 import { BalanceOperationView } from './balance/View.tsx'
@@ -50,8 +51,8 @@ export const CARD_KIND_UI = {
   TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: PositionLine, words: { en: tradeEn, fa: tradeFa } },
   RESULT: { entry: 'form', View: ResultView, Form: ResultForm, Summary: NoLine, words: { en: resultEn, fa: resultFa } },
   NOTE: { entry: 'form', View: NoteView, Form: NoteForm, Summary: FirstLine, words: { en: noteEn, fa: noteFa } },
-  // A deposit or a withdrawal (23B-4): written by a sync only, so it has no form. Its header carries the amount.
-  BALANCE: { entry: 'sync-only', View: BalanceOperationView, Summary: NoLine, words: { en: balanceEn, fa: balanceFa } },
+  // A deposit or a withdrawal (23B-4): written by a sync only; its form edits his text and images (23B-5, D-360).
+  BALANCE: { entry: 'sync-only', View: BalanceOperationView, Form: BalanceForm, Summary: NoLine, words: { en: balanceEn, fa: balanceFa } },
 } as const satisfies Record<CardKindId, CardKindUi>
 
 export function getCardKindUi(id: CardKindId): CardKindUi {
@@ -59,12 +60,10 @@ export function getCardKindUi(id: CardKindId): CardKindUi {
 }
 
 /**
- * **The form a kind is written and edited with** (23B-4). A kind only a sync writes has none, and nothing offers to
- * open one — the picker, the digits and the edit control all ask `entry` first — so reaching here for it is a defect,
- * and it fails loudly rather than open an empty dialog.
+ * **The form a kind is written and edited with** (23B-4). Since 23B-5 every kind has one (D-360): a kind only a sync
+ * writes is edited with it — his text and images — and never opened for a new card, because the picker and the digits
+ * offer `entry: 'form'` kinds only (`WRITABLE_KIND_LIST`).
  */
 export function formOf(id: CardKindId): (props: CardFormProps) => React.ReactNode {
-  const ui: CardKindUi = CARD_KIND_UI[id]
-  if (ui.entry !== 'form') throw new Error(`${id} is written by a sync only, and has no form`)
-  return ui.Form
+  return CARD_KIND_UI[id].Form
 }

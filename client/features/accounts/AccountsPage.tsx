@@ -13,7 +13,9 @@ import { monthOf } from '../journal/month.ts'
 import { AccountReconcile } from '../reconcile/AccountReconcile.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
-import { createAccount, listAccounts, updateAccount, type AccountInput } from './api.ts'
+import { openingBalanceWarning, type OpeningBalanceWarning as OpeningBalanceWarningFacts } from '../../../shared/reconcile/opening-balance-cards.ts'
+import { createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
+import { OpeningBalanceWarning } from './opening-balance/OpeningBalanceWarning.tsx'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './AccountsPage.module.css'
 
@@ -30,6 +32,8 @@ export function AccountsPage() {
   const accounts = useResource(listAccounts, [])
   const [panel, setPanel] = useState<Panel>({ mode: 'none' })
   const [deleting, setDeleting] = useState<Account | null>(null)
+  const [pending, setPending] = useState<{ account: Account; input: AccountInput; warning: OpeningBalanceWarningFacts } | null>(null)
+  const [saving, setSaving] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
   const words = useWords(ACCOUNTS_WORDS)
   const common = useWords(COMMON_WORDS)
   const journal = useWords(JOURNAL_WORDS)
@@ -41,8 +45,24 @@ export function AccountsPage() {
     navigate({ name: 'month', accountId: created.id, month: monthOf(localDay()), day: localDay() })
   }
 
+  /**
+   * **A changed initial balance waits for his answer when `#balance` cards precede the first trade** (D-357 (1), 23B-5,
+   * D-361): the warning names them and their sum. The form stays open behind it, so "Back" loses nothing he typed.
+   */
   async function handleEdit(account: Account, input: AccountInput): Promise<void> {
+    if (input.initial_balance_minor !== account.initial_balance_minor) {
+      const warning = openingBalanceWarning(await readOpeningBalanceCards(account.id), account.initial_balance_minor, input.initial_balance_minor)
+      if (warning !== null) {
+        setPending({ account, input, warning })
+        return
+      }
+    }
+    await saveEdit(account, input)
+  }
+
+  async function saveEdit(account: Account, input: AccountInput): Promise<void> {
     await updateAccount(account.id, input)
+    setPending(null)
     setPanel({ mode: 'none' })
     accounts.reload()
   }
@@ -114,8 +134,24 @@ export function AccountsPage() {
               mode="edit"
               account={panel.account}
               onSubmit={(input) => handleEdit(panel.account, input)}
-              onCancel={() => { setPanel({ mode: 'none' }) }}
+              onCancel={() => { setPending(null); setPanel({ mode: 'none' }) }}
             />
+            {pending !== null && (
+              <OpeningBalanceWarning
+                warning={pending.warning}
+                currency={pending.account.currency}
+                busy={saving.busy}
+                error={saving.error}
+                onSave={() => {
+                  setSaving({ busy: true, error: null })
+                  saveEdit(pending.account, pending.input).then(
+                    () => { setSaving({ busy: false, error: null }) },
+                    (cause: unknown) => { setSaving({ busy: false, error: cause instanceof Error ? cause.message : String(cause) }) },
+                  )
+                }}
+                onBack={() => { setPending(null) }}
+              />
+            )}
           </section>
         )}
 

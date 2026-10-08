@@ -6,12 +6,10 @@ import {
   CardLinkRefused,
   createCard,
   getCard,
-  listOpenPlans,
-  OPEN_PLANS_SQL,
-  openPlansParameters,
   updateCard,
   type CardUpdate,
 } from './cards.ts'
+import { listOpenPlans, OPEN_PLANS_SQL, openPlansParameters } from './open-plans.ts'
 import { deleteCard } from './deleted-cards.ts'
 import { makeAccount, makeCard, makeCardOfKind } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'

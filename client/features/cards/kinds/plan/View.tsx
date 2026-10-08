@@ -13,7 +13,7 @@ import styles from '../shared.module.css'
  * reasoning behind it. On a Trade the same component sits in the same place, so the two can be
  * compared by eye down a day.
  */
-export function PlanView({ card, definition, actions, dateNote, media, fold, instruments, currency }: CardViewProps) {
+export function PlanView({ card, definition, actions, dateNote, media, fold, instruments, currency, closure }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -33,6 +33,7 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, ins
         // Into MetaTrader's ticket (14b, D-207). `TradeView` passes the same slot since 14e (D-217).
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {closure}
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

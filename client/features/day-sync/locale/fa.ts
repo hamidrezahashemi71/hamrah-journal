@@ -52,7 +52,15 @@ const fa: Words<typeof en> = {
     ),
 
   synced: (count: number) => `از قبل در ژورنال: ${String(count)}.`,
-  notYet: (orders: number) => `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی.`,
+  // PROPOSED (FARSI_COPY_REVIEW §34, 23B-5).
+  ended: { CANCELED: 'لغو شد', EXPIRED: 'منقضی شد', REJECTED: 'رد شد' },
+  endedOrder: (state: string, brokerTime: string): ReactNode =>
+    sentence('این سفارش در ساعت بروکر ', ltr(brokerTime), ' ', state, '، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود.'),
+  closeAll: (count: number) => (count === 1 ? 'بستن پلنی که سفارشش در متاتریدر تمام شد' : `بستن ${String(count)} پلنی که سفارششان در متاتریدر تمام شد`),
+  closureLine: (hashtag: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
+    sentence(ltr(hashtag), ' ', ltr(time), ' — سفارش ', ltr(ticket), ' در ساعت بروکر ', ltr(brokerTime), ' ', state),
+  closeOnly: (count: number) => `بستن ${String(count)} پلن`,
+  closed: (count: number) => `${String(count)} پلن بسته شد.`,
 
   // §31 — approved 2026-10-08 (23B-1d); `tradeNotInJournal` re-worded by the owner for the unticked row, 2026-10-08 (23B-3).
   net: (amount: string): ReactNode => sentence('نتیجهٔ خالص ', ltr(amount)),
@@ -84,6 +92,7 @@ const fa: Words<typeof en> = {
   // §35, PROPOSED (23B-4).
   openingSum: (sum: string, initial: string): ReactNode =>
     sentence('پیش از نخستین معامله، واریز و برداشت‌ها روی هم ', ltr(sum), ' می‌شوند، نه موجودی اولیهٔ ', ltr(initial), '، پس تیک نخورده. فقط اگر موجودی اولیه آن را از قبل ندارد تیکش بزنید.'),
+  // §35: «اختلاف ساعت» approved (owner, 23B-5); re-checked for «جای‌گذاری» — it never had it.
   clockAssumed: 'ساعت بروکر برای این تاریخ سنجیده نشده، پس زمانش با اختلاف ساعتِ تاریخ دیگری حساب شده — بررسی‌اش کنید.',
 
   clockRefused: 'ساعت بروکر سنجیده نشد، پس معلوم نیست هر معامله مال کدام روز است و چیزی همگام نمی‌شود. وقتی بازار باز است دوباره بخوانید؛ یک معامله را هنوز می‌توان از پنل کناری پر کرد.',

@@ -41,6 +41,8 @@ interface PicksFor {
   readonly picks: Picks
   /** The rows he said were taken from the `#plan` he typed beside them (D-326). Empty by default. */
   readonly withPlan: ReadonlySet<string>
+  /** The one tick for the plans the broker's order state closes (23B-5) — on by default: each is MetaTrader's own fact. */
+  readonly closeAll: boolean
 }
 
 function readFor(scope: SyncOver, accountId: string, signal: AbortSignal): Promise<DaySyncAnswer> {
@@ -60,7 +62,7 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
   const read = useResource((signal) => readFor(scope, account.id, signal), [key, account.id, reads])
   /** A 409's new preview, shown in place of the read until he reads again. */
   const [fresh, setFresh] = useState<DaySyncAnswer | null>(null)
-  const [chosen, setChosen] = useState<PicksFor>({ fingerprint: null, picks: new Map(), withPlan: new Set() })
+  const [chosen, setChosen] = useState<PicksFor>({ fingerprint: null, picks: new Map(), withPlan: new Set(), closeAll: true })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -70,8 +72,10 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
   const current = chosen.fingerprint === answer?.fingerprint
   const picks: Picks = current ? chosen.picks : defaultPicks(rows)
   const withPlan: ReadonlySet<string> = current ? chosen.withPlan : new Set()
+  const closeAll = current ? chosen.closeAll : true
   const { ticked, linked, with_plan } = picked(rows, picks, withPlan)
-  const count = ticked.length + linked.length
+  const closed = closeAll && proposal?.ok === true ? proposal.closures.map((row) => row.ticket) : []
+  const count = ticked.length + linked.length + closed.length
   const title = scope.over === 'day' ? words.title : words.missingTitle
 
   const reload = (): void => {
@@ -82,25 +86,29 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
 
   /** A trade recorded from a plan row of this sync travels with it (`picks.ts`; the server refuses the pair too). */
   const onChoose = (ticket: string, choice: SyncChoice): void => {
-    setChosen({ fingerprint: answer?.fingerprint ?? null, picks: choose(rows, picks, ticket, choice), withPlan })
+    setChosen({ fingerprint: answer?.fingerprint ?? null, picks: choose(rows, picks, ticket, choice), withPlan, closeAll })
   }
   const onPlan = (ticket: string, on: boolean): void => {
     const next = new Set(withPlan)
     if (on) next.add(ticket)
     else next.delete(ticket)
-    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan: next })
+    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan: next, closeAll })
+  }
+  const onCloseAll = (on: boolean): void => {
+    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan, closeAll: on })
   }
 
   const confirm = async (): Promise<void> => {
     if (busy || answer?.fingerprint == null || count === 0) return
     setBusy(true)
-    const result = await applyFor(scope, account.id, answer.fingerprint, { ticked, linked, with_plan })
+    const result = await applyFor(scope, account.id, answer.fingerprint, { ticked, linked, with_plan, closed })
     setBusy(false)
     if (result.state === 'written') {
       onSynced()
       setFresh(null)
       setReads((count) => count + 1)
-      setMessage(linked.length === 0 ? words.written(ticked.length) : words.writtenAndLinked(ticked.length, linked.length))
+      const cards = linked.length === 0 ? words.written(ticked.length) : words.writtenAndLinked(ticked.length, linked.length)
+      setMessage(closed.length === 0 ? cards : ticked.length + linked.length === 0 ? words.closed(closed.length) : `${cards} ${words.closed(closed.length)}`)
     } else if (result.state === 'changed') {
       setFresh(result.answer)
       setMessage(words.changed)
@@ -144,13 +152,13 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
       ) : (
         <>
           <SyncRows
-            proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan}
+            proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan} closeAll={closeAll} onCloseAll={onCloseAll}
             currency={account.currency}
           />
           {proposal.rows.length > 0 && (
             <div className={styles.actions}>
               <Button variant="primary" size="sm" onClick={() => { void confirm() }} disabled={busy || count === 0}>
-                {busy ? words.writing : linked.length === 0 ? words.write(ticked.length) : words.confirm(ticked.length, linked.length)}
+                {busy ? words.writing : ticked.length + linked.length === 0 ? words.closeOnly(closed.length) : linked.length === 0 ? words.write(ticked.length) : words.confirm(ticked.length, linked.length)}
               </Button>
             </div>
           )}

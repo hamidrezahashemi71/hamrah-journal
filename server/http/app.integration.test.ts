@@ -4,6 +4,7 @@ import { createApp } from './app.ts'
 import { createCardImage } from '../repository/card-images.ts'
 import { CARD_KIND_LIST, WRITABLE_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { createCard } from '../repository/cards.ts'
 import { makeCardOfKind, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -222,13 +223,37 @@ describe('cards', () => {
     expect(JSON.stringify(await response.json())).toMatch(/written by a sync only/)
   })
 
-  it('refuses to edit a card of a kind only a sync writes, and leaves it as it was', async () => {
+  /** D-357 (1), 23B-5 (D-361): what a change of the initial balance warns about rides on the account's own read. */
+  it('reads an account with its #balance cards before its first trade, and none after it', async () => {
+    const accountId = await createAccount()
+    const balanceKind = CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition
+    const at = (time: string, ticket: number) => ({
+      day: '2026-10-06', occurred_at: `2026-10-06T${time}+03:30`, amount_minor: 50_000, mt5_ticket: `DEAL:${String(ticket)}`, mt5_broker_time: '2026-10-06T09:00:00',
+    })
+    const before = createCard(temp.db, makeCardOfKind(accountId, balanceKind, at('09:38:11', 400_000_001)))
+    createCard(temp.db, makeTradeCard(accountId, { day: '2026-10-06', occurred_at: '2026-10-06T12:05:33+03:30' }))
+    createCard(temp.db, makeCardOfKind(accountId, balanceKind, at('16:31:40', 400_000_002)))
+    const read = (await (await app.request(`/api/accounts/${accountId}`)).json()) as { opening_balance_cards: Card[] }
+    expect(read.opening_balance_cards.map((card) => card.id)).toEqual([before.id])
+  })
+
+  /** Owner's ruling, 23B-5 (D-360): his text on any kind — the broker's facts on a synced deposit stay as MetaTrader wrote them. */
+  it('takes his text on a card only a sync writes, and refuses a change to its amount or its time', async () => {
     const accountId = await createAccount()
     const synced = createCard(temp.db, makeCardOfKind(accountId, CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition))
-    const response = await patch(`/api/cards/${synced.id}`, { body: 'typed over' })
-    expect(response.status).toBe(400)
-    expect(((await response.json()) as { error: string }).error).toMatch(/written by a sync only, and is not edited/)
-    expect(await (await app.request(`/api/accounts/${accountId}/days/${synced.day}`)).json()).toMatchObject({ cards: [synced] })
+    const dayOf = async () => ((await (await app.request(`/api/accounts/${accountId}/days/${synced.day}`)).json()) as { cards: Card[] }).cards
+
+    for (const change of [{ amount_minor: synced.amount_minor === 1 ? 2 : 1 }, { occurred_at: '2026-10-07T09:00:00+03:30' }]) {
+      const refused = await patch(`/api/cards/${synced.id}`, { body: 'typed over', ...change })
+      expect(refused.status).toBe(400)
+      expect(((await refused.json()) as { error: string }).error).toMatch(/only its text is edited, not (amount_minor|occurred_at)/)
+      expect(await dayOf()).toEqual([synced])
+    }
+
+    // The time sent back unchanged beside the text is no change, and passes.
+    const taken = await patch(`/api/cards/${synced.id}`, { body: 'the bonus deposit', occurred_at: synced.occurred_at })
+    expect(taken.status).toBe(200)
+    expect(await dayOf()).toMatchObject([{ id: synced.id, body: 'the bonus deposit', amount_minor: synced.amount_minor, mt5_ticket: synced.mt5_ticket }])
   })
 
   it('rejects a card for an account that does not exist, as a 400 not a 500', async () => {

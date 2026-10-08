@@ -184,10 +184,16 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
   ],
   NOTE: [asIs('Note', 'body')],
   /**
-   * **No form, so nothing to compare** (23B-4): a `#balance` card is written by a sync only. Its amount, ticket and
-   * broker stamp are drawn on the card itself, and the engine's tests compare those with the broker's row.
+   * **Edited for his text only** (23B-5, D-360): a `#balance` card is written by a sync, and its form edits the body. The
+   * broker's three facts are a read-out, never a box — compared here like a trade's, and **not `optional`**: a synced
+   * deposit always holds all three, so a read-out gone missing reads null against the row.
    */
-  BALANCE: [],
+  BALANCE: [
+    asIs('Note', 'body'),
+    { key: 'figure:Amount', columns: ['amount_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.amount_minor },
+    { key: 'figure:Ticket', columns: ['mt5_ticket'], screen: (text) => (blank(text) ? null : `DEAL:${text}`), row: ({ row }) => row.mt5_ticket },
+    { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
+  ],
 }
 
 /** Columns every row has that no form shows, and why each is fine unshown. */

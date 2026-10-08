@@ -2,8 +2,11 @@ import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { shortDayLabel } from '../journal/month.ts'
+import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
+import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { RecordButton } from './RecordButton.tsx'
@@ -53,6 +56,9 @@ interface CardListProps {
   onEdit: (card: Card) => void
   onDelete: (card: Card) => void
   onRecord: (card: Card) => void
+  /** The day's closures (23B-5), and what to re-read after a withdrawal or a reopen — the same as after any write. */
+  closures: readonly PlanClosure[]
+  onClosureChange: () => void
 }
 
 export function CardList({
@@ -66,6 +72,8 @@ export function CardList({
   onEdit,
   onDelete,
   onRecord,
+  closures,
+  onClosureChange,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
 
@@ -85,6 +93,9 @@ export function CardList({
           // flag — it says whether this kind *has* images, not whether it once did.
           const cardImages = definition.hasImages ? (images[card.id] ?? []) : []
           const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
+          const closed = closures.find((one) => one.card_id === card.id)
+          // Read by scanning (UX rule 9): a closed plan says so folded too — the summary while folded, the body while open.
+          const closure = closed === undefined ? undefined : <ClosureLine closure={closed} onChanged={onClosureChange} />
 
           return (
             <li
@@ -93,7 +104,7 @@ export function CardList({
               // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
               // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
               onClick={(event) => {
-                if (definition.entry === 'form' && clickOpensCard(event.target, window.getSelection())) onEdit(card)
+                if (clickOpensCard(event.target, window.getSelection())) onEdit(card)
               }}
             >
               <View
@@ -104,22 +115,25 @@ export function CardList({
                 instruments={instruments}
                 // Built here, placed by the kind — the same threading as `actions` (D-040).
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
+                closure={closure}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
-                  summary: <Summary card={card} />,
+                  summary: <><Summary card={card} />{closure}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
                 actions={
                   <CardActions
-                    onEdit={definition.entry === 'form' ? () => { onEdit(card) } : null}
+                    onEdit={() => { onEdit(card) }}
                     onDelete={() => { onDelete(card) }}
                   >
                     {recordsAs !== null && (
                       <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} />
                     )}
+                    {/* An open plan holding no order may be withdrawn; one holding an order is closed by MetaTrader (D-359). */}
+                    {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
                   </CardActions>
                 }
                 // Only on the rare row whose instant falls on another date than its tab. Ordering

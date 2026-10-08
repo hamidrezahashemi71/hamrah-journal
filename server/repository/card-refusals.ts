@@ -143,14 +143,22 @@ export class CardNotEditable extends WriteRefused {
   override name = 'CardNotEditable'
 }
 
+/** What he may change on a card only a sync writes: his own words. Its images are a table of their own, never a patch. */
+const SYNC_ONLY_EDITABLE: readonly string[] = ['body']
+
 /**
- * **A card of a kind only a sync writes is never edited** (owner's ruling, day 23B-4: the `#balance` kind has no form
- * and no edit). It is the broker's fact — a deposit's amount, ticket and stamp — so a patch could only make it disagree
- * with MetaTrader. Delete and restore are unaffected. Passed the card `updateCard` read, and handed it back.
+ * **A card of a kind only a sync writes keeps the broker's facts** — its amount, ticket, broker stamp and time — and
+ * takes his text like any card (owner's rulings: 23B-4 locked it whole; 23B-5 "he adds only text and images, on every
+ * kind", D-360). A patch that would CHANGE any column but `body` is refused by name; one that repeats a stored value
+ * changes nothing and passes, so a form that sends its time back unchanged is not refused for it. `amount_minor` is not
+ * in the update input's omit list, so this is its guard. Passed the card `updateCard` read, and handed it back.
  */
-export function refuseSyncOnlyEdit(card: Card | null): Card | null {
-  if (card !== null && getCardKind(card.kind).entry === 'sync-only') {
-    throw new CardNotEditable(`a ${getCardKind(card.kind).hashtag} card is written by a sync only, and is not edited`)
+export function refuseSyncOnlyEdit(card: Card | null, patch: Readonly<Record<string, unknown>>): Card | null {
+  if (card === null || getCardKind(card.kind).entry !== 'sync-only') return card
+  const stored: Readonly<Record<string, unknown>> = card
+  const changed = Object.keys(patch).filter((column) => !SYNC_ONLY_EDITABLE.includes(column) && patch[column] !== stored[column])
+  if (changed.length > 0) {
+    throw new CardNotEditable(`a ${getCardKind(card.kind).hashtag} card keeps what MetaTrader wrote — only its text is edited, not ${changed.join(', ')}`)
   }
   return card
 }

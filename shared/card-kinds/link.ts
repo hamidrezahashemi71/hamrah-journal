@@ -1,4 +1,4 @@
-import { getCardKind } from './index.ts'
+import { CARD_KIND_LIST, getCardKind } from './index.ts'
 import type { CardKindId } from './types.ts'
 
 /**
@@ -137,4 +137,15 @@ export function linkCandidates<T extends { readonly kind: CardKindId }>(
  */
 export function cardsOfKind<T extends { readonly kind: CardKindId }>(cards: readonly T[], kind: CardKindId): T[] {
   return cards.filter((card) => card.kind === kind)
+}
+
+/**
+ * **Whether a card of this kind can be closed** — withdrawn by him, or ended by the broker's order state (day 23B-5,
+ * `plan_closures`, D-359). The kinds another kind is recorded from — the plans — and no other: a closure ends an
+ * *open plan*, and "open" is already the question `listOpenPlans` answers for exactly these kinds (`linkedFrom`). Asked
+ * of the registry rather than compared outside it (rule 7), so the closures repository and the backup validator name
+ * no kind.
+ */
+export function isClosable(kind: CardKindId): boolean {
+  return CARD_KIND_LIST.some((one) => one.linkedFrom === kind)
 }

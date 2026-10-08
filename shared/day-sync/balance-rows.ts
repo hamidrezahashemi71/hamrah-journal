@@ -93,7 +93,7 @@ export function balanceRows(input: BalanceRowsInput): { rows: SyncRow[]; synced:
       link: null,
       deleted: holder,
       plan_twin: null,
-      opening_sum: openingSum,
+      opening_sum: openingSum, closure: null,
       choice: holder === null && openingSum === null ? 'write' : 'skip',
     })
   }

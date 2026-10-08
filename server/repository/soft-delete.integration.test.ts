@@ -19,9 +19,9 @@ import {
   listBalanceAffectingCards,
   listCardsByDay,
   listCardsByMonth,
-  listOpenPlans,
   updateCard,
 } from './cards.ts'
+import { listOpenPlans } from './open-plans.ts'
 import { deleteCard, getCardInAnyState, listDeletedCardsByDay, restoreCard } from './deleted-cards.ts'
 import { makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard } from '../test-support/fixtures.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'

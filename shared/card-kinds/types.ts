@@ -64,8 +64,9 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
   readonly hasImages: boolean
   /**
    * **How a card of this kind comes to exist** (day 23B-4) — `form`: he writes it, from the picker, its digit and its
-   * form, and may edit it; `sync-only`: only a sync writes it (`#balance`), so it has no form, no place in the picker
-   * and no edit, and the card routes refuse a create or a patch of it. A variant, not a flag (rule 12).
+   * form, and may edit it; `sync-only`: only a sync writes it (`#balance`), so it has no place in the picker and the
+   * create route refuses it; an edit may change his text and nothing the broker wrote (23B-5, D-360,
+   * `refuseSyncOnlyEdit`). A variant, not a flag (rule 12).
    */
   readonly entry: 'form' | 'sync-only'
   /**

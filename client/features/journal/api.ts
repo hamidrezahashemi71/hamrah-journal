@@ -1,6 +1,7 @@
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -43,6 +44,8 @@ export interface DayView {
    * no cache to absorb it by design (D-036).
    */
   images: Record<string, CardImage[]>
+  /** The day's plans closed by MetaTrader's order state or withdrawn by him (23B-5) — read with the day, like images. */
+  closures: PlanClosure[]
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

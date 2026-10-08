@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CARD_KINDS } from '../../../../shared/card-kinds/index.ts'
+import { CARD_KINDS, WRITABLE_KIND_LIST } from '../../../../shared/card-kinds/index.ts'
 import { CARD_KIND_IDS } from '../../../../shared/card-kinds/types.ts'
 import { CARD_KIND_UI, formOf, getCardKindUi } from './index.ts'
 
@@ -33,10 +33,15 @@ describe('every card kind has a View and a Form on the client', () => {
     expect(getCardKindUi(id).entry).toBe(CARD_KINDS[id].entry)
   })
 
-  it('opens no form for a kind only a sync writes — loudly, never an empty dialog', () => {
-    for (const id of CARD_KIND_IDS.filter((one) => CARD_KINDS[one].entry === 'sync-only')) {
-      expect(() => formOf(id)).toThrow(/written by a sync only/)
-    }
+  /**
+   * Owner's ruling, 23B-5 (D-360): his text and images on every kind — so a kind only a sync writes has a form too, to
+   * edit with. It is still never offered for a new card: the picker and the digits are `WRITABLE_KIND_LIST`.
+   */
+  it('gives every kind a form to edit with, and offers a kind only a sync writes for no new card', () => {
+    for (const id of CARD_KIND_IDS) expect(formOf(id)).toBeTypeOf('function')
+    const syncOnly = CARD_KIND_IDS.filter((one) => CARD_KINDS[one].entry === 'sync-only')
+    expect(syncOnly.length).toBeGreaterThan(0)
+    expect(WRITABLE_KIND_LIST.map((kind) => kind.id)).not.toContain(syncOnly[0])
   })
 
   /**

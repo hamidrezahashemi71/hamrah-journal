@@ -339,6 +339,22 @@ describe('confirmFromFill', () => {
     expect(after?.fill_ticket).toBe('POSITION:385735537')
   })
 
+  /** D-307 (owner's ruling; 23B-5, D-359): the confirmation it replaced is kept — whose terminal agreed, and when. */
+  it('…and keeps the replaced MetaTrader confirmation as history, in the same write', () => {
+    const MT5_AT = '2026-10-06T10:00:00+03:30'
+    confirmFromMt5(temp.db, 'XAUUSD', 53_196_379, MT5_AT)
+    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    expect(temp.db.prepare('SELECT symbol, confirmed_login, confirmed_at, replaced_at, replaced_by_fill_ticket FROM instrument_confirmation_history').all()).toEqual([
+      { symbol: 'XAUUSD', confirmed_login: 53_196_379, confirmed_at: MT5_AT, replaced_at: AT, replaced_by_fill_ticket: 'POSITION:385735537' },
+    ])
+  })
+
+  it('keeps no history when there was no MetaTrader confirmation to replace, nor when the fill is refused', () => {
+    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT) // refused: already proved by a fill
+    expect(temp.db.prepare('SELECT COUNT(*) AS n FROM instrument_confirmation_history').get()).toEqual({ n: 0 })
+  })
+
   it('refuses a symbol that is not there, and writes nothing', () => {
     expect(confirmFromFill(temp.db, 'BTCUSD', HIS_FILL, AT)).toEqual({
       ok: false,

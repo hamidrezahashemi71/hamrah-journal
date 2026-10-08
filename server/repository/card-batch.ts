@@ -1,12 +1,20 @@
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { BrokerClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMNS } from './card-columns.ts'
 import { fillBlanks, type BlankFill } from './card-link.ts'
 import { createCard } from './cards.ts'
+import { insertBrokerClosure } from './plan-closures.ts'
 import { visible } from './card-visibility.ts'
 
-/** One write of the day sync: a new card, or a card he typed with its blanks filled (23B-1, D-323). */
-export type SyncWrite = { readonly create: Card } | { readonly fill: BlankFill }
+/**
+ * One write of the day sync: a new card, a card he typed with its blanks filled (23B-1, D-323), or a plan closed by the
+ * broker's order state (23B-5, D-359) — the closure's `created_at` is the write's own.
+ */
+export type SyncWrite =
+  | { readonly create: Card }
+  | { readonly fill: BlankFill }
+  | { readonly close: Omit<BrokerClosure, 'source' | 'created_at'> }
 
 /**
  * **Several cards written as one** (day 23A-2; links since 23B-1) — the day sync's apply.
@@ -24,7 +32,12 @@ export type SyncWrite = { readonly create: Card } | { readonly fill: BlankFill }
  */
 export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updatedAt: string): Card[] {
   const write = db.transaction((all: readonly SyncWrite[]) =>
-    all.map((one) => ('create' in one ? createCard(db, one.create) : fillBlanks(db, one.fill, updatedAt))),
+    all.flatMap((one): Card[] => {
+      if ('create' in one) return [createCard(db, one.create)]
+      if ('fill' in one) return [fillBlanks(db, one.fill, updatedAt)]
+      insertBrokerClosure(db, { ...one.close, created_at: updatedAt })
+      return []
+    }),
   )
   return write(writes)
 }

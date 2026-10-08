@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { dependsOn, type DaySyncProposal, type SyncRow } from '../../shared/day-sync/proposal.ts'
+import { dependsOn, type ClosureRow, type DaySyncProposal, type SyncRow } from '../../shared/day-sync/proposal.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { TicketSchema } from '../../shared/schemas/primitives.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
@@ -27,6 +27,8 @@ export const ChoicesShape = {
   linked: z.array(TicketSchema).default([]),
   /** The rows whose card is recorded from the `#plan` he typed beside it (23B-1, D-326). */
   with_plan: z.array(TicketSchema).default([]),
+  /** The closure rows to write — the plans the broker's order state closes (23B-5, D-359). Absent from an older client. */
+  closed: z.array(TicketSchema).default([]),
 }
 
 export interface Choices {
@@ -34,6 +36,7 @@ export interface Choices {
   readonly ticked: readonly string[]
   readonly linked: readonly string[]
   readonly with_plan: readonly string[]
+  readonly closed: readonly string[]
 }
 
 export type ApplyOutcome =
@@ -55,11 +58,12 @@ export function applySync(
   if (fresh.proposal === null || !fresh.proposal.ok || fresh.fingerprint !== choices.fingerprint) {
     return { status: 409, error: 'MetaTrader or the journal changed since the preview' }
   }
-  const refusal = choiceRefusal(fresh.proposal.rows, choices.ticked, choices.linked) ?? planTwinRefusal(fresh.proposal.rows, choices)
+  const { rows, closures } = fresh.proposal
+  const refusal = choiceRefusal(rows, choices.ticked, choices.linked) ?? planTwinRefusal(rows, choices) ?? closedRefusal(closures, choices.closed)
   if (refusal !== null) return { status: 400, error: refusal }
   try {
     const at = nowIsoWithOffset(now)
-    const writes = withPastDayDenominators(db, accountId, writesFor(db, accountId, fresh.proposal.rows, choices, at), localDay(now))
+    const writes = withPastDayDenominators(db, accountId, [...writesFor(db, accountId, rows, choices, at), ...closesFor(closures, choices.closed)], localDay(now))
     return { status: 201, written: applyDaySyncWrites(db, writes, at) }
   } catch (error) {
     if (error instanceof WriteRefused) return { status: 409, error: error.message }
@@ -105,7 +109,7 @@ function writesFor(db: Db, accountId: string, rows: readonly SyncRow[], choices:
         const value = column === 'from_plan_card_id' ? plan : row.columns[column]
         return value === null || value === undefined ? [] : [[column, value]]
       }))
-      return [{ fill: { card_id: row.twin.card_id, values } }]
+      return [{ fill: { card_id: row.twin.card_id, values } }, ...closeOf(row, row.twin.card_id)]
     }
     if (!choices.ticked.includes(row.ticket)) return []
     const id = crypto.randomUUID()
@@ -120,8 +124,27 @@ function writesFor(db: Db, accountId: string, rows: readonly SyncRow[], choices:
         from_plan_card_id: planId(row), settles_card_id: settlesId(row),
         deleted_at: null, sort_index: nextIndexOn(row.day), created_at: at, updated_at: at,
       }),
-    }]
+    }, ...closeOf(row, id)]
   })
+}
+
+/** A plan row for an order already ended carries its closure: written right after the plan, in the same write (D-359). */
+function closeOf(row: SyncRow, cardId: string): SyncWrite[] {
+  if (row.closure === null) return []
+  return [{ close: { id: crypto.randomUUID(), card_id: cardId, order_ticket: row.ticket, order_state: row.closure.state, broker_time: row.closure.broker_time, closed_at: row.closure.closed_at } }]
+}
+
+/** The closures he confirmed, onto the plans already in the journal — after every card of the write. */
+function closesFor(closures: readonly ClosureRow[], closed: readonly string[]): SyncWrite[] {
+  return closures.filter((row) => closed.includes(row.ticket)).map((row) => ({
+    close: { id: crypto.randomUUID(), card_id: row.plan.card_id, order_ticket: row.ticket, order_state: row.state, broker_time: row.broker_time, closed_at: row.closed_at },
+  }))
+}
+
+/** A closure ticket the preview did not offer means nothing: the client sends tickets, never evidence. */
+function closedRefusal(closures: readonly ClosureRow[], closed: readonly string[]): string | null {
+  const unknown = closed.filter((ticket) => !closures.some((row) => row.ticket === ticket))
+  return unknown.length > 0 ? `not a closure of this preview: ${unknown.join(', ')}` : null
 }
 
 /**

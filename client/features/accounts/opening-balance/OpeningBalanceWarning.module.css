@@ -1,0 +1,34 @@
+/* The initial-balance warning (23B-5, D-361): a bordered step under the form — a question to answer, not an error. */
+.warning {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--text-sm);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.warning p {
+  margin: 0;
+}
+
+.cards {
+  margin: 0;
+  padding-inline-start: var(--space-4);
+  font-variant-numeric: tabular-nums;
+}
+
+.twice {
+  color: var(--loss);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-2);
+}

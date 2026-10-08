@@ -8,6 +8,7 @@ import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import type { Deal, DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
+import type { SyncRow } from './proposal.ts'
 import { proposeDaySync, type DaySyncInput } from './propose.ts'
 
 /**
@@ -37,8 +38,11 @@ const ACCOUNT = 'acct-his'
 const DAY = '2026-10-06'
 
 function input(overrides: Partial<DaySyncInput> = {}): DaySyncInput {
-  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], clockHistory: [], balanceFacts: null, ...overrides }
+  return { day: DAY, snapshot: DEALS, instruments: JOURNAL, binding: 'matching', ticketed: [], dayCards: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], balanceFacts: null, ...overrides }
 }
+
+/** The rows a deal became — his three cancelled orders are `#plan` rows of their own since 23B-5 (D-359). */
+const dealRows = (rows: readonly SyncRow[]) => rows.filter((row) => row.ticket.startsWith('DEAL:'))
 
 const ok = (proposal: ReturnType<typeof proposeDaySync>) => {
   if (!proposal.ok) throw new Error(`refused: ${JSON.stringify(proposal.refusal)}`)
@@ -55,9 +59,13 @@ const opening = (overrides: Partial<Deal>): Deal => ({
 })
 
 describe('his 2026-10-06', () => {
-  it('proposes a #trade for each of his three openings, then a #result for each of his two closes, all ticked', () => {
+  it('proposes an unticked #plan for each of his three cancelled orders, a ticked #trade for each opening, then a #result for each close', () => {
     const { rows } = ok(proposeDaySync(input()))
     expect(rows.map((row) => [row.ticket, row.kind, row.choice])).toEqual([
+      // A plan for an order already ended is opt-in (spec §3's last row, D-313): it would be written dead, with its closure.
+      ['ORDER:385835207', 'PLAN', 'skip'],
+      ['ORDER:385835371', 'PLAN', 'skip'],
+      ['ORDER:385836186', 'PLAN', 'skip'],
       ['DEAL:341997839', 'TRADE', 'write'],
       ['DEAL:342046468', 'TRADE', 'write'],
       ['DEAL:342074340', 'TRADE', 'write'],
@@ -67,7 +75,7 @@ describe('his 2026-10-06', () => {
   })
 
   it('writes the deal’s own figures: the four facts, the costs, the broker’s stamp and his instant', () => {
-    const [gold] = ok(proposeDaySync(input())).rows
+    const [gold] = dealRows(ok(proposeDaySync(input())).rows)
     expect(gold?.columns).toEqual({
       symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_674, volume_lots_hundredths: 1,
       // His opening order carried no stop (D-319): none is invented.
@@ -78,10 +86,20 @@ describe('his 2026-10-06', () => {
     expect(gold?.plan).toBeNull()
   })
 
-  it('writes no plan for his three cancelled orders — it counts them', () => {
+  /**
+   * **His Buy Stop 0.20 @ 4195.97, placed 15:17:53 and cancelled 16:33:56** (spec §6's own example; 23B-5, D-359). No
+   * plan holds its ticket — the one he typed at 15:48 has none — so it is offered as a plan he may write, already closed
+   * by the broker's own state, and never ticked by default. No closure row: there is no plan in the journal to close.
+   */
+  it('offers his cancelled Buy Stop as an unticked #plan carrying the broker’s closure — and no closure row', () => {
     const proposal = ok(proposeDaySync(input()))
-    expect(proposal.rows.some((row) => row.ticket.startsWith('ORDER:'))).toBe(false)
-    expect(proposal.not_yet).toEqual({ ended_orders: 3 })
+    const buyStop = proposal.rows.find((row) => row.ticket === 'ORDER:385836186')
+    expect(buyStop).toMatchObject({
+      kind: 'PLAN', choice: 'skip', broker_time: '2026-10-06T15:17:53',
+      columns: { entry_price_scaled: 419_597, volume_lots_hundredths: 20, occurred_at: '2026-10-06T15:47:53+03:30' },
+      closure: { state: 'CANCELED', broker_time: '2026-10-06T16:33:56', closed_at: '2026-10-06T17:03:56+03:30' },
+    })
+    expect(proposal.closures).toEqual([])
   })
 
   it('proposes nothing it already holds, the second time — every opening is "already synced"', () => {
@@ -221,7 +239,7 @@ describe('a #trade he wrote by hand (§4, D-311)', () => {
   it('is no twin on another volume, and none once it holds a ticket', () => {
     const otherVolume = makeTradeCard(ACCOUNT, { id: 'a', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 20 })
     const ticketed = makeTradeCard(ACCOUNT, { id: 'b', day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15, mt5_ticket: 'DEAL:1' })
-    const rows = ok(proposeDaySync(input({ dayCards: [otherVolume, ticketed] }))).rows
+    const rows = dealRows(ok(proposeDaySync(input({ dayCards: [otherVolume, ticketed] }))).rows)
     expect(rows.every((row) => row.choice === 'write' && row.twin === null)).toBe(true)
   })
 })
@@ -233,7 +251,7 @@ describe('a ticket whose card he deleted (D-324)', () => {
    */
   it('is proposed on skip, naming the deleted card, and is never ticked again by default', () => {
     const deleted = makeTradeCard(ACCOUNT, { id: 'gone', mt5_ticket: 'DEAL:341997839', deleted_at: '2026-10-07T09:00:00+03:30' })
-    const [gold, ...rest] = ok(proposeDaySync(input({ deletedTicketed: [deleted] }))).rows
+    const [gold, ...rest] = dealRows(ok(proposeDaySync(input({ deletedTicketed: [deleted] }))).rows)
     expect(gold).toMatchObject({ ticket: 'DEAL:341997839', choice: 'skip', deleted: { card_id: 'gone', deleted_at: deleted.deleted_at } })
     // The two other openings stay ticked; the close of the deleted trade's position travels with its row, on skip.
     expect(rest.map((row) => [row.ticket, row.choice, row.deleted])).toEqual([
@@ -260,7 +278,7 @@ describe('a ticket whose card he deleted (D-324)', () => {
 
   it('a deleted card of ANOTHER kind holding the ticket does not count', () => {
     const plan = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { id: 'p', mt5_ticket: 'POSITION:385735537', deleted_at: '2026-10-07T09:00:00+03:30' })
-    const rows = ok(proposeDaySync(input({ deletedTicketed: [plan] }))).rows
+    const rows = dealRows(ok(proposeDaySync(input({ deletedTicketed: [plan] }))).rows)
     expect(rows.every((row) => row.deleted === null && row.choice === 'write')).toBe(true)
   })
 })

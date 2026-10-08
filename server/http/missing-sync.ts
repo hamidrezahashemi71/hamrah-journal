@@ -12,7 +12,8 @@ import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { listDeletedTicketedCards, listLiveCardsFrom, listTicketedCards } from '../repository/card-batch.ts'
-import { listOpenPlans } from '../repository/cards.ts'
+import { listOpenPlans } from '../repository/open-plans.ts'
+import { closedPlanIds } from '../repository/plan-closures.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
@@ -49,6 +50,7 @@ export async function readMissing(
     ticketed: listTicketedCards(db, account.id),
     deletedTicketed: listDeletedTicketedCards(db, account.id),
     openPlans: listOpenPlans(db, account.id),
+    closedPlanIds: closedPlanIds(db, account.id),
     inScope: (day) => day >= account.opened_on,
     openedOn: account.opened_on,
     scopeCards: listLiveCardsFrom(db, account.id, account.opened_on),

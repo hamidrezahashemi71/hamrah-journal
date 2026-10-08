@@ -170,7 +170,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           deletion={deletion}
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
-          onRecord={startRecording}
+          onRecord={startRecording} onClosureChange={reloadAfterWrite}
           fill={
             account.data === null ? undefined : (
               <>

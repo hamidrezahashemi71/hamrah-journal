@@ -148,7 +148,31 @@ export function confirmFromMt5(db: Db, symbol: string, login: number, updatedAt:
 export function confirmFromFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
   const refusal = refuseIfProvedByAFill(db, symbol)
   if (refusal !== null) return refusal
+  return db.transaction(() => {
+    // Read before the fill clears it; kept only once the fill has landed (`data-integrity-reviewer`, 23B-5).
+    const replaced = getInstrument(db, symbol)
+    const outcome = writeFill(db, symbol, fill, updatedAt)
+    if (outcome.ok) keepReplacedConfirmation(db, replaced, fill.ticket, updatedAt)
+    return outcome
+  })()
+}
 
+/**
+ * **A MetaTrader confirmation a fill replaces is KEPT** (D-307, owner's ruling; written from day 23B-5, D-359). The fill
+ * clears `confirmed_login`, so the row alone stops saying which terminal's `symbol_info` had agreed; the history says it
+ * — the login, when it agreed (the row's `updated_at` from that confirmation), when it was replaced and by which fill.
+ * In the fill's own transaction: a history row with no fill behind it, or a fill that erased one, is never left. A row
+ * with no MetaTrader confirmation has nothing to keep. The id is minted here: it names nothing anyone refers to.
+ */
+function keepReplacedConfirmation(db: Db, existing: Instrument | null, ticket: string, replacedAt: string): void {
+  if (existing === null || existing.confirmed_login === null) return
+  db.prepare(
+    `INSERT INTO instrument_confirmation_history (id, symbol, confirmed_login, confirmed_at, replaced_at, replaced_by_fill_ticket)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+  ).run(crypto.randomUUID(), existing.symbol, existing.confirmed_login, existing.updated_at, replacedAt, ticket)
+}
+
+function writeFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
   const changed = db
     .prepare(
       `UPDATE instruments

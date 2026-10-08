@@ -7,7 +7,8 @@ import type { Card } from '../../shared/schemas/card.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { applyDaySyncWrites } from '../repository/card-batch.ts'
-import { createCard, getCard, listCardsByDay, listOpenPlans } from '../repository/cards.ts'
+import { createCard, getCard, listCardsByDay } from '../repository/cards.ts'
+import { listOpenPlans } from '../repository/open-plans.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
@@ -51,6 +52,8 @@ const HIS_LOGIN = 53_196_379
 const OPENINGS = ['DEAL:341997839', 'DEAL:342046468', 'DEAL:342074340']
 /** His two closes of 10-06: 342001982 closes the gold 0.01 (341997839), 342133428 the gold 0.15 (342074340). */
 const CLOSES = ['DEAL:342001982', 'DEAL:342133428']
+/** His three pending orders of 10-06 that ended unfilled: plans he may write, already closed, unticked (23B-5, D-359). */
+const CANCELLED = ['ORDER:385835207', 'ORDER:385835371', 'ORDER:385836186']
 
 async function connectorServing(snapshot: DealsSnapshot): Promise<TerminalSource> {
   fake = createServer((_request, response) => {
@@ -111,7 +114,7 @@ describe('preview, then one confirm', () => {
   it('writes exactly the rows he left ticked, with the broker’s figures, on the tab’s day', async () => {
     const { preview, apply, cards } = await journal()
     const seen = await preview()
-    expect(seen.proposal?.ok === true && seen.proposal.rows.map((row) => row.ticket)).toEqual([...OPENINGS, ...CLOSES])
+    expect(seen.proposal?.ok === true && seen.proposal.rows.map((row) => row.ticket)).toEqual([...CANCELLED, ...OPENINGS, ...CLOSES])
     expect(cards()).toEqual([])
 
     const response = await apply(seen.fingerprint, ['DEAL:341997839', 'DEAL:342074340'])
@@ -132,7 +135,8 @@ describe('preview, then one confirm', () => {
     expect((await apply(first.fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
 
     const second = await preview()
-    expect(second.proposal?.ok === true && second.proposal.rows).toEqual([])
+    // Only the cancelled orders' plans are still offered — opt-in, never ticked, and not his to have synced.
+    expect(second.proposal?.ok === true && second.proposal.rows.map((row) => [row.ticket, row.choice])).toEqual(CANCELLED.map((ticket) => [ticket, 'skip']))
     expect(second.proposal?.ok === true && second.proposal.synced.map((row) => row.ticket)).toEqual([...OPENINGS, ...CLOSES])
     expect((await apply(second.fingerprint, [])).status).toBe(201)
     expect(cards()).toHaveLength(5)
@@ -409,7 +413,7 @@ describe('a #result from each closing deal (23B-1d)', () => {
     const { preview, apply, cards } = await journal()
     expect((await apply((await preview()).fingerprint, OPENINGS)).status).toBe(201)
     const again = await preview()
-    expect(again.proposal?.ok === true && again.proposal.rows.map((row) => [row.ticket, row.choice])).toEqual([
+    expect(again.proposal?.ok === true && again.proposal.rows.filter((row) => !CANCELLED.includes(row.ticket)).map((row) => [row.ticket, row.choice])).toEqual([
       ['DEAL:342001982', 'write'], ['DEAL:342133428', 'write'],
     ])
     expect((await apply(again.fingerprint, CLOSES)).status).toBe(201)

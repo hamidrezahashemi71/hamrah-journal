@@ -65,7 +65,7 @@ async function serve(page: Page, accountId: string, login: number) {
     const openPlans = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as Card[]
     const ticketed = day.cards.filter((card) => card.mt5_ticket !== null)
     const proposal = proposeSync({
-      snapshot, instruments, binding: 'matching', ticketed, deletedTicketed: [], openPlans, clockHistory: [], balanceFacts: null,
+      snapshot, instruments, binding: 'matching', ticketed, deletedTicketed: [], openPlans, closedPlanIds: [], clockHistory: [], balanceFacts: null,
       scopeCards: day.cards, inScope: (one) => one >= DAY,
     })
     return { proposal, ticketed, scopeCards: day.cards }
@@ -121,7 +121,9 @@ test('⚠ by his five deals, every cause named; one “sync what’s missing” 
   await expect(dialog).toContainText(RECONCILE_EN.allExplained)
 
   const panel = dialog.getByRole('region', { name: SYNC_EN.missingTitle })
-  await expect(panel.locator('[data-sync-row]')).toHaveCount(5)
+  // His five deals, ticked; his three cancelled orders are plan rows too, unticked (23B-5), so the confirm still writes five.
+  await expect(panel.locator('[data-sync-row^="DEAL:"]')).toHaveCount(5)
+  await expect(panel.locator('[data-sync-row^="ORDER:"]').getByRole('checkbox', { checked: true })).toHaveCount(0)
   await expect(panel.locator('[data-sync-day]').first()).toHaveText(DAY)
   await panel.getByRole('button', { name: SYNC_EN.write(5) }).click()
 

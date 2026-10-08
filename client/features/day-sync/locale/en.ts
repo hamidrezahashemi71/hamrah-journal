@@ -55,7 +55,16 @@ const words = {
 
   synced: (count: number) => `Already in the journal: ${String(count)}.`,
   /** §31, approved: closing deals are rows since 23B-1d, so only the orders are left. */
-  notYet: (orders: number) => `Not synced yet: ${String(orders)} cancelled or expired orders.`,
+  /** §34 (23B-5), proposed: a plan the broker's own order state closes. */
+  ended: { CANCELED: 'cancelled', EXPIRED: 'expired', REJECTED: 'rejected' },
+  /** Under a plan row for an order already ended — unticked, written only if he wants the record. */
+  endedOrder: (state: string, brokerTime: string): ReactNode =>
+    `This order was ${state} at broker ${brokerTime}, so it is not ticked. If you tick it, the plan is written already closed.`,
+  closeAll: (count: number) => (count === 1 ? 'Close the plan MetaTrader ended' : `Close the ${String(count)} plans MetaTrader ended`),
+  closureLine: (hashtag: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
+    `${hashtag} ${time} — order ${ticket} ${state} at broker ${brokerTime}`,
+  closeOnly: (count: number) => (count === 1 ? 'Close 1 plan' : `Close ${String(count)} plans`),
+  closed: (count: number) => (count === 1 ? '1 plan closed.' : `${String(count)} plans closed.`),
 
   /**
    * A `#result` row (23B-1d) — `FARSI_COPY_REVIEW.md` §31, approved 2026-10-08. Its amount is that one deal's net:

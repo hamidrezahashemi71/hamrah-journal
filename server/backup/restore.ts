@@ -8,6 +8,7 @@ import { countJournal, createAccount, deleteAllAccounts } from '../repository/ac
 import { listAllOffsets, putBackOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
 import { createCard } from '../repository/cards.ts'
+import { putBackClosure } from '../repository/plan-closures.ts'
 import { takeBackup } from './export.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
@@ -207,6 +208,8 @@ function restoreStoredBackup(
       // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
       for (const card of linkedCardsLast(journal.cards)) createCard(db, card, 'as-recorded')
       for (const image of journal.card_images) createCardImage(db, image)
+      // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
+      for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

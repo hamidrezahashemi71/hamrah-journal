@@ -45,7 +45,7 @@ const CLOSE = deal({ ticket: 'DEAL:900000002', order: 900_000_002, deal_type: 'S
 function input(overrides: Partial<SyncInput> = {}): SyncInput {
   return {
     snapshot: { ...DEALS, deals: [OPEN, CLOSE], orders: [] }, instruments: [GOLD], binding: 'matching',
-    ticketed: [], deletedTicketed: [], openPlans: [], clockHistory: [], balanceFacts: null, scopeCards: [], inScope: (day) => day >= '2026-10-05', ...overrides,
+    ticketed: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], balanceFacts: null, scopeCards: [], inScope: (day) => day >= '2026-10-05', ...overrides,
   }
 }
 

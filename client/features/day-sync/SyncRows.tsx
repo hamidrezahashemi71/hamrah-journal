@@ -32,6 +32,8 @@ export function SyncRows({
   onChoose,
   withPlan,
   onPlan,
+  closeAll,
+  onCloseAll,
   currency,
 }: {
   proposal: Proposal
@@ -41,6 +43,9 @@ export function SyncRows({
   onChoose: (ticket: string, choice: SyncChoice) => void
   withPlan: ReadonlySet<string>
   onPlan: (ticket: string, on: boolean) => void
+  /** The group tick for the plans the broker's order state closes (23B-5). */
+  closeAll: boolean
+  onCloseAll: (on: boolean) => void
   currency: string
 }) {
   const words = useWords(DAY_SYNC_WORDS)
@@ -48,6 +53,8 @@ export function SyncRows({
   const risk = useWords(RISK_WORDS)
   const broker = useWords(BROKER_FACTS_WORDS)
   const closingHashtag = kindFilledFrom('DEAL', 'closing')?.hashtag ?? ''
+  /** The kind a closure closes — the plan an `ORDER:` is filled into — asked of the registry, never named (rule 7). */
+  const closedHashtag = kindFilledFrom('ORDER', 'opening')?.hashtag ?? ''
 
   const refusalText = (row: RowRefusal): ReactNode => {
     const { refusal } = row
@@ -158,7 +165,22 @@ export function SyncRows({
       )}
 
       {proposal.synced.length > 0 && <p className={styles.muted}>{words.synced(proposal.synced.length)}</p>}
-      {proposal.not_yet.ended_orders > 0 && <p className={styles.muted}>{words.notYet(proposal.not_yet.ended_orders)}</p>}
+      {proposal.closures.length > 0 && (
+        <div data-sync-closures>
+          <label className={styles.pick}>
+            <input type="checkbox" checked={closeAll} onChange={(event) => { onCloseAll(event.target.checked) }} />
+            {words.closeAll(proposal.closures.length)}
+          </label>
+          <ul className={styles.rows}>
+            {proposal.closures.map((row) => (
+              <li className={styles.row} key={row.ticket} data-sync-closure={row.ticket}>
+                {words.closureLine(closedHashtag, clockTime(row.plan.occurred_at), ticketNumber(row.ticket), words.ended[row.state], clockTimeSeconds(row.broker_time))}
+                {row.clock_assumed && <p className={styles.note}>{words.clockAssumed}</p>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </>
   )
 }

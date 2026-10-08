@@ -2,6 +2,7 @@ import type { ClockRefusal } from '../broker-clock.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrderRefusal } from '../schemas/day-order.ts'
+import type { ClosedOrderState } from '../schemas/plan-closure.ts'
 import type { Ticket } from '../schemas/primitives.ts'
 import type { Binding, FillRefusal } from '../terminal-fill.ts'
 import type { TradeRefusal } from '../trade-fill.ts'
@@ -132,12 +133,42 @@ export interface SyncRow {
    */
   readonly opening_sum: { readonly sum_minor: number; readonly initial_minor: number } | null
   /**
+   * **A `#plan` row for a pending order that already ended unfilled** (day 23B-5, spec §3's last row, D-313's opt-in):
+   * the order's end, written as the plan's closure in the same transaction. Such a row starts unticked — a plan already
+   * dead is written only if he wants the record. Null on every other row.
+   */
+  readonly closure: ClosureFacts | null
+  /**
    * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
    * card unasked), he deleted the card that held it (D-324), or — on a `#result` — the `#trade` row it settles is
    * itself on skip, since the two travel together (23B-1d), or no `#trade` holds its opening deal although it was read
    * (`unrecorded`: written now, the link could never be made, D-335; owner's ruling, 23B-2) — then `skip`.
    */
   readonly choice: Exclude<SyncChoice, 'link'>
+}
+
+/** How a pending order ended without filling, as the broker records it — the evidence a closure keeps. */
+export interface ClosureFacts {
+  readonly state: ClosedOrderState
+  /** The broker's stamp of the order's end, verbatim. */
+  readonly broker_time: string
+  /** That end, placed by the offset of its own date (D-352). */
+  readonly closed_at: string
+}
+
+/**
+ * **A plan in the journal whose order ended without filling** (day 23B-5, spec §3, D-359): the broker's own order state
+ * closes it, with that state as evidence. `ticket` is the order's — the closure's id in the apply. Written together, by
+ * one tick for the group (`scope-warden`): each is the broker's fact, not a choice per row.
+ */
+export interface ClosureRow extends ClosureFacts {
+  readonly ticket: Ticket
+  /** The live plan holding the order's ticket. */
+  readonly plan: { readonly card_id: string; readonly occurred_at: string }
+  readonly symbol: string
+  /** The local day of the order's end — the tab the closure belongs to. */
+  readonly day: string
+  readonly clock_assumed: boolean
 }
 
 export interface SyncedRow {
@@ -149,12 +180,6 @@ export type RowRefusal =
   | { readonly ticket: Ticket; readonly symbol: string; readonly refusal: TradeRefusal | FillRefusal }
   | { readonly ticket: Ticket; readonly symbol: string; readonly refusal: { reason: 'no-entry' } }
   | { readonly ticket: Ticket; readonly symbol: string; readonly refusal: { reason: DayOrderRefusal['reason']; detail: string } }
-
-/** Facts read and not synced by this session — counted, with no control (D-310, scope-warden). */
-export interface NotYetSynced {
-  /** Cancelled, expired or rejected orders set up today: 23B-2's closures. Closing deals are rows since 23B-1d. */
-  readonly ended_orders: number
-}
 
 export type SyncRefusal =
   /** The terminal is not this account's login, or the account names none (D-244). */
@@ -170,7 +195,8 @@ export type DaySyncProposal =
       readonly rows: readonly SyncRow[]
       readonly synced: readonly SyncedRow[]
       readonly refused: readonly RowRefusal[]
-      readonly not_yet: NotYetSynced
+      /** Plans the broker's order state closes (23B-5) — what used to be a count of ended orders. */
+      readonly closures: readonly ClosureRow[]
     }
 
 /**

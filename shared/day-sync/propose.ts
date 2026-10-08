@@ -4,7 +4,7 @@ import { placeStamp, withReading } from '../clock-history.ts'
 import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
-import type { DayOrder, OrderState } from '../schemas/day-order.ts'
+import type { DayOrder } from '../schemas/day-order.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { planFillFor } from '../terminal-fill.ts'
@@ -13,6 +13,7 @@ import { linkFillFor } from './link-fill.ts'
 import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
 import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
 import { balanceRowsOf } from './balance-rows.ts'
+import { closureFactsOf, closureRows } from './closure-rows.ts'
 import { resultRows } from './result-rows.ts'
 import type { DaySyncInput, SyncInput } from './sync-input.ts'
 
@@ -27,13 +28,11 @@ import type { DaySyncInput, SyncInput } from './sync-input.ts'
  *
  * The rows are **`#plan` from a pending order, `#trade` from an opening deal and `#result` from a closing deal**
  * (D-310; results since 23B-1d, `result-rows.ts`). A row beside a card he typed may be linked to it, filling only its
- * blank columns (23B-1, D-311, D-323). Closures are 23B-2's; what they would act on is counted, never written.
+ * blank columns (23B-1, D-311, D-323). A pending order that ended unfilled closes the plan holding it, or — with no
+ * plan — is an unticked `#plan` row carrying its closure (23B-5, `closure-rows.ts`, D-359).
  */
 
 export type { DaySyncInput, SyncInput }
-
-/** How an order ended without filling: 23B-2's closures, counted here (D-310: no plan already dead). */
-const ENDED: readonly OrderState[] = ['CANCELED', 'EXPIRED', 'REJECTED']
 
 export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   const { day, dayCards, ...facts } = input
@@ -80,17 +79,17 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   const planOrders = new Map<string, DayOrder>()
   const synced: SyncedRow[] = []
   const refused: RowRefusal[] = []
-  let endedOrders = 0
+  const ended: DayOrder[] = []
   const closings: Deal[] = []
 
   for (const order of byStamp(snapshot.orders, (row) => row.setup_unix)) {
-    if (planKind === null || !isToday(order.setup_unix)) continue
+    if (planKind === null) continue
     const pending = PendingTypeSchema.safeParse(order.placed_type)
     if (!pending.success) continue // a market order is an execution, never a plan (R-c, D-313)
-    if (ENDED.includes(order.state)) {
-      endedOrders += 1
-      continue
-    }
+    const closure = closureFactsOf(order, placed)
+    if (closure !== null) ended.push(order) // its plan's closure, judged on the day it ended (`closure-rows.ts`)
+    if (closure !== null && planTickets.has(order.ticket)) continue
+    if (!isToday(order.setup_unix)) continue
     const position = order.position_id === null ? null : `POSITION:${String(order.position_id)}`
     if (planTickets.has(order.ticket) || (position !== null && planTickets.has(position))) {
       synced.push({ ticket: order.ticket, kind: planKind.id })
@@ -119,7 +118,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
         ticket: order.ticket, kind: planKind.id, day, symbol: order.symbol, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
         clock_assumed: assumedOf(order.setup_unix),
         columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
-        plan: null,
+        plan: null, closure: closure === null ? null : { state: closure.state, broker_time: closure.broker_time, closed_at: closure.closed_at },
       },
       twinOf(fill.seed, occurredAt, onDay(handPlans, day)),
       deletedHolding(deletedPlans, [order.ticket, ...(position === null ? [] : [position])]),
@@ -165,7 +164,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
           ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
           mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
         },
-        plan: planOf(fill, plans, planOrders),
+        plan: planOf(fill, plans, planOrders), closure: null,
       },
       twinOf(fill.seed, occurredAt, onDay(handTrades, day)),
       deletedHolding(deletedTrades, [fill.mt5_ticket]),
@@ -193,7 +192,12 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     refused.push({ ticket: order.ticket, symbol: order.symbol, refusal: { reason: order.reason, detail: order.detail } })
   }
 
-  return { ok: true, rows, synced, refused, not_yet: { ended_orders: endedOrders } }
+  const closed = closureRows({
+    ended, plans, closedPlanIds: new Set(input.closedPlanIds), openPlanIds: new Set(input.openPlans.map((card) => card.id)),
+    placed, inScope: input.inScope,
+  })
+  synced.push(...closed.synced)
+  return { ok: true, rows, synced, refused, closures: closed.closures }
 }
 
 /**
@@ -240,6 +244,7 @@ function withChoice(core: RowCore, twin: Card | null, deleted: DeletedHolder | n
     // beside a twin that already names its plan, where linking could never land it (`data-integrity-reviewer`, 23B-1).
     plan_twin: typedPlan === null || core.plan !== null || (twin !== null && twin.from_plan_card_id !== null) ? null : twinFacts(typedPlan),
     opening_sum: null,
-    choice: twin === null && deleted === null ? 'write' : 'skip',
+    // A plan for an order already ended is written only if he asks (spec §3's last row): a dead plan, unticked.
+    choice: twin === null && deleted === null && core.closure === null ? 'write' : 'skip',
   }
 }

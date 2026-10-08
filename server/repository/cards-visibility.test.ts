@@ -146,7 +146,7 @@ describe('every query against cards chooses whether it sees deleted cards', () =
     'server/repository/cards.ts#listCardsByMonth',
     'server/repository/cards.ts#countCardsByDayInMonth',
     'server/repository/cards.ts#listBalanceAffectingCards',
-    'server/repository/cards.ts#OPEN_PLANS_SQL',
+    'server/repository/open-plans.ts#OPEN_PLANS_SQL',
     'server/repository/deleted-cards.ts#deleteCard',
     'server/repository/deleted-cards.ts#restoreCard',
     'server/repository/deleted-cards.ts#listDeletedCardsByDay',

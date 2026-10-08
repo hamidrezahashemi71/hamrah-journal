@@ -17,6 +17,8 @@ import { nextSortIndex } from '../domain/ordering.ts'
 import { deleteMediaFiles, mediaRelativePath, writeMediaFile } from '../media/storage.ts'
 import * as accounts from '../repository/accounts.ts'
 import * as cardImages from '../repository/card-images.ts'
+import { listClosuresByCards } from '../repository/plan-closures.ts'
+import { openingBalanceCards } from '../../shared/reconcile/opening-balance-cards.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
 import { accountBalanceMinor, listAccountsWithBalance } from './account-balance.ts'
@@ -24,6 +26,7 @@ import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
 import { clockNoticeRoutes } from './clock-notice.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
+import { planRoutes } from './plans.ts'
 import { healthRoutes } from './health.ts'
 import {
   ImageOrderSchema,
@@ -171,9 +174,11 @@ export function createApp({
       return c.json(account, 201)
     })
 
+    /** With its `#balance` cards before the first trade (23B-5, D-361): what an edit of the initial balance warns about. */
     .get('/api/accounts/:id', (c) => {
       const account = accounts.getAccount(db, c.req.param('id'))
-      return account === null ? c.json(notFound, 404) : c.json(account)
+      if (account === null) return c.json(notFound, 404)
+      return c.json({ ...account, opening_balance_cards: openingBalanceCards(cards.listBalanceAffectingCards(db, account.id)) })
     })
 
     .patch('/api/accounts/:id', zValidator('json', UpdateAccountInputSchema), (c) => {
@@ -231,21 +236,11 @@ export function createApp({
         day,
         cards: dayCards,
         images: cardImages.listImagesByCards(db, dayCards.map((card) => card.id)),
+        closures: listClosuresByCards(db, dayCards.map((card) => card.id)), // the plans closed or withdrawn (23B-5)
         balances,
         balance_minor: currentBalance(account.initial_balance_minor, results),
         ...dayLoss(account.initial_balance_minor, results, day), // the daily loss limit's two figures (D-205)
       })
-    })
-
-    /**
-     * The plans no trade has been recorded from yet — derived by a join, never a status column
-     * (Part 2 §9). Account-wide rather than per day: a plan written before the open is still open
-     * when the day tab moves on.
-     */
-    .get('/api/accounts/:id/open-plans', (c) => {
-      const account = accounts.getAccount(db, c.req.param('id'))
-      if (account === null) return c.json(notFound, 404)
-      return c.json(cards.listOpenPlans(db, account.id))
     })
 
     /**
@@ -306,6 +301,8 @@ export function createApp({
     .route('/api', deletedCardRoutes({ db, now, mediaRoot, backupsRoot }))
     /** The one-time notice that the broker's clock moved — `clock-notice.ts` (23B-4). */
     .route('/api', clockNoticeRoutes({ db, now }))
+    /** The open plans, and "I withdrew this plan" with its undo — `plans.ts` (23B-5, D-359). */
+    .route('/api', planRoutes({ db, now, newId }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

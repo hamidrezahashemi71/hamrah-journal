@@ -3,9 +3,11 @@ import { z } from 'zod'
 import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
+import { closureIssues } from './backup-closures.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema, type CardImage } from './card-image.ts'
+import { PlanClosureSchema } from './plan-closure.ts'
 import { IsoInstantSchema } from './primitives.ts'
 
 /**
@@ -60,6 +62,8 @@ const BackupShapeSchema = z.strictObject({
    * something an older backup may take away.
    */
   broker_clock_offsets: z.array(BrokerClockOffsetSchema).optional(),
+  /** **Closed plans** (day 23B-5, D-359): optional for the same reason. Left out, a restore would reopen every one. */
+  plan_closures: z.array(PlanClosureSchema).optional(),
 })
 
 /**
@@ -157,6 +161,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   }
 
   const cardIds = new Set(backup.cards.map((card) => card.id))
+  for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 
   backup.cards.forEach((card, index) => {
     if (!accountIds.has(card.account_id)) {

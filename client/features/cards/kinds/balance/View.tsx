@@ -5,6 +5,7 @@ import { BrokerClock } from '../../broker-facts/BrokerFacts.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import { BALANCE_KIND_WORDS } from './locale/index.ts'
+import shared from '../shared.module.css'
 import styles from './View.module.css'
 
 /**
@@ -12,9 +13,10 @@ import styles from './View.module.css'
  *
  * The amount carries its own sign in **plain** ink: money he added or took out is not a gain or a loss (D-340), so it
  * is never drawn in the profit or loss colour. It moves the rail like a result, because it moves the balance. Under the
- * header: what it was, and the broker's ticket — the same bare number his History tab shows (D-325).
+ * header: what it was, and the broker's ticket — the same bare number his History tab shows (D-325); then his own text
+ * and screenshots (23B-5, D-360).
  */
-export function BalanceOperationView({ card, definition, balanceAfterMinor, actions, dateNote, fold }: CardViewProps) {
+export function BalanceOperationView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold }: CardViewProps) {
   const words = useWords(BALANCE_KIND_WORDS)
   const amount = card.amount_minor
   return (
@@ -25,6 +27,7 @@ export function BalanceOperationView({ card, definition, balanceAfterMinor, acti
       stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} />}
       actions={actions}
       dateNote={dateNote}
+      media={media}
       fold={fold}
       amount={amount === null ? undefined : <Money minor={amount} signed />}
       balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
@@ -33,6 +36,12 @@ export function BalanceOperationView({ card, definition, balanceAfterMinor, acti
         {amount !== null && amount < 0 ? words.withdrawal : words.deposit}
         {card.mt5_ticket !== null && <> · <bdi dir="ltr">{ticketNumber(card.mt5_ticket)}</bdi></>}
       </p>
+      {/* His own words on it (23B-5, D-360), as on every kind. */}
+      {card.body !== '' && (
+        <p className={shared.body} dir="auto" data-prose>
+          {card.body}
+        </p>
+      )}
     </CardShell>
   )
 }

@@ -30,7 +30,7 @@ const LATER: BalanceDeal = { ticket: 'DEAL:400000001', broker_time_unix: FIRST_T
 
 function input(overrides: Partial<SyncInput> = {}): SyncInput {
   return {
-    snapshot: DEALS, instruments: [], binding: 'matching', ticketed: [], deletedTicketed: [], openPlans: [], clockHistory: [],
+    snapshot: DEALS, instruments: [], binding: 'matching', ticketed: [], deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [],
     balanceFacts: { initialBalanceMinor: HIS_INITIAL, readsTheOpening: true }, openedOn: '2026-10-06',
     scopeCards: [], inScope: (day) => day >= '2026-10-06', ...overrides,
   }

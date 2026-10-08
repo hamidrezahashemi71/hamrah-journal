@@ -12,7 +12,9 @@ import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { listDeletedTicketedCards, listTicketedCards } from '../repository/card-batch.ts'
-import { listCardsByDay, listOpenPlans } from '../repository/cards.ts'
+import { listCardsByDay } from '../repository/cards.ts'
+import { listOpenPlans } from '../repository/open-plans.ts'
+import { closedPlanIds } from '../repository/plan-closures.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { recordMeasuredClock } from './record-clock.ts'
@@ -63,6 +65,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       dayCards: listCardsByDay(db, account.id, day),
       deletedTicketed: listDeletedTicketedCards(db, account.id),
       openPlans: listOpenPlans(db, account.id),
+      closedPlanIds: closedPlanIds(db, account.id),
     })
     return { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }

@@ -50,6 +50,11 @@ export interface CardViewProps {
    */
   media?: React.ReactNode
   /**
+   * **How a plan closed** (day 23B-5, D-359) — built by the list from the day's closures, placed by the kind under its
+   * position. Only a plan is ever closed, so only its view places it; the list still names no kind.
+   */
+  closure?: React.ReactNode
+  /**
    * Whether the row is folded and what stays when it is (14c) — built by the list, handed straight to `CardShell`.
    * Threaded like `actions`: the View places it and never reads it.
    */
@@ -190,7 +195,8 @@ export type CardKindUi = CardKindUiCommon & (
    * Only a sync writes it (`#balance`, 23B-4): no form, so nothing here could open one — no picker button, no digit, no
    * edit. Mirrors the shared registry's `entry` (`registry.test.ts`).
    */
-  | { entry: 'sync-only' }
+  /** Written by a sync only (23B-4); since 23B-5 its form edits his text and images, never the broker's facts (D-360). */
+  | { entry: 'sync-only'; Form: (props: CardFormProps) => React.ReactNode }
 )
 
 interface CardKindUiCommon {
