@@ -13,13 +13,13 @@ import { usePositionForm } from '../../risk/PositionForm.tsx'
 import { checksOf, RiskPlanNote, RrPlanNote } from '../../risk/PositionNotes.tsx'
 import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
 import {
-  NoBalance,
   RiskGroup,
   RiskMoneyField,
   RiskPercentField,
   RiskRow,
   VolumeField,
 } from '../../risk/RiskFields.tsx'
+import { NoBalance } from '../../risk/RiskNotices.tsx'
 import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'

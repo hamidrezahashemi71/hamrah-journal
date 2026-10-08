@@ -5,6 +5,7 @@ import { SNAPSHOT } from '../server/test-support/terminal-snapshot.ts'
 import { localDay } from '../shared/time.ts'
 import type { TerminalReading, TerminalSnapshot } from '../shared/schemas/terminal.ts'
 import { openDayOf } from './account-api.ts'
+import { pick } from './form-cases.ts'
 
 /**
  * **Filling a `#plan` from MetaTrader** (day 18).
@@ -268,6 +269,8 @@ test('a stale hand-written draft cannot overwrite what the terminal supplied', a
 
   // Abandon a hand-written plan: open the picker's #plan, type a different entry, close without saving.
   await page.getByRole('button', { name: '#plan' }).click()
+  // He picks gold first: with two instruments the price boxes are inert until he does (D-273, D-305).
+  await pick(page, 'Symbol', 'XAUUSD')
   await page.getByRole('dialog').getByLabel('Entry').fill('1234.56')
   await page.getByRole('dialog').getByLabel('Notes').fill('a plan I walked away from')
 

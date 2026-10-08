@@ -887,3 +887,14 @@ is named so the answer is a fact about his journal rather than a refusal, and it
 
 **The question:** does `چیزی تغییر نکرده` read as *there was nothing to save* rather than as *the button did
 not work*? That is the one way this sentence could fail.
+
+## 27. Two instruments, and no symbol picked yet (day 22) — **APPROVED by the owner, 2026-10-08**
+
+One string, in `client/features/cards/risk/locale/`, beside §4's position boxes. With US30 beside XAUUSD the
+journal no longer picks an instrument for him (D-273, D-305), so until he picks one the three price boxes are
+disabled — a price has no format until its symbol says how many decimals it has — and this line, said once
+under them, is why. It was proposed and approved in the same session, before any code used it.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `position.pickSymbolFirst` | under Entry / Stop / Target, while Symbol is empty and there is more than one instrument | Pick a symbol first — the price format depends on it. | اول نماد را انتخاب کنید — قالب قیمت به آن بستگی دارد. |

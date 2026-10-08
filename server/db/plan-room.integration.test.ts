@@ -161,7 +161,9 @@ describe('the instruments table', () => {
    * constant factor, invisibly.
    */
   it('is seeded with XAUUSD and the values the calculator is checked against', () => {
-    const row = temp.db.prepare('SELECT * FROM instruments').all()
+    // Gold's row by name: US30 joined on day 22 (0013), and its own row is pinned by hand in
+    // `instruments.integration.test.ts`. A whole-table read here would be asserting a table of one.
+    const row = temp.db.prepare("SELECT * FROM instruments WHERE symbol = 'XAUUSD'").all()
 
     expect(row).toEqual([
       {

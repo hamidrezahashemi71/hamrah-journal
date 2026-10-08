@@ -12,8 +12,10 @@ import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
  *   field instead of inferred by subtracting a balance movement from a profit.
  * - `DEAL:342074340` is 0.15 lot at **-1.13**, where "seven dollars per lot per side" predicts -1.05.
  *   It is the counter-example that keeps a per-lot rate out of this codebase.
- * - `DEAL:342046468` is **US30**, which the journal deliberately has no `instruments` row for (D-273).
- *   It is here so the refusal can be seen naming the broker's exact string.
+ * - `DEAL:342046468` is **US30** — position 385787639, the fill that proves migration 0013's multiplier
+ *   (D-274). Until day 22 the journal had no row for it (D-273) and it was here to be refused by the
+ *   broker's exact string; since 0013 it is offered, and that refusal is proved by deleting the row in
+ *   the one test that needs its absence (`terminal-deals.integration.test.ts`).
  * - `balance_deals_omitted: 10` is his ten deposits, left out by the connector and counted.
  *
  * The clock samples are the measurement itself: US30 and XAUUSD two seconds apart against one host

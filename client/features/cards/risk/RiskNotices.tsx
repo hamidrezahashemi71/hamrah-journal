@@ -1,0 +1,37 @@
+import { useWords } from '../../../app/locale/useWords.ts'
+import { RISK_WORDS } from './locale/index.ts'
+import styles from './Risk.module.css'
+
+/**
+ * **The sentences a position form says instead of boxes it cannot offer yet** — no instruments, no symbol
+ * picked, no balance. Moved out of `RiskFields.tsx` on day 22 (D-305), when the third of them would have
+ * taken that file past its ceiling; they share nothing with the boxes but the stylesheet.
+ */
+
+/** There is no instrument to price against. A sentence, because it should never happen. */
+export function NoInstruments() {
+  const words = useWords(RISK_WORDS).fields
+  return <p className={styles.unavailable}>{words.noInstruments}</p>
+}
+
+/**
+ * **No symbol is chosen, so the prices have no format yet** (D-273, D-305). Said once under the price
+ * row rather than as three identical hints; each inert box points at it by `aria-describedby`.
+ */
+export function PickSymbolFirst({ id }: { id: string }) {
+  const words = useWords(RISK_WORDS).position
+  return <p className={styles.unavailable} id={id}>{words.pickSymbolFirst}</p>
+}
+
+/**
+ * The balance has not arrived, so a percentage has nothing to be a percentage **of**.
+ *
+ * Said out loud rather than sized against zero. A prop account can genuinely sit at zero, so an
+ * unknown balance and an empty one cannot share a value — and a form that quietly answered "even
+ * the smallest lot risks more than that" would be blaming the stop for a request that never landed.
+ * The prices above still work and still save; only the sizing waits.
+ */
+export function NoBalance() {
+  const words = useWords(RISK_WORDS).fields
+  return <p className={styles.unavailable}>{words.noBalance}</p>
+}

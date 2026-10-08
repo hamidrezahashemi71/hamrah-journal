@@ -3,7 +3,8 @@ import { useState } from 'react'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
-import { cardHasPosition, resolveSymbol, shownPosition, valuesOf } from './positionRules.ts'
+import { cardHasPosition, shownPosition, valuesOf } from './positionRules.ts'
+import { resolveSymbol } from './symbol.ts'
 import type { Direction } from './types.ts'
 import { useRiskDraft, type RiskForm } from './useRiskDraft.ts'
 
@@ -158,7 +159,8 @@ export function usePositionForm({
        * silently reinterpret every one of them. Choosing "—" empties them for the plainer reason
        * that a card with no position should not be showing prices.
        */
-      if (next !== workingSymbol) risk.reset()
+      // From no symbol at all there is no price to reinterpret, so the risk he typed stays (D-305).
+      if (next !== workingSymbol && workingSymbol !== null) risk.reset()
     },
     instrument,
     instruments,
@@ -193,6 +195,9 @@ export function usePositionForm({
         },
         // Parsed rather than trusted: a draft is untrusted input like any other (`draft.ts`).
         values.direction === 'SHORT' ? 'SHORT' : 'LONG',
+        // The restored symbol's scale, not this render's: `instrument` is still the one before the
+        // restore, and with two rows it may be none at all (D-305). No row, no price parsed.
+        instruments.find((row) => row.symbol === restoredSymbol)?.price_scale ?? null,
       )
     },
   }

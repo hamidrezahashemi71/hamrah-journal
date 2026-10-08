@@ -11,6 +11,7 @@ import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
 import { MigrationRefused } from './db/migrate-policy.ts'
 import { imageBeforeMigrations } from './db/pre-migration-image.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, MEDIA_ROOT } from './db/paths.ts'
+import { readClientBuild, readGitCommit } from './build-id.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
@@ -125,6 +126,8 @@ const app = createApp({
   backupsRoot: BACKUPS_ROOT,
   // The first successful write of each day backs the journal up (D-212). No timer: nothing runs until he writes.
   dailyBackup: createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() }),
+  // Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
+  identity: { commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) },
 })
 
 /**

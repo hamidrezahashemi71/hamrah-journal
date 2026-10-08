@@ -68,18 +68,27 @@ export function openingDraft(card: Card | CardSeed | undefined, context: RiskCon
  * `targetTouched` is true whenever a target came back, for `draftFromCard`'s reason and erring the
  * same way: the cost of being wrong here is a target that stops following the stop, which is never
  * data loss.
+ *
+ * `scale` is the **restored symbol's**, handed in by the caller, or null when that symbol is not in the
+ * table — and then no price is parsed at all (D-305), rather than read at some other instrument's scale.
  */
-export function draftFromTexts(texts: RiskTexts, direction: Direction, scale: number): RiskDraft {
+export function draftFromTexts(texts: RiskTexts, direction: Direction, scale: number | null): RiskDraft {
   const base = initialDraft(direction)
-  const targetScaled = parsePositiveScaled(texts.target, scale, 'price')
 
   return {
     ...base,
-    entryScaled: parsePositiveScaled(texts.entry, scale, 'price'),
-    stopScaled: parsePositiveScaled(texts.stop, scale, 'price'),
-    targetScaled,
+    ...pricesFromTexts(texts, scale),
     volumeLotsHundredths: parsePositiveScaled(texts.volume, HUNDREDTHS_SCALE, 'volume'),
     riskPctBp: parseRiskPctBp(texts.riskPct) ?? base.riskPctBp,
-    targetTouched: targetScaled !== null,
   }
+}
+
+/** The three prices of a restored draft, at `scale` — none at all without one. */
+export function pricesFromTexts(
+  texts: Pick<RiskTexts, 'entry' | 'stop' | 'target'>,
+  scale: number | null,
+): Pick<RiskDraft, 'entryScaled' | 'stopScaled' | 'targetScaled' | 'targetTouched'> {
+  const price = (text: string): number | null => (scale === null ? null : parsePositiveScaled(text, scale, 'price'))
+  const targetScaled = price(texts.target)
+  return { entryScaled: price(texts.entry), stopScaled: price(texts.stop), targetScaled, targetTouched: targetScaled !== null }
 }

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import path from 'node:path'
 import { pathToFileURL } from 'node:url'
 
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from '../http/listen.ts'
@@ -21,12 +22,14 @@ import { imageBeforeMigrations } from './pre-migration-image.ts'
  * point D-261 promises exists whichever path applied the migration — and it **prints the image's name**,
  * because a backup nobody can name is one nobody will find.
  *
- * ## The procedure this belongs to
+ * ## The procedure this belongs to — and whose hands run it
  *
- * A session that adds a migration runs this as its **last** step, after the full `pnpm verify` is
- * green, and then restarts the journal server and the connector. That is the one sanctioned moment for
- * touching those two services: the owner should never discover his journal refusing to start because a
- * session left a migration pending. `CLAUDE.md` carries the rule.
+ * **The owner runs it, not a session** (D-309, 2026-10-08). Until then rule 19 had a session stop his two
+ * services, run this, and start them again. A session can be suspended between any two of those steps,
+ * and a journal left stopped with a migration half-way to applied is worse than one never touched — so a
+ * session that adds a migration now ends with `pnpm verify` green and `dist/` rebuilt, and hands him the
+ * three commands (`-Stop`, this, `-Start`) as the first thing in its final message. `CLAUDE.md` rules 18
+ * and 19 carry it.
  *
  * ## And it refuses while the journal server is up
  *
@@ -75,7 +78,9 @@ export async function main(): Promise<void> {
       beforeApply: (pending) => {
         fs.mkdirSync(BACKUPS_ROOT, { recursive: true })
         const image = imageBeforeMigrations({ db, dbFile: DB_FILE, backupsRoot: BACKUPS_ROOT, pending, now: new Date() })
+        // The folder AND the file in it, so the rollback point is named down to what he would copy back (D-261b).
         console.log(`db:migrate — image before anything was applied: ${image}`)
+        console.log(`db:migrate — the image's journal file: ${path.join(image, path.basename(DB_FILE))}`)
       },
     })
 
@@ -87,7 +92,7 @@ export async function main(): Promise<void> {
     }
 
     console.log(`db:migrate — applied ${String(applied.length)}: ${applied.join(', ')}`)
-    console.log('db:migrate — restart the journal server and the connector now, and confirm both are listening')
+    console.log('db:migrate — now start the journal server and the connector again (install-startup.ps1 -Start), and confirm both are listening')
   } catch (cause: unknown) {
     // A refusal cannot reach here — this is the deliberate path — so if one does, the policy and this
     // caller disagree about what deliberate means, and that is worth saying rather than swallowing.

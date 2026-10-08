@@ -86,6 +86,8 @@ test('every box that holds a number, a date or a time is left-to-right, and -440
     await isLeftToRightBox(box(label), label)
   }
   // A leading sign is where an RTL box goes wrong first. Typed a key at a time, as a person does.
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await apply(page, { label: 'Symbol', select: 'XAUUSD' })
   await box('Entry').pressSequentially('-4400.00')
   await expect(box('Entry')).toHaveValue('-4400.00')
   await isLeftToRightBox(box('Entry'), 'Entry holding -4400.00')
@@ -114,6 +116,8 @@ test('every figure reads in the order it is written — money, risk, the strip d
   const sentence = 'فروش XAUUSD در 4400.00 با حد ضرر 4410.00'
   await page.getByRole('button', { name: '#plan' }).click()
   await apply(page, { label: 'Notes', fill: sentence })
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await apply(page, { label: 'Symbol', select: 'XAUUSD' })
   await apply(page, { label: 'Entry', fill: '4400.00' })
   await apply(page, { label: 'Stop', fill: '4399.00' })
   await apply(page, { label: 'Time', fill: '1332' })

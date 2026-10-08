@@ -51,7 +51,9 @@ export function ConfirmFromFill({ instrument, login, onConfirmed }: ConfirmFromF
   const stored = fillConfirmationOf(instrument)
 
   return (
-    <section className={styles.section} aria-label={words.title}>
+    // Scoped by symbol exactly as `InstrumentSpec` scopes its own section: with two rows, `words.title`
+    // alone was two landmarks with one accessible name (day 22). No new string.
+    <section className={styles.section} aria-label={`${words.title} — ${instrument.symbol}`}>
       <h3 className={styles.heading}>{words.title}</h3>
 
       {stored !== null && (

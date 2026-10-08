@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { pick } from './form-cases.ts'
 import { dialogClosed, openADay } from './helpers.ts'
 
 /**
@@ -22,6 +23,8 @@ async function fill(page: Page, label: string, value: string): Promise<void> {
 }
 
 async function aPosition(page: Page, target: string): Promise<void> {
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await pick(page, 'Symbol', 'XAUUSD')
   await fill(page, 'Entry', '4400.00')
   await fill(page, 'Stop', '4399.00')
   await fill(page, 'Target', target)

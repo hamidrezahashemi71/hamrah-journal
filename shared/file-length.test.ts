@@ -47,7 +47,9 @@ const RECORDED_ON_11E: Readonly<Record<string, number>> = Object.freeze({
 
 /** Today's ceilings. Lower one when a file shrinks; delete one when a file gets under the limit. Never add. */
 const GRANDFATHERED: Readonly<Record<string, number>> = {
-  'server/http/app.ts': 487,
+  // Day 22: `/api/health`'s build identity (D-308) would have taken this past its ceiling, so the route and
+  // its D-070 reasoning moved to `health.ts` whole. Eighteen lines paid off.
+  'server/http/app.ts': 469,
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.
@@ -56,7 +58,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // express moved to `card-refusals.ts` and the ceiling came down with the file. A ratchet is never
   // paid for by deleting the reasoning — when the choice is trim the comments or extract, extract.
   'server/repository/cards.ts': 280,
-  'client/features/cards/risk/RiskFields.tsx': 302,
+  // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
+  // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off.
+  'client/features/cards/risk/RiskFields.tsx': 291,
   'client/features/cards/risk/recompute.ts': 310,
   // `shared/schemas/card.ts` paid its debt off on day 18 and left this list. `mt5_ticket` could not be
   // added to a file 57 lines over the limit, so the two cross-column rules — pure, and naming no kind —

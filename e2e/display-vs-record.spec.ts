@@ -77,6 +77,8 @@ test('#plan: Ctrl+Enter from inside Risk amount saves the request the card can r
 
   await page.getByRole('button', { name: '#plan' }).click()
   await apply(page, { label: 'Notes', fill: 'Sized in dollars, saved by the chord' })
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await apply(page, { label: 'Symbol', select: 'XAUUSD' })
   await apply(page, { label: 'Entry', fill: '4394.12' })
   await apply(page, { label: 'Stop', fill: '4384.12' })
   const money = page.getByRole('dialog').getByLabel('Risk amount', { exact: true })
@@ -105,6 +107,9 @@ test('#plan: a restored draft, tabbed through, keeps the volume he typed and sho
   await openADay(page, 'Screen and row restored draft')
 
   await page.getByRole('button', { name: '#plan' }).click()
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305) —
+  // and the restore below must bring the prices back at the RESTORED symbol's scale, not none (D-305).
+  await apply(page, { label: 'Symbol', select: 'XAUUSD' })
   await apply(page, { label: 'Entry', fill: '4394.12' })
   await apply(page, { label: 'Stop', fill: '4380.79' })
   await expect(page.getByRole('dialog').getByLabel('Volume (lots)', { exact: true })).toHaveValue('0.07')
@@ -146,6 +151,8 @@ test('#trade: recorded from a plan and saved untouched — the row holds what th
 
   await page.getByRole('button', { name: '#plan' }).click()
   await apply(page, { label: 'Notes', fill: 'Long from the level' })
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await apply(page, { label: 'Symbol', select: 'XAUUSD' })
   await apply(page, { label: 'Entry', fill: '4394.12' })
   await apply(page, { label: 'Stop', fill: '4389.12' })
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()

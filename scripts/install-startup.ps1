@@ -162,6 +162,11 @@ function Start-Target {
   }
   Start-Process -FilePath 'wscript.exe' -ArgumentList "`"$($Target.Hidden)`""
   Write-Host "Started the $($Target.Name). $($Target.Opens)  (log: $($Target.Log))"
+  # A start never upgrades the journal (D-294), so a pending migration makes the server refuse and exit,
+  # silently, behind wscript. Said once here so he is never stuck (D-309) - a line, not a probe.
+  if ($Target.Port -eq 8787) {
+    Write-Host "If the journal does not come up, read that log: a pending migration is refused there by name - run 'pnpm db:migrate', then -Start again."
+  }
 }
 
 $chosen = Select-Targets

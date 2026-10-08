@@ -30,6 +30,9 @@ export const TIME: Step = { label: 'Time', fill: '1430' }
  * Values are typed in the format the form writes back (`0.50`, not `0.5`). A reformatted number is
  * not data loss, and a test that flagged it would be a test people learn to ignore.
  */
+/** He picks gold. With two instruments the journal no longer picks one for him (D-273, D-305). */
+const PICK_GOLD: Step = { label: 'Symbol', select: 'XAUUSD' }
+
 export const CASES: readonly FormCase[] = [
   {
     kind: 'ANALYSIS',
@@ -86,10 +89,17 @@ export const CASES: readonly FormCase[] = [
     steps: [{ label: 'Notes', fill: 'منتظر لندن، هنوز معامله‌ای نیست' }, TIME],
   },
   {
-    /** One price and nothing else: a position, so the symbol is the single instrument, and is written. */
+    /**
+     * One price and nothing else: a position, so the symbol is written.
+     *
+     * **Day 22 changed this case's claim** (D-306). It was *"Symbol never touched"*, and proved the single
+     * instrument was the one shown and written. With two instruments nothing is defaulted and the Entry
+     * box is inert until a symbol is chosen (`no-default-instrument.spec.ts` proves that), so the case now
+     * picks gold and proves an entry-only position writes the symbol he picked.
+     */
     kind: 'PLAN',
-    name: 'an entry only, Symbol never touched',
-    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Entry', fill: '4394.12' }, TIME],
+    name: 'an entry only, Symbol picked',
+    steps: [{ label: 'Notes', fill: 'Sell zone' }, { label: 'Symbol', select: 'XAUUSD' }, { label: 'Entry', fill: '4394.12' }, TIME],
   },
   {
     /**
@@ -99,7 +109,8 @@ export const CASES: readonly FormCase[] = [
      */
     kind: 'PLAN',
     name: 'a stop the lot step does not divide, risk never touched',
-    steps: [{ label: 'Notes', fill: 'Buy the dip' }, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, TIME],
+    // Gold picked by hand: with two instruments the journal no longer picks one (D-273, D-305).
+    steps: [{ label: 'Notes', fill: 'Buy the dip' }, PICK_GOLD, { label: 'Entry', fill: '4394.12' }, { label: 'Stop', fill: '4381.12' }, TIME],
   },
   {
     /**
@@ -110,6 +121,7 @@ export const CASES: readonly FormCase[] = [
     name: 'risk said in money that is not a whole basis point',
     steps: [
       { label: 'Notes', fill: 'Sized in dollars' },
+      PICK_GOLD,
       { label: 'Entry', fill: '4394.12' },
       { label: 'Stop', fill: '4381.12' },
       { label: 'Risk amount', fill: '150.37' },

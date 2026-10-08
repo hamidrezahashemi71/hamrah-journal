@@ -3,6 +3,9 @@ import fs from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { defineConfig, type Plugin } from 'vite'
 
+import { CLIENT_BUILD_FILE, readGitCommit } from './server/build-id.ts'
+import { nowIsoWithOffset } from './shared/time.ts'
+
 /**
  * **The icons stay in `brand/` and nowhere else** (13c). Served at the site root in dev, written to the
  * root of `dist/` at build — the paths `manifest.webmanifest` and `index.html` name. A copy in
@@ -26,6 +29,24 @@ function brandIcons(): Plugin {
       for (const name of BRAND_FILES) {
         this.emitFile({ type: 'asset', fileName: name, source: fs.readFileSync(source(name)) })
       }
+    },
+  }
+}
+
+/**
+ * **`dist/build.json` — which commit this client was built from, and when** (D-308). The server serving
+ * `dist/` reports it on `/api/health`, so "is the new code live?" is one request, not an inference from
+ * file times. Same reader as the server's own `commit` (`server/build-id.ts`): file reads, no subprocess.
+ */
+function buildIdentity(): Plugin {
+  return {
+    name: 'hamrah-build-identity',
+    apply: 'build',
+    generateBundle() {
+      const repoRoot = fileURLToPath(new URL('.', import.meta.url))
+      const build = { commit: readGitCommit(repoRoot), built_at: nowIsoWithOffset(new Date()) }
+      this.emitFile({ type: 'asset', fileName: CLIENT_BUILD_FILE, source: `${JSON.stringify(build, null, 2)}
+` })
     },
   }
 }
@@ -70,7 +91,7 @@ const WEB_PORT = Number(process.env.HAMRAH_WEB_PORT ?? 5173)
 
 export default defineConfig({
   root: 'client',
-  plugins: [react(), brandIcons()],
+  plugins: [react(), brandIcons(), buildIdentity()],
   resolve: {
     alias: {
       '@shared': fileURLToPath(new URL('./shared', import.meta.url)),

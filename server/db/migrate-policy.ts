@@ -93,6 +93,8 @@ ${files}
     pnpm db:migrate
 
   That takes a full copy of the journal first, then applies these and names the copy.
+  Run it in the journal's own folder (the one holding package.json), then start the
+  journal again the way you normally do — signing out and back in is enough.
   Nothing has been written by this start.
 `
 }

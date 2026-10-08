@@ -580,6 +580,20 @@ describe('health', () => {
     // that can tell them apart — they both claim the same port by definition.
     expect(body.pid).toBe(process.pid)
   })
+
+  /** Nothing loaded, nothing claimed: an app given no identity says null rather than inventing one (D-308). */
+  it('reports no commit and no build when it was given neither', async () => {
+    const body = (await (await app.request('/api/health')).json()) as Record<string, unknown>
+    expect(body.commit).toBeNull()
+    expect(body.build).toBeNull()
+  })
+
+  it('reports the commit and the client build it was started with, exactly', async () => {
+    const identity = { commit: 'c'.repeat(40), build: { commit: 'd'.repeat(40), built_at: '2026-10-08T12:00:00+03:30' } }
+    const started = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, identity })
+    const body = (await (await started.request('/api/health')).json()) as Record<string, unknown>
+    expect({ commit: body.commit, build: body.build }).toEqual(identity)
+  })
 })
 
 describe('the backup routes', () => {

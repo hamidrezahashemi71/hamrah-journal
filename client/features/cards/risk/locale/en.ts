@@ -10,12 +10,17 @@ import { BLANK_RISK_REFUSAL } from '../positionRules.ts'
  *
  * A sentence with a figure takes the figure already formatted, in Latin digits (spec §2).
  */
+/** §27's one approved sentence, said in two places: under inert boxes, and as the save's refusal (D-305). */
+const PICK_SYMBOL_FIRST = 'Pick a symbol first — the price format depends on it.'
+
 const en = {
   position: {
     legend: 'Position',
     entry: 'Entry',
     stop: 'Stop',
     target: 'Target',
+    /** D-305, `FARSI_COPY_REVIEW.md` §27 — under the price row while two instruments wait for a pick. */
+    pickSymbolFirst: PICK_SYMBOL_FIRST,
   },
   fields: {
     symbol: 'Symbol',
@@ -102,6 +107,8 @@ const en = {
     price: (text: string, priceScale: number): string | null => explainPrice(text, priceScale),
     volume: (text: string): string | null => explainScaled(text, HUNDREDTHS_SCALE, 'volume'),
     percentage: (text: string): string | null => explainScaled(text, HUNDREDTHS_SCALE, 'percentage'),
+    /** A restored draft's prices still waiting for their symbol's scale — refused, never dropped (D-305). */
+    awaitingScale: PICK_SYMBOL_FIRST,
   },
 }
 

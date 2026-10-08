@@ -5,6 +5,7 @@ import urllib.request
 
 import pytest
 
+from hamrah_journal_connector.build_info import REPO_ROOT, read_git_commit
 from hamrah_journal_connector.mt5_client import Mt5Error, TerminalAbsent
 from hamrah_journal_connector.normalize import NormalizeError
 from hamrah_journal_connector.server import BIND_HOST, make_handler, make_server
@@ -71,6 +72,22 @@ def test_binds_loopback_only(serve):
 def test_health(serve):
     status, body = request(serve({}) + "/health")
     assert status == 200 and body["ok"] is True
+
+
+def test_health_says_which_code_is_running(serve):
+    # D-308: the commit this process started from - this repository's, read
+    # from .git - and the MetaTrader functions it can call, in the guard's order.
+    _, body = request(serve({}) + "/health")
+    assert body["commit"] == read_git_commit(REPO_ROOT)
+    assert body["commit"] is not None and len(body["commit"]) == 40
+    assert body["allow_list"] == [
+        "initialize", "shutdown", "terminal_info", "account_info", "last_error",
+        "orders_get", "positions_get", "symbol_info", "history_deals_get", "history_orders_get",
+    ]
+
+
+def test_commit_is_none_without_a_repository(tmp_path):
+    assert read_git_commit(tmp_path) is None
 
 
 def test_snapshot(serve):

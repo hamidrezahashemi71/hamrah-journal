@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { PositionForm } from './PositionForm.tsx'
-import { blankRiskError, positionPayload, resolveSymbol, riskOfTheSizeSent, shownPosition, valuesOf } from './positionRules.ts'
+import {
+  blankRiskError,
+  positionErrors,
+  positionPayload,
+  riskOfTheSizeSent,
+  shownPosition,
+  valuesOf,
+} from './positionRules.ts'
+import riskEn from './locale/en.ts'
+import { resolveSymbol, soleSymbol } from './symbol.ts'
 import { parseRiskPctBp } from './format.ts'
 import { initialDraft } from './recompute.ts'
 import type { RiskDraft } from './types.ts'
@@ -202,7 +211,7 @@ describe('the symbol shown is the symbol written', () => {
     expect(resolveSymbol({ hasPosition: false, chosen: null, instruments: gold }).shown).toBeNull()
   })
 
-  it('still has an instrument to parse against before anything is touched', () => {
+  it('still has an instrument to parse against before anything is touched — when it is the only one', () => {
     expect(resolveSymbol({ hasPosition: false, chosen: null, instruments: gold }).working).toBe('XAUUSD')
   })
 
@@ -217,6 +226,27 @@ describe('the symbol shown is the symbol written', () => {
 
   it('shows nothing rather than inventing a symbol when the table has not loaded', () => {
     expect(resolveSymbol({ hasPosition: true, chosen: null, instruments: [] }).shown).toBeNull()
+  })
+
+  /**
+   * **D-273, D-305: no default once there is a choice.** The table is `ORDER BY symbol`, and `US30` sorts
+   * before `XAUUSD` — so `instruments[0]` would have re-priced every new card at an index's multiplier.
+   */
+  it('picks nothing when there are two instruments and he has chosen neither', () => {
+    const two = [{ symbol: 'US30' }, { symbol: 'XAUUSD' }]
+    expect(resolveSymbol({ hasPosition: false, chosen: null, instruments: two }).working).toBeNull()
+    expect(resolveSymbol({ hasPosition: true, chosen: null, instruments: two }).shown).toBeNull()
+  })
+
+  it('takes his pick of the two, whichever sorts first', () => {
+    const two = [{ symbol: 'US30' }, { symbol: 'XAUUSD' }]
+    expect(resolveSymbol({ hasPosition: true, chosen: 'XAUUSD', instruments: two }).shown).toBe('XAUUSD')
+  })
+
+  it('offers a sole instrument only — none for an empty table, none for two', () => {
+    expect(soleSymbol([])).toBeNull()
+    expect(soleSymbol(gold)).toBe('XAUUSD')
+    expect(soleSymbol([{ symbol: 'US30' }, { symbol: 'XAUUSD' }])).toBeNull()
   })
 
   it('writes the value it shows', () => {
@@ -310,5 +340,49 @@ describe('a trade stores the risk of the size it sent', () => {
   it('leaves a card with no position exactly as it was', () => {
     const none = { symbol: null, volume_lots_hundredths: null, risk_input_mode: null, risk_pct_bp: null }
     expect(riskOfTheSizeSent(none)).toEqual(none)
+  })
+})
+
+/**
+ * **A price with no instrument is neither parsed nor refused against a guessed scale** (D-305). This
+ * read `position.instrument?.price_scale ?? 100` — gold's scale, standing in for "unknown" — and was
+ * dead code only while a default instrument always existed.
+ */
+describe('no instrument, no price refusal', () => {
+  const texts = { entry: '51550.9', stop: '51500.95', target: '', volume: '', riskPct: '1.00', riskMoney: '' }
+
+  it('refuses nothing about a price when no symbol is chosen', () => {
+    // Three decimals: refused at every scale this journal holds, gold's guessed 100 included — so a
+    // pass here means "not refused at all", not "refused at a scale that happened to accept it".
+    const unscaled = { ...texts, entry: '51550.905', stop: '51500.905' }
+    const errors = positionErrors(form({}, { instrument: null, texts: unscaled }), riskEn.refuse)
+    expect(errors).not.toHaveProperty('entry_price_scaled')
+    expect(errors).not.toHaveProperty('stop_price_scaled')
+  })
+
+  it('refuses at the chosen instrument’s own scale once there is one', () => {
+    const us30 = { symbol: 'US30', price_scale: 10, value_per_unit_minor: 100, lot_step: 1, min_lot: 1 }
+    const errors = positionErrors(form({}, { instrument: us30, texts } as Partial<PositionForm>), riskEn.refuse)
+    expect(errors).not.toHaveProperty('entry_price_scaled')
+    // Two decimals on a one-decimal instrument: refused at US30's scale, which `?? 100` would have accepted.
+    expect(errors).toHaveProperty('stop_price_scaled')
+  })
+})
+
+/**
+ * **A restored draft's prices waiting for their scale refuse the save** (`data-integrity-reviewer`, day 22).
+ * Restored before the instruments arrived, they could not be parsed; saving then would write the card
+ * without them. Form-level, because with no instruments loaded there is no price box to put it beside.
+ */
+describe('prices waiting for a scale', () => {
+  const texts = { entry: '', stop: '', target: '', volume: '', riskPct: '1.00', riskMoney: '' }
+
+  it('refuses the save, at form level, while they wait', () => {
+    const errors = positionErrors(form({}, { instrument: null, texts, pricesAwaitingScale: true }), riskEn.refuse)
+    expect(errors).toEqual({ '': 'Pick a symbol first — the price format depends on it.' })
+  })
+
+  it('says nothing once they have been parsed', () => {
+    expect(positionErrors(form({}, { instrument: null, texts, pricesAwaitingScale: false }), riskEn.refuse)).toEqual({})
   })
 })

@@ -3,6 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { pick } from './form-cases.ts'
 import { todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -28,6 +29,8 @@ async function aPlan(page: Page, rules: typeof HIS_RULES | { risk_pct_max_bp: nu
   const accountId = await accountByApi(page, name, rules)
   await openDayOf(page, accountId, todayAndYesterday().today)
   await page.getByRole('button', { name: kind }).click()
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await pick(page, 'Symbol', 'XAUUSD')
   await fill(page, 'Entry', '4400.00')
   await fill(page, 'Stop', '4399.00')
 }
@@ -146,6 +149,8 @@ test.describe('in Farsi', () => {
     await page.getByRole('button', { name: '#plan' }).click()
     const live = dialog(page).locator('[aria-live="polite"]').filter({ hasText: 'R:R' })
     // Under `fa` the boxes are found by their Farsi labels (`FARSI_COPY_REVIEW.md` §4).
+    // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+    await pick(page, 'نماد', 'XAUUSD')
     await dialog(page).getByLabel('قیمت ورود', { exact: true }).fill('4400.00')
     await dialog(page).getByLabel('حد ضرر', { exact: true }).fill('4399.00')
     await dialog(page).getByLabel('حد ضرر', { exact: true }).press('Tab')

@@ -15,6 +15,7 @@ import { checksOf, RiskPlanNote, RrPlanNote } from '../cards/risk/PositionNotes.
 import type { Thresholds } from '../../../shared/position-checks.ts'
 import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
 import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
+import { soleSymbol } from '../cards/risk/symbol.ts'
 import styles from './ScratchCalculator.module.css'
 
 /**
@@ -58,11 +59,12 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
   const common = useWords(COMMON_WORDS)
 
   /**
-   * `undefined` until he picks, so the single instrument is offered; `null` once he picks "—", which
-   * is then what the box shows rather than snapping back to the default he just moved away from.
+   * `undefined` until he picks, so the single instrument is offered — **only when it is the only one**
+   * (`soleSymbol`, D-273, D-305); with two the box starts empty and the prices wait. `null` once he picks
+   * "—", which is then what the box shows rather than snapping back to the default he just moved away from.
    */
   const [chosen, setChosen] = useState<string | null | undefined>(undefined)
-  const symbol = chosen === undefined ? (instruments[0]?.symbol ?? null) : chosen
+  const symbol = chosen === undefined ? soleSymbol(instruments) : chosen
   const instrument = instruments.find((row) => row.symbol === symbol) ?? null
 
   const [accountText, setAccountText] = useState(() =>
@@ -79,7 +81,8 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
     symbol,
     setSymbol: (next) => {
       // Same reason as on a card: one integer is a different price at a different scale.
-      if (next !== symbol) risk.reset()
+      // From no symbol at all there is no price to reinterpret, so the risk he typed stays (D-305).
+      if (next !== symbol && symbol !== null) risk.reset()
       setChosen(next)
     },
     // A question always has a position — there is nothing else to ask — so the defaults are shown.

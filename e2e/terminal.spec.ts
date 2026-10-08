@@ -23,6 +23,12 @@ async function serve(page: Page, reading: TerminalReading): Promise<void> {
 /** The MetaTrader reading's own landmark, so "the page's status" is never two elements (day 19). */
 const TERMINAL_REGION = 'MetaTrader'
 
+/**
+ * XAUUSD's fill form, by its full name. Scoped by symbol since day 22: with US30 beside it, the unscoped
+ * `Confirm from a real fill` was two landmarks with one name, and a lookup by it matched either.
+ */
+const FILL_REGION = 'Confirm from a real fill — XAUUSD'
+
 /** The seeded XAUUSD row, exactly as migration 0002 wrote it and 0010 left it. */
 const JOURNAL_ROW = {
   symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1,
@@ -48,6 +54,28 @@ const REFUSED_COMPARISON = {
     { field: 'min_lot', broker: 1, journal: 1, equal: true },
   ],
   refusals: [{ reason: 'contract-size-disagrees', fromTickValue: 1000, fromContractSize: 10000 }],
+}
+
+/**
+ * US30's row as migration 0013 seeds it, and the comparison the server computes for it on his broker
+ * (D-274): every figure agrees, because the tick pair (0.1 / 0.1 x 100) and the contract size (1.0 x 100)
+ * both derive 100 — the first row whose `symbol_info` agrees with the journal at all.
+ */
+const US30_ROW = {
+  ...JOURNAL_ROW,
+  symbol: 'US30', price_scale: 10, value_per_unit_minor: 100,
+  created_at: '2026-10-08T00:00:00+03:30', updated_at: '2026-10-08T00:00:00+03:30',
+}
+
+const US30_COMPARISON = {
+  verdict: 'confirmable',
+  fields: [
+    { field: 'price_scale', broker: 10, journal: 10, equal: true },
+    { field: 'value_per_unit_minor', broker: 100, journal: 100, equal: true },
+    { field: 'lot_step', broker: 1, journal: 1, equal: true },
+    { field: 'min_lot', broker: 1, journal: 1, equal: true },
+  ],
+  refusals: [],
 }
 
 const AGREEING_COMPARISON = {
@@ -111,9 +139,16 @@ test('with no connector, the page says so plainly — and the run really has non
   await expect(page.getByRole('region', { name: TERMINAL_REGION }).getByRole('status')).toHaveText(
     "MetaTrader isn't reachable: the connector is not running. The journal works the same without it.",
   )
-  await expect(page.getByRole('region', { name: /^Instrument specification/ }).getByRole('status')).toHaveText(
-    'The specification cannot be read: the connector is not running.',
-  )
+  // One specification per instrument since day 22 — US30 first, as `ORDER BY symbol` lists them — and each
+  // says the same honest thing. Unmocked, so this is also the e2e journal's own two rows (migration 0013).
+  const specs = page.getByRole('region', { name: /^Instrument specification/ })
+  await expect(specs).toHaveCount(2)
+  await expect(page.getByRole('region', { name: 'Instrument specification — US30' })).toBeVisible()
+  for (const symbol of ['US30', 'XAUUSD']) {
+    await expect(page.getByRole('region', { name: `Instrument specification — ${symbol}` }).getByRole('status')).toHaveText(
+      'The specification cannot be read: the connector is not running.',
+    )
+  }
   await expect(page.getByRole('table')).toHaveCount(0)
   await expect(page.getByText('Reading the terminal…')).toHaveCount(0)
 })
@@ -221,6 +256,42 @@ test.describe('the instrument specification (day 19)', () => {
     await expect(section.getByRole('button', { name: 'Confirm from MetaTrader' })).toHaveCount(0)
   })
 
+  /**
+   * **Both rows in one render — the proof day 22 promised** (D-274). US30 is the first instrument whose
+   * `symbol_info` agrees with the journal, so it is the first ever to show `Confirm from MetaTrader`;
+   * XAUUSD, in the same render, still shows its broker's contradiction and no button. Each is asserted
+   * inside its own region, so neither can pass on the other's text.
+   */
+  test('US30 offers the MetaTrader confirm while XAUUSD, beside it, still refuses', async ({ page }) => {
+    await serve(page, { state: 'absent', reason: 'connector' })
+    await serveInstruments(page, {
+      connector_url: PINNED_CONNECTOR,
+      instruments: [
+        { instrument: US30_ROW, reading: { state: 'present', spec: {} }, comparison: US30_COMPARISON, cards_priced_by_it: 0 },
+        { instrument: JOURNAL_ROW, reading: { state: 'present', spec: {} }, comparison: REFUSED_COMPARISON, cards_priced_by_it: 11 },
+      ],
+    })
+    await page.goto('/#/terminal')
+
+    const specs = page.getByRole('region', { name: /^Instrument specification/ })
+    await expect(specs).toHaveCount(2)
+    await expect(specs.first(), 'US30 first: `ORDER BY symbol`').toHaveAccessibleName('Instrument specification — US30')
+
+    const us30 = page.getByRole('region', { name: 'Instrument specification — US30' })
+    await expect(us30.locator('tr[data-field="value_per_unit_minor"]').getByRole('cell')).toHaveText(['Value of one price unit, per lot', '100', '100'])
+    await expect(us30.getByRole('button', { name: 'Confirm from MetaTrader' })).toBeVisible()
+    await expect(us30.getByText('MetaTrader contradicts itself', { exact: false })).toHaveCount(0)
+
+    const gold = page.getByRole('region', { name: 'Instrument specification — XAUUSD' })
+    await expect(gold.getByText(
+      'MetaTrader contradicts itself: its tick value works out to 1000 while its contract size works out to 10000.',
+    )).toBeVisible()
+    await expect(gold.getByRole('button', { name: 'Confirm from MetaTrader' })).toHaveCount(0)
+
+    // And the two fill forms are two landmarks with two names (§3c).
+    await expect(page.getByRole('region', { name: /^Confirm from a real fill — / })).toHaveCount(2)
+  })
+
   test('offers the confirm only when every figure matches, and writes just once', async ({ page }) => {
     const posted: string[] = []
     await serve(page, { state: 'absent', reason: 'connector' })
@@ -261,7 +332,7 @@ test.describe('the instrument specification (day 19)', () => {
     })
     await page.goto('/#/terminal')
 
-    const fill = page.getByRole('region', { name: 'Confirm from a real fill' })
+    const fill = page.getByRole('region', { name: FILL_REGION })
     // Offered despite the refusal above — asserted before anything is typed, because this is the claim.
     await expect(fill.getByRole('button', { name: 'Confirm from this fill' })).toBeVisible()
 
@@ -291,7 +362,7 @@ test.describe('the instrument specification (day 19)', () => {
     }))
     await page.goto('/#/terminal')
 
-    await expect(page.getByRole('region', { name: 'Confirm from a real fill' })).toContainText(
+    await expect(page.getByRole('region', { name: FILL_REGION })).toContainText(
       'The trade’s own profit, not the change in your balance',
     )
   })
@@ -318,7 +389,7 @@ test.describe('the instrument specification (day 19)', () => {
     })
     await page.goto('/#/terminal')
 
-    const fill = page.getByRole('region', { name: 'Confirm from a real fill' })
+    const fill = page.getByRole('region', { name: FILL_REGION })
     await fill.getByLabel('Position ticket').fill('385735537')
     await fill.getByLabel('Lots').fill('0.01')
     // Gold is quoted to two decimals, so this is refused rather than rounded on his behalf (D-097).
@@ -340,7 +411,7 @@ test.describe('the instrument specification (day 19)', () => {
     await serveInstruments(page, instrumentAnswer())
     await page.goto('/#/terminal')
 
-    const fill = page.getByRole('region', { name: 'Confirm from a real fill' })
+    const fill = page.getByRole('region', { name: FILL_REGION })
     await expect(fill.getByRole('button', { name: 'Confirm from this fill' })).toHaveCount(0)
     await expect(fill.getByRole('status')).toContainText('Open MetaTrader and log in to the account')
   })

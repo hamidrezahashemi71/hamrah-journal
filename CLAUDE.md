@@ -90,13 +90,21 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
     the belief that `pnpm verify` needed 8787, killed both services twice; the `-Start` that
     followed applied migration 0012 to his real journal before verify had passed (D-291, D-290).
     `pnpm verify` is safe to run beside them and says so: it begins with a preflight that reports
-    them and leaves them alone. The single exception is rule 19.
-19. **A session that adds a migration applies it, deliberately, as its last step.** A start never
-    upgrades an existing journal (D-294), so a new `.sql` left unapplied means the owner's journal
-    refuses to start — and he must never discover that. So, *after* the full `pnpm verify` is green:
-    stop the journal server and the connector, run **`pnpm db:migrate`**, start both again, confirm
-    both are listening, and report the pre-migration image's name. That is the only sanctioned
-    moment to touch those two services, and it is deliberate, verified and reported.
+    them and leaves them alone. **There is no exception** (D-309).
+    **Even an explicit instruction from the owner to stop them is unsafe to carry out** when the
+    session can be suspended mid-sequence — a stop that is never followed by its start leaves his
+    journal down, with nothing to say why. So **"make it live" means: rebuild `dist/` (`pnpm build`)
+    and stop there**, then tell him to restart — sign out and back in, or
+    `install-startup.ps1 -Start`. Never run `-Stop` yourself. `/health` on both (`commit`, the
+    server's `build`, the connector's `allow_list`) says whether the restart took (D-308).
+19. **A session that adds a migration hands it over; it does not apply it** (owner's ruling,
+    2026-10-08, D-309 — this replaced "the session applies it as its last step"). A start never
+    upgrades an existing journal (D-294), so until the migration is applied **a reboot or a sign-in
+    leaves his journal refusing to start**. So, *after* the full `pnpm verify` is green and `dist/` is
+    rebuilt, the session's **final message puts first**, copy-pasteable, the three commands —
+    `install-startup.ps1 -Stop`, `pnpm db:migrate`, `install-startup.ps1 -Start` — with the output
+    or `/health` he should see after each (including the pre-migration image's `hamrah.db` path,
+    D-261b), and that warning. The refusal he would otherwise meet names `pnpm db:migrate` itself.
 
 ---
 

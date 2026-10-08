@@ -11,6 +11,7 @@ import {
 import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
+import type { BuildIdentity } from '../build-id.ts'
 import { BackupRefused } from '../backup/refusal.ts'
 import type { Db } from '../db/connection.ts'
 import { currentBalance, dayLoss, runningBalance } from '../domain/balance.ts'
@@ -22,6 +23,7 @@ import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
 import { backupRoutes } from './backups.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
+import { healthRoutes } from './health.ts'
 import {
   ImageOrderSchema,
   RequestRefused,
@@ -52,6 +54,11 @@ export interface AppDeps {
    * backup — which is what every test written before 14d assumes about the backups folder.
    */
   dailyBackup?: DailyBackup
+  /**
+   * The commit this process's source was at when it started, and the served client's `build.json`
+   * (`server/build-id.ts`, D-308). Reported by `/api/health`; absent, both are null.
+   */
+  identity?: BuildIdentity
 }
 
 /** A request that can change the journal. */
@@ -112,6 +119,7 @@ export function createApp({
   now = () => new Date(),
   newId = () => crypto.randomUUID(),
   dailyBackup,
+  identity = { commit: null, build: null },
 }: AppDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
 
@@ -135,34 +143,8 @@ export function createApp({
       }
     })
 
-    /**
-     * **Say which journal you are.**
-     *
-     * This exists to close a defect class that has now cost this project four separate bugs —
-     * D-039, D-053, D-060, D-070 — with one shared root: *the harness's assumption about what it
-     * was talking to was never itself verified.* D-070 is the sharpest. A stale
-     * `node --watch server/main.ts` from an earlier session held the API port, pointed at the
-     * **real** `data/`; the e2e run's own server could not bind and died quietly, Vite's proxy
-     * forwarded every write to the old one, and 71 test accounts went into the actual journal —
-     * while every single spec passed, because a perfectly good server was answering. It was just
-     * the wrong one.
-     *
-     * Nothing in the suite could have caught that, because nothing in the suite ever asked. So
-     * the e2e run now asks, once, before the first spec: is the data root the one I expect? That
-     * is a few lines and it would have caught D-070 on run one.
-     *
-     * These are **resolved** paths, not configured ones — the answer to "where are you actually
-     * writing", not "what were you told". `pid` is here for the same reason: when two servers are
-     * in play, the port cannot tell them apart (they both want the same one) but the pid can.
-     */
-    .get('/api/health', (c) =>
-      c.json({
-        data_root: dataRoot,
-        media_root: mediaRoot,
-        backups_root: backupsRoot,
-        pid: process.pid,
-      }),
-    )
+    // Which journal, and which code, is answering (`health.ts`, D-070, D-308).
+    .route('/api/health', healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity }))
 
     /**
      * The instruments a position can be taken in. Read-only: editing them is `§15`'s dialog, a

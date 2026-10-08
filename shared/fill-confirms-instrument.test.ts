@@ -186,3 +186,52 @@ describe('reading the stored fill back off a row', () => {
     expect(fillConfirmationOf(halfConfirmed)).toBeNull()
   })
 })
+
+/**
+ * **US30, the second instrument — and the first whose fill admits exactly one multiplier** (day 22, D-274).
+ *
+ * Position 385787639 on login 53196379: BUY 0.01 lot, 51550.9 → 51641.2, profit $0.90; commission read
+ * from each deal's own field, −0.01 and −0.01. In this table's integers, at migration 0013's row:
+ *
+ *   distance  = 516412 − 515509 = 903
+ *   predicted = round(903 × 1 × V / (10 × 100)) = round(0.903 × V)
+ *
+ * The window is `price_scale × 100 ÷ (distance × volume)` = 1000 ÷ 903 ≈ 1.11 minor units, so one integer
+ * and only one is confirmable. **No tolerance** — one would widen that window rather than narrow it.
+ */
+describe('US30, against his fill', () => {
+  const US30 = (value_per_unit_minor: number): Instrument =>
+    row({ symbol: 'US30', price_scale: 10, value_per_unit_minor, created_at: '2026-10-08T00:00:00+03:30', updated_at: '2026-10-08T00:00:00+03:30' })
+
+  const US30_FILL: InstrumentFill = {
+    login: 53_196_379,
+    ticket: 'POSITION:385787639',
+    open_price_scaled: 515_509,
+    close_price_scaled: 516_412,
+    volume_lots_hundredths: 1,
+    profit_minor: 90,
+  }
+
+  //   V      round(0.903 × V)      against 90
+  const WINDOW = [
+    { V: 99, predicted: 89, verdict: 'refused' }, //   round(89.397) = 89   ≠ 90
+    { V: 100, predicted: 90, verdict: 'confirmable' }, // round(90.300) = 90   = 90
+    { V: 101, predicted: 91, verdict: 'refused' }, //  round(91.203) = 91   ≠ 90
+  ] as const
+
+  for (const { V, predicted, verdict } of WINDOW) {
+    it(`value_per_unit_minor ${String(V)} predicts ${String(predicted)} and is ${verdict}`, () => {
+      const comparison = fillComparisonFor(US30(V), US30_FILL)
+      expect(comparison.verdict).toBe(verdict)
+      expect(comparison.predictedMinor).toBe(predicted)
+      expect(mayConfirmFromFill(comparison)).toBe(verdict === 'confirmable')
+    })
+  }
+
+  /** D-270's 512-against-526, in US30's numbers: the payout after commission is not the profit. */
+  it('refuses 88 — the balance change, which is the profit less two commissions — carrying both figures', () => {
+    expect(fillComparisonFor(US30(100), { ...US30_FILL, profit_minor: 88 }).refusals).toEqual([
+      { reason: 'profit-disagrees', predictedMinor: 90, reportedMinor: 88 },
+    ])
+  })
+})

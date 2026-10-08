@@ -155,7 +155,28 @@ describe('his own day, read end to end', () => {
     expect(body.reading.state === 'present' && body.reading.snapshot.balance_deals_omitted).toBe(10)
   })
 
-  it('refuses US30 by the broker’s exact string, with no price in the refusal', async () => {
+  /**
+   * **Day 22 changed this test's claim** (D-306). It asserted the US30 deal was refused as an unknown
+   * symbol, which was true only because D-273 held the row back. Migration 0013 seeds it, so his real
+   * US30 opening is now OFFERED — at US30's own scale, `51550.9` being `515509` at 10, not at gold's 100.
+   */
+  it('offers his US30 opening at US30’s own scale, now that the journal has the row', async () => {
+    const { url } = await fakeDeals(200, DEALS)
+    const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
+    const us30 = offerFor(body, 'DEAL:342046468')?.outcome
+    expect(us30?.ok).toBe(true)
+    expect(us30?.ok === true && us30.fill.seed).toMatchObject({ symbol: 'US30', direction: 'LONG', entry_price_scaled: 515_509, volume_lots_hundredths: 1 })
+    expect(us30?.ok === true && us30.fill.scale).toBe(10)
+    expect(us30?.ok === true && us30.fill.commission_minor).toBe(-1)
+  })
+
+  /**
+   * The refusal the test above used to prove, still proved: a symbol the journal has no row for is refused
+   * by the broker's exact string. The absence is **constructed** — US30's row deleted in this test's own
+   * journal — rather than a fixture deal invented with a symbol nobody traded (the fixture's own rule).
+   */
+  it('refuses a symbol the journal has no row for, by the broker’s exact string, with no price', async () => {
+    temp.db.prepare("DELETE FROM instruments WHERE symbol = 'US30'").run()
     const { url } = await fakeDeals(200, DEALS)
     const { body } = await readDeals(connectorAt(url), accountBoundTo(HIS_LOGIN).id)
     expect(offerFor(body, 'DEAL:342046468')?.outcome).toEqual({

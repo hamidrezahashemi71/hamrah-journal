@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest, type RiskContext } from './recompute.ts'
-import { textsFor } from './texts.ts'
+import { draftFromTexts } from './draftFrom.ts'
+import { shownTextsOf, textsFor } from './texts.ts'
 
 /**
  * **The boxes hold what he asked for; the read-out is the only place reality is reported.** 11d, A4.
@@ -71,5 +72,55 @@ describe('the Risk amount box holds the request', () => {
   it('is empty while the balance is unknown', () => {
     const unknown: RiskContext = { instrument: XAUUSD, balanceMinor: null }
     expect(textsFor(initialDraft('LONG'), XAUUSD.price_scale, unknown).riskMoney).toBe('')
+  })
+})
+
+/**
+ * **No scale, no prices on screen — and they appear when the scale does** (D-305). Before day 22 a
+ * missing instrument was formatted at a guessed `100`, which is gold's scale and nobody else's.
+ */
+describe('the prices wait for their scale', () => {
+  const US30: InstrumentSpec = { price_scale: 10, value_per_unit_minor: 100, lot_step: 1, min_lot: 1 }
+  const saved = { ...initialDraft('LONG'), entryScaled: 515_509, stopScaled: 515_009 } // 51550.9 / 51500.9
+
+  it('shows no price at all with no scale, rather than one read at gold’s', () => {
+    expect(textsFor(saved, null, null)).toMatchObject({ entry: '', stop: '', target: '' })
+  })
+
+  it('derives the boxes at this render’s scale until he has typed — so a card opened early fills in', () => {
+    const opened = textsFor(saved, null, null)
+    const later = { instrument: US30, balanceMinor: 1_000_000 }
+    const shown = shownTextsOf({ texts: opened, owned: 'NONE', moneyTyped: false, draft: saved, scale: 10, context: later })
+    expect(shown).toMatchObject({ entry: '51550.9', stop: '51500.9' })
+  })
+
+  it('keeps his own text once he has typed', () => {
+    const his = { ...textsFor(saved, 10, null), entry: '51550.' }
+    const shown = shownTextsOf({ texts: his, owned: 'ALL', moneyTyped: false, draft: saved, scale: 10, context: null })
+    expect(shown.entry).toBe('51550.')
+  })
+
+  /**
+   * `data-integrity-reviewer`, day 22: a Risk % typed before the table arrived used to capture the price
+   * boxes as blank for good, while the draft still held the card's prices. Owning the risk boxes leaves
+   * the prices the draft's, so they appear with the scale.
+   */
+  it('keeps the prices the draft’s when he has typed only in a risk box', () => {
+    const his = { ...textsFor(saved, null, null), riskPct: '2' }
+    const shown = shownTextsOf({ texts: his, owned: 'RISK', moneyTyped: false, draft: saved, scale: 10, context: null })
+    expect(shown).toMatchObject({ riskPct: '2', entry: '51550.9', stop: '51500.9' })
+  })
+
+  it('parses no restored price when the restored symbol has no row', () => {
+    const texts = { entry: '51550.9', stop: '', target: '', volume: '', riskPct: '', riskMoney: '' }
+    expect(draftFromTexts(texts, 'LONG', null).entryScaled).toBeNull()
+    expect(draftFromTexts(texts, 'LONG', 10).entryScaled).toBe(515_509)
+  })
+})
+
+describe('a balance with no instrument', () => {
+  /** `display-vs-record.spec.ts`, day 22: the box was blank beside a row holding the request. */
+  it('still shows the request in money — 1.00% of 10,000.00 is 100.00 — with the prices empty', () => {
+    expect(textsFor(initialDraft('LONG'), null, { balanceMinor: 1_000_000 })).toMatchObject({ riskMoney: '100.00', entry: '' })
   })
 })

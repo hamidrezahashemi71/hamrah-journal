@@ -46,22 +46,28 @@ interface NumberFieldProps {
  *
  * The hint states the instrument's precision, which is the one thing a person cannot guess and the
  * one the parser will refuse him for: gold is two decimals, a five-decimal pair is five.
+ *
+ * **`priceScale: null` is the inert box** (D-305): no symbol is chosen, so there is no precision to
+ * show and nothing to parse against. The box is disabled rather than accepting digits it cannot give a
+ * meaning to, and `inertNote` names the line that says why (`PickSymbolFirst`).
  */
 export function PriceField({
   label,
   value,
   onChange,
   priceScale,
+  inertNote,
   error,
   autoFocus = false,
-}: NumberFieldProps & { priceScale: number }) {
+}: NumberFieldProps & { priceScale: number | null; inertNote?: string }) {
   return (
     <NumberBox
       label={label}
       value={value}
       onChange={onChange}
-      placeholder={placeholderFor(priceScale)}
+      placeholder={priceScale === null ? '' : placeholderFor(priceScale)}
       autoFocus={autoFocus}
+      {...(priceScale === null ? { inert: { noteId: inertNote } } : {})}
       {...(error !== undefined ? { error } : {})}
     />
   )
@@ -135,7 +141,8 @@ function NumberBox({
   hint,
   error,
   autoFocus = false,
-}: NumberFieldProps & { placeholder: string }) {
+  inert,
+}: NumberFieldProps & { placeholder: string; inert?: { noteId: string | undefined } }) {
   return (
     <Field
       label={label}
@@ -145,8 +152,9 @@ function NumberBox({
       {({ id, describedBy, invalid }) => (
         <TextInput
           id={id}
-          aria-describedby={describedBy}
+          aria-describedby={[describedBy, inert?.noteId].filter((part) => part !== undefined).join(' ') || undefined}
           invalid={invalid}
+          disabled={inert !== undefined}
           // `decimal` rather than `numeric`: the separator has to be reachable, and this is the
           // hint that gets it there without turning the control into a number input.
           inputMode="decimal" dir="ltr"
@@ -280,23 +288,4 @@ export function RiskGroup({ legend, children }: { legend: string; children: Reac
       {children}
     </fieldset>
   )
-}
-
-/** There is no instrument to price against. A sentence, because it should never happen. */
-export function NoInstruments() {
-  const words = useWords(RISK_WORDS).fields
-  return <p className={styles.unavailable}>{words.noInstruments}</p>
-}
-
-/**
- * The balance has not arrived, so a percentage has nothing to be a percentage **of**.
- *
- * Said out loud rather than sized against zero. A prop account can genuinely sit at zero, so an
- * unknown balance and an empty one cannot share a value — and a form that quietly answered "even
- * the smallest lot risks more than that" would be blaming the stop for a request that never landed.
- * The prices above still work and still save; only the sizing waits.
- */
-export function NoBalance() {
-  const words = useWords(RISK_WORDS).fields
-  return <p className={styles.unavailable}>{words.noBalance}</p>
 }

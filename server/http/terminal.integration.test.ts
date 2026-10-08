@@ -151,13 +151,22 @@ async function readInstruments(app: ReturnType<typeof appWith>) {
   }
 }
 
+/**
+ * XAUUSD's entry, found by name. Since day 22 the table holds US30 too, listed first (`ORDER BY symbol`),
+ * and every fake below answers as gold — so `[0]` would be US30 being compared against gold's figures.
+ */
+function gold(answer: Awaited<ReturnType<typeof readInstruments>>) {
+  return answer.instruments.find((entry) => entry.instrument.symbol === 'XAUUSD')
+}
+
 describe('GET /api/terminal/instruments', () => {
   it('sets his broker’s specification beside the journal’s row, and refuses it', async () => {
     const { url, asked } = await fakeSymbols(200, HIS_BROKER)
     const answer = await readInstruments(appWith(sourceFor(url)))
 
-    expect(asked).toEqual(['XAUUSD'])
-    const [only] = answer.instruments
+    // One read per row, in the table's order — US30 joined on day 22 (migration 0013).
+    expect(asked).toEqual(['US30', 'XAUUSD'])
+    const only = gold(answer)
     expect(only?.instrument.value_source).toBe('SEEDED')
     expect(only?.comparison?.verdict).toBe('refused')
     expect(only?.comparison?.refusals).toEqual([
@@ -174,7 +183,7 @@ describe('GET /api/terminal/instruments', () => {
   it('reads a conversion the broker’s numbers made impossible as a refusal, not a defect', async () => {
     const { url } = await fakeSymbols(502, { ok: false, reason: 'conversion', error: 'volume 0.001 lots is not a whole hundredth of a lot' })
     const answer = await readInstruments(appWith(sourceFor(url)))
-    expect(answer.instruments[0]?.reading).toEqual({
+    expect(gold(answer)?.reading).toEqual({
       state: 'refused',
       detail: 'volume 0.001 lots is not a whole hundredth of a lot',
     })
@@ -196,12 +205,12 @@ describe('GET /api/terminal/instruments', () => {
     const { url, asked } = await fakeSymbols(200, { ...AGREEING, symbol: 'XAUUSD.m' })
     const answer = await readInstruments(appWith(sourceFor(url)))
 
-    expect(asked).toEqual(['XAUUSD'])
-    expect(answer.instruments[0]?.reading).toEqual({
+    expect(asked).toEqual(['US30', 'XAUUSD'])
+    expect(gold(answer)?.reading).toEqual({
       state: 'unreadable',
       detail: 'asked about XAUUSD and the connector answered about XAUUSD.m',
     })
-    expect(answer.instruments[0]?.comparison).toBeNull()
+    expect(gold(answer)?.comparison).toBeNull()
   })
 
   it('reads a missing connector as absence, with nothing to compare', async () => {
@@ -209,8 +218,8 @@ describe('GET /api/terminal/instruments', () => {
     await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
     fake = null
     const answer = await readInstruments(appWith(sourceFor(url)))
-    expect(answer.instruments[0]?.reading).toEqual({ state: 'absent', reason: 'connector' })
-    expect(answer.instruments[0]?.comparison).toBeNull()
+    expect(gold(answer)?.reading).toEqual({ state: 'absent', reason: 'connector' })
+    expect(gold(answer)?.comparison).toBeNull()
   })
 })
 

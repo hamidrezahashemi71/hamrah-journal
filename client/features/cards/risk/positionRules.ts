@@ -1,6 +1,6 @@
 import { hasPosition } from '../../../../shared/card-kinds/position.ts'
-import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
+import { FORM_LEVEL } from '../validation.ts'
 import type { CardPayload, CardSeed } from '../kinds/types.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type riskEn from './locale/en.ts'
@@ -18,37 +18,6 @@ type Refusals = Words<typeof riskEn>['refuse']
  * **What a position form shows, sends and refuses** — the pure half of `PositionForm.tsx`, moved here
  * unchanged on 11c″ when that file passed 480 lines. Nothing in this file holds state or renders.
  */
-
-/**
- * **The Symbol box shows what the save writes, and nothing else.** D-101's twin, 11c″.
- *
- * D-101 was a value he chose being discarded. This was a value he never chose being displayed: a new
- * plan opened with `XAUUSD` in the box, and if no position control was touched the card saved with no
- * symbol and reopened as `—`. The screen was the one that lied. It is not cosmetic — a stored price is
- * an integer whose meaning *is* the symbol (`439412` is 4394.12 or 4.39412 depending on it, D-088).
- *
- * - `working` — the instrument prices are parsed against while he types: the one he chose, else the
- *   single instrument. It exists before he has touched anything, so the first keystroke in Entry
- *   already has a scale.
- * - `shown` — `working` when the card has a position, **null when it does not**. This is the value
- *   the box displays and the value `positionPayload` writes; there is no second one to drift.
- *
- * Deriving the default here at render, rather than capturing `instruments[0]` in state when the form
- * opens, also closes a quieter gap: the instruments table loads asynchronously, and a dialog opened
- * before it arrived kept a null symbol for its whole life.
- */
-export function resolveSymbol({
-  hasPosition,
-  chosen,
-  instruments,
-}: {
-  hasPosition: boolean
-  chosen: string | null
-  instruments: readonly Pick<Instrument, 'symbol'>[]
-}): { working: string | null; shown: string | null } {
-  const working = chosen ?? instruments[0]?.symbol ?? null
-  return { working, shown: hasPosition ? working : null }
-}
 
 /**
  * Whether a saved card already carries a position — so that editing only its prose does not strip
@@ -177,17 +146,24 @@ export function positionPayload(position: PositionForm): Partial<CardPayload> {
  * `fieldErrors` produces, and the same guard `ResultForm` already runs over its two money boxes.
  */
 export function positionErrors(position: PositionForm, refuse: Refusals): Record<string, string> {
-  const scale = position.instrument?.price_scale ?? 100
   const { texts } = position
 
-  const found: Record<string, string> = {}
+  // A restored draft's prices still waiting for their symbol's row (D-305): saving now would write the card
+  // without them, so the save is refused — at form level, because with no instruments no price box exists.
+  const found: Record<string, string> = position.pricesAwaitingScale ? { [FORM_LEVEL]: refuse.awaitingScale } : {}
   const note = (column: string, message: string | null): void => {
     if (message !== null) found[column] = message
   }
 
-  note('entry_price_scaled', refuse.price(texts.entry, scale))
-  note('stop_price_scaled', refuse.price(texts.stop, scale))
-  note('target_price_scaled', refuse.price(texts.target, scale))
+  // **No instrument, no price to refuse** (D-305). The boxes are inert until a symbol is chosen, and a
+  // price has no meaning without its scale — so it is neither parsed nor refused against a guessed one.
+  // This line used to read `?? 100`: gold's scale, standing in for "unknown".
+  const scale = position.instrument?.price_scale ?? null
+  if (scale !== null) {
+    note('entry_price_scaled', refuse.price(texts.entry, scale))
+    note('stop_price_scaled', refuse.price(texts.stop, scale))
+    note('target_price_scaled', refuse.price(texts.target, scale))
+  }
   note('volume_lots_hundredths', refuse.volume(texts.volume))
   // A risk percentage that will not parse is stored as 0% otherwise — a card recording that he
   // planned to risk nothing, which is not what he typed.

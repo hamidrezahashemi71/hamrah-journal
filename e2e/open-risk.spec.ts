@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { pick } from './form-cases.ts'
 import { openADay } from './helpers.ts'
 import { accountOnPage, goldPlan, loss, postCard, todayAndYesterday } from './journal-api.ts'
 
@@ -57,6 +58,8 @@ test('a new plan says where it takes the total, while it can still change', asyn
 
   // 1.00% of $5,000.00 over a 1.00 stop is 0.50 lot, $50.00: the three together are $200.00, 4.00%.
   await page.getByRole('button', { name: '#plan' }).click()
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await pick(page, 'Symbol', 'XAUUSD')
   await fill(page, 'Entry', '4400.00')
   await fill(page, 'Stop', '4399.00')
   await fill(page, 'Target', '4402.00')
@@ -70,6 +73,8 @@ test('a new plan says where it takes the total, while it can still change', asyn
 test('with no other plan open, the form says nothing about a total', async ({ page }) => {
   await openADay(page, 'Open risk alone')
   await page.getByRole('button', { name: '#plan' }).click()
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await pick(page, 'Symbol', 'XAUUSD')
   await fill(page, 'Entry', '4400.00')
   await fill(page, 'Stop', '4399.00')
   await expect(dialog(page).locator('[aria-live="polite"]').filter({ hasText: 'R:R' })).toContainText('100.00 USD')

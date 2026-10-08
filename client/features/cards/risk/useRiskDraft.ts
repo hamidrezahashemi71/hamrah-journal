@@ -10,8 +10,9 @@ import {
   parseRiskPctBp,
 } from './format.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
-import { draftFromTexts, openingDraft } from './draftFrom.ts'
-import { textsFor } from './texts.ts'
+import { draftFromTexts, openingDraft, pricesFromTexts } from './draftFrom.ts'
+import { shownTextsOf, textsFor, type TextOwnership } from './texts.ts'
+import { applyUnpriced } from './unpriced.ts'
 import type { Direction, RiskContext, RiskDerived, RiskDraft, RiskEdit } from './types.ts'
 
 /**
@@ -55,10 +56,19 @@ export interface RiskForm {
   readonly derived: RiskDerived | null
   readonly setText: (field: RiskFieldName, text: string) => void
   readonly setDirection: (direction: Direction) => void
-  /** Put a saved draft's raw text back, without replaying it through the recomputation. */
-  readonly restore: (texts: Partial<RiskTexts>, direction: Direction) => void
+  /**
+   * Put a saved draft's raw text back, without replaying it through the recomputation. `scale` is the
+   * **restored symbol's** — the caller's to look up, because the instrument this hook was rendered with
+   * is the one *before* the restore (D-305). Null parses no price.
+   */
+  readonly restore: (texts: Partial<RiskTexts>, direction: Direction, scale: number | null) => void
   /** Everything empty again — what a change of instrument leaves behind. See `RiskFields`. */
   readonly reset: () => void
+  /**
+   * **A restored draft's prices are waiting for a scale** — its symbol's row has not arrived (D-305). The
+   * save refuses while this holds (`positionErrors`), so they are never dropped in silence.
+   */
+  readonly pricesAwaitingScale: boolean
   /**
    * **He has left the Risk amount box**: show the request the card can record, and size to it — see
    * `settleMoneyRequest`.
@@ -102,27 +112,50 @@ interface UseRiskDraftOptions {
 }
 
 export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOptions): RiskForm {
-  const scale = instrument?.price_scale ?? HUNDREDTHS_SCALE
+  // No instrument, no scale, and no stand-in (D-305): this was `?? HUNDREDTHS_SCALE`, the VOLUME scale,
+  // equal to gold's price scale by coincidence and unreachable while a default instrument always existed.
+  const scale = instrument?.price_scale ?? null
   const context: RiskContext | null = instrument === null ? null : { instrument, balanceMinor }
 
   const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, context))
-  const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context), scale, context))
+  // The boxes' text needs only the balance, which is known with or without an instrument (D-305).
+  const balance = { balanceMinor }
+  const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context), scale, balance))
   /** Whether the Risk amount box holds money he typed and has not left yet. See `settleRiskMoney`. */
   const [moneyTyped, setMoneyTyped] = useState(false)
+  /** Whose text each box shows — set by what he does, never inferred (`TextOwnership`, D-305). */
+  const [owned, setOwned] = useState<TextOwnership>('NONE')
+  const own = (level: TextOwnership): void => { setOwned((current) => (current === 'ALL' ? 'ALL' : level)) }
+  /**
+   * **A restored draft's price text, held until its symbol's scale is known** (`data-integrity-reviewer`,
+   * day 22). Restored before the instruments table arrived, the prices could not be parsed — and showing
+   * the text beside a draft with no prices was the screen and the save disagreeing. So they wait here,
+   * off screen, and are parsed the render the scale appears.
+   */
+  const [pendingPrices, setPendingPrices] = useState<Pick<RiskTexts, 'entry' | 'stop' | 'target'> | null>(null)
+  if (pendingPrices !== null && scale !== null) {
+    // React's "adjust state while rendering" pattern: one extra render, never an effect's flash of blanks.
+    setPendingPrices(null)
+    setOwned('ALL')
+    setDraft((current) => ({ ...current, ...pricesFromTexts(pendingPrices, scale) }))
+    setTexts((current) => ({ ...current, ...pendingPrices }))
+  }
 
   /**
    * **The Risk amount box is derived at render, except while he is typing in it.** It is a function of
    * the draft and the balance (`textsFor`), so a stored copy could only ever be stale — and it was: a
    * restored draft left it blank, and a form opened before the instruments arrived never filled it in.
    */
-  const shownTexts: RiskTexts = moneyTyped ? texts : { ...texts, riskMoney: textsFor(draft, scale, context).riskMoney }
+  const shownTexts = shownTextsOf({ texts, owned, moneyTyped, draft, scale, context: balance })
 
   function apply(field: RiskFieldName, text: string): void {
     setMoneyTyped(field === 'riskMoney')
-    // No instrument means no scale, so there is nothing to parse the text into. The box still
-    // accepts what he types; it simply cannot become a number yet.
+    own(field === 'entry' || field === 'stop' || field === 'target' ? 'ALL' : 'RISK')
+    // No instrument means no scale: the price boxes are inert, and nothing is sized. The edits that need
+    // no scale still reach the draft — keeping only the text here saved a Risk % he never saw (D-305).
     if (context === null) {
-      setTexts((current) => ({ ...current, [field]: text }))
+      setDraft((current) => applyUnpriced(current, editFor(field, text, null), balanceMinor))
+      setTexts({ ...shownTexts, [field]: text })
       return
     }
 
@@ -135,6 +168,7 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
   return {
     draft,
     texts: shownTexts,
+    pricesAwaitingScale: pendingPrices !== null,
     derived: context === null ? null : derive(draft, context),
     setText: apply,
     setDirection: (direction) => {
@@ -143,17 +177,22 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       // left on the wrong side is refused loudly at the schema, where he can see it.
       setDraft((current) => ({ ...current, direction }))
     },
-    restore: (restored, direction) => {
+    restore: (restored, direction, restoredScale) => {
       setMoneyTyped(false)
       const merged = { ...EMPTY_TEXTS, ...restored }
-      setDraft(draftFromTexts(merged, direction, scale))
+      const waiting = restoredScale === null && [merged.entry, merged.stop, merged.target].some((text) => text.trim() !== '')
+      setPendingPrices(waiting ? { entry: merged.entry, stop: merged.stop, target: merged.target } : null)
+      setOwned(waiting ? 'RISK' : 'ALL')
+      setDraft(draftFromTexts(merged, direction, restoredScale))
       setTexts(merged)
     },
     reset: () => {
+      // A new instrument: prices restored for the old one are not his prices on this one.
+      setPendingPrices(null)
       setMoneyTyped(false)
       const empty = initialDraft(draft.direction)
       setDraft(empty)
-      setTexts(textsFor(empty, scale, context))
+      setTexts(textsFor(empty, scale, balance))
     },
     settleRiskMoney: () => {
       if (!moneyTyped) return
@@ -162,6 +201,7 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       // into the calculator then re-sized at 1.00% instead of his money (`data-integrity-reviewer`, 11d).
       if (context === null || context.balanceMinor === null) return
       setMoneyTyped(false)
+      own('RISK')
       const settled = settleMoneyRequest(draft, context)
       setDraft(settled)
       setTexts(textsFor(settled, context.instrument.price_scale, context))
@@ -169,6 +209,7 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
     rebase: (nextBalanceMinor) => {
       if (instrument === null) return
       setMoneyTyped(false)
+      own('RISK')
       const next: RiskContext = { instrument, balanceMinor: nextBalanceMinor }
       const typedMoneyMinor = parseRiskMoneyMinor(shownTexts.riskMoney)
       // §11's own rows, replayed against the new balance: the one he typed stays, the size moves.
@@ -183,15 +224,16 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
   }
 }
 
-/** One box's text, as the edit `applyEdit` understands. */
-function editFor(field: RiskFieldName, text: string, scale: number): RiskEdit {
+/** One box's text, as the edit `applyEdit` understands. With no scale a price is no number at all (D-305). */
+function editFor(field: RiskFieldName, text: string, scale: number | null): RiskEdit {
+  const price = (): number | null => (scale === null ? null : parsePositiveScaled(text, scale, 'price'))
   switch (field) {
     case 'entry':
-      return { field: 'ENTRY', entryScaled: parsePositiveScaled(text, scale, 'price') }
+      return { field: 'ENTRY', entryScaled: price() }
     case 'stop':
-      return { field: 'STOP', stopScaled: parsePositiveScaled(text, scale, 'price') }
+      return { field: 'STOP', stopScaled: price() }
     case 'target':
-      return { field: 'TARGET', targetScaled: parsePositiveScaled(text, scale, 'price') }
+      return { field: 'TARGET', targetScaled: price() }
     case 'volume':
       return {
         field: 'VOLUME',

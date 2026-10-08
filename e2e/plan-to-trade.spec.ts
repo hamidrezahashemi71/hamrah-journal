@@ -43,6 +43,8 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   // Direction is a Radix control from 13b-2 and Timeframe is still native; `pick` covers both (D-182).
   await pick(page, 'Direction', 'SHORT')
   await pick(page, 'Timeframe', 'M15')
+  // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+  await pick(page, 'Symbol', 'XAUUSD')
   await fill(page, 'Entry', '4394.12')
   await fill(page, 'Stop', '4399.12')
   await fill(page, 'Target', '4380.00')

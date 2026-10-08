@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 
+import { pick } from './form-cases.ts'
 import { blur, dialogClosed, openADay } from './helpers.ts'
 
 /**
@@ -18,13 +19,18 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   const box = (label: string) => dialog.getByLabel(label, { exact: true })
   await expect(dialog.getByRole('heading', { name: 'Position size' })).toBeVisible()
 
-  // Starts from the account's derived balance, and on the single instrument.
+  // Starts from the account's derived balance — and, with two instruments, on none of them (D-305).
   await expect(box('Account size')).toHaveValue('10000.00')
   // 11d, A5: the account size is the denominator that gives Risk % its meaning, not a property of the
   // position — so it sits with the risk. And its hint says what the box really accepts: `20000` is fine.
   await expect(dialog.getByRole('group', { name: 'Risk and size' }).getByLabel('Account size', { exact: true })).toBeVisible()
   await expect(box('Account size')).toHaveAccessibleDescription(/^Up to two decimals/)
   // Symbol is a Radix control from 13b-2, and reports its value as `data-value` rather than `.value`.
+  // **Day 22 changed this claim.** It asserted XAUUSD here — the journal's alphabetical guess. It now
+  // asserts the box starts empty with the prices inert, and that HE picks gold (D-273, D-305, D-306).
+  await expect(box('Symbol')).not.toHaveAttribute('data-value', /./)
+  await expect(box('Entry')).toBeDisabled()
+  await pick(page, 'Symbol', 'XAUUSD')
   await expect(box('Symbol')).toHaveAttribute('data-value', 'XAUUSD')
 
   await box('Entry').fill('4394.12')

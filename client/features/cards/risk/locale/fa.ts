@@ -27,6 +27,8 @@ const fa = {
     entry: 'قیمت ورود',
     stop: 'حد ضرر',
     target: 'حد سود',
+    /** §27, approved by the owner 2026-10-08. */
+    pickSymbolFirst: 'اول نماد را انتخاب کنید — قالب قیمت به آن بستگی دارد.',
   },
   fields: {
     symbol: 'نماد',
@@ -118,7 +120,9 @@ const fa = {
     volume: (text: string): string | null =>
       refusal(text, HUNDREDTHS_SCALE, 'حجم معتبر نیست', (decimals) => `حجم اینجا ${String(decimals)} رقم اعشار دارد`),
     percentage: (text: string): string | null =>
-      refusal(text, HUNDREDTHS_SCALE, 'درصد معتبر نیست', (decimals) => `درصد اینجا ${String(decimals)} رقم اعشار دارد`),
+      refusal(text, HUNDREDTHS_SCALE, 'درصد معتبر نیست', (decimals) => `درصد اینجا ${String(decimals)} رقم اعشار دارد`),
+    /** §27, the same approved sentence as `position.pickSymbolFirst` (D-305). */
+    awaitingScale: 'اول نماد را انتخاب کنید — قالب قیمت به آن بستگی دارد.',
   },
 } satisfies Words<typeof en>
 

@@ -55,6 +55,16 @@ from .normalize import (
 from .terminal_process import ProcessCheckFailed, terminal_running
 
 
+# Every MetaTrader5 function this module calls, as `/health` reports it (D-308).
+# It must equal `MT5_ALLOWED` in shared/connector-guard.ts AND the set of
+# `mt5.<name>` calls in this file - `connector-allow-list.test.ts` reads both, so
+# the list a running process reports cannot drift from what it can actually call.
+MT5_CALLS: tuple[str, ...] = (
+    "initialize", "shutdown", "terminal_info", "account_info", "last_error",
+    "orders_get", "positions_get", "symbol_info", "history_deals_get", "history_orders_get",
+)
+
+
 class Mt5Error(RuntimeError):
     """The terminal answered, but not with something this connector can use."""
 

@@ -69,6 +69,8 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   await page.getByRole('button', { name: '#plan' }).click()
   for (const step of [
     { label: 'Notes', fill: 'Buy the London dip' },
+    // He picks gold: with two instruments the journal no longer picks one for him (D-273, D-305).
+    { label: 'Symbol', select: 'XAUUSD' },
     { label: 'Entry', fill: '4400.00' },
     { label: 'Stop', fill: '4399.00' },
     { label: 'Target', fill: '4402.00' },
@@ -81,6 +83,7 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
 
   const plan = rowOf(page, '#plan')
   const strip = page.getByRole('region', { name: /^Open plans/ })
+  // **Day 22 changed this claim** (D-306): it was "gold is the default", and is now "he picked gold".
   await expect(plan).toContainText('XAUUSD Long')
   const figures = [
     ['Risk', '100.00 USD · 1.00%'],

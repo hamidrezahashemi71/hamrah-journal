@@ -1,0 +1,83 @@
+-- 0013 — US30, the journal's second instrument (day 22 §3).
+--
+-- Migrations are APPEND-ONLY. Never edit this file once it has run anywhere; add a new
+-- numbered file instead.
+--
+-- ## Why this file waited, and what released it
+--
+-- D-273 held this row. The journal's default instrument was `instruments[0]` of a list ordered by
+-- symbol, and 'US30' < 'XAUUSD' — so this INSERT, on its own, would have moved every new card's
+-- default from gold (price_scale 100, value_per_unit_minor 10000) to an index (10, 100), with nothing
+-- on any screen saying so. Day 22 removed the default first (D-305): with more than one row the Symbol
+-- box starts empty and the price boxes are inert until he picks. This file ships in the same commit,
+-- after that change and its tests, and not before. It was numbered 0012 until day 21B took 0012 for
+-- the trade-cost columns (D-286); the gate was this session, never the filename.
+--
+-- ## What his terminal said (D-274 — measured 2026-10-06, login 53196379, Alpari demo)
+--
+-- Raw `symbol_info('US30')`:
+--
+--     digits 1             point 0.1            trade_tick_size 0.1
+--     trade_tick_value 0.1 (_profit = _loss = 0.1)
+--     trade_contract_size 1.0
+--     volume_min 0.01      volume_step 0.01     volume_max 300.0
+--     currency_profit / currency_margin / currency_base  USD
+--     trade_calc_mode 4    description 'Wall Street 30'
+--
+-- The terminal's Specification dialog shows TICK SIZE `0.0` and TICK VALUE `0`. That is DISPLAY
+-- ROUNDING: the raw values are 0.1 and 0.1, so the day-19 conversion is never asked to divide by
+-- zero here. (Its refusal exists regardless and is not reached — `normalize_specification` refuses a
+-- non-positive tick size before the division, covered by `connector/tests/test_normalize.py`.)
+-- `symbol_info('us30')` answers (-4, 'Terminal: Not found'): the lookup is case-sensitive (D-270b),
+-- and nothing here maps or folds a symbol (D-252).
+--
+-- ## The figures, and the two derivations that AGREE — which gold's never have
+--
+--     price_scale           10     one decimal: `digits 1`
+--     value_per_unit_minor  100    from the tick pair:      0.1 / 0.1 x 100 cents  = 100
+--                                  from the contract size:  1.0 x 100 cents        = 100
+--     lot_step              1      0.01 lot, in hundredths
+--     min_lot               1      0.01 lot, in hundredths
+--
+-- XAUUSD's two derivations disagree by exactly 10x on this broker (D-259, migration 0011), which is
+-- why gold's MetaTrader confirmation can never be pressed. US30's agree, so `specComparisonFor`
+-- returns `confirmable`: D-259's "unreachable" was a statement about XAUUSD, not about his broker.
+--
+-- ## His fill — the broker paying out, which is stronger evidence than the broker describing itself
+--
+-- Position 385787639: BUY 0.01 lot US30, 51550.9 -> 51641.2, profit 0.90 USD. Commission read from
+-- each deal's own `commission` field, NOT subtracted from a balance: -0.01 on the opening deal and
+-- -0.01 on the closing deal. So the balance moved 0.88, and 0.88 is NOT the figure that proves the
+-- multiplier — the profit is.
+--
+--     distance  = 516412 - 515509 = 903 scaled units (90.3 points)
+--     predicted = round(903 x 1 x 100 / (10 x 100)) = round(90.3) = 90 minor = 0.90   <- what he was paid
+--
+-- `fillComparisonFor` confirms that with no tolerance and no code change: the prediction is rounded
+-- to the cent by `riskForVolumeMinor`, and the broker rounds the same 0.903 the same way. The window
+-- of multipliers this fill admits is price_scale x 100 / (distance x volume) = 1000 / 903 ~ 1.11 minor
+-- units — exactly one integer:
+--
+--     value_per_unit_minor  99  ->  round(89.397) = 89  != 90   refused
+--     value_per_unit_minor 100  ->  round(90.300) = 90  == 90   confirmable
+--     value_per_unit_minor 101  ->  round(91.203) = 91  != 90   refused
+--
+-- `shared/fill-confirms-instrument.test.ts` holds those three rows, and the trap beside them: 88 —
+-- the payout after commission — is refused, carrying both figures (D-270's 512-against-526, in
+-- US30's numbers).
+--
+-- ## Why SEEDED, and why nothing else
+--
+-- `SEEDED`, not `MANUAL`: the confirmation is an act he performs on `#/terminal` with the terminal
+-- present and the login asserted. A migration writing MANUAL would be inventing his evidence —
+-- and 0011's CHECKs would refuse it anyway, since MANUAL requires all six fill columns.
+-- One INSERT: no ALTER, no backfill, no UPDATE. XAUUSD's row is not touched.
+--
+-- `created_at` is a fixed instant rather than `datetime('now')`, for 0002's two reasons: it records
+-- when the figure was seeded (the day this file was written and handed over to be applied), and
+-- `datetime('now')` carries no UTC offset.
+
+INSERT INTO instruments
+  (symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
+VALUES
+  ('US30', 10, 100, 1, 1, 'SEEDED', '2026-10-08T00:00:00+03:30', '2026-10-08T00:00:00+03:30');

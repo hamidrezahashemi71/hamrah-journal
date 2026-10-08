@@ -3,7 +3,9 @@
 Binds 127.0.0.1 exclusively. There is no handler for any method but GET, and
 the read-only guard refuses one being added (R6).
 
-  GET /health    the connector is up; says nothing about the terminal
+  GET /health    the connector is up; says nothing about the terminal. Also
+                 which commit this process started from and the MetaTrader
+                 functions it can call - "is the new code live?" (D-308)
   GET /snapshot  200 with the terminal, its account, pending orders and open
                  positions; 503 when there is no terminal to read (a normal
                  state); 502 when the terminal answered with something this
@@ -33,7 +35,8 @@ from typing import Any
 from urllib.parse import parse_qs, urlparse
 
 from . import CONNECTOR_VERSION
-from .mt5_client import Mt5Error, TerminalAbsent
+from .build_info import COMMIT
+from .mt5_client import MT5_CALLS, Mt5Error, TerminalAbsent
 from .normalize import NormalizeError
 
 BIND_HOST = "127.0.0.1"
@@ -74,7 +77,13 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
             path = parsed.path
             try:
                 if path == "/health":
-                    self._reply(200, {"ok": True, "connector_version": CONNECTOR_VERSION})
+                    self._reply(200, {
+                        "ok": True,
+                        "connector_version": CONNECTOR_VERSION,
+                        # Both read when this process loaded them, not now (D-308).
+                        "commit": COMMIT,
+                        "allow_list": list(MT5_CALLS),
+                    })
                 elif path == "/snapshot":
                     self._reply(200, client.snapshot())
                 elif path == "/symbol":

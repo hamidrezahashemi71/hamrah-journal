@@ -10,6 +10,7 @@ import {
   listInstruments,
   type Confirmation,
 } from './instruments.ts'
+import { fillComparisonFor } from '../../shared/fill-confirms-instrument.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { createApp } from '../http/app.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
@@ -43,9 +44,32 @@ describe('the instruments repository', () => {
    *
    * Checked against a real fill of his: 0.02 lot XAUUSD, 4394.12 -> 4389.41, profit $9.42, which
    * in these integers is `471 x 2 x 10000 / (100 x 100)` = `942` minor units.
+   *
+   * **US30 joined on day 22 (migration 0013), first because the list is `ORDER BY symbol`.** Its four, by
+   * hand from D-274: one decimal is a scale of 10; tick value 0.1 over tick size 0.1, and contract size
+   * 1.0, both give 100 cents per point per lot; 0.01 lot is 1 hundredth. Checked against his fill —
+   * position 385787639, 0.01 lot, 51550.9 -> 51641.2, $0.90: `903 x 1 x 100 / (10 x 100)` rounds to `90`.
+   * Read through the schema, so `SymbolSchema` and `PriceScaleSchema` are what accept `US30` and `10`.
    */
-  it('reads the seeded XAUUSD row back through the schema', () => {
+  it('reads the seeded US30 and XAUUSD rows back through the schema', () => {
     expect(listInstruments(temp.db)).toEqual([
+      {
+        symbol: 'US30',
+        price_scale: 10,
+        value_per_unit_minor: 100,
+        lot_step: 1,
+        min_lot: 1,
+        value_source: 'SEEDED',
+        confirmed_login: null,
+        fill_login: null,
+        fill_ticket: null,
+        fill_open_price_scaled: null,
+        fill_close_price_scaled: null,
+        fill_volume_lots_hundredths: null,
+        fill_profit_minor: null,
+        created_at: '2026-10-08T00:00:00+03:30',
+        updated_at: '2026-10-08T00:00:00+03:30',
+      },
       {
         symbol: 'XAUUSD',
         price_scale: 100,
@@ -142,9 +166,15 @@ describe('confirmFromMt5', () => {
     expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
   })
 
+  /**
+   * **Real since day 22.** This asserted `toHaveLength(1)` against a table with no other row, which a
+   * statement updating every row would also have passed. With US30 present it asserts the thing it names.
+   */
   it('touches no other row', () => {
+    const us30Before = getInstrument(temp.db, 'US30')
     confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)
-    expect(listInstruments(temp.db)).toHaveLength(1)
+    expect(getInstrument(temp.db, 'US30')).toEqual(us30Before)
+    expect(us30Before?.value_source).toBe('SEEDED')
   })
 
   /** A named refusal rather than a silent no-op, so a caller cannot report success for a row it never wrote. */
@@ -235,6 +265,32 @@ describe('a confirmation and its login cannot come apart', () => {
  */
 describe('confirmFromFill', () => {
   const AT = '2026-10-06T14:45:00+03:30'
+
+  /**
+   * **The mirror, and the case D-264 reproduced by hand — now standing** (day 22). His US30 fill, position
+   * 385787639, proves the seeded row (checked here through `fillComparisonFor`, so a mis-seeded 0013 goes
+   * red on this line), the confirmation writes US30's evidence, and XAUUSD is untouched in every column.
+   */
+  it('confirms US30 from his fill and leaves XAUUSD untouched', () => {
+    const us30Fill = {
+      login: 53_196_379,
+      ticket: 'POSITION:385787639',
+      open_price_scaled: 515_509,
+      close_price_scaled: 516_412,
+      volume_lots_hundredths: 1,
+      profit_minor: 90,
+    }
+    const seeded = getInstrument(temp.db, 'US30')
+    if (seeded === null) throw new Error('migration 0013 did not seed US30')
+    expect(fillComparisonFor(seeded, us30Fill)).toEqual({ verdict: 'confirmable', predictedMinor: 90, reportedMinor: 90, refusals: [] })
+
+    const goldBefore = getInstrument(temp.db, 'XAUUSD')
+    const after = wrote(confirmFromFill(temp.db, 'US30', us30Fill, AT))
+
+    expect(after).toMatchObject({ value_source: 'MANUAL', fill_login: 53_196_379, confirmed_login: null, fill_ticket: 'POSITION:385787639' })
+    expect(after?.value_per_unit_minor).toBe(100)
+    expect(getInstrument(temp.db, 'XAUUSD')).toEqual(goldBefore)
+  })
 
   /** The same guarantee `confirmFromMt5` has, for the same reason: there is no parameter for a figure. */
   it('moves the source label and the evidence, and not one figure', () => {

@@ -1,16 +1,16 @@
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
 import { useWords } from '../../../app/locale/useWords.ts'
 import { RISK_WORDS } from './locale/index.ts'
 import type { PositionForm } from './PositionForm.tsx'
 import {
   DirectionField,
-  NoInstruments,
   PriceField,
   RiskGroup,
   RiskRow,
   SymbolField,
 } from './RiskFields.tsx'
+import { NoInstruments, PickSymbolFirst } from './RiskNotices.tsx'
 
 /**
  * The half of a position form that is **identical on `#plan` and `#trade`** — the instrument, the
@@ -63,9 +63,15 @@ export function PositionFields({
   children?: ReactNode
 }) {
   const words = useWords(RISK_WORDS).position
+  const pickNoteId = useId()
   if (position.instruments.length === 0) return <NoInstruments />
 
-  const scale = position.instrument?.price_scale ?? 100
+  /**
+   * **Null until a symbol is chosen, and nothing stands in for it** (D-273, D-305). This was
+   * `?? 100` — gold's scale, reachable only once a default could be absent. With two instruments and
+   * none picked the three price boxes are inert, and one line under them says why.
+   */
+  const scale = position.instrument?.price_scale ?? null
 
   return (
     <RiskGroup legend={words.legend}>
@@ -88,6 +94,7 @@ export function PositionFields({
         <PriceField
           label={words.entry}
           priceScale={scale}
+          inertNote={pickNoteId}
           value={position.texts.entry}
           onChange={(text) => { position.setText('entry', text) }}
           {...(errors.entry_price_scaled !== undefined
@@ -97,6 +104,7 @@ export function PositionFields({
         <PriceField
           label={words.stop}
           priceScale={scale}
+          inertNote={pickNoteId}
           value={position.texts.stop}
           onChange={(text) => { position.setText('stop', text) }}
           {...(errors.stop_price_scaled !== undefined ? { error: errors.stop_price_scaled } : {})}
@@ -104,6 +112,7 @@ export function PositionFields({
         <PriceField
           label={words.target}
           priceScale={scale}
+          inertNote={pickNoteId}
           value={position.texts.target}
           onChange={(text) => { position.setText('target', text) }}
           {...(errors.target_price_scaled !== undefined
@@ -111,6 +120,7 @@ export function PositionFields({
             : {})}
         />
       </RiskRow>
+      {scale === null && <PickSymbolFirst id={pickNoteId} />}
     </RiskGroup>
   )
 }
