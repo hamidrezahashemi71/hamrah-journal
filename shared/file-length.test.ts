@@ -50,7 +50,7 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // Day 22: `/api/health`'s build identity (D-308) would have taken this past its ceiling, so the route and
   // its D-070 reasoning moved to `health.ts` whole. Eighteen lines paid off. Day 23A-2: `balanceAtPlan` moved
   // to `balance-at-plan.ts` when the day sync became a second caller — thirty-one more.
-  'server/http/app.ts': 438,
+  'server/http/app.ts': 436,
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.

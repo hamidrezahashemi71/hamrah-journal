@@ -1,9 +1,8 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import type { Db } from '../db/connection.ts'
-import { currentBalance } from '../domain/balance.ts'
 import * as accounts from '../repository/accounts.ts'
-import * as cards from '../repository/cards.ts'
+import { accountBalanceMinor } from './account-balance.ts'
 
 /*
  * Lifted out of `app.ts` on 23A-2, when the day sync became the second place a card is created: two copies
@@ -34,8 +33,5 @@ export function balanceAtPlan(db: Db, kind: CardKindId, accountId: string): numb
   const account = accounts.getAccount(db, accountId)
   if (account === null) return null
 
-  return currentBalance(
-    account.initial_balance_minor,
-    cards.listBalanceAffectingCards(db, accountId),
-  )
+  return accountBalanceMinor(db, account)
 }

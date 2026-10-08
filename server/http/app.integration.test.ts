@@ -578,6 +578,23 @@ describe('the day view and the balance', () => {
     expect(day.day_net_minor).toBe(-7)
   })
 
+  /**
+   * **The accounts list shows the balance now, by the same path** (23B-1d). His case: Alpari_Demo_2 read
+   * 10,000.00 «اولیه» on `#/accounts` while its day view said 9,999.56. A commission and a result both move it, and
+   * it is the month header's figure exactly — the initial balance still beside it, untouched.
+   */
+  it('lists each account with its balance now, equal to its month header', async () => {
+    const accountId = await createAccount()
+    createCard(temp.db, makeTradeCard(accountId, { mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: -2 }))
+    await post('/api/cards', { account_id: accountId, kind: 'RESULT', profit_minor: 0, loss_minor: 413 })
+
+    const listed = (await (await app.request('/api/accounts')).json()) as { id: string; initial_balance_minor: number; balance_minor: number }[]
+    const row = listed.find((account) => account.id === accountId)
+    expect(row?.initial_balance_minor).toBe(1_000_000)
+    expect(row?.balance_minor).toBe(1_000_000 - 7 - 2 - 413)
+    expect(row?.balance_minor).toBe(await readBalance(accountId))
+  })
+
   /** Only the day sync may set a result's trade (D-334): the create route refuses the column outright. */
   it('refuses a #result that names the trade it settles', async () => {
     const accountId = await createAccount()

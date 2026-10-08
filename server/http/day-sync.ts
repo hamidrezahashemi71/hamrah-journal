@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { proposeDaySync } from '../../shared/day-sync/propose.ts'
-import type { DaySyncProposal, SyncRow } from '../../shared/day-sync/proposal.ts'
+import { dependsOn, type DaySyncProposal, type SyncRow } from '../../shared/day-sync/proposal.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import type { DealsReading } from '../../shared/schemas/deal.ts'
 import { IdSchema, LocalDaySchema, TicketSchema } from '../../shared/schemas/primitives.ts'
@@ -117,6 +117,12 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       if (row.plan === null) return body.with_plan.includes(row.ticket) ? (row.plan_twin?.card_id ?? null) : null
       return 'card_id' in row.plan ? row.plan.card_id : (ids.get(row.plan.row_ticket) ?? null)
     }
+    /** The trade a result settles: a live card's id, or the id its trade row got above — written, or his own card linked. */
+    const settlesId = (row: SyncRow): string | null => {
+      if (row.settles === null) return null
+      if ('card_id' in row.settles) return row.settles.card_id
+      return 'row_ticket' in row.settles ? (ids.get(row.settles.row_ticket) ?? null) : null
+    }
 
     return rows.flatMap((row): SyncWrite[] => {
       if (body.linked.includes(row.ticket) && row.twin !== null && row.link !== null) {
@@ -136,9 +142,12 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       return [{
         create: CardSchema.parse({
           ...row.columns,
-          id, account_id: body.account, day: body.day, kind: row.kind, timeframe: null, body: '', profit_minor: null, loss_minor: null,
+          id, account_id: body.account, day: body.day, kind: row.kind, timeframe: null, body: '',
+          // A result's net is the closing deal's (23B-1d); every other kind holds no money.
+          profit_minor: row.columns.profit_minor ?? null, loss_minor: row.columns.loss_minor ?? null,
           risk_input_mode: null, risk_pct_bp: null, balance_at_plan_minor: balanceAtPlan(db, row.kind, body.account),
-          from_plan_card_id: planId(row), deleted_at: null, sort_index: sortIndex, created_at: at, updated_at: at,
+          from_plan_card_id: planId(row), settles_card_id: settlesId(row),
+          deleted_at: null, sort_index: sortIndex, created_at: at, updated_at: at,
         }),
       }]
     })
@@ -149,12 +158,14 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
  * **What a confirm may not ask for**, as a sentence — or null. The client cannot send rows, only tickets, and
  * these are the ticket sets that mean nothing or would write something he could not have seen:
  *
- * - a ticket not in the preview (a closing deal is 23B-1b's);
+ * - a ticket not in the preview;
  * - one row both written and linked — a new card AND his own filled would be the double record a twin exists
  *   to prevent;
- * - a link on a row with no twin, or two rows linked to one card he typed (only the first could take a ticket);
- * - a trade recorded from a plan row of this sync, chosen without that plan row (`data-integrity-reviewer`,
- *   23A-2): written or linked alone it would land unlinked, and the next sync calls it already synced.
+ * - a link on a row with no twin, or with no link to offer (a `#result`'s twin only unticks it, D-310), or two rows
+ *   linked to one card he typed (only the first could take a ticket);
+ * - a row that depends on another row of this sync, chosen without it — a trade recorded from a plan row
+ *   (`data-integrity-reviewer`, 23A-2), or a result settling a trade row (23B-1d): written alone it would land
+ *   unlinked for good (both columns are write-once), and the next sync calls it already synced.
  */
 export function choiceRefusal(rows: readonly SyncRow[], ticked: readonly string[], linked: readonly string[]): string | null {
   const unknown = [...ticked, ...linked].filter((ticket) => !rows.some((row) => row.ticket === ticket))
@@ -162,7 +173,7 @@ export function choiceRefusal(rows: readonly SyncRow[], ticked: readonly string[
   const both = ticked.filter((ticket) => linked.includes(ticket))
   if (both.length > 0) return `written and linked at once — choose one: ${both.join(', ')}`
   const linkedRows = rows.filter((row) => linked.includes(row.ticket))
-  const twinless = linkedRows.filter((row) => row.twin === null).map((row) => row.ticket)
+  const twinless = linkedRows.filter((row) => row.twin === null || row.link === null).map((row) => row.ticket)
   if (twinless.length > 0) return `no card of yours to link to: ${twinless.join(', ')}`
   const twins = linkedRows.map((row) => row.twin?.card_id)
   const shared = linkedRows.filter((row, index) => twins.indexOf(row.twin?.card_id) !== index).map((row) => row.ticket)
@@ -170,11 +181,9 @@ export function choiceRefusal(rows: readonly SyncRow[], ticked: readonly string[
 
   const chosen = new Set([...ticked, ...linked])
   const orphaned = rows.flatMap((row) =>
-    chosen.has(row.ticket) && row.plan !== null && 'row_ticket' in row.plan && !chosen.has(row.plan.row_ticket)
-      ? [`${row.ticket} (${row.plan.row_ticket})`]
-      : [],
+    dependsOn(row).filter((ticket) => chosen.has(row.ticket) && !chosen.has(ticket)).map((ticket) => `${row.ticket} (${ticket})`),
   )
-  return orphaned.length > 0 ? `recorded from a plan row left unticked — tick both or neither: ${orphaned.join(', ')}` : null
+  return orphaned.length > 0 ? `linked to a row left unticked — tick both or neither: ${orphaned.join(', ')}` : null
 }
 
 /**

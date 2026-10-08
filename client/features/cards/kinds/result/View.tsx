@@ -1,5 +1,6 @@
 import { netMinor } from '../../../../../shared/money.ts'
 import { CardShell, Money } from '../../../../design/index.ts'
+import { BrokerClock, BrokerCostsLine } from '../../broker-facts/BrokerFacts.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
@@ -16,7 +17,7 @@ import styles from '../shared.module.css'
  * `overflow: hidden` — where the first thing to go is the leading digit of a six-figure balance,
  * silently. A balance missing a digit is not a cosmetic problem; it is a wrong number on screen.
  */
-export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold }: CardViewProps) {
+export function ResultView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold, currency }: CardViewProps) {
   // Not `profit_minor ?? 0`: a Result with no money is a row three layers refuse, and showing it as
   // a flat zero would hide that it exists. `netMinor` says so instead.
   const net = netMinor(card)
@@ -26,6 +27,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       kind={definition}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
+      // The closing deal's own clock beside his (23B-1d), as on a `#trade`: `12:12`, and under it `broker 11:42:25`.
+      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} />}
       actions={actions}
       dateNote={dateNote}
       media={media}
@@ -39,6 +42,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       }
       balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
     >
+      {/* What the closing deal charged — already inside the net above, shown so it can be read (23B-1d, D-331's expiry). */}
+      <BrokerCostsLine facts={card} currency={currency} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

@@ -46,6 +46,21 @@ const en = {
         ltr(String(count)), ' deleted ', ltr(hashtag), count === 1 ? ' points' : ' point',
         ' at it as well, and would be restored without the link.',
       ),
+    /**
+     * **A trade's results, when the trade is destroyed** (23B-1d, D-334) — `FARSI_COPY_REVIEW.md` §31, approved
+     * 2026-10-08 with the owner's change (no "settles" in the Farsi). They keep their money; only the link goes.
+     */
+    settledBy: (count: number, hashtag: string, from: string): ReactNode =>
+      sentence(
+        'This ', ltr(from), ' has ', ltr(String(count)), ' ', ltr(hashtag), count === 1 ? ' card. It stays; only its' : ' cards. They stay; only their',
+        ' link to it is lost, and cannot be put back.',
+      ),
+    /** Its kind in words, as the approved Farsi says it («کارت نتیجهٔ همین معامله») — so both take only the count. */
+    settledByDeleted: (count: number): ReactNode =>
+      sentence(
+        ltr(String(count)), count === 1 ? ' deleted result card belongs' : ' deleted result cards belong',
+        ' to it as well, and would be restored without the link.',
+      ),
     balance: 'The balance does not change: it stopped counting this card when you deleted it.',
     /** The same dialog, speaking for a selection (day 17 §3). */
     manyTitle: (count: number): string => `Delete ${String(count)} cards permanently?`,
@@ -55,6 +70,9 @@ const en = {
         : sentence('This removes ', ltr(String(cards)), ' cards and their ', ltr(String(images)), ` image${images === 1 ? '' : 's'} from the journal, including the image files on disk.`),
     manyLinked: (count: number): ReactNode =>
       sentence(ltr(String(count)), ` card${count === 1 ? '' : 's'} recorded from `, count === 1 ? 'one of these' : 'these', count === 1 ? ' loses' : ' lose', ' the link, and it cannot be put back.'),
+    /** §31, PROPOSED (23B-1d): the same for a selection, where no one hashtag is true of every card. */
+    manySettled: (count: number): ReactNode =>
+      sentence(ltr(String(count)), count === 1 ? ' result card of these stays; only its link is lost' : ' result cards of these stay; only their link is lost', ', and cannot be put back.'),
     manyBackupsHold: (holding: number, kept: number, takenAt: ReactNode): ReactNode =>
       sentence('They leave the journal now. At least ', ltr(String(holding)), ' of the ', ltr(String(kept)), ' kept backups still hold them, with their images — the oldest from ', takenAt, ' — until newer backups replace them.'),
     manyBackupsNone: 'No kept backup holds them. Once they are removed, nothing can bring them back.',

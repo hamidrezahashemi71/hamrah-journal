@@ -89,6 +89,14 @@ export const CreateAccountInputSchema = AccountFieldsSchema.extend({
 /** Only what was sent. Built from the default-free fields, never from the create input — see above. */
 export const UpdateAccountInputSchema = AccountFieldsSchema.partial()
 
+/**
+ * **An account as the accounts list answers it: with its balance now** (day 23B-1d). Not a column — computed by the
+ * server on every read through the one balance path (`server/http/account-balance.ts`), so the list and the month
+ * header cannot disagree. Never sent back: no input schema carries it.
+ */
+export const AccountWithBalanceSchema = AccountSchema.extend({ balance_minor: z.int() })
+
 export type Account = z.infer<typeof AccountSchema>
+export type AccountWithBalance = z.infer<typeof AccountWithBalanceSchema>
 export type CreateAccountInput = z.infer<typeof CreateAccountInputSchema>
 export type UpdateAccountInput = z.infer<typeof UpdateAccountInputSchema>

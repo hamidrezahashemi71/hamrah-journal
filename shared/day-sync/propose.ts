@@ -4,7 +4,7 @@ import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder, OrderState } from '../schemas/day-order.ts'
-import { sideOfDeal, type DealsSnapshot } from '../schemas/deal.ts'
+import { sideOfDeal, type Deal, type DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { planFillFor, type Binding } from '../terminal-fill.ts'
@@ -13,6 +13,7 @@ import { tradeFillFor, type TradeFill } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
 import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
 import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
+import { resultRows } from './result-rows.ts'
 
 /**
  * **The day sync's engine: one reading of MetaTrader, and the journal as it stands, in — the proposal out**
@@ -23,9 +24,9 @@ import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } f
  * one-card fills already obey — `planFillFor` for a `#plan`, `tradeFillFor` for a `#trade` — so a synced card
  * and a filled card cannot disagree about a price, a scale or a cost.
  *
- * The rows are **`#plan` from a pending order and `#trade` from an opening deal** (D-310). A row beside a card he
- * typed may be linked to it, filling only its blank columns (23B-1, D-311, D-323). Results and closures are
- * 23B-1b's and 23B-2's; what they would act on is counted, never written.
+ * The rows are **`#plan` from a pending order, `#trade` from an opening deal and `#result` from a closing deal**
+ * (D-310; results since 23B-1d, `result-rows.ts`). A row beside a card he typed may be linked to it, filling only its
+ * blank columns (23B-1, D-311, D-323). Closures are 23B-2's; what they would act on is counted, never written.
  */
 
 export interface DaySyncInput {
@@ -61,7 +62,8 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     return { ok: false, refusal: { reason: 'clock', clock: clock.reason, detail: clock.detail } }
   }
   const instantOf = (stamp: number): string => occurredAtFor(stamp, clock.offset_minutes)
-  const isToday = (stamp: number): boolean => localDay(new Date(Date.parse(instantOf(stamp)))) === day
+  const dayOf = (stamp: number): string => localDay(new Date(Date.parse(instantOf(stamp))))
+  const isToday = (stamp: number): boolean => dayOf(stamp) === day
 
   const planKind = kindFilledFrom('ORDER', 'opening')
   const tradeKind = kindFilledFrom('DEAL', 'opening')
@@ -75,7 +77,7 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   const synced: SyncedRow[] = []
   const refused: RowRefusal[] = []
   let endedOrders = 0
-  let closingDeals = 0
+  const closings: Deal[] = []
 
   for (const order of byStamp(snapshot.orders, (row) => row.setup_unix)) {
     if (planKind === null || !isToday(order.setup_unix)) continue
@@ -109,7 +111,7 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     const occurredAt = instantOf(order.setup_unix)
     rows.push(withChoice(
       {
-        ticket: order.ticket, kind: planKind.id, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
+        ticket: order.ticket, kind: planKind.id, symbol: order.symbol, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
         columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
         plan: null,
       },
@@ -127,16 +129,16 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
 
   for (const deal of byStamp(snapshot.deals, (row) => row.broker_time_unix)) {
     if (tradeKind === null || !isToday(deal.broker_time_unix)) continue
-    // Which side of a position the deal is, by its own entry and nothing else (`sideOfDeal`, 23B-1c). A
-    // closing deal is still a count until 23B-1d writes its `#result`; a reversal is neither side, and is
-    // refused by name with the fill's own sentence rather than counted as a close it only half is.
+    // Which side of a position the deal is, by its own entry and nothing else (`sideOfDeal`, 23B-1c). A closing
+    // deal waits until every opening deal is a row, so its `#result` can name the trade it settles (23B-1d); a
+    // reversal is neither side, and is refused by name rather than counted as a close it only half is.
     const side = sideOfDeal(deal.entry)
     if (side === null) {
       refused.push({ ticket: deal.ticket, symbol: deal.symbol, refusal: { reason: 'not-an-opening-deal', entry: deal.entry } })
       continue
     }
     if (side === 'closing') {
-      closingDeals += 1
+      closings.push(deal)
       continue
     }
     const outcome = tradeFillFor(deal, openingOrders.get(deal.order) ?? null, instruments, clock, tradeTickets)
@@ -149,7 +151,7 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     const occurredAt = instantOf(deal.broker_time_unix)
     rows.push(withChoice(
       {
-        ticket: deal.ticket, kind: tradeKind.id, broker_time: fill.broker_time, scale: fill.scale,
+        ticket: deal.ticket, kind: tradeKind.id, symbol: deal.symbol, broker_time: fill.broker_time, scale: fill.scale,
         columns: {
           ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
           mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
@@ -162,11 +164,23 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
     ))
   }
 
+  const resultKind = kindFilledFrom('DEAL', 'closing')
+  if (resultKind !== null && tradeKind !== null) {
+    const results = resultRows({
+      resultKind: resultKind.id, tradeKind: tradeKind.id, closings, deals: snapshot.deals, instruments,
+      ticketed: input.ticketed, dayCards: input.dayCards, deletedTicketed: input.deletedTicketed,
+      tradeRows: cardsOfKind(rows, tradeKind.id), instantOf, dayOf,
+    })
+    rows.push(...results.rows)
+    synced.push(...results.synced)
+    refused.push(...results.refused)
+  }
+
   for (const order of [...snapshot.orders_refused].sort((a, b) => a.ticket.localeCompare(b.ticket))) {
     refused.push({ ticket: order.ticket, symbol: order.symbol, refusal: { reason: order.reason, detail: order.detail } })
   }
 
-  return { ok: true, rows, synced, refused, not_yet: { ended_orders: endedOrders, closing_deals: closingDeals } }
+  return { ok: true, rows, synced, refused, not_yet: { ended_orders: endedOrders } }
 }
 
 /**
@@ -195,7 +209,7 @@ function planOf(
   return null
 }
 
-type RowCore = Omit<SyncRow, 'twin' | 'link' | 'deleted' | 'plan_twin' | 'choice'>
+type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'choice'>
 
 /**
  * **The row as the preview offers it.** A twin, or a card he deleted holding this ticket, makes the default
@@ -205,6 +219,7 @@ type RowCore = Omit<SyncRow, 'twin' | 'link' | 'deleted' | 'plan_twin' | 'choice
 function withChoice(core: RowCore, twin: Card | null, deleted: DeletedHolder | null, typedPlan: Card | null): SyncRow {
   return {
     ...core,
+    settles: null,
     twin: twin === null ? null : twinFacts(twin),
     link: twin === null ? null : linkFillFor(core, twin),
     deleted,

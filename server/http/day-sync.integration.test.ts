@@ -49,6 +49,8 @@ const DAY = '2026-10-06'
 const AT = '2026-10-08T12:00:00+03:30'
 const HIS_LOGIN = 53_196_379
 const OPENINGS = ['DEAL:341997839', 'DEAL:342046468', 'DEAL:342074340']
+/** His two closes of 10-06: 342001982 closes the gold 0.01 (341997839), 342133428 the gold 0.15 (342074340). */
+const CLOSES = ['DEAL:342001982', 'DEAL:342133428']
 
 async function connectorServing(snapshot: DealsSnapshot): Promise<TerminalSource> {
   fake = createServer((_request, response) => {
@@ -81,7 +83,10 @@ async function journal(snapshot: DealsSnapshot = DEALS) {
       body: JSON.stringify({ day: DAY, account: account.id, fingerprint, ...choices }),
     })
   const cards = (): Card[] => listCardsByDay(temp.db, account.id, DAY)
-  return { account, preview, apply, send, cards }
+  /** The balance the month header shows — the one path every balance is read through. */
+  const balance = async (): Promise<number> =>
+    ((await (await app.request(`/api/accounts/${account.id}/months/2026-10`)).json()) as { balance_minor: number }).balance_minor
+  return { account, preview, apply, send, cards, balance }
 }
 
 const midnight = 1_791_244_800
@@ -104,7 +109,7 @@ describe('preview, then one confirm', () => {
   it('writes exactly the rows he left ticked, with the broker’s figures, on the tab’s day', async () => {
     const { preview, apply, cards } = await journal()
     const seen = await preview()
-    expect(seen.proposal?.ok === true && seen.proposal.rows.map((row) => row.ticket)).toEqual(OPENINGS)
+    expect(seen.proposal?.ok === true && seen.proposal.rows.map((row) => row.ticket)).toEqual([...OPENINGS, ...CLOSES])
     expect(cards()).toEqual([])
 
     const response = await apply(seen.fingerprint, ['DEAL:341997839', 'DEAL:342074340'])
@@ -122,13 +127,13 @@ describe('preview, then one confirm', () => {
   it('writes nothing the second time: every row is already synced', async () => {
     const { preview, apply, cards } = await journal()
     const first = await preview()
-    expect((await apply(first.fingerprint, OPENINGS)).status).toBe(201)
+    expect((await apply(first.fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
 
     const second = await preview()
     expect(second.proposal?.ok === true && second.proposal.rows).toEqual([])
-    expect(second.proposal?.ok === true && second.proposal.synced.map((row) => row.ticket)).toEqual(OPENINGS)
+    expect(second.proposal?.ok === true && second.proposal.synced.map((row) => row.ticket)).toEqual([...OPENINGS, ...CLOSES])
     expect((await apply(second.fingerprint, [])).status).toBe(201)
-    expect(cards()).toHaveLength(3)
+    expect(cards()).toHaveLength(5)
   })
 
   /**
@@ -151,7 +156,10 @@ describe('preview, then one confirm', () => {
   it('refuses a ticket that is not a row of the preview', async () => {
     const { preview, apply, cards } = await journal()
     const seen = await preview()
-    expect((await apply(seen.fingerprint, ['DEAL:342001982'])).status).toBe(400) // a closing deal: 23B's
+    // Not a closing deal any more: since 23B-1d those are rows. A ticket the read never held.
+    const response = await apply(seen.fingerprint, ['DEAL:999999999'])
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error: string }).error).toContain('not a row of this preview')
     expect(cards()).toEqual([])
   })
 
@@ -348,3 +356,106 @@ describe('his 10-06 pair: a #plan and a #trade he typed, and the market deal the
     expect(listOpenPlans(temp.db, account.id).map((card) => card.id)).toContain(plan.id)
   })
 })
+
+/**
+ * **A `#result` from each closing deal, settling its `#trade`** (day 23B-1d, HAMRAH_DAY_SYNC_SPEC §3). The money
+ * test is the broker's own arithmetic: after the confirm the journal has moved by exactly what his five deals moved
+ * MetaTrader's balance — three entry commissions (R-b) and two exit nets, nothing twice.
+ */
+describe('a #result from each closing deal (23B-1d)', () => {
+  /** −0.07 −0.01 −1.13 at entry; +5.26 −0.07 and −188.25 −1.12 at the exits. */
+  const HIS_DAY_MINOR = -7 - 1 - 113 + (526 - 7) + (-18_825 - 112)
+
+  it('writes his two closes as results settling the two trades written with them, and the balance is the broker’s', async () => {
+    const { preview, apply, cards, balance } = await journal()
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+
+    const byTicket = new Map(cards().map((card) => [card.mt5_ticket, card]))
+    expect(byTicket.get('DEAL:342001982')).toMatchObject({
+      kind: 'RESULT', day: DAY, profit_minor: 519, loss_minor: 0, commission_minor: -7, swap_minor: 0,
+      mt5_broker_time: '2026-10-06T11:42:25', body: '', settles_card_id: byTicket.get('DEAL:341997839')?.id,
+    })
+    expect(byTicket.get('DEAL:342133428')).toMatchObject({
+      profit_minor: 0, loss_minor: 18_937, settles_card_id: byTicket.get('DEAL:342074340')?.id,
+    })
+    expect(await balance()).toBe(1_000_000 + HIS_DAY_MINOR)
+  })
+
+  /** **A partial close** (MT5 §7.3): one trade, two results, each the net of its own deal, both settling that trade. */
+  it('writes a partial close as two results settling one trade, the balance moving by the three deals exactly', async () => {
+    const entry = { ...PLAN_AND_TRADE.deals[0], ticket: 'DEAL:900000021', order: 900_000_021, position_id: 900_000_021 } as DealsSnapshot['deals'][number]
+    const exit = (ticket: string, offset: number, profit: number, commission: number, swap: number) => ({
+      ...entry, ticket, order: entry.order + offset, deal_type: 'SELL' as const, entry: 'OUT' as const, volume_lots_hundredths: 5,
+      profit_minor: profit, commission_minor: commission, swap_minor: swap, broker_time_unix: entry.broker_time_unix + offset * 60,
+    })
+    const deals = [entry, exit('DEAL:900000022', 1, 1_200, -35, 0), exit('DEAL:900000023', 2, -300, -35, -5)]
+    const { preview, apply, cards, balance } = await journal({ ...DEALS, orders: [], deals })
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, deals.map((deal) => deal.ticket))).status).toBe(201)
+
+    const trade = cards().find((card) => card.mt5_ticket === 'DEAL:900000021')
+    const results = cards().filter((card) => card.settles_card_id !== null)
+    expect(results.map((card) => [card.mt5_ticket, card.profit_minor, card.loss_minor, card.settles_card_id])).toEqual([
+      ['DEAL:900000022', 1_165, 0, trade?.id],
+      ['DEAL:900000023', 0, 340, trade?.id],
+    ])
+    expect(await balance()).toBe(1_000_000 - 70 + (1_200 - 35) + (-300 - 35 - 5))
+  })
+
+  it('settles a #trade synced on an earlier confirm, by its ticket', async () => {
+    const { preview, apply, cards } = await journal()
+    expect((await apply((await preview()).fingerprint, OPENINGS)).status).toBe(201)
+    const again = await preview()
+    expect(again.proposal?.ok === true && again.proposal.rows.map((row) => [row.ticket, row.choice])).toEqual([
+      ['DEAL:342001982', 'write'], ['DEAL:342133428', 'write'],
+    ])
+    expect((await apply(again.fingerprint, CLOSES)).status).toBe(201)
+    const gold = cards().find((card) => card.mt5_ticket === 'DEAL:341997839')
+    expect(cards().find((card) => card.mt5_ticket === 'DEAL:342001982')?.settles_card_id).toBe(gold?.id)
+  })
+
+  /** Written alone the result would land unlinked for good (`settles_card_id` is write-once) — refused, nothing written. */
+  it('refuses a result chosen without the trade row it settles, and writes nothing', async () => {
+    const { preview, apply, cards } = await journal()
+    const seen = await preview()
+    const response = await apply(seen.fingerprint, ['DEAL:342046468', 'DEAL:342001982'])
+    expect(response.status).toBe(400)
+    expect(((await response.json()) as { error: string }).error).toContain('DEAL:342001982 (DEAL:341997839)')
+    expect(cards()).toEqual([])
+  })
+
+  it('refuses a link on a result row — its twin only unticks it', async () => {
+    const { account, preview, apply, cards } = await journal()
+    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: DAY, profit_minor: 519, loss_minor: 0 }))
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, ['DEAL:341997839'], ['DEAL:342001982'])).status).toBe(400)
+    expect(cards()).toHaveLength(1)
+  })
+
+  /**
+   * **A result he typed is not counted twice.** His +5.19 typed by hand: the row beside it starts on skip, so the
+   * preview's own picks write the trades and the other close — and his money is in the balance once.
+   */
+  it('leaves the close of a result he typed unticked, so the preview’s own picks count its money once', async () => {
+    const { account, preview, apply, cards, balance } = await journal()
+    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: DAY, profit_minor: 519, loss_minor: 0, occurred_at: '2026-10-06T23:10:00+03:30' }))
+    const seen = await preview()
+    if (seen.proposal?.ok !== true) throw new Error('refused')
+    const defaults = seen.proposal.rows.filter((row) => row.choice === 'write').map((row) => row.ticket)
+    expect(defaults).toEqual([...OPENINGS, 'DEAL:342133428'])
+    expect((await apply(seen.fingerprint, defaults)).status).toBe(201)
+    expect(cards().filter((card) => card.profit_minor === 519)).toHaveLength(1)
+    expect(await balance()).toBe(1_000_000 + HIS_DAY_MINOR)
+  })
+
+  /** Linked to the `#trade` he typed, the trade row's id is his card's — and the result settles his card. */
+  it('settles the #trade he typed when its row is linked to it', async () => {
+    const { account, preview, apply, cards } = await journal()
+    const typed = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15 }))
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, ['DEAL:342133428'], ['DEAL:342074340'])).status).toBe(201)
+    expect(cards().find((card) => card.mt5_ticket === 'DEAL:342133428')?.settles_card_id).toBe(typed.id)
+  })
+})
+

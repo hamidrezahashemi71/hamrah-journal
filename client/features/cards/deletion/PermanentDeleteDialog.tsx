@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { balanceEffectMinor } from '../../../../shared/card-kinds/balance.ts'
-import { getCardKind, kindRecordedFrom } from '../../../../shared/card-kinds/index.ts'
+import { getCardKind, kindRecordedFrom, kindSettledBy } from '../../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
@@ -158,9 +158,12 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
   const from = getCardKind(card.kind).hashtag
   // The kind recorded *from* this one — the registry's answer, never named here (ARCHITECTURE.md §3).
   const linked = kindRecordedFrom(card.kind)?.hashtag ?? null
+  // The kind that settles this one — a trade's results (23B-1d) — the registry's answer too.
+  const settling = kindSettledBy(card.kind)?.hashtag ?? null
   const { holding, kept, oldest } = loss.backups
   // Across a selection the kinds differ, so the sentences that name a hashtag are replaced by ones that count.
   const linksLost = loss.linked.live + loss.linked.deleted
+  const settlesLost = loss.settled.live + loss.settled.deleted
   // What the card was worth to the balance, by the balance's own function: a #trade with no cost recorded moved nothing.
   const movesBalance = cards.some((each) => balanceEffectMinor(each) !== null)
 
@@ -168,12 +171,23 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
     <>
       <p className={styles.line}>{many ? words.manyImages(cards.length, loss.images) : words.images(loss.images)}</p>
       {many
-        ? linksLost > 0 && <p className={styles.line}>{words.manyLinked(linksLost)}</p>
+        ? (
+            <>
+              {linksLost > 0 && <p className={styles.line}>{words.manyLinked(linksLost)}</p>}
+              {settlesLost > 0 && <p className={styles.line} data-settled-line>{words.manySettled(settlesLost)}</p>}
+            </>
+          )
         : (
             <>
               {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{words.linked(loss.linked.live, linked, from)}</p>}
               {linked !== null && loss.linked.deleted > 0 && (
                 <p className={styles.line}>{words.linkedDeleted(loss.linked.deleted, linked)}</p>
+              )}
+              {settling !== null && loss.settled.live > 0 && (
+                <p className={styles.line} data-settled-line>{words.settledBy(loss.settled.live, settling, from)}</p>
+              )}
+              {settling !== null && loss.settled.deleted > 0 && (
+                <p className={styles.line}>{words.settledByDeleted(loss.settled.deleted)}</p>
               )}
             </>
           )}

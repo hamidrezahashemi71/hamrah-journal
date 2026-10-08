@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { DEALS, DEALS_CLOCK_STUCK, POSITION_385781746 } from '../../server/test-support/deals-snapshot.ts'
 import { makeCardOfKind, makeTradeCard } from '../../server/test-support/fixtures.ts'
 import { CARD_KINDS } from '../card-kinds/index.ts'
+import { cardsOfKind } from '../card-kinds/link.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import type { Deal, DealsSnapshot } from '../schemas/deal.ts'
@@ -54,12 +55,14 @@ const opening = (overrides: Partial<Deal>): Deal => ({
 })
 
 describe('his 2026-10-06', () => {
-  it('proposes a #trade for each of his three openings, in the order he took them, all ticked', () => {
+  it('proposes a #trade for each of his three openings, then a #result for each of his two closes, all ticked', () => {
     const { rows } = ok(proposeDaySync(input()))
     expect(rows.map((row) => [row.ticket, row.kind, row.choice])).toEqual([
       ['DEAL:341997839', 'TRADE', 'write'],
       ['DEAL:342046468', 'TRADE', 'write'],
       ['DEAL:342074340', 'TRADE', 'write'],
+      ['DEAL:342001982', 'RESULT', 'write'],
+      ['DEAL:342133428', 'RESULT', 'write'],
     ])
   })
 
@@ -75,10 +78,10 @@ describe('his 2026-10-06', () => {
     expect(gold?.plan).toBeNull()
   })
 
-  it('writes no plan for his three cancelled orders and no result for his two closes — it counts them', () => {
+  it('writes no plan for his three cancelled orders — it counts them', () => {
     const proposal = ok(proposeDaySync(input()))
-    expect(proposal.rows.map((row) => row.kind)).toEqual(['TRADE', 'TRADE', 'TRADE'])
-    expect(proposal.not_yet).toEqual({ ended_orders: 3, closing_deals: 2 })
+    expect(proposal.rows.some((row) => row.ticket.startsWith('ORDER:'))).toBe(false)
+    expect(proposal.not_yet).toEqual({ ended_orders: 3 })
   })
 
   it('proposes nothing it already holds, the second time — every opening is "already synced"', () => {
@@ -86,13 +89,13 @@ describe('his 2026-10-06', () => {
       makeTradeCard(ACCOUNT, { id: ticket, mt5_ticket: ticket }),
     )
     const proposal = ok(proposeDaySync(input({ ticketed })))
-    expect(proposal.rows).toEqual([])
+    expect(cardsOfKind(proposal.rows, 'TRADE')).toEqual([])
     expect(proposal.synced.map((row) => row.ticket)).toEqual(['DEAL:341997839', 'DEAL:342046468', 'DEAL:342074340'])
   })
 
   it('refuses a symbol the journal has no row for by name, and still proposes the rest', () => {
     const proposal = ok(proposeDaySync(input({ instruments: [JOURNAL[0] as Instrument] })))
-    expect(proposal.rows.map((row) => row.ticket)).toEqual(['DEAL:341997839', 'DEAL:342074340'])
+    expect(cardsOfKind(proposal.rows, 'TRADE').map((row) => row.ticket)).toEqual(['DEAL:341997839', 'DEAL:342074340'])
     expect(proposal.refused).toEqual([
       { ticket: 'DEAL:342046468', symbol: 'US30', refusal: { reason: 'unknown-symbol', symbol: 'US30' } },
     ])
@@ -104,11 +107,13 @@ describe('which side of a position a deal is (sideOfDeal, 23B-1c)', () => {
    * **His 342040905 is a close, and the engine counts it as one** — never refused as "not a closing deal",
    * the mistake `FARSI_COPY_REVIEW.md` §31's example made. The deal it closed, 342040841, is a `#trade` row.
    */
-  it('proposes his 342040841 as a #trade and counts his 342040905 as a closing deal', () => {
+  it('proposes his 342040841 as a #trade and his 342040905 as the #result that settles it', () => {
     const snapshot: DealsSnapshot = { ...DEALS, deals: [...POSITION_385781746], orders: [] }
     const proposal = ok(proposeDaySync(input({ snapshot })))
-    expect(proposal.rows.map((row) => [row.ticket, row.kind])).toEqual([['DEAL:342040841', 'TRADE']])
-    expect(proposal.not_yet.closing_deals).toBe(1)
+    expect(proposal.rows.map((row) => [row.ticket, row.kind, row.settles])).toEqual([
+      ['DEAL:342040841', 'TRADE', null],
+      ['DEAL:342040905', 'RESULT', { row_ticket: 'DEAL:342040841' }],
+    ])
     expect(proposal.refused).toEqual([])
   })
 
@@ -118,7 +123,6 @@ describe('which side of a position a deal is (sideOfDeal, 23B-1c)', () => {
     const snapshot: DealsSnapshot = { ...DEALS, deals: [reversal], orders: [] }
     const proposal = ok(proposeDaySync(input({ snapshot })))
     expect(proposal.rows).toEqual([])
-    expect(proposal.not_yet.closing_deals).toBe(0)
     expect(proposal.refused).toEqual([
       { ticket: reversal.ticket, symbol: 'XAUUSD', refusal: { reason: 'not-an-opening-deal', entry: 'INOUT' } },
     ])
@@ -231,7 +235,13 @@ describe('a ticket whose card he deleted (D-324)', () => {
     const deleted = makeTradeCard(ACCOUNT, { id: 'gone', mt5_ticket: 'DEAL:341997839', deleted_at: '2026-10-07T09:00:00+03:30' })
     const [gold, ...rest] = ok(proposeDaySync(input({ deletedTicketed: [deleted] }))).rows
     expect(gold).toMatchObject({ ticket: 'DEAL:341997839', choice: 'skip', deleted: { card_id: 'gone', deleted_at: deleted.deleted_at } })
-    expect(rest.map((row) => [row.choice, row.deleted])).toEqual([['write', null], ['write', null]])
+    // The two other openings stay ticked; the close of the deleted trade's position travels with its row, on skip.
+    expect(rest.map((row) => [row.ticket, row.choice, row.deleted])).toEqual([
+      ['DEAL:342046468', 'write', null],
+      ['DEAL:342074340', 'write', null],
+      ['DEAL:342001982', 'skip', null],
+      ['DEAL:342133428', 'write', null],
+    ])
   })
 
   it('names a deleted #plan by its order or by its position', () => {
@@ -340,5 +350,115 @@ describe('a #plan he typed that a deal was taken from (D-326)', () => {
   it('is not a plan that holds a ticket, or one of another volume', () => {
     expect(big({ openPlans: [typedPlan({ mt5_ticket: 'ORDER:1', plan_source: 'PENDING_ORDER' })] })?.plan_twin).toBeNull()
     expect(big({ openPlans: [typedPlan({ volume_lots_hundredths: 20 })] })?.plan_twin).toBeNull()
+  })
+})
+
+describe('a #result from each closing deal (23B-1d)', () => {
+  const resultsOf = (proposal: ReturnType<typeof ok>) => cardsOfKind(proposal.rows, 'RESULT')
+
+  /** His two closes: 5.26 − 0.07 and −188.25 − 1.12, each the deal's own net, each settling its own position's trade row. */
+  it('nets each of his closes and settles the #trade row of its own position', () => {
+    const [win, loss] = resultsOf(ok(proposeDaySync(input())))
+    expect(win).toMatchObject({
+      ticket: 'DEAL:342001982', symbol: 'XAUUSD', settles: { row_ticket: 'DEAL:341997839' }, link: null, plan: null,
+      columns: {
+        profit_minor: 519, loss_minor: 0, mt5_ticket: 'DEAL:342001982', commission_minor: -7, swap_minor: 0,
+        mt5_broker_time: '2026-10-06T11:42:25', occurred_at: '2026-10-06T12:12:25+03:30',
+      },
+    })
+    expect(loss).toMatchObject({ settles: { row_ticket: 'DEAL:342074340' }, columns: { profit_minor: 0, loss_minor: 18_937 } })
+  })
+
+  /**
+   * **A partial close is two results settling one trade** (MT5 §7.3) — and with the trade's own entry commission (R-b)
+   * the three cards move the balance by exactly the broker's three deals, entry and both exits (`balance.test.ts`).
+   */
+  it('writes a partial close as one row per closing deal, both settling the one trade', () => {
+    const entry = opening({ volume_lots_hundredths: 10, commission_minor: -70 })
+    const first = opening({ ticket: 'DEAL:900000002', order: 900_000_002, deal_type: 'SELL', entry: 'OUT', volume_lots_hundredths: 4, commission_minor: -28, profit_minor: 1_200, broker_time_unix: entry.broker_time_unix + 600 })
+    const second = opening({ ticket: 'DEAL:900000003', order: 900_000_003, deal_type: 'SELL', entry: 'OUT_BY', volume_lots_hundredths: 6, commission_minor: -42, swap_minor: -5, profit_minor: -300, broker_time_unix: entry.broker_time_unix + 1_200 })
+    const snapshot: DealsSnapshot = { ...DEALS, deals: [second, entry, first], orders: [] }
+    const results = resultsOf(ok(proposeDaySync(input({ snapshot }))))
+    expect(results.map((row) => [row.ticket, row.columns.profit_minor, row.columns.loss_minor, row.settles])).toEqual([
+      ['DEAL:900000002', 1_172, 0, { row_ticket: 'DEAL:900000001' }],
+      ['DEAL:900000003', 0, 347, { row_ticket: 'DEAL:900000001' }],
+    ])
+  })
+
+  it('settles a #trade already in the journal by its ticket, naming its time', () => {
+    const trade = makeTradeCard(ACCOUNT, { id: 'his-trade', mt5_ticket: 'DEAL:341997839', occurred_at: '2026-10-06T12:05:33+03:30' })
+    const [win] = resultsOf(ok(proposeDaySync(input({ ticketed: [trade] }))))
+    expect(win?.settles).toEqual({ card_id: 'his-trade', occurred_at: '2026-10-06T12:05:33+03:30' })
+    expect(win?.choice).toBe('write')
+  })
+
+  it('writes a close alone when its opening deal was not read, and says which way it is missing', () => {
+    const close = opening({ ticket: 'DEAL:900000009', position_id: 777, entry: 'OUT', profit_minor: 50 })
+    const unread = resultsOf(ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [close], orders: [] } }))))
+    expect(unread.map((row) => [row.settles, row.choice])).toEqual([[{ opening: 'unread' }, 'write']])
+
+    // Opened yesterday, read in the three-day window, and on no card: unrecorded, on its own day.
+    const yesterday = opening({ ticket: 'DEAL:900000008', position_id: 777, broker_time_unix: BROKER_MIDNIGHT - 36_000 })
+    const unrecorded = resultsOf(ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [yesterday, close], orders: [] } }))))
+    expect(unrecorded.map((row) => row.settles)).toEqual([{ opening: 'unrecorded', day: '2026-10-05' }])
+  })
+
+  it('is "already synced" once a live #result holds its ticket', () => {
+    const held = makeCardOfKind(ACCOUNT, CARD_KINDS.RESULT, { id: 'r', mt5_ticket: 'DEAL:342001982', profit_minor: 519, loss_minor: 0 })
+    const proposal = ok(proposeDaySync(input({ ticketed: [held] })))
+    expect(resultsOf(proposal).map((row) => row.ticket)).toEqual(['DEAL:342133428'])
+    expect(proposal.synced).toContainEqual({ ticket: 'DEAL:342001982', kind: 'RESULT' })
+  })
+
+  it('refuses a fee by name rather than netting without it', () => {
+    const [, close] = POSITION_385781746
+    const snapshot: DealsSnapshot = { ...DEALS, deals: [{ ...close, fee_minor: -10 }], orders: [] }
+    expect(ok(proposeDaySync(input({ snapshot }))).refused).toEqual([
+      { ticket: close.ticket, symbol: 'XAUUSD', refusal: { reason: 'fee-charged', fee_minor: -10 } },
+    ])
+  })
+
+  /**
+   * **A #result he typed unticks the row — by the same net, or by time — and offers no link** (D-310 cut the result's
+   * link fill). Two branches, tested apart (`scope-warden`): money would be counted twice otherwise.
+   */
+  describe('beside a #result he typed', () => {
+    const typed = (overrides: Partial<Card>) =>
+      makeCardOfKind(ACCOUNT, CARD_KINDS.RESULT, { id: 'typed', day: DAY, mt5_ticket: null, ...overrides })
+
+    it('unticks the row with the same net, however far apart in time', () => {
+      const card = typed({ profit_minor: 519, loss_minor: 0, occurred_at: '2026-10-06T23:40:00+03:30' })
+      const [win] = resultsOf(ok(proposeDaySync(input({ dayCards: [card] }))))
+      expect([win?.choice, win?.twin?.card_id, win?.link]).toEqual(['skip', 'typed', null])
+    })
+
+    it('unticks the row within fifteen minutes, whatever its amount', () => {
+      const card = typed({ profit_minor: 0, loss_minor: 100, occurred_at: '2026-10-06T12:20:00+03:30' })
+      const [win] = resultsOf(ok(proposeDaySync(input({ dayCards: [card] }))))
+      expect([win?.choice, win?.twin?.card_id]).toEqual(['skip', 'typed'])
+    })
+
+    it('unticks one row only: a second close of the same net stays ticked (data-integrity-reviewer)', () => {
+      const close = (ticket: string, offset: number) =>
+        opening({ ticket, order: Number(ticket.slice(5)), position_id: Number(ticket.slice(5)), entry: 'OUT', profit_minor: 107, broker_time_unix: BROKER_MIDNIGHT + 43_200 + offset })
+      const snapshot: DealsSnapshot = { ...DEALS, deals: [close('DEAL:900000041', 0), close('DEAL:900000042', 3_600)], orders: [] }
+      const card = typed({ profit_minor: 100, loss_minor: 0, occurred_at: '2026-10-06T23:40:00+03:30' })
+      const results = resultsOf(ok(proposeDaySync(input({ snapshot, dayCards: [card] }))))
+      expect(results.map((row) => [row.ticket, row.choice])).toEqual([['DEAL:900000041', 'skip'], ['DEAL:900000042', 'write']])
+    })
+
+    it('never matches a flat close by its zero alone', () => {
+      const flat = opening({ ticket: 'DEAL:900000043', position_id: 43, entry: 'OUT', profit_minor: 7 })
+      const card = typed({ profit_minor: 0, loss_minor: 0, occurred_at: '2026-10-06T23:40:00+03:30' })
+      const [row] = resultsOf(ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [flat], orders: [] }, dayCards: [card] }))))
+      expect([row?.columns.profit_minor, row?.columns.loss_minor, row?.choice]).toEqual([0, 0, 'write'])
+    })
+
+    it('is no twin on another amount and another time, or once it holds a ticket', () => {
+      const far = typed({ profit_minor: 0, loss_minor: 100, occurred_at: '2026-10-06T23:40:00+03:30' })
+      const ticketed = typed({ id: 't2', profit_minor: 519, loss_minor: 0, mt5_ticket: 'DEAL:1' })
+      const results = resultsOf(ok(proposeDaySync(input({ dayCards: [far, ticketed] }))))
+      expect(results.every((row) => row.twin === null && row.choice === 'write')).toBe(true)
+    })
   })
 })

@@ -11,6 +11,8 @@ import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { localDay } from '../shared/time.ts'
 import { openDayOf } from './account-api.ts'
+import { readForm } from './form-cases.ts'
+import { screenVsRow } from './screen-vs-row.ts'
 
 /**
  * **"Sync this day with MetaTrader"** (day 23A-2) — his own 2026-10-06, as the preview shows it and as one
@@ -45,7 +47,7 @@ function loginFor(info: TestInfo): number {
 async function accountBoundTo(page: Page, mt5_account_number: number): Promise<string> {
   const response = await page.request.post('/api/accounts', {
     data: {
-      name: 'Sync', account_type: 'PROP', broker: 'FTMO', currency: 'USD', opened_on: DAY,
+      name: `Sync ${String(mt5_account_number)}`, account_type: 'PROP', broker: 'FTMO', currency: 'USD', opened_on: DAY,
       initial_balance_minor: 1_000_000, risk_pct_max_bp: null, rr_min_hundredths: null, mt5_account_number,
     },
   })
@@ -101,7 +103,12 @@ async function serve(page: Page, accountId: string, login: number) {
 
 const panelOf = (page: Page) => page.getByRole('region', { name: SYNC_EN.title })
 
-test('the preview lists his three openings, and one confirm writes the ticked ones', async ({ page }, info) => {
+/**
+ * **His 2026-10-06, one confirm** — three openings and, since 23B-1d, his two closes as `#result` rows. The result
+ * card shows what its closing deal said (D-331's expiry, met), its edit form is held against its row by the display
+ * guard, and the balance — on the day and on `#/accounts` — is the broker's own arithmetic over the four deals written.
+ */
+test('the preview lists his openings and closes, and one confirm writes the ticked ones', async ({ page }, info) => {
   const login = loginFor(info)
   const accountId = await accountBoundTo(page, login)
   const { sent } = await serve(page, accountId, login)
@@ -110,31 +117,62 @@ test('the preview lists his three openings, and one confirm writes the ticked on
   await page.getByRole('button', { name: SYNC_EN.open }).click()
   const panel = panelOf(page)
 
-  /** Every row ticked by default; the two closes and three cancelled orders are counted, not written. */
+  /** Every row ticked by default; the three cancelled orders are counted, not written. */
   const rows = panel.locator('[data-sync-row]')
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(5)
   await expect(panel.locator('[data-sync-row="DEAL:341997839"]')).toContainText('-0.07 USD')
-  await expect(panel).toContainText(SYNC_EN.notYet(3, 2))
-  await expect(panel.getByRole('button', { name: SYNC_EN.write(3) })).toBeVisible()
+  /** A close: its own net (5.26 − 0.07), and the trade it settles. */
+  const close = panel.locator('[data-sync-row="DEAL:342001982"]')
+  await expect(close.locator('[data-sync-net]')).toHaveText('net 5.19 USD')
+  await expect(close).toContainText(SYNC_EN.fromTrade)
+  await expect(panel).toContainText(SYNC_EN.notYet(3))
+  await expect(panel.getByRole('button', { name: SYNC_EN.write(5) })).toBeVisible()
 
   /** He takes one away; the button counts what will be written. */
   await panel.locator('[data-sync-row="DEAL:342046468"]').getByRole('checkbox').uncheck()
-  await panel.getByRole('button', { name: SYNC_EN.write(2) }).click()
+  await panel.getByRole('button', { name: SYNC_EN.write(4) }).click()
 
-  await expect(panel).toContainText(SYNC_EN.written(2))
-  expect(sent.map((body) => body.ticked)).toEqual([['DEAL:341997839', 'DEAL:342074340']])
+  await expect(panel).toContainText(SYNC_EN.written(4))
+  expect(sent.map((body) => body.ticked)).toEqual([['DEAL:341997839', 'DEAL:342074340', 'DEAL:342001982', 'DEAL:342133428']])
   expect(sent[0]?.fingerprint).toMatch(/^[0-9a-f]{64}$/)
 
-  /** The day re-read without "Read again": both cards are on it, with the broker's figures. */
+  /** The day re-read without "Read again": all four are on it, with the broker's figures. */
   const cards = page.locator('ol > li')
-  await expect(cards).toHaveCount(2)
+  await expect(cards).toHaveCount(4)
   await page.getByRole('button', { name: 'Unfold all' }).click()
   await expect(cards.first()).toContainText('broker 11:35:33')
   await expect(cards.first()).toContainText('-0.07 USD')
+  const result = cards.filter({ hasText: 'broker 11:42:25' })
+  await expect(result).toContainText('#result')
+  await expect(result).toContainText('Commission')
+  await expect(result).toContainText('-0.07 USD')
+  await expect(result).toContainText('Swap')
 
   /** And the preview, re-read, proposes only what is left. */
   await expect(rows).toHaveCount(1)
-  await expect(panel).toContainText(SYNC_EN.synced(2))
+  await expect(panel).toContainText(SYNC_EN.synced(4))
+
+  /** −0.07 −1.13 at entry; +5.26 −0.07 and −188.25 −1.12 at the exits: 10,000.00 → 9,814.62. */
+  await expect(page.getByText('9,814.62').first()).toBeVisible()
+
+  /** The result's form shows the three figures, and saving it unchanged agrees with its row, column by column. */
+  await result.getByRole('button', { name: 'Edit' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog).toContainText('2026-10-06 11:42:25')
+  const screen = await readForm(page)
+  await dialog.getByRole('button', { name: 'Save changes' }).click()
+  await expect(dialog).toBeHidden()
+  const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
+  const saved = day.cards.find((card) => card.mt5_ticket === 'DEAL:342001982')
+  expect(saved?.commission_minor).toBe(-7)
+  const instruments = (await (await page.request.get('/api/instruments')).json()) as Instrument[]
+  expect(screenVsRow(screen, saved as Card, instruments), 'what the result form showed, against its row').toEqual([])
+
+  /** `#/accounts`: the balance now, and the starting balance under it (23B-1d). */
+  await page.goto('/#/accounts')
+  const balance = page.locator('li:has([data-account-balance])').filter({ hasText: `Sync ${String(login)}` })
+  await expect(balance.locator('[data-account-balance]')).toContainText('9,814.62')
+  await expect(balance.locator('[data-account-starting]')).toContainText('10,000.00')
 })
 
 test('a confirm against a preview that changed shows the new preview instead of writing', async ({ page }, info) => {
@@ -145,7 +183,7 @@ test('a confirm against a preview that changed shows the new preview instead of 
 
   await page.getByRole('button', { name: SYNC_EN.open }).click()
   const panel = panelOf(page)
-  await expect(panel.locator('[data-sync-row]')).toHaveCount(3)
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(5)
 
   /** Between his preview and his confirm, the gold opening is recorded some other way. */
   const gold = DEALS.deals[0]
@@ -157,9 +195,9 @@ test('a confirm against a preview that changed shows the new preview instead of 
   })
   expect(response.ok(), await response.text()).toBe(true)
 
-  await panel.getByRole('button', { name: SYNC_EN.write(3) }).click()
+  await panel.getByRole('button', { name: SYNC_EN.write(5) }).click()
   await expect(panel).toContainText(SYNC_EN.changed)
-  await expect(panel.locator('[data-sync-row]')).toHaveCount(2)
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(4)
   /** Nothing was written by the stale confirm: the journal holds only the card recorded in between. */
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
   expect(day.cards.map((card) => card.mt5_ticket)).toEqual(['DEAL:341997839'])
@@ -182,7 +220,7 @@ test('every row shows his time and the broker’s to the second, and the bare ti
   await expect(gold).toContainText(gold_at)
   await expect(gold).toContainText('broker 11:35:33')
   await expect(gold).toContainText('341997839')
-  await expect(panel.locator('[data-sync-row]')).toHaveCount(3)
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(5)
   await expect(panel).not.toContainText('DEAL:')
 })
 
@@ -195,21 +233,23 @@ test('a deal whose #trade he deleted comes back unticked, with a line saying he 
 
   await page.getByRole('button', { name: SYNC_EN.open }).click()
   const panel = panelOf(page)
-  await expect(panel.locator('[data-sync-row]')).toHaveCount(3)
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(5)
   await panel.locator('[data-sync-row="DEAL:342046468"]').getByRole('checkbox').uncheck()
+  /** Unticking the 0.15-lot trade unticks its close with it: they travel together (23B-1d). */
   await panel.locator('[data-sync-row="DEAL:342074340"]').getByRole('checkbox').uncheck()
-  await panel.getByRole('button', { name: SYNC_EN.write(1) }).click()
-  await expect(panel).toContainText(SYNC_EN.written(1))
+  await expect(panel.locator('[data-sync-row="DEAL:342133428"]').getByRole('checkbox')).not.toBeChecked()
+  await panel.getByRole('button', { name: SYNC_EN.write(2) }).click()
+  await expect(panel).toContainText(SYNC_EN.written(2))
 
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
-  const [synced] = day.cards
+  const synced = day.cards.find((card) => card.mt5_ticket === 'DEAL:341997839')
   expect((await page.request.delete(`/api/cards/${synced?.id ?? ''}`)).ok()).toBe(true)
   await panel.getByRole('button', { name: SYNC_EN.refresh }).click()
 
   const gold = panel.locator('[data-sync-row="DEAL:341997839"]')
   await expect(gold.getByRole('checkbox')).not.toBeChecked()
   await expect(gold.locator('[data-sync-deleted]')).toContainText('You deleted the #trade that held this')
-  await expect(panel.getByRole('button', { name: SYNC_EN.write(2) })).toBeVisible()
+  await expect(panel.getByRole('button', { name: SYNC_EN.write(3) })).toBeVisible()
   expect(sent).toHaveLength(1)
 })
 
@@ -247,10 +287,12 @@ test('a row beside a #trade he typed starts on Skip, and linking it sends the li
   await row.getByRole('radio', { name: /^Link to your #trade at / }).check()
   await expect(plan).not.toBeChecked()
   await plan.check()
-  await panel.getByRole('button', { name: SYNC_EN.confirm(2, 1) }).click()
-  await expect(panel).toContainText(SYNC_EN.writtenAndLinked(2, 1))
+  /** Linking the trade brings back its close, which was skipped only because the trade was (23B-1d). */
+  await expect(panel.locator('[data-sync-row="DEAL:342133428"]').getByRole('checkbox')).toBeChecked()
+  await panel.getByRole('button', { name: SYNC_EN.confirm(4, 1) }).click()
+  await expect(panel).toContainText(SYNC_EN.writtenAndLinked(4, 1))
   expect(sent.map((body) => [body.ticked, body.linked, body.with_plan]))
-    .toEqual([[['DEAL:341997839', 'DEAL:342046468'], ['DEAL:342074340'], ['DEAL:342074340']]])
-  /** The re-read after the confirm: the two written are synced; the linked one is left to the server (stubbed here). */
-  await expect(panel).toContainText(SYNC_EN.synced(2))
+    .toEqual([[['DEAL:341997839', 'DEAL:342046468', 'DEAL:342001982', 'DEAL:342133428'], ['DEAL:342074340'], ['DEAL:342074340']]])
+  /** The re-read after the confirm: the four written are synced; the linked one is left to the server (stubbed here). */
+  await expect(panel).toContainText(SYNC_EN.synced(4))
 })

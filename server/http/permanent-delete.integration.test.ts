@@ -3,6 +3,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { DailyBackup } from '../backup/daily.ts'
+import { createCard } from '../repository/cards.ts'
+import { makeCardOfKind } from '../test-support/fixtures.ts'
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { listFilesRecursively, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 
@@ -107,6 +110,7 @@ describe('two steps, never one', () => {
     expect(await json(send('GET', `/api/cards/${card.id}/permanent-counts`))).toEqual({
       images: 2,
       linked: { live: 0, deleted: 0 },
+      settled: { live: 0, deleted: 0 },
       backups: { holding: 0, kept: 7, oldest: null },
     })
 
@@ -133,6 +137,30 @@ describe('two steps, never one', () => {
     await send('DELETE', `/api/cards/${plan.id}/permanent`)
     const day = await json<{ cards: Card[] }>(send('GET', `/api/accounts/${accountId}/days/${DAY}`))
     expect(day.cards).toEqual([{ ...trade, from_plan_card_id: null }])
+  })
+
+  /**
+   * **A trade's results, live and deleted** (23B-1d, D-334): the dialog's count of what loses its link. Written
+   * through the repository, because only the day sync may set a result's trade; each keeps its money afterwards.
+   */
+  it('counts the results that settle a trade, live and deleted, and keeps them — and their money — once it is gone', async () => {
+    const accountId = await anAccount()
+    const trade = await aCard({ account_id: accountId, kind: 'TRADE' })
+    const result = (profit: number) =>
+      createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.RESULT, { day: DAY, profit_minor: profit, loss_minor: 0, settles_card_id: trade.id }))
+    const live = result(500)
+    const gone = result(200)
+    await send('DELETE', `/api/cards/${gone.id}`)
+    await send('DELETE', `/api/cards/${trade.id}`)
+
+    const counts = await json<{ settled: unknown; linked: unknown }>(send('GET', `/api/cards/${trade.id}/permanent-counts`))
+    expect(counts.settled).toEqual({ live: 1, deleted: 1 })
+    expect(counts.linked).toEqual({ live: 0, deleted: 0 })
+
+    await send('DELETE', `/api/cards/${trade.id}/permanent`)
+    const day = await json<{ cards: Card[]; balance_minor: number }>(send('GET', `/api/accounts/${accountId}/days/${DAY}`))
+    expect(day.cards.map((card) => [card.id, card.settles_card_id])).toEqual([[live.id, null]])
+    expect(day.balance_minor).toBe(1_000_000 + 500)
   })
 })
 

@@ -8,6 +8,7 @@ import { useResource } from '../../app/useResource.ts'
 import { Button, Money, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { BackupPanel } from '../backup/BackupPanel.tsx'
+import { JOURNAL_WORDS } from '../journal/locale/index.ts'
 import { monthOf } from '../journal/month.ts'
 import { AccountForm } from './AccountForm.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
@@ -30,6 +31,7 @@ export function AccountsPage() {
   const [deleting, setDeleting] = useState<Account | null>(null)
   const words = useWords(ACCOUNTS_WORDS)
   const common = useWords(COMMON_WORDS)
+  const journal = useWords(JOURNAL_WORDS)
 
   async function handleCreate(input: AccountInput): Promise<void> {
     const created = await createAccount(input)
@@ -149,9 +151,18 @@ export function AccountsPage() {
                   </span>
                 </button>
 
+                {/*
+                  The balance now first — what the day view and the month header show, from the server's one balance
+                  path (23B-1d) — and the starting balance under it, as the secondary line it is. Labelled with the
+                  header's own approved word, so no new copy was needed.
+                */}
                 <span className={styles.balance}>
-                  <Money minor={account.initial_balance_minor} currency={account.currency} />
-                  <span className={styles.balanceLabel}>{words.row.starting}</span>
+                  <span aria-label={journal.header.balance} title={journal.header.balance} data-account-balance>
+                    <Money minor={account.balance_minor} currency={account.currency} />
+                  </span>
+                  <span className={styles.balanceLabel} data-account-starting>
+                    {words.row.starting} <Money minor={account.initial_balance_minor} currency={account.currency} />
+                  </span>
                 </span>
 
                 <span className={styles.rowActions}>

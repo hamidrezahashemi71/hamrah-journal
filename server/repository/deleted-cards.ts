@@ -152,6 +152,20 @@ export function countLinkedCards(db: Db, id: string): LinkedCardCounts {
     .get({ id }) as LinkedCardCounts
 }
 
+/**
+ * **The cards that settle this one** — the results of a trade (`settles_card_id`, 0014; day 23B-1d). Each keeps its
+ * money and loses its link for good: `ON DELETE SET NULL`, and the column is write-once. Counted in both states, as
+ * above, so the dialog states the true number (rule 6, D-334). Which kind settles which is the registry's answer.
+ */
+export function countSettlingCards(db: Db, id: string): LinkedCardCounts {
+  return db
+    .prepare(
+      `SELECT (SELECT COUNT(*) FROM cards WHERE settles_card_id = @id AND ${visible('live')})    AS live,
+              (SELECT COUNT(*) FROM cards WHERE settles_card_id = @id AND ${visible('deleted')}) AS deleted`,
+    )
+    .get({ id }) as LinkedCardCounts
+}
+
 /** How many cards he has deleted and not destroyed — the backup panel's readout (14g §6). */
 export function countDeletedCards(db: Db): number {
   const row = db.prepare(`SELECT COUNT(*) AS deleted FROM cards WHERE ${visible('deleted')}`).get() as { deleted: number }

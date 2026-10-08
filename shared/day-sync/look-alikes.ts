@@ -1,3 +1,4 @@
+import { netMinor } from '../money.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DeletedHolder, HandWrittenTwin } from './proposal.ts'
 
@@ -51,3 +52,23 @@ export function twinOf(
   return twin ?? null
 }
 
+
+/**
+ * **A `#result` he typed that may already be this closing deal** (23B-1d) — on the tab's day, holding no ticket, and
+ * either **the same net** or within the same fifteen minutes. A typed result has no symbol, side or volume, so the
+ * deal's own two facts are all there is to match on. The same net is preferred over the time, and **a net of zero
+ * never matches by money alone** — a flat close is too common a figure to say "this is that deal".
+ *
+ * The caller passes only the typed results not yet claimed by an earlier deal, so **one typed result unticks one row**
+ * (`data-integrity-reviewer`, 23B-1d): otherwise a single card could mute every deal of its amount, and their money
+ * would be missing from the confirm unless he noticed.
+ *
+ * Safe because it **only unticks**: a second result beside his own would count that money twice; a wrong untick
+ * costs him a tick. There is no link — a result's twin has no link fill (D-310 cut it).
+ */
+export function resultTwinOf(netMinorOfDeal: number, occurredAt: string, handWritten: readonly Card[]): Card | null {
+  const at = Date.parse(occurredAt)
+  const byNet = netMinorOfDeal === 0 ? undefined : handWritten.find((card) => netMinor(card) === netMinorOfDeal)
+  const byTime = handWritten.find((card) => Math.abs(Date.parse(card.occurred_at) - at) <= TWIN_WINDOW_MS)
+  return byNet ?? byTime ?? null
+}

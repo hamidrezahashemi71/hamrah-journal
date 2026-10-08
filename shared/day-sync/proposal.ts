@@ -18,7 +18,7 @@ import type { TradeRefusal } from '../trade-fill.ts'
 export type RowColumns = Partial<Pick<
   Card,
   | 'symbol' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'volume_lots_hundredths'
-  | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time'
+  | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time' | 'profit_minor' | 'loss_minor'
 >> & { readonly occurred_at: string }
 
 /**
@@ -57,6 +57,21 @@ export interface DeletedHolder {
   readonly deleted_at: string
 }
 
+/**
+ * **The `#trade` a `#result` row settles** (23B-1d) — found by ticket only: the deal in the read that opened the same
+ * position, and the trade that holds it. Never by price or time.
+ *
+ * - `card_id`: a live `#trade` in the journal holds the opening deal's ticket.
+ * - `row_ticket`: the opening deal is a `#trade` row of this same sync, written (or linked) before the result.
+ * - `opening: 'unread'`: the opening deal is in neither the journal nor this read — written without its trade.
+ * - `opening: 'unrecorded'`: the opening deal is in this read, on `day`, but no `#trade` holds it — the same.
+ */
+export type SettlesTarget =
+  | { readonly card_id: string; readonly occurred_at: string }
+  | { readonly row_ticket: Ticket }
+  | { readonly opening: 'unread' }
+  | { readonly opening: 'unrecorded'; readonly day: string }
+
 /** What a row will do when he confirms. `link` is never a default (R-a: matched only on his choice). */
 export type SyncChoice = 'write' | 'link' | 'skip'
 
@@ -64,6 +79,8 @@ export interface SyncRow {
   /** The broker ticket the row writes — `ORDER:<n>` or `DEAL:<n>` — and the row's id in the apply. */
   readonly ticket: Ticket
   readonly kind: CardKindId
+  /** The journal's spelling of the instrument, for the preview only — a `#result` has no symbol column. Never written. */
+  readonly symbol: string
   readonly columns: RowColumns
   /** The broker's own stamp, verbatim, for the preview — on a `#plan`, the order's setup time (D-313). */
   readonly broker_time: string
@@ -74,8 +91,13 @@ export interface SyncRow {
    * same sync (written first, in the same transaction). Null when there is none.
    */
   readonly plan: { readonly card_id: string } | { readonly row_ticket: Ticket } | null
+  /** On a row whose kind settles another — a `#result` — the trade it settles; null on every other row. */
+  readonly settles: SettlesTarget | null
   readonly twin: HandWrittenTwin | null
-  /** Present exactly when `twin` is: what choosing `link` would fill and keep. */
+  /**
+   * What choosing `link` would fill and keep — present when `twin` is, **except on a `#result` row**, whose twin is a
+   * look-alike by money or time only and may only untick it (D-310 cut the result's link fill).
+   */
   readonly link: LinkFill | null
   readonly deleted: DeletedHolder | null
   /**
@@ -86,7 +108,8 @@ export interface SyncRow {
   readonly plan_twin: HandWrittenTwin | null
   /**
    * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
-   * card unasked) or he deleted the card that held it (D-324) — then `skip`.
+   * card unasked), he deleted the card that held it (D-324), or — on a `#result` — the `#trade` row it settles is
+   * itself on skip, since the two travel together (23B-1d) — then `skip`.
    */
   readonly choice: Exclude<SyncChoice, 'link'>
 }
@@ -103,10 +126,8 @@ export type RowRefusal =
 
 /** Facts read and not synced by this session — counted, with no control (D-310, scope-warden). */
 export interface NotYetSynced {
-  /** Cancelled, expired or rejected orders set up today: 23B-2's closures. */
+  /** Cancelled, expired or rejected orders set up today: 23B-2's closures. Closing deals are rows since 23B-1d. */
   readonly ended_orders: number
-  /** OUT, OUT_BY and INOUT deals today: 23B-1b's results. */
-  readonly closing_deals: number
 }
 
 export type SyncRefusal =
@@ -125,3 +146,12 @@ export type DaySyncProposal =
       readonly refused: readonly RowRefusal[]
       readonly not_yet: NotYetSynced
     }
+
+/**
+ * **The rows of this same sync a row's links point at** — its plan row, the trade row it settles — by ticket
+ * (23B-1d). Both links are write-once, so a row chosen without the rows it depends on would land unlinked for good:
+ * the apply refuses that (`choiceRefusal`) and the preview's picks carry them together (`picks.ts`).
+ */
+export function dependsOn(row: Pick<SyncRow, 'plan' | 'settles'>): Ticket[] {
+  return [row.plan, row.settles].flatMap((target) => (target !== null && 'row_ticket' in target ? [target.row_ticket] : []))
+}

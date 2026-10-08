@@ -54,8 +54,24 @@ const words = {
     `You deleted the ${hashtag} that held this, on ${when} — so it is not ticked. Tick it to write it again, or restore the deleted card instead.`,
 
   synced: (count: number) => `Already in the journal: ${String(count)}.`,
-  notYet: (orders: number, closes: number) =>
-    `Not synced yet: ${String(orders)} cancelled or expired orders, ${String(closes)} closing deals.`,
+  /** §31, approved: closing deals are rows since 23B-1d, so only the orders are left. */
+  notYet: (orders: number) => `Not synced yet: ${String(orders)} cancelled or expired orders.`,
+
+  /**
+   * A `#result` row (23B-1d) — `FARSI_COPY_REVIEW.md` §31, approved 2026-10-08. Its amount is that one deal's net:
+   * profit + commission + swap. The hashtags arrive from the registry, never spelled here.
+   */
+  net: (amount: string): ReactNode => `net ${amount}`,
+  fromTrade: 'from its trade',
+  fromTypedTrade: (hashtag: string, time: string): ReactNode => `from your ${hashtag} at ${time}`,
+  noTrade: (hashtag: string): ReactNode =>
+    `Its opening deal is not in the journal or in this read, so it is written without its ${hashtag}.`,
+  /** §31, PROPOSED (23B-1d): the opening deal was read, on another day, and no card holds it — `noTrade` would be false. */
+  tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
+    `Its opening deal, on ${day}, is in no ${hashtag} yet, so it is written without one. Sync that day first to link them.`,
+  /** §31, approved 2026-10-08 (reworded 23B-1c): a reversal — the only deal that is neither side. */
+  notClosing: (ticket: string, hashtag: string): ReactNode =>
+    `${ticket} is a reversal (INOUT), which the journal does not record as a ${hashtag}.`,
 
   noEntry: (ticket: string): ReactNode => `${ticket} names no entry price (a stop-limit's is not read), so no plan is written for it.`,
   orderUnreadable: (ticket: string, symbol: string): ReactNode => `${ticket}: the terminal cannot describe ${symbol}, so it is not priced.`,

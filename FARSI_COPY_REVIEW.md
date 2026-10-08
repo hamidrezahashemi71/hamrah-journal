@@ -986,7 +986,7 @@ it says what the number is. `ساعت بروکر` beside each row's time is §28
 fill panel already uses for its own cancel (`fill/locale/fa.ts`); `choice.skip` changed accordingly. (3) `تیکت` —
 kept as written.
 
-## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **APPROVED by the owner, 2026-10-08**, except the `notClosing` row and the two delete-dialog rows below, which are **PROPOSED**
+## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **APPROVED by the owner, 2026-10-08** (the `notClosing` row and the two delete-dialog rows ruled on 2026-10-08, see below), except `tradeNotInJournal` and `manySettled`, **PROPOSED**
 
 `client/features/day-sync/locale/`. The sync will propose one `#result` per closing deal — a partial close is two rows,
 one per deal. Only what the row says is here; the card itself shows nothing new (`scope-warden`, 23B-1b). Reused, not
@@ -1028,3 +1028,24 @@ write (CLAUDE.md rule 6: a delete states the true child counts).
 
 **The question:** 3. `تسویه می‌کند` for "settles" — or another word for a result closing its trade?
 
+**Ruled on 2026-10-08 (day 23B-1d):** `notClosing` — approved as proposed. The two delete-dialog sentences — approved
+**with the owner's change**: «کارت‌های نتیجهٔ همین معامله» in place of «تسویه می‌کند» ("this trade has 2 result cards;
+they stay, only the link goes"). As shipped — **please check the wording the change produced**:
+
+| key | English | Farsi |
+|---|---|---|
+| `settledBy(count, hashtag, from)` | This #trade has 2 #result cards. They stay; only their link to it is lost, and cannot be put back. | این #trade 2 کارت نتیجهٔ همین معامله دارد. کارت‌ها می‌مانند؛ فقط پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد. |
+| `settledByDeleted(count)` | 1 deleted result card belongs to it as well, and would be restored without the link. | 1 کارت نتیجهٔ همین معامله هم حذف‌شده است و اگر بازگردانی شود، بدون این پیوند برمی‌گردد. |
+
+**Two new rows, PROPOSED (23B-1d)** — each needed so a sentence stays true:
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `tradeNotInJournal(hashtag, day)` | a `#result` row whose opening deal *was* read — on another day — but no `#trade` holds it; `noTrade` ("not in this read") would be false there | Its opening deal, on 2026-10-05, is in no #trade yet, so it is written without one. Sync that day first to link them. | معاملهٔ ورودش، در 2026-10-05، هنوز در هیچ #trade نیست، پس بدون آن نوشته می‌شود. برای پیوندشان، اول آن روز را همگام کنید. |
+| `manySettled(count)` | deleting a **selection** for good, where no one hashtag is true of every card | 2 result cards of these stay; only their link is lost, and cannot be put back. | 2 کارت نتیجهٔ این معامله‌ها می‌مانند؛ فقط پیوندشان از بین می‌رود و دیگر برنمی‌گردد. |
+
+## 32. The accounts list: the balance now (day 23B-1d) — **no new copy**
+
+Each account row shows its current balance first and the starting balance under it. The current figure is labelled with
+the month header's approved `balance` («موجودی») and the second line keeps `row.starting` («اولیه»). Nothing
+here needs a ruling; it is recorded so the reuse is visible.

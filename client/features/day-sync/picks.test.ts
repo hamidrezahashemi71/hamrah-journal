@@ -6,12 +6,13 @@ import { choose, defaultPicks, picked } from './picks.ts'
 /** Just enough of a row for the picks: its ticket, its default, its plan, whether a typed twin is beside it. */
 function row(ticket: string, overrides: Partial<SyncRow> = {}): SyncRow {
   return {
-    ticket, kind: 'TRADE', columns: { occurred_at: '2026-10-06T12:00:00+03:30' }, broker_time: '2026-10-06T11:30:00',
-    scale: 100, plan: null, twin: null, link: null, deleted: null, plan_twin: null, choice: 'write', ...overrides,
+    ticket, kind: 'TRADE', symbol: 'XAUUSD', columns: { occurred_at: '2026-10-06T12:00:00+03:30' }, broker_time: '2026-10-06T11:30:00',
+    scale: 100, plan: null, settles: null, twin: null, link: null, deleted: null, plan_twin: null, choice: 'write', ...overrides,
   }
 }
 
 const TWIN = { card_id: 'typed', occurred_at: '2026-10-06T12:05:00+03:30', updated_at: '2026-10-06T12:05:00+03:30' }
+const LINK = { fills: ['mt5_ticket' as const], keeps: [] }
 const plan = row('ORDER:1', { kind: 'PLAN' })
 const trade = row('DEAL:2', { plan: { row_ticket: 'ORDER:1' } })
 
@@ -29,7 +30,7 @@ describe('the picks of one preview', () => {
   })
 
   it('brings a plan row beside a plan he typed as a link, never as a second plan', () => {
-    const rows = [{ ...plan, twin: TWIN, choice: 'skip' as const }, { ...trade, choice: 'skip' as const }]
+    const rows = [{ ...plan, twin: TWIN, link: LINK, choice: 'skip' as const }, { ...trade, choice: 'skip' as const }]
     expect(picked(rows, choose(rows, defaultPicks(rows), 'DEAL:2', 'write'))).toEqual({ ticked: ['DEAL:2'], linked: ['ORDER:1'], with_plan: [] })
   })
 
@@ -44,5 +45,28 @@ describe('the picks of one preview', () => {
     const picks = defaultPicks(rows)
     expect(picked(rows, picks, new Set(['DEAL:3'])).with_plan).toEqual(['DEAL:3'])
     expect(picked(rows, choose(rows, picks, 'DEAL:3', 'skip'), new Set(['DEAL:3'])).with_plan).toEqual([])
+  })
+
+  /** 23B-1d: a result travels with the trade row it settles, and through it with that trade's plan row. */
+  it('choosing a result brings its trade row and that trade’s plan row; skipping the plan skips all three', () => {
+    const result = row('DEAL:3', { kind: 'RESULT', settles: { row_ticket: 'DEAL:2' }, choice: 'skip' })
+    const rows = [{ ...plan, choice: 'skip' as const }, { ...trade, choice: 'skip' as const }, result]
+    const chosen = choose(rows, defaultPicks(rows), 'DEAL:3', 'write')
+    expect(picked(rows, chosen)).toEqual({ ticked: ['ORDER:1', 'DEAL:2', 'DEAL:3'], linked: [], with_plan: [] })
+    expect(picked(rows, choose(rows, chosen, 'ORDER:1', 'skip'))).toEqual({ ticked: [], linked: [], with_plan: [] })
+  })
+
+  it('brings a trade row beside his typed #trade as a link; a result’s own twin has no link and is written', () => {
+    const result = row('DEAL:3', { kind: 'RESULT', settles: { row_ticket: 'DEAL:2' }, twin: TWIN, choice: 'skip' })
+    const rows = [row('DEAL:2', { twin: TWIN, link: LINK, choice: 'skip' }), result]
+    expect(picked(rows, choose(rows, defaultPicks(rows), 'DEAL:3', 'write'))).toEqual({ ticked: ['DEAL:3'], linked: ['DEAL:2'], with_plan: [] })
+  })
+
+  /** Linking his typed trade brings back the result skipped only because of it — never one beside a result he typed. */
+  it('choosing a trade row back brings back its results, unless a result has its own reason to stay skipped', () => {
+    const free = row('DEAL:3', { kind: 'RESULT', settles: { row_ticket: 'DEAL:2' }, choice: 'skip' })
+    const typed = row('DEAL:4', { kind: 'RESULT', settles: { row_ticket: 'DEAL:2' }, twin: TWIN, choice: 'skip' })
+    const rows = [row('DEAL:2', { twin: TWIN, link: LINK, choice: 'skip' }), free, typed]
+    expect(picked(rows, choose(rows, defaultPicks(rows), 'DEAL:2', 'link'))).toEqual({ ticked: ['DEAL:3'], linked: ['DEAL:2'], with_plan: [] })
   })
 })

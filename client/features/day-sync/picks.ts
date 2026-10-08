@@ -1,12 +1,13 @@
-import type { SyncChoice, SyncRow } from '../../../shared/day-sync/proposal.ts'
+import { dependsOn, type SyncChoice, type SyncRow } from '../../../shared/day-sync/proposal.ts'
 
 /**
  * **What he has chosen for each row of one preview** (day 23B-1) — pure, so the rules are tested without a screen.
  *
  * A row starts at the preview's own default (`write`, or `skip` beside a twin or a card he deleted — never
- * `link`, R-a). The one rule that crosses rows: **a trade recorded from a plan row of this sync travels with it**.
- * Choosing the trade (written or linked) brings its plan row with it; skipping the plan row skips its trades.
- * Written alone, the trade would land unlinked for good — the server refuses that pair too (D-322).
+ * `link`, R-a). The one rule that crosses rows: **a row travels with the rows of this sync it is linked to** — a
+ * trade with its plan row, and since 23B-1d a result with the trade row it settles (`dependsOn`). Choosing a row
+ * (written or linked) brings what it depends on; skipping a row skips what depends on it. Written alone, it would
+ * land unlinked for good — the server refuses that too (D-322).
  */
 export type Picks = ReadonlyMap<string, SyncChoice>
 
@@ -14,22 +15,53 @@ export function defaultPicks(rows: readonly SyncRow[]): Picks {
   return new Map(rows.map((row) => [row.ticket, row.choice]))
 }
 
-const planRowOf = (row: SyncRow): string | null =>
-  row.plan !== null && 'row_ticket' in row.plan ? row.plan.row_ticket : null
-
 export function choose(rows: readonly SyncRow[], picks: Picks, ticket: string, choice: SyncChoice): Picks {
   const next = new Map(picks)
   next.set(ticket, choice)
-  if (choice === 'skip') {
-    for (const row of rows) if (planRowOf(row) === ticket) next.set(row.ticket, 'skip')
-    return next
+  if (choice === 'skip') skipDependents(rows, next, ticket)
+  else {
+    bringDependencies(rows, next, ticket)
+    restoreDependents(rows, next, ticket)
   }
-  const row = rows.find((one) => one.ticket === ticket)
-  const planTicket = row === undefined ? null : planRowOf(row)
-  const plan = rows.find((one) => one.ticket === planTicket)
-  /** A plan row beside a plan he typed is linked to it rather than written beside it. */
-  if (plan !== undefined && next.get(plan.ticket) === 'skip') next.set(plan.ticket, plan.twin === null ? 'write' : 'link')
   return next
+}
+
+/**
+ * Choosing a row back brings back what skipped only because of it: a dependent with nothing of its own to hold it on
+ * skip — no twin, no deleted card. Without this, linking a trade row he typed would leave its result unticked, and
+ * its money silently out of the confirm. A dependent with its own reason stays where it is: that is his to choose.
+ */
+function restoreDependents(rows: readonly SyncRow[], picks: Map<string, SyncChoice>, ticket: string): void {
+  for (const row of rows) {
+    if (dependsOn(row).includes(ticket) && picks.get(row.ticket) === 'skip' && row.twin === null && row.deleted === null) {
+      picks.set(row.ticket, 'write')
+      restoreDependents(rows, picks, row.ticket)
+    }
+  }
+}
+
+/** Skipping a row skips every row that depends on it — a plan's trades, and in turn their results. */
+function skipDependents(rows: readonly SyncRow[], picks: Map<string, SyncChoice>, ticket: string): void {
+  for (const row of rows) {
+    if (dependsOn(row).includes(ticket) && picks.get(row.ticket) !== 'skip') {
+      picks.set(row.ticket, 'skip')
+      skipDependents(rows, picks, row.ticket)
+    }
+  }
+}
+
+/**
+ * Choosing a row brings every row it depends on that is still skipped — a result its trade row, a trade its plan row.
+ * A row beside a card he typed is linked to it rather than written beside it, when it has a link to offer.
+ */
+function bringDependencies(rows: readonly SyncRow[], picks: Map<string, SyncChoice>, ticket: string): void {
+  const row = rows.find((one) => one.ticket === ticket)
+  for (const needed of row === undefined ? [] : dependsOn(row)) {
+    const target = rows.find((one) => one.ticket === needed)
+    if (target === undefined || picks.get(target.ticket) !== 'skip') continue
+    picks.set(target.ticket, target.twin !== null && target.link !== null ? 'link' : 'write')
+    bringDependencies(rows, picks, target.ticket)
+  }
 }
 
 /**

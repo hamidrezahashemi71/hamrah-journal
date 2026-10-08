@@ -52,8 +52,18 @@ const fa: Words<typeof en> = {
     ),
 
   synced: (count: number) => `از قبل در ژورنال: ${String(count)}.`,
-  notYet: (orders: number, closes: number) =>
-    `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی، ${String(closes)} معاملهٔ خروج.`,
+  notYet: (orders: number) => `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی.`,
+
+  // §31 — approved 2026-10-08 (23B-1d), except `tradeNotInJournal`, PROPOSED.
+  net: (amount: string): ReactNode => sentence('نتیجهٔ خالص ', ltr(amount)),
+  fromTrade: 'مربوط به همین معامله',
+  fromTypedTrade: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
+  noTrade: (hashtag: string): ReactNode =>
+    sentence('معاملهٔ ورودش نه در ژورنال است نه در این خواندن، پس بدون ', ltr(hashtag), ' خودش نوشته می‌شود.'),
+  tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
+    sentence('معاملهٔ ورودش، در ', ltr(day), '، هنوز در هیچ ', ltr(hashtag), ' نیست، پس بدون آن نوشته می‌شود. برای پیوندشان، اول آن روز را همگام کنید.'),
+  notClosing: (ticket: string, hashtag: string): ReactNode =>
+    sentence(ltr(ticket), ' یک معاملهٔ برگشتی (INOUT) است و ژورنال برایش ', ltr(hashtag), ' نمی‌نویسد.'),
 
   noEntry: (ticket: string): ReactNode =>
     sentence(ltr(ticket), ' قیمت ورود ندارد (قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود.'),

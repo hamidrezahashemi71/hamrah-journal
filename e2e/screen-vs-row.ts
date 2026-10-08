@@ -173,6 +173,14 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'Profit', columns: ['profit_minor'], screen: money, row: ({ row }) => row.profit_minor },
     { key: 'Loss', columns: ['loss_minor'], screen: money, row: ({ row }) => row.loss_minor },
     asIs('Entry', 'body'),
+    /**
+     * **The closing deal's figures, shown since 23B-1d — D-331's expiry, met.** The trade's own read-out
+     * (`BrokerFactsReadout`), reused, never a box. **Not `optional`**, for the trade's reason: a result he typed holds
+     * null and shows nothing, which agree; a synced result whose read-out went missing would read null against `-7`.
+     */
+    { key: 'figure:Commission', columns: ['commission_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.commission_minor },
+    { key: 'figure:Swap', columns: ['swap_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.swap_minor },
+    { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
   ],
   NOTE: [asIs('Note', 'body')],
 }
@@ -230,21 +238,12 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      */
   },
   /**
-   * **Declared by 0014 (day 23B-1c, D-330/D-331) and written by nothing yet.** The form cannot set any of
-   * these (the create input omits `settles_card_id`; the four broker facts are write-once and only a sync writes
-   * them), and every `#result` he types holds null in all five — so there is nothing to show yet.
-   *
-   * **The expiry, the same one 21B wrote for the `#trade`'s:** the result card's broker display was cut by
-   * `scope-warden` (D-310). If 23B-1d ships synced `#result` cards and `commission_minor`, `swap_minor` and
-   * `mt5_broker_time` are still invisible, **this entry is the defect** — `broker-facts/` names no kind and was
-   * built to be reused for it (D-318).
+   * **Provenance, not content** (0014; written by the day sync since 23B-1d) — exempt for the reason a `#trade`'s
+   * ticket and plan link are. The three broker facts that were exempt here until 23B-1d are in `SHOWN.RESULT` above.
    */
   RESULT: {
     settles_card_id: 'the trade it settles; written by the day sync, never a field (D-330, D-334)',
     mt5_ticket: 'the closing deal it was filled from; written by the sync, never a field (D-233, D-331)',
-    commission_minor: 'the exit deal’s own commission, inside its net; written by the sync — exempt until 23B-1d (see above)',
-    swap_minor: 'the exit deal’s own swap, inside its net; written by the sync — exempt until 23B-1d (see above)',
-    mt5_broker_time: 'the exit deal’s broker stamp; written by the sync — exempt until 23B-1d (see above)',
   },
 }
 

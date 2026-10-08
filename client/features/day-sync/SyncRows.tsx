@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import { getCardKind, kindFilledFrom } from '../../../shared/card-kinds/index.ts'
 import type { DaySyncProposal, HandWrittenTwin, RowRefusal, SyncChoice, SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
@@ -13,6 +13,7 @@ import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { FILL_WORDS } from '../fill/locale/index.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import type { Picks } from './picks.ts'
+import { RowNotes, settledHashtag } from './SyncRowNotes.tsx'
 import styles from './SyncDay.module.css'
 
 type Proposal = Extract<DaySyncProposal, { ok: true }>
@@ -43,6 +44,7 @@ export function SyncRows({
   const fill = useWords(FILL_WORDS)
   const risk = useWords(RISK_WORDS)
   const broker = useWords(BROKER_FACTS_WORDS)
+  const closingHashtag = kindFilledFrom('DEAL', 'closing')?.hashtag ?? ''
 
   const refusalText = (row: RowRefusal): ReactNode => {
     const { refusal } = row
@@ -55,7 +57,8 @@ export function SyncRows({
       case 'fee-charged':
         return fill.deals.feeCharged(`${formatMinor(refusal.fee_minor)} ${currency}`)
       case 'not-an-opening-deal':
-        return fill.deals.notAnOpening(row.symbol)
+        // In the sync only a reversal reaches this: a closing deal is a `#result` row since 23B-1d.
+        return words.notClosing(ticket, closingHashtag)
       case 'ticket-taken':
         return fill.deals.alreadyRecorded(ticketNumber(refusal.ticket))
       case 'no-entry':
@@ -67,21 +70,31 @@ export function SyncRows({
     }
   }
 
+  /**
+   * A row's figures, each drawn only when the row carries it — a `#result` has no side, volume or price, and its
+   * net is drawn instead. Read off the columns, never off the kind (rule 7).
+   */
   const figures = (row: SyncRow) => {
     const { columns } = row
     const cost = columns.commission_minor === undefined || columns.commission_minor === null
       ? null
       : `${formatMinor(columns.commission_minor)} ${currency}`
+    const net = columns.profit_minor == null || columns.loss_minor == null ? null : columns.profit_minor - columns.loss_minor
     return (
       <span className={styles.figures}>
         <bdi dir="ltr">{clockTimeSeconds(columns.occurred_at)}</bdi>{' '}
         <span className={styles.broker}>{broker.brokerClock} <bdi dir="ltr">{clockTimeSeconds(row.broker_time)}</bdi></span>{' '}
-        <bdi dir="ltr">{columns.symbol ?? ''}</bdi>{' '}
-        {columns.direction === 'LONG' ? risk.fields.long : risk.fields.short}{' '}
-        <bdi dir="ltr">{columns.volume_lots_hundredths == null ? '' : formatLots(columns.volume_lots_hundredths)}</bdi>{' '}
-        <bdi dir="ltr">{columns.entry_price_scaled == null ? '' : formatScaled(columns.entry_price_scaled, row.scale)}</bdi>
+        <bdi dir="ltr">{row.symbol}</bdi>
+        {columns.direction != null && <> {columns.direction === 'LONG' ? risk.fields.long : risk.fields.short}</>}
+        {columns.volume_lots_hundredths != null && <> <bdi dir="ltr">{formatLots(columns.volume_lots_hundredths)}</bdi></>}
+        {columns.entry_price_scaled != null && <> <bdi dir="ltr">{formatScaled(columns.entry_price_scaled, row.scale)}</bdi></>}
+        {net !== null && <> · <span data-sync-net>{words.net(`${formatMinor(net)} ${currency}`)}</span></>}
         {cost !== null && <> · <bdi dir="ltr">{cost}</bdi></>}
         {row.plan !== null && <> · {words.fromPlan}</>}
+        {row.settles !== null && 'row_ticket' in row.settles && <> · {words.fromTrade}</>}
+        {row.settles !== null && 'card_id' in row.settles && (
+          <> · {words.fromTypedTrade(settledHashtag(row), clockTime(row.settles.occurred_at))}</>
+        )}
       </span>
     )
   }
@@ -140,9 +153,7 @@ export function SyncRows({
       )}
 
       {proposal.synced.length > 0 && <p className={styles.muted}>{words.synced(proposal.synced.length)}</p>}
-      {(proposal.not_yet.ended_orders > 0 || proposal.not_yet.closing_deals > 0) && (
-        <p className={styles.muted}>{words.notYet(proposal.not_yet.ended_orders, proposal.not_yet.closing_deals)}</p>
-      )}
+      {proposal.not_yet.ended_orders > 0 && <p className={styles.muted}>{words.notYet(proposal.not_yet.ended_orders)}</p>}
     </>
   )
 }
@@ -165,10 +176,12 @@ function TwinChoice({ row, twin, choice, onChoose, children }: {
     write: words.choice.write,
     link: words.choice.link(hashtag, clockTime(twin.occurred_at)),
   }
+  // A `#result`'s twin only unticks it: there is nothing to link (D-310), so no such choice is offered.
+  const offered: readonly SyncChoice[] = row.link === null ? ['skip', 'write'] : ['skip', 'write', 'link']
   return (
     <fieldset className={styles.choices}>
       <legend className={styles.pick}>{children}</legend>
-      {(['skip', 'write', 'link'] as const).map((value) => (
+      {offered.map((value) => (
         <label key={value} className={styles.choice}>
           <input
             type="radio"
@@ -203,27 +216,5 @@ function PlanTwin({ row, twin, checked, disabled, onPlan }: {
       <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(event) => { onPlan(row.ticket, event.target.checked) }} />
       {words.planTwin(getCardKind(source).hashtag, clockTime(twin.occurred_at))}
     </label>
-  )
-}
-
-/** The lines under a row: why it is not ticked, and what a link would fill and keep. */
-function RowNotes({ row, currency }: { row: SyncRow; currency: string }) {
-  const words = useWords(DAY_SYNC_WORDS)
-  const hashtag = getCardKind(row.kind).hashtag
-  const named = (columns: readonly (keyof typeof words.column)[]) => columns.map((column) => words.column[column]).join(', ')
-  const kept = (row.link?.keeps ?? []).map(({ column, typed }) =>
-    typeof typed === 'number' && column !== 'mt5_ticket' ? `${words.column[column]} ${formatMinor(typed)} ${currency}` : words.column[column],
-  )
-  return (
-    <>
-      {row.twin !== null && <p className={styles.note}>{words.twin(hashtag, clockTime(row.twin.occurred_at))}</p>}
-      {row.link !== null && row.link.fills.length > 0 && <p className={styles.note}>{words.fills(named(row.link.fills))}</p>}
-      {kept.length > 0 && <p className={styles.note}>{words.keeps(kept.join(', '))}</p>}
-      {row.deleted !== null && (
-        <p className={styles.note} data-sync-deleted>
-          {words.deleted(hashtag, `${row.deleted.deleted_at.slice(0, 10)} ${clockTime(row.deleted.deleted_at)}`)}
-        </p>
-      )}
-    </>
   )
 }

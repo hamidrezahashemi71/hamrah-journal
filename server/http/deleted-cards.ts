@@ -7,6 +7,7 @@ import * as accounts from '../repository/accounts.ts'
 import { countImagesByCard } from '../repository/card-images.ts'
 import {
   countLinkedCards,
+  countSettlingCards,
   deleteCard,
   deleteCardPermanently,
   getCardInAnyState,
@@ -68,6 +69,7 @@ export function deletedCardRoutes({ db, now, mediaRoot, backupsRoot }: DeletedCa
       return c.json({
         images: countImagesByCard(db, id),
         linked: countLinkedCards(db, id),
+        settled: countSettlingCards(db, id),
         backups: backupsHoldingCard(backupsRoot, id),
       })
     })

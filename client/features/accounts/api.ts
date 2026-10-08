@@ -1,6 +1,6 @@
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
-import type { Account } from '../../../shared/schemas/account.ts'
+import type { Account, AccountWithBalance } from '../../../shared/schemas/account.ts'
 
 /**
  * Every account request the client makes, in one place.
@@ -36,8 +36,9 @@ export interface AccountInput {
   mt5_account_number: number | null
 }
 
-export async function listAccounts(signal: AbortSignal): Promise<Account[]> {
-  return unwrap<Account[]>(await api.api.accounts.$get(undefined, { init: { signal } }))
+/** Every account, each with its balance now (23B-1d) — derived by the server, never by this client. */
+export async function listAccounts(signal: AbortSignal): Promise<AccountWithBalance[]> {
+  return unwrap<AccountWithBalance[]>(await api.api.accounts.$get(undefined, { init: { signal } }))
 }
 
 export async function createAccount(input: AccountInput): Promise<Account> {

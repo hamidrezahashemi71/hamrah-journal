@@ -147,6 +147,22 @@ describe('R-b', () => {
     ])
   })
 
+  /**
+   * **A partial close, as the day sync writes it** (23B-1d, `scope-warden`'s money guard): one `#trade` carrying its
+   * entry commission, and one `#result` per closing deal carrying that deal's net. Worked by hand from the broker's
+   * three deals — entry −0.70; exit +12.00 −0.28 = +11.72; exit −3.00 −0.42 −0.05 swap = −3.47 — so the journal moves
+   * exactly as MetaTrader's balance did: +7.55. Nothing is counted twice: a result's own costs are inside its net.
+   */
+  it('moves by exactly the broker’s three deals over a partial close', () => {
+    const cards = [
+      trade('in', '2026-10-06T12:00:00+03:30', -70, 0),
+      { ...result('out-1', '2026-10-06T12:10:00+03:30', 1_172, 0), commission_minor: -28, swap_minor: 0 },
+      { ...result('out-2', '2026-10-06T12:20:00+03:30', 0, 347), commission_minor: -42, swap_minor: -5 },
+    ]
+    expect(currentBalance(OPENING, cards) - OPENING).toBe(-70 + (1_200 - 28) + (-300 - 42 - 5))
+    expect(currentBalance(OPENING, cards) - OPENING).toBe(755)
+  })
+
   /** A trade he typed has no cost recorded: it moves nothing, and has no point of its own — never a zero. */
   it('leaves out a trade with no cost recorded', () => {
     const cards = [trade('typed', '2026-09-09T09:00:00+03:30', null, null), ...THREE_RESULTS]

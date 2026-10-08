@@ -19,6 +19,7 @@ import * as accounts from '../repository/accounts.ts'
 import * as cardImages from '../repository/card-images.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
+import { accountBalanceMinor, listAccountsWithBalance } from './account-balance.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
@@ -155,7 +156,7 @@ export function createApp({
      */
     .get('/api/instruments', (c) => c.json(instruments.listInstruments(db)))
 
-    .get('/api/accounts', (c) => c.json(accounts.listAccounts(db)))
+    .get('/api/accounts', (c) => c.json(listAccountsWithBalance(db)))
 
     .post('/api/accounts', zValidator('json', CreateAccountInputSchema), (c) => {
       const input = c.req.valid('json')
@@ -200,10 +201,7 @@ export function createApp({
       return c.json({
         month,
         days: cards.countCardsByDayInMonth(db, account.id, month),
-        balance_minor: currentBalance(
-          account.initial_balance_minor,
-          cards.listBalanceAffectingCards(db, account.id),
-        ),
+        balance_minor: accountBalanceMinor(db, account),
       })
     })
 

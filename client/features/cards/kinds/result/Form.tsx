@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { formatMinorForInput, parseMoneyToMinor } from '../../../../../shared/money.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
+import { BrokerFactsReadout } from '../../broker-facts/BrokerFacts.tsx'
 import { BodyField, MoneyField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { CARDS_WORDS } from '../../locale/index.ts'
@@ -33,6 +34,7 @@ export function ResultForm({
   draftKey,
   onSubmit,
   onCancel,
+  currency,
 }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [profit, setProfit] = useState(() => seedAmount(card?.profit_minor))
@@ -113,6 +115,8 @@ export function ResultForm({
       <p className={styles.net} id={netId}>
         {words.result.netHint}
       </p>
+      {/* What the closing deal said, on a result the day sync wrote (23B-1d) — shown, never a box. */}
+      <BrokerFactsReadout facts={card} currency={currency} />
 
       <BodyField
         value={body}

@@ -13,6 +13,8 @@ export interface PermanentLoss {
   images: number
   /** Cards recorded from this one, live and deleted — each loses its link for good. */
   linked: { live: number; deleted: number }
+  /** Cards that settle this one — a trade's results (23B-1d) — live and deleted. Each keeps its money, loses its link. */
+  settled: { live: number; deleted: number }
   /** How many kept backups still hold it, of how many kept, and when the oldest of them was taken. */
   backups: { holding: number; kept: number; oldest: string | null }
 }
@@ -38,13 +40,14 @@ export async function readPermanentLossOf(ids: readonly string[], signal: AbortS
     (total, loss) => ({
       images: total.images + loss.images,
       linked: { live: total.linked.live + loss.linked.live, deleted: total.linked.deleted + loss.linked.deleted },
+      settled: { live: total.settled.live + loss.settled.live, deleted: total.settled.deleted + loss.settled.deleted },
       backups: {
         holding: Math.max(total.backups.holding, loss.backups.holding),
         kept: Math.max(total.backups.kept, loss.backups.kept),
         oldest: oldestOf(total.backups.oldest, loss.backups.oldest),
       },
     }),
-    { images: 0, linked: { live: 0, deleted: 0 }, backups: { holding: 0, kept: 0, oldest: null } },
+    { images: 0, linked: { live: 0, deleted: 0 }, settled: { live: 0, deleted: 0 }, backups: { holding: 0, kept: 0, oldest: null } },
   )
 }
 
