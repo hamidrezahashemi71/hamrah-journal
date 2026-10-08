@@ -61,6 +61,13 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_schema_migrations_1: 'schema_migrations is not in a backup',
   idx_cards_ticket: 'two live cards on one (account, kind, ticket) — the ticket loop (D-235)',
   idx_accounts_mt5: 'two accounts on one MetaTrader login — the binding loop (D-244)',
+  // 0015 (23B-3, D-346). The clock measurements have a writer and are in `journal.json` (D-351), pre-flighted by their
+  // key loop. No code writes `plan_closures` yet, so no backup can hold one: its entries become a pre-flight in 23B-5,
+  // with its writer. The instrument history stays outside a backup, as `instruments` does.
+  sqlite_autoindex_plan_closures_1: 'plan_closures.id — not in a backup until its writer ships (23B-5, D-346)',
+  sqlite_autoindex_plan_closures_2: 'plan_closures.card_id, one closure per plan — not in a backup until its writer ships (23B-5, D-346)',
+  sqlite_autoindex_broker_clock_offsets_1: 'one row per (account, broker day, offset) — the measurement key loop (D-351)',
+  sqlite_autoindex_instrument_confirmation_history_1: 'instrument history is not in a backup, as instruments are not',
 }
 
 function uniqueIndexes(): string[] {

@@ -3,7 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 
 /**
- * The reconciliation badge and its causes (day 23B-2) — `FARSI_COPY_REVIEW.md` §33, **PROPOSED**. Amounts arrive
+ * The reconciliation badge and its causes (day 23B-2) — `FARSI_COPY_REVIEW.md` §33, **APPROVED** 2026-10-08. Amounts arrive
  * formatted with their currency, tickets as bare numbers, hashtags from the registry: nothing here spells a kind.
  */
 const words = {

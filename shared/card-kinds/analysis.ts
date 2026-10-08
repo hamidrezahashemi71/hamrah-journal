@@ -17,6 +17,7 @@ export const analysisKind = {
   schema: AnalysisPayloadSchema,
   hasImages: true,
   balanceTerms: [],
+  pnlTerms: [],
   linkedFrom: null,
   settles: null,
   /** A chart read is nobody's order. Nothing in MetaTrader is this card. */

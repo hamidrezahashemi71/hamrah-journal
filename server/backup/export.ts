@@ -8,6 +8,7 @@ import {
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
+import { listAllOffsets } from '../repository/broker-clock-offsets.ts'
 import { listAllCardImages } from '../repository/card-images.ts'
 import { listAllCards } from '../repository/cards.ts'
 import { newestBackup, readBackupJournal, writeBackup, type StoredBackup } from './store.ts'
@@ -49,6 +50,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     accounts: listAccounts(db),
     cards: listAllCards(db),
     card_images: listAllCardImages(db),
+    broker_clock_offsets: listAllOffsets(db),
   })
 }
 

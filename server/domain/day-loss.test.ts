@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 
-import { dayLoss, type DayLossInput } from './balance.ts'
+import { balanceEffectMinor, effectOf, pnlEffectMinor, type BalanceCard } from '../../shared/card-kinds/balance.ts'
+import { dayLimitCheck } from '../../shared/day-limit.ts'
+import { balanceAtDayStart, dayLoss, dayLossPricedBy, type DayLossInput } from './balance.ts'
 
 /**
  * A day's realised result and the balance it started from (14, D-205). **Worked by hand**, from a $10,000.00 opening:
@@ -70,5 +72,67 @@ describe('dayLoss', () => {
       balance_at_day_start_minor: 1_015_000,
     })
     expect(dayLoss(OPENING, [...RESULTS, entry], '2026-09-18').balance_at_day_start_minor).toBe(981_413)
+  })
+})
+
+/**
+ * **D-340, binding: a deposit or a withdrawal moves the BALANCE and never the day's P/L** (owner's ruling; day 23B-3).
+ *
+ * The `#balance` kind is registered in 23B-4, so the card here is a stand-in priced the way it will declare itself:
+ * its amount in `balanceTerms`, nothing in `pnlTerms`. A NOTE carries the amount in `profit_minor` for this file only
+ * — the pricing below, not the kind, is what is under test. Every other card is priced by the registry.
+ *
+ * Red-proof: `dayLossPricedBy` made to net the day through `pricing.balance` turns the first two cases red.
+ */
+const AMOUNT_TERM = [{ column: 'profit_minor', sign: 1, whenAbsent: 'refuse' }] as const
+const isDeposit = (card: BalanceCard): boolean => card.id.startsWith('deposit')
+const WITH_DEPOSITS = dayLossPricedBy({
+  pnl: (card) => (isDeposit(card) ? effectOf(card, [], 'P/L') : pnlEffectMinor(card)),
+  balance: (card) => (isDeposit(card) ? effectOf(card, AMOUNT_TERM, 'balance') : balanceEffectMinor(card)),
+})
+
+function deposit(id: string, day: string, amount: number): DayLossInput {
+  return {
+    id, kind: 'NOTE', day, occurred_at: `${day}T12:00:00+03:30`, profit_minor: amount, loss_minor: null,
+    commission_minor: null, swap_minor: null, sort_index: 0,
+  }
+}
+
+describe('dayLoss and a balance operation (D-340)', () => {
+  it('leaves the day’s net untouched by a deposit made that day', () => {
+    expect(WITH_DEPOSITS(OPENING, [...RESULTS, deposit('deposit-1', '2026-09-16', 500_000)], '2026-09-16')).toEqual({
+      day_net_minor: -37_550,
+      balance_at_day_start_minor: 1_015_000,
+    })
+  })
+
+  it('leaves the day’s net untouched by a withdrawal made that day — a withdrawal is not a loss', () => {
+    expect(WITH_DEPOSITS(OPENING, [...RESULTS, deposit('deposit-w', '2026-09-16', -500_000)], '2026-09-16').day_net_minor).toBe(-37_550)
+  })
+
+  /** The daily-loss % on the 16th: 375.50 of 10,150.00 is 3.70%, with or without that day's deposit. */
+  it('leaves the daily-loss % untouched by a deposit made that day', () => {
+    const plain = dayLoss(OPENING, RESULTS, '2026-09-16')
+    const deposited = WITH_DEPOSITS(OPENING, [...RESULTS, deposit('deposit-1', '2026-09-16', 500_000)], '2026-09-16')
+    const verdict = (loss: { day_net_minor: number; balance_at_day_start_minor: number }) =>
+      dayLimitCheck(loss.day_net_minor, loss.balance_at_day_start_minor, 300)
+    expect(verdict(deposited)).toEqual(verdict(plain))
+    expect(verdict(plain)).not.toBeNull()
+  })
+
+  /** Owner's ruling, 2026-10-08: the denominator is the balance the day began with — an earlier deposit is in it. */
+  it('raises a later day’s start balance by a deposit made the day before', () => {
+    expect(WITH_DEPOSITS(OPENING, [...RESULTS, deposit('deposit-1', '2026-09-15', 500_000)], '2026-09-16')).toEqual({
+      day_net_minor: -37_550,
+      balance_at_day_start_minor: 1_515_000,
+    })
+  })
+})
+
+/** The past-day denominator (owner's ruling, 23B-3) is `dayLoss`'s own start figure, so the two never part. */
+describe('balanceAtDayStart', () => {
+  it('is the balance the day began with — not the balance after it, and not today’s', () => {
+    expect(balanceAtDayStart(OPENING, RESULTS, '2026-09-16')).toBe(1_015_000)
+    expect(balanceAtDayStart(OPENING, RESULTS, '2026-09-15')).toBe(OPENING)
   })
 })

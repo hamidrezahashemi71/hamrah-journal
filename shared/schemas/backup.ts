@@ -2,6 +2,8 @@ import { z } from 'zod'
 
 import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
+import { clockMeasurementIssues } from './backup-clock.ts'
+import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema, type CardImage } from './card-image.ts'
 import { IsoInstantSchema } from './primitives.ts'
@@ -50,6 +52,14 @@ const BackupShapeSchema = z.strictObject({
   accounts: z.array(AccountSchema),
   cards: z.array(CardSchema),
   card_images: z.array(CardImageSchema),
+  /**
+   * **The broker clock's history** (0015, day 23B-3; D-347). Optional, so `format_version` stays 1 and every file written
+   * before it still reads. In the backup because a restore replaces the accounts, and the table cascades with them: left
+   * out, one restore would erase the measurements that place every deal before a clock change (`data-integrity-reviewer`,
+   * SEVERE). Restore also keeps the measurements already in the journal (`restore.ts`) — a fact about the broker is not
+   * something an older backup may take away.
+   */
+  broker_clock_offsets: z.array(BrokerClockOffsetSchema).optional(),
 })
 
 /**
@@ -141,6 +151,11 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   })
 
   const accountIds = new Set(backup.accounts.map((account) => account.id))
+
+  for (const issue of clockMeasurementIssues(backup.broker_clock_offsets ?? [], accountIds)) {
+    ctx.addIssue({ code: 'custom', ...issue })
+  }
+
   const cardIds = new Set(backup.cards.map((card) => card.id))
 
   backup.cards.forEach((card, index) => {

@@ -5,7 +5,8 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §33 (day 23B-2) — **PROPOSED, awaiting the owner's ruling**. Vocabulary reused from approved
+ * `FARSI_COPY_REVIEW.md` §33 (day 23B-2) — **APPROVED by the owner, 2026-10-08** (23B-3): «تطبیق», «یکی است» and «کارمزد»
+ * (a broker's fee, kept apart from «کمیسیون»), and every row as proposed. Vocabulary reused from approved
  * sections: `متاتریدر`, `ژورنال`, `ترمینال` (§20, §22), `همگام‌سازی`, `معاملهٔ ورود` (§29), `ساعت بروکر` (§28), `تیک`
  * (§30). New: «تطبیق» for reconcile, «اختلاف» for the difference, «واریز» and «برداشت» for deposit and withdrawal.
  */

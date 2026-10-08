@@ -178,3 +178,18 @@ export function brokerStampIso(brokerTimeUnix: number): string {
 export function occurredAtFor(brokerTimeUnix: number, offsetMinutes: number): string {
   return nowIsoWithOffset(new Date(brokerTimeUnix * SECOND_MS - offsetMinutes * MINUTE_MS))
 }
+
+/**
+ * **One measurement, as the clock's history keeps it** (owner's ruling, day 23B-3): the offset, and the broker's own
+ * calendar day it was measured on — or null when the clock could not be measured, which is never stored.
+ *
+ * The day is the **broker's**, read off the re-read quote's own stamp (the latest moment the reading saw): choosing the
+ * offset for a deal later goes by the deal's broker date, so the history is keyed on the same clock and the choice is
+ * never circular. The digits are `brokerStampIso`'s, so the day cannot disagree with the stamps stored beside cards.
+ */
+export function measurementOf(clock: ClockSamples): { readonly offset_minutes: number; readonly broker_day: string } | null {
+  const measured = brokerClockFrom(clock)
+  if (measured.state !== 'measured' || clock.recheck === null) return null
+  const [broker_day = ''] = brokerStampIso(clock.recheck.quote_time).split('T')
+  return { offset_minutes: measured.offset_minutes, broker_day }
+}

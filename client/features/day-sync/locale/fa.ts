@@ -54,14 +54,17 @@ const fa: Words<typeof en> = {
   synced: (count: number) => `از قبل در ژورنال: ${String(count)}.`,
   notYet: (orders: number) => `هنوز همگام نشده: ${String(orders)} سفارش لغوشده یا منقضی.`,
 
-  // §31 — approved 2026-10-08 (23B-1d); `tradeNotInJournal` approved as proposed, 2026-10-08 (23B-2).
+  // §31 — approved 2026-10-08 (23B-1d); `tradeNotInJournal` re-worded by the owner for the unticked row, 2026-10-08 (23B-3).
   net: (amount: string): ReactNode => sentence('نتیجهٔ خالص ', ltr(amount)),
   fromTrade: 'مربوط به همین معامله',
   fromTypedTrade: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
   noTrade: (hashtag: string): ReactNode =>
     sentence('معاملهٔ ورودش نه در ژورنال است نه در این خواندن، پس بدون ', ltr(hashtag), ' خودش نوشته می‌شود.'),
   tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
-    sentence('معاملهٔ ورودش، در ', ltr(day), '، هنوز در هیچ ', ltr(hashtag), ' نیست، پس بدون آن نوشته می‌شود. برای پیوندشان، اول آن روز را همگام کنید.'),
+    sentence(
+      'معاملهٔ ورودش، در ', ltr(day), '، هنوز در هیچ ', ltr(hashtag), ' نیست، پس تیک نخورده. اگر تیکش بزنید بدون ', ltr(hashtag),
+      ' نوشته می‌شود؛ بهتر است اول آن روز را همگام کنید.',
+    ),
   notClosing: (ticket: string, hashtag: string): ReactNode =>
     sentence(ltr(ticket), ' یک معاملهٔ برگشتی (INOUT) است و ژورنال برایش ', ltr(hashtag), ' نمی‌نویسد.'),
 
@@ -72,7 +75,7 @@ const fa: Words<typeof en> = {
   orderUnconvertible: (ticket: string, detail: string): ReactNode =>
     sentence(ltr(ticket), ' دقیق خوانده نشد: ', ltr(detail)),
 
-  // §33, PROPOSED (23B-2).
+  // §33, APPROVED by the owner 2026-10-08 (23B-3).
   missingTitle: 'همگام‌سازی آنچه جا مانده',
   beforeOpened: (hashtag: string, day: string): ReactNode =>
     sentence('معاملهٔ ورودش، در ', ltr(day), '، پیش از باز شدن این حساب در ژورنال است، پس بدون ', ltr(hashtag), ' خودش نوشته می‌شود.'),

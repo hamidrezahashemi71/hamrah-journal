@@ -132,7 +132,13 @@ export function updateAccount(
   return next
 }
 
-/** What a delete confirmation must be able to state truthfully (SPEC.md §5). */
+/**
+ * What a delete confirmation must be able to state truthfully (SPEC.md §5).
+ *
+ * **Not counted, on purpose** (23B-3, D-351): the broker clock's measurements (`broker_clock_offsets`) and a plan's
+ * closure (`plan_closures`) go with the account by cascade too. Neither is something he wrote: a measurement is a reading
+ * of the broker, and a closure is part of the plan card already counted. Rule 6 counts what he would lose of his own.
+ */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
     .prepare(

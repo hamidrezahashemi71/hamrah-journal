@@ -11,6 +11,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { ticketsHeldBy } from '../repository/card-refusals.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import { recordMeasuredClock } from './record-clock.ts'
 
 /**
  * **What MetaTrader's history says, and what the journal would make of each deal** (day 21).
@@ -97,7 +98,7 @@ export interface DealsAnswer {
   readonly balance_deals_on_day: number | null
 }
 
-export function terminalDealsRoutes(source: TerminalSource, db: Db) {
+export function terminalDealsRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date()) {
   return new Hono().get('/', async (c) => {
     const day = LocalDaySchema.safeParse(c.req.query('day'))
     if (!day.success) return c.json({ error: 'a day is needed, as YYYY-MM-DD' } as const, 400)
@@ -120,6 +121,7 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db) {
      */
     const binding = bindingOf(account.mt5_account_number, reading.snapshot.account.number)
     const clock = brokerClockFrom(reading.snapshot.clock)
+    recordMeasuredClock(db, account, reading.snapshot, now()) // the clock's history, before 10-25 (23B-3)
     const instruments = listInstruments(db)
 
     /**

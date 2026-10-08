@@ -1,6 +1,6 @@
 import { afterAll, describe, expect, it } from 'vitest'
 
-import { brokerClockFrom, brokerStampIso, occurredAtFor } from './broker-clock.ts'
+import { brokerClockFrom, brokerStampIso, measurementOf, occurredAtFor } from './broker-clock.ts'
 import { ClockSamplesSchema, type ClockSample, type ClockSamples } from './schemas/deal.ts'
 
 /**
@@ -300,5 +300,28 @@ describe('occurredAtFor', () => {
       expect(brokerStampIso(1791330600)).toBe('2026-10-06T23:50:00')
       expect(occurredAtFor(1791330600, 180)).toBe('2026-10-07T00:20:00+03:30')
     })
+  })
+})
+
+/** What the clock's history stores from one reading (owner's ruling, 23B-3): the offset and the broker's own day. */
+describe('measurementOf', () => {
+  it('keeps his +03:00 with the broker day the reading was taken on', () => {
+    expect(measurementOf(live())).toEqual({ offset_minutes: 180, broker_day: '2026-10-06' })
+  })
+
+  /**
+   * **The broker's day, not the host's**: ten minutes past the broker's midnight it is already 10-07 on the broker's
+   * clock and still 10-06 in UTC (21:10). Keyed on any other clock, a deal of 10-07 would look up the wrong day.
+   */
+  it('dates a reading ten minutes past the broker’s midnight on the broker’s new day', () => {
+    const tenPast = 1_791_331_800 // broker 2026-10-07 00:10:00
+    const hostMs = (tenPast - 3 * 3600) * 1000
+    const reading = { samples: [sample('XAUUSD', tenPast - 1, hostMs)], recheck: sample('XAUUSD', tenPast, hostMs + 1500) }
+    expect(measurementOf(reading)).toEqual({ offset_minutes: 180, broker_day: '2026-10-07' })
+  })
+
+  it('is null when the clock could not be measured — nothing unmeasured is stored', () => {
+    expect(measurementOf(live({ recheck: sample('XAUUSD', QUOTE, HOST_MS + 1500) }))).toBeNull()
+    expect(measurementOf({ samples: [], recheck: null })).toBeNull()
   })
 })

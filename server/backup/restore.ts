@@ -1,15 +1,15 @@
 import fs from 'node:fs'
 import path from 'node:path'
 
-import { kindLinkDepth } from '../../shared/card-kinds/index.ts'
 import { mediaPathsOf, type Backup } from '../../shared/schemas/backup.ts'
-import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
 import { countJournal, createAccount, deleteAllAccounts } from '../repository/accounts.ts'
+import { listAllOffsets, putBackOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
 import { createCard } from '../repository/cards.ts'
 import { takeBackup } from './export.ts'
+import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
 
@@ -122,28 +122,6 @@ function sweepable(oldPaths: readonly string[], newPaths: readonly string[]): st
   return [...new Set(oldPaths)].filter((relativePath) => !kept.has(relativePath))
 }
 
-/**
- * **Every card after every card it may link to** — ordered by `kindLinkDepth` (0014, day 23B-1c).
- *
- * `journal.json` lists cards in `listAllCards` order — account, day, position, id — which is a
- * serialisation order and knows nothing about references. Both link columns are foreign keys to `cards`
- * itself, checked on every INSERT, and a card is free to sit *before* the card it points at in that order:
- * moved to an earlier day tab, or back-filled onto one. Inserted as listed, its INSERT meets a card that is
- * not there yet and the whole restore refuses — **a valid backup that cannot be put back**, which is the
- * one thing a backup must never be.
- *
- * Until 0014 two passes were enough: "no link, then a link", because a card linked *to* never carried a
- * link itself. `settles_card_id` ended that — a plan, the trade recorded from it, the result settling that
- * trade is a chain of three, and a result has no `from_plan_card_id`, so the two-pass order put it in the
- * first pass, before its trade. Ordering by the **kind's** depth is exact rather than lucky: every link
- * points at a kind strictly shallower than its own (that is how the depth is defined, and the registry's
- * test holds the links acyclic), so every target is already in. `sort` is stable, so within a depth the
- * file's order is kept.
- */
-function linkedCardsLast(cards: readonly Card[]): Card[] {
-  return [...cards].sort((a, b) => kindLinkDepth(a.kind) - kindLinkDepth(b.kind))
-}
-
 export function restoreNewestBackup(
   db: Db,
   backupsRoot: string,
@@ -202,6 +180,9 @@ function restoreStoredBackup(
   // there is nothing left to ask.
   const replaced = countJournal(db)
   const oldPaths = mediaPathsOf(listAllCardImages(db))
+  // The broker clock's history cascades with the accounts the transaction deletes. Read it first, so a restore keeps
+  // every measurement of an account it puts back — even from a backup taken before the history existed (D-351).
+  const measurements = listAllOffsets(db)
   const newPaths = mediaPathsOf(journal.card_images)
 
   // ── 2. Snapshot what is about to be destroyed ─────────────────────────────────────────────
@@ -226,6 +207,10 @@ function restoreStoredBackup(
       // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
       for (const card of linkedCardsLast(journal.cards)) createCard(db, card, 'as-recorded')
       for (const image of journal.card_images) createCardImage(db, image)
+      // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
+      const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
+      for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)
+      for (const row of measurements.filter((one) => restoredAccounts.has(one.account_id))) putBackOffset(db, row)
     })()
   } catch (cause: unknown) {
     // The rows rolled back; the files did not. Remove the ones this attempt introduced, but not

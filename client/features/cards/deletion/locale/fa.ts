@@ -51,8 +51,8 @@ const fa = {
       ),
     linkedDeleted: (count: number, hashtag: string): ReactNode =>
       sentence(ltr(String(count)), ' ', ltr(hashtag), ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
-    // §31, re-ruled by the owner 2026-10-08 (23B-2), word for word. The singular («کارت می‌ماند؛ فقط پیوندش») is
-    // derived from his plural sentence, and is the one form he did not see written out.
+    // §31, re-ruled by the owner 2026-10-08 (23B-2), word for word — and the singular approved as written, 23B-3:
+    // «این #trade، 1 کارت نتیجه دارد. کارت می‌ماند؛ فقط پیوندش با این معامله از بین می‌رود و برنمی‌گردد.»
     settledBy: (count: number, _hashtag: string, from: string): ReactNode =>
       sentence(
         'این ', ltr(from), '، ', ltr(String(count)), ' کارت نتیجه دارد. ',

@@ -104,6 +104,14 @@ export const tradeKind = {
     { column: 'commission_minor', sign: 1, whenAbsent: 'not-recorded' },
     { column: 'swap_minor', sign: 1, whenAbsent: 'not-recorded' },
   ],
+  /**
+   * **The same costs are the day's P/L** (D-332: a day's loss includes its entry commission). The cost of trading
+   * is trading's, never a balance operation's, so both lists hold it (D-340).
+   */
+  pnlTerms: [
+    { column: 'commission_minor', sign: 1, whenAbsent: 'not-recorded' },
+    { column: 'swap_minor', sign: 1, whenAbsent: 'not-recorded' },
+  ],
   /** A trade is recorded from a plan — the one link in the lifecycle that is a column (Part 2 §9). */
   linkedFrom: 'PLAN',
   settles: null,

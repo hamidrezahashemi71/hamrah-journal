@@ -9,7 +9,7 @@ import { applyDaySyncWrites } from '../repository/card-batch.ts'
 import { createCard, listCardsByDay } from '../repository/cards.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
-import { makeAccount, makeCardOfKind, makeTradeCard } from '../test-support/fixtures.ts'
+import { makeAccount, makeCardOfKind, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
@@ -63,7 +63,7 @@ const CLOSE = deal({ ticket: 'DEAL:900000002', order: 900_000_002, deal_type: 'S
 const BEFORE = deal({ ticket: 'DEAL:900000003', order: 900_000_003, position_id: 778, broker_time_unix: MIDNIGHT - 3 * DAY_SECONDS + 43_200 })
 const TWO_DAYS: DealsSnapshot = { ...DEALS, deals: [BEFORE, OPEN, CLOSE], orders: [] }
 
-async function journal(snapshot: DealsSnapshot = TWO_DAYS) {
+async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date) {
   fake = createServer((request, response) => {
     asked.push(request.url ?? '')
     response.writeHead(200, { 'Content-Type': 'application/json' })
@@ -71,16 +71,16 @@ async function journal(snapshot: DealsSnapshot = TWO_DAYS) {
   })
   const source: TerminalSource = connectorAt(`http://127.0.0.1:${String(await listenFetchable(fake))}`)
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
-  mountTerminal(app, source, temp.db)
+  mountTerminal(app, source, temp.db, now)
   const account = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN, opened_on: '2026-10-05' }))
 
   const preview = async (): Promise<DaySyncAnswer> =>
     (await (await app.request(`/api/terminal/missing-sync?account=${account.id}`)).json()) as DaySyncAnswer
-  const apply = (fingerprint: string | null, ticked: string[]) =>
+  const apply = (fingerprint: string | null, ticked: string[], linked: string[] = []) =>
     app.request('/api/terminal/missing-sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ account: account.id, fingerprint, ticked }),
+      body: JSON.stringify({ account: account.id, fingerprint, ticked, linked }),
     })
   const on = (day: string): Card[] => listCardsByDay(temp.db, account.id, day)
   return { account, preview, apply, on }
@@ -150,6 +150,60 @@ describe('sync what is missing', () => {
     const second = makeTradeCard(account.id, { day: '2026-10-06', mt5_ticket: 'DEAL:2' })
     expect(() => applyDaySyncWrites(temp.db, [{ create: first }, { create: second }], AT)).toThrow(/DEAL:2 is already on a #trade/)
     expect([...on('2026-10-05'), ...on('2026-10-06')]).toEqual([])
+  })
+
+  /**
+   * **A trade synced onto a past day freezes that day's starting balance, never today's** (owner's ruling, 23B-3).
+   * Opening 10,000.00; a loss he typed on 10-07 of 1,000.00. The 10-05 trade started from 10,000.00; a second trade, on
+   * 10-06, from 10,000.00 less the first's 0.07 commission — a card the same confirm writes, a day earlier. "Now" would
+   * have frozen 9,000.00 on both. Red with `withPastDayDenominators` removed from the apply.
+   */
+  it('freezes each past day’s starting balance on the trades it writes there, counting what the same confirm adds', async () => {
+    const OPEN_10_06 = deal({ ticket: 'DEAL:900000004', order: 900_000_004, position_id: 779, commission_minor: -9, broker_time_unix: MIDNIGHT + 3_600 })
+    const { account, preview, apply, on } = await journal({ ...TWO_DAYS, deals: [BEFORE, OPEN, CLOSE, OPEN_10_06] })
+    createCard(temp.db, makeResultCard(account.id, { day: '2026-10-07', occurred_at: '2026-10-07T12:00:00+03:30', profit_minor: 0, loss_minor: 100_000 }))
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, ['DEAL:900000001', 'DEAL:900000002', 'DEAL:900000004'])).status).toBe(201)
+
+    const frozen = (day: string, ticket: string) => on(day).find((card) => card.mt5_ticket === ticket)?.balance_at_plan_minor
+    expect(frozen('2026-10-05', 'DEAL:900000001')).toBe(1_000_000)
+    expect(frozen('2026-10-06', 'DEAL:900000004')).toBe(999_993)
+  })
+
+  /**
+   * **A cost the same confirm fills onto a card he typed counts in a later day's start** (`data-integrity-reviewer`'s
+   * NOTE, 23B-3). His #trade of 10-05 has no ticket and no commission; linking the deal fills the 0.07 into it (a blank,
+   * R-a), and the 10-06 trade the same confirm writes starts from 10,000.00 less that 0.07. Red with the fill left out of
+   * the projected journal.
+   */
+  it('counts a cost the same confirm fills onto a typed card in a later day’s start', async () => {
+    const OPEN_10_06 = deal({ ticket: 'DEAL:900000004', order: 900_000_004, position_id: 779, commission_minor: -9, broker_time_unix: MIDNIGHT + 3_600 })
+    const { account, preview, apply, on } = await journal({ ...TWO_DAYS, deals: [BEFORE, OPEN, CLOSE, OPEN_10_06] })
+    const typed = createCard(temp.db, makeTradeCard(account.id, {
+      day: '2026-10-05', occurred_at: '2026-10-05T12:35:00+03:30', volume_lots_hundredths: 1, mt5_ticket: null, commission_minor: null,
+    }))
+    const seen = await preview()
+    expect(rowsOf(seen).find((row) => row.ticket === 'DEAL:900000001')?.twin?.card_id).toBe(typed.id)
+    expect((await apply(seen.fingerprint, ['DEAL:900000004'], ['DEAL:900000001'])).status).toBe(201)
+
+    expect(on('2026-10-05').find((card) => card.id === typed.id)?.commission_minor).toBe(-7)
+    expect(on('2026-10-06').find((card) => card.mt5_ticket === 'DEAL:900000004')?.balance_at_plan_minor).toBe(999_993)
+  })
+
+  /**
+   * **A card of today, written beside cards of earlier days, freezes the balance as the write leaves it** — what a form
+   * save right after the confirm would freeze (`data-integrity-reviewer`'s MODERATE, 23B-3). Today is 10-06: the 10-05
+   * trade (−0.07) and the 10-06 close (+4.93 net) are in the same confirm, so the 10-06 trade freezes 10,004.86 — not
+   * 10,000.00, and not its own −0.09 either. Red with today's card left on `'now'`.
+   */
+  it('freezes a card of today at the balance the same confirm leaves, itself left out', async () => {
+    const OPEN_10_06 = deal({ ticket: 'DEAL:900000004', order: 900_000_004, position_id: 779, commission_minor: -9, broker_time_unix: MIDNIGHT + 3_600 })
+    const today = () => new Date('2026-10-06T18:00:00+03:30')
+    const { preview, apply, on } = await journal({ ...TWO_DAYS, deals: [BEFORE, OPEN, CLOSE, OPEN_10_06] }, today)
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, ['DEAL:900000001', 'DEAL:900000002', 'DEAL:900000004'])).status).toBe(201)
+    expect(on('2026-10-05').find((card) => card.mt5_ticket === 'DEAL:900000001')?.balance_at_plan_minor).toBe(1_000_000)
+    expect(on('2026-10-06').find((card) => card.mt5_ticket === 'DEAL:900000004')?.balance_at_plan_minor).toBe(1_000_486)
   })
 
   it('is a 404 for an account that does not exist', async () => {

@@ -67,11 +67,11 @@ const words = {
   noTrade: (hashtag: string): ReactNode =>
     `Its opening deal is not in the journal or in this read, so it is written without its ${hashtag}.`,
   /**
-   * §31, APPROVED 2026-10-08 (23B-2): the opening deal was read, on another day, and no card holds it — `noTrade` would be
-   * false. The row starts unticked since 23B-2 (owner's ruling), so "is written without one" is what a tick would do.
+   * §31, APPROVED 2026-10-08: the opening deal was read, on another day, and no card holds it — `noTrade` would be
+   * false. Re-worded by the owner on 23B-3 for the row as it now starts — unticked — saying what a tick would do.
    */
   tradeNotInJournal: (hashtag: string, day: string): ReactNode =>
-    `Its opening deal, on ${day}, is in no ${hashtag} yet, so it is written without one. Sync that day first to link them.`,
+    `Its opening deal, on ${day}, is in no ${hashtag} yet, so it is not ticked. If you tick it, it is written without a ${hashtag}; better to sync that day first.`,
   /** §31, approved 2026-10-08 (reworded 23B-1c): a reversal — the only deal that is neither side. */
   notClosing: (ticket: string, hashtag: string): ReactNode =>
     `${ticket} is a reversal (INOUT), which the journal does not record as a ${hashtag}.`,
@@ -80,9 +80,9 @@ const words = {
   orderUnreadable: (ticket: string, symbol: string): ReactNode => `${ticket}: the terminal cannot describe ${symbol}, so it is not priced.`,
   orderUnconvertible: (ticket: string, detail: string): ReactNode => `${ticket} could not be read exactly: ${detail}`,
 
-  /** §33, PROPOSED (23B-2): the same panel over every day since the account opened ("sync what's missing"). */
+  /** §33, APPROVED 2026-10-08 (23B-3): the same panel over every day since the account opened ("sync what's missing"). */
   missingTitle: 'Sync what’s missing',
-  /** §33, PROPOSED (23B-2): a close whose opening deal is before the account opened — the initial balance holds its entry. */
+  /** §33, APPROVED 2026-10-08 (23B-3): a close whose opening deal is before the account opened — the initial balance holds its entry. */
   beforeOpened: (hashtag: string, day: string): ReactNode =>
     `Its opening deal, on ${day}, is before this account opened in the journal, so it is written without its ${hashtag}.`,
   missingNothing: 'Nothing is missing: the journal holds every deal MetaTrader shows since this account opened.',

@@ -70,6 +70,15 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly balanceTerms: readonly BalanceTerm[]
   /**
+   * **What a card of this kind adds to the day's PROFIT OR LOSS** — every P/L figure reads this, never
+   * `balanceTerms` (D-340, owner's ruling; day 23B-3). Today the two lists are equal for every kind: a result's net
+   * and a trade's own costs are both money won or lost trading. They part with the `#balance` kind (23B-4), whose
+   * deposit or withdrawal moves the balance and is never profit, never loss — so it must not reach the day's net,
+   * the daily-loss %, a drawdown, an account high, a profit lock or a statistic. Each term here must also be one of
+   * the kind's `balanceTerms` (`index.test.ts`): P/L is a part of what moves the balance, never more.
+   */
+  readonly pnlTerms: readonly BalanceTerm[]
+  /**
    * **The kind a card of this kind may be recorded from**, through `from_plan_card_id` — or null for a
    * kind that links to nothing. PLAN on TRADE, today (`PHASE2_PLAN_CARD_SPEC.md` Part 2 §9).
    *

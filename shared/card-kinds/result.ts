@@ -51,6 +51,11 @@ export const resultKind = {
     { column: 'profit_minor', sign: 1, whenAbsent: 'refuse' },
     { column: 'loss_minor', sign: -1, whenAbsent: 'refuse' },
   ],
+  /** Its net is the day's P/L exactly as it is the balance's — what a result is for (D-340). */
+  pnlTerms: [
+    { column: 'profit_minor', sign: 1, whenAbsent: 'refuse' },
+    { column: 'loss_minor', sign: -1, whenAbsent: 'refuse' },
+  ],
   linkedFrom: null,
   /** The kind whose cards a result closes, and since 0014 the kind `settles_card_id` must point at. */
   settles: 'TRADE',

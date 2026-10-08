@@ -14,6 +14,7 @@ import { listDeletedTicketedCards, listTicketedCards } from '../repository/card-
 import { listCardsByDay, listOpenPlans } from '../repository/cards.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 import { dealWindowFor } from './terminal-deals.ts'
 
@@ -47,6 +48,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
     const window = dealWindowFor(day)
     const reading = await source.readDeals(window.from, window.to, signal)
     if (reading.state !== 'present') return { connector_url: source.url, reading, proposal: null, fingerprint: null }
+    recordMeasuredClock(db, account, reading.snapshot, now()) // the clock's history, before 10-25 (23B-3)
 
     const proposal = proposeDaySync({
       day,

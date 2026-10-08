@@ -15,6 +15,7 @@ import { listOpenPlans } from '../repository/cards.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
+import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 import { historyWindowFor } from './terminal-deals.ts'
 
@@ -36,6 +37,7 @@ export async function readMissing(
   if (reading.state !== 'present') {
     return { account, reading, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
   }
+  recordMeasuredClock(db, account, reading.snapshot, now) // the clock's history, before 10-25 (23B-3)
   const proposal = proposeSync({
     snapshot: reading.snapshot,
     instruments: listInstruments(db),

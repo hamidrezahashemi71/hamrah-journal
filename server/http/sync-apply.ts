@@ -3,13 +3,14 @@ import { z } from 'zod'
 import { dependsOn, type DaySyncProposal, type SyncRow } from '../../shared/day-sync/proposal.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { TicketSchema } from '../../shared/schemas/primitives.ts'
-import { nowIsoWithOffset } from '../../shared/time.ts'
+import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import { applyDaySyncWrites, type SyncWrite } from '../repository/card-batch.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { getMaxSortIndex, WriteRefused } from '../repository/cards.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
+import { withPastDayDenominators } from './past-day-balance.ts'
 
 /**
  * **The one confirm both syncs share** (day 23A-2, D-322; shared since 23B-2) — the day sync's and "sync what's
@@ -58,7 +59,8 @@ export function applySync(
   if (refusal !== null) return { status: 400, error: refusal }
   try {
     const at = nowIsoWithOffset(now)
-    return { status: 201, written: applyDaySyncWrites(db, writesFor(db, accountId, fresh.proposal.rows, choices, at), at) }
+    const writes = withPastDayDenominators(db, accountId, writesFor(db, accountId, fresh.proposal.rows, choices, at), localDay(now))
+    return { status: 201, written: applyDaySyncWrites(db, writes, at) }
   } catch (error) {
     if (error instanceof WriteRefused) return { status: 409, error: error.message }
     throw error
@@ -70,7 +72,8 @@ export function applySync(
  * known before its trade is built: a new card's own, or the id of the card he typed that the plan row was
  * linked to. Every column the server owns is set here for a new card: **the day is the row's own** (the tab on the
  * day sync, §2; each fact's own on "sync what's missing", 23B-2), the sort index follows the last on that day, and
- * the balance is the one a form save would freeze (`balanceAtPlan`). Judgement stays empty: no body, no timeframe, no
+ * the balance is the one a form save would freeze (`balanceAtPlan`) — replaced, on a card filed before today, by that
+ * day's starting balance (`withPastDayDenominators`, 23B-3). Judgement stays empty: no body, no timeframe, no
  * risk he asked for. A link carries only what `link.fills` named — the five R-a columns, never a price or a time
  * (D-323).
  */

@@ -57,6 +57,30 @@ describe('the card-kind registry', () => {
   })
 
   /**
+   * **P/L is a part of what moves the balance, never more** (D-340, 23B-3). Every P/L term is one of its kind's balance
+   * terms, sign and NULL rule included — so P/L can only leave something out (a deposit, 23B-4), never add money the
+   * balance does not hold. Which is also why the column, NULL and double-count checks below need not be repeated.
+   */
+  it('makes every P/L term one of its kind’s balance terms, exactly', () => {
+    for (const kind of CARD_KIND_LIST) {
+      for (const term of kind.pnlTerms) {
+        expect(kind.balanceTerms, `${kind.id} counts ${term.column} in P/L`).toContainEqual(term)
+      }
+    }
+  })
+
+  /**
+   * **Today they are equal for every kind** — a result's net and a trade's costs are both trading. They part only with
+   * a kind that moves the balance and is not P/L: the `#balance` kind (23B-4), which must then be the one exception
+   * this test names, and nothing else.
+   */
+  it('prices every kind’s P/L as its balance, until a balance operation is a kind', () => {
+    for (const kind of CARD_KIND_LIST) {
+      expect(kind.pnlTerms, kind.id).toEqual(kind.balanceTerms)
+    }
+  })
+
+  /**
    * **A balance term is a promise about a column, and this is what holds it** (D-063, restated for terms).
    *
    * A term naming a column its kind does not declare would read a value `CardSchema` and the DDL force to NULL:

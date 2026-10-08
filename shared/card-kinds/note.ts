@@ -15,6 +15,7 @@ export const noteKind = {
   schema: NotePayloadSchema,
   hasImages: true,
   balanceTerms: [],
+  pnlTerms: [],
   linkedFrom: null,
   settles: null,
   /** The catch-all. Nothing in MetaTrader is this card. */

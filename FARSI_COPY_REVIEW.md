@@ -1059,13 +1059,22 @@ delete-dialog sentences — **re-ruled word for word**, and shipped exactly so; 
   **unticked**, on your ruling, so the sentence now says what ticking it would do. It still reads true and was kept
   as approved. Say if you want it to say "so it is not ticked" instead.
 
+**Ruled on 2026-10-08 (day 23B-3).**
+- **`settledBy` with one card — approved as written:** «این #trade، 1 کارت نتیجه دارد. کارت می‌ماند؛ فقط پیوندش با این
+  معامله از بین می‌رود و برنمی‌گردد.» The code already produced exactly this; only its note changed.
+- **`tradeNotInJournal` — re-worded by the owner** for the row as it now starts (unticked), shipped exactly so:
+
+| key | English | Farsi |
+|---|---|---|
+| `tradeNotInJournal(hashtag, day)` | Its opening deal, on 2026-10-05, is in no #trade yet, so it is not ticked. If you tick it, it is written without a #trade; better to sync that day first. | معاملهٔ ورودش، در 2026-10-05، هنوز در هیچ #trade نیست، پس تیک نخورده. اگر تیکش بزنید بدون #trade نوشته می‌شود؛ بهتر است اول آن روز را همگام کنید. |
+
 ## 32. The accounts list: the balance now (day 23B-1d) — **no new copy**
 
 Each account row shows its current balance first and the starting balance under it. The current figure is labelled with
 the month header's approved `balance` («موجودی») and the second line keeps `row.starting` («اولیه»). Nothing
 here needs a ruling; it is recorded so the reuse is visible.
 
-## 33. The reconciliation badge and "sync what's missing" (day 23B-2) — **PROPOSED, awaiting the owner's ruling**
+## 33. The reconciliation badge and "sync what's missing" (day 23B-2) — **APPROVED by the owner, 2026-10-08** (23B-3)
 
 `client/features/reconcile/locale/` and two rows in `client/features/day-sync/locale/`. Shipped marked PROPOSED, as
 23B-1d did. Reused, not re-asked: `متاتریدر`, `ژورنال`, `ترمینال` (§20, §22), `همگام‌سازی`, `معاملهٔ ورود` (§29),
@@ -1111,3 +1120,8 @@ isolated.
 1. «تطبیق» for *reconcile* — or «مقایسه» / «هم‌خوانی»?
 2. «یکی است» for *matches* — or «برابر است»?
 3. «کارمزد» for a broker's *fee*, beside the approved «کمیسیون» for commission?
+
+**Answered on 2026-10-08 (day 23B-3):** (1) «تطبیق». (2) «یکی است». (3) «کارمزد» for a broker's fee, distinct from
+«کمیسیون». Every row approved as proposed. One row still says what is true *today* and will change when it stops being
+true: `deposit` / `withdrawal` end «ژورنال هنوز واریز و برداشت را ثبت نمی‌کند» — deposits become syncable rows with the
+`#balance` kind in 23B-4, and that session brings the new sentence here as PROPOSED.

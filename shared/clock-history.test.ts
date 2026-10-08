@@ -1,0 +1,101 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { occurredAtFor } from './broker-clock.ts'
+import { offsetFor, type Measurement } from './clock-history.ts'
+import { localDay } from './time.ts'
+
+/**
+ * **A deal is placed with the offset valid on its own date** (owner's ruling, 23B-3; D-348), across Alpari's expected
+ * change from +03:00 to +02:00 on 2026-10-25. Every expected value is worked by hand. His clock is Tehran, +03:30 all
+ * year.
+ *
+ *   broker 2026-10-23 22:50   +03:00 → 19:50 UTC → Tehran 23:20 on 10-23   (the right day)
+ *                             +02:00 → 20:50 UTC → Tehran 00:20 on 10-24   (one day late)
+ *   broker 2026-10-23 23:50   +03:00 → 20:50 UTC → Tehran 00:20 on 10-24
+ *                             +02:00 → 21:50 UTC → Tehran 01:20 on 10-24   (same day, an hour late)
+ *
+ * **Why both stamps.** The owner asked for a deal at 23:50 broker time. At 23:50 the two offsets land on the **same**
+ * local day — it proves the instant, not the day. The day flips only for broker 22:30–23:30, so 22:50 proves the day.
+ *
+ * Red-proof: `offsetFor` made to return the latest measurement (today's, +02:00) turns the 10-23 cases red.
+ */
+
+const originalTz = process.env.TZ
+beforeAll(() => {
+  process.env.TZ = 'Asia/Tehran'
+})
+afterAll(() => {
+  process.env.TZ = originalTz
+})
+
+const broker = (day: string, time: string): number => Date.parse(`${day}T${time}:00Z`) / 1000
+
+/** Measured on 10-08 and on the Friday before the change at +03:00; today, after it, at +02:00. */
+const ACROSS_THE_CHANGE: [Measurement, ...Measurement[]] = [
+  { broker_day: '2026-10-08', offset_minutes: 180 },
+  { broker_day: '2026-10-23', offset_minutes: 180 },
+  { broker_day: '2026-10-26', offset_minutes: 120 },
+]
+
+const placed = (stamp: number, measurements: [Measurement, ...Measurement[]]) => {
+  const { offset_minutes, assumed } = offsetFor(stamp, measurements)
+  const instant = occurredAtFor(stamp, offset_minutes)
+  return { instant, day: localDay(new Date(Date.parse(instant))), assumed }
+}
+
+describe('offsetFor across +03:00 → +02:00', () => {
+  it('places a deal of broker 10-23 22:50 on his 10-23, at 23:20 — not on 10-24', () => {
+    expect(placed(broker('2026-10-23', '22:50'), ACROSS_THE_CHANGE)).toEqual({
+      instant: '2026-10-23T23:20:00+03:30', day: '2026-10-23', assumed: false,
+    })
+  })
+
+  it('places a deal of broker 10-23 23:50 at his 00:20 — not 01:20', () => {
+    expect(placed(broker('2026-10-23', '23:50'), ACROSS_THE_CHANGE)).toEqual({
+      instant: '2026-10-24T00:20:00+03:30', day: '2026-10-24', assumed: false,
+    })
+  })
+
+  it('places a deal after the change with the new offset', () => {
+    expect(placed(broker('2026-10-26', '22:50'), ACROSS_THE_CHANGE)).toEqual({
+      instant: '2026-10-27T00:20:00+03:30', day: '2026-10-27', assumed: false,
+    })
+  })
+
+  /** 10-15 lies between two measurements that agree (+03:00 on 10-08 and 10-23): nothing to doubt. */
+  it('does not doubt a date between two measurements that agree', () => {
+    expect(offsetFor(broker('2026-10-15', '12:00'), ACROSS_THE_CHANGE)).toEqual({ offset_minutes: 180, assumed: false })
+  })
+})
+
+describe('offsetFor when no measurement vouches for the date — "clock assumed"', () => {
+  /** His first deals, 10-06, before the first kept measurement: the earliest known offset, flagged. */
+  it('uses the earliest known offset before the first measurement, and says so', () => {
+    expect(offsetFor(broker('2026-10-06', '11:35'), ACROSS_THE_CHANGE)).toEqual({ offset_minutes: 180, assumed: true })
+  })
+
+  /** Measured +03:00 on 10-23 and +02:00 on 10-28 only: the change is somewhere in 10-24…10-27 (owner's ruling). */
+  it('uses the earlier offset in a gap between two that disagree, and says so', () => {
+    const gap: [Measurement, ...Measurement[]] = [
+      { broker_day: '2026-10-23', offset_minutes: 180 },
+      { broker_day: '2026-10-28', offset_minutes: 120 },
+    ]
+    expect(offsetFor(broker('2026-10-26', '12:00'), gap)).toEqual({ offset_minutes: 180, assumed: true })
+    expect(offsetFor(broker('2026-10-28', '12:00'), gap)).toEqual({ offset_minutes: 120, assumed: false })
+    expect(offsetFor(broker('2026-10-23', '12:00'), gap)).toEqual({ offset_minutes: 180, assumed: false })
+  })
+
+  it('doubts a broker day measured with two offsets, using the first taken', () => {
+    const changeDay: [Measurement, ...Measurement[]] = [
+      { broker_day: '2026-10-25', offset_minutes: 180 },
+      { broker_day: '2026-10-25', offset_minutes: 120 },
+    ]
+    expect(offsetFor(broker('2026-10-25', '12:00'), changeDay)).toEqual({ offset_minutes: 180, assumed: true })
+  })
+
+  it('is today’s offset, measured, for a deal of today', () => {
+    expect(offsetFor(broker('2026-10-08', '14:00'), [{ broker_day: '2026-10-08', offset_minutes: 180 }])).toEqual({
+      offset_minutes: 180, assumed: false,
+    })
+  })
+})
