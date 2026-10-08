@@ -58,7 +58,7 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // Day 18: the ticket rule would have taken this past its ceiling, so the write rules a CHECK cannot
   // express moved to `card-refusals.ts` and the ceiling came down with the file. A ratchet is never
   // paid for by deleting the reasoning — when the choice is trim the comments or extract, extract.
-  'server/repository/cards.ts': 280,
+  'server/repository/cards.ts': 279,
   // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off.
   'client/features/cards/risk/RiskFields.tsx': 291,

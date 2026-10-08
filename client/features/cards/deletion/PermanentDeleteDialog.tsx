@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
+import { balanceEffectMinor } from '../../../../shared/card-kinds/balance.ts'
 import { getCardKind, kindRecordedFrom } from '../../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
@@ -160,7 +161,8 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
   const { holding, kept, oldest } = loss.backups
   // Across a selection the kinds differ, so the sentences that name a hashtag are replaced by ones that count.
   const linksLost = loss.linked.live + loss.linked.deleted
-  const movesBalance = cards.some((each) => getCardKind(each.kind).affectsBalance)
+  // What the card was worth to the balance, by the balance's own function: a #trade with no cost recorded moved nothing.
+  const movesBalance = cards.some((each) => balanceEffectMinor(each) !== null)
 
   return (
     <>

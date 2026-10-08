@@ -16,7 +16,7 @@ export const analysisKind = {
   accent: 'kind-analysis',
   schema: AnalysisPayloadSchema,
   hasImages: true,
-  affectsBalance: false,
+  balanceTerms: [],
   linkedFrom: null,
   settles: null,
   /** A chart read is nobody's order. Nothing in MetaTrader is this card. */

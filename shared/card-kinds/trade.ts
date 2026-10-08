@@ -94,7 +94,16 @@ export const tradeKind = {
   accent: 'kind-trade',
   schema: TradePayloadSchema,
   hasImages: true,
-  affectsBalance: false,
+  /**
+   * **Its own commission and swap move the balance** (R-b, owner's ruling, D-312). They are money that left the
+   * account at the entry, and a `#result` carries only its exit deal's net, so without these the derived
+   * balance and the broker's would differ by every entry commission. A trade typed by hand has none recorded,
+   * and moves nothing.
+   */
+  balanceTerms: [
+    { column: 'commission_minor', sign: 1, whenAbsent: 'not-recorded' },
+    { column: 'swap_minor', sign: 1, whenAbsent: 'not-recorded' },
+  ],
   /** A trade is recorded from a plan — the one link in the lifecycle that is a column (Part 2 §9). */
   linkedFrom: 'PLAN',
   settles: null,
@@ -102,11 +111,11 @@ export const tradeKind = {
    * **The opening deal, since day 21.** `history_deals_get` joined the connector's allow-list in the
    * same session, so `DEAL:` finally has something behind it (D-237 deferred it to exactly here).
    *
-   * One namespace, and only the opening half of a position: the **closing** deal fills a `#result`,
-   * which is day 23's. That is why `DEAL` is claimed by this kind alone and why
-   * `shared/trade-fill.ts` refuses an `OUT` deal by name rather than quietly taking it.
+   * Only the **opening** half of a position: the closing deal fills a `#result`, which claims `DEAL` on the
+   * other side (23B-1c). That is why `shared/trade-fill.ts` refuses an `OUT` deal by name rather than
+   * quietly taking it.
    */
-  filledFromTerminal: ['DEAL'],
+  filledFromTerminal: [{ namespace: 'DEAL', side: 'opening' }],
 } as const satisfies CardKindDefinition
 
 export type TradePayload = z.infer<typeof TradePayloadSchema>

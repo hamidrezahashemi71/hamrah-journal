@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import type { ZodType } from 'zod'
 
 import {
   CARD_KIND_LIST,
@@ -7,7 +8,9 @@ import {
   getCardKind,
   isCardKindId,
   kindFilledFrom,
+  kindLinkDepth,
   kindRecordedFrom,
+  kindSettledBy,
 } from './index.ts'
 import { CARD_KIND_IDS } from './types.ts'
 
@@ -41,40 +44,72 @@ describe('the card-kind registry', () => {
     }
   })
 
-  it('lets exactly one kind move the balance, and that kind is RESULT', () => {
-    const movers = CARD_KIND_LIST.filter((kind) => kind.affectsBalance).map((kind) => kind.id)
-    expect(movers).toEqual(['RESULT'])
+  /** R-b (D-312, 23B-1c): a `#result` counts its net, a `#trade` its own commission and swap. Nothing else moves it. */
+  it('lets exactly two kinds move the balance: a RESULT by its net, a TRADE by its own costs', () => {
+    const terms = CARD_KIND_LIST.filter((kind) => kind.balanceTerms.length > 0).map((kind) => [
+      kind.id,
+      kind.balanceTerms.map((term) => `${term.sign > 0 ? '+' : '-'}${term.column}`),
+    ])
+    expect(terms).toEqual([
+      ['TRADE', ['+commission_minor', '+swap_minor']],
+      ['RESULT', ['+profit_minor', '-loss_minor']],
+    ])
   })
 
   /**
-   * **`affectsBalance: true` is a promise about columns, and this is what holds it.**
+   * **A balance term is a promise about a column, and this is what holds it** (D-063, restated for terms).
    *
-   * Day 9 made the balance query read this flag instead of naming RESULT, which is the right
-   * shape — and it opened a gap the old hardcoded query could not have. The arithmetic in
-   * `server/domain/balance.ts` sums `profit_minor ?? 0` and `loss_minor ?? 0`. A fifth kind that
-   * set `affectsBalance: true` but did not declare both money columns in its payload schema would
-   * be *selected* by the query, be forced NULL by the DDL's kind-conditional CHECK, and then move
-   * the balance by exactly zero — no error, no failing test, just a number quietly missing money.
-   *
-   * That is the worst failure this codebase can have (SPEC.md §4, CLAUDE.md priority 2), so the
-   * flag is not allowed to mean less than it says.
+   * A term naming a column its kind does not declare would read a value `CardSchema` and the DDL force to NULL:
+   * a `refuse` term would throw on every read, a `not-recorded` one would move the balance by nothing — no
+   * error, no failing test, a number quietly missing money. That is the worst failure this codebase can have
+   * (SPEC.md §4, CLAUDE.md priority 2).
    */
-  it('makes every balance-affecting kind declare both money columns', () => {
-    for (const kind of CARD_KIND_LIST.filter((candidate) => candidate.affectsBalance)) {
-      expect(Object.hasOwn(kind.schema.shape, 'profit_minor'), `${kind.id} declares no profit_minor`).toBe(true)
-      expect(Object.hasOwn(kind.schema.shape, 'loss_minor'), `${kind.id} declares no loss_minor`).toBe(true)
+  it('makes every balance term name a column its kind declares', () => {
+    for (const kind of CARD_KIND_LIST) {
+      for (const term of kind.balanceTerms) {
+        expect(Object.hasOwn(kind.schema.shape, term.column), `${kind.id} counts ${term.column} it does not declare`).toBe(true)
+      }
     }
   })
 
   /**
-   * And the converse, which is the cheaper half of the same defect: a kind carrying money columns
-   * that does NOT move the balance would have its profits and losses stored, displayed, and
-   * silently excluded from the figure they belong to.
+   * **`refuse` exactly where the column cannot be null.** A `refuse` term over a nullable column would throw on an
+   * ordinary card; a `not-recorded` term over a required column would hide a state the schema forbids.
    */
-  it('does not let a kind carry money columns without affecting the balance', () => {
-    for (const kind of CARD_KIND_LIST.filter((candidate) => !candidate.affectsBalance)) {
-      expect(Object.hasOwn(kind.schema.shape, 'profit_minor'), `${kind.id} carries money it never moves`).toBe(false)
-      expect(Object.hasOwn(kind.schema.shape, 'loss_minor'), `${kind.id} carries money it never moves`).toBe(false)
+  it('lets a term refuse a null exactly when its kind requires the column', () => {
+    for (const kind of CARD_KIND_LIST) {
+      for (const term of kind.balanceTerms) {
+        const field = kind.schema.shape[term.column] as ZodType | undefined
+        const nullable = field?.safeParse(null).success
+        expect(nullable, `${kind.id}.${term.column} is ${term.whenAbsent}`).toBe(term.whenAbsent === 'not-recorded')
+      }
+    }
+  })
+
+  /**
+   * The converse, which is the cheaper half of the same defect: a kind carrying a profit or a loss that does not
+   * count it would have its money stored, displayed, and silently excluded from the figure it belongs to.
+   */
+  it('counts profit and loss on every kind that carries them', () => {
+    for (const kind of CARD_KIND_LIST) {
+      const counted = kind.balanceTerms.map((term) => term.column)
+      for (const column of ['profit_minor', 'loss_minor'] as const) {
+        expect(counted.includes(column), `${kind.id} and ${column}`).toBe(Object.hasOwn(kind.schema.shape, column))
+      }
+    }
+  })
+
+  /**
+   * **A net is never counted beside its own costs.** A `#result`'s profit and loss are MetaTrader's net, which
+   * already took its exit deal's commission and swap off (D-223) — counting those too would charge them twice.
+   * They are stored beside the net (0014), and must stay out of the terms.
+   */
+  it('never counts the costs of a kind that counts a net', () => {
+    for (const kind of CARD_KIND_LIST) {
+      const counted = kind.balanceTerms.map((term) => term.column)
+      if (!counted.includes('profit_minor')) continue
+      expect(counted, kind.id).not.toContain('commission_minor')
+      expect(counted, kind.id).not.toContain('swap_minor')
     }
   })
 
@@ -84,7 +119,7 @@ describe('the card-kind registry', () => {
   })
 
   /**
-   * **`linkedFrom` is a promise about a column**, exactly as `affectsBalance` is a promise about two
+   * **`linkedFrom` is a promise about a column**, exactly as a balance term is
    * (D-063). A kind that named a source but did not declare `from_plan_card_id` would have its link
    * forced NULL by `CardSchema` and the DDL — the button would appear to work and record nothing. The
    * converse is a kind carrying a link nothing is allowed to check.
@@ -99,16 +134,38 @@ describe('the card-kind registry', () => {
   })
 
   /**
-   * **One level, and a restore depends on it.** The self-referencing foreign key is checked on every
-   * insert, and `restoreNewestBackup` inserts every card with no link before every card with one. That
-   * order is sufficient only if a card that is *linked to* never itself *links* — otherwise a chain
-   * would need a real topological sort, and a two-pass restore would refuse a valid backup.
+   * **`settles` is a promise about a column since 0014** (23B-1c), as `linkedFrom` is about its own: a kind that
+   * named what it settles without declaring `settles_card_id` would have the link forced NULL; the converse is
+   * a link nothing checks.
    */
-  it('never lets a kind that is linked from carry a link of its own', () => {
-    const sources = new Set(CARD_KIND_LIST.map((kind) => kind.linkedFrom).filter((id) => id !== null))
-    for (const id of sources) {
-      expect(CARD_KINDS[id].linkedFrom, `${id} is linked from and also links`).toBeNull()
+  it('makes a kind declare settles_card_id exactly when it names a kind it settles', () => {
+    for (const kind of CARD_KIND_LIST) {
+      expect(Object.hasOwn(kind.schema.shape, 'settles_card_id'), `${kind.id}: settles is ${String(kind.settles)}`).toBe(
+        kind.settles !== null,
+      )
     }
+  })
+
+  /**
+   * **The links form no cycle, and a restore depends on it.** Both link columns are foreign keys to `cards`
+   * itself, checked on every insert, and `restoreNewestBackup` inserts cards in `kindLinkDepth` order. That is
+   * exact only if every link points at a kind strictly shallower than its own — which is what a finite depth
+   * means. Until 0014 this was the stronger "a kind linked to never links"; a plan → trade → result chain
+   * ended that, and restore's order changed with it.
+   */
+  it('lets every link point at a strictly shallower kind', () => {
+    for (const kind of CARD_KIND_LIST) {
+      for (const target of [kind.linkedFrom, kind.settles]) {
+        if (target === null) continue
+        expect(kindLinkDepth(target), `${kind.id} → ${target}`).toBeLessThan(kindLinkDepth(kind.id))
+      }
+    }
+  })
+
+  it('places a plan, its trade and the result settling it at depths 0, 1 and 2', () => {
+    expect([kindLinkDepth('PLAN'), kindLinkDepth('TRADE'), kindLinkDepth('RESULT')]).toEqual([0, 1, 2])
+    expect(kindSettledBy('TRADE')?.id).toBe('RESULT')
+    expect(kindSettledBy('PLAN')).toBeNull()
   })
 
   /**
@@ -123,29 +180,31 @@ describe('the card-kind registry', () => {
     for (const kind of CARD_KIND_LIST) {
       expect(
         Object.hasOwn(kind.schema.shape, 'mt5_ticket'),
-        `${kind.id}: filledFromTerminal is [${kind.filledFromTerminal.join(', ')}]`,
+        `${kind.id}: filledFromTerminal is ${JSON.stringify(kind.filledFromTerminal)}`,
       ).toBe(kind.filledFromTerminal.length > 0)
     }
   })
 
   /**
-   * **A namespace belongs to at most one kind**, or `kindFilledFrom` would have to choose and would be
-   * choosing silently. `#plan` claims `ORDER` and `POSITION`; `#trade` claims `DEAL` since day 21. This
-   * is what stops the `#result` fill (day 23) claiming `DEAL` as well — it fills from the **closing**
-   * deal, which is the same namespace, so the two cannot be told apart by a prefix. Whatever that
-   * session does, it does not do it by adding `DEAL` here.
+   * **A (namespace, side) pair belongs to at most one kind**, or `kindFilledFrom` would have to choose and
+   * would be choosing silently. Until 23B-1c this said "a namespace", and its note said the `#result` fill must
+   * not claim `DEAL` by adding it here, because a prefix cannot tell an opening deal from a closing one. The
+   * side is what tells them apart: `#trade` claims `DEAL` opening, `#result` `DEAL` closing.
    */
-  it('lets no two kinds claim the same terminal namespace', () => {
-    const claimed = CARD_KIND_LIST.flatMap((kind) => kind.filledFromTerminal)
+  it('lets no two kinds claim the same terminal namespace on the same side', () => {
+    const claimed = CARD_KIND_LIST.flatMap((kind) => kind.filledFromTerminal).map((source) => `${source.namespace}/${source.side}`)
     expect(claimed).toEqual([...new Set(claimed)])
   })
 
-  /** Read backwards, the finder answers with the kind — and with null for a namespace nothing takes. */
-  it('finds the kind a terminal row of each namespace opens', () => {
-    expect(kindFilledFrom('ORDER')?.id).toBe('PLAN')
-    expect(kindFilledFrom('POSITION')?.id).toBe('PLAN')
+  /** Read backwards, the finder answers with the kind — and with null for a pair nothing takes. */
+  it('finds the kind a terminal row of each namespace and side opens', () => {
+    expect(kindFilledFrom('ORDER', 'opening')?.id).toBe('PLAN')
+    expect(kindFilledFrom('POSITION', 'opening')?.id).toBe('PLAN')
     // Day 21: an opening deal opens a `#trade`. A plan never will (MT5 §11).
-    expect(kindFilledFrom('DEAL')?.id).toBe('TRADE')
+    expect(kindFilledFrom('DEAL', 'opening')?.id).toBe('TRADE')
+    // 23B-1c: a closing deal is a `#result`'s.
+    expect(kindFilledFrom('DEAL', 'closing')?.id).toBe('RESULT')
+    expect(kindFilledFrom('ORDER', 'closing')).toBeNull()
   })
 
   it('gives every kind a non-empty label', () => {

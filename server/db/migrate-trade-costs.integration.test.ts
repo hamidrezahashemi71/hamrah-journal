@@ -83,34 +83,19 @@ describe('what the broker charged', () => {
   })
 
   /**
-   * **A `#result` is refused today, and that is the binding ruling rather than an oversight**
-   * (`scope-warden`, twice). The `#result` fill is day 23, and nothing yet writes, reads or tests one of
-   * these columns on a RESULT row — so permitting it now would be the "column nothing reads" problem of
-   * `PHASE2_MT5_FILL_SPEC.md` §17 moved onto a CHECK clause.
+   * **A `#result` takes them since 0014** (day 23B-1c). Until then this case asserted the refusal, on
+   * `scope-warden`'s binding ruling, and said the answer would be the rebuild rather than a looser CHECK —
+   * 0014 is that rebuild, and the constraint keeps its name. The kinds that still may not carry a cost are
+   * held, by that name, by the case above.
    *
-   * **The cost is recorded where day 23 will find it:** SQLite cannot ALTER a CHECK, so widening this
-   * means rebuilding `cards` — a rebuild already scheduled, already gated on this very session, and which
-   * `PHASE5_BEFORE_MT5_SPEC.md` §8 already says "carries every CHECK change foreseeable at that time".
-   * This test is the foreseeing. If it turns red on day 23 because a `#result` legitimately carries a
-   * commission, the answer is the rebuild, not a looser CHECK here.
+   * **`timeframe: null` stays load-bearing** (`data-integrity-reviewer`, 21B): `makeCard` defaults to `M15`,
+   * which 0001 refuses on a RESULT, and without it this row would be refused for a reason that is not the
+   * one under test.
    */
-  it('refuses a #result today — day 23 widens this in the rebuild, not by loosening it', () => {
-    /**
-     * **`timeframe: null` is load-bearing, and `data-integrity-reviewer` is why it is written out.**
-     *
-     * `makeCard` defaults to `M15`, and 0001's older CHECK says only an `ANALYSIS` or a `TRADE` may carry a
-     * timeframe — so a RESULT row built from the fixture is refused by **two** constraints at once. The
-     * review's mutation run found it: with `commission_only_on_a_trade` removed this case still went red,
-     * because the timeframe CHECK caught the row instead.
-     *
-     * It was not a false pass — `refusedBy` asserts the constraint's NAME, which is the whole reason these
-     * CHECKs are named (0008's lesson). But a test refused for two reasons proves its own only as long as
-     * nobody ever loosens that matcher to a bare `/CHECK/`, and that is too thin a thread. With the
-     * timeframe nulled, the commission CHECK is the only thing left that can refuse this row.
-     */
+  it('takes them on a #result — its exit deal’s own figures (0014)', () => {
     expect(() => {
-      insertOfKind('RESULT', { commission_minor: -7, profit_minor: 526, loss_minor: 0, timeframe: null })
-    }).toThrow(refusedBy('commission_only_on_a_trade'))
+      insertOfKind('RESULT', { commission_minor: -7, swap_minor: 0, profit_minor: 526, loss_minor: 0, timeframe: null })
+    }).not.toThrow()
   })
 })
 
@@ -143,6 +128,12 @@ describe('what the broker’s clock said', () => {
     )
   })
 
+  it('takes a broker stamp on a #result — its exit deal’s (0014)', () => {
+    expect(() => {
+      insertOfKind('RESULT', { mt5_broker_time: '2026-10-06T13:36:15', profit_minor: 0, loss_minor: 200, timeframe: null })
+    }).not.toThrow()
+  })
+
   /**
    * **The stamp and the instant are independent, and the table lets them disagree** — which is the
    * date banner's rule at the level of the schema. A deal the broker stamps late on its own 6th is the
@@ -165,9 +156,10 @@ describe('what the broker’s clock said', () => {
  * tests make, because it is the one that matters on his real data: no backfill, no `UPDATE`, no rebuild.
  */
 describe('0012 on a journal that already exists', () => {
+  // Every migration BEFORE 0012, not every one but 0012: 0014 rebuilds `cards` over 0012's columns.
   const BEFORE_0012 = fs
     .readdirSync(MIGRATIONS_DIR)
-    .filter((file) => file.endsWith('.sql') && !file.startsWith('0012'))
+    .filter((file) => file.endsWith('.sql') && file < MIGRATION)
     .sort()
 
   let journal: Db
@@ -190,7 +182,7 @@ describe('0012 on a journal that already exists', () => {
     const card = makeCard(account.id)
     const withoutTheNewColumns = (row: Record<string, unknown>): Record<string, unknown> =>
       Object.fromEntries(
-        Object.entries(row).filter(([column]) => !['commission_minor', 'swap_minor', 'mt5_broker_time'].includes(column)),
+        Object.entries(row).filter(([column]) => !['commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id'].includes(column)),
       )
 
     for (const [table, row] of [['accounts', account], ['cards', card]] as [string, Record<string, unknown>][]) {

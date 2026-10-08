@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { PriceScaleSchema } from './instrument.ts'
-import { CurrencySchema, DirectionSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema } from './primitives.ts'
+import { CurrencySchema, DirectionSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema, type TicketNamespace } from './primitives.ts'
 
 /**
  * **What the MetaTrader connector says, as the journal reads it** (day 16). Read-only and wired to nothing:
@@ -22,6 +22,20 @@ import { CurrencySchema, DirectionSchema, ScaledPriceSchema, TicketSchema, Volum
  * that a cycle, and spelling the namespaces a second time is the one thing D-233's note forbids.
  */
 export { TICKET_NAMESPACES, TicketSchema, type Ticket, type TicketNamespace } from './primitives.ts'
+
+/**
+ * **Which half of a position a MetaTrader row stands for** (day 23B-1c). A namespace alone no longer names the
+ * kind it fills: a `DEAL:` row is the opening of a position (a `#trade`) or the closing of one (a `#result`).
+ * The registry pairs the two (`filledFromTerminal`), and `kindFilledFrom` asks for both, so no caller can mean
+ * "a deal" without saying which.
+ */
+export type TerminalSide = 'opening' | 'closing'
+
+/** One MetaTrader object a kind is filled from: its namespace and the side of the position it stands for. */
+export interface TerminalSource {
+  readonly namespace: TicketNamespace
+  readonly side: TerminalSide
+}
 
 export const PendingTypeSchema = z.enum([
   'BUY_LIMIT', 'SELL_LIMIT', 'BUY_STOP', 'SELL_STOP', 'BUY_STOP_LIMIT', 'SELL_STOP_LIMIT',

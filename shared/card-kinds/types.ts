@@ -1,6 +1,6 @@
 import type { ZodObject } from 'zod'
 
-import type { TicketNamespace } from '../schemas/terminal.ts'
+import type { TerminalSource } from '../schemas/terminal.ts'
 
 /**
  * The card kinds, in display order. This list is the single place the ids are written down:
@@ -20,6 +20,25 @@ import type { TicketNamespace } from '../schemas/terminal.ts'
 export const CARD_KIND_IDS = ['ANALYSIS', 'PLAN', 'TRADE', 'RESULT', 'NOTE'] as const
 
 export type CardKindId = (typeof CARD_KIND_IDS)[number]
+
+/** The money columns a kind may count in the balance (D-312). Each is integer minor units. */
+export type BalanceColumn = 'profit_minor' | 'loss_minor' | 'commission_minor' | 'swap_minor'
+
+/**
+ * **One column a kind counts in the derived balance, and with which sign** (R-b, D-312; day 23B-1c).
+ *
+ * `whenAbsent` says what a NULL in that column means, because the two kinds that move the balance mean
+ * opposite things by it:
+ * - `refuse` — a state the schema and the DDL already forbid (a `#result` with no profit column). The
+ *   balance **throws** rather than count the card as zero, as `netMinor` always has.
+ * - `not-recorded` — a `#trade` typed by hand has no commission because nobody recorded one. That term is
+ *   **left out**, never read as zero: the absence-as-zero guard holds here as everywhere.
+ */
+export interface BalanceTerm {
+  readonly column: BalanceColumn
+  readonly sign: 1 | -1
+  readonly whenAbsent: 'refuse' | 'not-recorded'
+}
 
 /**
  * Everything the app is allowed to know about a card kind. ARCHITECTURE.md §3.
@@ -43,8 +62,13 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
   /** The Zod schema for this kind's payload: the fields beyond the common card columns. */
   readonly schema: S
   readonly hasImages: boolean
-  /** Only RESULT, today. The balance is derived from exactly these cards. */
-  readonly affectsBalance: boolean
+  /**
+   * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
+   * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a
+   * `#trade` its own commission and swap, which until then the journal stored and left out of the balance it
+   * was supposed to explain. The balance is derived from exactly these terms (`balance.ts`), every time.
+   */
+  readonly balanceTerms: readonly BalanceTerm[]
   /**
    * **The kind a card of this kind may be recorded from**, through `from_plan_card_id` — or null for a
    * kind that links to nothing. PLAN on TRADE, today (`PHASE2_PLAN_CARD_SPEC.md` Part 2 §9).
@@ -81,6 +105,10 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    *
    * It is also the registry's answer to *which kinds carry `mt5_ticket`*: a kind declares the column
    * exactly when this list is non-empty, held by `index.test.ts` the way `linkedFrom`'s promise is.
+   *
+   * **Side-qualified since day 23B-1c.** A namespace alone stopped naming a kind the day a `#result` could be
+   * filled: a `DEAL:` row opens a position (`#trade`) or closes one (`#result`). Each entry therefore says
+   * both, and no two kinds may claim the same pair (`index.test.ts`).
    */
-  readonly filledFromTerminal: readonly TicketNamespace[]
+  readonly filledFromTerminal: readonly TerminalSource[]
 }

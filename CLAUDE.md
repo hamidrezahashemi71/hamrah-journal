@@ -46,8 +46,9 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
 1. **Money is integer minor units.** Every such field and variable ends in `_minor`. No float
    arithmetic, no `parseFloat`, no `toFixed` outside the single display formatter. A guard test
    scans the source and fails on a hit.
-2. **The account balance is never stored.** It is derived from RESULT cards every time. A stored
-   balance column means the model is wrong.
+2. **The account balance is never stored.** It is derived every time from the registry's balance
+   terms: a RESULT's net, and a TRADE's own commission and swap (R-b, D-312). A stored balance column
+   means the model is wrong.
 3. **The journal day is a LOCAL calendar date** (`YYYY-MM-DD`), from the user's own clock. Tehran is
    UTC+3:30 — *ahead* of UTC — so `toISOString().slice(0,10)` gives a date that is the same or
    **earlier**, never later: an entry written between midnight and 03:30 local is filed under

@@ -30,6 +30,7 @@ export const COLUMN_NAMES = [
   'balance_at_plan_minor',
   'plan_source',
   'from_plan_card_id',
+  'settles_card_id',
   'sort_index',
   'created_at',
   'updated_at',

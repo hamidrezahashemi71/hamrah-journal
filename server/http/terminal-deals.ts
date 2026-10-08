@@ -116,7 +116,7 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db) {
      * Which kind a `DEAL:` row opens is the registry's answer, never a literal here (D-254, rule 7) —
      * so the tickets already spoken for are read for that kind rather than for one this file names.
      */
-    const filled = kindFilledFrom('DEAL')
+    const filled = kindFilledFrom('DEAL', 'opening')
     const taken = filled === null ? [] : ticketsHeldBy(db, account.id, filled.id)
 
     const offers = dealOffersFor(reading.snapshot, instruments, clock, taken)

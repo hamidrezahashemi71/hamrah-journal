@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
-import { DEALS, DEALS_CLOCK_STUCK } from '../../server/test-support/deals-snapshot.ts'
+import { DEALS, DEALS_CLOCK_STUCK, POSITION_385781746 } from '../../server/test-support/deals-snapshot.ts'
 import { makeCardOfKind, makeTradeCard } from '../../server/test-support/fixtures.ts'
 import { CARD_KINDS } from '../card-kinds/index.ts'
 import type { Card } from '../schemas/card.ts'
@@ -95,6 +95,32 @@ describe('his 2026-10-06', () => {
     expect(proposal.rows.map((row) => row.ticket)).toEqual(['DEAL:341997839', 'DEAL:342074340'])
     expect(proposal.refused).toEqual([
       { ticket: 'DEAL:342046468', symbol: 'US30', refusal: { reason: 'unknown-symbol', symbol: 'US30' } },
+    ])
+  })
+})
+
+describe('which side of a position a deal is (sideOfDeal, 23B-1c)', () => {
+  /**
+   * **His 342040905 is a close, and the engine counts it as one** — never refused as "not a closing deal",
+   * the mistake `FARSI_COPY_REVIEW.md` §31's example made. The deal it closed, 342040841, is a `#trade` row.
+   */
+  it('proposes his 342040841 as a #trade and counts his 342040905 as a closing deal', () => {
+    const snapshot: DealsSnapshot = { ...DEALS, deals: [...POSITION_385781746], orders: [] }
+    const proposal = ok(proposeDaySync(input({ snapshot })))
+    expect(proposal.rows.map((row) => [row.ticket, row.kind])).toEqual([['DEAL:342040841', 'TRADE']])
+    expect(proposal.not_yet.closing_deals).toBe(1)
+    expect(proposal.refused).toEqual([])
+  })
+
+  /** A reversal is neither side: refused by name, with the fill's sentence — not counted as a close. */
+  it('refuses an INOUT deal by its entry, and counts it as nothing else', () => {
+    const reversal = opening({ entry: 'INOUT' })
+    const snapshot: DealsSnapshot = { ...DEALS, deals: [reversal], orders: [] }
+    const proposal = ok(proposeDaySync(input({ snapshot })))
+    expect(proposal.rows).toEqual([])
+    expect(proposal.not_yet.closing_deals).toBe(0)
+    expect(proposal.refused).toEqual([
+      { ticket: reversal.ticket, symbol: 'XAUUSD', refusal: { reason: 'not-an-opening-deal', entry: 'INOUT' } },
     ])
   })
 })

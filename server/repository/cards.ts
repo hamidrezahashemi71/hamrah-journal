@@ -1,4 +1,5 @@
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { BALANCE_KIND_IDS } from '../../shared/card-kinds/balance.ts'
 import { POSITION_FACT_COLUMNS } from '../../shared/card-kinds/position.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
@@ -15,7 +16,7 @@ import { visible } from './card-visibility.ts'
  * Note what this file does NOT do: it never branches on `kind`, and it never names one. A card is
  * a row here; what a kind *means* is the registry's business (ARCHITECTURE.md §3), which is why a
  * fifth kind needs no change in this file. The one query that has to know which kinds move the
- * balance reads `affectsBalance` off the registry — see `BALANCE_KIND_IDS` below. Until day 9 it
+ * balance reads `balanceTerms` off the registry — see `BALANCE_KIND_IDS` below. Until day 9 it
  * spelled the kind out in SQL and this paragraph was not true; a guard test now keeps it true.
  */
 
@@ -29,7 +30,8 @@ import { visible } from './card-visibility.ts'
  * stopped by anything down here. Leaving it out of the SET makes the guarantee a property of the
  * data layer instead of a property of who calls it.
  *
- * `from_plan_card_id` is out for the same reason, from 11c′: the link is written once, when the
+ * `from_plan_card_id` is out for the same reason, from 11c′ — and `settles_card_id`, its result→trade twin, from
+ * 0014 (23B-1c) — the link is written once, when the
  * trade is recorded, and a patch built by hand must not be able to re-point it at another plan — or
  * at another account's, which is the check `createCard` makes and an UPDATE would skip. Only the DDL's
  * `ON DELETE SET NULL` clears it — which, since the soft delete (D-218), happens only with the account.
@@ -42,7 +44,7 @@ import { visible } from './card-visibility.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time']
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time']
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -112,16 +114,13 @@ export function countCardsByDayInMonth(db: Db, accountId: string, month: string)
 /**
  * The kinds the balance is derived from, **read off the registry** rather than named here.
  *
- * `affectsBalance` already says this — "only RESULT, today; the balance is derived from exactly
- * these cards" — so a query that spelled `kind = 'RESULT'` was restating a fact the registry
- * owns, on the balance path, where being wrong is silent. A fifth kind that moves the balance now
- * needs no change in this file, which is what ARCHITECTURE.md §3 promises and what SPEC.md §9's
- * second completion criterion measures.
+ * `balanceTerms` says this (`BALANCE_KIND_IDS`; since R-b a `#trade` too) — so a query that spelled `kind =
+ * 'RESULT'` was restating a fact the registry owns, on the balance path, where being wrong is silent. A fifth
+ * kind that moves the balance needs no change in this file, as ARCHITECTURE.md §3 and SPEC.md §9 require.
  *
  * Hoisted to module load: the registry is fixed by then, and rebuilding the placeholder string per
  * call would repeat the work on every month page and every day page.
  */
-const BALANCE_KIND_IDS = CARD_KIND_LIST.filter((kind) => kind.affectsBalance).map((kind) => kind.id)
 
 /**
  * `?, ?, …` — one slot per balance-affecting kind, bound as parameters rather than interpolated.

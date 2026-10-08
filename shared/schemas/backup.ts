@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { planLinkRefusal } from '../card-kinds/link.ts'
+import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema, type CardImage } from './card-image.ts'
@@ -169,6 +169,19 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
       ctx.addIssue({
         code: 'custom',
         path: ['cards', index, 'from_plan_card_id'],
+        message: `card ${card.id}: ${refusal} — this backup is damaged`,
+      })
+    }
+  })
+
+  /** **The link from a result to the trade it settles** (0014), by the repository's rule for it, for the same reason. */
+  backup.cards.forEach((card, index) => {
+    if (card.settles_card_id === null) return
+    const refusal = settlesLinkRefusal(card, cardsById.get(card.settles_card_id) ?? null)
+    if (refusal !== null) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['cards', index, 'settles_card_id'],
         message: `card ${card.id}: ${refusal} — this backup is damaged`,
       })
     }

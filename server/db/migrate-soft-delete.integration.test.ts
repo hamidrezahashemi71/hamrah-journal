@@ -55,7 +55,7 @@ afterEach(() => {
  * alternative is a fixture that stops being a `Card`, which is what makes the rest of the suite notice
  * a new column at all.
  */
-const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time']
+const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id']
 
 /** A fixture without the columns a later migration added — the row as this database can hold it. */
 function omit(row: Record<string, unknown>, columns: readonly string[]): Record<string, unknown> {

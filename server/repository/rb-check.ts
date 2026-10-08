@@ -1,4 +1,6 @@
+import type { BalanceCard } from '../../shared/card-kinds/balance.ts'
 import { CARD_KIND_LIST, type CardKindId } from '../../shared/card-kinds/index.ts'
+import type { BalanceColumn } from '../../shared/card-kinds/types.ts'
 import type { Db } from '../db/connection.ts'
 import { visible } from './card-visibility.ts'
 
@@ -7,14 +9,15 @@ import { visible } from './card-visibility.ts'
  * 0014; a session never opens `data/`. `rb-check-cli.ts` opens the file read-only, and this asks for the columns his
  * journal holds **before** 0014, by name, so it cannot depend on a column the migration it precedes adds.
  *
- * Which kinds are which comes from the registry, never a literal: the kinds that move the balance today, and the kinds
- * that record a broker's costs without moving it — the ones R-b is about to count.
+ * Which kinds are which comes from the registry's `balanceTerms`, never a literal (23B-1c, when R-b replaced the
+ * `affectsBalance` flag): the kinds that count a net — the balance before R-b — and the kinds that count their own
+ * commission, which R-b added.
  */
 
-const BALANCE_KINDS: readonly CardKindId[] = CARD_KIND_LIST.filter((kind) => kind.affectsBalance).map((kind) => kind.id)
-const COST_KINDS: readonly CardKindId[] = CARD_KIND_LIST.filter(
-  (kind) => !kind.affectsBalance && 'commission_minor' in kind.schema.shape,
-).map((kind) => kind.id)
+const counts = (column: BalanceColumn): readonly CardKindId[] =>
+  CARD_KIND_LIST.filter((kind) => kind.balanceTerms.some((term) => term.column === column)).map((kind) => kind.id)
+const BALANCE_KINDS = counts('profit_minor')
+const COST_KINDS = counts('commission_minor')
 
 const slots = (ids: readonly unknown[]): string => ids.map(() => '?').join(', ')
 
@@ -25,8 +28,11 @@ export interface RbAccount {
   initial_balance_minor: number
 }
 
-/** A live card that records what the broker charged on it, and does not move the balance today. */
-export interface RbCostCard {
+/**
+ * A live card that records what the broker charged on it — R-b counts it. Carries every balance column (NULL where
+ * its kind has none), so `balanceEffectMinor` prices it exactly as the balance does.
+ */
+export interface RbCostCard extends BalanceCard {
   id: string
   account_id: string
   day: string
@@ -37,8 +43,8 @@ export interface RbCostCard {
   swap_minor: number | null
 }
 
-/** A live card that moves the balance today. */
-export interface RbBalanceCard {
+/** A live card that counts a net — the balance before R-b. */
+export interface RbBalanceCard extends BalanceCard {
   id: string
   account_id: string
   day: string
@@ -62,7 +68,8 @@ export function readRbFacts(db: Db): RbFacts {
 
   const costCards = db
     .prepare(
-      `SELECT id, account_id, day, occurred_at, mt5_ticket, symbol, commission_minor, swap_minor FROM cards
+      `SELECT id, kind, account_id, day, occurred_at, mt5_ticket, symbol, commission_minor, swap_minor,
+              NULL AS profit_minor, NULL AS loss_minor FROM cards
        WHERE kind IN (${slots(COST_KINDS)}) AND ${visible('live')}
          AND (commission_minor IS NOT NULL OR swap_minor IS NOT NULL)
        ORDER BY account_id, day, occurred_at, id`,
@@ -71,7 +78,8 @@ export function readRbFacts(db: Db): RbFacts {
 
   const balanceCards = db
     .prepare(
-      `SELECT id, account_id, day, occurred_at, mt5_ticket, profit_minor, loss_minor, substr(body, 1, 60) AS body_start
+      `SELECT id, kind, account_id, day, occurred_at, mt5_ticket, profit_minor, loss_minor, commission_minor, swap_minor,
+              substr(body, 1, 60) AS body_start
        FROM cards WHERE kind IN (${slots(BALANCE_KINDS)}) AND ${visible('live')}
        ORDER BY account_id, day, occurred_at, id`,
     )

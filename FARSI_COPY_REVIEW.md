@@ -986,7 +986,7 @@ it says what the number is. `ساعت بروکر` beside each row's time is §28
 fill panel already uses for its own cancel (`fill/locale/fa.ts`); `choice.skip` changed accordingly. (3) `تیکت` —
 kept as written.
 
-## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **PROPOSED, awaiting the owner's ruling**
+## 31. A `#result` from its closing deal, in the sync (day 23B-1d) — **APPROVED by the owner, 2026-10-08**, except the `notClosing` row and the two delete-dialog rows below, which are **PROPOSED**
 
 `client/features/day-sync/locale/`. The sync will propose one `#result` per closing deal — a partial close is two rows,
 one per deal. Only what the row says is here; the card itself shows nothing new (`scope-warden`, 23B-1b). Reused, not
@@ -995,14 +995,36 @@ which already name the row's own kind.
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `net(amount)` | a `#result` row, its amount — profit + commission + swap of that one deal | net -4.13 USD | خالص -4.13 USD |
-| `fromTrade` | a `#result` row ticked with the `#trade` row above it | from its trade | از معاملهٔ خودش |
+| `net(amount)` | a `#result` row, its amount — profit + commission + swap of that one deal | net -4.13 USD | نتیجهٔ خالص -4.13 USD |
+| `fromTrade` | a `#result` row ticked with the `#trade` row above it | from its trade | مربوط به همین معامله |
 | `fromTypedTrade(hashtag, time)` | a `#result` row whose trade is a card already in the journal | from your #trade at 14:01 | از #trade ساعت 14:01 خودتان |
 | `noTrade` | a `#result` row whose opening deal is in neither the journal nor this read | Its opening deal is not in the journal or in this read, so it is written without its #trade. | معاملهٔ ورودش نه در ژورنال است نه در این خواندن، پس بدون #trade خودش نوشته می‌شود. |
-| `notClosing(ticket)` | a deal that is neither an opening nor a closing one | 342040905 is not a closing deal, so no #result is written for it. | 342040905 معاملهٔ خروج نیست، پس #result برایش نوشته نمی‌شود. |
+| `notClosing(ticket)` — **PROPOSED, reworded 23B-1c** | a reversal (`INOUT`) — the only deal that is neither an opening nor a closing one | *(hypothetical ticket)* 390000001 is a reversal (INOUT), which the journal does not record as a #result. | 390000001 یک معاملهٔ برگشتی (INOUT) است و ژورنال برایش #result نمی‌نویسد. |
 | `notYet(o)` | below the rows — closing deals are no longer "not synced" | Not synced yet: 3 cancelled or expired orders. | هنوز همگام نشده: 3 سفارش لغوشده یا منقضی. |
 
 **The questions:**
 1. `خالص` for a deal's net — or `سود/زیان خالص`?
 2. `از معاملهٔ خودش` parallels §29's `از پلن خودش` — does it read naturally for a result?
+
+**Answered on 2026-10-08 (day 23B-1c):** (1) `نتیجهٔ خالص`. (2) `مربوط به همین معامله`. The rest approved as written.
+
+**`notClosing` corrected (23B-1c), and awaiting a new ruling.** Its example cited **342040905**, which spike 21D's CSV
+measured as a *closing* deal: `OUT`, reason 0, position 385781746, closed by hand at broker 13:36:15, eleven seconds after
+`342040841` opened it. The classifier (`sideOfDeal`) reads it as closing, and `shared/schemas/deal.test.ts` holds that with
+his real deal. The only deal that is neither side is `INOUT`, a **reversal**, which closes one position and opens another.
+"is not a closing deal" would be untrue for it, so the sentence now names it. A hedging account, which his is, never
+produces one, so no real ticket of his can be the example; `390000001` is hypothetical. **Approved wording was the old
+sentence; this one is proposed.**
+
+**Two more rows, PROPOSED (23B-1c) — the permanent-delete dialog once a `#result` settles a `#trade`.** 0014 added that
+link. Today every sentence in that dialog says "recorded from", which is false for a result, so the count of results
+settling a trade is not shown yet. Nothing writes the link before 23B-1d, which must ship these sentences with its first
+write (CLAUDE.md rule 6: a delete states the true child counts).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `settledBy(count, hashtag, from)` | deleting a `#trade` for good that live results settle | 2 #result settle this #trade. Their link to it will be lost, and cannot be put back. | 2 #result این #trade را تسویه می‌کنند. پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد. |
+| `settledByDeleted(count, hashtag)` | the same, for deleted results | 1 deleted #result settles it as well, and would be restored without the link. | 1 #result حذف‌شده هم آن را تسویه می‌کند و اگر بازگردانی شود، بدون این پیوند برمی‌گردد. |
+
+**The question:** 3. `تسویه می‌کند` for "settles" — or another word for a result closing its trade?
 

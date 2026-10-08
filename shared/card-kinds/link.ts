@@ -75,6 +75,39 @@ export function planLinkRefusal(card: LinkingCard, target: LinkTarget | null): s
   return null
 }
 
+/** Just enough of a card to judge the trade it says it settles. */
+export interface SettlingCard {
+  readonly id: string
+  readonly kind: CardKindId
+  readonly account_id: string
+  readonly settles_card_id: string | null
+}
+
+/**
+ * **Which card a card may settle** (0014, day 23B-1c) — `planLinkRefusal`'s rule for the second link column,
+ * read off `settles` instead of `linkedFrom`. The DDL holds that only a RESULT carries one and that it points
+ * at a real card; what it cannot see is that card's **kind** (a result settling a note settles nothing) and
+ * its **account**. The repository asks before an INSERT, and the backup validator before a restore.
+ */
+export function settlesLinkRefusal(card: SettlingCard, target: LinkTarget | null): string | null {
+  const linkedId = card.settles_card_id
+  if (linkedId === null) return null
+
+  const definition = getCardKind(card.kind)
+  const label = definition.label.toLowerCase()
+  const settled = definition.settles
+  if (settled === null) return `a ${label} does not settle another card`
+
+  const settledLabel = getCardKind(settled).label.toLowerCase()
+  if (linkedId === card.id) return `a ${label} cannot settle itself`
+  if (target === null) return `the ${settledLabel} this ${label} settles (${linkedId}) does not exist`
+  if (target.kind !== settled) {
+    return `a ${label} can only settle a ${settledLabel}, and ${linkedId} is a ${getCardKind(target.kind).label.toLowerCase()}`
+  }
+  if (target.account_id !== card.account_id) return `the ${settledLabel} ${linkedId} belongs to a different account`
+
+  return null
+}
 
 /**
  * **The cards a `kind` may be recorded from** — the candidates its link may point at.
@@ -100,7 +133,7 @@ export function linkCandidates<T extends { readonly kind: CardKindId }>(
 /**
  * **The cards of one kind** (day 23A-2) — the plain comparison, here because this folder is the only place it
  * is legal (rule 7, `no-kind-literals.test.ts`). The day sync asks it for "the live cards a `DEAL:` row would
- * be", with the kind read off the registry (`kindFilledFrom('DEAL')`), so the engine names none.
+ * be", with the kind read off the registry (`kindFilledFrom('DEAL', 'opening')`), so the engine names none.
  */
 export function cardsOfKind<T extends { readonly kind: CardKindId }>(cards: readonly T[], kind: CardKindId): T[] {
   return cards.filter((card) => card.kind === kind)

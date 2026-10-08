@@ -64,6 +64,7 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     balance_at_plan_minor: null,
     plan_source: null,
     from_plan_card_id: null,
+    settles_card_id: null,
     deleted_at: null,
     mt5_ticket: null,
     // Nulled here for the reason `migrate-rebuild.integration.test.ts` states: a row written before a

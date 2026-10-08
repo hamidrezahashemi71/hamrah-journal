@@ -111,3 +111,57 @@ describe('a backup whose link breaks D-091 is refused before anything is touched
     expect(backupOf([trade, plan], [account]).success).toBe(true)
   })
 })
+
+/**
+ * **A plan, its trade and the result settling that trade — a chain of three** (0014, day 23B-1c).
+ *
+ * The two-pass order this file was written for ("no link, then a link") rested on a card linked *to* never
+ * linking itself. `settles_card_id` ended that, and a result has no `from_plan_card_id`, so the two passes put
+ * it first — before the trade it points at — and refused the backup. Both cases list the deepest card first.
+ */
+describe('restoring a result and the trade it settles', () => {
+  it('restores the whole chain when it is listed in reverse', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11' }))
+    const trade = createCard(
+      temp.db,
+      makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10', from_plan_card_id: plan.id }),
+    )
+    const result = createCard(
+      temp.db,
+      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id }),
+    )
+
+    expect(listAllCards(temp.db).map((card) => card.id)).toEqual([result.id, trade.id, plan.id])
+
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    expect(getCard(temp.db, result.id)).toEqual(result)
+    expect(getCard(temp.db, trade.id)).toEqual(trade)
+    expect(getCard(temp.db, plan.id)).toEqual(plan)
+  })
+
+  /** A partial close: two results, one per closing deal, settling one trade — both listed before it. */
+  it('restores two results settling one trade', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10' }))
+    const first = createCard(
+      temp.db,
+      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id, profit_minor: 526 }),
+    )
+    const second = createCard(
+      temp.db,
+      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id, loss_minor: 131 }),
+    )
+
+    expect(listAllCards(temp.db).map((card) => card.id).at(-1)).toBe(trade.id)
+
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    expect(listAllCards(temp.db).filter((card) => card.settles_card_id === trade.id).map((card) => card.id).sort()).toEqual(
+      [first.id, second.id].sort(),
+    )
+  })
+})

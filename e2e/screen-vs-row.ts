@@ -229,6 +229,23 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      * and the form's read-out), so they moved to `SHOWN.TRADE` above and are compared like any other figure.
      */
   },
+  /**
+   * **Declared by 0014 (day 23B-1c, D-330/D-331) and written by nothing yet.** The form cannot set any of
+   * these (the create input omits `settles_card_id`; the four broker facts are write-once and only a sync writes
+   * them), and every `#result` he types holds null in all five — so there is nothing to show yet.
+   *
+   * **The expiry, the same one 21B wrote for the `#trade`'s:** the result card's broker display was cut by
+   * `scope-warden` (D-310). If 23B-1d ships synced `#result` cards and `commission_minor`, `swap_minor` and
+   * `mt5_broker_time` are still invisible, **this entry is the defect** — `broker-facts/` names no kind and was
+   * built to be reused for it (D-318).
+   */
+  RESULT: {
+    settles_card_id: 'the trade it settles; written by the day sync, never a field (D-330, D-334)',
+    mt5_ticket: 'the closing deal it was filled from; written by the sync, never a field (D-233, D-331)',
+    commission_minor: 'the exit deal’s own commission, inside its net; written by the sync — exempt until 23B-1d (see above)',
+    swap_minor: 'the exit deal’s own swap, inside its net; written by the sync — exempt until 23B-1d (see above)',
+    mt5_broker_time: 'the exit deal’s broker stamp; written by the sync — exempt until 23B-1d (see above)',
+  },
 }
 
 /** Every disagreement between the screen at save and the row, as sentences. Empty when they agree. */

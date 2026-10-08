@@ -4,7 +4,8 @@ import { createApp } from './app.ts'
 import { createCardImage } from '../repository/card-images.ts'
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
-import { makeCardOfKind, makeImage } from '../test-support/fixtures.ts'
+import { createCard } from '../repository/cards.ts'
+import { makeCardOfKind, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -318,7 +319,7 @@ describe('cards', () => {
  * balance the position was sized against. All four are the server's to assign, and the create
  * schema omits every one — so a body carrying one is refused rather than honoured.
  */
-const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at']
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id']
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {
@@ -552,6 +553,39 @@ describe('the day view and the balance', () => {
     expect(await readBalance(accountId)).toBe(1_025_000)
     await app.request(`/api/cards/${id}`, { method: 'DELETE' })
     expect(await readBalance(accountId)).toBe(1_000_000)
+  })
+
+  /**
+   * **R-b through the route** (D-312, 23B-1c): a synced `#trade`'s own commission moves every figure the day and
+   * the month show — the running point, the header and the day's loss — by the one function they all share.
+   * The trade is written through the repository because only a sync writes its costs; the form cannot.
+   */
+  it('counts a #trade’s own commission in the balance, the running point and the day’s loss', async () => {
+    const accountId = await createAccount()
+    const trade = createCard(
+      temp.db,
+      makeTradeCard(accountId, { mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: 0 }),
+    )
+
+    expect(await readBalance(accountId)).toBe(999_993)
+    const day = (await (await app.request(`/api/accounts/${accountId}/days/2026-09-09`)).json()) as {
+      balances: Record<string, number>
+      balance_minor: number
+      day_net_minor: number
+    }
+    expect(day.balances[trade.id]).toBe(999_993)
+    expect(day.balance_minor).toBe(999_993)
+    expect(day.day_net_minor).toBe(-7)
+  })
+
+  /** Only the day sync may set a result's trade (D-334): the create route refuses the column outright. */
+  it('refuses a #result that names the trade it settles', async () => {
+    const accountId = await createAccount()
+    const trade = createCard(temp.db, makeTradeCard(accountId))
+    const response = await post('/api/cards', {
+      account_id: accountId, kind: 'RESULT', profit_minor: 100, loss_minor: 0, settles_card_id: trade.id,
+    })
+    expect(response.status).toBe(400)
   })
 
   async function readBalance(accountId: string): Promise<number> {

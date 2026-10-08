@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import type { TicketNamespace } from '../schemas/terminal.ts'
+import type { TerminalSide, TicketNamespace } from '../schemas/terminal.ts'
 import { analysisKind } from './analysis.ts'
 import { noteKind } from './note.ts'
 import { planKind } from './plan.ts'
@@ -47,6 +47,29 @@ export function kindRecordedFrom(sourceId: CardKindId): CardKindDefinition | nul
 }
 
 /**
+ * **The kind whose cards settle a card of this kind** — a result settles a trade — or null. `settles` read
+ * backwards, the way `kindRecordedFrom` reads `linkedFrom`.
+ */
+export function kindSettledBy(targetId: CardKindId): CardKindDefinition | null {
+  return CARD_KIND_LIST.find((definition) => definition.settles === targetId) ?? null
+}
+
+/**
+ * **How far down the chain of links a kind sits** (23B-1c): 0 for a kind that points at nothing, otherwise one
+ * more than the deepest kind it may point at — through `linkedFrom` (`from_plan_card_id`) or `settles`
+ * (`settles_card_id`), the registry's two link columns and nothing else. A plan is 0, a trade recorded from
+ * it 1, a result settling that trade 2.
+ *
+ * Read by restore, which inserts cards in this order so every link meets a card already there, and by the
+ * registry's test that the links form no cycle — which is also what keeps this recursion finite.
+ */
+export function kindLinkDepth(id: CardKindId): number {
+  const { linkedFrom, settles } = CARD_KINDS[id]
+  const targets = [linkedFrom, settles].filter((target) => target !== null)
+  return targets.length === 0 ? 0 : 1 + Math.max(...targets.map(kindLinkDepth))
+}
+
+/**
  * **How many of these cards close something, and how many are there to close** — results and trades, read off
  * `settles` (14f, D-221). Counting by kind compares kinds, which belongs here and nowhere else. `null` when no
  * kind declares a pair.
@@ -61,14 +84,23 @@ export function settlementCounts(kinds: readonly CardKindId[]): { opened: number
 }
 
 /**
- * **The kind a MetaTrader row of this namespace fills** — a pending order or an open position opens a
- * `#plan` — or null when nothing takes it, which is `DEAL` until the `#trade` session.
+ * **The kind a MetaTrader row of this namespace, on this side of a position, fills** — a pending order or an
+ * open position opens a `#plan`, an opening deal a `#trade`, a closing deal a `#result` — or null when
+ * nothing takes it.
  *
  * `filledFromTerminal` read backwards, exactly as `kindRecordedFrom` reads `linkedFrom`: it is what
  * lets the fill open the right form, and name it, without spelling a kind outside this folder (rule 7).
+ *
+ * **`side` is required, with no default** (23B-1c): `kindFilledFrom('DEAL')` would have been a trade
+ * yesterday and is ambiguous today, so a caller must say which half of the position it means. A deal's
+ * side comes from `sideOfDeal`, never from a comparison of its entry.
  */
-export function kindFilledFrom(namespace: TicketNamespace): CardKindDefinition | null {
-  return CARD_KIND_LIST.find((definition) => definition.filledFromTerminal.includes(namespace)) ?? null
+export function kindFilledFrom(namespace: TicketNamespace, side: TerminalSide): CardKindDefinition | null {
+  return (
+    CARD_KIND_LIST.find((definition) =>
+      definition.filledFromTerminal.some((source) => source.namespace === namespace && source.side === side),
+    ) ?? null
+  )
 }
 
 export function isCardKindId(value: unknown): value is CardKindId {

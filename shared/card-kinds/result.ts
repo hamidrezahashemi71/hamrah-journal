@@ -1,19 +1,39 @@
 import { z } from 'zod'
 
-import { MinorAmountSchema } from '../schemas/primitives.ts'
+import { BrokerTimeSchema, IdSchema, MinorAmountSchema, TicketSchema } from '../schemas/primitives.ts'
 import type { CardKindDefinition } from './types.ts'
 
 /**
- * The only kind that moves the balance.
+ * The outcome of a position.
  *
  * Both money fields are magnitudes and both are non-negative: a loss is recorded in
  * `loss_minor`, never as a negative `profit_minor`. The sign lives in which column it is,
- * which is what makes the balance a plain sum of two columns (SPEC.md §4).
+ * which is what makes a result's net a plain difference of two columns (SPEC.md §4).
+ *
+ * **They are the NET figure** (D-223): profit + commission + swap of the closing deal, as MetaTrader's
+ * History row shows it. The four columns below 0014 are what the broker said about that same closing
+ * deal, kept beside the net — never added to it again, which is why the balance's terms (`balanceTerms`)
+ * count a result's net and nothing else of it (D-312).
  */
 export const ResultPayloadSchema = z.strictObject({
   body: z.string(),
   profit_minor: MinorAmountSchema.nonnegative(),
   loss_minor: MinorAmountSchema.nonnegative(),
+  /**
+   * **What the closing deal said** — 0014, day 23B-1c. Its ticket (`DEAL:<exit>`, write-once, under the
+   * same partial unique index as every ticket), its own commission and swap, and the broker's stamp. All
+   * null on a result he typed. Written by the day sync's `#result` rows (23B-1d), never by a patch.
+   */
+  mt5_ticket: TicketSchema.nullable().default(null),
+  commission_minor: MinorAmountSchema.nullable().default(null),
+  swap_minor: MinorAmountSchema.nullable().default(null),
+  mt5_broker_time: BrokerTimeSchema.nullable().default(null),
+  /**
+   * **The `#trade` this result settles** — the column behind `settles` below (0014). Many results to one
+   * trade: a partial close is one result per closing deal (`PHASE2_MT5_FILL_SPEC.md` §7.3). Checked by
+   * `settlesLinkRefusal` (`link.ts`) the way `from_plan_card_id` is by `planLinkRefusal`.
+   */
+  settles_card_id: IdSchema.nullable().default(null),
 })
 
 export const resultKind = {
@@ -23,11 +43,19 @@ export const resultKind = {
   accent: 'kind-result',
   schema: ResultPayloadSchema,
   hasImages: true,
-  affectsBalance: true,
+  /**
+   * Its net: profit, less loss. **Never its own commission or swap** — they are already inside that net (D-223),
+   * and counting them again would charge the exit deal's costs twice.
+   */
+  balanceTerms: [
+    { column: 'profit_minor', sign: 1, whenAbsent: 'refuse' },
+    { column: 'loss_minor', sign: -1, whenAbsent: 'refuse' },
+  ],
   linkedFrom: null,
+  /** The kind whose cards a result closes, and since 0014 the kind `settles_card_id` must point at. */
   settles: 'TRADE',
-  /** Empty today, like `#trade`: a result is filled from the **closing deal**, in that same later session. */
-  filledFromTerminal: [],
+  /** **The closing deal** (23B-1c) — `DEAL` on the side `#trade` does not claim. */
+  filledFromTerminal: [{ namespace: 'DEAL', side: 'closing' }],
 } as const satisfies CardKindDefinition
 
 export type ResultPayload = z.infer<typeof ResultPayloadSchema>

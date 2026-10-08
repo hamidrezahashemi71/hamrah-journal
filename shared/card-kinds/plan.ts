@@ -64,7 +64,7 @@ export const planKind = {
   schema: PlanPayloadSchema,
   /** A plan is drawn on a chart before it is taken, so it carries screenshots like the rest. */
   hasImages: true,
-  affectsBalance: false,
+  balanceTerms: [],
   linkedFrom: null,
   settles: null,
   /**
@@ -74,7 +74,10 @@ export const planKind = {
    * warnings still measure a decision. A closed deal is never here: its outcome is known, every warning
    * would pass by construction, and filling a plan from it is writing history as prophecy.
    */
-  filledFromTerminal: ['ORDER', 'POSITION'],
+  filledFromTerminal: [
+    { namespace: 'ORDER', side: 'opening' },
+    { namespace: 'POSITION', side: 'opening' },
+  ],
 } as const satisfies CardKindDefinition
 
 export type PlanPayload = z.infer<typeof PlanPayloadSchema>

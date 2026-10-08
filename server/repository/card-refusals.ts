@@ -1,5 +1,5 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
-import { planLinkRefusal } from '../../shared/card-kinds/link.ts'
+import { planLinkRefusal, settlesLinkRefusal } from '../../shared/card-kinds/link.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import { TicketSchema, type Ticket } from '../../shared/schemas/primitives.ts'
 import type { LinkTargets } from './cards.ts'
@@ -126,13 +126,14 @@ export function assertTicketFree(db: Db, row: Card): void {
  * than the route for D-087's reason: a guarantee that lives in the caller is a property of who calls,
  * and `restoreNewestBackup` calls `createCard` directly.
  *
- * Only on create. The link is write-once — `from_plan_card_id` is outside the UPDATE's SET clause —
- * so there is no second path to check.
+ * Only on create. Both links are write-once — `from_plan_card_id` and `settles_card_id` are outside the
+ * UPDATE's SET clause — so there is no second path to check.
  */
 export function assertLinkAllowed(db: Db, row: Card, links: LinkTargets): void {
-  if (row.from_plan_card_id === null) return
-
   const find = links === 'live' ? getCard : getCardInAnyState
-  const refusal = planLinkRefusal(row, find(db, row.from_plan_card_id))
+  // Both link columns, each by its own rule: a trade's plan (D-091) and, since 0014, a result's trade.
+  const refusal =
+    (row.from_plan_card_id === null ? null : planLinkRefusal(row, find(db, row.from_plan_card_id))) ??
+    (row.settles_card_id === null ? null : settlesLinkRefusal(row, find(db, row.settles_card_id)))
   if (refusal !== null) throw new CardLinkRefused(refusal)
 }

@@ -93,6 +93,13 @@ export const CardRowSchema = z.strictObject({
    */
   plan_source: PlanSourceSchema.nullable().default(null),
   from_plan_card_id: IdSchema.nullable().default(null),
+  /**
+   * **The `#trade` a `#result` settles** — 0014, day 23B-1c. The column behind the registry's `settles`, which
+   * until 0014 was a declaration with nothing standing behind it. Many results may settle one trade (a partial
+   * close is one `#result` per closing deal). `SET NULL` on a permanent delete of the trade: a result carries
+   * money, and a cascade would move the balance. Written once, by the day sync (`NEVER_UPDATED`).
+   */
+  settles_card_id: IdSchema.nullable().default(null),
   /** When he deleted it, with its offset; null while he has not (0007, D-218). Only the soft delete writes it. */
   deleted_at: IsoInstantSchema.nullable().default(null),
 
@@ -107,8 +114,8 @@ export const CardRowSchema = z.strictObject({
   mt5_ticket: TicketSchema.nullable().default(null),
 
   /**
-   * **What the broker charged, and what its clock said** — migration 0012, day 21B. `#trade` only,
-   * which the registry says and the rule below enforces.
+   * **What the broker charged, and what its clock said** — migration 0012, day 21B; a `#result` carries its
+   * exit deal's own since 0014. Which kinds may is the registry's to say, and the rule below enforces it.
    *
    * Signed and zero-permitting: a commission is negative, a swap he pays is negative, and every
    * intraday deal he has carries a swap of exactly nothing. Kept apart from `profit_minor` because a
@@ -146,6 +153,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'balance_at_plan_minor',
   'plan_source',
   'from_plan_card_id',
+  'settles_card_id',
   'mt5_ticket',
   'commission_minor',
   'swap_minor',

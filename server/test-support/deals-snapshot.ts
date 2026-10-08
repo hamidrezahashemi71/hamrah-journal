@@ -1,4 +1,4 @@
-import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
+import type { Deal, DealsSnapshot } from '../../shared/schemas/deal.ts'
 
 /**
  * **His own 2026-10-06 history, as the connector really answered it.** Login 53196379,
@@ -114,3 +114,27 @@ export const SYNTHETIC_STOP_DEALS: DealsSnapshot = {
   ...DEALS,
   opening_orders: [{ order: 385_735_537, stop_scaled: 414_149, target_scaled: 415_199 }],
 }
+
+/**
+ * **His position 385781746 of 2026-10-06 — opened and closed by hand eleven seconds apart** (day 23B-1c). The
+ * real case that `FARSI_COPY_REVIEW.md` §31 once cited as a deal that is "not a closing deal": `342040905` is
+ * the exit, `OUT`, reason 0. Every field the classifier or the engine reads is **measured** — spike 21D's CSV,
+ * read off his terminal (`deals_2026-10-06.csv`, rows 16 and 18): ticket, order, position, symbol, entry, type
+ * (0 = BUY, 1 = SELL), volume 0.10, price 4157.70 / 4157.50, broker 13:36:04 / 13:36:15.
+ *
+ * **The money is NOT measured.** The CSV holds no commission, swap or profit, and they are written here as
+ * zero only because the schema requires a number. No classifier reads them. A test that ever needs this
+ * pair's money must ask for his History tab's figures first, never compute them from the prices.
+ */
+export const POSITION_385781746: readonly [Deal, Deal] = [
+  {
+    ticket: 'DEAL:342040841', order: 385_781_746, position_id: 385_781_746, symbol: 'XAUUSD',
+    deal_type: 'BUY', entry: 'IN', price_scale: 100, price_scaled: 415_770, volume_lots_hundredths: 10,
+    commission_minor: 0, swap_minor: 0, profit_minor: 0, fee_minor: 0, broker_time_unix: 1_791_293_764,
+  },
+  {
+    ticket: 'DEAL:342040905', order: 385_781_814, position_id: 385_781_746, symbol: 'XAUUSD',
+    deal_type: 'SELL', entry: 'OUT', price_scale: 100, price_scaled: 415_750, volume_lots_hundredths: 10,
+    commission_minor: 0, swap_minor: 0, profit_minor: 0, fee_minor: 0, broker_time_unix: 1_791_293_775,
+  },
+]

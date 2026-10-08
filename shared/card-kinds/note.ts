@@ -14,7 +14,7 @@ export const noteKind = {
   accent: 'kind-note',
   schema: NotePayloadSchema,
   hasImages: true,
-  affectsBalance: false,
+  balanceTerms: [],
   linkedFrom: null,
   settles: null,
   /** The catch-all. Nothing in MetaTrader is this card. */

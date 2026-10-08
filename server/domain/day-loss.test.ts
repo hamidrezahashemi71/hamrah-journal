@@ -16,7 +16,10 @@ import { dayLoss, type DayLossInput } from './balance.ts'
 const OPENING = 1_000_000
 
 function result(id: string, day: string, occurredAt: string, profit: number, loss: number): DayLossInput {
-  return { id, day, occurred_at: occurredAt, profit_minor: profit, loss_minor: loss, sort_index: 0 }
+  return {
+    id, kind: 'RESULT', day, occurred_at: occurredAt, profit_minor: profit, loss_minor: loss,
+    commission_minor: null, swap_minor: null, sort_index: 0,
+  }
 }
 
 const RESULTS: DayLossInput[] = [
@@ -51,5 +54,21 @@ describe('dayLoss', () => {
       day_net_minor: 0,
       balance_at_day_start_minor: 981_450,
     })
+  })
+
+  /**
+   * **R-b reaches the day's loss** (D-312, 23B-1c): an entry commission left the account on the day its trade is
+   * filed under, and the function that prices it for the balance prices it here. 9-16 nets −375.50 less 0.37.
+   */
+  it('charges a trade’s own costs to the day it is filed under, and to every later day’s start', () => {
+    const entry: DayLossInput = {
+      id: 't', kind: 'TRADE', day: '2026-09-16', occurred_at: '2026-09-16T10:58:00+03:30', profit_minor: null,
+      loss_minor: null, commission_minor: -37, swap_minor: 0, sort_index: 0,
+    }
+    expect(dayLoss(OPENING, [...RESULTS, entry], '2026-09-16')).toEqual({
+      day_net_minor: -37_587,
+      balance_at_day_start_minor: 1_015_000,
+    })
+    expect(dayLoss(OPENING, [...RESULTS, entry], '2026-09-18').balance_at_day_start_minor).toBe(981_413)
   })
 })

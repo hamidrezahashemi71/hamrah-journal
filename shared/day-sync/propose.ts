@@ -4,7 +4,7 @@ import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder, OrderState } from '../schemas/day-order.ts'
-import type { DealsSnapshot } from '../schemas/deal.ts'
+import { sideOfDeal, type DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { planFillFor, type Binding } from '../terminal-fill.ts'
@@ -63,8 +63,8 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
   const instantOf = (stamp: number): string => occurredAtFor(stamp, clock.offset_minutes)
   const isToday = (stamp: number): boolean => localDay(new Date(Date.parse(instantOf(stamp)))) === day
 
-  const planKind = kindFilledFrom('ORDER')
-  const tradeKind = kindFilledFrom('DEAL')
+  const planKind = kindFilledFrom('ORDER', 'opening')
+  const tradeKind = kindFilledFrom('DEAL', 'opening')
   const plans = planKind === null ? [] : cardsOfKind(input.ticketed, planKind.id)
   const planTickets = new Set(plans.map((card) => card.mt5_ticket))
   const handPlans = planKind === null ? [] : cardsOfKind(input.dayCards, planKind.id).filter((card) => card.mt5_ticket === null)
@@ -127,7 +127,15 @@ export function proposeDaySync(input: DaySyncInput): DaySyncProposal {
 
   for (const deal of byStamp(snapshot.deals, (row) => row.broker_time_unix)) {
     if (tradeKind === null || !isToday(deal.broker_time_unix)) continue
-    if (deal.entry !== 'IN') {
+    // Which side of a position the deal is, by its own entry and nothing else (`sideOfDeal`, 23B-1c). A
+    // closing deal is still a count until 23B-1d writes its `#result`; a reversal is neither side, and is
+    // refused by name with the fill's own sentence rather than counted as a close it only half is.
+    const side = sideOfDeal(deal.entry)
+    if (side === null) {
+      refused.push({ ticket: deal.ticket, symbol: deal.symbol, refusal: { reason: 'not-an-opening-deal', entry: deal.entry } })
+      continue
+    }
+    if (side === 'closing') {
       closingDeals += 1
       continue
     }

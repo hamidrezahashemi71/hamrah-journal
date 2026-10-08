@@ -14,7 +14,18 @@ import { currentBalance, runningBalance, type BalanceInput } from './balance.ts'
 const OPENING = 1_000_000
 
 function result(id: string, occurredAt: string, profit: number, loss: number, sort = 0): BalanceInput {
-  return { id, occurred_at: occurredAt, profit_minor: profit, loss_minor: loss, sort_index: sort }
+  return {
+    id, kind: 'RESULT', occurred_at: occurredAt, profit_minor: profit, loss_minor: loss,
+    commission_minor: null, swap_minor: null, sort_index: sort,
+  }
+}
+
+/** A `#trade` as the balance sees it: no profit or loss, and its own costs, recorded or not. */
+function trade(id: string, occurredAt: string, commission: number | null, swap: number | null): BalanceInput {
+  return {
+    id, kind: 'TRADE', occurred_at: occurredAt, profit_minor: null, loss_minor: null,
+    commission_minor: commission, swap_minor: swap, sort_index: 0,
+  }
 }
 
 const THREE_RESULTS: BalanceInput[] = [
@@ -112,5 +123,68 @@ describe('currentBalance', () => {
       card.id === 'r1' ? { ...card, profit_minor: 30_000 } : card,
     )
     expect(currentBalance(OPENING, edited) - currentBalance(OPENING, THREE_RESULTS)).toBe(5_000)
+  })
+})
+
+/**
+ * **R-b: a `#trade`'s own commission and swap count** (D-312, owner's ruling; enacted day 23B-1c).
+ */
+describe('R-b', () => {
+  /**
+   * **His Alpari_Demo_2_53196379, as `pnpm db:check-rb` reported it before 0014** (`rb-check.txt`): a 10,000.00
+   * opening, no `#result`, and two synced `#trade`s — `DEAL:341997839` at −0.07 and `DEAL:342038203` at −0.37, swap
+   * 0.00 on both. The balance he should see after migrating: **9,999.56**.
+   */
+  it('is his 9,999.56: 10,000.00 less the two entry commissions he paid', () => {
+    const his = [
+      trade('DEAL:341997839', '2026-10-06T12:05:33+03:30', -7, 0),
+      trade('DEAL:342038203', '2026-10-06T14:01:19+03:30', -37, 0),
+    ]
+    expect(currentBalance(OPENING, his)).toBe(999_956)
+    expect(runningBalance(OPENING, his)).toEqual([
+      { id: 'DEAL:341997839', balance_after_minor: 999_993 },
+      { id: 'DEAL:342038203', balance_after_minor: 999_956 },
+    ])
+  })
+
+  /** A trade he typed has no cost recorded: it moves nothing, and has no point of its own — never a zero. */
+  it('leaves out a trade with no cost recorded', () => {
+    const cards = [trade('typed', '2026-09-09T09:00:00+03:30', null, null), ...THREE_RESULTS]
+    expect(currentBalance(OPENING, cards)).toBe(1_027_475)
+    expect(runningBalance(OPENING, cards).map((point) => point.id)).toEqual(['r1', 'r2', 'r3'])
+  })
+
+  /** A recorded swap of 0.00 is a real zero: the commission beside it counts, and so does the card. */
+  it('counts a recorded cost, and a recorded zero beside it', () => {
+    expect(runningBalance(OPENING, [trade('t', '2026-09-09T09:00:00+03:30', -7, 0)])).toEqual([
+      { id: 't', balance_after_minor: 999_993 },
+    ])
+  })
+
+  /** A swap he was paid is positive, and adds. */
+  it('adds a swap he was paid', () => {
+    expect(currentBalance(OPENING, [trade('t', '2026-09-09T09:00:00+03:30', -7, 12)])).toBe(1_000_005)
+  })
+
+  it('places a trade’s costs in time order among the results', () => {
+    const cards = [...THREE_RESULTS, trade('t', '2026-09-09T11:00:00+03:30', -37, null)]
+    expect(runningBalance(OPENING, cards)).toEqual([
+      { id: 'r1', balance_after_minor: 1_025_000 },
+      { id: 't', balance_after_minor: 1_024_963 },
+      { id: 'r2', balance_after_minor: 1_017_413 },
+      { id: 'r3', balance_after_minor: 1_027_438 },
+    ])
+  })
+
+  /** A `#result`'s own commission is inside its net (D-223): stored beside it, never counted again. */
+  it('never counts a result’s own commission and swap on top of its net', () => {
+    const synced: BalanceInput = { ...result('r', '2026-09-09T10:00:00+03:30', 0, 413), commission_minor: -7, swap_minor: 0 }
+    expect(currentBalance(OPENING, [synced])).toBe(999_587)
+  })
+
+  /** The state three layers forbid — a result with no money — is a loud failure, never a card worth zero. */
+  it('throws on a result with no profit column rather than counting it as zero', () => {
+    const broken: BalanceInput = { ...result('r', '2026-09-09T10:00:00+03:30', 0, 0), profit_minor: null }
+    expect(() => currentBalance(OPENING, [broken])).toThrow(/profit_minor/)
   })
 })

@@ -32,6 +32,13 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   updated_at: true,
   balance_at_plan_minor: true,
   deleted_at: true,
+  /**
+   * **No form or route sets a result's trade** (0014, 23B-1c; `data-integrity-reviewer`). Only the day sync writes
+   * it, through the repository, from 23B-1d — which must ship the permanent-delete dialog's count of settling
+   * results with it (D-334). Accepted here, a client could create the link today and a delete would sever it
+   * with no sentence saying so. The schema is strict, so a body that sends it is refused.
+   */
+  settles_card_id: true,
 }).partial({
   day: true,
   occurred_at: true,
@@ -68,6 +75,8 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   balance_at_plan_minor: true,
   deleted_at: true,
   from_plan_card_id: true,
+  /** Write-once for the same reason as `from_plan_card_id` (0014, 23B-1c): the day sync sets it, never a patch. */
+  settles_card_id: true,
   /**
    * Write-once for the link's reason, and a sharper one. The ticket says which execution this card is
    * about, and it is what the double-fill index keys on: a patch that moved it would let one execution

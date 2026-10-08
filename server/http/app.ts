@@ -269,7 +269,7 @@ export function createApp({
         profit_minor: input.profit_minor ?? null,
         loss_minor: input.loss_minor ?? null,
         balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-        deleted_at: null,
+        deleted_at: null, settles_card_id: null, // only the day sync links a result to its trade (D-334)
         sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
         id: newId(),
         created_at: at,

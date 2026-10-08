@@ -90,7 +90,7 @@ export function planForDeal<T extends LinkableCard>(
    * `linkCandidates` is where the comparison legally lives. It reads `linkedFrom` — the same field
    * `planLinkRefusal` enforces the link against — so what is offered and what is permitted agree.
    */
-  const filled = kindFilledFrom('DEAL')
+  const filled = kindFilledFrom('DEAL', 'opening')
   if (filled === null) return null
 
   return (

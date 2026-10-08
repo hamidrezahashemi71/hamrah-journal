@@ -269,12 +269,12 @@ describe('listBalanceAffectingCards', () => {
    * The point of the day-9 change, asserted directly: the selected kinds are **exactly** the ones
    * the registry flags, not a list this test or the query writes down.
    *
-   * A fifth kind with `affectsBalance: true` makes this pass with no edit here, and a query that
-   * went back to naming a kind fails it — which is what "the balance query no longer names a kind"
-   * has to mean if it is to stay true.
+   * A fifth kind with balance terms makes this pass with no edit here, and a query that went back to
+   * naming a kind fails it — which is what "the balance query no longer names a kind" has to mean if it
+   * is to stay true. Since R-b (23B-1c) that is a `#trade` as well as a `#result`.
    */
-  it('selects exactly the kinds the registry flags with affectsBalance', () => {
-    const expected = CARD_KIND_LIST.filter((kind) => kind.affectsBalance).map((kind) => kind.id)
+  it('selects exactly the kinds the registry gives balance terms', () => {
+    const expected = CARD_KIND_LIST.filter((kind) => kind.balanceTerms.length > 0).map((kind) => kind.id)
 
     // One card of every kind the registry declares, built from the kind's own schema so a fifth
     // kind needs nothing added here either.

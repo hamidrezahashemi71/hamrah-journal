@@ -32,7 +32,7 @@ export function fillTargetFor(fill: PlanFill): FillTarget | null {
   // Named `filled`, not `kind`: in this codebase `kind` means *card kind*, and the lint rule guarding
   // the registry rightly objects to a comparison on a binding of that name. `record.ts` reads the same
   // way for the same reason.
-  const filled = kindFilledFrom(fill.namespace)
+  const filled = kindFilledFrom(fill.namespace, 'opening')
   return filled === null ? null : { mode: 'fill', kind: filled.id, fill }
 }
 
@@ -68,7 +68,7 @@ export { planForDeal }
 
 /** The dialog target for a deal, or null when no kind takes a `DEAL:` row. */
 export function dealFillTargetFor(fill: TradeFill, plans: readonly Card[]): DealFillTarget | null {
-  const filled = kindFilledFrom('DEAL')
+  const filled = kindFilledFrom('DEAL', 'opening')
   if (filled === null) return null
   return { mode: 'deal-fill', kind: filled.id, fill, fromPlanCardId: planForDeal(fill, plans)?.id ?? null }
 }

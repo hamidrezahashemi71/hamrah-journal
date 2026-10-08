@@ -176,7 +176,14 @@ Do not create `months` or `days` tables.
 balance_after(account, t) = initial_balance_minor
                           + Σ profit_minor over RESULT cards with occurred_at <= t
                           − Σ loss_minor   over RESULT cards with occurred_at <= t
+                          + Σ commission_minor + swap_minor, where recorded,
+                                           over TRADE  cards with occurred_at <= t
 ```
+
+*Amended 2026-10-08 (day 23B-1c), the owner's ruling R-b (`ARCHITECTURE.md` D-312):* a `#trade`'s own
+commission and swap — money that left the account at the entry — count; a `#result`'s figure stays its exit
+deal's net, and its own commission and swap are never added again. A cost nobody recorded is left out, never
+read as zero. The terms live on the registry (`balanceTerms`), and one function prices every card.
 
 - Computed in `server/domain/balance.ts` — a pure function. **Never a stored column.**
 - Ordering is deterministic: `occurred_at`, then `sort_index`, then `id`. Without the tiebreakers the

@@ -1,3 +1,4 @@
+import { balanceEffectMinor } from '../../shared/card-kinds/balance.ts'
 import { formatMinor, netMinor } from '../../shared/money.ts'
 import type { RbAccount, RbBalanceCard, RbCostCard, RbFacts } from '../repository/rb-check.ts'
 
@@ -19,27 +20,33 @@ export interface RbTradeLine {
 export interface RbAccountReport {
   account: RbAccount
   trades: RbTradeLine[]
+  /** The balance as it was BEFORE R-b — results only. Named for the moment the check ran: before 0014 shipped. */
   balanceNow_minor: number
   balanceUnderRb_minor: number
 }
 
-/** A trade's recorded costs. A cost nobody recorded is left out, never read as zero. */
-function costsOf(card: RbCostCard): number[] {
-  return [card.commission_minor, card.swap_minor].flatMap((minor) => (minor === null ? [] : [minor]))
-}
-
-const sum = (values: readonly number[]): number => values.reduce((total, value) => total + value, 0)
+/**
+ * What the cards add to the balance, by the one function the balance itself uses (23B-1c). A card that moves
+ * nothing — a cost nobody recorded — is left out, never read as zero.
+ */
+const effectOf = (cards: readonly (RbBalanceCard | RbCostCard)[]): number =>
+  cards
+    .flatMap((card) => {
+      const minor = balanceEffectMinor(card)
+      return minor === null ? [] : [minor]
+    })
+    .reduce((total, minor) => total + minor, 0)
 
 export function rbReport(facts: RbFacts): RbAccountReport[] {
   return facts.accounts.map((account) => {
     const results = facts.balanceCards.filter((card) => card.account_id === account.id)
     const trades = facts.costCards.filter((card) => card.account_id === account.id)
-    const balanceNow_minor = account.initial_balance_minor + sum(results.map(netMinor))
+    const balanceNow_minor = account.initial_balance_minor + effectOf(results)
     return {
       account,
       trades: trades.map((trade) => ({ trade, sameDay: results.filter((result) => result.day === trade.day) })),
       balanceNow_minor,
-      balanceUnderRb_minor: balanceNow_minor + sum(trades.flatMap(costsOf)),
+      balanceUnderRb_minor: balanceNow_minor + effectOf(trades),
     }
   })
 }

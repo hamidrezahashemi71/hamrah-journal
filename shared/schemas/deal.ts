@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { DayOrderRefusalSchema, DayOrderSchema } from './day-order.ts'
 import { PriceScaleSchema } from './instrument.ts'
+import type { TerminalSide } from './terminal.ts'
 import {
   BrokerAccountNumberSchema,
   CurrencySchema,
@@ -46,6 +47,28 @@ export const DealTypeSchema = z.enum(['BUY', 'SELL'])
  * rather than by a number.
  */
 export const DealEntrySchema = z.enum(['IN', 'OUT', 'INOUT', 'OUT_BY'])
+
+/**
+ * **Which side of a position a deal stands for — the classifier** (day 23B-1c), read by the registry's
+ * `kindFilledFrom` and by the day sync's engine, and by nothing else.
+ *
+ * - `IN` opens a position.
+ * - `OUT` closes one, and so does `OUT_BY`: a close-by writes one `OUT_BY` deal per position, each with its
+ *   own profit, so each is a real close.
+ * - `INOUT` is a **reversal**, which closes one position and opens another in a single deal. It is neither
+ *   side, so it is `null` and the caller refuses it by name. A hedging account, which his is, never
+ *   produces one.
+ *
+ * **Its own entry, and nothing else.** Not its profit (an opening deal's is zero, and so may a closing
+ * one's be), not its time, not whether a sibling deal is in the read. 342040905 closed its position eleven
+ * seconds after it opened, and it is a closing deal: `FARSI_COPY_REVIEW.md` §31 once cited it as one that
+ * is not, and `deal.test.ts` holds it as the case that says otherwise.
+ */
+export function sideOfDeal(entry: DealEntry): TerminalSide | null {
+  if (entry === 'IN') return 'opening'
+  if (entry === 'OUT' || entry === 'OUT_BY') return 'closing'
+  return null
+}
 
 export const DealSchema = z.strictObject({
   /** Narrowed the way `TerminalOrderSchema` narrows its own: a deal row carries a `DEAL:` ticket. */
