@@ -1188,7 +1188,7 @@ times stay Latin and isolated.
 > builds its own cause; the ticket and the broker's time stay Latin and isolated. Every other row is approved as proposed.
 
 
-## 36. Delete all, archive, the sidebar (UX-1) — **PROPOSED, awaiting the owner's ruling**
+## 36. Delete all, archive, the sidebar (UX-1) — **APPROVED by the owner, 2026-10-09** (applied in 23C-1)
 
 Shipped marked PROPOSED, as every section after the review has been. Reused, not re-asked: «حذف», «بازگردانی» (the undo
 strip, §17), «برای همیشه حذف» (§21), «تصویر», «حساب‌ها», «ویرایش», «متاتریدر», «محاسبهٔ حجم» (the calculator's approved
@@ -1209,7 +1209,7 @@ words in it are new. Counts and dates stay Latin and isolated.
 | `archived.empty` | its empty state | No archived accounts. Archive one from Accounts to keep it out of the way without deleting anything. | حساب بایگانی‌شده‌ای نیست. از صفحهٔ حساب‌ها یکی را بایگانی کنید تا بی آن‌که چیزی حذف شود از جلوی چشم برود. |
 | `archived.note` | above the list | An archived account keeps its cards, images and backups. It is only off the list and the switcher. | حساب بایگانی‌شده کارت‌ها، تصویرها و پشتیبان‌هایش را نگه می‌دارد؛ فقط از فهرست و انتخاب حساب کنار می‌رود. |
 | `archived.on(day)` / `open` / `restore` / `restoreError` | the row's line and buttons | archived 2026-10-09 · Open · Back to accounts · Could not put the account back. | بایگانی 2026-10-09 · باز کردن · بازگرداندن به حساب‌ها · حساب به فهرست برنگشت. |
-| `nav.label` / `account` / `journal` (app) | the sidebar's name, the switcher's label, its first item | Journal navigation · Account · Journal | پیمایش ژورنال · حساب · ژورنال |
+| `nav.label` / `account` / `journal` (app) | the sidebar's name, the switcher's label, its first item | Journal navigation · Account · Journal | منوی ژورنال · حساب · ژورنال |
 | `nav.calculatorNeedsAccount` | the calculator item's hint off a journal | Open an account's journal to size a position against its balance. | برای محاسبهٔ حجم با موجودی یک حساب، اول ژورنال آن حساب را باز کنید. |
 
 The bin's name says "delete all"; restoring an account to the list is «بازگرداندن به حساب‌ها», kept apart from a backup's
@@ -1219,3 +1219,10 @@ The bin's name says "delete all"; restoring an account to the list is «بازگ
 1. «بایگانی» for *archive* — or «کنار گذاشتن» (which §34 now uses for a withdrawn plan)?
 2. «بازگرداندن به حساب‌ها» for *unarchive* — or «خروج از بایگانی»?
 3. «پیمایش ژورنال» for the sidebar's accessible name (screen readers only) — or «منوی ژورنال»?
+
+**The owner's rulings (2026-10-09, day 23C-1):**
+1. «بایگانی» — approved.
+2. «بازگرداندن به حساب‌ها» — approved.
+3. «منوی ژورنال» — the sidebar's screen-reader name, replacing «پیمایش ژورنال» (`client/app/locale/fa.ts`).
+
+Every other row of this section is approved as proposed.

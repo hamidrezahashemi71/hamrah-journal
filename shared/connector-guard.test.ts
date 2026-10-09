@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { connectorViolations, MT5_CLIENT_FILE, type GuardRule } from './connector-guard.ts'
+import { connectorViolations, MT5_CLIENT_FILE, STOP_FILES_FILE, type GuardRule } from './connector-guard.ts'
 
 /**
  * **Each rule, seen to fire — and seen not to fire on its near-misses** (D-236).
@@ -234,6 +234,58 @@ describe('R6 — the HTTP server reads only', () => {
       expect(rulesIn(`${source}\n    pass`)).toEqual(['R6'])
     },
   )
+})
+
+/**
+ * **R8 — the connector reads files and writes none** (day 23C, D-371). The recorder's event files and the terminal's
+ * log are read by `stop_files.py`, and that file is the only place `open` may appear, in exactly one read-only shape.
+ * Its tests may write their temporary fixtures, because nothing under `connector/tests/` runs in his connector.
+ */
+describe('R8 — files are read, in one file, and never written', () => {
+  it.each([
+    ['a write mode', 'with open(path, "w") as handle:\n    pass'],
+    ['an append mode', 'open(path, "a")'],
+    ['a read-write mode', 'open(path, "r+b")'],
+    ['a mode passed by name', 'open(path, mode)'],
+    ['no mode at all', 'open(path)'],
+    ['a mode keyword', 'open(path, mode="w")'],
+    ['os.open', 'os.open(path, flags)'],
+    ['a path object opened', 'path.open("rb")'],
+    ['open passed on as a value', 'reader = open'],
+  ])('flags %s, even in stop_files.py', (_label, source) => {
+    expect(rulesIn(source, STOP_FILES_FILE)).toEqual(['R8'])
+  })
+
+  it('flags a read-only open anywhere but stop_files.py', () => {
+    expect(rulesIn('open(path, "rb")')).toEqual(['R8'])
+  })
+
+  it.each([
+    'path.write_text(text)', 'path.write_bytes(data)', 'path.unlink()', 'path.rmdir()', 'path.rename(other)',
+    'path.mkdir()', 'path.touch()', 'os.remove(path)', 'os.replace(a, b)', 'os.makedirs(path)', 'os.truncate(path, 0)',
+    'os.chmod(path, 0)', 'import shutil', 'import tempfile',
+    // `data-integrity-reviewer`'s ways past the first list (23C-1): each wrote a file with no violation.
+    'io.FileIO(path, "w")', 'logging.FileHandler("x.log")', 'import sqlite3', 'import zipfile', 'import tarfile',
+    'import shelve', 'import dbm', 'os.symlink(a, b)', 'path.symlink_to(a)', 'os.link(a, b)', 'path.hardlink_to(a)',
+    'os.ftruncate(fd, 0)', 'os.utime(path)', 'os.mkfifo(path)', 'os.fdopen(fd, "w")',
+    // Its re-check: every log handler that writes a file, by its suffix, and the rest it named.
+    'logging.basicConfig(filename="x.log")', 'logging.handlers.RotatingFileHandler(path)',
+    'TimedRotatingFileHandler(path)', 'WatchedFileHandler(path)', 'urllib.request.urlretrieve(url, "x")',
+    'os.chown(path, 0, 0)', 'os.lchown(path, 0, 0)', 'os.lchmod(path, 0)', 'os.posix_fallocate(fd, 0, 1)',
+  ])('flags %s', (source) => {
+    expect(rulesIn(source, STOP_FILES_FILE)).toEqual(['R8'])
+  })
+
+  it.each(['with open(path, "rb") as handle:\n    data = handle.read()', 'open(path, "r")'])(
+    'lets stop_files.py read: %s',
+    (source) => {
+      expect(rulesIn(source, STOP_FILES_FILE)).toEqual([])
+    },
+  )
+
+  it('lets a test write its own temporary fixture', () => {
+    expect(rulesIn('path.write_bytes(data)\nopen(path, "w")', 'connector/tests/test_stop_files.py')).toEqual([])
+  })
 })
 
 describe('near-misses — none of these is a violation', () => {

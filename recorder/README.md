@@ -4,8 +4,9 @@ The recorder writes your stop/target changes and closing deals to a file, so the
 **"stop when set"**, **"seen at startup"** and **"stop at close"** (HAMRAH_DAY_SYNC_SPEC Addendum A).
 It **watches only**: `shared/recorder-guard.ts` refuses every name that could trade, and `pnpm verify` runs it.
 
-Day 23A ships the source only. **Nothing in the journal reads its files until 23C**, and 23C is built
-only if V1 and V2 below pass.
+Day 23A shipped the source. **Since 23C-1 the connector reads its files** (`GET /recorder-events`), and
+`shared/stops/` decides what each line means. The `#trade` card shows the stops from 23C-2, which adds the columns
+and the sync's rows. A session still never touches the terminal or the EA.
 
 ## Install (once — you do this; a session never touches the terminal)
 
@@ -90,6 +91,9 @@ v1,<KIND>,<broker_time_msc>,<login>,<position>,<deal>,<symbol>,<sl>,<tp>
 | `STARTUP` | an open position's sl/tp when the EA started | "seen at startup", never "when set" |
 
 - `DEAL`, `ACCOUNT`, `SHOT` and `NEWS` are reserved for the live assistant.
-- A reader ignores a kind it does not know.
+- A reader ignores a kind it does not know. The journal's reader is `shared/stops/recorder-file.ts`.
+- The first `POSITION` or `STARTUP` line marks when the recorder started running. Positions opened before it may
+  take "stop when set" from the terminal's own log (D-320). Backfilled `EXIT` lines carry historical times, so they
+  never mark it.
 - A line with no end-of-line, or with the wrong number of fields, is **absent**, never zero.
 - Times are on the broker's clock. A position change carries whole seconds, so its last three digits are `000`.

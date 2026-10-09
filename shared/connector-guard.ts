@@ -84,11 +84,35 @@ export const MT5_CLIENT_FILE = 'connector/src/hamrah_journal_connector/mt5_clien
 /** Where the fake package is installed for the tests; the only place its name may appear as a string. */
 const FAKE_INSTALLER = /^connector\/tests\/conftest\.py$/
 
-const R5_FRAGMENTS = ['order_send', 'order_check', 'order_calc', 'trade_action', 'order_', '_send', '_check', '_calc']
+/**
+ * **R8 — the connector reads files and writes none** (day 23C, D-371). The recorder's event files and the terminal's
+ * log are the first files it reads, and `stop_files.py` reads them. The rule has two parts:
+ * - `open` appears there only, and only as `open(<name>, "rb")` or `open(<name>, "r")`. A mode held in a variable or
+ *   passed by keyword is refused, because the scan cannot read it.
+ * - Every name that changes the file system is refused anywhere in what runs.
+ * Under `connector/tests/` a test may write its temporary fixtures; nothing there runs in his connector.
+ */
+export const STOP_FILES_FILE = 'connector/src/hamrah_journal_connector/stop_files.py'
+const SHIPPED = /^connector\/src\//
+const READ_MODES = new Set(['r', 'rb'])
+const FILE_WRITERS = new Set([
+  'write_text', 'write_bytes', 'unlink', 'rmdir', 'rename', 'renames', 'mkdir', 'makedirs', 'touch', 'remove',
+  'removedirs', 'replace', 'truncate', 'chmod', 'shutil', 'tempfile',
+  // Writers that need no `open`, found by `data-integrity-reviewer` (23C-1): a raw file object, a log handler, a
+  // database or archive module, a link, a change of size or time, a pipe, a descriptor made writable.
+  'FileIO', 'FileHandler', 'sqlite3', 'zipfile', 'tarfile', 'shelve', 'dbm', 'symlink', 'symlink_to', 'link',
+  'hardlink_to', 'ftruncate', 'utime', 'mkfifo', 'fdopen',
+  // Its re-check: a log configured to a file, a download to disk, and ownership or size changed in place.
+  'basicConfig', 'urlretrieve', 'chown', 'lchown', 'lchmod', 'posix_fallocate',
+])
+/** Every log handler that writes a file is named so: `FileHandler`, `RotatingFileHandler`, `WatchedFileHandler`, … */
+const isFileWriter = (name: string): boolean => FILE_WRITERS.has(name) || name.endsWith('FileHandler')
+
+const R5_FRAGMENTS =['order_send', 'order_check', 'order_calc', 'trade_action', 'order_', '_send', '_check', '_calc']
 const DYNAMIC = new Set([...RESOLVERS_RULED, ...RESOLVERS_ADDED])
 const SERVER_WRITE_METHODS = new Set(['do_POST', 'do_PUT', 'do_PATCH', 'do_DELETE'])
 
-export type GuardRule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6'
+export type GuardRule = 'R1' | 'R2' | 'R3' | 'R4' | 'R5' | 'R6' | 'R8'
 
 export interface Violation {
   readonly path: string
@@ -144,6 +168,19 @@ function checkName(path: string, tokens: readonly PyToken[], index: number, hit:
   if (SERVER_WRITE_METHODS.has(name)) {
     hit(token, 'R6', `${name}: the connector's HTTP server answers GET only`)
   }
+  if (SHIPPED.test(path) && name === 'open' && !(path === STOP_FILES_FILE && isReadOnlyOpen(tokens, index))) {
+    hit(token, 'R8', `open is allowed only as open(<name>, "rb") or open(<name>, "r"), in ${STOP_FILES_FILE}`)
+  }
+  if (SHIPPED.test(path) && isFileWriter(name)) {
+    hit(token, 'R8', `${name} changes the file system, and the connector writes no file`)
+  }
+}
+
+/** `open(<name>, "rb")` or `open(<name>, "r")`, called as a builtin rather than reached through an attribute. */
+function isReadOnlyOpen(tokens: readonly PyToken[], index: number): boolean {
+  const [dot, paren, target, comma, mode, close] = [-1, 1, 2, 3, 4, 5].map((offset) => tokens[index + offset])
+  return dot?.text !== '.' && paren?.text === '(' && target?.type === 'name' && comma?.text === ','
+    && mode?.type === 'string' && READ_MODES.has(mode.text) && close?.text === ')'
 }
 
 /** `import MetaTrader5 as mt5`, starting at `start`. */

@@ -32,6 +32,14 @@ class StubClient:
         self.asked.append((unix_from, unix_to))
         return self._answer()
 
+    def recorder_events(self, account):
+        self.asked.append(account)
+        return self._answer()
+
+    def terminal_log(self, account, date):
+        self.asked.append((account, date))
+        return self._answer()
+
 
 @pytest.fixture
 def serve():
@@ -192,3 +200,42 @@ def test_answers_get_only(serve, method):
 def test_handler_defines_no_write_method():
     handler = make_handler(StubClient({}))
     assert [name for name in ("do_POST", "do_PUT", "do_PATCH", "do_DELETE") if hasattr(handler, name)] == []
+
+
+# Day 23C (D-371): the two file reads. What they read is test_stop_files.py's;
+# here, only that the query is parsed strictly and the answer passed through.
+
+def test_recorder_events_passes_the_account(serve):
+    url = serve({"files": []})
+    status, body = request(url + "/recorder-events?account=53196379")
+    assert (status, body) == (200, {"files": []})
+    assert serve.clients[0].asked == [53196379]
+
+
+@pytest.mark.parametrize("query", ["", "?account=", "?account=-1", "?account=12a", "?account=%D9%A1"])
+def test_recorder_events_refuses_an_account_that_is_not_digits(serve, query):
+    status, body = request(serve({}) + "/recorder-events" + query)
+    assert status == 400 and body["ok"] is False
+
+
+def test_terminal_log_passes_the_account_and_date(serve):
+    url = serve({"state": "absent"})
+    status, body = request(url + "/terminal-log?account=53196379&date=20261006")
+    assert (status, body) == (200, {"state": "absent"})
+    assert serve.clients[0].asked == [(53196379, "20261006")]
+
+
+@pytest.mark.parametrize("query", ["?account=1", "?account=1&date=2026-10-06", "?account=1&date=..%5Cx", "?date=20261006"])
+def test_terminal_log_refuses_a_bad_query(serve, query):
+    status, _ = request(serve({}) + "/terminal-log" + query)
+    assert status == 400
+
+
+def test_terminal_log_without_a_terminal_is_503(serve):
+    status, body = request(serve(TerminalAbsent("no terminal")) + "/terminal-log?account=1&date=20261006")
+    assert status == 503 and body["reason"] == "terminal"
+
+
+def test_an_account_too_long_to_be_one_is_a_400_not_a_dropped_connection(serve):
+    status, _ = request(serve({}) + "/recorder-events?account=" + "9" * 5000)
+    assert status == 400

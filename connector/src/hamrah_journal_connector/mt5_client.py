@@ -38,8 +38,10 @@ move D-240 rules out.
 
 from __future__ import annotations
 
+import os
 import threading
 import time
+from pathlib import Path
 from typing import Any, Callable, Mapping, Sequence
 
 import MetaTrader5 as mt5
@@ -53,6 +55,7 @@ from .normalize import (
     normalize_specification,
     normalize_terminal,
 )
+from .stop_files import recorder_files, recorder_folder, terminal_log
 from .terminal_process import ProcessCheckFailed, terminal_running
 
 
@@ -145,6 +148,29 @@ class Mt5Client:
             except TerminalAbsent:
                 self._detach()
                 raise
+
+    def recorder_events(self, account: int) -> dict[str, Any]:
+        """The recorder's event files for one account (day 23C, D-371).
+
+        No MetaTrader call and no lock: the folder is fixed, and the terminal need
+        not be running for what the EA already wrote to be read.
+        """
+        return recorder_files(recorder_folder(os.environ), account)
+
+    def terminal_log(self, account: int, date: str) -> dict[str, Any]:
+        """One local day of the terminal's own log, for the days before the recorder (D-320, D-371).
+
+        The log is in this terminal's data folder, which only `terminal_info()` names
+        - read under the same lock and `_attach()` as every other read (D-239).
+        """
+        with self._lock:
+            self._attach()
+            terminal = mt5.terminal_info()
+            if terminal is None:
+                self._detach()
+                raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
+            data_path = str(terminal.data_path)
+        return terminal_log(Path(data_path) / "logs", account, date)
 
     def _attach(self) -> None:
         try:

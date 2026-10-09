@@ -19,6 +19,15 @@ the read-only guard refuses one being added (R6).
                  samples the journal measures the broker clock from; 400 unless
                  both bounds are whole seconds and from < to; the same 503 and
                  502 as above
+  GET /recorder-events?account=53196379
+                 200 with the recorder's event files for that account, verbatim
+                 (day 23C, D-371); no MetaTrader call, so no 503; 400 unless
+                 the account is digits
+  GET /terminal-log?account=53196379&date=20261006
+                 200 with that local day's log lines naming the account, or
+                 its state when absent or unreadable; 400 unless both are
+                 digits and the date is YYYYMMDD; the same 503 as above,
+                 because the log's folder is the terminal's own
 
 A NormalizeError reply carries `reason: "conversion"` so the journal can tell a
 REFUSAL from a DEFECT. The broker's own numbers can make an exact conversion
@@ -30,6 +39,7 @@ whose problem it is.
 from __future__ import annotations
 
 import json
+import re
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 from urllib.parse import parse_qs, urlparse
@@ -38,6 +48,7 @@ from . import CONNECTOR_VERSION
 from .build_info import COMMIT
 from .mt5_client import MT5_CALLS, Mt5Error, TerminalAbsent
 from .normalize import NormalizeError
+from .stop_files import LOG_DATE
 
 BIND_HOST = "127.0.0.1"
 DEFAULT_PORT = 18813  # HAMRAH's connector keeps 18812
@@ -58,6 +69,13 @@ def _window(query: dict[str, list[str]]) -> tuple[int, int] | None:
     except ValueError:
         return None
     return None if unix_from >= unix_to else (unix_from, unix_to)
+
+
+def _account(query: dict[str, list[str]]) -> int | None:
+    """The account number a file read is for, or None for a 400: digits only, as the file names hold it."""
+    raw = (query.get("account") or [""])[0]
+    # Bounded, so a thousand-digit value is a 400 and never reaches int()'s own limit as an unanswered error.
+    return int(raw) if raw.isdigit() and raw.isascii() and len(raw) <= 18 else None
 
 
 def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
@@ -101,6 +119,23 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                         )
                     else:
                         self._reply(200, client.deals(*window))
+                elif path == "/recorder-events":
+                    account = _account(parse_qs(parsed.query))
+                    if account is None:
+                        self._reply(400, {"ok": False, "error": "GET /recorder-events needs ?account=<number>"})
+                    else:
+                        self._reply(200, client.recorder_events(account))
+                elif path == "/terminal-log":
+                    query = parse_qs(parsed.query)
+                    account = _account(query)
+                    date = (query.get("date") or [""])[0]
+                    if account is None or re.fullmatch(LOG_DATE, date) is None:
+                        self._reply(
+                            400,
+                            {"ok": False, "error": "GET /terminal-log needs ?account=<number>&date=<YYYYMMDD>"},
+                        )
+                    else:
+                        self._reply(200, client.terminal_log(account, date))
                 else:
                     self._reply(404, {"ok": False, "error": f"unknown path {path}"})
             except TerminalAbsent as exc:
