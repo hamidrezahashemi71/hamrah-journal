@@ -10,8 +10,6 @@ import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import {
   listAllPushes, listOpenPushes, listPushesOfDay, markLineSent, markLineUnsent, markPendingUnsent, openPush, queuePushes,
 } from '../repository/alert-pushes.ts'
-import { listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
-import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -67,24 +65,31 @@ describe('0019 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0018, and the last', () => {
+  // It was the last until 0020 (5L-B1); `migrate-risk-budget` now holds which is last.
+  it('is the one after 0018, and the one before 0020', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0018_live_guard.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0020_risk_budget.sql')
   })
 
   /** His journal at 0018: an account with saved thresholds and alerts already fired. 0019 alters no table. */
   it('keeps every account, threshold and alert exactly as it was, and gives no old alert a push', () => {
     const account = createAccount(journal, makeAccount({ name: 'Alpari demo', mt5_account_number: 53_196_379 }))
-    saveGuardSettings(journal, account.id, { ...DEFAULT_GUARD_SETTINGS, revenge_minutes: 20 }, INSTANT)
+    // Raw SQL, as the journal at 0018 holds the row: the repository now names 0020's columns too, which are not here yet.
+    journal.prepare(
+      `INSERT INTO account_guard_settings (account_id, no_stop_seconds, revenge_minutes, max_trades_per_day, allowed_from_minute, allowed_to_minute, drawdown_max_bp, updated_at)
+       VALUES (?, 60, 20, NULL, NULL, NULL, 300, ?)`,
+    ).run(account.id, INSTANT)
+    const settingsOf = (): unknown[] => journal.prepare('SELECT * FROM account_guard_settings ORDER BY account_id').all()
     alertIn(journal, account.id)
     alertIn(journal, account.id, { rule: 'R1', level: 3, subject: '', step: 100, measured: { day_pnl_minor: -20_000 } })
-    const before = { accounts: listAccounts(journal), settings: listAllGuardSettings(journal), alerts: listAllAlerts(journal) }
+    const before = { accounts: listAccounts(journal), settings: settingsOf(), alerts: listAllAlerts(journal) }
+    expect(before.settings).toHaveLength(1)
 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
-    expect({ accounts: listAccounts(journal), settings: listAllGuardSettings(journal), alerts: listAllAlerts(journal) }).toEqual(before)
+    expect({ accounts: listAccounts(journal), settings: settingsOf(), alerts: listAllAlerts(journal) }).toEqual(before)
     // An alert fired before the channels existed was never queued: it has no row, and so no "unsent" mark either.
     expect(listAllPushes(journal)).toEqual([])
     expect(journal.pragma('foreign_key_check')).toEqual([])

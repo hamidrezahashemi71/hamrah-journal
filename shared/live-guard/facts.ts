@@ -3,6 +3,7 @@ import type { AlertLevel, Measured } from '../schemas/alert-event.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
 import type { GuardSettings } from '../schemas/guard-settings.ts'
 import type { LivePosition } from '../schemas/live.ts'
+import type { Widening } from './stop-widenings.ts'
 
 /**
  * **What the live guard judges from** (5L-A, HAMRAH_LIVE_ASSISTANT_SPEC §3 L-A). Plain data, gathered by the server's
@@ -25,12 +26,15 @@ export interface GuardFacts {
   /**
    * This broker day's executed deals and deposits, oldest first — null when they could not be read. `closingsBefore`
    * are the closing deals of the 24 hours before the day start: R5's window reaches back across the broker's midnight,
-   * and nothing else reads them — the day's own figures never do.
+   * and nothing else reads them — the day's own figures never do. `openingsBefore` are the opening deals, older than
+   * the day start, of the positions still open: the commission each paid is what closing it will cost (`budget.ts`),
+   * and they too are in no figure of today's.
    */
   readonly today: {
     readonly deals: readonly Deal[]
     readonly balanceDeals: readonly BalanceDeal[]
     readonly closingsBefore: readonly Deal[]
+    readonly openingsBefore: readonly Deal[]
   } | null
   /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
   readonly history: ClosedHistory | null
@@ -39,6 +43,11 @@ export interface GuardFacts {
   /** The account's own two limits: R1's and R4's. Null is off. */
   readonly limits: { readonly daily_loss_max_bp: number | null; readonly risk_pct_max_bp: number | null }
   readonly settings: GuardSettings
+  /**
+   * The stops the recorder saw moved away from price today (R16). `none` — no recorder writes for this login, so the
+   * rule is not available on this account, never inferred from two polls (Addendum B §12). `unread` — not read now.
+   */
+  readonly stops: { readonly state: 'none' } | { readonly state: 'unread' } | { readonly state: 'read'; readonly widenings: readonly Widening[] }
 }
 
 export interface ClosedHistory {
@@ -47,7 +56,7 @@ export interface ClosedHistory {
   readonly peak_pnl_minor: number
 }
 
-export const RULE_IDS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8'] as const
+export const RULE_IDS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16'] as const
 export type RuleId = (typeof RULE_IDS)[number]
 
 /** An alert to fire: the rule, what it is about, which firing, and the figures it was measured from. */
@@ -66,6 +75,8 @@ export interface Fired {
   readonly subject: string
   readonly step: number
   readonly broker_time_unix: number
+  /** What it measured when it fired. R13b reads the lock's own (`r13-profit-lock.ts`); no other rule reads one. */
+  readonly measured?: Measured
 }
 
 export const hasFired = (fired: readonly Fired[], rule: RuleId, subject: string, step: number): boolean =>
@@ -73,3 +84,9 @@ export const hasFired = (fired: readonly Fired[], rule: RuleId, subject: string,
 
 /** What a position is called in an alert's subject. */
 export const positionSubject = (positionId: number): string => `POSITION:${String(positionId)}`
+
+/** `POSITION:386788801` → `386788801`. */
+export const numberOfTicket = (ticket: string): string => ticket.slice(ticket.indexOf(':') + 1)
+
+/** What a group of positions is called: their numbers alone, in order, so twenty legs still fit the subject. */
+export const groupSubject = (tickets: readonly string[]): string => tickets.map(numberOfTicket).sort().join('+').slice(0, 200)

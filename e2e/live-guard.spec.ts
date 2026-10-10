@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
-import type { GuardStatus } from '../shared/live-guard/status.ts'
+import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../shared/schemas/alert-push.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
@@ -50,8 +50,16 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader,
+  unavailable: [], unpriced: [], no_recorder: [], budget: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader,
 })
+
+/** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */
+const BUDGET: BudgetStatus = {
+  budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 49_600, used_minor: 49_600 },
+  lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: -49_600 } },
+}
+const withBudget = (guard: GuardStatus, budget: BudgetStatus, no_recorder: ('R16')[] = []): GuardStatus =>
+  (guard.state === 'watching' ? { ...guard, budget, no_recorder } : guard)
 
 const pushOf = (alert: AlertEvent, state: AlertPush['state'], error_code: number | null = null): AlertPush => ({
   alert_id: alert.id, state, line_id: state === 'pending' || error_code === -3 ? null : '0c4d6b1e-9a3d-4f61-8e2a-5b7f0c1e7f20', error_code, updated_at: alert.occurred_at,
@@ -135,6 +143,48 @@ test('an account with no recorder says once that it has no phone alerts, and mar
   await expect(page.locator('[data-phone="silent"]')).toHaveText('Phone alerts are not going out: the recorder in MetaTrader has stopped answering.')
 })
 
+/** 5L-B1: the budget's one line — B, the risk used and what is left, and the profit lock — and its rules as rows. */
+test('today’s budget reads in one line, and its alerts as rows', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard budget', NO_RULES)
+  const alerts = [
+    alertOf(accountId, today, 1, { rule: 'R15', subject: '', measured: { budget_minor: 200_000, risk_per_trade_minor: 100_000, lock_trigger_minor: 200_000, lock_level_minor: 100_000, halved_by_drawdown: 0, in_drawdown: 0 } }),
+    alertOf(accountId, today, 2, { rule: 'R9', level: 3, subject: '1+2', measured: { used_minor: 200_001, budget_minor: 200_000, positions: 2, halved_by_drawdown: 0 } }),
+    alertOf(accountId, today, 3, { rule: 'R16', level: 3, measured: { symbol: 'XAUUSD', price_scale: 100, from_scaled: 414_000, to_scaled: 413_500 } }),
+    alertOf(accountId, today, 4, { rule: 'R14', level: 2, subject: '', step: 15, measured: { open_positions: 2, seconds_left: 900, rollover_minute: 1_435 } }),
+  ]
+  await answerAlerts(page, alerts, withBudget(watching(accountId, today), BUDGET))
+  await openDayOf(page, accountId, today)
+
+  await expect(page.locator('[data-budget]')).toHaveText('Daily risk budget 2,000.00 USD · used 496.00 USD · left 1,504.00 USD. Profit lock at +2,000.00 USD.')
+  await expect(page.locator('[data-alert]')).toHaveText([
+    '12:11R15Today: daily risk budget 2,000.00 USD. Risk per trade 1,000.00 USD. Profit lock at +2,000.00 USD, keeping 1,000.00 USD.',
+    '12:12R9Risk used today is 2,000.01 USD — over your daily risk budget of 2,000.00 USD. 2 positions together.',
+    '12:13R16XAUUSD: the stop was moved away from price, 4140.00 to 4135.00.',
+    '12:14R14Open positions: 2 — the broker’s day ends in 15 min.',
+  ])
+})
+
+/** A position with no stop: the risk used is not a number, and the line says so instead of printing one. */
+test('a budget whose risk is not known says why, a locked day says what the stops keep, and a connector-only account says so', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard budget unknown', NO_RULES)
+  const unknown = { state: 'unknown', reason: 'no-stop' } as const
+  const stopless: BudgetStatus = { budget_minor: 100_000, halved: true, used: unknown, lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: unknown } }
+  await answerAlerts(page, [], withBudget(watching(accountId, today, 'never'), stopless, ['R16']))
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-budget]')).toHaveText(
+    'Daily risk budget 1,000.00 USD · risk used is unknown: an open position has no stop. Halved today: the day began in drawdown. Profit lock at +2,000.00 USD. '
+    + 'From the connector only: R16 is not available on this account, which has no recorder.',
+  )
+
+  await page.unroute('**/api/live/accounts/*/alerts*')
+  const locked: BudgetStatus = { ...BUDGET, lock: { state: 'active', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 90_000 } } }
+  await answerAlerts(page, [], withBudget(watching(accountId, today), locked))
+  await page.reload()
+  await expect(page.locator('[data-budget]')).toContainText('Profit lock is on: no new entries. Your stops keep 900.00 USD of 1,000.00 USD.')
+})
+
 test('today’s alerts are read again on the guard’s beat, and a new one appears without a reload', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Guard beat', NO_RULES)
@@ -187,5 +237,20 @@ test.describe('in Farsi', () => {
     await expect(rows.nth(0).locator('bdi')).toHaveText(['50%', '100.50 USD', '201.00 USD'])
     await expect(rows.nth(1)).toContainText('حد ضرر ندارد')
     await expect(rows.nth(1).locator('bdi')).toHaveText(['XAUUSD', '2 دقیقه'])
+  })
+
+  test('the budget line reads in Farsi with his words, its figures Latin and in order', async ({ page }) => {
+    const { today } = todayAndYesterday()
+    const accountId = await accountByApi(page, 'Guard budget fa', NO_RULES)
+    await answerAlerts(page, [], withBudget(watching(accountId, today, 'never'), BUDGET, ['R16']))
+    await openDayOf(page, accountId, today)
+
+    const line = page.locator('[data-budget]')
+    await expect(line).toContainText('سقف ریسک روزانه')
+    await expect(line).toContainText('ریسک مصرف‌شده')
+    await expect(line).toContainText('باقی‌مانده')
+    await expect(line).toContainText('حفظ سود از')
+    await expect(line.locator('bdi')).toHaveText(['2,000.00 USD', '496.00 USD', '1,504.00 USD', '+2,000.00 USD', 'R16'])
+    await expect(page.locator('[data-phone="never"]')).toContainText('نوتیفیکیشن ویندوز')
   })
 })

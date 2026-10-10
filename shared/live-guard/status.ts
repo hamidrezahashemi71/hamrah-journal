@@ -1,5 +1,34 @@
+import type { DayBudget, RiskUsed, Secured } from './budget.ts'
 import type { RuleId } from './facts.ts'
 import type { ReaderState } from './notify/plan-pushes.ts'
+
+/** The daily risk budget as the day view shows it (5L-B1, `budget.ts`). */
+export interface BudgetStatus {
+  /** B. Null when he has set no budget. */
+  readonly budget_minor: number | null
+  /** B is half its setting today: the broker day began in drawdown. */
+  readonly halved: boolean
+  /** WC — and R is `budget_minor − used_minor`, when both are numbers. */
+  readonly used: RiskUsed
+  /** Null when he has set no profit lock. `active` once R13 has fired today, for the rest of the broker day. */
+  readonly lock: {
+    readonly state: 'waiting' | 'active'
+    readonly trigger_minor: number
+    readonly level_minor: number
+    readonly secured: Secured
+  } | null
+}
+
+/** `locked` is whether R13 has fired this broker day — stored earlier, or by this very judging. */
+export function budgetStatusOf(budget: DayBudget | null, locked: boolean): BudgetStatus | null {
+  if (budget === null) return null
+  return {
+    budget_minor: budget.budget_minor,
+    halved: budget.halved,
+    used: budget.used,
+    lock: budget.lock === null ? null : { state: locked ? 'active' : 'waiting', ...budget.lock, secured: budget.secured },
+  }
+}
 
 /**
  * **What the live guard is doing right now** — said on the day view beside its alerts, because a guard that is silent
@@ -13,7 +42,9 @@ import type { ReaderState } from './notify/plan-pushes.ts'
  * - `clock` — the broker's clock has never been measured for this login, so its day cannot be placed.
  * - `watching` — judging this account. `unavailable` names rules a fact was missing for; `unpriced`, open symbols the
  *   journal has no instrument for. `reader` is whether the recorder EA is reading the notify queue for this login —
- *   `never` on an account where no recorder runs, so no alert can reach his phone (5L-A-2).
+ *   `never` on an account where no recorder runs, so no alert can reach his phone (5L-A-2). `no_recorder` names
+ *   the rules that need the recorder's event files on an account that has none. `budget` is the daily risk budget
+ *   as it stands (5L-B1): null when today's deals or the history were not read.
  */
 export type GuardStatus =
   | { readonly state: 'off' | 'starting' | 'unreadable' | 'clock' }
@@ -28,6 +59,8 @@ export type GuardStatus =
       readonly broker_day: string
       readonly unavailable: readonly RuleId[]
       readonly unpriced: readonly string[]
+      readonly no_recorder: readonly RuleId[]
+      readonly budget: BudgetStatus | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       readonly reader: ReaderState

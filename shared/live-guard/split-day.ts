@@ -1,7 +1,7 @@
 import { DAY_SECONDS } from '../broker-day.ts'
 import { sideOfDeal, type BalanceDeal, type Deal } from '../schemas/deal.ts'
 import { closedHistory } from './day-figures.ts'
-import type { ClosedHistory, GuardFacts } from './facts.ts'
+import { positionSubject, type ClosedHistory, type GuardFacts } from './facts.ts'
 
 /**
  * **One read of the account's deals, split at the broker's midnight** (5L-A). Pure.
@@ -12,10 +12,14 @@ import type { ClosedHistory, GuardFacts } from './facts.ts'
  *
  * One thing of yesterday's is handed on whole: the closings of the 24 hours before midnight, the longest revenge window
  * he may set (`revenge_minutes` ≤ 1440). R5 alone reads them; they are in no figure of today's.
+ *
+ * And one more, for a position held across the midnight: the opening deals, older than today, of the positions
+ * `openTickets` names as still open. The budget reads the commission they paid (`budget.ts`); no figure of today's does.
  */
 export function splitDay(
   read: { readonly deals: readonly Deal[]; readonly balance_deals: readonly BalanceDeal[] },
   dayStartUnix: number,
+  openTickets: ReadonlySet<string> = new Set(),
 ): { readonly history: ClosedHistory; readonly today: NonNullable<GuardFacts['today']> } {
   const inDay = (stamp: number): boolean => stamp >= dayStartUnix && stamp < dayStartUnix + DAY_SECONDS
   const ordered = [...read.deals].sort((a, b) => a.broker_time_unix - b.broker_time_unix || a.ticket.localeCompare(b.ticket))
@@ -26,6 +30,8 @@ export function splitDay(
       balanceDeals: read.balance_deals.filter((row) => inDay(row.broker_time_unix)),
       closingsBefore: ordered.filter((deal) =>
         deal.broker_time_unix >= dayStartUnix - DAY_SECONDS && deal.broker_time_unix < dayStartUnix && sideOfDeal(deal.entry) === 'closing'),
+      openingsBefore: ordered.filter((deal) =>
+        deal.broker_time_unix < dayStartUnix && sideOfDeal(deal.entry) === 'opening' && openTickets.has(positionSubject(deal.position_id))),
     },
   }
 }

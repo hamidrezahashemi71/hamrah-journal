@@ -9,8 +9,13 @@ import { parseGuardSettings, textsOf, type GuardSettingsTexts } from './guardSet
  * Red-proofs, each against this file alone (seven): an empty box read as zero instead of off; the schema's ranges not
  * asked; a minute that is not on the clock taken; one end of the hours taken alone; only the first bad box marked; a
  * percentage read as a whole number; a stored minute shown without its leading zero — each turned a case below red.
+ * 5L-B1, three more: the end of the broker's day read as a count; the profit lock's pair marked at no box; an unreadable
+ * lock box echoed as a second refusal at the other — each turned a case below red.
  */
-const DEFAULTS: GuardSettingsTexts = { noStopSeconds: '60', revengeMinutes: '15', drawdownMax: '3.00', maxTrades: '', allowedFrom: '', allowedTo: '' }
+const DEFAULTS: GuardSettingsTexts = {
+  noStopSeconds: '60', revengeMinutes: '15', drawdownMax: '3.00', maxTrades: '', allowedFrom: '', allowedTo: '',
+  budget: '2.00', lockTrigger: '2.00', lockLevel: '1.00', rollover: '',
+}
 const typed = (overrides: Partial<GuardSettingsTexts>) => parseGuardSettings({ ...DEFAULTS, ...overrides })
 
 describe('the stored thresholds as text', () => {
@@ -22,7 +27,10 @@ describe('the stored thresholds as text', () => {
   })
 
   it('reads back exactly what it showed', () => {
-    const mine = { no_stop_seconds: 45, revenge_minutes: 1_440, max_trades_per_day: 1_000, allowed_from_minute: 1_320, allowed_to_minute: 120, drawdown_max_bp: 10_000 }
+    const mine = {
+      no_stop_seconds: 45, revenge_minutes: 1_440, max_trades_per_day: 1_000, allowed_from_minute: 1_320, allowed_to_minute: 120, drawdown_max_bp: 10_000,
+      budget_bp: 150, lock_trigger_bp: 10_000, lock_level_bp: 1, rollover_minute: 0,
+    }
     expect(parseGuardSettings(textsOf(mine))).toEqual({ ok: true, settings: mine })
     expect(parseGuardSettings(textsOf(DEFAULT_GUARD_SETTINGS))).toEqual({ ok: true, settings: DEFAULT_GUARD_SETTINGS })
   })
@@ -32,8 +40,20 @@ describe('what he types', () => {
   it('takes an empty box as "off", never as zero', () => {
     expect(typed({ noStopSeconds: '', revengeMinutes: ' ', drawdownMax: '' })).toEqual({
       ok: true,
-      settings: { no_stop_seconds: null, revenge_minutes: null, max_trades_per_day: null, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: null },
+      settings: {
+        no_stop_seconds: null, revenge_minutes: null, max_trades_per_day: null, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: null,
+        budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null,
+      },
     })
+    expect(typed({ budget: '', lockTrigger: ' ', lockLevel: '' })).toMatchObject({ ok: true, settings: { budget_bp: null, lock_trigger_bp: null, lock_level_bp: null } })
+  })
+
+  /** Midnight is a time the broker's day can end at: `00:00` is minute 0, and only an empty box is "off". */
+  it('takes the end of the broker’s day as a time, midnight included, and the budget and the lock as percentages', () => {
+    expect(typed({ rollover: '00:00' })).toMatchObject({ ok: true, settings: { rollover_minute: 0 } })
+    expect(typed({ rollover: '23:55' })).toMatchObject({ ok: true, settings: { rollover_minute: 1_435 } })
+    expect(typed({ budget: '1.5', lockTrigger: '3', lockLevel: '3.00' })).toMatchObject({ ok: true, settings: { budget_bp: 150, lock_trigger_bp: 300, lock_level_bp: 300 } })
+    expect(textsOf({ ...DEFAULT_GUARD_SETTINGS, rollover_minute: 0, budget_bp: 150 })).toMatchObject({ rollover: '00:00', budget: '1.50' })
   })
 
   it('takes the hours on his own clock, with or without the leading zero, and a window across midnight', () => {
@@ -64,6 +84,14 @@ describe('what he types', () => {
     ['a start with no end', { allowedFrom: '09:00' }, { hours: true }],
     ['an end with no start', { allowedTo: '21:00' }, { hours: true }],
     ['a window of no length', { allowedFrom: '09:00', allowedTo: '9:00' }, { hours: true }],
+    ['a budget of nothing', { budget: '0' }, { budget: true }],
+    ['a budget over the whole account', { budget: '100.01' }, { budget: true }],
+    ['a lock trigger with a third decimal', { lockTrigger: '2.005' }, { lockTrigger: true }],
+    ['a lock that keeps more than its trigger', { lockTrigger: '2.00', lockLevel: '2.01' }, { lockLevel: true }],
+    ['a lock trigger with no level', { lockLevel: '' }, { lockLevel: true }],
+    ['a lock level with no trigger', { lockTrigger: '' }, { lockLevel: true }],
+    ['an end of day that is not on the clock', { rollover: '24:00' }, { rollover: true }],
+    ['an end of day typed as a number', { rollover: '0' }, { rollover: true }],
   ])('refuses %s, at its own box', (_name, texts, refused) => {
     expect(typed(texts)).toEqual({ ok: false, refused })
   })
@@ -77,7 +105,7 @@ describe('what he types', () => {
   it('never hands on something the schema would refuse', () => {
     const samples = ['', '0', '1', '60', '3600', '3601', '1440', '1441', '1000', '1001', '0.01', '100', '100.01', '09:00', '9:00', '23:59', '24:00', 'x']
     for (const a of samples) for (const b of samples) {
-      const parsed = parseGuardSettings({ noStopSeconds: a, revengeMinutes: b, drawdownMax: a, maxTrades: b, allowedFrom: a, allowedTo: b })
+      const parsed = parseGuardSettings({ noStopSeconds: a, revengeMinutes: b, drawdownMax: a, maxTrades: b, allowedFrom: a, allowedTo: b, budget: b, lockTrigger: a, lockLevel: b, rollover: a })
       if (parsed.ok) expect(GuardSettingsSchema.safeParse(parsed.settings).success).toBe(true)
       else expect(Object.keys(parsed.refused).length).toBeGreaterThan(0)
     }

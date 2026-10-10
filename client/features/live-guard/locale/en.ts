@@ -2,7 +2,8 @@ import type { ReactNode } from 'react'
 
 /**
  * The live guard's alerts and its status line (5L-A) — `FARSI_COPY_REVIEW.md` §40, **APPROVED by the owner,
- * 2026-10-10**. Every figure arrives already formatted, Latin, and is isolated in the Farsi.
+ * 2026-10-10**. Every figure arrives already formatted, Latin, and is isolated in the Farsi. The budget's words
+ * (5L-B1: R9, R13–R16, the budget line, four boxes of the form) are §42, PROPOSED around the five words he ruled.
  */
 const words = {
   /** The strip's accessible name. */
@@ -19,13 +20,24 @@ const words = {
     R7: (symbol: string, at: string, from: string, to: string): ReactNode => `${symbol} was opened at ${at}, outside your hours ${from}–${to}.`,
     R8: (drawdown: string, peak: string): ReactNode =>
       `Equity is ${drawdown} below the account’s closed-balance peak of ${peak}. Per-trade risk is halved.`,
+    R9: (used: string, budget: string): ReactNode => `Risk used today is ${used} — over your daily risk budget of ${budget}.`,
+    R13: (pnl: string, level: string): ReactNode =>
+      `Profit lock: the day is up ${pnl}. No new entries — move your stops to keep at least ${level} today.`,
+    R13a: (level: string): ReactNode => `Profit lock: your stops do not keep ${level} yet.`,
+    R13b: (symbol: string, lots: string): ReactNode => `${symbol} ${lots} lot was opened after the profit lock.`,
+    R14: (positions: string, left: string): ReactNode => `Open positions: ${positions} — the broker’s day ends in ${left}.`,
+    R15: (budget: string): ReactNode => `Today: daily risk budget ${budget}.`,
+    R16: (symbol: string, from: string, to: string): ReactNode => `${symbol}: the stop was moved away from price, ${from} to ${to}.`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
   /** After R4's sentence, when it applies. */
   legs: (count: string): ReactNode => `${count} positions together.`,
   halved: 'The limit is halved while the account is in drawdown.',
-  /** After an alert that did not reach his phone (5L-A-2) — `FARSI_COPY_REVIEW.md` §41, PROPOSED. */
+  /** After R15's sentence, each when the day has it. */
+  perTrade: (risk: string): ReactNode => `Risk per trade ${risk}.`,
+  lockAt: (trigger: string, level: string): ReactNode => `Profit lock at +${trigger}, keeping ${level}.`,
+  /** After an alert that did not reach his phone (5L-A-2) — `FARSI_COPY_REVIEW.md` §41, APPROVED 2026-10-10. */
   push: {
     expired: 'Not sent to your phone: the recorder did not pick it up in time.',
     silent: 'Not sent to your phone: the recorder was not answering.',
@@ -45,11 +57,24 @@ const words = {
     clock: 'Live guard is waiting: the broker’s clock has not been measured for this account yet.',
     unavailable: (rules: string): ReactNode => `Not judged right now, because MetaTrader’s deals could not be read: ${rules}.`,
     unpriced: (symbols: string): ReactNode => `Risk is not computed for ${symbols}: the journal has no instrument for it.`,
-    /** A second line, under the one above (§41, PROPOSED): whether an alert can reach his phone from this account. */
+    /** The budget line (5L-B1, §42): B, the risk used and what is left — or why the risk used is not known. */
+    budget: (budget: string, used: string, left: string): ReactNode => `Daily risk budget ${budget} · used ${used} · left ${left}.`,
+    budgetUnknown: (budget: string, reason: string): ReactNode => `Daily risk budget ${budget} · risk used is unknown: ${reason}`,
+    unknown: {
+      'no-stop': 'an open position has no stop.',
+      unpriced: 'the journal has no instrument for an open symbol.',
+      'exit-cost': 'the opening deal of an open position was not read.',
+    },
+    budgetHalved: 'Halved today: the day began in drawdown.',
+    lockWaiting: (trigger: string): ReactNode => `Profit lock at +${trigger}.`,
+    lockActive: (secured: string, level: string): ReactNode => `Profit lock is on: no new entries. Your stops keep ${secured} of ${level}.`,
+    lockActiveUnknown: (level: string): ReactNode => `Profit lock is on: no new entries. Your stops must keep ${level}.`,
+    connectorOnly: (rules: string): ReactNode => `From the connector only: ${rules} is not available on this account, which has no recorder.`,
+    /** A second line, under the one above (§41): whether an alert can reach his phone from this account. */
     noRecorder: 'No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification.',
     recorderSilent: 'Phone alerts are not going out: the recorder in MetaTrader has stopped answering.',
   },
-  /** The thresholds form on the account (5L-A-2) — `FARSI_COPY_REVIEW.md` §41, PROPOSED. */
+  /** The thresholds form on the account (5L-A-2) — `FARSI_COPY_REVIEW.md` §41, APPROVED 2026-10-10; the last four boxes are §42. */
   settings: {
     title: 'Live guard',
     intro: 'What the live guard warns you about on this account. An empty box switches that rule off. The daily loss limit and the risk per trade are the account’s own, above.',
@@ -70,6 +95,18 @@ const words = {
     hoursHint: 'On your own clock, like 09:00. Off until you set both.',
     hoursError: 'Enter a time like 09:00.',
     hoursPairError: 'Set both a start and a different end for the allowed hours, or leave both empty.',
+    budget: 'Daily risk budget (%)',
+    budgetHint: 'Of the balance at the start of the broker’s day: today’s realized loss plus the risk open to your stops.',
+    budgetError: 'Enter a percentage from 0.01 to 100.00, like 2.00 — or leave it empty to switch the rule off.',
+    lockTrigger: 'Profit lock at (%)',
+    lockTriggerHint: 'When the day is up this much: no new entries.',
+    lockTriggerError: 'Enter a percentage from 0.01 to 100.00, like 2.00 — or leave both lock boxes empty.',
+    lockLevel: 'Profit lock keeps (%)',
+    lockLevelHint: 'What your stops must then keep. Not above the box before it.',
+    lockLevelError: 'Enter a percentage from 0.01 up to “Profit lock at”, like 1.00 — fill both lock boxes, or leave both empty.',
+    rollover: 'Broker’s day ends at',
+    rolloverHint: 'Broker server time, like 23:55 or 00:00. Off until you have measured it.',
+    rolloverError: 'Enter a time like 23:55.',
     save: 'Save thresholds',
     saving: 'Saving…',
     saved: 'Saved.',

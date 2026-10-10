@@ -211,7 +211,7 @@ describe('the broker day', () => {
     const deposit = { ticket: 'DEAL:400000009', broker_time_unix: DAY_START - 60, amount_minor: 100_000 }
     const split = splitDay({ deals: [today, tomorrow, yesterday], balance_deals: [deposit] }, DAY_START)
     expect(split.history).toEqual({ pnl_minor: -15_000, peak_pnl_minor: 0 })
-    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday] })
+    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday], openingsBefore: [] })
   })
 })
 
@@ -235,7 +235,7 @@ describe('the guard’s memory is what already fired', () => {
     expect(blind.figures).toBeNull()
   })
 
-  it('has exactly the eight rules of the spec’s table, each once', () => {
+  it('has exactly the rules of the spec’s table and Addendum B’s part 1, each once', () => {
     expect(GUARD_RULES.map((rule) => rule.id)).toEqual([...RULE_IDS])
   })
 })

@@ -3,6 +3,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } 
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import type { Deal, DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { LiveReading, LiveSnapshot } from '../../shared/schemas/live.ts'
+import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
@@ -11,6 +13,7 @@ import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import type { Deliver } from './deliver.ts'
+import { RETRY_FAILED_STOPS_MS, SETTLE_STOPS_MS } from './stop-moves.ts'
 import { createGuard, RETRY_FAILED_READ_MS, type Guard } from './tick.ts'
 
 /**
@@ -31,9 +34,17 @@ import { createGuard, RETRY_FAILED_READ_MS, type Guard } from './tick.ts'
  *   day P/L = −91.35 − 9.15 = −100.50                         → R1 at 50%, exactly
  *   386000001 has been open 120 s with no stop                → R3, its second firing (60 s, then every 60 s)
  *
+ * 5L-B1, by his current rules (budget 2%, profit lock +2% keeping +1%, per trade 1%, all of 10,050.00):
+ *   budget 201.00 · lock at +201.00, keeps +100.50 · per trade 100.50   → R15, the day's numbers, once
+ *   the open position has no stop                                       → risk used unknown, so R9 is not judged; R3 is level 3
+ *   no recorder file for this login                                     → R16 is not available on this account
+ *
  * Red-proofs, each against this file alone: the deals read made on every tick; another login's deals accepted; a
  * failed read retried every tick, and never retried; the day split by the host's clock; an unbound login guarded;
- * the read's clock measurement not kept — each turned a case red. (The unique key itself is proved at the table, in
+ * the read's clock measurement not kept — each turned a case red. 5L-B1, six more: the recorder's files read on every
+ * tick; not read again when a stop changes; another login's file taken for this account's recorder; a failed recorder
+ * read never retried; the opening deals of held positions not handed to the split; the opening order's stop not handed
+ * to the widenings — each turned a case red. (The unique key itself is proved at the table, in
  * `migrate-live-guard`: here the engine already leaves out what fired, so dropping the key changes nothing.)
  */
 const originalTz = process.env.TZ
@@ -84,11 +95,18 @@ let live: LiveReading
 let history: DealsReading
 const readHistory = vi.fn(() => Promise.resolve(history))
 
+/** The recorder's event files as the connector lists them; null is a read that did not come back. */
+let recorderFiles: RecorderFileEntry[] | null
+const readRecorderFiles = vi.fn(() => Promise.resolve(recorderFiles))
+
+/** His rules of before the budget: the ceiling and the profit lock off, so a case reads R1–R8 alone. */
+const BUDGET_OFF = { ...DEFAULT_GUARD_SETTINGS, budget_bp: null, lock_trigger_bp: null, lock_level_bp: null }
+
 /** What the tick handed on to be delivered, tick by tick; the recorder is said to be answering. */
 const deliver = vi.fn<Deliver>(() => 'answering')
 
 const guardOn = (): Guard =>
-  createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, now: () => now, newId: () => testId('alert'), deliver })
+  createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver })
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -96,7 +114,9 @@ beforeEach(() => {
   now = NOW
   live = { state: 'present', snapshot: LIVE }
   history = { state: 'present', snapshot: HISTORY }
+  recorderFiles = []
   readHistory.mockClear()
+  readRecorderFiles.mockClear()
   deliver.mockClear()
 })
 afterEach(() => {
@@ -119,13 +139,22 @@ describe('a tick', () => {
         measured: { day_pnl_minor: -10_050, realized_minor: -9_135, floating_minor: -915, limit_minor: 20_100, balance_at_day_start_minor: 1_005_000 },
       },
       {
-        ...when, rule: 'R3', level: 2, subject: 'POSITION:386000001', step: 1,
+        ...when, rule: 'R15', level: 2, subject: '', step: 0,
+        measured: {
+          budget_minor: 20_100, balance_at_day_start_minor: 1_005_000, halved_by_drawdown: 0, in_drawdown: 0,
+          lock_trigger_minor: 20_100, lock_level_minor: 10_050, risk_per_trade_minor: 10_050,
+        },
+      },
+      {
+        ...when, rule: 'R3', level: 3, subject: 'POSITION:386000001', step: 1,
         measured: { symbol: 'XAUUSD', volume_lots_hundredths: 5, seconds_without_stop: 120 },
       },
     ])
+    const unknown = { state: 'unknown', reason: 'no-stop' }
     expect(guard.status()).toEqual({
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
-      unavailable: [], unpriced: [], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering',
+      unavailable: [], unpriced: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering',
+      budget: { budget_minor: 20_100, halved: false, used: unknown, lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: unknown } },
     })
   })
 
@@ -136,7 +165,7 @@ describe('a tick', () => {
     await guard.tick()
     await guardOn().tick()
     const handed = deliver.mock.calls.map(([input]) => input.fired.map((alert) => alert.rule).sort())
-    expect(handed).toEqual([['R1', 'R3'], [], []])
+    expect(handed).toEqual([['R1', 'R15', 'R3'], [], []])
     expect(deliver.mock.calls[0]?.[0]).toMatchObject({ watched: { login: LOGIN, account: { id: accountId } }, now: NOW })
     expect(deliver.mock.calls[0]?.[0].fired.map((alert) => alert.id).sort()).toEqual(listAllAlerts(temp.db).map((alert) => alert.id).sort())
   })
@@ -155,10 +184,10 @@ describe('a tick', () => {
   it('goes on judging when the delivery throws, and says so', async () => {
     const reports: unknown[] = []
     deliver.mockImplementationOnce(() => { throw new Error('EBUSY') })
-    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, now: () => now, newId: () => testId('alert'), deliver, report: (cause) => void reports.push(cause) })
+    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver, report: (cause) => void reports.push(cause) })
     await guard.tick()
     expect(reports).toHaveLength(1)
-    expect(stored()).toHaveLength(2)
+    expect(stored()).toHaveLength(3)
     expect(guard.status()).toMatchObject({ state: 'watching', reader: 'never' })
   })
 
@@ -173,7 +202,7 @@ describe('a tick', () => {
     await guard.tick()
     await guard.tick()
     await guardOn().tick()
-    expect(stored().map((alert) => [alert.rule, alert.step])).toEqual([['R1', 50], ['R3', 1]])
+    expect(stored().map((alert) => [alert.rule, alert.step])).toEqual([['R1', 50], ['R15', 0], ['R3', 1]])
   })
 
   it('repeats R3 a minute later, and stops once the stop is set', async () => {
@@ -214,7 +243,175 @@ describe('a tick', () => {
     readHistory.mockClear()
     await guard.tick()
     expect(guard.status()).toMatchObject({ broker_day: '2026-10-07', day_pnl_minor: -915, balance_at_day_start_minor: 995_865 })
-    expect(stored().filter((alert) => alert.broker_day === '2026-10-07')).toEqual([])
+    // The new day says its own numbers once (R15), and nothing of yesterday's follows it over.
+    expect(stored().filter((alert) => alert.broker_day === '2026-10-07').map((alert) => alert.rule)).toEqual(['R15'])
+  })
+})
+
+describe('the daily risk budget and the recorder’s stops (5L-B1)', () => {
+  /** The open position with its stop 10.00 below the entry: 0.05 lot × 10.00 × 100 = 50.00, and 0.35 to close it. */
+  const stopped = (stop_scaled: number): LiveSnapshot => ({ ...LIVE, positions: LIVE.positions.map((position) => ({ ...position, stop_scaled })) })
+  /** One line of the recorder's file of 10-06, `secondsAgo` before now on the broker's clock. */
+  const line = (secondsAgo: number, sl: string): string => `v1,POSITION,${String((BROKER_NOW - secondsAgo) * 1000)},${String(LOGIN)},386000001,0,XAUUSD,${sl},0.00\r\n`
+  const fileOf = (...lines: string[]): RecorderFileEntry[] => [{ name: `events-${String(LOGIN)}-20261006.csv`, text: `#hamrah-events v1\r\n${lines.join('')}` }]
+
+  /**
+   * FeneCup's shape (Addendum §12): no recorder file at all. The budget is the connector's own figures —
+   *   realized loss 91.35 + open risk 50.00 + exit cost 0.35 = 141.70 used of 201.00;
+   *   at its stop the day would stand at −91.35 − 50.00 − 0.35 = −141.70.
+   */
+  it('judges the budget from the connector alone on an account with no recorder, and says R16 is not available there', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    const guard = guardOn()
+    await guard.tick()
+    expect(guard.status()).toMatchObject({
+      state: 'watching', unavailable: [], no_recorder: ['R16'],
+      budget: {
+        budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 14_170 },
+        lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -14_170 } },
+      },
+    })
+    expect(stored().map((alert) => alert.rule)).toEqual(['R1', 'R15'])
+  })
+
+  /** The opening order carried 4145.00; the recorder then saw 4140.00 — further from price on a long. */
+  it('fires R16 from the recorder’s own line, once — on the next tick and after a restart too', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    history = { state: 'present', snapshot: { ...HISTORY, opening_orders: [{ order: 342_000_003, stop_scaled: 414_500, target_scaled: null }] } }
+    recorderFiles = fileOf(line(30, '4140.00'))
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    await guardOn().tick()
+    expect(stored().filter((alert) => alert.rule === 'R16')).toMatchObject([{
+      level: 3, subject: 'POSITION:386000001', step: 14 * 3_600 - 30, measured: { symbol: 'XAUUSD', price_scale: 100, from_scaled: 414_500, to_scaled: 414_000 },
+    }])
+    expect(guard.status()).toMatchObject({ no_recorder: [], unavailable: [] })
+  })
+
+  it('reads the recorder’s files once, and again only when a stop on an open position changes', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    recorderFiles = fileOf()
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    expect(readRecorderFiles).toHaveBeenCalledTimes(1)
+    expect(readRecorderFiles).toHaveBeenCalledWith(LOGIN)
+
+    recorderFiles = fileOf(line(1, '4135.00'))
+    live = { state: 'present', snapshot: stopped(413_500) }
+    await guard.tick()
+    expect(readRecorderFiles).toHaveBeenCalledTimes(2)
+  })
+
+  /**
+   * The reviewer's finding: the EA appends on the transaction and retries a failed append five seconds later, so the
+   * tick that sees the new stop may read a file that does not hold its line yet. Kept as complete, that read would
+   * hide the widening until he next moved a stop.
+   */
+  it('reads again on the next tick while the file does not yet hold the stop the terminal shows', async () => {
+    history = { state: 'present', snapshot: { ...HISTORY, opening_orders: [{ order: 342_000_003, stop_scaled: 414_500, target_scaled: null }] } }
+    live = { state: 'present', snapshot: stopped(414_500) }
+    recorderFiles = fileOf(line(100, '4145.00'))
+    const guard = guardOn()
+    await guard.tick()
+    live = { state: 'present', snapshot: stopped(414_000) } // he widens it; the line is not in the file yet
+    await guard.tick()
+    expect(stored().filter((alert) => alert.rule === 'R16')).toEqual([])
+    recorderFiles = fileOf(line(100, '4145.00'), line(4, '4140.00'))
+    await guard.tick()
+    expect(stored().filter((alert) => alert.rule === 'R16')).toMatchObject([{ measured: { from_scaled: 414_500, to_scaled: 414_000 } }])
+    expect(readRecorderFiles).toHaveBeenCalledTimes(3)
+    await guard.tick() // the file says what the terminal says: settled, and not read again
+    expect(readRecorderFiles).toHaveBeenCalledTimes(3)
+  })
+
+  it('stops re-reading a file that never catches up after a minute', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    recorderFiles = fileOf(line(100, '4145.00'))
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    expect(readRecorderFiles).toHaveBeenCalledTimes(2)
+    now = new Date(NOW.getTime() + SETTLE_STOPS_MS)
+    await guard.tick()
+    expect(readRecorderFiles).toHaveBeenCalledTimes(2)
+  })
+
+  /** Today's file torn mid-line: the lost line may be the widening, so the day is "not read", never "nothing happened". */
+  it('says R16 could not be judged when today’s file lost a line', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    recorderFiles = [{ name: `events-${String(LOGIN)}-20261006.csv`, text: `#hamrah-events v1\r\n${line(30, '4140.00')}v1,POSITION,17` }]
+    const guard = guardOn()
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ unavailable: ['R16'], no_recorder: [] })
+    recorderFiles = [{ name: `events-${String(LOGIN)}-20261006.csv`, unreadable: true }]
+    await guardOn().tick()
+    expect(stored().filter((alert) => alert.rule === 'R16')).toEqual([])
+  })
+
+  /** Widened and then stopped out between two ticks: the position is gone from the terminal, and R16 still fires. */
+  it('fires R16 for a position that closed before the next tick saw it', async () => {
+    history = { state: 'present', snapshot: { ...HISTORY, opening_orders: [{ order: 342_000_003, stop_scaled: 414_500, target_scaled: null }] } }
+    live = { state: 'present', snapshot: { ...LIVE, positions: [] } }
+    recorderFiles = fileOf(line(30, '4140.00'))
+    await guardOn().tick()
+    expect(stored().filter((alert) => alert.rule === 'R16')).toMatchObject([{ subject: 'POSITION:386000001', measured: { from_scaled: 414_500, to_scaled: 414_000 } }])
+  })
+
+  it('says R16 could not be judged when the files were not read, and waits a minute before reading again', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    recorderFiles = null
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ unavailable: ['R16'], no_recorder: [] })
+    expect(readRecorderFiles).toHaveBeenCalledTimes(1)
+
+    now = new Date(NOW.getTime() + RETRY_FAILED_STOPS_MS)
+    recorderFiles = fileOf()
+    await guard.tick()
+    expect(readRecorderFiles).toHaveBeenCalledTimes(2)
+    expect(guard.status()).toMatchObject({ unavailable: [] })
+  })
+
+  /**
+   * The profit lock end to end: the floating profit lifts the day to +208.65 against a trigger of 201.00, so R13 fires
+   * and records the newest deal it saw. Fifteen seconds later he opens another position: its deal is stamped after
+   * that one, so R13b fires — read back from the stored row, which is the lock's whole memory.
+   */
+  it('locks the day from the stored alert, and flags a position opened after it', async () => {
+    live = { state: 'present', snapshot: { ...stopped(414_000), account: { ...LIVE.account, equity_minor: LIVE.account.balance_minor + 30_000 } } }
+    const guard = guardOn()
+    await guard.tick()
+    expect(stored().filter((alert) => alert.rule === 'R13')).toMatchObject([{ level: 3, measured: { day_pnl_minor: 20_865, trigger_minor: 20_100, deals_until_unix: BROKER_NOW - 120 } }])
+    expect(guard.status()).toMatchObject({ budget: { lock: { state: 'active' } } })
+
+    now = new Date(NOW.getTime() + 15_000)
+    const added = { ...LIVE.positions[0], ticket: 'POSITION:387000001', stop_scaled: 414_000, opened_broker_time_unix: BROKER_NOW + 10 } as LiveSnapshot['positions'][number]
+    live = { state: 'present', snapshot: { account: { ...LIVE.account, equity_minor: LIVE.account.balance_minor + 30_000 }, positions: [...stopped(414_000).positions, added] } }
+    history = { state: 'present', snapshot: { ...HISTORY, deals: [...HISTORY.deals, deal(342_000_009, 387_000_001, 'IN', BROKER_NOW + 10)] } }
+    await guardOn().tick() // a restart in between: the lock is the row, not anything in memory
+    expect(stored().filter((alert) => alert.rule === 'R13b')).toMatchObject([{ level: 3, subject: 'POSITION:387000001' }])
+    expect(stored().filter((alert) => alert.rule === 'R13')).toHaveLength(1)
+  })
+
+  /** Another login's file in the folder is not this account's recorder: it is still "none" here. */
+  it('does not take another login’s event file for this account’s recorder', async () => {
+    recorderFiles = [{ name: 'events-96938-20261006.csv', text: '#hamrah-events v1\r\n' }]
+    const guard = guardOn()
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ no_recorder: ['R16'] })
+  })
+
+  /** A position held across the broker's midnight: its opening deal is yesterday's, and its exit cost is still read. */
+  it('still knows the exit cost of a position opened before the broker’s midnight', async () => {
+    const guard = guardOn()
+    now = new Date(NOW.getTime() + 11 * 3_600_000) // broker 01:00 on 10-07
+    live = { state: 'present', snapshot: stopped(414_000) }
+    await guard.tick()
+    // Day start 9,958.65; 2% = 199.17. Nothing realized today; 50.00 to the stop and 0.35 to close.
+    expect(guard.status()).toMatchObject({ broker_day: '2026-10-07', budget: { budget_minor: 19_917, used: { state: 'known', open_risk_minor: 5_035, used_minor: 5_035 } } })
   })
 })
 
@@ -261,7 +458,7 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     await guard.tick()
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8'], day_pnl_minor: null })
+    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R13', 'R13a', 'R13b', 'R15'], day_pnl_minor: null, budget: null })
     expect(readHistory).toHaveBeenCalledTimes(1)
 
     now = new Date(NOW.getTime() + RETRY_FAILED_READ_MS)
@@ -298,7 +495,7 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     // R1 would have fired at 75% from −91.35 − 9.50 realized and −9.15 still floating; it must not.
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', day_pnl_minor: null, unavailable: ['R1', 'R2', 'R4', 'R5', 'R8'] })
+    expect(guard.status()).toMatchObject({ state: 'watching', day_pnl_minor: null, unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R13', 'R13a', 'R13b', 'R15'] })
 
     // The next tick's snapshot has caught up: flat, at the new balance. It reads at once, not a minute later.
     live = { state: 'present', snapshot: { account: { ...LIVE.account, balance_minor: 995_865 - 950, equity_minor: 995_865 - 950 }, positions: [] } }
@@ -310,7 +507,7 @@ describe('what the guard does not judge from', () => {
   })
 
   it('judges by the thresholds he saved, and by nothing when he switches a rule off', async () => {
-    saveGuardSettings(temp.db, accountId, { no_stop_seconds: null, revenge_minutes: 15, max_trades_per_day: 1, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: 300 }, INSTANT)
+    saveGuardSettings(temp.db, accountId, { ...BUDGET_OFF, no_stop_seconds: null, revenge_minutes: 15, max_trades_per_day: 1, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: 300 }, INSTANT)
     await guardOn().tick()
     expect(stored().map((alert) => [alert.rule, alert.step])).toEqual([['R1', 50], ['R6', 2]])
   })

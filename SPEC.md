@@ -47,6 +47,8 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > alerts it measures. It warns and never acts — "it never places, modifies or cancels an order" below is unchanged,
 > and a warning still never blocks a save. Statistics, charts and every other item of the list above stay out; the
 > rest of MetaTrader integration is `PHASE2_MT5_FILL_SPEC.md`'s and the day sync's, each ruled in on its own.
+> The guard's **daily risk budget and profit lock** (`HAMRAH_LIVE_ASSISTANT_ADDENDUM_B` v0.3, part 1; D-403 … D-410) are
+> part of it: more figures it measures and warns about, and still nothing it does. A prop-firm rule tracker stays out.
 >
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.

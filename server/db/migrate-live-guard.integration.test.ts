@@ -73,10 +73,13 @@ describe('0018 on a journal that already exists', () => {
 
     expect(listAccounts(journal)).toEqual(accounts)
     expect(listAllCards(journal)).toEqual(cards)
-    expect(listAllGuardSettings(journal)).toEqual([])
+    // Raw SQL: the repository now names 0020's columns too, which a journal at 0018 does not have yet.
+    expect(journal.prepare('SELECT * FROM account_guard_settings').all()).toEqual([])
     expect(countAlerts(journal, alpari.id)).toBe(0)
     // An account that never saved the form is guarded by his current rules — from the code, not from a seeded row.
-    expect(getGuardSettings(journal, alpari.id)).toEqual(DEFAULT_GUARD_SETTINGS)
+    // Read on a journal at the latest migration, which is the only one the repository reads.
+    expect(getGuardSettings(temp.db, createAccount(temp.db, makeAccount()).id)).toEqual(DEFAULT_GUARD_SETTINGS)
+    expect(listAllGuardSettings(temp.db)).toEqual([])
     expect(journal.pragma('foreign_key_check')).toEqual([])
   })
 })
@@ -90,7 +93,7 @@ describe('account_guard_settings', () => {
 
   it('round-trips every threshold, a null as off, and a second save replaces the first', () => {
     const account = createAccount(temp.db, makeAccount())
-    const mine = { no_stop_seconds: 45, revenge_minutes: 20, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250 }
+    const mine = { ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 45, revenge_minutes: 20, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250 }
     expect(saveGuardSettings(temp.db, account.id, mine, INSTANT)).toEqual(mine)
     const off = { ...mine, no_stop_seconds: null, max_trades_per_day: null, allowed_from_minute: null, allowed_to_minute: null }
     expect(saveGuardSettings(temp.db, account.id, off, INSTANT)).toEqual(off)

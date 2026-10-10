@@ -14,6 +14,9 @@ import styles from './GuardSettingsForm.module.css'
  * form. Under the account's own form, because the two limits the guard also judges by — the daily loss and the risk
  * per trade — are the account's, set there, and are deliberately not repeated here: one rule, one number (D-388).
  *
+ * The daily risk budget, the profit lock's trigger and level, and when the broker's day ends (5L-B1) are four more
+ * boxes of the same form. The day's end is empty until he has measured it, and R14 is off until then.
+ *
  * Validation only; no rule lives here. An empty box switches its rule off, which is how R6 and R7 start. A save that
  * fails keeps what he typed (UX rule 4), and the form is its own — saving it never touches the account above.
  */
@@ -82,6 +85,10 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
         {box('maxTrades', words.maxTrades, words.maxTradesHint, words.maxTradesError, '', 'numeric')}
         {box('allowedFrom', words.hoursFrom, words.hoursHint, words.hoursError, '09:00', 'text')}
         {box('allowedTo', words.hoursTo, words.hoursHint, words.hoursError, '21:00', 'text')}
+        {box('budget', words.budget, words.budgetHint, words.budgetError, '2.00', 'decimal')}
+        {box('lockTrigger', words.lockTrigger, words.lockTriggerHint, words.lockTriggerError, '2.00', 'decimal')}
+        {box('lockLevel', words.lockLevel, words.lockLevelHint, words.lockLevelError, '1.00', 'decimal')}
+        {box('rollover', words.rollover, words.rolloverHint, words.rolloverError, '', 'text')}
       </div>
       {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
       {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}

@@ -1,0 +1,71 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { ROOT, SCANNED_DIRECTORIES, sourceFilesUnder } from '../source-files.ts'
+
+/**
+ * **Two risk measures, and each consumer reads only its own** (5L-B1; Addendum B §3).
+ *
+ *   recorded risk    the stop when set (D-299)          the card, its R multiple, statistics      never the daily budget
+ *   live open risk   each open position's stop NOW      the daily budget and the guard's rules    never anything on a card
+ *
+ * A stop moved to break-even risks nothing *now* and the trade still *recorded* its full risk: read one for the other
+ * and either the budget stays used by a trade that is safe, or a card records a trade that risked nothing.
+ *
+ * The guarantee is where each may be **named at all**, in the style of `shown-only-stops.test.ts`: the live measure's
+ * functions live in `shared/live-guard/budget.ts` and are imported only by the guard; the guard names none of the
+ * card's. A new file crossing either way fails here, and adding it to a list is the review's question.
+ *
+ * Tests are not scanned: `budget.test.ts` names both, to prove a moved stop changes one and not the other.
+ *
+ * Red-proofs, each run against this file alone (two): `initialRiskMinor` named in `r9-budget.ts`; `live-guard/budget.ts`
+ * named in `shared/trade-outcome.ts` — each turned a case below red.
+ */
+const sources = SCANNED_DIRECTORIES
+  .flatMap((directory) => sourceFilesUnder(directory))
+  .filter((file) => !file.endsWith('.test.ts') && !file.endsWith('.test.tsx'))
+  .map((file) => ({ file, text: readFileSync(join(ROOT, file), 'utf8') }))
+
+/** The live measure: `budget.ts` itself, by its path, and the names it exports. */
+const LIVE = /live-guard\/budget\.ts|['"]\.\/budget\.ts['"]|\b(?:liveRiskMinor|exitCostMinor|dayBudget|roomMinor|startedInDrawdown)\b/
+
+/** The files allowed to name the live measure, and what each does with it. All of them are the guard. */
+const LIVE_READERS: Readonly<Record<string, string>> = {
+  'shared/live-guard/budget.ts': 'the formulas',
+  'shared/live-guard/evaluate.ts': 'computes the day’s budget once for every rule',
+  'shared/live-guard/rule.ts': 'the context a rule reads',
+  'shared/live-guard/r4-position-risk.ts': 'R4 — the per-trade risk, judged live and stored on no card',
+  'shared/live-guard/status.ts': 'the day view’s budget line',
+}
+
+/** The recorded measure: the stop a card holds, and the functions that turn it into a risk or an R multiple. */
+const RECORDED = /\b(?:stop_price_scaled|initialRiskMinor|tradeOutcome|plannedRrHundredths|balance_at_plan_minor)\b|trade-outcome\.ts|stop-evidence\.ts|cards\/risk\/(?:recompute|PositionSummary)/
+
+describe('the live open risk', () => {
+  it('is named only by the guard', () => {
+    expect(sources.filter(({ file, text }) => LIVE.test(text) && !(file in LIVE_READERS)).map(({ file }) => file)).toEqual([])
+  })
+
+  it('is still named by every file on the list, so the list cannot rot into a blanket pass', () => {
+    const naming = sources.filter(({ text }) => LIVE.test(text)).map(({ file }) => file)
+    expect(Object.keys(LIVE_READERS).filter((file) => !naming.includes(file))).toEqual([])
+  })
+
+  it('is never read by a card, a card kind, the day sync, the stop evidence or the statistics a card feeds', () => {
+    const cardSide = sources.filter(({ file }) =>
+      file.startsWith('client/features/cards/') || file.startsWith('shared/card-kinds/') || file.startsWith('shared/day-sync/')
+      || file.startsWith('shared/stops/') || file === 'shared/trade-outcome.ts' || file === 'shared/risk.ts')
+    expect(cardSide.length).toBeGreaterThan(20)
+    expect(cardSide.filter(({ text }) => /live-guard\//.test(text)).map(({ file }) => file)).toEqual([])
+  })
+})
+
+describe('the recorded risk', () => {
+  it('is never named by the guard: no rule and no budget figure reads the stop a card holds', () => {
+    const guard = sources.filter(({ file }) => file.startsWith('shared/live-guard/') || file.startsWith('server/live/') || file.startsWith('client/features/live-guard/'))
+    expect(guard.length).toBeGreaterThan(20)
+    expect(guard.filter(({ text }) => RECORDED.test(text)).map(({ file }) => file)).toEqual([])
+  })
+})

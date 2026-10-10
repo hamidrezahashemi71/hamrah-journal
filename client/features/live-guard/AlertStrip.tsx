@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
-import type { GuardStatus } from '../../../shared/live-guard/status.ts'
+import { formatMinor } from '../../../shared/money.ts'
+import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { clockTime } from '../cards/time.ts'
@@ -21,6 +22,8 @@ import styles from './AlertStrip.module.css'
  *   A past day shows its alerts and no status: nothing about now belongs to it.
  * - **An alert that did not reach his phone says so** (5L-A-2), and an account no alert can reach his phone from says
  *   that once, in a line of its own.
+ * - **Today, the daily risk budget in one line** (5L-B1): the budget, the risk used and what is left — or, when the
+ *   risk used is not known, why — and the profit lock's state. An account judged from the connector alone says so.
  * - **Nothing at all** when this process runs no guard and the day has no alerts.
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
@@ -34,6 +37,7 @@ export function AlertStrip({ accountId, day, today, currency }: { accountId: str
   const status = live ? guardLine(data.guard, accountId, words) : null
   if (data.alerts.length === 0 && status === null) return null
   const phone = live ? phoneLine(data.guard, accountId, words) : null
+  const budget = live ? budgetLines(data.guard, accountId, words, currency) : []
   const pushes = new Map(data.pushes.map((push) => [push.alert_id, push]))
 
   return (
@@ -41,6 +45,13 @@ export function AlertStrip({ accountId, day, today, currency }: { accountId: str
       {status !== null && (
         <p className={styles.status} role="status" data-guard={data.guard.state}>
           {status}
+        </p>
+      )}
+      {budget.length > 0 && (
+        <p className={styles.status} data-budget>
+          {budget.map((part, index) => (
+            <span key={index}>{index > 0 ? ' ' : ''}{part}</span>
+          ))}
         </p>
       )}
       {phone !== null && (
@@ -56,7 +67,7 @@ export function AlertStrip({ accountId, day, today, currency }: { accountId: str
               <span className={styles.rule} dir="ltr">{alert.rule}</span>
               <span className={styles.text}>
                 {alertText(alert, words, currency)}
-                {alertNotes(alert, words).map((note, index) => (
+                {alertNotes(alert, words, currency).map((note, index) => (
                   <span key={index} className={styles.note}> {note}</span>
                 ))}
                 <Unsent note={pushNote(pushes.get(alert.id), words)} />
@@ -81,6 +92,35 @@ function Unsent({ note }: { note: ReactNode }) {
 function phoneLine(guard: GuardStatus, accountId: string, words: Words<typeof en>): { reader: string; line: ReactNode } | null {
   if (guard.state !== 'watching' || guard.account_id !== accountId || guard.reader === 'answering') return null
   return { reader: guard.reader, line: guard.reader === 'never' ? words.guard.noRecorder : words.guard.recorderSilent }
+}
+
+/**
+ * The daily risk budget as sentences of one line, in order: the budget with what is used and left (or why that is not
+ * known), that it is halved, the profit lock, and — on an account with no recorder — which rules it does without.
+ * Empty when this account is not the one being watched, or today's deals were not read.
+ */
+function budgetLines(guard: GuardStatus, accountId: string, words: Words<typeof en>, currency: string): ReactNode[] {
+  if (guard.state !== 'watching' || guard.account_id !== accountId) return []
+  const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
+  const connectorOnly = guard.no_recorder.length > 0 ? [words.guard.connectorOnly(guard.no_recorder.join(', '))] : []
+  return [...(guard.budget === null ? [] : budgetParts(guard.budget, words, money)), ...connectorOnly]
+}
+
+function budgetParts(budget: BudgetStatus, words: Words<typeof en>, money: (minor: number) => string): ReactNode[] {
+  const parts: ReactNode[] = []
+  if (budget.budget_minor !== null) {
+    parts.push(budget.used.state === 'known'
+      ? words.guard.budget(money(budget.budget_minor), money(budget.used.used_minor), money(budget.budget_minor - budget.used.used_minor))
+      : words.guard.budgetUnknown(money(budget.budget_minor), words.guard.unknown[budget.used.reason]))
+    if (budget.halved) parts.push(words.guard.budgetHalved)
+  }
+  if (budget.lock !== null) {
+    const { state, trigger_minor, level_minor, secured } = budget.lock
+    if (state === 'waiting') parts.push(words.guard.lockWaiting(money(trigger_minor)))
+    else if (secured.state === 'known') parts.push(words.guard.lockActive(money(secured.secured_minor), money(level_minor)))
+    else parts.push(words.guard.lockActiveUnknown(money(level_minor)))
+  }
+  return parts
 }
 
 /** The one line about the guard itself; null when there is nothing to say (no guard runs in this process). */

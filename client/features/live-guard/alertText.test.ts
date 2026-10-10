@@ -38,12 +38,27 @@ describe('alertText', () => {
     )
   })
 
+  it('says the budget’s rules (5L-B1) with theirs', () => {
+    expect(said('R9', { used_minor: 200_001, budget_minor: 200_000 })).toBe('Risk used today is 2,000.01 USD — over your daily risk budget of 2,000.00 USD.')
+    expect(said('R13', { day_pnl_minor: 200_000, lock_level_minor: 100_000 })).toBe(
+      'Profit lock: the day is up 2,000.00 USD. No new entries — move your stops to keep at least 1,000.00 USD today.',
+    )
+    expect(said('R13a', { secured_minor: 90_000, lock_level_minor: 100_000 })).toBe('Profit lock: your stops do not keep 1,000.00 USD yet.')
+    expect(said('R13b', { symbol: 'XAUUSD', volume_lots_hundredths: 10 })).toBe('XAUUSD 0.10 lot was opened after the profit lock.')
+    expect(said('R14', { open_positions: 2, seconds_left: 900 })).toBe('Open positions: 2 — the broker’s day ends in 15 min.')
+    expect(said('R15', { budget_minor: 200_000 })).toBe('Today: daily risk budget 2,000.00 USD.')
+    expect(said('R16', { symbol: 'XAUUSD', price_scale: 100, from_scaled: 414_000, to_scaled: 413_500 })).toBe(
+      'XAUUSD: the stop was moved away from price, 4140.00 to 4135.00.',
+    )
+    expect(said('R16', { symbol: 'XAUUSD', from_scaled: 414_000, to_scaled: 413_500 })).toBe('XAUUSD: the stop was moved away from price, ? to ?.')
+  })
+
   it('says a short as a short', () => {
     expect(said('R4', { symbol: 'US30', direction: 'SHORT', risk_minor: 12_000, limit_minor: 10_000 })).toContain('US30 short')
   })
 
   it('names a rule it has no sentence for, rather than dropping the alert', () => {
-    expect(said('R9', { wc_minor: 1 })).toBe('Rule R9 fired.')
+    expect(said('R10', { q: 1 })).toBe('Rule R10 fired.')
   })
 
   it('prints a figure that is not there as ?, never as a zero that reads as a measurement', () => {
@@ -54,11 +69,22 @@ describe('alertText', () => {
 
 describe('alertNotes', () => {
   it('adds how many legs were summed and that the limit was halved, only when they apply', () => {
-    expect(alertNotes(alert('R4', { positions: 1, halved_by_drawdown: 0 }), words)).toEqual([])
-    expect(alertNotes(alert('R4', { positions: 2, halved_by_drawdown: 1 }), words)).toEqual([
+    expect(alertNotes(alert('R4', { positions: 1, halved_by_drawdown: 0 }), words, 'USD')).toEqual([])
+    expect(alertNotes(alert('R4', { positions: 2, halved_by_drawdown: 1 }), words, 'USD')).toEqual([
       '2 positions together.', 'The limit is halved while the account is in drawdown.',
     ])
-    expect(alertNotes(alert('R3', { seconds_without_stop: 60 }), words)).toEqual([])
+    expect(alertNotes(alert('R3', { seconds_without_stop: 60 }), words, 'USD')).toEqual([])
+  })
+
+  it('adds the day’s other numbers after R15, each only when the day has it', () => {
+    const whole = { budget_minor: 100_000, risk_per_trade_minor: 50_000, lock_trigger_minor: 200_000, lock_level_minor: 100_000, halved_by_drawdown: 1, in_drawdown: 1 }
+    expect(alertNotes(alert('R15', whole), words, 'USD')).toEqual([
+      'Risk per trade 500.00 USD.', 'Profit lock at +2,000.00 USD, keeping 1,000.00 USD.', 'The limit is halved while the account is in drawdown.',
+    ])
+    expect(alertNotes(alert('R15', { budget_minor: 200_000, halved_by_drawdown: 0, in_drawdown: 0 }), words, 'USD')).toEqual([])
+    // R13 carries the lock's level too, under its own trigger's name: it is its sentence, not a note.
+    expect(alertNotes(alert('R13', { day_pnl_minor: 200_000, trigger_minor: 200_000, lock_level_minor: 100_000 }), words, 'USD')).toEqual([])
+    expect(alertNotes(alert('R14', { open_positions: 3, seconds_left: 300 }), words, 'USD')).toEqual([])
   })
 })
 

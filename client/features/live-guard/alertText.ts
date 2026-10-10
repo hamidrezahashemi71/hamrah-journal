@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../shared/money.ts'
+import { formatScaled } from '../../../shared/price.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
 import { PUSH_UNSENT, type AlertPush } from '../../../shared/schemas/alert-push.ts'
 import type { Words } from '../../app/locale/words.ts'
@@ -46,6 +47,8 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
   const duration = (key: string): string => figure(key, (seconds) => durationText(seconds, words.units))
   const clock = (key: string): string => figure(key, clockOfMinute)
   const symbol = textOf(measured, 'symbol')
+  const scale = numberOf(measured, 'price_scale')
+  const price = (key: string): string => (scale === null || scale <= 0 ? MISSING : figure(key, (scaled) => formatScaled(scaled, scale)))
 
   const sentences: Record<string, () => ReactNode> = {
     R1: () => words.rule.R1(String(alert.step), money('day_pnl_minor'), money('limit_minor')),
@@ -56,6 +59,13 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R6: () => words.rule.R6(count('trades'), count('max_trades_per_day')),
     R7: () => words.rule.R7(symbol, clock('local_minute'), clock('allowed_from_minute'), clock('allowed_to_minute')),
     R8: () => words.rule.R8(money('drawdown_minor'), money('peak_balance_minor')),
+    R9: () => words.rule.R9(money('used_minor'), money('budget_minor')),
+    R13: () => words.rule.R13(money('day_pnl_minor'), money('lock_level_minor')),
+    R13a: () => words.rule.R13a(money('lock_level_minor')),
+    R13b: () => words.rule.R13b(symbol, figure('volume_lots_hundredths', formatLots)),
+    R14: () => words.rule.R14(count('open_positions'), duration('seconds_left')),
+    R15: () => words.rule.R15(money('budget_minor')),
+    R16: () => words.rule.R16(symbol, price('from_scaled'), price('to_scaled')),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }
@@ -71,11 +81,23 @@ export function pushNote(push: AlertPush | undefined, words: GuardWords): ReactN
   return words.push.refused(push.error_code > 0 ? String(push.error_code) : MISSING)
 }
 
-/** What follows R4's sentence: how many legs were summed, and whether the limit was halved. */
-export function alertNotes(alert: AlertEvent, words: GuardWords): ReactNode[] {
-  const legs = numberOf(alert.measured, 'positions')
+/**
+ * What follows a sentence, each read off the figure that carries it and never off the rule's id: how many legs were
+ * summed (R4, R9), the day's other numbers (R15's `risk_per_trade_minor` and `lock_trigger_minor`), and that a limit
+ * was halved.
+ */
+export function alertNotes(alert: AlertEvent, words: GuardWords, currency: string): ReactNode[] {
+  const { measured } = alert
+  const money = (key: string): string | null => {
+    const minor = numberOf(measured, key)
+    return minor === null ? null : `${formatMinor(Math.abs(minor))} ${currency}`
+  }
+  const legs = numberOf(measured, 'positions')
+  const [perTrade, trigger, level] = [money('risk_per_trade_minor'), money('lock_trigger_minor'), money('lock_level_minor')]
   return [
     ...(legs !== null && legs > 1 ? [words.legs(String(legs))] : []),
-    ...(numberOf(alert.measured, 'halved_by_drawdown') === 1 ? [words.halved] : []),
+    ...(perTrade !== null ? [words.perTrade(perTrade)] : []),
+    ...(trigger !== null && level !== null ? [words.lockAt(trigger, level)] : []),
+    ...(numberOf(measured, 'halved_by_drawdown') === 1 ? [words.halved] : []),
   ]
 }

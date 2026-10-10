@@ -9,6 +9,13 @@ import { IdSchema, IsoInstantSchema } from './primitives.ts'
  * A null switches its rule off. R1's limit and R4's are the account's own `daily_loss_max_bp` and `risk_pct_max_bp`,
  * so one rule never has two numbers. The DDL holds the same ranges by name; this is the row as the code reads it.
  */
+/**
+ * His current rules for the budget and the profit lock (Addendum B, rulings B1 and B3: 2%, +2%, +1%), and no end of the
+ * broker's day until he has measured it (V7). One object, read three times: by `DEFAULT_GUARD_SETTINGS`, by a stored
+ * row that predates migration 0020, and — as the same numbers in SQL — by 0020's own back-fill.
+ */
+const BUDGET_DEFAULTS = { budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null } as const
+
 const fields = {
   /** R3: an open position with no stop for this long. */
   no_stop_seconds: z.int().min(1).max(3600).nullable(),
@@ -21,6 +28,13 @@ const fields = {
   allowed_to_minute: z.int().min(0).max(1439).nullable(),
   /** R8: drawdown from the account's closed-balance peak, in basis points of that peak. */
   drawdown_max_bp: z.int().min(1).max(10_000).nullable(),
+  /** R9: the daily risk budget, in basis points of the balance at broker-day start (Addendum B, B1). */
+  budget_bp: z.int().min(1).max(10_000).nullable(),
+  /** R13: the day's P/L at which the profit lock begins, and the profit the stops must then keep — both of that balance. */
+  lock_trigger_bp: z.int().min(1).max(10_000).nullable(),
+  lock_level_bp: z.int().min(1).max(10_000).nullable(),
+  /** R14: when the broker's day ends, as a minute of the BROKER's day. His own measurement (V7); null until he types it. */
+  rollover_minute: z.int().min(0).max(1439).nullable(),
 }
 
 interface Hours {
@@ -34,19 +48,44 @@ const hoursAreAWindow = (hours: Hours): boolean =>
 
 const HOURS_MESSAGE = 'the allowed hours need both a start and a different end, or neither'
 
-export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE)
+interface Lock {
+  readonly lock_trigger_bp: number | null
+  readonly lock_level_bp: number | null
+}
 
-/** The stored row — what a backup carries. */
+/** Both or neither, and the level never above the trigger — `profit_lock_is_both_or_neither` and `…_level_within_trigger`. */
+const lockIsAPair = (lock: Lock): boolean =>
+  lock.lock_trigger_bp === null ? lock.lock_level_bp === null : lock.lock_level_bp !== null && lock.lock_level_bp <= lock.lock_trigger_bp
+
+const LOCK = { message: 'the profit lock needs both its trigger and a level no higher than it, or neither', path: ['lock_level_bp'] }
+
+export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
+
+/**
+ * The stored row — what a backup carries. **The four budget fields default here and only here**: a backup taken
+ * before 0020 holds rows without them, and such a row restores as 0020 would have left it. The form's own schema above
+ * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
+ */
 export const GuardSettingsRowSchema = z
-  .strictObject({ account_id: IdSchema, ...fields, updated_at: IsoInstantSchema })
+  .strictObject({
+    account_id: IdSchema,
+    ...fields,
+    budget_bp: fields.budget_bp.default(BUDGET_DEFAULTS.budget_bp),
+    lock_trigger_bp: fields.lock_trigger_bp.default(BUDGET_DEFAULTS.lock_trigger_bp),
+    lock_level_bp: fields.lock_level_bp.default(BUDGET_DEFAULTS.lock_level_bp),
+    rollover_minute: fields.rollover_minute.default(BUDGET_DEFAULTS.rollover_minute),
+    updated_at: IsoInstantSchema,
+  })
   .refine(hoursAreAWindow, HOURS_MESSAGE)
+  .refine(lockIsAPair, LOCK)
 
 export type GuardSettings = z.infer<typeof GuardSettingsSchema>
 export type GuardSettingsRow = z.infer<typeof GuardSettingsRowSchema>
 
 /**
  * **His current rules — what an account with no row is guarded by** (spec §3 L-A's defaults). Defined here and nowhere
- * else: migration 0018 seeds nothing. R6 and R7 are off until he sets them.
+ * else: migration 0018 seeds nothing. R6 and R7 are off until he sets them, and so is R14: the end of the broker's day is
+ * his to measure first (V7). The budget and the profit lock are Addendum B's rulings B1 and B3 (2%, +2%, +1%).
  */
 export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   no_stop_seconds: 60,
@@ -55,4 +94,5 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   allowed_from_minute: null,
   allowed_to_minute: null,
   drawdown_max_bp: 300,
+  ...BUDGET_DEFAULTS,
 }

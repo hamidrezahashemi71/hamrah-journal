@@ -1,4 +1,5 @@
 import { formatMinor } from '../../money.ts'
+import { formatScaled } from '../../price.ts'
 import type { AlertLevel, Measured } from '../../schemas/alert-event.ts'
 import type { RuleId } from '../facts.ts'
 import { PUSH_TEXT_MAX, pushSafe } from './queue-line.ts'
@@ -34,6 +35,12 @@ function figures(alert: PushAlert, currency: string) {
     lots: (key: string): string => number(key, (hundredths) => `${String(Math.trunc(hundredths / 100))}.${pad(hundredths % 100)}`),
     duration: (key: string): string => number(key, (seconds) => (seconds < 60 ? `${String(seconds)} s` : `${String(Math.trunc(seconds / 60))} min`)),
     clock: (key: string): string => number(key, (minute) => `${pad(Math.trunc(minute / 60))}:${pad(minute % 60)}`),
+    /** A price, at the scale the alert measured it in. */
+    price: (key: string): string => {
+      const scale = alert.measured.price_scale
+      return typeof scale === 'number' && scale > 0 ? number(key, (scaled) => formatScaled(scaled, scale)) : MISSING
+    },
+    has: (key: string): boolean => typeof alert.measured[key] === 'number',
   }
 }
 
@@ -48,6 +55,18 @@ const SENTENCES: Record<RuleId, Say> = {
   R6: (_alert, read) => `trade ${read.count('trades')} today - your maximum is ${read.count('max_trades_per_day')}`,
   R7: (_alert, read) => `${read.symbol} opened at ${read.clock('local_minute')} outside ${read.clock('allowed_from_minute')}-${read.clock('allowed_to_minute')}`,
   R8: (_alert, read) => `equity is ${read.money('drawdown_minor')} below the peak of ${read.money('peak_balance_minor')}`,
+  R9: (_alert, read) => `risk used ${read.money('used_minor')} is over your daily risk budget ${read.money('budget_minor')}`,
+  R13: (_alert, read) => `profit lock - the day is up ${read.money('day_pnl_minor')}. No new entries - move stops to keep ${read.money('lock_level_minor')}`,
+  R13a: (_alert, read) => `profit lock - your stops do not keep ${read.money('lock_level_minor')} yet`,
+  R13b: (_alert, read) => `${read.symbol} ${read.lots('volume_lots_hundredths')} lot opened after the profit lock`,
+  R14: (_alert, read) => `${read.count('open_positions')} open ${read.duration('seconds_left')} before the broker day ends`,
+  R15: (_alert, read) => [
+    `today - risk budget ${read.money('budget_minor')}`,
+    ...(read.has('risk_per_trade_minor') ? [`per trade ${read.money('risk_per_trade_minor')}`] : []),
+    ...(read.has('lock_trigger_minor') ? [`profit lock at ${read.money('lock_trigger_minor')} keeps ${read.money('lock_level_minor')}`] : []),
+    ...(_alert.measured.in_drawdown === 1 ? ['in drawdown'] : []),
+  ].join(' - '),
+  R16: (_alert, read) => `${read.symbol} stop moved away from price - ${read.price('from_scaled')} to ${read.price('to_scaled')}`,
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

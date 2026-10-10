@@ -9,6 +9,11 @@ import type en from './en.ts'
  * `حد ضرر`, `سقف ضرر روزانه` (§14), `ریسک هر معامله`, `متاتریدر`, `رابط` (§22), `ساعت بروکر`, `معامله`, `حساب`, `ژورنال`.
  * His words: «نگهبان ریسک» for *live guard*, «اکوئیتی» for *equity*, «اوج موجودی حساب» for the closed-balance peak and
  * «دراودان» for *drawdown*. Figures stay Latin and isolated.
+ *
+ * §41 — **APPROVED by the owner, 2026-10-10** (5L-B1's dialog): «آستانه‌ها» and «بازهٔ بعد از ضرر» kept; a phone alert is
+ * «نوتیفیکیشن», the Windows one «نوتیفیکیشن ویندوز»; a rule that is off is «غیرفعال», not «خاموش».
+ * §42 — PROPOSED (5L-B1), around the five words he ruled in the same dialog: «سقف ریسک روزانه» (the daily risk budget),
+ * «ریسک مصرف‌شده» (risk used), «باقی‌مانده» (left), «حفظ سود» (the profit lock), «پایان روز بروکر» (rollover).
  */
 const words: Words<typeof en> = {
   title: 'نگهبان ریسک',
@@ -27,11 +32,23 @@ const words: Words<typeof en> = {
       sentence(ltr(symbol), ' ساعت ', ltr(at), ' باز شد، بیرون از ساعت‌های مجاز شما (', ltr(`${from}–${to}`), ').'),
     R8: (drawdown: string, peak: string): ReactNode =>
       sentence('اکوئیتی ', ltr(drawdown), ' پایین‌تر از اوج موجودی حساب (', ltr(peak), ') است. ریسک هر معامله نصف می‌شود.'),
+    R9: (used: string, budget: string): ReactNode =>
+      sentence('ریسک مصرف‌شدهٔ امروز ', ltr(used), ' است — بیشتر از سقف ریسک روزانهٔ شما (', ltr(budget), ').'),
+    R13: (pnl: string, level: string): ReactNode =>
+      sentence('حفظ سود: امروز ', ltr(pnl), ' سود دارید. معاملهٔ تازه باز نکنید — حد ضررها را طوری جابه‌جا کنید که امروز دست‌کم ', ltr(level), ' بماند.'),
+    R13a: (level: string): ReactNode => sentence('حفظ سود: حد ضررهای شما هنوز ', ltr(level), ' را نگه نمی‌دارند.'),
+    R13b: (symbol: string, lots: string): ReactNode => sentence(ltr(symbol), ' با حجم ', ltr(lots), ' لات بعد از فعال شدن حفظ سود باز شد.'),
+    R14: (positions: string, left: string): ReactNode => sentence(ltr(positions), ' معاملهٔ باز — ', ltr(left), ' تا پایان روز بروکر مانده است.'),
+    R15: (budget: string): ReactNode => sentence('امروز: سقف ریسک روزانه ', ltr(budget), '.'),
+    R16: (symbol: string, from: string, to: string): ReactNode =>
+      sentence(ltr(symbol), ': حد ضرر از قیمت دورتر شد، از ', ltr(from), ' به ', ltr(to), '.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   legs: (count: string): ReactNode => sentence(ltr(count), ' معاملهٔ باز با هم.'),
   halved: 'تا وقتی حساب در دراودان است، این سقف نصف می‌شود.',
-  /** §41 — PROPOSED (5L-A-2). «ثبت‌کننده» is the EA, as in §37. */
+  perTrade: (risk: string): ReactNode => sentence('ریسک هر معامله ', ltr(risk), '.'),
+  lockAt: (trigger: string, level: string): ReactNode => sentence('حفظ سود از ', ltr(`+${trigger}`), '، با نگه داشتن ', ltr(level), '.'),
+  /** §41 — APPROVED. «ثبت‌کننده» is the EA, as in §37. */
   push: {
     expired: 'به تلفن شما فرستاده نشد: ثبت‌کننده به‌موقع آن را برنداشت.',
     silent: 'به تلفن شما فرستاده نشد: ثبت‌کننده پاسخ نمی‌داد.',
@@ -53,30 +70,59 @@ const words: Words<typeof en> = {
     unavailable: (rules: string): ReactNode =>
       sentence('الان بررسی نمی‌شود، چون معامله‌های متاتریدر خوانده نشد: ', ltr(rules), '.'),
     unpriced: (symbols: string): ReactNode => sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: ژورنال ابزاری برای آن ندارد.'),
-    noRecorder: 'این حساب هشدار تلفنی ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت اعلان ویندوز نشان داده می‌شوند.',
-    recorderSilent: 'هشدار تلفنی فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.',
+    budget: (budget: string, used: string, left: string): ReactNode =>
+      sentence('سقف ریسک روزانه ', ltr(budget), ' · ریسک مصرف‌شده ', ltr(used), ' · باقی‌مانده ', ltr(left), '.'),
+    budgetUnknown: (budget: string, reason: string): ReactNode =>
+      sentence('سقف ریسک روزانه ', ltr(budget), ' · ریسک مصرف‌شده نامشخص است: ', reason),
+    unknown: {
+      'no-stop': 'یک معاملهٔ باز حد ضرر ندارد.',
+      unpriced: 'ژورنال برای یک نمادِ باز ابزاری ندارد.',
+      'exit-cost': 'معاملهٔ ورودِ یک معاملهٔ باز خوانده نشد.',
+    },
+    budgetHalved: 'امروز نصف شده: روز در دراودان شروع شد.',
+    lockWaiting: (trigger: string): ReactNode => sentence('حفظ سود از ', ltr(`+${trigger}`), '.'),
+    lockActive: (secured: string, level: string): ReactNode =>
+      sentence('حفظ سود فعال است: معاملهٔ تازه باز نکنید. حد ضررهای شما ', ltr(secured), ' از ', ltr(level), ' را نگه می‌دارند.'),
+    lockActiveUnknown: (level: string): ReactNode =>
+      sentence('حفظ سود فعال است: معاملهٔ تازه باز نکنید. حد ضررها باید ', ltr(level), ' را نگه دارند.'),
+    connectorOnly: (rules: string): ReactNode =>
+      sentence('فقط از رابط: ', ltr(rules), ' در این حساب در دسترس نیست، چون ثبت‌کننده ندارد.'),
+    noRecorder: 'این حساب نوتیفیکیشن ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند.',
+    recorderSilent: 'نوتیفیکیشن فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.',
   },
-  /** §41 — PROPOSED (5L-A-2). The words of §40 as he ruled them: «نگهبان ریسک», «دراودان», «بازه», «اوج موجودی حساب». */
+  /** §41 — APPROVED. The words of §40 as he ruled them: «نگهبان ریسک», «دراودان», «بازه», «اوج موجودی حساب». The last four boxes are §42. */
   settings: {
     title: 'نگهبان ریسک',
-    intro: 'چیزهایی که نگهبان ریسک در این حساب درباره‌شان هشدار می‌دهد. خانهٔ خالی یعنی آن قانون خاموش است. سقف ضرر روزانه و ریسک هر معامله همان‌هایی‌اند که بالا برای خود حساب گذاشته‌اید.',
+    intro: 'چیزهایی که نگهبان ریسک در این حساب درباره‌شان هشدار می‌دهد. خانهٔ خالی یعنی آن قانون غیرفعال است. سقف ضرر روزانه و ریسک هر معامله همان‌هایی‌اند که بالا برای خود حساب گذاشته‌اید.',
     noStop: 'بدون حد ضرر بعد از (ثانیه)',
     noStopHint: 'معاملهٔ بازی که این مدت حد ضرر نداشته باشد.',
-    noStopError: 'ثانیه را عدد صحیح بین 1 و 3600 وارد کنید، مثلاً 60 — یا برای خاموش کردن قانون خالی بگذارید.',
+    noStopError: 'ثانیه را عدد صحیح بین 1 و 3600 وارد کنید، مثلاً 60 — یا برای غیرفعال کردن قانون خالی بگذارید.',
     revenge: 'بازهٔ بعد از ضرر (دقیقه)',
     revengeHint: 'معاملهٔ تازه‌ای که به این زودی بعد از بستن با ضرر باز شود.',
-    revengeError: 'دقیقه را عدد صحیح بین 1 و 1440 وارد کنید، مثلاً 15 — یا برای خاموش کردن قانون خالی بگذارید.',
+    revengeError: 'دقیقه را عدد صحیح بین 1 و 1440 وارد کنید، مثلاً 15 — یا برای غیرفعال کردن قانون خالی بگذارید.',
     drawdown: 'سقف دراودان (%)',
     drawdownHint: 'پایین‌تر از اوج موجودی حساب. تا وقتی برقرار است، ریسک هر معامله نصف می‌شود.',
-    drawdownError: 'درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای خاموش کردن قانون خالی بگذارید.',
+    drawdownError: 'درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای غیرفعال کردن قانون خالی بگذارید.',
     maxTrades: 'حداکثر معامله در روز',
-    maxTradesHint: 'تا وقتی آن را نگذاشته‌اید خاموش است.',
-    maxTradesError: 'عدد صحیحی بین 1 و 1000 وارد کنید، مثلاً 3 — یا برای خاموش کردن قانون خالی بگذارید.',
+    maxTradesHint: 'تا وقتی آن را نگذاشته‌اید غیرفعال است.',
+    maxTradesError: 'عدد صحیحی بین 1 و 1000 وارد کنید، مثلاً 3 — یا برای غیرفعال کردن قانون خالی بگذارید.',
     hoursFrom: 'ساعت‌های مجاز — از',
     hoursTo: 'ساعت‌های مجاز — تا',
-    hoursHint: 'به ساعت خودتان، مثلاً 09:00. تا وقتی هر دو را نگذاشته‌اید خاموش است.',
+    hoursHint: 'به ساعت خودتان، مثلاً 09:00. تا وقتی هر دو را نگذاشته‌اید غیرفعال است.',
     hoursError: 'ساعت را مثل 09:00 وارد کنید.',
     hoursPairError: 'برای ساعت‌های مجاز هم شروع و هم پایانِ متفاوت بگذارید، یا هر دو را خالی بگذارید.',
+    budget: 'سقف ریسک روزانه (%)',
+    budgetHint: 'از موجودیِ شروع روز بروکر: ضرر بسته‌شدهٔ امروز به‌اضافهٔ ریسک باز تا حد ضررها.',
+    budgetError: 'درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 2.00 — یا برای غیرفعال کردن قانون خالی بگذارید.',
+    lockTrigger: 'حفظ سود از (%)',
+    lockTriggerHint: 'وقتی سود روز به این اندازه برسد: معاملهٔ تازه باز نکنید.',
+    lockTriggerError: 'درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 2.00 — یا هر دو خانهٔ حفظ سود را خالی بگذارید.',
+    lockLevel: 'حفظ سود نگه می‌دارد (%)',
+    lockLevelHint: 'مقداری که حد ضررها باید از آن به بعد نگه دارند. بیشتر از خانهٔ قبلی نباشد.',
+    lockLevelError: 'درصدی بین 0.01 و عددِ «حفظ سود از» وارد کنید، مثلاً 1.00 — هر دو خانهٔ حفظ سود را پر کنید، یا هر دو را خالی بگذارید.',
+    rollover: 'پایان روز بروکر',
+    rolloverHint: 'به ساعت سرور بروکر، مثلاً 23:55 یا 00:00. تا وقتی آن را نسنجیده‌اید غیرفعال است.',
+    rolloverError: 'ساعت را مثل 23:55 وارد کنید.',
     save: 'ذخیرهٔ آستانه‌ها',
     saving: 'در حال ذخیره…',
     saved: 'ذخیره شد.',

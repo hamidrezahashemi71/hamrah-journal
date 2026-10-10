@@ -50,6 +50,11 @@ export function facts(overrides: {
   deals?: Deal[]
   /** Closings of the 24 hours before the day start — what R5 looks back into. */
   closingsBefore?: Deal[]
+  /** Opening deals older than today, of positions still open — what a held position's exit cost is read from. */
+  openingsBefore?: Deal[]
+  stops?: GuardFacts['stops']
+  /** The balance the broker day started at, when a case is worked on another account than the 10,000.00 one. */
+  sod_minor?: number
   positions?: LivePosition[]
   floating_minor?: number
   deposits_minor?: number
@@ -63,7 +68,7 @@ export function facts(overrides: {
   const day = { deals: [] as Deal[], deposits_minor: 0, floating_minor: 0, ...overrides }
   const { deals, deposits_minor: deposits } = day
   const moved = deals.reduce((sum, one) => sum + one.profit_minor + one.commission_minor + one.swap_minor + one.fee_minor, 0)
-  const balance_minor = SOD_BALANCE_MINOR + moved + deposits
+  const balance_minor = (overrides.sod_minor ?? SOD_BALANCE_MINOR) + moved + deposits
   return {
     brokerNowUnix: overrides.now ?? NOON,
     dayStartUnix: DAY_START,
@@ -74,15 +79,19 @@ export function facts(overrides: {
     today: overrides.today === 'unread' ? null : {
       deals,
       closingsBefore: overrides.closingsBefore ?? [],
+      openingsBefore: overrides.openingsBefore ?? [],
       balanceDeals: deposits === 0 ? [] : [{ ticket: 'DEAL:400000001', broker_time_unix: DAY_START + 3600, amount_minor: deposits }],
     },
     history: overrides.history === undefined ? { pnl_minor: 0, peak_pnl_minor: 0 } : overrides.history,
     instruments: new Map([['XAUUSD', GOLD]]),
     limits: { daily_loss_max_bp: 200, risk_pct_max_bp: 100, ...overrides.limits },
-    settings: { ...DEFAULT_GUARD_SETTINGS, ...overrides.settings },
+    // The budget and the profit lock are off here: this is the account R1–R8 were worked against, and each case of
+    // theirs still reads exactly what it read. A budget case switches them on by name.
+    settings: { ...DEFAULT_GUARD_SETTINGS, budget_bp: null, lock_trigger_bp: null, lock_level_bp: null, ...overrides.settings },
+    stops: overrides.stops ?? { state: 'read', widenings: [] },
   }
 }
 
 /** An alert as `alert_events` would hand it back on the next tick. */
 export const firedFrom = (alerts: readonly Alert[], at: number = NOON): Fired[] =>
-  alerts.map((alert) => ({ rule: alert.rule, subject: alert.subject, step: alert.step, broker_time_unix: at }))
+  alerts.map((alert) => ({ rule: alert.rule, subject: alert.subject, step: alert.step, broker_time_unix: at, measured: alert.measured }))

@@ -5,7 +5,7 @@ import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
-import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
@@ -21,7 +21,9 @@ import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
+import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
+import { createStopMoves } from './stop-moves.ts'
 
 /**
  * **One look at MetaTrader by the live guard: read, judge, store** (5L-A). The loop calls `tick`; nothing else does.
@@ -37,6 +39,8 @@ import type { Deliver } from './deliver.ts'
  *   close twice — once realized, once still floating — and store a wrong alert for good. Such a read is set aside
  *   and the next tick, whose snapshot has caught up, reads again (`data-integrity-reviewer`, SEVERE, fixed).
  * - **Every alert is stored through its unique key**, so a tick that repeats — a reconnect, a restart — writes nothing.
+ * - **The recorder's event files only when a stop changed** (`stop-moves.ts`, 5L-B1) — R16's evidence. An account with
+ *   no recorder is judged from the connector alone: the budget, the profit lock and R14 need nothing else.
  *
  * - **What was stored this tick is handed to `deliver`** — the toast and the phone push (5L-A-2). Only an alert whose
  *   row is new is handed on, so nothing is delivered twice either.
@@ -48,6 +52,8 @@ export interface GuardDeps {
   readonly db: Db
   readonly live: LiveSource
   readonly terminal: Pick<TerminalSource, 'readHistory'>
+  /** The recorder's event files, for R16 alone. */
+  readonly stops: Pick<StopFileSource, 'readRecorderFiles'>
   readonly now: () => Date
   readonly newId: () => string
   /** Where the alerts of a tick go beyond the day view, and what it answers of the recorder (`deliver.ts`, 5L-A-2). */
@@ -66,7 +72,7 @@ export const RETRY_FAILED_READ_MS = 60_000
 interface DealsCache {
   readonly key: string
   /** Null when the read did not come back as deals. */
-  readonly read: Pick<DealsSnapshot, 'deals' | 'balance_deals'> | null
+  readonly read: Pick<DealsSnapshot, 'deals' | 'balance_deals' | 'opening_orders'> | null
   readonly atMs: number
 }
 
@@ -78,6 +84,7 @@ export function createGuard(deps: GuardDeps): Guard {
   let status: GuardStatus = { state: 'starting' }
   let cache: DealsCache | null = null
   let reader: ReaderState = 'never'
+  const stopMoves = createStopMoves(deps.stops)
 
   async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsCache['read']> {
     const key = cacheKey(snapshot)
@@ -132,7 +139,7 @@ export function createGuard(deps: GuardDeps): Guard {
     const dayStartUnix = brokerDayStart(brokerNow)
     const broker_day = brokerDayOfUnix(brokerNow)
 
-    const split = read === null ? null : splitDay(read, dayStartUnix)
+    const split = read === null ? null : splitDay(read, dayStartUnix, new Set(snapshot.positions.map((position) => position.ticket)))
     const facts: GuardFacts = {
       brokerNowUnix: brokerNow,
       dayStartUnix,
@@ -145,10 +152,11 @@ export function createGuard(deps: GuardDeps): Guard {
       instruments: new Map(listInstruments(deps.db).map((instrument) => [instrument.symbol, instrument])),
       limits: { daily_loss_max_bp: account.daily_loss_max_bp, risk_pct_max_bp: account.risk_pct_max_bp },
       settings: getGuardSettings(deps.db, account.id),
+      stops: await stopMoves.read({ snapshot, deals: read, dayStartUnix, now }),
     }
 
     const fired: Fired[] = listAlertsOfBrokerDay(deps.db, account.id, broker_day).map((alert) => ({
-      rule: alert.rule, subject: alert.subject, step: alert.step, broker_time_unix: Date.parse(`${alert.broker_time}Z`) / 1000,
+      rule: alert.rule, subject: alert.subject, step: alert.step, broker_time_unix: Date.parse(`${alert.broker_time}Z`) / 1000, measured: alert.measured,
     }))
     const evaluation = evaluate(facts, fired)
     const at = nowIsoWithOffset(now)
@@ -161,7 +169,8 @@ export function createGuard(deps: GuardDeps): Guard {
 
     status = {
       state: 'watching', account_id: account.id, login, at, broker_day,
-      unavailable: evaluation.unavailable, unpriced: evaluation.unpriced,
+      unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, no_recorder: evaluation.noRecorder,
+      budget: budgetStatusOf(evaluation.budget, [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
       reader,

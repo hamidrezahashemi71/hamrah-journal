@@ -8,13 +8,18 @@ import {
 import type { Db } from '../db/connection.ts'
 
 /**
- * All SQL for `account_guard_settings` (migration 0018, 5L-A) — the live guard's thresholds, one row per account.
+ * All SQL for `account_guard_settings` (migration 0018, 5L-A; the budget's four columns are 0020's, 5L-B1) — the live
+ * guard's thresholds, one row per account.
  *
  * **An account with no row is guarded by his current rules** (`DEFAULT_GUARD_SETTINGS`): the defaults live in one
  * place, and nothing is written until he saves the form. `updated_at` arrives as an argument — this layer has no clock.
  */
 
-const THRESHOLDS = 'no_stop_seconds, revenge_minutes, max_trades_per_day, allowed_from_minute, allowed_to_minute, drawdown_max_bp'
+const THRESHOLD_COLUMNS = [
+  'no_stop_seconds', 'revenge_minutes', 'max_trades_per_day', 'allowed_from_minute', 'allowed_to_minute', 'drawdown_max_bp',
+  'budget_bp', 'lock_trigger_bp', 'lock_level_bp', 'rollover_minute',
+] as const
+const THRESHOLDS = THRESHOLD_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${THRESHOLDS}, updated_at`
 
 /** The thresholds an account is guarded by: its row, or the defaults when it has none. */
@@ -39,15 +44,9 @@ export function listAllGuardSettings(db: Db): GuardSettingsRow[] {
 export function putBackGuardSettings(db: Db, row: GuardSettingsRow): void {
   db.prepare(
     `INSERT INTO account_guard_settings (${COLUMNS})
-     VALUES (@account_id, @no_stop_seconds, @revenge_minutes, @max_trades_per_day, @allowed_from_minute, @allowed_to_minute,
-             @drawdown_max_bp, @updated_at)
+     VALUES (@account_id, ${THRESHOLD_COLUMNS.map((column) => `@${column}`).join(', ')}, @updated_at)
      ON CONFLICT (account_id) DO UPDATE SET
-       no_stop_seconds = excluded.no_stop_seconds,
-       revenge_minutes = excluded.revenge_minutes,
-       max_trades_per_day = excluded.max_trades_per_day,
-       allowed_from_minute = excluded.allowed_from_minute,
-       allowed_to_minute = excluded.allowed_to_minute,
-       drawdown_max_bp = excluded.drawdown_max_bp,
+       ${THRESHOLD_COLUMNS.map((column) => `${column} = excluded.${column}`).join(', ')},
        updated_at = excluded.updated_at`,
   ).run(GuardSettingsRowSchema.parse(row))
 }

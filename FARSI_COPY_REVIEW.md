@@ -1351,7 +1351,7 @@ The words are in `client/features/live-guard/locale/fa.ts`; the examples below u
 5. An open *position* stays «معاملهٔ باز».
 6. The *revenge window* stays «بازه».
 
-## 41. The guard's thresholds form, an alert that did not reach the phone, and the two phone lines (5L-A-2, D-398, D-401) — **PROPOSED**, awaiting the owner's ruling
+## 41. The guard's thresholds form, an alert that did not reach the phone, and the two phone lines (5L-A-2, D-398, D-401) — **APPROVED by the owner, 2026-10-10** (applied in 5L-B1)
 
 Shipped marked PROPOSED, as every section after the review has been. Reused, as he ruled them in §40: «نگهبان ریسک», «دراودان»,
 «بازه», «اوج موجودی حساب», «معاملهٔ باز»; and from earlier sections «حد ضرر», «سقف ضرر روزانه», «ریسک هر معامله», «متاتریدر»,
@@ -1362,16 +1362,16 @@ The words are in `client/features/live-guard/locale/fa.ts` (`settings`, `push`, 
 | key | where | English | Farsi |
 |---|---|---|---|
 | `settings.title` | the form's heading, under the account form | Live guard | نگهبان ریسک |
-| `settings.intro` | under the heading | What the live guard warns you about on this account. An empty box switches that rule off. The daily loss limit and the risk per trade are the account's own, above. | چیزهایی که نگهبان ریسک در این حساب درباره‌شان هشدار می‌دهد. خانهٔ خالی یعنی آن قانون خاموش است. سقف ضرر روزانه و ریسک هر معامله همان‌هایی‌اند که بالا برای خود حساب گذاشته‌اید. |
+| `settings.intro` — **re-worded by his ruling** | under the heading | What the live guard warns you about on this account. An empty box switches that rule off. The daily loss limit and the risk per trade are the account's own, above. | چیزهایی که نگهبان ریسک در این حساب درباره‌شان هشدار می‌دهد. خانهٔ خالی یعنی آن قانون غیرفعال است. سقف ضرر روزانه و ریسک هر معامله همان‌هایی‌اند که بالا برای خود حساب گذاشته‌اید. |
 | `settings.noStop` / hint | R3's box | No stop after (seconds) · An open position that has had no stop for this long. | بدون حد ضرر بعد از (ثانیه) · معاملهٔ بازی که این مدت حد ضرر نداشته باشد. |
-| `settings.noStopError` | under the box | Enter whole seconds from 1 to 3600, like 60 — or leave it empty to switch the rule off. | ثانیه را عدد صحیح بین 1 و 3600 وارد کنید، مثلاً 60 — یا برای خاموش کردن قانون خالی بگذارید. |
+| `settings.noStopError` | under the box | Enter whole seconds from 1 to 3600, like 60 — or leave it empty to switch the rule off. | ثانیه را عدد صحیح بین 1 و 3600 وارد کنید، مثلاً 60 — یا برای غیرفعال کردن قانون خالی بگذارید. |
 | `settings.revenge` / hint | R5's box | Revenge window (minutes) · A new position this soon after a losing close. | بازهٔ بعد از ضرر (دقیقه) · معاملهٔ تازه‌ای که به این زودی بعد از بستن با ضرر باز شود. |
-| `settings.revengeError` | under the box | Enter whole minutes from 1 to 1440, like 15 — or leave it empty to switch the rule off. | دقیقه را عدد صحیح بین 1 و 1440 وارد کنید، مثلاً 15 — یا برای خاموش کردن قانون خالی بگذارید. |
+| `settings.revengeError` | under the box | Enter whole minutes from 1 to 1440, like 15 — or leave it empty to switch the rule off. | دقیقه را عدد صحیح بین 1 و 1440 وارد کنید، مثلاً 15 — یا برای غیرفعال کردن قانون خالی بگذارید. |
 | `settings.drawdown` / hint | R8's box | Drawdown limit (%) · Below the account's closed-balance peak. While it holds, the risk per trade is halved. | سقف دراودان (%) · پایین‌تر از اوج موجودی حساب. تا وقتی برقرار است، ریسک هر معامله نصف می‌شود. |
-| `settings.drawdownError` | under the box | Enter a percentage from 0.01 to 100.00, like 3.00 — or leave it empty to switch the rule off. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای خاموش کردن قانون خالی بگذارید. |
-| `settings.maxTrades` / hint | R6's box | Max trades per day · Off until you set it. | حداکثر معامله در روز · تا وقتی آن را نگذاشته‌اید خاموش است. |
-| `settings.maxTradesError` | under the box | Enter a whole number from 1 to 1000, like 3 — or leave it empty to switch the rule off. | عدد صحیحی بین 1 و 1000 وارد کنید، مثلاً 3 — یا برای خاموش کردن قانون خالی بگذارید. |
-| `settings.hoursFrom` / `hoursTo` / hint | R7's two boxes | Allowed hours — from · Allowed hours — to · On your own clock, like 09:00. Off until you set both. | ساعت‌های مجاز — از · ساعت‌های مجاز — تا · به ساعت خودتان، مثلاً 09:00. تا وقتی هر دو را نگذاشته‌اید خاموش است. |
+| `settings.drawdownError` | under the box | Enter a percentage from 0.01 to 100.00, like 3.00 — or leave it empty to switch the rule off. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 3.00 — یا برای غیرفعال کردن قانون خالی بگذارید. |
+| `settings.maxTrades` / hint | R6's box | Max trades per day · Off until you set it. | حداکثر معامله در روز · تا وقتی آن را نگذاشته‌اید غیرفعال است. |
+| `settings.maxTradesError` | under the box | Enter a whole number from 1 to 1000, like 3 — or leave it empty to switch the rule off. | عدد صحیحی بین 1 و 1000 وارد کنید، مثلاً 3 — یا برای غیرفعال کردن قانون خالی بگذارید. |
+| `settings.hoursFrom` / `hoursTo` / hint | R7's two boxes | Allowed hours — from · Allowed hours — to · On your own clock, like 09:00. Off until you set both. | ساعت‌های مجاز — از · ساعت‌های مجاز — تا · به ساعت خودتان، مثلاً 09:00. تا وقتی هر دو را نگذاشته‌اید غیرفعال است. |
 | `settings.hoursError` | under either box | Enter a time like 09:00. | ساعت را مثل 09:00 وارد کنید. |
 | `settings.hoursPairError` | under the boxes, for the pair | Set both a start and a different end for the allowed hours, or leave both empty. | برای ساعت‌های مجاز هم شروع و هم پایانِ متفاوت بگذارید، یا هر دو را خالی بگذارید. |
 | `settings.save` / `saving` / `saved` | the form's button and its answer | Save thresholds · Saving… · Saved. | ذخیرهٔ آستانه‌ها · در حال ذخیره… · ذخیره شد. |
@@ -1379,8 +1379,8 @@ The words are in `client/features/live-guard/locale/fa.ts` (`settings`, `push`, 
 | `push.expired` | after an alert's sentence | Not sent to your phone: the recorder did not pick it up in time. | به تلفن شما فرستاده نشد: ثبت‌کننده به‌موقع آن را برنداشت. |
 | `push.silent` | after an alert's sentence | Not sent to your phone: the recorder was not answering. | به تلفن شما فرستاده نشد: ثبت‌کننده پاسخ نمی‌داد. |
 | `push.refused(code)` | after an alert's sentence | Not sent to your phone: MetaTrader refused it (4517). | به تلفن شما فرستاده نشد: متاتریدر آن را نپذیرفت (4517). |
-| `guard.noRecorder` | a second status line, an account with no recorder | No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification. | این حساب هشدار تلفنی ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت اعلان ویندوز نشان داده می‌شوند. |
-| `guard.recorderSilent` | a second status line, the recorder stopped | Phone alerts are not going out: the recorder in MetaTrader has stopped answering. | هشدار تلفنی فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد. |
+| `guard.noRecorder` — **re-worded by his ruling** | a second status line, an account with no recorder | No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification. | این حساب نوتیفیکیشن ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند. |
+| `guard.recorderSilent` — **re-worded by his ruling** | a second status line, the recorder stopped | Phone alerts are not going out: the recorder in MetaTrader has stopped answering. | نوتیفیکیشن فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد. |
 
 **The questions:**
 1. «آستانه‌ها» for *thresholds* on the button («ذخیرهٔ آستانه‌ها») — or «ذخیرهٔ تنظیمات» / «ذخیرهٔ قانون‌ها»?
@@ -1388,3 +1388,56 @@ The words are in `client/features/live-guard/locale/fa.ts` (`settings`, `push`, 
 3. «هشدار تلفنی» for a *phone alert* (a push) — or «نوتیفیکیشن» / «اعلان موبایل»?
 4. «اعلان ویندوز» for the *Windows notification* — is «اعلان» your word?
 5. «خاموش» for a rule that is *off* («آن قانون خاموش است») — or «غیرفعال»?
+
+**The owner's rulings (2026-10-10, 5L-B1's plan dialog):**
+1. «ذخیرهٔ آستانه‌ها» — approved as proposed.
+2. «بازهٔ بعد از ضرر» — approved as proposed.
+3. A phone alert is «نوتیفیکیشن» — not «هشدار تلفنی».
+4. The Windows notification is «نوتیفیکیشن ویندوز» — not «اعلان ویندوز».
+5. A rule that is off is «غیرفعال» — not «خاموش»; every "switch the rule off" sentence of the form follows it
+   («برای غیرفعال کردن قانون خالی بگذارید»).
+
+Every other row of this section is approved as proposed. One thing for his eye: with rulings 3 and 4 together the
+no-recorder line reads «این حساب نوتیفیکیشن ندارد … به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند» — the first is the phone's.
+If that reads as a contradiction, «نوتیفیکیشن تلفن» for the first is the smallest change.
+
+
+## 42. The daily risk budget, the profit lock and their alerts (5L-B1, D-403 … D-409) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED, as every section after the review has been — **around five words he ruled in the plan dialog
+(2026-10-10), which are not re-asked**: «سقف ریسک روزانه» for the *daily risk budget* (B), «ریسک مصرف‌شده» for the *risk
+used* (WC), «باقی‌مانده» for what is *left* (R), «حفظ سود» for the *profit lock*, and «پایان روز بروکر» for the broker's
+*rollover*. Reused: «حد ضرر», «معاملهٔ باز», «ریسک هر معامله», «دراودان», «رابط», «ثبت‌کننده», «غیرفعال» (§41). Money, prices,
+durations and rule ids stay Latin and isolated. The words are in `client/features/live-guard/locale/fa.ts`.
+**The push on the phone and the Windows notification are English by his ruling (D-393) and are not in this section.**
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `rule.R9` | the risk used over the budget | Risk used today is 2,000.01 USD — over your daily risk budget of 2,000.00 USD. | ریسک مصرف‌شدهٔ امروز 2,000.01 USD است — بیشتر از سقف ریسک روزانهٔ شما (2,000.00 USD). |
+| `rule.R13` | the profit lock begins | Profit lock: the day is up 2,000.00 USD. No new entries — move your stops to keep at least 1,000.00 USD today. | حفظ سود: امروز 2,000.00 USD سود دارید. معاملهٔ تازه باز نکنید — حد ضررها را طوری جابه‌جا کنید که امروز دست‌کم 1,000.00 USD بماند. |
+| `rule.R13a` | the stops do not keep the level yet | Profit lock: your stops do not keep 1,000.00 USD yet. | حفظ سود: حد ضررهای شما هنوز 1,000.00 USD را نگه نمی‌دارند. |
+| `rule.R13b` | a position opened after the lock | XAUUSD 0.10 lot was opened after the profit lock. | XAUUSD با حجم 0.10 لات بعد از فعال شدن حفظ سود باز شد. |
+| `rule.R14` | positions open before the day ends | Open positions: 2 — the broker's day ends in 15 min. | 2 معاملهٔ باز — 15 دقیقه تا پایان روز بروکر مانده است. |
+| `rule.R15` | the day's numbers | Today: daily risk budget 2,000.00 USD. | امروز: سقف ریسک روزانه 2,000.00 USD. |
+| `perTrade(x)` / `lockAt(t, l)` | after R15, each when the day has it | Risk per trade 1,000.00 USD. · Profit lock at +2,000.00 USD, keeping 1,000.00 USD. | ریسک هر معامله 1,000.00 USD. · حفظ سود از +2,000.00 USD، با نگه داشتن 1,000.00 USD. |
+| `rule.R16` | a stop moved away from price | XAUUSD: the stop was moved away from price, 4140.00 to 4135.00. | XAUUSD: حد ضرر از قیمت دورتر شد، از 4140.00 به 4135.00. |
+| `guard.budget(b, u, l)` | the budget line on today's page | Daily risk budget 2,000.00 USD · used 496.00 USD · left 1,504.00 USD. | سقف ریسک روزانه 2,000.00 USD · ریسک مصرف‌شده 496.00 USD · باقی‌مانده 1,504.00 USD. |
+| `guard.budgetUnknown(b, why)` | the same line when the risk used is not known | Daily risk budget 2,000.00 USD · risk used is unknown: … | سقف ریسک روزانه 2,000.00 USD · ریسک مصرف‌شده نامشخص است: … |
+| `guard.unknown.*` | the three reasons | an open position has no stop. · the journal has no instrument for an open symbol. · the opening deal of an open position was not read. | یک معاملهٔ باز حد ضرر ندارد. · ژورنال برای یک نمادِ باز ابزاری ندارد. · معاملهٔ ورودِ یک معاملهٔ باز خوانده نشد. |
+| `guard.budgetHalved` | after the budget, on a day that began in drawdown | Halved today: the day began in drawdown. | امروز نصف شده: روز در دراودان شروع شد. |
+| `guard.lockWaiting(t)` | the lock, before it begins | Profit lock at +2,000.00 USD. | حفظ سود از +2,000.00 USD. |
+| `guard.lockActive(s, l)` | the lock, once begun | Profit lock is on: no new entries. Your stops keep 900.00 USD of 1,000.00 USD. | حفظ سود فعال است: معاملهٔ تازه باز نکنید. حد ضررهای شما 900.00 USD از 1,000.00 USD را نگه می‌دارند. |
+| `guard.lockActiveUnknown(l)` | the same, when what the stops keep is not known | Profit lock is on: no new entries. Your stops must keep 1,000.00 USD. | حفظ سود فعال است: معاملهٔ تازه باز نکنید. حد ضررها باید 1,000.00 USD را نگه دارند. |
+| `guard.connectorOnly(rules)` | an account with no recorder | From the connector only: R16 is not available on this account, which has no recorder. | فقط از رابط: R16 در این حساب در دسترس نیست، چون ثبت‌کننده ندارد. |
+| `settings.budget` / hint | R9's box | Daily risk budget (%) · Of the balance at the start of the broker's day: today's realized loss plus the risk open to your stops. | سقف ریسک روزانه (%) · از موجودیِ شروع روز بروکر: ضرر بسته‌شدهٔ امروز به‌اضافهٔ ریسک باز تا حد ضررها. |
+| `settings.budgetError` | under the box | Enter a percentage from 0.01 to 100.00, like 2.00 — or leave it empty to switch the rule off. | درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 2.00 — یا برای غیرفعال کردن قانون خالی بگذارید. |
+| `settings.lockTrigger` / hint / error | R13's first box | Profit lock at (%) · When the day is up this much: no new entries. · Enter a percentage from 0.01 to 100.00, like 2.00 — or leave both lock boxes empty. | حفظ سود از (%) · وقتی سود روز به این اندازه برسد: معاملهٔ تازه باز نکنید. · درصدی بین 0.01 و 100.00 وارد کنید، مثلاً 2.00 — یا هر دو خانهٔ حفظ سود را خالی بگذارید. |
+| `settings.lockLevel` / hint / error | R13's second box | Profit lock keeps (%) · What your stops must then keep. Not above the box before it. · Enter a percentage from 0.01 up to "Profit lock at", like 1.00 — fill both lock boxes, or leave both empty. | حفظ سود نگه می‌دارد (%) · مقداری که حد ضررها باید از آن به بعد نگه دارند. بیشتر از خانهٔ قبلی نباشد. · درصدی بین 0.01 و عددِ «حفظ سود از» وارد کنید، مثلاً 1.00 — هر دو خانهٔ حفظ سود را پر کنید، یا هر دو را خالی بگذارید. |
+| `settings.rollover` / hint / error | R14's box | Broker's day ends at · Broker server time, like 23:55 or 00:00. Off until you have measured it. · Enter a time like 23:55. | پایان روز بروکر · به ساعت سرور بروکر، مثلاً 23:55 یا 00:00. تا وقتی آن را نسنجیده‌اید غیرفعال است. · ساعت را مثل 23:55 وارد کنید. |
+
+**The questions:**
+1. «ریسک مصرف‌شده نامشخص است» for *the risk used is unknown* — or «معلوم نیست» / «قابل محاسبه نیست»?
+2. «معاملهٔ تازه باز نکنید» for *no new entries* — an instruction; or the plain statement «ورود تازه ممنوع»?
+3. «حفظ سود فعال است» for *the profit lock is on* — and «بعد از فعال شدن حفظ سود» in R13b: is «فعال» the word, as the opposite of §41's «غیرفعال»?
+4. «حد ضرر از قیمت دورتر شد» for *the stop was moved away from price* (R16) — or «حد ضرر بازتر شد» / «حد ضرر عقب رفت»?
+5. «فقط از رابط» for *from the connector only* — clear enough, or «بدون ثبت‌کننده»?

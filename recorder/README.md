@@ -126,6 +126,28 @@ stops and starts nothing.
 
 Any failure comes back as a ruling. Nothing is worked around.
 
+### Two checks before the budget's last numbers are trusted (5L-B1)
+
+Neither needs the recorder, and neither stops or starts anything. Both are read off the terminal by you.
+
+- **V7 — when the broker's day ends (Alpari demo, 53196379).** The journal cannot read this from MetaTrader, so R14
+  ("a position is still open before the broker's day ends") is **off** until you type the time into the thresholds
+  form, in the box *Broker's day ends at*.
+  1. Market Watch → right-click XAUUSD → **Specification** → *Sessions*. Note the last minute of the **Trade** session
+     of an ordinary weekday (for example `01:02-23:58`).
+  2. On the demo, open 0.01 lot of XAUUSD with a stop at about **23:50** on the Market Watch clock (server time) and
+     leave it. Watch the **Swap** column of the Trade tab. Note the Market Watch time at which it leaves `0.00`.
+  3. Close the position.
+  Expected: the swap appears at or just after `00:00` server time, and the trade session ends a few minutes before
+  it. **Type the earlier of the two times** into the box (broker server time, `HH:MM`): that is the last moment you
+  can still close. **If the swap appears at any other time, or the session ends more than a few minutes before it,
+  report both times** — which of them R14 should count down to is then a ruling.
+- **V8 — closing costs what opening did.** The budget counts, for every open position, the commission its opening
+  deal paid as the cost of closing it. In the terminal's **History → Deals** (columns *Commission*, *Direction*),
+  compare the `in` and the `out` deal of three closed XAUUSD positions that were closed whole.
+  Expected: the two commissions of each position are equal. **Any difference — or a commission charged on one side
+  only — comes back as a ruling**; until then the budget's "risk used" is wrong by that difference per open position.
+
 **Known.** The EA writes a **claim** into the sent file before it pushes a line. If the terminal closes between the
 push and its acknowledgement, the next start finds the claim and does **not** push the line again — so that one
 alert may have reached your phone and still read "not sent to your phone" in the journal. That is the chosen side:

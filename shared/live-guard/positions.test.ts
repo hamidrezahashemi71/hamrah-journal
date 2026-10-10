@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { evaluate } from './evaluate.ts'
-import { liveRiskMinor } from './r4-position-risk.ts'
+import { liveRiskMinor } from './budget.ts'
 import { facts, firedFrom, GOLD, NOON, position } from './test-facts.ts'
 
 /**

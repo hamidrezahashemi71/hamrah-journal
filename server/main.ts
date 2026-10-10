@@ -145,7 +145,8 @@ const app = createApp({
  */
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
 const terminal = createTerminalSource(CONNECTOR_URL)
-mountTerminal(app, terminal, db, undefined, createStopFileSource(CONNECTOR_URL))
+const stopFiles = createStopFileSource(CONNECTOR_URL)
+mountTerminal(app, terminal, db, undefined, stopFiles)
 
 /**
  * **The live risk guard** (5L-A, D-386): the one thing in this process that reads MetaTrader on a timer, by the owner's
@@ -156,7 +157,7 @@ const GUARD_ON = guardEnabled(process.env)
 const newId = (): string => crypto.randomUUID()
 // Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
 const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(process.env)), toast: createToast(), newId })
-const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, now: () => new Date(), newId, deliver })
+const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, stops: stopFiles, now: () => new Date(), newId, deliver })
 mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
 if (GUARD_ON) startGuardLoop(guard)
 

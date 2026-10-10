@@ -17,6 +17,11 @@ export interface GuardSettingsTexts {
   maxTrades: string
   allowedFrom: string
   allowedTo: string
+  /** The daily risk budget and the profit lock's two percentages (5L-B1), and when the broker's day ends. */
+  budget: string
+  lockTrigger: string
+  lockLevel: string
+  rollover: string
 }
 
 /** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
@@ -31,20 +36,29 @@ const BOX_OF: Record<keyof GuardSettings, keyof GuardSettingsTexts> = {
   max_trades_per_day: 'maxTrades',
   allowed_from_minute: 'allowedFrom',
   allowed_to_minute: 'allowedTo',
+  budget_bp: 'budget',
+  lock_trigger_bp: 'lockTrigger',
+  lock_level_bp: 'lockLevel',
+  rollover_minute: 'rollover',
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 const clockOf = (minute: number | null): string => (minute === null ? '' : `${pad(Math.trunc(minute / 60))}:${pad(minute % 60)}`)
 const countOf = (value: number | null): string => (value === null ? '' : String(value))
+const percentOf = (bp: number | null): string => (bp === null ? '' : formatScaled(bp, 100))
 
 export function textsOf(settings: GuardSettings): GuardSettingsTexts {
   return {
     noStopSeconds: countOf(settings.no_stop_seconds),
     revengeMinutes: countOf(settings.revenge_minutes),
-    drawdownMax: settings.drawdown_max_bp === null ? '' : formatScaled(settings.drawdown_max_bp, 100),
+    drawdownMax: percentOf(settings.drawdown_max_bp),
     maxTrades: countOf(settings.max_trades_per_day),
     allowedFrom: clockOf(settings.allowed_from_minute),
     allowedTo: clockOf(settings.allowed_to_minute),
+    budget: percentOf(settings.budget_bp),
+    lockTrigger: percentOf(settings.lock_trigger_bp),
+    lockLevel: percentOf(settings.lock_level_bp),
+    rollover: clockOf(settings.rollover_minute),
   }
 }
 
@@ -66,7 +80,7 @@ function readPercent(text: string): Read {
   }
 }
 
-/** `9:05`, `09:05`, `23:59` — a time of his own day, as its minute. */
+/** `9:05`, `09:05`, `23:59` — a time of a day, as its minute: his own for the hours, the broker's for its day's end. */
 function readClock(text: string): Read {
   const trimmed = text.trim()
   if (trimmed === '') return null
@@ -84,6 +98,10 @@ export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsPars
     max_trades_per_day: readWhole(texts.maxTrades),
     allowed_from_minute: readClock(texts.allowedFrom),
     allowed_to_minute: readClock(texts.allowedTo),
+    budget_bp: readPercent(texts.budget),
+    lock_trigger_bp: readPercent(texts.lockTrigger),
+    lock_level_bp: readPercent(texts.lockLevel),
+    rollover_minute: readClock(texts.rollover),
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: GuardSettingsRefusals = {}
@@ -95,7 +113,10 @@ export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsPars
   if (!checked.success) {
     for (const issue of checked.error.issues) {
       const field = issue.path[0]
-      // An issue with no field is the pair's: one end without the other, or the two ends the same.
+      // An issue with no field is the hours pair's: one end without the other, or the two ends the same. The profit
+      // lock's pair names its level (`guard-settings.ts`), so a trigger with no level is marked at the level's box.
+      // A lock box that could not be read was handed on as empty, so the pair's complaint is only its echo: skipped.
+      if (issue.code === 'custom' && field === 'lock_level_bp' && (read.lock_trigger_bp === undefined || read.lock_level_bp === undefined)) continue
       if (typeof field === 'string' && field in BOX_OF) refused[BOX_OF[field as keyof GuardSettings]] = true
       else if (refused.allowedFrom !== true && refused.allowedTo !== true) refused.hours = true
     }

@@ -1,3 +1,4 @@
+import { dayBudget, type DayBudget } from './budget.ts'
 import { dayFigures, drawdownOf, type DayFigures, type Drawdown } from './day-figures.ts'
 import type { Alert, Fired, GuardFacts, RuleId } from './facts.ts'
 import { r1DailyLoss } from './r1-daily-loss.ts'
@@ -7,6 +8,11 @@ import { r4PositionRisk, unpricedSymbols } from './r4-position-risk.ts'
 import { r5RevengeWindow } from './r5-revenge-window.ts'
 import { r6MaxTrades, r7AllowedHours } from './r6-r7-openings.ts'
 import { r8Drawdown } from './r8-drawdown.ts'
+import { r9Budget } from './r9-budget.ts'
+import { r13aLockNotSecured, r13bOpenAfterLock, r13ProfitLock } from './r13-profit-lock.ts'
+import { r14BeforeDayEnd } from './r14-before-day-end.ts'
+import { r15DayStart } from './r15-day-start.ts'
+import { r16StopWidened } from './r16-stop-widened.ts'
 import type { GuardRule } from './rule.ts'
 
 /**
@@ -18,6 +24,7 @@ import type { GuardRule } from './rule.ts'
  */
 export const GUARD_RULES: readonly GuardRule[] = [
   r1DailyLoss, r2OpenAfterLimit, r3NoStop, r4PositionRisk, r5RevengeWindow, r6MaxTrades, r7AllowedHours, r8Drawdown,
+  r9Budget, r13ProfitLock, r13aLockNotSecured, r13bOpenAfterLock, r14BeforeDayEnd, r15DayStart, r16StopWidened,
 ]
 
 export interface Evaluation {
@@ -25,10 +32,13 @@ export interface Evaluation {
   readonly alerts: readonly Alert[]
   /** Rules that could not be judged because a fact they need was not read — shown, never silently skipped. */
   readonly unavailable: readonly RuleId[]
+  /** Rules that need the recorder, on an account where none runs: not available there (Addendum B §12). */
+  readonly noRecorder: readonly RuleId[]
   /** Open symbols the journal has no instrument for: their risk is not computed, and not guessed. */
   readonly unpriced: readonly string[]
   readonly figures: DayFigures | null
   readonly drawdown: Drawdown | null
+  readonly budget: DayBudget | null
 }
 
 /**
@@ -38,14 +48,17 @@ export interface Evaluation {
 export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation {
   const figures = dayFigures(facts)
   const drawdown = drawdownOf(facts, figures)
-  const context = { facts, figures, drawdown, fired }
+  const budget = dayBudget(facts, figures)
+  const context = { facts, figures, drawdown, budget, fired }
 
   const alerts: Alert[] = []
   const unavailable: RuleId[] = []
+  const noRecorder: RuleId[] = []
   for (const rule of GUARD_RULES) {
     const verdict = rule.judge(context)
     if (verdict === 'unavailable') unavailable.push(rule.id)
+    else if (verdict === 'no-recorder') noRecorder.push(rule.id)
     else alerts.push(...verdict)
   }
-  return { alerts, unavailable, unpriced: unpricedSymbols(facts.positions, facts.instruments), figures, drawdown }
+  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), figures, drawdown, budget }
 }

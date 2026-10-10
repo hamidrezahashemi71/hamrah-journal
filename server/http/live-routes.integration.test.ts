@@ -49,7 +49,11 @@ describe('GET /api/live/accounts/:id/alerts', () => {
   it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
     const watching: GuardStatus = {
       state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
-      unavailable: ['R8'], unpriced: ['US500'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent',
+      unavailable: ['R8'], unpriced: ['US500'], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent',
+      budget: {
+        budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 15_085 },
+        lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },
+      },
     }
     const { app, account, fire } = journal(watching)
     const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
@@ -95,7 +99,10 @@ describe('the guard’s thresholds', () => {
 
   it('saves the whole set, a null as off, stamped with the instant of the save', async () => {
     const { app, account, put } = journal()
-    const mine = { no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250 }
+    const mine = {
+      no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
+      budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0,
+    }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
     expect(await saved.json()).toEqual(mine)
@@ -110,6 +117,9 @@ describe('the guard’s thresholds', () => {
     ['hours with a start and no end', { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 540 }],
     ['hours that are no window', { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 540, allowed_to_minute: 540 }],
     ['a key that is not a threshold', { ...DEFAULT_GUARD_SETTINGS, daily_loss_max_bp: 200 }],
+    ['a profit lock with a trigger and no level', { ...DEFAULT_GUARD_SETTINGS, lock_level_bp: null }],
+    ['a lock level above its trigger', { ...DEFAULT_GUARD_SETTINGS, lock_trigger_bp: 100, lock_level_bp: 150 }],
+    ['an end of day that is no minute of a day', { ...DEFAULT_GUARD_SETTINGS, rollover_minute: 1_440 }],
   ])('refuses %s, and keeps what was there', async (_name, body) => {
     const { account, put } = journal()
     expect((await put(account.id, body)).status).toBe(400)

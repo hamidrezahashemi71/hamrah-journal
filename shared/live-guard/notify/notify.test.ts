@@ -33,11 +33,20 @@ describe('the words of a push', () => {
     expect(say('R6', { trades: 4, max_trades_per_day: 3 })).toBe('R6 trade 4 today - your maximum is 3')
     expect(say('R7', { symbol: 'XAUUSD', local_minute: 530, allowed_from_minute: 540, allowed_to_minute: 1_260 })).toBe('R7 XAUUSD opened at 08:50 outside 09:00-21:00')
     expect(say('R8', { drawdown_minor: 30_900, peak_balance_minor: 1_030_000 })).toBe('R8 equity is 309.00 USD below the peak of 10300.00 USD')
+    expect(say('R9', { used_minor: 250_000, budget_minor: 200_000 })).toBe('R9 risk used 2500.00 USD is over your daily risk budget 2000.00 USD')
+    expect(say('R13', { day_pnl_minor: 201_000, lock_level_minor: 100_000 })).toBe('R13 profit lock - the day is up 2010.00 USD. No new entries - move stops to keep 1000.00 USD')
+    expect(say('R13a', { secured_minor: -5_000, lock_level_minor: 100_000 })).toBe('R13a profit lock - your stops do not keep 1000.00 USD yet')
+    expect(say('R13b', { symbol: 'XAUUSD', volume_lots_hundredths: 10 })).toBe('R13b XAUUSD 0.10 lot opened after the profit lock')
+    expect(say('R14', { open_positions: 2, seconds_left: 900 })).toBe('R14 2 open 15 min before the broker day ends')
+    expect(say('R15', { budget_minor: 200_000, risk_per_trade_minor: 100_000, lock_trigger_minor: 200_000, lock_level_minor: 100_000, in_drawdown: 0 }))
+      .toBe('R15 today - risk budget 2000.00 USD - per trade 1000.00 USD - profit lock at 2000.00 USD keeps 1000.00 USD')
+    expect(say('R15', { budget_minor: 100_000, in_drawdown: 1 })).toBe('R15 today - risk budget 1000.00 USD - in drawdown')
+    expect(say('R16', { symbol: 'XAUUSD', price_scale: 100, from_scaled: 414_000, to_scaled: 413_500 })).toBe('R16 XAUUSD stop moved away from price - 4140.00 to 4135.00')
   })
 
   it('has a sentence for every rule of the guard, names one it does not know, and prints a missing figure as ?', () => {
     for (const rule of RULE_IDS) expect(pushSentence({ rule, level: 2, step: 0, measured: {} }, 'USD')).not.toBe(`${rule} fired`)
-    expect(pushSentence({ rule: 'R9', level: 2, step: 0, measured: {} }, 'USD')).toBe('R9 fired')
+    expect(pushSentence({ rule: 'R10', level: 2, step: 0, measured: {} }, 'USD')).toBe('R10 fired')
     expect(pushSentence({ rule: 'R3', level: 2, step: 0, measured: {} }, 'USD')).toBe('R3 ? has no stop for ?')
   })
 
