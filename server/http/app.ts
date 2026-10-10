@@ -17,7 +17,7 @@ import { nextSortIndex } from '../domain/ordering.ts'
 import { deleteMediaFiles, mediaRelativePath, writeMediaFile } from '../media/storage.ts'
 import * as accounts from '../repository/accounts.ts'
 import * as cardImages from '../repository/card-images.ts'
-import { listClosuresByCards } from '../repository/plan-closures.ts'
+import { dayAttachments } from './day-attachments.ts'
 import { openingBalanceCards } from '../../shared/reconcile/opening-balance-cards.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
@@ -225,14 +225,12 @@ export function createApp({
         balances[point.id] = point.balance_after_minor
       }
 
-      // One query for the day's images, not one per card: per card is an N+1 that grows with the day.
       const dayCards = cards.listCardsByDay(db, account.id, day)
 
       return c.json({
         day,
         cards: dayCards,
-        images: cardImages.listImagesByCards(db, dayCards.map((card) => card.id)),
-        closures: listClosuresByCards(db, dayCards.map((card) => card.id)), // the plans closed or withdrawn (23B-5)
+        ...dayAttachments(db, account.id, dayCards), // images, closures and the cards that settle these — one query each
         balances,
         balance_minor: currentBalance(account.initial_balance_minor, results),
         ...dayLoss(account.initial_balance_minor, results, day), // the daily loss limit's two figures (D-205)

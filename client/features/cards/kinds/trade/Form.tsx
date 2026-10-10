@@ -15,6 +15,7 @@ import { RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import { BrokerFactsReadout } from '../../broker-facts/BrokerFacts.tsx'
 import type { CardFormProps, CardPayload } from '../types.ts'
+import { OutcomeLine } from './outcome/OutcomeLine.tsx'
 
 /**
  * The entry itself — what was taken and why, never what it earned.
@@ -160,6 +161,8 @@ export function TradeForm({
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
       {/* The broker's commission, swap and stamp, when a deal supplied them — shown, never a box (23A). */}
       <BrokerFactsReadout facts={card ?? seed} currency={currency} />
+      {/* How the trade ended, read-only — the card's own line (UX-2). A card not yet written has no outcome. */}
+      {card !== undefined && <OutcomeLine card={card} instruments={instruments} currency={currency} />}
     </CardFormFrame>
   )
 }

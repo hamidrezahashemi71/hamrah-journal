@@ -1267,3 +1267,26 @@ Shipped marked PROPOSED. Reused: «ساعت بروکر», «اختلاف ساع�
 
 **The question:** «ساعت فرضی» as the short label for *clock assumed*. §35's approved sentence says it in full and has no
 short form; the row note needs one.
+
+
+## 39. A trade's outcome line (UX-2, D-382) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED. Reused, not re-asked: «ساعت بروکر» (§28), «نتیجهٔ خالص» (§31), and — themselves still proposed in
+§37 — «حد ضرر هنگام بستن» and «حد ضرر اولیه». Times, money and the R multiple (`+0.50R`) stay Latin and isolated; `R` and
+`—` are not translated.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` (`kinds/trade/outcome`) | the line's label, on the card and in the edit form | Outcome | نتیجهٔ معامله |
+| `open` | a trade no `#result` is linked to | open, or not synced yet | باز است، یا هنوز همگام نشده |
+| `closed` | before the close's broker stamp(s) | Closed, broker time 12:17:03 12:40:10 | بسته شد، ساعت بروکر 12:17:03 12:40:10 |
+| `noBrokerTime` | in place of a stamp, for a linked result that carries none | no broker time | بدون ساعت بروکر |
+| `net` | the whole trade's net: its closes and its own entry commission and swap | Net +4.71 USD | نتیجهٔ خالص +4.71 USD |
+| `rNote` | beside `R —`, when the trade has no stop when set | no stop when set | بدون حد ضرر اولیه |
+| `atClose` | the stop at close, repeated on this line | Stop at close 4391.00 | حد ضرر هنگام بستن 4391.00 |
+
+**The questions:**
+1. «نتیجهٔ معامله» for the line's label — or «سرانجام معامله» / «پایان معامله»? «نتیجه» is also the `#result` kind's word.
+2. «باز است، یا هنوز همگام نشده» — the line cannot tell an open trade from one whose close is not synced; is «همگام» the
+   word you want for *synced* here?
+3. «نتیجهٔ خالص» (§31) is reused for a figure that also holds the entry commission and swap. Same word, or «خالص کل معامله»?

@@ -10,6 +10,7 @@ import { Button, Toolbar } from '../../design/index.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
+import { NO_SETTLEMENTS, SettlementsContext } from '../cards/settlements/settlements.ts'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
 import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { useCardFolds } from '../cards/fold/useCardFolds.ts'
@@ -39,10 +40,8 @@ interface MonthPageProps {
   day: string | null
 }
 
-/** Hoisted for the same reason as the one below: a fresh array each render is a fresh prop each render. */
+/** Hoisted so a fallback is not a new array — a fresh prop — on every render (`rerender-memo-with-default-value`). */
 const EMPTY_CARDS: readonly Card[] = []
-
-/** Hoisted so the fallback is not a new array on every render (`rerender-memo-with-default-value`). */
 const NO_INSTRUMENTS: readonly Instrument[] = []
 
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
@@ -109,6 +108,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   if (account.error !== null) return <AccountUnavailable message={account.error} onRetry={account.reload} />
 
   return (
+    // What settles the day's cards, for the views in the list and for the edit form alike (UX-2, D-382).
+    <SettlementsContext value={dayView.data?.settlements ?? NO_SETTLEMENTS}>
     <div className={styles.page}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
@@ -211,9 +212,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           // The images the card being edited already has, from the day the list is showing. A
           // new card has none, and the dialog is opened from this same data, so there is nothing
           // to fetch.
-          images={
-            composing.mode === 'edit' ? (dayView.data?.images[composing.card.id] ?? []) : []
-          }
+          images={composing.mode === 'edit' ? (dayView.data?.images[composing.card.id] ?? []) : []}
           instruments={instrumentRows}
           // The balance a NEW card's risk percentage is measured against. An existing card uses
           // its own frozen `balance_at_plan_minor` instead (Part 3 §14), which the form picks.
@@ -246,5 +245,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         />
       )}
     </div>
+    </SettlementsContext>
   )
 }

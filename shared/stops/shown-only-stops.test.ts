@@ -33,6 +33,7 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'shared/day-sync/stop-rows.ts': 'the columns the sync proposes',
   'client/features/cards/kinds/trade/stops/stopLines.ts': 'the card\'s labelled lines',
   'client/features/day-sync/SyncStops.tsx': 'the preview\'s lines',
+  'client/features/cards/kinds/trade/outcome/OutcomeLine.tsx': 'the outcome line prints the stop at close — R is shared/trade-outcome.ts\'s, which must stay off this list',
 }
 
 const naming = SCANNED_DIRECTORIES

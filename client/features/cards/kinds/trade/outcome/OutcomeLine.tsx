@@ -1,0 +1,83 @@
+import { formatScaled } from '../../../../../../shared/price.ts'
+import type { Card } from '../../../../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
+import { tradeOutcome } from '../../../../../../shared/trade-outcome.ts'
+import { useWords } from '../../../../../app/locale/useWords.ts'
+import { Money } from '../../../../../design/index.ts'
+import { brokerClockText } from '../../../broker-facts/brokerFacts.ts'
+import { formatRr } from '../../../risk/format.ts'
+import { useSettlingCards } from '../../../settlements/settlements.ts'
+import { OUTCOME_WORDS } from './locale/index.ts'
+import styles from './OutcomeLine.module.css'
+
+/** A symbol, not a word: the same in both languages, so it is no locale's (`parity.test.ts`). */
+const R = 'R'
+const NO_R = '—'
+
+/**
+ * **How the trade ended, on the trade's own card** (UX-2, D-382): when it was closed on the broker's clock, the whole
+ * trade's net, that net as a multiple of the initial risk, and the stop at close. Derived each time from the cards
+ * that settle it (`tradeOutcome`); nothing here is stored, and a trade nothing settles says so.
+ *
+ * The stop at close is **shown** here and nowhere computed with: R is `tradeOutcome`'s, from the stop when set
+ * alone, and reads "—" when there was none (D-378 — this file is on that guard's list for the one line that prints it).
+ *
+ * The same line serves the card and its edit form, where it is a read-only summary. It is deliberately not an
+ * `aria-live` read-out of label-then-value spans: `screen-vs-row.ts` holds that shape against the card's own row, and
+ * these figures are other cards'.
+ */
+export function OutcomeLine({ card, instruments, currency }: { card: Card; instruments: readonly Instrument[]; currency: string }) {
+  const words = useWords(OUTCOME_WORDS)
+  const settling = useSettlingCards(card.id)
+  const instrument = instruments.find((row) => row.symbol === card.symbol)
+  const outcome = tradeOutcome(card, settling, instrument)
+
+  if (outcome.state === 'open') {
+    return (
+      <p className={styles.line} data-outcome="open" dir="auto">
+        <span className={styles.title}>{words.title}</span>
+        <span className={styles.note}>{words.open}</span>
+      </p>
+    )
+  }
+
+  const { net_minor: net, r_hundredths: r } = outcome
+  return (
+    <p className={styles.line} data-outcome="closed" dir="auto">
+      <span className={styles.title}>{words.title}</span>
+      <span>
+        <span className={styles.label}>{words.closed}</span>
+        {outcome.closes.map((close) => (
+          <span key={close.id} data-outcome-close>
+            {' '}
+            {close.broker_time === null ? (
+              <span className={styles.note}>{words.noBrokerTime}</span>
+            ) : (
+              <bdi dir="ltr">{brokerClockText(close.broker_time, card.day)}</bdi>
+            )}
+          </span>
+        ))}
+      </span>
+      <span data-outcome-net>
+        <span className={styles.label}>{words.net}</span>{' '}
+        <Money minor={Math.abs(net)} tone={net < 0 ? 'loss' : net > 0 ? 'profit' : 'plain'} currency={currency} signed={net !== 0} />
+      </span>
+      <span data-outcome-r>
+        {r === null ? (
+          <>
+            <span className={styles.label}>{R}</span> {NO_R}
+            {card.stop_price_scaled === null && <span className={styles.note}> {words.rNote}</span>}
+          </>
+        ) : (
+          <bdi dir="ltr">{`${r < 0 ? '−' : r > 0 ? '+' : ''}${formatRr(Math.abs(r))}${R}`}</bdi>
+        )}
+      </span>
+      {card.close_stop_scaled !== null && instrument !== undefined && (
+        <span data-outcome-stop>
+          <span className={styles.label}>{words.atClose}</span>{' '}
+          <bdi dir="ltr">{formatScaled(card.close_stop_scaled, instrument.price_scale)}</bdi>
+        </span>
+      )}
+    </p>
+  )
+}

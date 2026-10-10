@@ -46,6 +46,8 @@ export interface DayView {
   images: Record<string, CardImage[]>
   /** The day's plans closed by MetaTrader's order state or withdrawn by him (23B-5) — read with the day, like images. */
   closures: PlanClosure[]
+  /** The cards that settle this day's cards, from any day, keyed by the settled card's id (UX-2, D-382). */
+  settlements: Record<string, Card[]>
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number
