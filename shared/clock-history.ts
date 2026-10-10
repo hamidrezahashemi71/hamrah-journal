@@ -14,7 +14,8 @@ import { localDay } from './time.ts'
  * - **in a gap between two measurements that disagree**, the earlier one is used and the answer is `assumed` — the
  *   change happened somewhere in it, and nothing here can say where (owner's ruling, 2026-10-08). A date with a
  *   measurement of its own is not in a gap. A date between two measurements that agree is not assumed;
- * - a broker date measured with **two** offsets (the day itself changed) is `assumed`, with the first measured.
+ * - a broker date measured with **two** offsets (the day itself changed) is `assumed`, with the first measured;
+ * - **the dates after such a day take the later offset** — the one in force when it ended (owner's ruling, 2026-10-10).
  *
  * Looked up by the **broker's** date — the digits of the stamp itself — so the choice never depends on the offset it is
  * choosing. The history and today's reading are one list: today's is simply the latest measurement.
@@ -50,12 +51,14 @@ export function offsetFor(brokerTimeUnix: number, measurements: readonly [Measur
   if (latest === undefined) return { offset_minutes: first.offset_minutes, assumed: true }
 
   const sameDay = onOrBefore.filter((one) => one.broker_day === latest.broker_day)
-  const chosen = sameDay[0] as Measurement
-  if (new Set(sameDay.map((one) => one.offset_minutes)).size > 1) return { offset_minutes: chosen.offset_minutes, assumed: true }
-  if (latest.broker_day === date) return { offset_minutes: chosen.offset_minutes, assumed: false }
+  if (latest.broker_day === date) {
+    const chosen = sameDay[0] as Measurement
+    return { offset_minutes: chosen.offset_minutes, assumed: new Set(sameDay.map((one) => one.offset_minutes)).size > 1 }
+  }
 
+  // A later date: the last taken, which is the offset in force when that day ended.
   const next = ordered.find((one) => one.broker_day > date)
-  return { offset_minutes: chosen.offset_minutes, assumed: next !== undefined && next.offset_minutes !== chosen.offset_minutes }
+  return { offset_minutes: latest.offset_minutes, assumed: next !== undefined && next.offset_minutes !== latest.offset_minutes }
 }
 
 /** A broker stamp placed in his time: the instant, the local day it is filed on, and whether the offset was assumed. */
@@ -111,9 +114,10 @@ export function clockBasis(kept: readonly Measurement[], reading: Measurement | 
   const history: [Measurement, ...Measurement[]] = [first, ...rest]
   /**
    * **The label names the offset placement uses** (`data-integrity-reviewer`, D-380): the latest broker day by its date,
-   * and the offset `offsetFor` gives a stamp after it. They differ from the last row when that day was measured with two
-   * offsets (the clock changed that day), where D-348 places by the first. Only the day and the offset: a repository row
-   * also carries its account and login, which a proposal has no business holding.
+   * and the offset `offsetFor` gives a stamp after it — the later one when that day was measured with two (the clock
+   * changed that day). Asked of `offsetFor` rather than read off the last row, so the label can never name an offset the
+   * placement does not use. Only the day and the offset: a repository row also carries its account and login, which a
+   * proposal has no business holding.
    */
   const latestDay = history.map((one) => one.broker_day).sort().at(-1) ?? first.broker_day
   const dayAfter = Date.parse(`${latestDay}T12:00:00Z`) / 1000 + 86_400

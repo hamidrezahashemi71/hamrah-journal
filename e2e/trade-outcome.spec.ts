@@ -123,9 +123,9 @@ test.describe('in Farsi', () => {
     await aSettledTrade(page, 'Outcome fa')
 
     const outcome = rowOf(page, 'Trade Alpha').locator('[data-outcome]')
-    await expect(outcome).toContainText('نتیجهٔ معامله')
+    await expect(outcome).toContainText('جمع‌بندی معامله')
     await expect(outcome.locator('[data-outcome-close]')).toHaveText(['12:17:03', '12:40:10'])
-    await expect(outcome.locator('[data-outcome-net]')).toHaveText('نتیجهٔ خالص +4.71 USD')
+    await expect(outcome.locator('[data-outcome-net]')).toHaveText('خالص کل معامله +4.71 USD')
     await expect(outcome.locator('[data-outcome-r]')).toHaveText('+0.50R')
     await expect(outcome.locator('[data-outcome-stop]')).toContainText('4391.00')
     await expect(rowOf(page, 'Trade Bravo').locator('[data-outcome]')).toHaveText(/باز است، یا هنوز همگام نشده/)

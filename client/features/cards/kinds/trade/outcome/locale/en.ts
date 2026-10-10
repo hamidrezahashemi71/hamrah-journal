@@ -1,5 +1,5 @@
 /**
- * A `#trade`'s outcome line (UX-2, D-382) — `FARSI_COPY_REVIEW.md` §39, **PROPOSED**, awaiting the owner's ruling.
+ * A `#trade`'s outcome line (UX-2, D-382) — `FARSI_COPY_REVIEW.md` §39, **APPROVED by the owner, 2026-10-10**.
  */
 const words = {
   title: 'Outcome',

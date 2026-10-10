@@ -113,6 +113,8 @@ export function stopRows(input: {
   readonly instruments: readonly Instrument[]
   readonly sources: StopSources | null
   readonly login: number
+  /** This read could not measure the broker's clock and placed by a stored measurement (D-380). */
+  readonly storedClock: boolean
 }): StopRow[] {
   if (input.sources === null) return [] // nothing was read beyond the deals: the cards' order stops are already theirs
   return input.held.flatMap(({ deal, card }): StopRow[] => {
@@ -143,7 +145,9 @@ export function stopRows(input: {
       ticket: deal.ticket, symbol: card.symbol ?? deal.symbol, scale, fills, keeps,
       card: { card_id: card.id, occurred_at: card.occurred_at, updated_at: card.updated_at },
       seconds_without_stop: fills.stop_source === undefined ? null : secondsWithoutStop(stops.whenSet, deal.broker_time_unix),
-      clock_assumed: fills.stop_source !== undefined && stops.whenSet?.clock_assumed === true,
+      // Only a time an offset placed can be "assumed": the log's. The order's and the recorder's are the broker's own
+      // stamps, and a row filling only the shown-only stops carries no time at all (owner's ruling, 2026-10-10).
+      clock_assumed: fills.stop_source === 'TERMINAL_LOG' && (input.storedClock || stops.whenSet?.clock_assumed === true),
       dropped,
     }]
   })

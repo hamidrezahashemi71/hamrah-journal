@@ -48,8 +48,8 @@ const cardOf = (deal: Deal, day: string, overrides: Partial<Card> = {}): Card =>
 const ordersOf = (deals: readonly Deal[]): Map<number, OpeningOrder> =>
   new Map(deals.map((deal) => [deal.order, { order: deal.order, stop_scaled: null, target_scaled: null }]))
 
-const rowsFor = (held: HeldDeal[], log: StopReads['log'] = null, orders = ordersOf(held.map((one) => one.deal))) =>
-  stopRows({ held, openingOrders: orders, instruments: [GOLD], sources: sourcesOf(log), login: LOGIN })
+const rowsFor = (held: HeldDeal[], log: StopReads['log'] = null, orders = ordersOf(held.map((one) => one.deal)), storedClock = false) =>
+  stopRows({ held, openingOrders: orders, instruments: [GOLD], sources: sourcesOf(log), login: LOGIN, storedClock })
 
 const D_386788801 = dealOf('DEAL:342972942', 386_788_801, '2026-10-08T11:45:38', 412_543)
 const D_386789618 = dealOf('DEAL:342973726', 386_789_618, '2026-10-08T11:47:13', 412_778)
@@ -87,6 +87,39 @@ describe('the live check: his four positions, as stop rows on the cards he alrea
   })
 })
 
+/**
+ * **A weekend read** places by a stored measurement, and every row whose time an offset placed says "clock assumed"
+ * (D-380). **A stop row that carries no time does not** (owner's ruling, 2026-10-10, reversing D-381's "kept as ruled"):
+ * the label would tell him to check a time the row does not have. Nor does one timed by the broker's own stamp.
+ *
+ * Red-proof: `clock_assumed: input.storedClock || …` (every row, as it was) turns the first two red.
+ */
+describe('on a read that placed by a stored measurement', () => {
+  const weekend = (held: HeldDeal[], log: StopReads['log'] = null) => rowsFor(held, log, ordersOf(held.map((one) => one.deal)), true)
+
+  it('does not mark a row that fills only the stop at close — it carries no time', () => {
+    const [row] = weekend([{ deal: D_385779063, card: cardOf(D_385779063, '2026-10-06') }])
+    expect(row?.fills).toEqual({ close_stop_scaled: 415_294, close_target_scaled: 415_820 })
+    expect(row?.clock_assumed).toBe(false)
+  })
+
+  it('does not mark a "stop when set" from the recorder — its time is the broker’s own stamp, placed by no offset', () => {
+    const [row] = weekend([{ deal: D_386812340, card: cardOf(D_386812340, '2026-10-08') }])
+    expect(row?.fills.stop_source).toBe('RECORDER')
+    expect(row?.clock_assumed).toBe(false)
+  })
+
+  it('marks a "stop when set" from the log, even on a date a stored measurement vouches for', () => {
+    const vouched: [Measurement] = [{ broker_day: '2026-10-06', offset_minutes: 180 }]
+    const held = [{ deal: D_385779063, card: cardOf(D_385779063, '2026-10-06') }]
+    const sources = stopSourcesOf(reads({ day: '2026-10-06', lines: LOG_20261006 }), vouched, LOGIN)
+    const rowOn = (storedClock: boolean) =>
+      stopRows({ held, openingOrders: ordersOf([D_385779063]), instruments: [GOLD], sources, login: LOGIN, storedClock })[0]
+    expect(rowOn(false)).toMatchObject({ fills: { stop_source: 'TERMINAL_LOG' }, clock_assumed: false })
+    expect(rowOn(true)?.clock_assumed).toBe(true)
+  })
+})
+
 describe('blank-only: a value on his card is never replaced', () => {
   it('keeps a stop he typed, names it, and still fills what is blank', () => {
     const card = cardOf(D_386788801, '2026-10-08', { stop_price_scaled: 411_900, target_price_scaled: 413_500 })
@@ -108,11 +141,30 @@ describe('blank-only: a value on his card is never replaced', () => {
   })
 })
 
+/**
+ * **A recorder folder with no files** (the reviewer's case in D-379, accepted by the owner 2026-10-10): the recorder was
+ * read and holds nothing, so it has no first live line and the terminal's log is the source for every day (D-373 by the
+ * letter). It is also how an account where expert advisors are forbidden — FeneCup — gets a "stop when set" at all.
+ */
+describe('a recorder folder that was read and is empty', () => {
+  it('leaves the terminal log the source of "stop when set"', () => {
+    const empty: StopReads = { recorder: [], log: { day: '2026-10-06', lines: LOG_20261006 }, localOffsetMinutes: TEHRAN }
+    const sources = stopSourcesOf(empty, HISTORY, LOGIN)
+    expect(sources).toMatchObject({ recorder: [], recorderGapDays: [], logDays: ['2026-10-06'] })
+    const held = [{ deal: D_385779063, card: cardOf(D_385779063, '2026-10-06') }]
+    const [row] = stopRows({ held, openingOrders: ordersOf([D_385779063]), instruments: [GOLD], sources, login: LOGIN, storedClock: false })
+    // No EXIT line either, so nothing "at close": the log's pair alone.
+    expect(row?.fills).toEqual({
+      stop_price_scaled: 415_294, target_price_scaled: 415_820, stop_source: 'TERMINAL_LOG', stop_set_broker_time: '2026-10-06T13:32:59',
+    })
+  })
+})
+
 describe('what answers nothing', () => {
   it('proposes no stop row when the recorder was not read', () => {
     expect(stopSourcesOf(null, HISTORY, LOGIN)).toBeNull()
     const held = [{ deal: D_386788801, card: cardOf(D_386788801, '2026-10-08') }]
-    expect(stopRows({ held, openingOrders: ordersOf([D_386788801]), instruments: [GOLD], sources: null, login: LOGIN })).toEqual([])
+    expect(stopRows({ held, openingOrders: ordersOf([D_386788801]), instruments: [GOLD], sources: null, login: LOGIN, storedClock: false })).toEqual([])
   })
 
   it('takes nothing "when set" when the opening order was not read (D-374), and still the stop at close', () => {

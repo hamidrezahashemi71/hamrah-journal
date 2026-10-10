@@ -208,9 +208,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     placed, inScope: input.inScope,
   })
   synced.push(...closed.synced)
-  // On a stored measurement every row is assumed, the stop rows too, though a recorder's time is the broker's own (D-380).
-  const stops = stopRows({ held, openingOrders, instruments, sources: stopSources, login })
-    .map((row) => (basis.storedFrom === null ? row : { ...row, clock_assumed: true }))
+  const stops = stopRows({ held, openingOrders, instruments, sources: stopSources, login, storedClock: basis.storedFrom !== null })
   return { ok: true, rows, synced, refused, closures: closed.closures, stops, clock_from: basis.storedFrom }
 }
 

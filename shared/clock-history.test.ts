@@ -93,6 +93,38 @@ describe('offsetFor when no measurement vouches for the date — "clock assumed"
     expect(offsetFor(broker('2026-10-25', '12:00'), changeDay)).toEqual({ offset_minutes: 180, assumed: true })
   })
 
+  /**
+   * **The days after it take the later offset** (owner's ruling, 2026-10-10, closing D-381's open question). The clock
+   * moved *during* 10-25, so the second measurement is the one in force when the day ended:
+   *
+   *   broker 2026-10-26 22:50   +02:00 → 20:50 UTC → Tehran 00:20 on 10-27
+   *                             +03:00 → 19:50 UTC → Tehran 23:20 on 10-26   (an hour early, and the day before)
+   *
+   * Red-proof: `offsetFor` taking the day's first measurement for a later date (as it did) places it on 10-26.
+   */
+  it('places the days after a day measured with two offsets by the later one', () => {
+    const changeDay: [Measurement, ...Measurement[]] = [
+      { broker_day: '2026-10-23', offset_minutes: 180 },
+      { broker_day: '2026-10-25', offset_minutes: 180 },
+      { broker_day: '2026-10-25', offset_minutes: 120 },
+    ]
+    expect(placed(broker('2026-10-26', '22:50'), changeDay)).toEqual({
+      instant: '2026-10-27T00:20:00+03:30', day: '2026-10-27', assumed: false,
+    })
+    // The change day itself is still doubted, by its first; the Friday before it is untouched.
+    expect(offsetFor(broker('2026-10-25', '12:00'), changeDay)).toEqual({ offset_minutes: 180, assumed: true })
+    expect(offsetFor(broker('2026-10-23', '22:50'), changeDay)).toEqual({ offset_minutes: 180, assumed: false })
+  })
+
+  it('still doubts a later day when the next measurement disagrees with the later offset', () => {
+    const movedAgain: [Measurement, ...Measurement[]] = [
+      { broker_day: '2026-10-25', offset_minutes: 180 },
+      { broker_day: '2026-10-25', offset_minutes: 120 },
+      { broker_day: '2026-10-30', offset_minutes: 180 },
+    ]
+    expect(offsetFor(broker('2026-10-27', '12:00'), movedAgain)).toEqual({ offset_minutes: 120, assumed: true })
+  })
+
   it('is today’s offset, measured, for a deal of today', () => {
     expect(offsetFor(broker('2026-10-08', '14:00'), [{ broker_day: '2026-10-08', offset_minutes: 180 }])).toEqual({
       offset_minutes: 180, assumed: false,
@@ -225,6 +257,8 @@ describe('clockBasis names the offset its placements use', () => {
     if (basis === null) throw new Error('stored')
     const thursday = Date.parse('2026-10-29T12:00:00Z') / 1000
     expect(basis.storedFrom).toEqual({ broker_day: '2026-10-25', offset_minutes: placeBy(basis, thursday).offset_minutes })
+    // The later of the two, by the owner's ruling of 2026-10-10.
+    expect(basis.storedFrom?.offset_minutes).toBe(120)
   })
 
   it('takes the latest day by its date, whatever order the list came in', () => {

@@ -1,5 +1,5 @@
 /**
- * A `#trade`'s stop lines (day 23C-2, Addendum A) — `FARSI_COPY_REVIEW.md` §37, **PROPOSED**, awaiting the owner's ruling.
+ * A `#trade`'s stop lines (day 23C-2, Addendum A) — `FARSI_COPY_REVIEW.md` §37, **APPROVED by the owner, 2026-10-10**.
  */
 const words = {
   /** The stop risk and R:R are computed from, and who saw it set. */

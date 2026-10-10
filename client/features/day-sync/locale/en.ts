@@ -102,7 +102,7 @@ const words = {
   /** §35, PROPOSED (23B-4): the row is placed with an offset measured on another date (before the first, or in a gap). */
   clockAssumed: 'The broker’s clock was not measured for this date, so its time uses the offset measured on another date — check it.',
 
-  /** §37, PROPOSED (23C-2): the stops of trades already in the journal — one tick for the group, blank fields only. */
+  /** §37, approved 2026-10-10 (23C-2): the stops of trades already in the journal — one tick for the group, blank fields only. */
   stopAll: (count: number) =>
     count === 1
       ? 'Write the stops MetaTrader saw onto 1 trade already in the journal — empty fields only'
@@ -112,7 +112,7 @@ const words = {
   stopKept: (typed: string): ReactNode => `Yours is kept: ${typed}.`,
   stopDropped: 'Its first stop was on the winning side of the entry, so it is not written as the stop.',
 
-  /** §38, PROPOSED (D-380): a read that could not measure the clock — the market is closed — placed by a stored one. */
+  /** §38, approved 2026-10-10 (D-380): a read that could not measure the clock — the market is closed — placed by a stored one. */
   clockFrom: (day: string, offset: string): ReactNode =>
     `The market is closed, so the broker’s clock could not be measured now. Every row uses the offset measured on ${day} (${offset}) and is marked clock assumed — check the times.`,
   clockAssumedFrom: (day: string): ReactNode => `Clock assumed: placed by the offset measured on ${day} — check its time.`,

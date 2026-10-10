@@ -95,14 +95,14 @@ const fa: Words<typeof en> = {
   // §35: «اختلاف ساعت» approved (owner, 23B-5); re-checked for «جای‌گذاری» — it never had it.
   clockAssumed: 'ساعت بروکر برای این تاریخ سنجیده نشده، پس زمانش با اختلاف ساعتِ تاریخ دیگری حساب شده — بررسی‌اش کنید.',
 
-  // §37, PROPOSED (23C-2).
+  // §37, approved 2026-10-10 (23C-2).
   stopAll: (count: number) => `نوشتن حد ضررهایی که متاتریدر دید روی ${String(count)} معاملهٔ موجود در ژورنال — فقط خانه‌های خالی`,
   stopsOnly: (count: number) => `نوشتن حد ضرر ${String(count)} معامله`,
   stopped: (count: number) => `حد ضرر ${String(count)} معامله نوشته شد.`,
   stopKept: (typed: string): ReactNode => sentence('مقدار خودتان نگه داشته شد: ', ltr(typed), '.'),
   stopDropped: 'نخستین حد ضررش در سمت سودِ ورود بود، پس به‌عنوان حد ضرر نوشته نمی‌شود.',
 
-  // §38, PROPOSED (D-380).
+  // §38, approved 2026-10-10 (D-380).
   clockFrom: (day: string, offset: string): ReactNode =>
     sentence('بازار بسته است، پس ساعت بروکر الان سنجیده نشد. همهٔ ردیف‌ها با اختلاف ساعتی که ', ltr(day), ' سنجیده شد (', ltr(offset), ') جای‌گذاری شده‌اند و «ساعت فرضی» خورده‌اند — زمان‌ها را بررسی کنید.'),
   clockAssumedFrom: (day: string): ReactNode => sentence('ساعت فرضی: با اختلاف ساعتِ سنجیده‌شده در ', ltr(day), ' — زمانش را بررسی کنید.'),

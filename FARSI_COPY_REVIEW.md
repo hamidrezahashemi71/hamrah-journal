@@ -1228,7 +1228,7 @@ The bin's name says "delete all"; restoring an account to the list is «بازگ
 Every other row of this section is approved as proposed.
 
 
-## 37. A trade's stops, and the sync's stop rows (day 23C-2) — **PROPOSED**, awaiting the owner's ruling
+## 37. A trade's stops, and the sync's stop rows (day 23C-2) — **APPROVED by the owner, 2026-10-10** (applied in 5L-A)
 
 Shipped marked PROPOSED, as every section after the review has been. Reused, not re-asked: «حد ضرر» and «حد سود» (the
 brief's glossary), «متاتریدر», «ترمینال» (§22), «معامله», «ژورنال», and §35's `clockAssumed` sentence for a log stop
@@ -1237,9 +1237,9 @@ placed by an assumed clock. Prices and durations stay Latin and isolated.
 | key | where | English | Farsi |
 |---|---|---|---|
 | `whenSet` (`kinds/trade/stops`) | the card's first stop line: the stop risk and R:R are computed from | Stop when set | حد ضرر اولیه |
-| `source.ORDER` / `RECORDER` / `TERMINAL_LOG` | beside it: who saw it set | with the opening order · from the recorder · from this terminal's log | همراه سفارش ورود · از رکوردر · از لاگ همین ترمینال |
+| `source.ORDER` / `RECORDER` / `TERMINAL_LOG` — **re-worded by his ruling** | beside it: who saw it set | with the opening order · from the recorder · from this terminal's log | همراه سفارش ورود · از ثبت‌کننده · از لاگ همین ترمینال |
 | `withoutStop(d)` + `units` | how long the trade ran without it, derived | 1 min 40 s without a stop | 1 دقیقه 40 ثانیه بدون حد ضرر |
-| `startup` | the open position's stop when the recorder started — never "when set" | Seen at startup | دیده‌شده هنگام شروع رکوردر |
+| `startup` — **re-worded by his ruling** | the open position's stop when the recorder started — never "when set" | Seen at startup | دیده‌شده هنگام روشن شدن ثبت‌کننده |
 | `atClose` / `atCloseNote` | the closing deal's stop, never used for risk | Stop at close · may differ from the stop when set | حد ضرر هنگام بستن · ممکن است با حد ضرر اولیه فرق داشته باشد |
 | `stop` / `target` | the pair's labels on those two lines | SL · TP | حد ضرر · حد سود |
 | `stopAll(n)` (day-sync) | the stop group's one tick in the preview | Write the stops MetaTrader saw onto 2 trades already in the journal — empty fields only | نوشتن حد ضررهایی که متاتریدر دید روی 2 معاملهٔ موجود در ژورنال — فقط خانه‌های خالی |
@@ -1254,8 +1254,15 @@ The refusal on editing a recorded stop is the server's own sentence, in English,
 2. «رکوردر» for the EA — or «ثبت‌کننده»?
 3. «دیده‌شده هنگام شروع رکوردر» for *seen at startup* — or a shorter «هنگام شروع رکوردر»?
 
+**The owner's rulings (2026-10-10, 5L-A):**
+1. «حد ضرر اولیه» — approved.
+2. «ثبت‌کننده», not «رکوردر» — everywhere the EA is named (`kinds/trade/stops/locale/fa.ts`).
+3. «دیده‌شده هنگام روشن شدن ثبت‌کننده» — his own wording, replacing «دیده‌شده هنگام شروع رکوردر».
 
-## 38. A weekend read: the clock placed by a stored measurement (D-380) — **PROPOSED**, awaiting the owner's ruling
+Every other row of this section is approved as proposed.
+
+
+## 38. A weekend read: the clock placed by a stored measurement (D-380) — **APPROVED by the owner, 2026-10-10** (applied in 5L-A)
 
 Shipped marked PROPOSED. Reused: «ساعت بروکر», «اختلاف ساعت» (§35), «بازار», «ردیف». Dates and offsets stay Latin and isolated.
 
@@ -1268,8 +1275,13 @@ Shipped marked PROPOSED. Reused: «ساعت بروکر», «اختلاف ساع�
 **The question:** «ساعت فرضی» as the short label for *clock assumed*. §35's approved sentence says it in full and has no
 short form; the row note needs one.
 
+**The owner's ruling (2026-10-10, 5L-A):** «ساعت فرضی» — approved. Every row of this section is approved as proposed.
 
-## 39. A trade's outcome line (UX-2, D-382) — **PROPOSED**, awaiting the owner's ruling
+A stop row that carries no time is no longer marked «ساعت فرضی» (his ruling of the same day, D-384): the note is
+printed only under a row whose time an offset placed.
+
+
+## 39. A trade's outcome line (UX-2, D-382) — **APPROVED by the owner, 2026-10-10** (applied in 5L-A)
 
 Shipped marked PROPOSED. Reused, not re-asked: «ساعت بروکر» (§28), «نتیجهٔ خالص» (§31), and — themselves still proposed in
 §37 — «حد ضرر هنگام بستن» and «حد ضرر اولیه». Times, money and the R multiple (`+0.50R`) stay Latin and isolated; `R` and
@@ -1277,11 +1289,11 @@ Shipped marked PROPOSED. Reused, not re-asked: «ساعت بروکر» (§28), �
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `title` (`kinds/trade/outcome`) | the line's label, on the card and in the edit form | Outcome | نتیجهٔ معامله |
+| `title` (`kinds/trade/outcome`) — **re-worded by his ruling** | the line's label, on the card and in the edit form | Outcome | جمع‌بندی معامله |
 | `open` | a trade no `#result` is linked to | open, or not synced yet | باز است، یا هنوز همگام نشده |
 | `closed` | before the close's broker stamp(s) | Closed, broker time 12:17:03 12:40:10 | بسته شد، ساعت بروکر 12:17:03 12:40:10 |
 | `noBrokerTime` | in place of a stamp, for a linked result that carries none | no broker time | بدون ساعت بروکر |
-| `net` | the whole trade's net: its closes and its own entry commission and swap | Net +4.71 USD | نتیجهٔ خالص +4.71 USD |
+| `net` — **re-worded by his ruling** | the whole trade's net: its closes and its own entry commission and swap | Net +4.71 USD | خالص کل معامله +4.71 USD |
 | `rNote` | beside `R —`, when the trade has no stop when set | no stop when set | بدون حد ضرر اولیه |
 | `atClose` | the stop at close, repeated on this line | Stop at close 4391.00 | حد ضرر هنگام بستن 4391.00 |
 
@@ -1290,3 +1302,10 @@ Shipped marked PROPOSED. Reused, not re-asked: «ساعت بروکر» (§28), �
 2. «باز است، یا هنوز همگام نشده» — the line cannot tell an open trade from one whose close is not synced; is «همگام» the
    word you want for *synced* here?
 3. «نتیجهٔ خالص» (§31) is reused for a figure that also holds the entry commission and swap. Same word, or «خالص کل معامله»?
+
+**The owner's rulings (2026-10-10, 5L-A):**
+1. «جمع‌بندی معامله» — not «نتیجهٔ معامله», which collides with the `#result` kind's word.
+2. «همگام» — approved.
+3. «خالص کل معامله» for the whole trade's net. «نتیجهٔ خالص» (§31) stays what a single `#result` says.
+
+Every other row of this section is approved as proposed.
