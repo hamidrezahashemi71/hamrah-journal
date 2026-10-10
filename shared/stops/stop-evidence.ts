@@ -1,8 +1,9 @@
-import { brokerStampIso } from '../broker-clock.ts'
-import { offsetFor, type Measurement } from '../clock-history.ts'
-import { decimalProblem, parseDecimalToScaled } from '../price.ts'
+import type { z } from 'zod'
+
+import type { StopSourceSchema } from '../schemas/primitives.ts'
+import { logWhenSet, type PlacedLogModify } from './log-stops.ts'
 import type { RecorderEvent } from './recorder-file.ts'
-import type { LogModify } from './terminal-log.ts'
+import { brokerDayOf, pairOf, scaledOf } from './stop-values.ts'
 
 /**
  * **A position's three stops, each from its own source and never mistaken for another** (HAMRAH_DAY_SYNC_SPEC
@@ -22,7 +23,8 @@ import type { LogModify } from './terminal-log.ts'
  * pair that was read.
  */
 
-export type StopSource = 'ORDER' | 'RECORDER' | 'TERMINAL_LOG'
+/** The card's `stop_source` (0017): one list, so the engine and the column cannot name a source differently. */
+export type StopSource = z.infer<typeof StopSourceSchema>
 
 /** A stop and a target as one source saw them; null where MetaTrader said none was set. */
 export interface StopPair {
@@ -44,14 +46,6 @@ export interface PositionStops {
   readonly whenSet: WhenSet | null
   readonly startup: StopPair | null
   readonly atClose: StopPair | null
-}
-
-/** A log modify placed on the broker's clock (`placeLogModifies`). */
-export interface PlacedLogModify extends LogModify {
-  /** The log file's own date, `YYYY-MM-DD`: his local day. */
-  readonly local_day: string
-  readonly broker_time_unix: number
-  readonly clock_assumed: boolean
 }
 
 export interface PositionFacts {
@@ -93,7 +87,7 @@ export function stopsFor(facts: PositionFacts, sources: StopSources): PositionSt
     .sort((a, b) => a.broker_time_msc - b.broker_time_msc)
   const startupLine = mine.find((event) => event.type === 'STARTUP')
   return {
-    whenSet: !facts.order.read ? null : orderWhenSet(facts.order, facts) ?? recorderWhenSet(facts, mine, sources) ?? logWhenSet(facts, sources),
+    whenSet: !facts.order.read ? null : orderWhenSet(facts.order, facts) ?? recorderWhenSet(facts, mine, sources) ?? logWhenSet(facts, sources, recorderLiveSince(sources.recorder, facts.account)),
     startup: startupLine === undefined ? null : pairOf(startupLine, facts.scale),
     atClose: atClose(facts, mine, sources.recorderGapDays),
   }
@@ -112,30 +106,6 @@ export function secondsWithoutStop(whenSet: Pick<WhenSet, 'source' | 'broker_tim
   if (whenSet.source === 'ORDER') return 0
   const seconds = whenSet.broker_time_unix - entryBrokerTimeUnix
   return Number.isSafeInteger(seconds) && seconds >= 0 ? seconds : null // a stop before its own entry is a misread, not a fast hand
-}
-
-/**
- * **Places one local day of log modifies on the broker's clock.** The log keeps his wall clock, so the instant is his
- * time less `localOffsetMinutes`. The broker's wall clock is then that instant plus the offset valid on its date,
- * found twice so a stamp near midnight is judged by its own broker date. The caller passes `localOffsetMinutes`, which
- * keeps this pure.
- */
-export function placeLogModifies(
-  date: string,
-  modifies: readonly LogModify[],
-  localOffsetMinutes: number,
-  history: readonly [Measurement, ...Measurement[]],
-): PlacedLogModify[] {
-  if (!/^[0-9]{8}$/.test(date)) throw new Error(`expected the log's date as YYYYMMDD, got ${date}`)
-  const [year, month, day] = [date.slice(0, 4), date.slice(4, 6), date.slice(6, 8)].map(Number) as [number, number, number]
-  return modifies.map((modify) => {
-    const [hours, minutes, seconds] = modify.local_time.slice(0, 8).split(':').map(Number) as [number, number, number]
-    const instant = Date.UTC(year, month - 1, day, hours, minutes, seconds) / 1000 - localOffsetMinutes * 60
-    const guess = offsetFor(instant, history)
-    const chosen = offsetFor(instant + guess.offset_minutes * 60, history)
-    const localDay = `${date.slice(0, 4)}-${date.slice(4, 6)}-${date.slice(6, 8)}`
-    return { ...modify, local_day: localDay, broker_time_unix: instant + chosen.offset_minutes * 60, clock_assumed: chosen.assumed }
-  })
 }
 
 function orderWhenSet(order: StopPair, facts: PositionFacts): WhenSet | null {
@@ -181,32 +151,6 @@ function firstSet(mine: readonly RecorderEvent[], scale: number, field: 'sl' | '
   return null
 }
 
-function logWhenSet(facts: PositionFacts, sources: StopSources): WhenSet | null {
-  const since = recorderLiveSince(sources.recorder, facts.account)
-  if (since !== null && facts.entry_broker_time_unix >= since) return null // the log is never a second live source
-  const mine = sources.log.filter((modify) => modify.position === facts.position).sort((a, b) => a.broker_time_unix - b.broker_time_unix)
-  const stop = fromZero(mine, facts.scale, 'sl')
-  if (stop === null || !everyDayRead(facts.entry_local_day, stop.modify.local_day, sources.logDays)) return null
-  const target = fromZero(mine, facts.scale, 'tp')
-  return {
-    source: 'TERMINAL_LOG', stop_scaled: stop.value, target_scaled: target?.value ?? null,
-    broker_time_unix: stop.modify.broker_time_unix, clock_assumed: stop.modify.clock_assumed,
-  }
-}
-
-/**
- * The first confirmed modify that sets the field, if it set it **from zero**. Otherwise the value was set where this
- * terminal's log cannot see, such as the phone, and it stays empty. It is never taken from a later line.
- */
-function fromZero(mine: readonly PlacedLogModify[], scale: number, field: 'sl' | 'tp'): { modify: PlacedLogModify; value: number } | null {
-  // The FIRST line that touches the field at all must be the one that sets it from zero: a removal before it (X -> 0)
-  // proves an earlier stop, set where this log could not see.
-  const modify = mine.find((one) => scaledOf(one.before[field], scale) !== null || scaledOf(one.after[field], scale) !== null)
-  if (modify === undefined || scaledOf(modify.before[field], scale) !== null) return null
-  const value = scaledOf(modify.after[field], scale)
-  return typeof value === 'number' ? { modify, value } : null
-}
-
 /** The last closing deal's pair, unless a file from the entry's day on lost a line: it may have been a later exit. */
 function atClose(facts: PositionFacts, mine: readonly RecorderEvent[], gapDays: readonly string[]): StopPair | null {
   const entryDay = brokerDayOf(facts.entry_broker_time_unix * 1000)
@@ -214,37 +158,4 @@ function atClose(facts: PositionFacts, mine: readonly RecorderEvent[], gapDays: 
   const exits = mine.filter((event) => event.type === 'EXIT') // already in time order
   const last = exits.at(-1)
   return last === undefined ? null : pairOf(last, facts.scale)
-}
-
-function pairOf(event: RecorderEvent, scale: number): StopPair | null {
-  const stop = scaledOf(event.sl, scale)
-  const target = scaledOf(event.tp, scale)
-  if (stop === 'unreadable' || target === 'unreadable') return null
-  return { stop_scaled: stop, target_scaled: target }
-}
-
-/**
- * A decimal string at the instrument's scale, exactly. `0` means none set, and anything finer than the scale is
- * unreadable. Trailing zeros are not finer: the EA writes 8 decimals when it cannot read a symbol's digits (D-314).
- */
-function scaledOf(text: string, scale: number): number | null | 'unreadable' {
-  const exact = text.includes('.') ? text.replace(/0+$/, '').replace(/\.$/, '') : text
-  if (decimalProblem(exact, scale) !== null) return 'unreadable'
-  const value = parseDecimalToScaled(exact, scale, 'stop')
-  return value === 0 ? null : value
-}
-
-/** The broker's calendar day of a broker stamp in milliseconds: the digits `brokerStampIso` writes. */
-function brokerDayOf(brokerTimeMsc: number): string {
-  return brokerStampIso(Math.floor(brokerTimeMsc / 1000)).slice(0, 10)
-}
-
-/** Every local day from `from` to `to`, both `YYYY-MM-DD`, is among `read`. */
-function everyDayRead(from: string, to: string, read: readonly string[]): boolean {
-  const days = new Set(read)
-  const last = Date.parse(`${to}T00:00:00Z`)
-  for (let at = Date.parse(`${from}T00:00:00Z`); at <= last; at += 86_400_000) {
-    if (!days.has(brokerStampIso(at / 1000).slice(0, 10))) return false
-  }
-  return Number.isFinite(last)
 }

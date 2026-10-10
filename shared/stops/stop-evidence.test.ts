@@ -4,8 +4,9 @@ import type { Measurement } from '../clock-history.ts'
 import { LOG_20261006, RECORDER_20261006, RECORDER_20261008 } from './fixtures-53196379.ts'
 import { recorderEvents, recorderSources, type RecorderEvent } from './recorder-file.ts'
 import {
-  placeLogModifies, recorderLiveSince, secondsWithoutStop, stopsFor, type PositionFacts, type StopSources,
+  recorderLiveSince, secondsWithoutStop, stopsFor, type PositionFacts, type StopSources,
 } from './stop-evidence.ts'
+import { placeLogModifies } from './log-stops.ts'
 import { logModifies } from './terminal-log.ts'
 
 const ACCOUNT = 53196379

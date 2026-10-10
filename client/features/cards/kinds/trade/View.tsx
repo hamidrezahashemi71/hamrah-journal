@@ -4,6 +4,7 @@ import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
+import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
 
 /**
@@ -36,6 +37,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, in
         // construction, and he copies a trade's too. 14b's plan-only restriction was an unevidenced guess.
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {/* Who saw the stop set, and the two stops never used for risk (23C-2, Addendum A). */}
+      <StopLines card={card} instruments={instruments} />
       {/* What the broker charged, read off the deal (21B) — shown since 23A, as the display guard demanded. */}
       <BrokerCostsLine facts={card} currency={currency} />
       {card.body !== '' && (

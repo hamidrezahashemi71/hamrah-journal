@@ -6,7 +6,7 @@ import {
   CreateAccountInputSchema,
   UpdateAccountInputSchema,
 } from '../../shared/schemas/account.ts'
-import { CreateCardInputSchema, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
+import { CreateCardInputSchema, NO_RECORDED_STOPS, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import type { BuildIdentity } from '../build-id.ts'
@@ -259,7 +259,7 @@ export function createApp({
         profit_minor: input.profit_minor ?? null,
         loss_minor: input.loss_minor ?? null,
         balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-        deleted_at: null, settles_card_id: null, // only the day sync links a result to its trade (D-334)
+        deleted_at: null, settles_card_id: null, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
         sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
         id: newId(),
         created_at: at,

@@ -20,7 +20,7 @@ export type RowColumns = Partial<Pick<
   Card,
   | 'symbol' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'volume_lots_hundredths'
   | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time' | 'profit_minor' | 'loss_minor'
-  | 'amount_minor'
+  | 'amount_minor' | StopFillColumn
 >> & { readonly occurred_at: string }
 
 /**
@@ -171,6 +171,33 @@ export interface ClosureRow extends ClosureFacts {
   readonly clock_assumed: boolean
 }
 
+/** The columns a stop row may fill: "stop when set" with its source and time, the target, and the two shown-only pairs. */
+export type StopFillColumn =
+  | 'stop_price_scaled' | 'target_price_scaled' | 'stop_source' | 'stop_set_broker_time'
+  | 'startup_stop_scaled' | 'startup_target_scaled' | 'close_stop_scaled' | 'close_target_scaled'
+
+/**
+ * **A `#trade` already in the journal, and the stops its blank columns would take** (day 23C-2, D-375). Written for the
+ * group by one tick, like the closures: each is what MetaTrader saw, filled only where his card holds nothing. `ticket`
+ * is the card's opening deal — the row's id in the apply, and the guard that the card still holds it.
+ */
+export interface StopRow {
+  readonly ticket: Ticket
+  /** In the fingerprint: an edit to the card between preview and confirm changes what was shown, so it is a 409. */
+  readonly card: { readonly card_id: string; readonly occurred_at: string; readonly updated_at: string }
+  readonly symbol: string
+  readonly scale: number
+  readonly fills: Partial<Record<StopFillColumn, string | number>>
+  /** A stop or a target he typed that differs from the broker's — kept, and named so he knows. */
+  readonly keeps: readonly { readonly column: 'stop_price_scaled' | 'target_price_scaled'; readonly typed: number }[]
+  /** Derived for the preview from the stop it fills, never stored; null when no stop is filled or the time is unknown. */
+  readonly seconds_without_stop: number | null
+  /** The stop's time came from the log, placed by an offset no measurement vouches for (D-352). */
+  readonly clock_assumed: boolean
+  /** "When set" was not on the losing side of the entry, so it was not proposed as the stop. */
+  readonly dropped: boolean
+}
+
 export interface SyncedRow {
   readonly ticket: Ticket
   readonly kind: CardKindId
@@ -197,6 +224,8 @@ export type DaySyncProposal =
       readonly refused: readonly RowRefusal[]
       /** Plans the broker's order state closes (23B-5) — what used to be a count of ended orders. */
       readonly closures: readonly ClosureRow[]
+      /** The `#trade` cards already written whose blank stop columns the stops fill (23C-2, `stop-rows.ts`). */
+      readonly stops: readonly StopRow[]
     }
 
 /**

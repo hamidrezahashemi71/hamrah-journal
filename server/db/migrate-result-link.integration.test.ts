@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
-import { accountBefore0016, makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { accountBefore0016, COLUMNS_OF_0017, makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { openDb, type Db } from './connection.ts'
@@ -40,7 +40,7 @@ const refusedBy = (constraint: string): RegExp => new RegExp(`CHECK constraint f
 
 /** A row as a journal before 0014 holds it: the new column does not exist there, nor 0015's `amount_minor` (23B-4). */
 const before0014 = (row: object): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'settles_card_id' && column !== 'amount_minor'))
+  Object.fromEntries(Object.entries(row).filter(([column]) => column !== 'settles_card_id' && column !== 'amount_minor' && !COLUMNS_OF_0017.includes(column)))
 
 function insertInto(db: Db, table: string, row: Record<string, unknown>): void {
   const columns = Object.keys(row)

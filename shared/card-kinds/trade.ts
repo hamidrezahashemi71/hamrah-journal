@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
-import { BrokerTimeSchema, IdSchema, MinorAmountSchema, TicketSchema, TimeframeSchema } from '../schemas/primitives.ts'
+import {
+  BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, StopSourceSchema, TicketSchema, TimeframeSchema,
+} from '../schemas/primitives.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -85,6 +87,21 @@ export const TradePayloadSchema = z.strictObject({
    * `day` is never derived from either (§6's date banner).
    */
   mt5_broker_time: BrokerTimeSchema.nullable().default(null),
+  /**
+   * **Where "stop when set" came from, and the two stops that are never risk** — 0017, day 23C-2 (Addendum A, D-375).
+   *
+   * "Stop when set" is `stop_price_scaled` above, the one risk and R:R read. `stop_source` says who saw it set (the
+   * opening order, the recorder, or this terminal's log) and `stop_set_broker_time` when, on the broker's clock;
+   * "minutes without a stop" is derived from it on display, never stored. "Seen at startup" and "at close" are shown
+   * under their own labels and **no risk is computed from them**: a stop moved to break-even would otherwise record a
+   * trade that risked nothing (D-299). Written by the day sync only, blank-only; no form or route may send them.
+   */
+  stop_source: StopSourceSchema.nullable().default(null),
+  stop_set_broker_time: BrokerTimeSchema.nullable().default(null),
+  startup_stop_scaled: ScaledPriceSchema.nullable().default(null),
+  startup_target_scaled: ScaledPriceSchema.nullable().default(null),
+  close_stop_scaled: ScaledPriceSchema.nullable().default(null),
+  close_target_scaled: ScaledPriceSchema.nullable().default(null),
 })
 
 export const tradeKind = {

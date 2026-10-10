@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
-import { makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { COLUMNS_OF_0017, makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
 import { MIGRATIONS_DIR } from './migrate.ts'
@@ -182,7 +182,7 @@ describe('0012 on a journal that already exists', () => {
     const card = makeCard(account.id)
     const withoutTheNewColumns = (row: Record<string, unknown>): Record<string, unknown> =>
       Object.fromEntries(
-        Object.entries(row).filter(([column]) => !['commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor', 'archived_at'].includes(column)),
+        Object.entries(row).filter(([column]) => !['commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor', 'archived_at', ...COLUMNS_OF_0017].includes(column)),
       )
 
     for (const [table, row] of [['accounts', account], ['cards', card]] as [string, Record<string, unknown>][]) {

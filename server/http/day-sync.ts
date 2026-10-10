@@ -17,6 +17,8 @@ import { listOpenPlans } from '../repository/open-plans.ts'
 import { closedPlanIds } from '../repository/plan-closures.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
+import type { StopReads } from '../../shared/day-sync/sync-input.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 import { dealWindowFor, readsTheOpening } from './terminal-deals.ts'
@@ -44,7 +46,7 @@ export interface DaySyncAnswer {
 
 const ApplySchema = z.strictObject({ day: LocalDaySchema, account: IdSchema, ...ChoicesShape })
 
-export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date()) {
+export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES) {
   async function answer(day: string, accountId: string, signal: AbortSignal): Promise<DaySyncAnswer | null> {
     const account = getAccount(db, accountId)
     if (account === null) return null
@@ -66,6 +68,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       deletedTicketed: listDeletedTicketedCards(db, account.id),
       openPlans: listOpenPlans(db, account.id),
       closedPlanIds: closedPlanIds(db, account.id),
+      stopReads: await readStops(stops, reading.snapshot.account.number, day, signal), // the recorder and the tab's log (23C-2)
     })
     return { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }
@@ -87,6 +90,22 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       if (outcome.status === 400) return c.json({ error: outcome.error } as const, 400)
       return c.json({ error: outcome.error, answer: fresh } as const, 409)
     })
+}
+
+/**
+ * **What the stops are read from** (day 23C-2): the recorder's files, then the tab's day of this terminal's log. Null
+ * when the recorder was not read — then the log is not asked for either, so it can never stand in for the recorder.
+ */
+async function readStops(stops: StopFileSource, account: number, day: string, signal: AbortSignal): Promise<StopReads | null> {
+  const recorder = await stops.readRecorderFiles(account, signal)
+  if (recorder === null) return null
+  const lines = await stops.readTerminalLog(account, day.replaceAll('-', ''), signal)
+  return { recorder, log: lines === null ? null : { day, lines }, localOffsetMinutes: localOffsetOn(day) }
+}
+
+/** His clock's offset on that day, at its noon: the log is written on his wall clock (D-373). Here, so the engine stays pure. */
+function localOffsetOn(day: string): number {
+  return -new Date(`${day}T12:00:00`).getTimezoneOffset()
 }
 
 export const DAY_SYNC_PATH = '/day-sync'

@@ -1,9 +1,9 @@
 import { BALANCE_KIND_IDS } from '../../shared/card-kinds/balance.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
-import type { UpdateCardInput } from '../../shared/schemas/card-input.ts'
+import { SYNC_ONLY_STOP_COLUMNS, type UpdateCardInput } from '../../shared/schemas/card-input.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER } from './card-columns.ts'
-import { assertLinkAllowed, assertTicketFree, refuseSyncOnlyEdit } from './card-refusals.ts'
+import { assertLinkAllowed, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -41,7 +41,7 @@ import { visible } from './card-visibility.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time']
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', ...SYNC_ONLY_STOP_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -189,7 +189,7 @@ export function updateCard(
   patch: CardUpdate,
   updatedAt: string,
 ): Card | null {
-  const current = refuseSyncOnlyEdit(getCard(db, id), patch)
+  const current = refuseRecordedStopEdit(refuseSyncOnlyEdit(getCard(db, id), patch), patch)
   if (current === null) return null
 
   /**

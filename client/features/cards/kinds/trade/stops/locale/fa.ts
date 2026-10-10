@@ -1,0 +1,24 @@
+import type { Words } from '../../../../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * `FARSI_COPY_REVIEW.md` §37 — **PROPOSED (day 23C-2), awaiting the owner's ruling.** Vocabulary from approved sections:
+ * `حد ضرر` and `حد سود` (the brief's glossary), `ترمینال` (§22). Prices and durations stay Latin.
+ */
+const words: Words<typeof en> = {
+  whenSet: 'حد ضرر اولیه',
+  source: {
+    ORDER: 'همراه سفارش ورود',
+    RECORDER: 'از رکوردر',
+    TERMINAL_LOG: 'از لاگ همین ترمینال',
+  },
+  withoutStop: (duration: string) => `${duration} بدون حد ضرر`,
+  startup: 'دیده‌شده هنگام شروع رکوردر',
+  atClose: 'حد ضرر هنگام بستن',
+  atCloseNote: 'ممکن است با حد ضرر اولیه فرق داشته باشد',
+  stop: 'حد ضرر',
+  target: 'حد سود',
+  units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
+}
+
+export default words

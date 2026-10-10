@@ -141,7 +141,11 @@ describe('#plan and #trade carry the same position', () => {
    */
   it('gives the two kinds identical field lists, but for the link, the source and the costs', () => {
     const PLAN_ONLY = ['plan_source']
-    const TRADE_ONLY = ['from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time']
+    // 0017's six (23C-2): where a trade's stop came from, and the two stops it is never risked on — what MetaTrader saw.
+    const TRADE_ONLY = [
+      'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'stop_source', 'stop_set_broker_time',
+      'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
+    ]
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(
       Object.keys(TradePayloadSchema.shape).filter((key) => !TRADE_ONLY.includes(key)).sort(),

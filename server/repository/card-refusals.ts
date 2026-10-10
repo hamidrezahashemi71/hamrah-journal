@@ -162,3 +162,22 @@ export function refuseSyncOnlyEdit(card: Card | null, patch: Readonly<Record<str
   }
   return card
 }
+
+/** Who saw the stop being set, as the refusal names it. */
+const STOP_SOURCE_WORDS: Readonly<Record<NonNullable<Card['stop_source']>, string>> = {
+  ORDER: 'the opening order',
+  RECORDER: 'the recorder',
+  TERMINAL_LOG: "this terminal's log",
+}
+
+/**
+ * **A stop MetaTrader saw being set is not edited** (day 23C-2, D-375; the stop's domain refusal — `scope-warden` cut its
+ * lock in the form). Risk and R:R are computed from `stop_price_scaled`, and `stop_source` says who saw it set: a patch
+ * that moved the stop would leave the source vouching for a value it never saw. A patch that repeats the stored stop
+ * passes, which is what the edit form sends; a stop he typed (`stop_source` null) stays his to edit.
+ */
+export function refuseRecordedStopEdit(card: Card | null, patch: Readonly<Record<string, unknown>>): Card | null {
+  if (card === null || card.stop_source === null || !('stop_price_scaled' in patch)) return card
+  if (patch.stop_price_scaled === card.stop_price_scaled) return card
+  throw new CardNotEditable(`this stop was recorded from ${STOP_SOURCE_WORDS[card.stop_source]} when it was set — risk is computed from it, so it is not edited`)
+}

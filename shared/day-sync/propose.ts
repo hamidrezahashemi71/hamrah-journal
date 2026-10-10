@@ -2,14 +2,15 @@ import { brokerClockFrom, brokerStampIso, measurementOf } from '../broker-clock.
 import { kindFilledFrom } from '../card-kinds/index.ts'
 import { placeStamp, withReading } from '../clock-history.ts'
 import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
-import { planForDeal } from '../deal-offers.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { planFillFor } from '../terminal-fill.ts'
-import { tradeFillFor, type TradeFill } from '../trade-fill.ts'
+import { tradeFillFor } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
+import { byStamp, planOf } from './propose-helpers.ts'
+import { presentOf, stopColumnsOf, stopRows, stopsOfDeal, stopSourcesOf, type HeldDeal } from './stop-rows.ts'
 import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
 import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
 import { balanceRowsOf } from './balance-rows.ts'
@@ -60,6 +61,8 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
    * used and the row says the clock was assumed. A card already written is never re-dated — only new rows are placed.
    */
   const history = withReading(input.clockHistory, reading)
+  const login = snapshot.account.number
+  const stopSources = stopSourcesOf(input.stopReads, history, login) // one history for the log and the deals (23C-2)
   const placed = (stamp: number) => placeStamp(stamp, history)
   const instantOf = (stamp: number): string => placed(stamp).instant
   const dayOf = (stamp: number): string => placed(stamp).day
@@ -81,6 +84,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   const refused: RowRefusal[] = []
   const ended: DayOrder[] = []
   const closings: Deal[] = []
+  const held: HeldDeal[] = []
 
   for (const order of byStamp(snapshot.orders, (row) => row.setup_unix)) {
     if (planKind === null) continue
@@ -149,19 +153,24 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     // Handed the placed offset itself, so the fill's instant and the row's are one placement (23B-5, D-358).
     const outcome = tradeFillFor(deal, openingOrders.get(deal.order) ?? null, instruments, placed(deal.broker_time_unix), tradeTickets)
     if (!outcome.ok) {
-      if (outcome.refusal.reason === 'ticket-taken') synced.push({ ticket: deal.ticket, kind: tradeKind.id })
-      else refused.push({ ticket: deal.ticket, symbol: deal.symbol, refusal: outcome.refusal })
+      if (outcome.refusal.reason === 'ticket-taken') {
+        synced.push({ ticket: deal.ticket, kind: tradeKind.id })
+        const card = cardsOfKind(input.ticketed, tradeKind.id).find((one) => one.mt5_ticket === deal.ticket)
+        if (card !== undefined) held.push({ deal, card }) // its blank stops may still be filled (23C-2)
+      } else refused.push({ ticket: deal.ticket, symbol: deal.symbol, refusal: outcome.refusal })
       continue
     }
     const { fill } = outcome
     const occurredAt = instantOf(deal.broker_time_unix)
     const day = dayOf(deal.broker_time_unix)
+    // "Stop when set" over the order's own (the same when only the order answers), and the two shown-only pairs (23C-2).
+    const stops = stopColumnsOf(stopsOfDeal(deal, openingOrders.get(deal.order), fill.scale, day, login, stopSources), fill.seed).columns
     rows.push(withChoice(
       {
         ticket: deal.ticket, kind: tradeKind.id, day, symbol: deal.symbol, broker_time: fill.broker_time, scale: fill.scale,
         clock_assumed: assumedOf(deal.broker_time_unix),
         columns: {
-          ...fill.seed, mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
+          ...fill.seed, ...presentOf(stops), mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
           mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
         },
         plan: planOf(fill, plans, planOrders), closure: null,
@@ -197,33 +206,8 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     placed, inScope: input.inScope,
   })
   synced.push(...closed.synced)
-  return { ok: true, rows, synced, refused, closures: closed.closures }
-}
-
-/**
- * Oldest first, by the broker's own stamp — the order he did things in, and the order they are written. Ties
- * break on the ticket, so the proposal (and its fingerprint) never depends on the order the connector listed
- * two rows of one second in (`data-integrity-reviewer`, 23A-2).
- */
-function byStamp<T extends { readonly ticket: string }>(rows: readonly T[], stamp: (row: T) => number): T[] {
-  return [...rows].sort((a, b) => stamp(a) - stamp(b) || a.ticket.localeCompare(b.ticket))
-}
-
-/**
- * **The plan a deal is recorded from, by ticket only** — a live card first (`planForDeal`, the one-card
- * fill's own rule), else a plan row of this sync whose order produced the deal. Never by price or time.
- */
-function planOf(
-  fill: TradeFill,
-  plans: readonly Card[],
-  planOrders: ReadonlyMap<string, DayOrder>,
-): SyncRow['plan'] {
-  const card = planForDeal(fill, plans)
-  if (card !== null) return { card_id: card.id }
-  for (const [ticket, order] of planOrders) {
-    if (ticket === `ORDER:${String(fill.order)}` || order.position_id === fill.position_id) return { row_ticket: ticket }
-  }
-  return null
+  const stops = stopRows({ held, openingOrders, instruments, sources: stopSources, login })
+  return { ok: true, rows, synced, refused, closures: closed.closures, stops }
 }
 
 type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'opening_sum' | 'choice'>

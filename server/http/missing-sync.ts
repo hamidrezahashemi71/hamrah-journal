@@ -51,6 +51,7 @@ export async function readMissing(
     deletedTicketed: listDeletedTicketedCards(db, account.id),
     openPlans: listOpenPlans(db, account.id),
     closedPlanIds: closedPlanIds(db, account.id),
+    stopReads: null, // the stops arrive through the day sync; log reads here were cut (D-371)
     inScope: (day) => day >= account.opened_on,
     openedOn: account.opened_on,
     scopeCards: listLiveCardsFrom(db, account.id, account.opened_on),

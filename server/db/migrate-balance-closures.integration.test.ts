@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
-import { accountBefore0016, makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { accountBefore0016, cardBefore0017, makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { openDb, type Db } from './connection.ts'
@@ -42,9 +42,9 @@ function insertInto(db: Db, table: string, row: Record<string, unknown>): void {
   db.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`).run(row)
 }
 
-/** A card as a journal at 0014 holds it: `amount_minor` is 0015's, and the fixtures carry it since 23B-4. */
+/** A card as a journal at 0014 holds it: `amount_minor` is 0015's, and the fixtures carry it since 23B-4; 0017's six too. */
 const at0014 = (card: object): Record<string, unknown> =>
-  Object.fromEntries(Object.entries(card).filter(([column]) => column !== 'amount_minor'))
+  Object.fromEntries(Object.entries(cardBefore0017(card)).filter(([column]) => column !== 'amount_minor'))
 
 const count = (db: Db, table: string): number => (db.prepare(`SELECT COUNT(*) AS n FROM ${table}`).get() as { n: number }).n
 
@@ -102,7 +102,7 @@ describe('0015 on a journal at 0014', () => {
 
   it('copies every card across as itself — both links and the broker figures included — with the new column null', () => {
     for (const card of cards) {
-      expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual({ ...card, amount_minor: null })
+      expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual({ ...cardBefore0017(card), amount_minor: null })
     }
   })
 

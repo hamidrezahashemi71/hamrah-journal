@@ -102,6 +102,16 @@ const words = {
   /** §35, PROPOSED (23B-4): the row is placed with an offset measured on another date (before the first, or in a gap). */
   clockAssumed: 'The broker’s clock was not measured for this date, so its time uses the offset measured on another date — check it.',
 
+  /** §37, PROPOSED (23C-2): the stops of trades already in the journal — one tick for the group, blank fields only. */
+  stopAll: (count: number) =>
+    count === 1
+      ? 'Write the stops MetaTrader saw onto 1 trade already in the journal — empty fields only'
+      : `Write the stops MetaTrader saw onto ${String(count)} trades already in the journal — empty fields only`,
+  stopsOnly: (count: number) => (count === 1 ? 'Write the stops of 1 trade' : `Write the stops of ${String(count)} trades`),
+  stopped: (count: number) => (count === 1 ? 'Stops written on 1 trade.' : `Stops written on ${String(count)} trades.`),
+  stopKept: (typed: string): ReactNode => `Yours is kept: ${typed}.`,
+  stopDropped: 'Its first stop was on the winning side of the entry, so it is not written as the stop.',
+
   clockRefused: 'The broker’s clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one.',
   bindingRefused: 'This journal account is not bound to the terminal’s login. Bind it from “Fill from MetaTrader” first.',
   changed: 'MetaTrader or the journal changed since this preview. Here is the new one — check it and confirm again.',

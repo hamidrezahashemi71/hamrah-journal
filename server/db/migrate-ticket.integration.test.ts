@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
-import { makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { COLUMNS_OF_0017, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
 import { MIGRATIONS_DIR } from './migrate.ts'
@@ -212,7 +212,7 @@ describe('0008 on a journal that already exists', () => {
   function insertAt0007(table: string, row: Record<string, unknown>): void {
     // 0012's three joined this list on day 21B, for the reason the fixture is typed as a `Card`.
     const columns = Object.keys(row).filter(
-      (column) => !['mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor', 'archived_at'].includes(column),
+      (column) => !['mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor', 'archived_at', ...COLUMNS_OF_0017].includes(column),
     )
     journal
       .prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`)

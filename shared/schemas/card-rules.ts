@@ -39,6 +39,10 @@ export function assertPriceHasItsInstrument(
     stop_price_scaled: number | null
     target_price_scaled: number | null
     volume_lots_hundredths: number | null
+    startup_stop_scaled: number | null
+    startup_target_scaled: number | null
+    close_stop_scaled: number | null
+    close_target_scaled: number | null
   },
   ctx: z.RefinementCtx,
 ): void {
@@ -49,6 +53,11 @@ export function assertPriceHasItsInstrument(
     stop_price_scaled: row.stop_price_scaled,
     target_price_scaled: row.target_price_scaled,
     volume_lots_hundredths: row.volume_lots_hundredths,
+    // 0017's shown-only stops (23C-2): the same rule, held by the same CHECK clause (`data-integrity-reviewer`).
+    startup_stop_scaled: row.startup_stop_scaled,
+    startup_target_scaled: row.startup_target_scaled,
+    close_stop_scaled: row.close_stop_scaled,
+    close_target_scaled: row.close_target_scaled,
   }
 
   for (const [column, value] of Object.entries(scaled)) {

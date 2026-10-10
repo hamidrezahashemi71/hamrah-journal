@@ -13,6 +13,7 @@ import {
   RiskInputModeSchema,
   RiskPctBpSchema,
   ScaledPriceSchema,
+  StopSourceSchema,
   SymbolSchema,
   TimeframeSchema,
   VolumeLotsSchema,
@@ -131,6 +132,17 @@ export const CardRowSchema = z.strictObject({
    * `profit_minor`/`loss_minor`, which are a result's: it moves the balance and never P/L (D-340).
    */
   amount_minor: MinorAmountSchema.nullable().default(null),
+  /**
+   * **A `#trade`'s stops beyond the one risk reads** — 0017, day 23C-2 (Addendum A). "Stop when set" stays in
+   * `stop_price_scaled`; these say who saw it set and when, and hold the two stops that are shown and never used for
+   * risk. Written by the day sync only, blank-only (`card-stops.ts`); no form or route may send them.
+   */
+  stop_source: StopSourceSchema.nullable().default(null),
+  stop_set_broker_time: BrokerTimeSchema.nullable().default(null),
+  startup_stop_scaled: ScaledPriceSchema.nullable().default(null),
+  startup_target_scaled: ScaledPriceSchema.nullable().default(null),
+  close_stop_scaled: ScaledPriceSchema.nullable().default(null),
+  close_target_scaled: ScaledPriceSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -164,6 +176,12 @@ const KIND_CONDITIONAL_COLUMNS = [
   'swap_minor',
   'mt5_broker_time',
   'amount_minor',
+  'stop_source',
+  'stop_set_broker_time',
+  'startup_stop_scaled',
+  'startup_target_scaled',
+  'close_stop_scaled',
+  'close_target_scaled',
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {

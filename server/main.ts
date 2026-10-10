@@ -17,6 +17,7 @@ import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
 import { mountTerminal } from './http/terminal.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
+import { createStopFileSource } from './terminal/stop-files.ts'
 
 /**
  * The server. Local only — it binds to loopback and there is no auth, because there is one user
@@ -136,7 +137,7 @@ const app = createApp({
  * can reach it. `HAMRAH_CONNECTOR_URL` points it elsewhere — the e2e run points it at a port nothing serves.
  */
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
-mountTerminal(app, createTerminalSource(CONNECTOR_URL), db)
+mountTerminal(app, createTerminalSource(CONNECTOR_URL), db, undefined, createStopFileSource(CONNECTOR_URL))
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

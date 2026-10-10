@@ -175,6 +175,12 @@ export const BrokerTimeSchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/, 'expected the broker clock as YYYY-MM-DDTHH:MM:SS, with no offset')
 
+/**
+ * **Who saw a `#trade`'s stop being set** (0017, day 23C-2, Addendum A): the opening order itself, the recorder EA,
+ * or this terminal's own log for the days before the recorder (D-320). Never a typed stop, whose source is null.
+ */
+export const StopSourceSchema = z.enum(['ORDER', 'RECORDER', 'TERMINAL_LOG'])
+
 export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP'])
 
 export const TimeframeSchema = z.enum(['M1', 'M5', 'M15', 'M45', 'H1', 'H4', 'D1', 'W1'])

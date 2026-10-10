@@ -15,6 +15,27 @@ import { patchOf } from './patch.ts'
  */
 
 /**
+ * **A `#trade`'s stop provenance and its two shown-only stops are the day sync's alone** (0017, day 23C-2, D-375) —
+ * absent from the create AND the patch, and from the repository's UPDATE (`NEVER_UPDATED`). A client that could send
+ * `stop_source: 'RECORDER'` could stamp a stop he typed as one the recorder saw, which is the one thing the column
+ * exists to tell apart. Unlike the costs, the one-card fill does not write them either: provenance is the point.
+ */
+export const SYNC_ONLY_STOP_COLUMNS = [
+  'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
+] as const
+
+/** A card created by a request: none of the six, which only the day sync writes. */
+export const NO_RECORDED_STOPS = {
+  stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
+  startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null,
+} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number], null>
+
+const SYNC_ONLY_STOPS = {
+  stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true,
+  startup_target_scaled: true, close_stop_scaled: true, close_target_scaled: true,
+} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number], true>
+
+/**
  * What a client may send when creating a card. The server owns the id, the sort index and the
  * timestamps; `day` and `occurred_at` default to the user's local clock if omitted (UX rule 3).
  *
@@ -40,6 +61,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
    * with no sentence saying so. The schema is strict, so a body that sends it is refused.
    */
   settles_card_id: true,
+  ...SYNC_ONLY_STOPS,
 }).partial({
   day: true,
   occurred_at: true,
@@ -111,6 +133,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   commission_minor: true,
   swap_minor: true,
   mt5_broker_time: true,
+  ...SYNC_ONLY_STOPS,
 }))
 
 /**

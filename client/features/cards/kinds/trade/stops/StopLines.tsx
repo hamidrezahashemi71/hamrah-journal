@@ -1,0 +1,52 @@
+import type { ReactNode } from 'react'
+
+import { formatScaled } from '../../../../../../shared/price.ts'
+import type { Card } from '../../../../../../shared/schemas/card.ts'
+import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
+import { useWords } from '../../../../../app/locale/useWords.ts'
+import { STOP_WORDS } from './locale/index.ts'
+import { durationText, stopLinesOf, type StopLine } from './stopLines.ts'
+import styles from './StopLines.module.css'
+
+/**
+ * **A `#trade`'s stops, each under its own label** (day 23C-2, Addendum A, D-375): "stop when set" with who saw it set
+ * and the time it went without one; "seen at startup"; "stop at close", which may differ. Risk and R:R are the position
+ * line's, from the stop when set; nothing here feeds them. No line is drawn for columns that are all null.
+ */
+export function StopLines({ card, instruments }: { card: Card; instruments: readonly Instrument[] }) {
+  const words = useWords(STOP_WORDS)
+  const instrument = instruments.find((row) => row.symbol === card.symbol)
+  const lines = stopLinesOf(card)
+  if (instrument === undefined || lines.length === 0) return null
+  const price = (scaled: number): ReactNode => <bdi dir="ltr">{formatScaled(scaled, instrument.price_scale)}</bdi>
+
+  const pair = (line: Extract<StopLine, { line: 'startup' | 'close' }>): ReactNode => (
+    <>
+      {line.stop !== null && <span>{words.stop} {price(line.stop)}</span>}
+      {line.target !== null && <span>{words.target} {price(line.target)}</span>}
+    </>
+  )
+
+  return (
+    <ul className={styles.lines} data-stop-lines>
+      {lines.map((line) => (
+        <li key={line.line} className={styles.line} data-stop-line={line.line} dir="auto">
+          {line.line === 'when-set' ? (
+            <>
+              <span className={styles.label}>{words.whenSet}</span>
+              {price(line.stop)}
+              <span className={styles.label}>{words.source[line.source]}</span>
+              {line.seconds !== null && <span>{words.withoutStop(`${line.approximate ? '≈ ' : ''}${durationText(line.seconds, words.units)}`)}</span>}
+            </>
+          ) : (
+            <>
+              <span className={styles.label}>{line.line === 'startup' ? words.startup : words.atClose}</span>
+              {pair(line)}
+              {line.line === 'close' && <span className={styles.note}>{words.atCloseNote}</span>}
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}

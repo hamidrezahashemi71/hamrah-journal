@@ -74,6 +74,12 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     swap_minor: null,
     mt5_broker_time: null,
     amount_minor: null,
+    stop_source: null,
+    stop_set_broker_time: null,
+    startup_stop_scaled: null,
+    startup_target_scaled: null,
+    close_stop_scaled: null,
+    close_target_scaled: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
@@ -198,4 +204,17 @@ export function makeImage(cardId: string, overrides: Partial<CardImage> = {}): C
  */
 export function accountBefore0016(account: Account): Omit<Account, 'archived_at'> {
   return Object.fromEntries(Object.entries(account).filter(([column]) => column !== 'archived_at')) as Omit<Account, 'archived_at'>
+}
+
+/** The six columns migration 0017 added to `cards` (day 23C-2, D-375). */
+export const COLUMNS_OF_0017: readonly string[] = [
+  'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
+]
+
+/**
+ * A card as the table holds it **before migration 0017** — without the stop columns, for the migration tests that stop
+ * at an earlier migration and write or compare raw rows. The `accountBefore0016` reason, one table along.
+ */
+export function cardBefore0017(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !COLUMNS_OF_0017.includes(column)))
 }

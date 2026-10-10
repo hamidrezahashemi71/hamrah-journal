@@ -71,7 +71,7 @@ async function serve(page: Page, accountId: string, login: number) {
     const proposal = proposeDaySync({
       day: DAY, snapshot, instruments, binding: 'matching',
       ticketed: day.cards.filter((card) => card.mt5_ticket !== null), dayCards: day.cards,
-      deletedTicketed: deleted.filter((card) => card.mt5_ticket !== null), openPlans, closedPlanIds: [], clockHistory: [], balanceFacts: null,
+      deletedTicketed: deleted.filter((card) => card.mt5_ticket !== null), openPlans, closedPlanIds: [], clockHistory: [], balanceFacts: null, stopReads: null,
     })
     return { connector_url: 'http://127.0.0.1:9', reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }

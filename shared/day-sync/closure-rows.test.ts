@@ -41,7 +41,7 @@ const planOn = (ticket: string | null, overrides: Partial<Card> = {}): Card =>
 function input(overrides: Partial<DaySyncInput> = {}): DaySyncInput {
   return {
     day: '2026-10-06', snapshot: { ...DEALS, deals: [] }, instruments: [XAUUSD], binding: 'matching', ticketed: [], dayCards: [],
-    deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], balanceFacts: null, ...overrides,
+    deletedTicketed: [], openPlans: [], closedPlanIds: [], clockHistory: [], stopReads: null, balanceFacts: null, ...overrides,
   }
 }
 const proposal = (overrides: Partial<DaySyncInput> = {}) => {

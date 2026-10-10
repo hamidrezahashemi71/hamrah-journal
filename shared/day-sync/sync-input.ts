@@ -2,6 +2,7 @@ import type { Measurement } from '../clock-history.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
+import type { RecorderFileEntry } from '../stops/recorder-file.ts'
 import type { Binding } from '../terminal-fill.ts'
 
 /**
@@ -28,7 +29,23 @@ export interface SyncInput extends SyncFacts {
   readonly scopeCards: readonly Card[]
 }
 
+/**
+ * **What the connector read for the stops** (day 23C-2): the recorder's files, and the tab's day of this terminal's log.
+ * `localOffsetMinutes` is his clock's offset on that day, found by the http layer so the engine stays pure.
+ */
+export interface StopReads {
+  readonly recorder: readonly RecorderFileEntry[]
+  /** The tab's local day and its log lines naming the account; null when the log was absent or unreadable. */
+  readonly log: { readonly day: string; readonly lines: readonly string[] } | null
+  readonly localOffsetMinutes: number
+}
+
 interface SyncFacts {
+  /**
+   * **The stops' reads** (23C-2), required so a route cannot forget them. Null: the recorder was not read — an older
+   * connector, or none — and only the opening order answers "stop when set"; no stop row is proposed.
+   */
+  readonly stopReads: StopReads | null
   /**
    * The day the account opened in the journal (23B-2). A position opened before it has its entry inside the initial
    * balance, so its close is written without a `#trade` rather than held back for one that will never be written.

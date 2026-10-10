@@ -55,9 +55,10 @@ function insertAt0015(account: ReturnType<typeof makeAccount>): void {
 }
 
 describe('0016 on a journal that already exists', () => {
-  it('is the last migration, and the one after 0015', () => {
+  // It was the last until 0017 (23C-2); `migrate-trade-stops` now holds which is last.
+  it('is the one after 0015, and the one before 0017', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
-    expect(all.at(-1)).toBe(ARCHIVE_MIGRATION)
+    expect(all[all.indexOf(ARCHIVE_MIGRATION) + 1]).toBe('0017_trade_stops.sql')
     expect(BEFORE_0016.at(-1)).toBe('0015_balance_closures_clock.sql')
   })
 

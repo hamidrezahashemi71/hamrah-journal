@@ -247,6 +247,17 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      * day 23 ships … and these are still invisible, this entry is the defect"*. Day 23A shows them (the card
      * and the form's read-out), so they moved to `SHOWN.TRADE` above and are compared like any other figure.
      */
+    /**
+     * **0017's six (day 23C-2): written by the day sync only, never by a form** — the create and the patch refuse them
+     * (D-375), so a form save always stores null. The card shows them as its labelled stop lines; the form, which can
+     * never set them, does not.
+     */
+    stop_source: 'who saw the stop set; written by the day sync only, never a field (D-375)',
+    stop_set_broker_time: 'when the stop was set; written by the day sync only, never a field (D-375)',
+    startup_stop_scaled: '"seen at startup"; written by the day sync only, never a field (D-375)',
+    startup_target_scaled: '"seen at startup"; written by the day sync only, never a field (D-375)',
+    close_stop_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
+    close_target_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
   },
   /**
    * **Provenance, not content** (0014; written by the day sync since 23B-1d) — exempt for the reason a `#trade`'s

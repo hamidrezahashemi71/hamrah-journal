@@ -3,6 +3,7 @@ import type { BrokerClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMNS } from './card-columns.ts'
 import { fillBlanks, type BlankFill } from './card-link.ts'
+import { fillStops, type StopFill } from './card-stops.ts'
 import { createCard } from './cards.ts'
 import { insertBrokerClosure } from './plan-closures.ts'
 import { visible } from './card-visibility.ts'
@@ -15,6 +16,8 @@ export type SyncWrite =
   | { readonly create: Card }
   | { readonly fill: BlankFill }
   | { readonly close: Omit<BrokerClosure, 'source' | 'created_at'> }
+  /** A `#trade` already written, taking the stops into its blank columns (23C-2, D-375). */
+  | { readonly stops: StopFill }
 
 /**
  * **Several cards written as one** (day 23A-2; links since 23B-1) — the day sync's apply.
@@ -35,6 +38,7 @@ export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updated
     all.flatMap((one): Card[] => {
       if ('create' in one) return [createCard(db, one.create)]
       if ('fill' in one) return [fillBlanks(db, one.fill, updatedAt)]
+      if ('stops' in one) return [fillStops(db, one.stops, updatedAt)]
       insertBrokerClosure(db, { ...one.close, created_at: updatedAt })
       return []
     }),

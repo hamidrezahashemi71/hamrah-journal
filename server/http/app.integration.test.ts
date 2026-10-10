@@ -5,6 +5,7 @@ import { createCardImage } from '../repository/card-images.ts'
 import { CARD_KIND_LIST, WRITABLE_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { SYNC_ONLY_STOP_COLUMNS } from '../../shared/schemas/card-input.ts'
 import { createCard } from '../repository/cards.ts'
 import { makeCardOfKind, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -365,7 +366,8 @@ describe('cards', () => {
  * balance the position was sized against. All four are the server's to assign, and the create
  * schema omits every one — so a body carrying one is refused rather than honoured.
  */
-const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id']
+// The six stop columns are the day sync's (0017, D-375): a create body may not carry them either.
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', ...SYNC_ONLY_STOP_COLUMNS]
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {

@@ -1226,3 +1226,30 @@ The bin's name says "delete all"; restoring an account to the list is «بازگ
 3. «منوی ژورنال» — the sidebar's screen-reader name, replacing «پیمایش ژورنال» (`client/app/locale/fa.ts`).
 
 Every other row of this section is approved as proposed.
+
+
+## 37. A trade's stops, and the sync's stop rows (day 23C-2) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED, as every section after the review has been. Reused, not re-asked: «حد ضرر» and «حد سود» (the
+brief's glossary), «متاتریدر», «ترمینال» (§22), «معامله», «ژورنال», and §35's `clockAssumed` sentence for a log stop
+placed by an assumed clock. Prices and durations stay Latin and isolated.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `whenSet` (`kinds/trade/stops`) | the card's first stop line: the stop risk and R:R are computed from | Stop when set | حد ضرر اولیه |
+| `source.ORDER` / `RECORDER` / `TERMINAL_LOG` | beside it: who saw it set | with the opening order · from the recorder · from this terminal's log | همراه سفارش ورود · از رکوردر · از لاگ همین ترمینال |
+| `withoutStop(d)` + `units` | how long the trade ran without it, derived | 1 min 40 s without a stop | 1 دقیقه 40 ثانیه بدون حد ضرر |
+| `startup` | the open position's stop when the recorder started — never "when set" | Seen at startup | دیده‌شده هنگام شروع رکوردر |
+| `atClose` / `atCloseNote` | the closing deal's stop, never used for risk | Stop at close · may differ from the stop when set | حد ضرر هنگام بستن · ممکن است با حد ضرر اولیه فرق داشته باشد |
+| `stop` / `target` | the pair's labels on those two lines | SL · TP | حد ضرر · حد سود |
+| `stopAll(n)` (day-sync) | the stop group's one tick in the preview | Write the stops MetaTrader saw onto 2 trades already in the journal — empty fields only | نوشتن حد ضررهایی که متاتریدر دید روی 2 معاملهٔ موجود در ژورنال — فقط خانه‌های خالی |
+| `stopsOnly(n)` / `stopped(n)` | the button when only stops are ticked; the message after | Write the stops of 2 trades · Stops written on 2 trades. | نوشتن حد ضرر 2 معامله · حد ضرر 2 معامله نوشته شد. |
+| `stopKept(v)` | under a row whose card holds a stop he typed | Yours is kept: SL 4140.00. | مقدار خودتان نگه داشته شد: حد ضرر 4140.00. |
+| `stopDropped` | a first stop on the winning side of the entry | Its first stop was on the winning side of the entry, so it is not written as the stop. | نخستین حد ضررش در سمت سودِ ورود بود، پس به‌عنوان حد ضرر نوشته نمی‌شود. |
+
+The refusal on editing a recorded stop is the server's own sentence, in English, like every other repository refusal.
+
+**The questions:**
+1. «حد ضرر اولیه» for *stop when set* — or «حد ضرر هنگام گذاشتن»? "Initial" is shorter; "when set" is the spec's word.
+2. «رکوردر» for the EA — or «ثبت‌کننده»?
+3. «دیده‌شده هنگام شروع رکوردر» for *seen at startup* — or a shorter «هنگام شروع رکوردر»?
