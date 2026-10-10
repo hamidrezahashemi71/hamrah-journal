@@ -1,6 +1,6 @@
 import { brokerClockFrom, brokerStampIso, measurementOf } from '../broker-clock.ts'
 import { kindFilledFrom } from '../card-kinds/index.ts'
-import { placeStamp, withReading } from '../clock-history.ts'
+import { clockBasis, placeBy } from '../clock-history.ts'
 import { cardsOfKind, linkCandidates } from '../card-kinds/link.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
@@ -45,25 +45,27 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   if (binding !== 'matching') return { ok: false, refusal: { reason: 'binding', binding } }
 
   /**
-   * **An unmeasured clock refuses the whole sync** (D-321 — stricter than §2, named for his ruling). Which
-   * local day a deal falls on is the broker's stamp less the offset; without the offset the day is unknown,
-   * and a synced card needs a real instant. The one-card fill still works then (the day-21 fallback).
+   * **A clock this read could not measure** (the market is closed: no quote moves on a weekend) places by the latest
+   * measurement stored for this login, and every row says "clock assumed" with its date (D-380, superseding D-321
+   * where a history exists). **Only with nothing stored is the whole sync refused** (D-321): which local day a deal
+   * falls on is the broker's stamp less the offset, and nothing is guessed from nothing.
    */
-  const clock = brokerClockFrom(snapshot.clock)
-  if (clock.state !== 'measured') {
-    return { ok: false, refusal: { reason: 'clock', clock: clock.reason, detail: clock.detail } }
+  const basis = clockBasis(input.clockHistory, measurementOf(snapshot.clock))
+  if (basis === null) {
+    const clock = brokerClockFrom(snapshot.clock)
+    const unmeasured = clock.state === 'measured' ? null : clock
+    if (unmeasured === null) throw new Error('a measured clock always has the re-read quote it was measured from')
+    return { ok: false, refusal: { reason: 'clock', clock: unmeasured.reason, detail: unmeasured.detail } }
   }
-  const reading = measurementOf(snapshot.clock)
-  if (reading === null) throw new Error('a measured clock always has the re-read quote it was measured from')
   /**
    * **Each stamp is placed by the offset valid on its own date** (owner's ruling; D-348, wired 23B-4): the kept history
    * with this read's measurement last. Before the first measurement, or between two that disagree, the earlier offset is
    * used and the row says the clock was assumed. A card already written is never re-dated — only new rows are placed.
    */
-  const history = withReading(input.clockHistory, reading)
+  const { history } = basis
   const login = snapshot.account.number
   const stopSources = stopSourcesOf(input.stopReads, history, login) // one history for the log and the deals (23C-2)
-  const placed = (stamp: number) => placeStamp(stamp, history)
+  const placed = (stamp: number) => placeBy(basis, stamp)
   const instantOf = (stamp: number): string => placed(stamp).instant
   const dayOf = (stamp: number): string => placed(stamp).day
   const assumedOf = (stamp: number): boolean => placed(stamp).assumed
@@ -206,8 +208,10 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     placed, inScope: input.inScope,
   })
   synced.push(...closed.synced)
+  // On a stored measurement every row is assumed, the stop rows too, though a recorder's time is the broker's own (D-380).
   const stops = stopRows({ held, openingOrders, instruments, sources: stopSources, login })
-  return { ok: true, rows, synced, refused, closures: closed.closures, stops }
+    .map((row) => (basis.storedFrom === null ? row : { ...row, clock_assumed: true }))
+  return { ok: true, rows, synced, refused, closures: closed.closures, stops, clock_from: basis.storedFrom }
 }
 
 type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'opening_sum' | 'choice'>

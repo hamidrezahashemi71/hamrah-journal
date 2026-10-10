@@ -2,6 +2,8 @@ import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { DealOffer } from '../../../shared/deal-offers.ts'
 import type { BrokerClock } from '../../../shared/broker-clock.ts'
+import type { Measurement } from '../../../shared/clock-history.ts'
+import { formatOffset } from '../clock-notice/offset.ts'
 import type { TradeFill } from '../../../shared/trade-fill.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
@@ -37,6 +39,8 @@ import styles from './FillFromTerminal.module.css'
 interface DealRowsProps {
   offers: readonly DealOffer[]
   clock: BrokerClock | null
+  /** The stored measurement the offers were placed by, on a read that could not measure the clock (D-380). */
+  clockFrom: Measurement | null
   /**
    * How many balance rows fall on this broker day — his deposits (Addendum B: the day's, not the read
    * window's). Said once, never silently dropped; null when nothing was counted, never a zero nobody read.
@@ -50,7 +54,7 @@ interface DealRowsProps {
   onFill: (fill: TradeFill) => void
 }
 
-export function DealRows({ offers, clock, omitted, currency, onFill }: DealRowsProps) {
+export function DealRows({ offers, clock, clockFrom, omitted, currency, onFill }: DealRowsProps) {
   const words = useWords(FILL_WORDS)
   const risk = useWords(RISK_WORDS)
 
@@ -67,7 +71,11 @@ export function DealRows({ offers, clock, omitted, currency, onFill }: DealRowsP
   return (
     <>
       <h4 className={styles.title}>{words.deals.title}</h4>
-      {clock !== null && clock.state === 'unmeasurable' && (
+      {clockFrom !== null ? (
+        <p className={styles.muted} role="status" data-fill-clock-from>
+          {words.deals.clockFrom(clockFrom.broker_day, formatOffset(clockFrom.offset_minutes))}
+        </p>
+      ) : clock !== null && clock.state === 'unmeasurable' && (
         <p className={styles.muted} role="status">
           {words.deals.clockUnmeasurable}
         </p>

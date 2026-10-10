@@ -2,7 +2,7 @@ import { measurementOf } from './broker-clock.ts'
 import { kindFilledFrom } from './card-kinds/index.ts'
 import { linkCandidates } from './card-kinds/link.ts'
 import type { CardKindId } from './card-kinds/types.ts'
-import { offsetFor, withReading, type Measurement } from './clock-history.ts'
+import { clockBasis, offsetBy, type Measurement } from './clock-history.ts'
 import type { Deal, DealsSnapshot } from './schemas/deal.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { Ticket } from './schemas/primitives.ts'
@@ -41,7 +41,8 @@ export interface DealOffer {
  * history with this read's own measurement last (`withReading`), as both syncs place theirs (D-352) — so a deal of
  * 10-23 filled by hand on 10-27, after the broker's clock moved, opens its form at the hour it happened. `clockHistory`
  * is required with no default, for D-352's reason: forgetting it must not quietly place by today's offset. A clock
- * this read could not measure places nothing (the day-21 fallback, unchanged): the form keeps his own time.
+ * this read could not measure places by the latest stored measurement, each deal "clock assumed" (D-380); with none
+ * stored it places nothing (the day-21 fallback): the form keeps his own time.
  */
 export function dealOffersFor(
   snapshot: DealsSnapshot,
@@ -49,8 +50,8 @@ export function dealOffersFor(
   taken: readonly Ticket[],
   clockHistory: readonly Measurement[],
 ): DealOffer[] {
-  const reading = measurementOf(snapshot.clock)
-  const history = reading === null ? null : withReading(clockHistory, reading)
+  // A clock this read could not measure places by the latest stored measurement, every deal assumed (D-380).
+  const basis = clockBasis(clockHistory, measurementOf(snapshot.clock))
   const byOrder = new Map(snapshot.opening_orders.map((order) => [order.order, order]))
   return snapshot.deals.map((deal) => ({
     deal,
@@ -58,7 +59,7 @@ export function dealOffersFor(
       deal,
       byOrder.get(deal.order) ?? null,
       instruments,
-      history === null ? null : offsetFor(deal.broker_time_unix, history),
+      basis === null ? null : offsetBy(basis, deal.broker_time_unix),
       taken,
     ),
   }))

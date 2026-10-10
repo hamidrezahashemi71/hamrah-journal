@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { occurredAtFor } from './broker-clock.ts'
-import { clockChanges, offsetFor, placeStamp, withReading, type Measurement } from './clock-history.ts'
+import { clockBasis, clockChanges, offsetBy, offsetFor, placeBy, placeStamp, withReading, type Measurement } from './clock-history.ts'
 import { localDay } from './time.ts'
 
 /**
@@ -183,3 +183,52 @@ function brokerDay(unix: number): string {
 function brokerUnixOf(day: string, second: number): number {
   return Date.parse(`${day}T00:00:00Z`) / 1000 + second
 }
+
+/**
+ * **What a read places by** (D-380, owner's ruling 2026-10-10). A weekend read cannot measure the clock; the latest
+ * measurement stored for the login stands in, and every placement through it is assumed. Nothing stored: nothing.
+ */
+describe('clockBasis', () => {
+  const THURSDAY: Measurement = { broker_day: '2026-10-08', offset_minutes: 180 }
+  const FRIDAY: Measurement = { broker_day: '2026-10-09', offset_minutes: 180 }
+  const READ: Measurement = { broker_day: '2026-10-12', offset_minutes: 180 }
+  const SATURDAY_NOON = Date.parse('2026-10-10T12:00:00Z') / 1000
+
+  it('places by the history and this read\'s measurement when it measured one — nothing forced', () => {
+    const basis = clockBasis([FRIDAY], READ)
+    expect(basis).toEqual({ history: withReading([FRIDAY], READ), storedFrom: null })
+    if (basis === null) throw new Error('measured')
+    expect(placeBy(basis, SATURDAY_NOON)).toEqual(placeStamp(SATURDAY_NOON, basis.history))
+  })
+
+  it('stands in the latest stored measurement when this read could not measure, and marks every placement assumed', () => {
+    const basis = clockBasis([THURSDAY, FRIDAY], null)
+    expect(basis).toEqual({ history: [THURSDAY, FRIDAY], storedFrom: FRIDAY })
+    if (basis === null) throw new Error('stored')
+    // Friday's own deal would be vouched for by Friday's measurement; on a weekend read it is still assumed.
+    const fridayNoon = Date.parse('2026-10-09T12:00:00Z') / 1000
+    expect(offsetFor(fridayNoon, basis.history)).toEqual({ offset_minutes: 180, assumed: false })
+    expect(offsetBy(basis, fridayNoon)).toEqual({ offset_minutes: 180, assumed: true })
+    expect(placeBy(basis, fridayNoon)).toEqual({ ...placeStamp(fridayNoon, basis.history), assumed: true })
+  })
+
+  it('answers nothing when this read could not measure and nothing is stored — the caller refuses (D-321)', () => {
+    expect(clockBasis([], null)).toBeNull()
+  })
+})
+
+describe('clockBasis names the offset its placements use', () => {
+  it('on a latest day measured with two offsets, the label is the one D-348 places a later date by, not the last row', () => {
+    const before = { broker_day: '2026-10-25', offset_minutes: 180 }
+    const after = { broker_day: '2026-10-25', offset_minutes: 120 }
+    const basis = clockBasis([before, after], null)
+    if (basis === null) throw new Error('stored')
+    const thursday = Date.parse('2026-10-29T12:00:00Z') / 1000
+    expect(basis.storedFrom).toEqual({ broker_day: '2026-10-25', offset_minutes: placeBy(basis, thursday).offset_minutes })
+  })
+
+  it('takes the latest day by its date, whatever order the list came in', () => {
+    const basis = clockBasis([{ broker_day: '2026-10-09', offset_minutes: 180 }, { broker_day: '2026-10-02', offset_minutes: 180 }], null)
+    expect(basis?.storedFrom?.broker_day).toBe('2026-10-09')
+  })
+})

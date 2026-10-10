@@ -13,7 +13,7 @@ import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { FILL_WORDS } from '../fill/locale/index.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import type { Picks } from './picks.ts'
-import { RowNotes, settledHashtag } from './SyncRowNotes.tsx'
+import { ClockAssumedNote, RowNotes, settledHashtag } from './SyncRowNotes.tsx'
 import styles from './SyncDay.module.css'
 
 type Proposal = Extract<DaySyncProposal, { ok: true }>
@@ -148,7 +148,7 @@ export function SyncRows({
                   onPlan={onPlan}
                 />
               )}
-              <RowNotes row={row} currency={currency} />
+              <RowNotes row={row} currency={currency} clockFrom={proposal.clock_from} />
             </li>
           ))}
         </ul>
@@ -175,7 +175,7 @@ export function SyncRows({
             {proposal.closures.map((row) => (
               <li className={styles.row} key={row.ticket} data-sync-closure={row.ticket}>
                 {words.closureLine(closedHashtag, clockTime(row.plan.occurred_at), ticketNumber(row.ticket), words.ended[row.state], clockTimeSeconds(row.broker_time))}
-                {row.clock_assumed && <p className={styles.note}>{words.clockAssumed}</p>}
+                {row.clock_assumed && <ClockAssumedNote from={proposal.clock_from} />}
               </li>
             ))}
           </ul>

@@ -87,6 +87,51 @@ export function withReading(kept: readonly Measurement[], reading: Measurement):
   return [first, ...rest]
 }
 
+/**
+ * **What a read places its stamps by** (D-380, owner's ruling 2026-10-10, superseding D-321 where a history exists).
+ * `storedFrom` is the stored measurement used because this read could not measure the clock — the market is closed
+ * on a weekend, so no quote moves — and every placement through it is "clock assumed".
+ */
+export interface ClockBasis {
+  readonly history: readonly [Measurement, ...Measurement[]]
+  readonly storedFrom: Measurement | null
+}
+
+/**
+ * - **This read measured the clock:** the kept history with its reading last (`withReading`), as before.
+ * - **It could not, and a measurement is stored for this login:** the kept history alone; `storedFrom` is the latest
+ *   (`kept` is in the repository's order — broker day, then the order they were taken). Placement is still D-348's,
+ *   so any date after that measurement takes its offset.
+ * - **It could not, and none is stored:** null — the caller refuses, as D-321 did. Nothing is ever guessed from nothing.
+ */
+export function clockBasis(kept: readonly Measurement[], reading: Measurement | null): ClockBasis | null {
+  if (reading !== null) return { history: withReading(kept, reading), storedFrom: null }
+  const [first, ...rest] = kept
+  if (first === undefined) return null
+  const history: [Measurement, ...Measurement[]] = [first, ...rest]
+  /**
+   * **The label names the offset placement uses** (`data-integrity-reviewer`, D-380): the latest broker day by its date,
+   * and the offset `offsetFor` gives a stamp after it. They differ from the last row when that day was measured with two
+   * offsets (the clock changed that day), where D-348 places by the first. Only the day and the offset: a repository row
+   * also carries its account and login, which a proposal has no business holding.
+   */
+  const latestDay = history.map((one) => one.broker_day).sort().at(-1) ?? first.broker_day
+  const dayAfter = Date.parse(`${latestDay}T12:00:00Z`) / 1000 + 86_400
+  return { history, storedFrom: { broker_day: latestDay, offset_minutes: offsetFor(dayAfter, history).offset_minutes } }
+}
+
+/** `placeStamp` by a basis: on a stored measurement, **every** placement is assumed (the owner's "every row"). */
+export function placeBy(basis: ClockBasis, brokerTimeUnix: number): Placement {
+  const placement = placeStamp(brokerTimeUnix, basis.history)
+  return basis.storedFrom === null ? placement : { ...placement, assumed: true }
+}
+
+/** `offsetFor` by a basis, the same way — for the fill panel, which hands the offset to the form. */
+export function offsetBy(basis: ClockBasis, brokerTimeUnix: number): ChosenOffset {
+  const chosen = offsetFor(brokerTimeUnix, basis.history)
+  return basis.storedFrom === null ? chosen : { ...chosen, assumed: true }
+}
+
 /** A kept measurement as the notice reads it: its day, its offset, and whether he has dismissed it. */
 export interface NoticeableMeasurement extends Measurement {
   readonly noticed_at: string | null

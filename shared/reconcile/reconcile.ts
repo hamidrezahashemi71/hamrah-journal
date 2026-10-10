@@ -3,7 +3,7 @@ import { balanceEffectMinor } from '../card-kinds/balance.ts'
 import { kindFilledFrom } from '../card-kinds/index.ts'
 import { cardsOfKind } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
-import { placeStamp, withReading, type Measurement } from '../clock-history.ts'
+import { clockBasis, placeBy, type Measurement } from '../clock-history.ts'
 import type { DaySyncProposal, SyncRow } from '../day-sync/proposal.ts'
 import type { Card } from '../schemas/card.ts'
 import type { Deal, DealsSnapshot } from '../schemas/deal.ts'
@@ -109,9 +109,9 @@ function causesOf(read: History): { causes: ReconcileCause[]; causes_unknown: Ca
     ...read.ticketed.flatMap((card) => card.mt5_ticket ?? []),
     ...(proposal.ok ? [...proposal.rows, ...proposal.synced].map((row) => row.ticket) : []),
   ])
-  const reading = measurementOf(snapshot.clock)
-  const placedBy = reading === null ? null : withReading(read.clockHistory, reading)
-  const dayOf = placedBy === null ? null : (stamp: number): string => placeStamp(stamp, placedBy).day
+  // The sync's own rule: a weekend read places by the latest stored measurement (D-380).
+  const basis = clockBasis(read.clockHistory, measurementOf(snapshot.clock))
+  const dayOf = basis === null ? null : (stamp: number): string => placeBy(basis, stamp).day
   const deposits = openingDeposits({
     balanceDeals: snapshot.balance_deals, deals: snapshot.deals, openedOn: read.openedOn,
     initialBalanceMinor: read.initialBalanceMinor, dayOf, readsTheOpening: true,

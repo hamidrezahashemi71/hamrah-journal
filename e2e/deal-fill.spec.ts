@@ -102,6 +102,8 @@ async function serve(
         reading: { state: 'present', snapshot },
         binding: 'matching',
         clock,
+        // This read measured its clock, so no stored measurement stands in for it (D-380).
+        clock_from: null,
         window: { from: 1, to: 2 },
         // The route counts the deposits on the day (Addendum B); all ten of his are on the broker's 10-06.
         balance_deals_on_day: 10,

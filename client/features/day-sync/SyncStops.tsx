@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 
 import { kindFilledFrom } from '../../../shared/card-kinds/index.ts'
+import type { Measurement } from '../../../shared/clock-history.ts'
 import type { StopRow } from '../../../shared/day-sync/proposal.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { StopSourceSchema } from '../../../shared/schemas/primitives.ts'
@@ -9,6 +10,7 @@ import { STOP_WORDS } from '../cards/kinds/trade/stops/locale/index.ts'
 import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
 import { clockTime } from '../cards/time.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
+import { ClockAssumedNote } from './SyncRowNotes.tsx'
 import styles from './SyncDay.module.css'
 
 /**
@@ -17,8 +19,10 @@ import styles from './SyncDay.module.css'
  * (`STOP_WORDS`), so the preview and the card read alike. A value he typed is named as kept; a stop on the winning side
  * of the entry is named as not written.
  */
-export function SyncStops({ stops, checked, onCheck }: {
+export function SyncStops({ stops, clockFrom, checked, onCheck }: {
   stops: readonly StopRow[]
+  /** The stored measurement the rows were placed by, on a read that could not measure the clock (D-380). */
+  clockFrom: Measurement | null
   checked: boolean
   onCheck: (on: boolean) => void
 }) {
@@ -57,7 +61,7 @@ export function SyncStops({ stops, checked, onCheck }: {
               {(fills.close_stop_scaled ?? fills.close_target_scaled) !== undefined && (
                 <> · {stop.atClose} {pair(fills.close_stop_scaled, fills.close_target_scaled)}</>
               )}
-              {row.clock_assumed && <p className={styles.note}>{words.clockAssumed}</p>}
+              {row.clock_assumed && <ClockAssumedNote from={clockFrom} />}
               {row.dropped && <p className={styles.note}>{words.stopDropped}</p>}
               {row.keeps.map((kept) => (
                 <p key={kept.column} className={styles.note}>

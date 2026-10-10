@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 
-import { brokerClockFrom, type BrokerClock } from '../../shared/broker-clock.ts'
+import { brokerClockFrom, measurementOf, type BrokerClock } from '../../shared/broker-clock.ts'
+import { clockBasis, type Measurement } from '../../shared/clock-history.ts'
 import { kindFilledFrom } from '../../shared/card-kinds/index.ts'
 import { dealOffersFor, type DealOffer } from '../../shared/deal-offers.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
@@ -8,7 +9,7 @@ import type { DealsReading } from '../../shared/schemas/deal.ts'
 import { bindingOf, type Binding } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { listOffsets } from '../repository/broker-clock-offsets.ts'
+import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { ticketsHeldBy } from '../repository/card-refusals.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
@@ -103,6 +104,8 @@ export interface DealsAnswer {
   /** Null unless the deals were read — there is nothing to judge otherwise. */
   readonly binding: Binding | null
   readonly clock: BrokerClock | null
+  /** The stored measurement the offers were placed by, when this read could not measure the clock (D-380). */
+  readonly clock_from: Measurement | null
   readonly offers: readonly DealOffer[]
   /** The window asked for, so a test can assert which one was read rather than believe it (§7's banner). */
   readonly window: { from: number; to: number }
@@ -122,7 +125,7 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db, now: () => D
     const window = dealWindowFor(day.data)
     const reading = await source.readDeals(window.from, window.to, c.req.raw.signal)
     if (reading.state !== 'present') {
-      return c.json({ connector_url: source.url, reading, binding: null, clock: null, offers: [], window, balance_deals_on_day: null })
+      return c.json({ connector_url: source.url, reading, binding: null, clock: null, clock_from: null, offers: [], window, balance_deals_on_day: null })
     }
 
     /**
@@ -144,11 +147,14 @@ export function terminalDealsRoutes(source: TerminalSource, db: Db, now: () => D
     const taken = filled === null ? [] : ticketsHeldBy(db, account.id, filled.id)
 
     // Each deal placed by the offset of its own date, with the measurement just kept among them (23B-5, D-358).
-    const offers = dealOffersFor(reading.snapshot, instruments, taken, listOffsets(db, account.id))
+    const kept = listOffsetsFor(db, account.id, reading.snapshot.account.number)
+    const offers = dealOffersFor(reading.snapshot, instruments, taken, kept)
+    // The stored measurement the offers were placed by, when this read could not measure the clock (D-380).
+    const clock_from = clockBasis(kept, measurementOf(reading.snapshot.clock))?.storedFrom ?? null
 
     const balance_deals_on_day = balanceDealsOnDay(day.data, reading.snapshot.balance_deal_times)
 
-    return c.json({ connector_url: source.url, reading, binding, clock, offers, window, balance_deals_on_day })
+    return c.json({ connector_url: source.url, reading, binding, clock, clock_from, offers, window, balance_deals_on_day })
   })
 }
 

@@ -159,7 +159,7 @@ describe('which day a fact belongs to', () => {
 })
 
 describe('the sync is refused as a whole', () => {
-  it('when the clock cannot be measured — the day of a deal is then unknown (D-321)', () => {
+  it('when the clock cannot be measured and none was ever stored for this login — the day of a deal is then unknown (D-321, D-380)', () => {
     expect(proposeDaySync(input({ snapshot: DEALS_CLOCK_STUCK }))).toEqual({
       ok: false,
       refusal: { reason: 'clock', clock: 'quote-not-advancing', detail: expect.any(String) as string },
@@ -168,6 +168,35 @@ describe('the sync is refused as a whole', () => {
 
   it.each(['mismatched', 'unbound'] as const)('when the terminal is %s (D-244)', (binding) => {
     expect(proposeDaySync(input({ binding }))).toEqual({ ok: false, refusal: { reason: 'binding', binding } })
+  })
+})
+
+/**
+ * **A weekend** (owner's ruling 2026-10-10, D-380): no quote moves, so this read cannot measure the clock. A measurement
+ * stored for this login — his Friday's — places every row, and every row says the clock was assumed.
+ */
+describe('a read that cannot measure the clock, with a measurement stored', () => {
+  /** Stored on the broker's Friday 2026-10-09: +03:00, the offset his 10-06 was in. */
+  const FRIDAY = { broker_day: '2026-10-09', offset_minutes: 180 }
+
+  it('syncs: every row marked "clock assumed", and the proposal names the measurement it used', () => {
+    // 10-06 has a measurement of its own, so D-348 alone would vouch for its rows; on a weekend read they are still
+    // assumed — the owner's "every row" — and the latest stored, Friday's, is the one named.
+    const TUESDAY = { broker_day: '2026-10-06', offset_minutes: 180 }
+    const weekend = ok(proposeDaySync(input({ snapshot: DEALS_CLOCK_STUCK, clockHistory: [TUESDAY, FRIDAY] })))
+    expect(weekend.clock_from).toEqual(FRIDAY)
+    expect(weekend.rows.length).toBeGreaterThan(0)
+    expect(weekend.rows.filter((row) => !row.clock_assumed).map((row) => row.ticket)).toEqual([])
+  })
+
+  it('places each row on the day and at the instant a measured read does — only the label differs', () => {
+    const placedOf = (proposal: ReturnType<typeof ok>) => proposal.rows.map((row) => [row.ticket, row.day, row.columns.occurred_at])
+    const weekend = ok(proposeDaySync(input({ snapshot: DEALS_CLOCK_STUCK, clockHistory: [FRIDAY] })))
+    expect(placedOf(weekend)).toEqual(placedOf(ok(proposeDaySync(input()))))
+  })
+
+  it('names no stored measurement when this read measured the clock itself', () => {
+    expect(ok(proposeDaySync(input({ clockHistory: [FRIDAY] }))).clock_from).toBeNull()
   })
 })
 

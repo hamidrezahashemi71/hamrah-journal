@@ -10,7 +10,7 @@ import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { listOffsets } from '../repository/broker-clock-offsets.ts'
+import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { listDeletedTicketedCards, listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
@@ -59,7 +59,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       day,
       openedOn: account.opened_on,
       snapshot: reading.snapshot,
-      clockHistory: listOffsets(db, account.id),
+      clockHistory: listOffsetsFor(db, account.id, reading.snapshot.account.number),
       balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: readsTheOpening(window, account.opened_on) }, // after the record above, so this read's own is kept first (23B-4)
       instruments: listInstruments(db),
       binding: bindingOf(account.mt5_account_number, reading.snapshot.account.number),

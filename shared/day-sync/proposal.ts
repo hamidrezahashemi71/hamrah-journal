@@ -1,4 +1,5 @@
 import type { ClockRefusal } from '../broker-clock.ts'
+import type { Measurement } from '../clock-history.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrderRefusal } from '../schemas/day-order.ts'
@@ -226,6 +227,11 @@ export type DaySyncProposal =
       readonly closures: readonly ClosureRow[]
       /** The `#trade` cards already written whose blank stop columns the stops fill (23C-2, `stop-rows.ts`). */
       readonly stops: readonly StopRow[]
+      /**
+       * **The stored measurement every row was placed by**, because this read could not measure the clock (D-380) —
+       * every row is then "clock assumed", and the preview names this date. Null when this read measured it.
+       */
+      readonly clock_from: Measurement | null
     }
 
 /**

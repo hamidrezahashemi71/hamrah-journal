@@ -112,6 +112,11 @@ const words = {
   stopKept: (typed: string): ReactNode => `Yours is kept: ${typed}.`,
   stopDropped: 'Its first stop was on the winning side of the entry, so it is not written as the stop.',
 
+  /** §38, PROPOSED (D-380): a read that could not measure the clock — the market is closed — placed by a stored one. */
+  clockFrom: (day: string, offset: string): ReactNode =>
+    `The market is closed, so the broker’s clock could not be measured now. Every row uses the offset measured on ${day} (${offset}) and is marked clock assumed — check the times.`,
+  clockAssumedFrom: (day: string): ReactNode => `Clock assumed: placed by the offset measured on ${day} — check its time.`,
+
   clockRefused: 'The broker’s clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one.',
   bindingRefused: 'This journal account is not bound to the terminal’s login. Bind it from “Fill from MetaTrader” first.',
   changed: 'MetaTrader or the journal changed since this preview. Here is the new one — check it and confirm again.',

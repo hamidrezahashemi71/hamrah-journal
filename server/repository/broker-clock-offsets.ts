@@ -39,6 +39,15 @@ export function listOffsets(db: Db, accountId: string): BrokerClockOffset[] {
   return rows.map((row) => BrokerClockOffsetSchema.parse(row))
 }
 
+/**
+ * **The measurements one login's reads may be placed by** (D-380): the account's, kept only where they were taken on
+ * this login. A weekend read places every row by the latest of these, so a measurement of another login's broker —
+ * an account rebound since — must never stand in for this one's. Every placing route calls this one function.
+ */
+export function listOffsetsFor(db: Db, accountId: string, login: number): BrokerClockOffset[] {
+  return listOffsets(db, accountId).filter((row) => row.login === login)
+}
+
 /** Every measurement of every account — what a backup carries (`export.ts`). */
 export function listAllOffsets(db: Db): BrokerClockOffset[] {
   const rows: unknown[] = db

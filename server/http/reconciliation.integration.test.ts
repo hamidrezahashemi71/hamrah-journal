@@ -6,7 +6,8 @@ import type { Reconciliation } from '../../shared/reconcile/reconcile.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { DEALS } from '../test-support/deals-snapshot.ts'
+import { recordOffset } from '../repository/broker-clock-offsets.ts'
+import { DEALS, DEALS_CLOCK_STUCK } from '../test-support/deals-snapshot.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
@@ -160,4 +161,35 @@ describe('the reconciliation badge', () => {
     const { app } = await journal()
     expect((await app.request('/api/terminal/reconciliation?account=nobody')).status).toBe(404)
   })
+})
+
+/**
+ * **A weekend** (D-380): the deals read cannot measure the clock. With his Friday measurement stored for this login, the
+ * badge still names every missing deal, and "sync what's missing" still brings it to ✅. With none, the causes are
+ * unknown for the clock's reason, as before — the comparison itself never needed a clock.
+ */
+describe('the reconciliation badge on a weekend', () => {
+  const STUCK = { ...DEALS_CLOCK_STUCK, account: { ...DEALS_CLOCK_STUCK.account, number: HIS_LOGIN } }
+  const friday = (accountId: string, login: number): void => {
+    recordOffset(temp.db, { account_id: accountId, login, broker_day: '2026-10-09', offset_minutes: 180, measured_at: '2026-10-09T18:00:00+03:30' })
+  }
+
+  it('names every missing deal by his stored Friday measurement, and one "sync what’s missing" later is ✅', async () => {
+    const { account, badge, syncWhatIsMissing } = await journal({ deals: STUCK })
+    friday(account.id, HIS_LOGIN)
+    const before = await badge()
+    expect(before.state === 'differs' && [before.causes.length, before.unexplained_minor, before.causes_unknown]).toEqual([5, 0, null])
+    expect(await syncWhatIsMissing()).toBe(201)
+    expect(await badge()).toEqual({ state: 'reconciled', journal_minor: MT5_AFTER, mt5_minor: MT5_AFTER })
+  })
+
+  it.each([['no measurement stored', null], ['only another login\'s', 53_080_421]] as const)(
+    'cannot name the causes with %s — the clock is the reason given',
+    async (_label, login) => {
+      const { account, badge } = await journal({ deals: STUCK })
+      if (login !== null) friday(account.id, login)
+      const before = await badge()
+      expect(before.state === 'differs' && before.causes_unknown?.reason).toBe('clock')
+    },
+  )
 })

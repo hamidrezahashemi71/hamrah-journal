@@ -13,6 +13,7 @@ import { choose, defaultPicks, picked, type Picks } from './picks.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import { SyncRows } from './SyncRows.tsx'
 import { SyncStops } from './SyncStops.tsx'
+import { formatOffset } from '../clock-notice/offset.ts'
 import styles from './SyncDay.module.css'
 
 /**
@@ -160,11 +161,16 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
         </p>
       ) : (
         <>
+          {proposal.clock_from !== null && (
+            <p className={styles.note} role="status" data-sync-clock-from>
+              {words.clockFrom(proposal.clock_from.broker_day, formatOffset(proposal.clock_from.offset_minutes))}
+            </p>
+          )}
           <SyncRows
             proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan} closeAll={closeAll} onCloseAll={onCloseAll}
             currency={account.currency}
           />
-          <SyncStops stops={proposal.stops} checked={stopAll} onCheck={onStopAll} />
+          <SyncStops stops={proposal.stops} clockFrom={proposal.clock_from} checked={stopAll} onCheck={onStopAll} />
           {proposal.rows.length + proposal.closures.length + proposal.stops.length > 0 && (
             <div className={styles.actions}>
               <Button variant="primary" size="sm" onClick={() => { void confirm() }} disabled={busy || count === 0}>

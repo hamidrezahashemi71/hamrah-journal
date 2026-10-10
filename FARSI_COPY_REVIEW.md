@@ -1253,3 +1253,17 @@ The refusal on editing a recorded stop is the server's own sentence, in English,
 1. «حد ضرر اولیه» for *stop when set* — or «حد ضرر هنگام گذاشتن»? "Initial" is shorter; "when set" is the spec's word.
 2. «رکوردر» for the EA — or «ثبت‌کننده»?
 3. «دیده‌شده هنگام شروع رکوردر» for *seen at startup* — or a shorter «هنگام شروع رکوردر»?
+
+
+## 38. A weekend read: the clock placed by a stored measurement (D-380) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED. Reused: «ساعت بروکر», «اختلاف ساعت» (§35), «بازار», «ردیف». Dates and offsets stay Latin and isolated.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `clockFrom(day, offset)` (day-sync) | one line above the preview's rows | The market is closed, so the broker's clock could not be measured now. Every row uses the offset measured on 2026-10-09 (+03:00) and is marked clock assumed — check the times. | بازار بسته است، پس ساعت بروکر الان سنجیده نشد. همهٔ ردیف‌ها با اختلاف ساعتی که 2026-10-09 سنجیده شد (+03:00) جای‌گذاری شده‌اند و «ساعت فرضی» خورده‌اند — زمان‌ها را بررسی کنید. |
+| `clockAssumedFrom(day)` | under each row then | Clock assumed: placed by the offset measured on 2026-10-09 — check its time. | ساعت فرضی: با اختلاف ساعتِ سنجیده‌شده در 2026-10-09 — زمانش را بررسی کنید. |
+| `deals.clockFrom(day, offset)` (fill) | the fill panel's line | The market is closed, so the broker's clock could not be measured now. These trades open with the offset measured on 2026-10-09 (+03:00), each marked clock assumed — check the times. | بازار بسته است، پس ساعت بروکر الان سنجیده نشد. این معامله‌ها با اختلاف ساعتی که 2026-10-09 سنجیده شد (+03:00) باز می‌شوند و هر کدام «ساعت فرضی» خورده‌اند — زمان‌ها را بررسی کنید. |
+
+**The question:** «ساعت فرضی» as the short label for *clock assumed*. §35's approved sentence says it in full and has no
+short form; the row note needs one.

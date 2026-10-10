@@ -1,4 +1,5 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import type { Measurement } from '../../../shared/clock-history.ts'
 import type { SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -17,8 +18,17 @@ export function settledHashtag(row: SyncRow): string {
   return settled === null ? '' : getCardKind(settled).hashtag
 }
 
+/**
+ * **"Clock assumed"** — and, on a read that could not measure the clock, the date of the stored measurement every row
+ * was placed by (D-380), so the note names what it assumed.
+ */
+export function ClockAssumedNote({ from }: { from: Measurement | null }) {
+  const words = useWords(DAY_SYNC_WORDS)
+  return <p className={styles.note} data-sync-clock-assumed>{from === null ? words.clockAssumed : words.clockAssumedFrom(from.broker_day)}</p>
+}
+
 /** The lines under a row: a clock assumed for its date, why it is not ticked, and what a link would fill and keep. */
-export function RowNotes({ row, currency }: { row: SyncRow; currency: string }) {
+export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency: string; clockFrom: Measurement | null }) {
   const words = useWords(DAY_SYNC_WORDS)
   const hashtag = getCardKind(row.kind).hashtag
   const named = (columns: readonly (keyof typeof words.column)[]) => columns.map((column) => words.column[column]).join(', ')
@@ -27,7 +37,7 @@ export function RowNotes({ row, currency }: { row: SyncRow; currency: string }) 
   )
   return (
     <>
-      {row.clock_assumed && <p className={styles.note} data-sync-clock-assumed>{words.clockAssumed}</p>}
+      {row.clock_assumed && <ClockAssumedNote from={clockFrom} />}
       {row.closure !== null && (
         <p className={styles.note} data-sync-ended={row.closure.state}>
           {words.endedOrder(words.ended[row.closure.state], clockTimeSeconds(row.closure.broker_time))}
