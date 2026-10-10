@@ -59,3 +59,8 @@
   color: var(--text-secondary);
   font-weight: 400;
 }
+
+/* An alert that did not reach his phone: the row's weight, never a colour (D-140). */
+.unsent {
+  font-weight: 600;
+}

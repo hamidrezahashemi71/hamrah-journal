@@ -9,6 +9,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
+import { listAllPushes } from '../repository/alert-pushes.ts'
 import { listAllOffsets } from '../repository/broker-clock-offsets.ts'
 import { listAllClosures } from '../repository/plan-closures.ts'
 import { listAllCardImages } from '../repository/card-images.ts'
@@ -57,6 +58,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     plan_closures: listAllClosures(db),
     account_guard_settings: listAllGuardSettings(db),
     alert_events: listAllAlerts(db),
+    alert_pushes: listAllPushes(db),
   })
 }
 

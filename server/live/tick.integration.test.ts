@@ -10,6 +10,7 @@ import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import type { Deliver } from './deliver.ts'
 import { createGuard, RETRY_FAILED_READ_MS, type Guard } from './tick.ts'
 
 /**
@@ -83,8 +84,11 @@ let live: LiveReading
 let history: DealsReading
 const readHistory = vi.fn(() => Promise.resolve(history))
 
+/** What the tick handed on to be delivered, tick by tick; the recorder is said to be answering. */
+const deliver = vi.fn<Deliver>(() => 'answering')
+
 const guardOn = (): Guard =>
-  createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, now: () => now, newId: () => testId('alert') })
+  createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, now: () => now, newId: () => testId('alert'), deliver })
 
 beforeEach(() => {
   temp = makeTempDb()
@@ -93,6 +97,7 @@ beforeEach(() => {
   live = { state: 'present', snapshot: LIVE }
   history = { state: 'present', snapshot: HISTORY }
   readHistory.mockClear()
+  deliver.mockClear()
 })
 afterEach(() => {
   temp.cleanup()
@@ -120,8 +125,41 @@ describe('a tick', () => {
     ])
     expect(guard.status()).toEqual({
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
-      unavailable: [], unpriced: [], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000,
+      unavailable: [], unpriced: [], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering',
     })
+  })
+
+  /** 5L-A-2: what is delivered is what was stored — once. A restart re-derives the same alerts and hands on none. */
+  it('hands each stored alert on to be delivered exactly once, and an empty hand on every tick after', async () => {
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    await guardOn().tick()
+    const handed = deliver.mock.calls.map(([input]) => input.fired.map((alert) => alert.rule).sort())
+    expect(handed).toEqual([['R1', 'R3'], [], []])
+    expect(deliver.mock.calls[0]?.[0]).toMatchObject({ watched: { login: LOGIN, account: { id: accountId } }, now: NOW })
+    expect(deliver.mock.calls[0]?.[0].fired.map((alert) => alert.id).sort()).toEqual(listAllAlerts(temp.db).map((alert) => alert.id).sort())
+  })
+
+  /** The review's SEVERE finding: with no terminal, or a login no account is bound to, what is still open must settle. */
+  it('still settles the open pushes on a tick that finds no terminal, and one that finds an unbound login', async () => {
+    live = { state: 'absent', reason: 'terminal' }
+    const guard = guardOn()
+    await guard.tick()
+    live = { state: 'present', snapshot: { ...LIVE, account: { ...LIVE.account, number: 96_938 } } }
+    await guard.tick()
+    expect(deliver.mock.calls.map(([input]) => input)).toEqual([{ watched: null, fired: [], now: NOW }, { watched: null, fired: [], now: NOW }])
+    expect(guard.status()).toEqual({ state: 'unbound', login: 96_938 })
+  })
+
+  it('goes on judging when the delivery throws, and says so', async () => {
+    const reports: unknown[] = []
+    deliver.mockImplementationOnce(() => { throw new Error('EBUSY') })
+    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, now: () => now, newId: () => testId('alert'), deliver, report: (cause) => void reports.push(cause) })
+    await guard.tick()
+    expect(reports).toHaveLength(1)
+    expect(stored()).toHaveLength(2)
+    expect(guard.status()).toMatchObject({ state: 'watching', reader: 'never' })
   })
 
   it('keeps the broker’s clock as its own deals read measured it', async () => {

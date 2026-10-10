@@ -72,6 +72,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_account_guard_settings_1: 'one settings row per account — the guard loop',
   sqlite_autoindex_alert_events_1: 'alert_events.id — the guard loop, one id once',
   sqlite_autoindex_alert_events_2: 'one alert per (account, broker day, rule, subject, step) — the guard loop',
+  // 0019 (5L-A-2). In `journal.json`, pre-flighted by the same `guardIssues`.
+  sqlite_autoindex_alert_pushes_1: 'alert_pushes.alert_id, one push per alert — the guard loop',
 }
 
 function uniqueIndexes(): string[] {

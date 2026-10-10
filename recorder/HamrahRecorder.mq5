@@ -30,12 +30,32 @@
 //|                                                                  |
 //| One file, past the repository's ~250-line rule on purpose: the   |
 //| guard refuses every include, so the EA cannot be split (D-320).  |
+//|                                                                  |
+//| v1.10 (5L-A-2) - it also CARRIES the journal's alerts. The       |
+//| journal decides everything; this EA only sends what it is given. |
+//| Three more files in the same folder:                             |
+//|   notify-queue.csv           the journal appends, this EA reads: |
+//|     v1,<line_id>,<login>,<level>,<not_after_gmt>,<text>,end      |
+//|   notify-sent-<login>.csv    this EA appends: first a claim,     |
+//|     v1,<line_id>,claim   - written BEFORE the push goes out -    |
+//|     then what became of it:                                      |
+//|     v1,<line_id>,<pushed 1|0>,<error>,<alerted 1|0>              |
+//|   notify-reader-<login>.csv  this EA rewrites on every timer     |
+//|     pass:  v1,<gmt_seconds>   - "I am reading the queue"         |
+//| A queue line is sent ONCE: only for this terminal's login, only  |
+//| while GMT <= not_after, and never if its id is in the sent file. |
+//| One push per timer pass. Level 3 also raises the terminal's      |
+//| alert and its sound, once. A line whose last field is not the    |
+//| word "end" is still being written, and is left for the next pass.|
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.00"
-#property description "Records stop and target changes and closing deals to a file for the journal. Watches only."
+#property version   "1.10"
+#property description "Records stop and target changes and closing deals to a file for the journal, and sends the journal's alerts to the phone. Watches and warns only."
 
 #define EVENTS_HEADER "#hamrah-events v1"
+#define NOTIFY_HEADER "#hamrah-notify-sent v1"
+#define NOTIFY_QUEUE  "notify-queue.csv"
+#define PUSH_TEXT_MAX 255
 #define BACKFILL_DAYS 7
 // A line that cannot be written is KEPT and retried (owner's requirement, 2026-10-08): on his
 // first re-attach the day file was open in Notepad, the write failed with 5004, and the first
@@ -57,14 +77,27 @@ string g_waiting_line[];
 string g_waiting_key[];
 bool   g_retrying = false;
 
+// Queue lines this EA already dealt with, for g_sent_login: read from the sent file once,
+// then kept here. A line id in this list is never sent again - not after a restart of the
+// EA, of the journal, or a reconnect.
+string g_sent_ids[];
+long   g_sent_login = 0;
+bool   g_sent_loaded = false;
+// The level-3 line whose terminal alert was already raised while its push is being retried.
+string g_alerted_id = "";
+// The line this run has claimed in the sent file and is still trying to push.
+string g_claimed_id = "";
+
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   PrintFormat("HamrahRecorder: started. Algo trading allowed for this EA = %s (V1: record this, it should be false).",
-               MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false");
+   PrintFormat("HamrahRecorder 1.10: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
+               MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false",
+               TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED) ? "true" : "false");
    EventSetTimer(RETRY_SECONDS);
    BackfillExits();
    RecordStartupPositions();
+   Heartbeat();
    return(INIT_SUCCEEDED);
   }
 
@@ -89,6 +122,204 @@ void OnTimer()
   {
    if(ArraySize(g_waiting_line) > 0)
       Flush();
+   Heartbeat();
+   SendOne();
+  }
+
+//+------------------------------------------------------------------+
+//| "I am reading the queue": one line, rewritten on every pass. The |
+//| journal queues a push only while this is fresh, and says on the  |
+//| day view when it is not. No login (terminal not connected yet):  |
+//| nothing is written.                                              |
+//+------------------------------------------------------------------+
+void Heartbeat()
+  {
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   if(login == 0)
+      return;
+   string name = StringFormat("notify-reader-%I64d.csv", login);
+   int handle = FileOpen(RECORDER_DIR + name,
+                         FILE_WRITE | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(handle == INVALID_HANDLE)
+      return;
+   FileWriteString(handle, StringFormat("v1,%I64d\n", (long)TimeGMT()));
+   FileClose(handle);
+  }
+
+//+------------------------------------------------------------------+
+//| The journal's next alert for this login, sent once. At most one  |
+//| push per pass: MetaTrader allows 2 a second and 10 a minute, and |
+//| the journal already writes no more than 8 lines a minute.        |
+//+------------------------------------------------------------------+
+void SendOne()
+  {
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   if(login == 0)
+      return;
+   // The sent file must be READ before anything is sent: if it is there and cannot be
+   // opened, a line it holds would go out a second time. Nothing is sent this pass.
+   if(!LoadSent(login))
+      return;
+   if(!FileIsExist(RECORDER_DIR + NOTIFY_QUEUE, FILE_COMMON))
+      return;
+   int handle = FileOpen(RECORDER_DIR + NOTIFY_QUEUE, FILE_READ | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(handle == INVALID_HANDLE)
+      return;
+
+   string id = "";
+   string text = "";
+   int level = 0;
+   long now = (long)TimeGMT();
+   while(!FileIsEnding(handle))
+     {
+      string line = FileReadString(handle);
+      // The journal ends its lines CR LF; whatever the reader leaves of that is trimmed here.
+      StringTrimRight(line);
+      string parts[];
+      if(StringSplit(line, ',', parts) != 7)
+         continue;
+      if(parts[0] != "v1" || parts[6] != "end")
+         continue;
+      if(StringToInteger(parts[2]) != login)
+         continue;
+      if(now > StringToInteger(parts[4]))
+         continue;
+      if(WasSent(parts[1]))
+         continue;
+      id = parts[1];
+      level = (int)StringToInteger(parts[3]);
+      text = parts[5];
+      break;
+     }
+   FileClose(handle);
+   if(id == "")
+      return;
+   if(StringLen(text) > PUSH_TEXT_MAX)
+      text = StringSubstr(text, 0, PUSH_TEXT_MAX);
+
+   // The claim, on disk BEFORE anything goes out: "this line is mine to send". If the terminal
+   // closes between the push and its acknowledgement, the next start finds the claim and does
+   // not push the line a second time - the journal then shows it as unsent, which is the safe
+   // side. A claim that cannot be written means nothing is sent this pass.
+   if(g_claimed_id != id)
+     {
+      if(AppendLine(SentFileLeaf(login), "v1," + id + ",claim") != 0)
+         return;
+      g_claimed_id = id;
+     }
+
+   // Level 3: the terminal's own alert and its sound, once per line - also while the
+   // push below is still being retried.
+   bool alerted = false;
+   if(level == 3)
+     {
+      if(g_alerted_id != id)
+        {
+         Alert(text);
+         PlaySound("alert.wav");
+         g_alerted_id = id;
+        }
+      alerted = true;
+     }
+
+   int error = 0;
+   bool pushed = false;
+   if(!TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED))
+      error = ERR_NOTIFICATION_WRONG_SETTINGS;
+   else
+     {
+      ResetLastError();
+      pushed = SendNotification(text);
+      if(!pushed)
+         error = GetLastError();
+     }
+   // Sent too often, or lost on the way: the line stays in the queue and is tried on a
+   // later pass, until its time is up. Nothing is acknowledged yet.
+   if(!pushed && (error == ERR_NOTIFICATION_SEND_FAILED || error == ERR_NOTIFICATION_TOO_FREQUENT))
+     {
+      PrintFormat("HamrahRecorder: push for line %s refused for now (error %d); it is tried again in %d s.", id, error, RETRY_SECONDS);
+      return;
+     }
+   if(!pushed)
+      PrintFormat("HamrahRecorder: push for line %s refused (error %d). Check Tools, Options, Notifications.", id, error);
+
+   // Remembered here first, so a sent file that cannot be written this second can never
+   // cause a second push; its line waits in the same queue as every other unwritten line.
+   RememberSent(id);
+   string ack = StringFormat("v1,%s,%d,%d,%d", id, pushed ? 1 : 0, error, alerted ? 1 : 0);
+   int n = ArraySize(g_waiting_line);
+   ArrayResize(g_waiting_leaf, n + 1);
+   ArrayResize(g_waiting_line, n + 1);
+   ArrayResize(g_waiting_key, n + 1);
+   g_waiting_leaf[n] = SentFileLeaf(login);
+   g_waiting_line[n] = ack;
+   g_waiting_key[n] = "";
+   Flush();
+  }
+
+string SentFileLeaf(const long login)
+  {
+   return(StringFormat("notify-sent-%I64d.csv", login));
+  }
+
+bool WasSent(const string id)
+  {
+   for(int i = 0; i < ArraySize(g_sent_ids); i++)
+      if(g_sent_ids[i] == id)
+         return(true);
+   return(false);
+  }
+
+void RememberSent(const string id)
+  {
+   int n = ArraySize(g_sent_ids);
+   ArrayResize(g_sent_ids, n + 1);
+   g_sent_ids[n] = id;
+  }
+
+//+------------------------------------------------------------------+
+//| Reads the sent file of this login once. True when its ids are    |
+//| known - read, or no file yet. False when the file exists and     |
+//| could not be read: nothing is marked, and the next pass tries    |
+//| again. A terminal switched to another login starts over.         |
+//+------------------------------------------------------------------+
+bool LoadSent(const long login)
+  {
+   if(g_sent_loaded && g_sent_login == login)
+      return(true);
+   ArrayResize(g_sent_ids, 0);
+   g_sent_loaded = false;
+   g_sent_login = login;
+   string name = SentFileLeaf(login);
+   if(FileIsExist(RECORDER_DIR + name, FILE_COMMON))
+     {
+      int handle = FileOpen(RECORDER_DIR + name, FILE_READ | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+      if(handle == INVALID_HANDLE)
+         return(false);
+      while(!FileIsEnding(handle))
+        {
+         string line = FileReadString(handle);
+         StringTrimRight(line);
+         string parts[];
+         int fields = StringSplit(line, ',', parts);
+         // An acknowledgement (5 fields), or a claim an earlier run left with no acknowledgement
+         // after it (3 fields): either way the line was this EA's, and is never sent again.
+         if(fields == 5 && parts[0] == "v1")
+            RememberSent(parts[1]);
+         else if(fields == 3 && parts[0] == "v1" && parts[2] == "claim")
+            RememberSent(parts[1]);
+        }
+      FileClose(handle);
+     }
+   // An acknowledgement still waiting to be written is not in the file yet: its id counts.
+   for(int i = 0; i < ArraySize(g_waiting_line); i++)
+     {
+      string parts[];
+      if(g_waiting_leaf[i] == name && StringSplit(g_waiting_line[i], ',', parts) == 5)
+         RememberSent(parts[1]);
+     }
+   g_sent_loaded = true;
+   return(true);
   }
 
 //+------------------------------------------------------------------+
@@ -283,7 +514,7 @@ int AppendLine(const string leaf, const string line)
      }
    bool ok = true;
    if(FileSize(handle) == 0)
-      ok = FileWriteString(handle, EVENTS_HEADER + "\n") > 0;
+      ok = FileWriteString(handle, (StringFind(leaf, "notify-") == 0 ? NOTIFY_HEADER : EVENTS_HEADER) + "\n") > 0;
    FileSeek(handle, 0, SEEK_END);
    if(ok)
       ok = FileWriteString(handle, line + "\n") > 0;

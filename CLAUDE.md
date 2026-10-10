@@ -143,6 +143,7 @@ pnpm test:e2e           # all of e2e, as 4 parallel shards    (--shards=N to cha
 pnpm test:e2e:one <f>   # one Playwright run, unsharded — for debugging a single spec
 pnpm db:reset     # drop and re-migrate HAMRAH_DATA_ROOT's DB — refuses data/ unless its path is typed (D-202)
 pnpm db:migrate   # the ONLY thing that upgrades an existing journal (D-294). Takes an image first.
+pnpm notify:test  # the OWNER's check of the phone push: appends test lines to MetaTrader's notify queue. A session never runs it.
 ```
 
 Each e2e shard has its own API port, its own Vite port and its own journal under `data-e2e/s<N>`.

@@ -45,6 +45,7 @@ describe('migrations', () => {
       'account_guard_settings', // 0018
       'accounts',
       'alert_events', // 0018
+      'alert_pushes', // 0019
       'broker_clock_offsets', // 0015
       'card_images',
       'cards',

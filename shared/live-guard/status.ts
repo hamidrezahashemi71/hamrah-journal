@@ -1,4 +1,5 @@
 import type { RuleId } from './facts.ts'
+import type { ReaderState } from './notify/plan-pushes.ts'
 
 /**
  * **What the live guard is doing right now** — said on the day view beside its alerts, because a guard that is silent
@@ -11,7 +12,8 @@ import type { RuleId } from './facts.ts'
  * - `unbound` — the terminal is on a login no journal account is linked to. Nothing is guarded, and nothing guessed.
  * - `clock` — the broker's clock has never been measured for this login, so its day cannot be placed.
  * - `watching` — judging this account. `unavailable` names rules a fact was missing for; `unpriced`, open symbols the
- *   journal has no instrument for.
+ *   journal has no instrument for. `reader` is whether the recorder EA is reading the notify queue for this login —
+ *   `never` on an account where no recorder runs, so no alert can reach his phone (5L-A-2).
  */
 export type GuardStatus =
   | { readonly state: 'off' | 'starting' | 'unreadable' | 'clock' }
@@ -28,4 +30,5 @@ export type GuardStatus =
       readonly unpriced: readonly string[]
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
+      readonly reader: ReaderState
     }

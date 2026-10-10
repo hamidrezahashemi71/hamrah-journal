@@ -14,9 +14,11 @@
  *   **`MqlTradeRequest` is not on the list, and that is measured, not overlooked**: `OnTradeTransaction`'s
  *   required signature *receives* one, so refusing the name would refuse the event the recorder exists
  *   for. Filling one in is harmless without `OrderSend`/`OrderSendAsync`, which are refused.
- * - **M2** — a way out of this scan: `#import` (a DLL call is code this scan cannot read), the network
- *   (`WebRequest`, `Socket*`, `SendFTP`, `SendMail`) and `SendNotification`, which the live assistant
- *   will need and which joins only by the owner's ruling, not by drifting in here first.
+ * - **M2** — a way out of this scan: `#import` (a DLL call is code this scan cannot read) and the network
+ *   (`WebRequest`, `Socket*`, `SendFTP`, `SendMail`). **`SendNotification` left this list by the owner's ruling of
+ *   2026-10-10 (5L-A-2, D-393), and it is the only name that did**: a push to his own phone, through the MetaQuotes ID
+ *   he typed into the terminal, is how a level-2 alert reaches him. It sends a text and nothing else; it is not a
+ *   trade function, and M1 is unchanged.
  * - **M3** — file damage, and every other way to write: a recorder appends through `FileOpen` alone; it
  *   never deletes, moves or copies, and never writes by `FileSave`, a resource, a screenshot, a template
  *   or a database, none of which pass through M4.
@@ -52,7 +54,7 @@ const TRADE_NAMES = [
   'Buy', 'Sell', 'BuyLimit', 'SellLimit', 'BuyStop', 'SellStop',
 ]
 const ESCAPES = [
-  '#import', 'WebRequest', 'SocketCreate', 'SocketConnect', 'SocketSend', 'SendFTP', 'SendMail', 'SendNotification',
+  '#import', 'WebRequest', 'SocketCreate', 'SocketConnect', 'SocketSend', 'SendFTP', 'SendMail',
   'ChartApplyTemplate',
 ]
 const FILE_DAMAGE = [

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
+import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import { wordsFor } from '../../app/locale/words.ts'
-import { alertNotes, alertText, clockOfMinute } from './alertText.ts'
+import { alertNotes, alertText, clockOfMinute, pushNote } from './alertText.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 
 /**
@@ -58,6 +59,23 @@ describe('alertNotes', () => {
       '2 positions together.', 'The limit is halved while the account is in drawdown.',
     ])
     expect(alertNotes(alert('R3', { seconds_without_stop: 60 }), words)).toEqual([])
+  })
+})
+
+describe('pushNote', () => {
+  const push = (state: AlertPush['state'], error_code: number | null = null): AlertPush =>
+    ({ alert_id: '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20', state, line_id: null, error_code, updated_at: '2026-10-12T12:30:00+03:30' })
+
+  it('says why an alert did not reach his phone', () => {
+    expect(pushNote(push('unsent', -1), words)).toBe('Not sent to your phone: the recorder did not pick it up in time.')
+    expect(pushNote(push('unsent', -2), words)).toBe('Not sent to your phone: the recorder was not answering.')
+    expect(pushNote(push('unsent', 4518), words)).toBe('Not sent to your phone: MetaTrader refused it (4518).')
+    // Refused with no code given: said as refused, the code as missing — never as a number that was not reported.
+    expect(pushNote(push('unsent', -4), words)).toBe('Not sent to your phone: MetaTrader refused it (?).')
+  })
+
+  it('says nothing for one that was sent, is on its way, has no push at all, or is on an account with no recorder', () => {
+    expect([push('sent'), push('queued'), push('pending'), undefined, push('unsent', -3)].map((one) => pushNote(one, words))).toEqual([null, null, null, null, null])
   })
 })
 

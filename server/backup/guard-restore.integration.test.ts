@@ -4,7 +4,9 @@ import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
+import type { AlertPush } from '../../shared/schemas/alert-push.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
+import { listAllPushes, markLineSent, markLineUnsent, openPush, queuePushes } from '../repository/alert-pushes.ts'
 import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -36,6 +38,9 @@ const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> =
   measured: { symbol: 'XAUUSD', risk_minor: 19_050, limit_minor: 10_000 }, ...overrides,
 })
 
+const LINE = '0c4d6b1e-9a3d-4f61-8e2a-5b7f0c1e7f20'
+const PUSH: AlertPush = { alert_id: '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20', state: 'sent', line_id: LINE, error_code: null, updated_at: AT }
+
 function journal() {
   const account = createAccount(temp.db, makeAccount())
   const untouched = createAccount(temp.db, makeAccount())
@@ -45,6 +50,10 @@ function journal() {
     alertOf(account.id, '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', { rule: 'R1', subject: '', step: 50, level: 1, measured: { day_pnl_minor: -10_000 } }),
   ]
   for (const alert of alerts) recordAlert(temp.db, alert)
+  // The level-2 alert went to his phone (0019); the level-1 one has no push at all.
+  openPush(temp.db, { ...PUSH, state: 'pending', line_id: null })
+  queuePushes(temp.db, [PUSH.alert_id], LINE, AT)
+  markLineSent(temp.db, LINE, AT)
   const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup.name
   const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
   return { account, untouched, alerts, backUp, restore }
@@ -56,6 +65,23 @@ describe('the live guard across a restore', () => {
     const backup = exportJournal(temp.db, NOW)
     expect(backup.account_guard_settings).toEqual([{ account_id: account.id, ...MINE, updated_at: AT }])
     expect(backup.alert_events).toEqual(alerts)
+    expect(backup.alert_pushes).toEqual([PUSH])
+  })
+
+  /** Whether an alert reached his phone is a record too: a restore that lost it would show every old alert as never queued. */
+  it('brings each push back as the backup held it, not as it stood when the restore ran', () => {
+    const { account, backUp, restore } = journal()
+    const name = backUp()
+    const later = alertOf(account.id, '9d2e3f40-5b6c-4d7e-8f90-a1b2c3d4e5f6', { step: 7 })
+    recordAlert(temp.db, later)
+    openPush(temp.db, { alert_id: later.id, state: 'pending', line_id: null, error_code: null, updated_at: AT })
+    queuePushes(temp.db, [later.id], '1d5e7c2f-9a3d-4f61-8e2a-5b7f0c1e7f20', AT)
+    markLineUnsent(temp.db, '1d5e7c2f-9a3d-4f61-8e2a-5b7f0c1e7f20', 4518, AT)
+
+    restore(name)
+
+    expect(listAllPushes(temp.db)).toEqual([PUSH])
+    expect(temp.db.pragma('foreign_key_check')).toEqual([])
   })
 
   it('comes back exactly: what changed after the backup is gone, what was in it is there', () => {
@@ -77,10 +103,13 @@ describe('the live guard across a restore', () => {
 
   it('reads a backup written before 0018, which holds neither list', () => {
     journal()
-    const { account_guard_settings, alert_events, ...before0018 } = exportJournal(temp.db, NOW)
+    const { account_guard_settings, alert_events, alert_pushes, ...before0018 } = exportJournal(temp.db, NOW)
     expect(account_guard_settings).toHaveLength(1)
     expect(alert_events).toHaveLength(2)
+    expect(alert_pushes).toHaveLength(1)
     expect(BackupSchema.safeParse(before0018).success).toBe(true)
+    // And one written at 0018, before the pushes existed: its alerts come back with no push, as they were.
+    expect(BackupSchema.safeParse({ ...before0018, account_guard_settings, alert_events }).success).toBe(true)
   })
 })
 
@@ -114,6 +143,18 @@ describe('a damaged backup is refused before anything is touched', () => {
     expect(issuesOf({ ...backup, account_guard_settings: [...settings, ...settings] })).toEqual([
       `the guard settings of account ${account.id} is in this backup twice — this backup is damaged`,
     ])
+  })
+
+  it('names a push that is in the file twice, one whose alert is not, and refuses one whose state lacks its facts', () => {
+    journal()
+    const backup = exportJournal(temp.db, NOW)
+    expect(issuesOf({ ...backup, alert_pushes: [PUSH, PUSH] })).toEqual([`the push of alert ${PUSH.alert_id} is in this backup twice — this backup is damaged`])
+    const stray = { ...PUSH, alert_id: '9d2e3f40-5b6c-4d7e-8f90-a1b2c3d4e5f6' }
+    expect(issuesOf({ ...backup, alert_pushes: [stray] })).toEqual([`a push belongs to alert ${stray.alert_id}, which is not in this backup`])
+    expect(BackupSchema.safeParse({ ...backup, alert_pushes: [{ ...PUSH, state: 'queued', line_id: null }] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...backup, alert_pushes: [{ ...PUSH, state: 'unsent' }] }).success).toBe(false)
+    // The table holds a line id in lower case only; refused here, as a sentence, not inside the restore as a CHECK.
+    expect(BackupSchema.safeParse({ ...backup, alert_pushes: [{ ...PUSH, line_id: LINE.toUpperCase() }] }).success).toBe(false)
   })
 
   it('refuses a figure that is not a whole number', () => {

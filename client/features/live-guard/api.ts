@@ -2,6 +2,8 @@ import { hc } from 'hono/client'
 
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
+import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
+import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
 import type { LiveAppType } from '../../../server/http/live-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -15,7 +17,19 @@ const live = hc<LiveAppType>('/api/live')
 
 export interface AlertsAnswer {
   alerts: AlertEvent[]
+  /** What became of each level-2 and level-3 alert on its way to his phone. */
+  pushes: AlertPush[]
   guard: GuardStatus
+}
+
+/** The thresholds stored for an account — his current rules when he has never saved the form. */
+export async function readGuardSettings(accountId: string, signal: AbortSignal): Promise<GuardSettings> {
+  return unwrap<GuardSettings>(await live.accounts[':id']['guard-settings'].$get({ param: { id: accountId } }, { init: { signal } }))
+}
+
+/** The whole set, every time: a null is "off". Answers what was stored. */
+export async function saveGuardSettings(accountId: string, settings: GuardSettings): Promise<GuardSettings> {
+  return unwrap<GuardSettings>(await live.accounts[':id']['guard-settings'].$put({ param: { id: accountId }, json: settings }))
 }
 
 export async function readAlerts(accountId: string, day: string, signal: AbortSignal): Promise<AlertsAnswer> {

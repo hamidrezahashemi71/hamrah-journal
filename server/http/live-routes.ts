@@ -9,6 +9,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listAlertsOfDay } from '../repository/alert-events.ts'
+import { listPushesOfDay } from '../repository/alert-pushes.ts'
 import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 
 /**
@@ -26,7 +27,9 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
     .get('/accounts/:id/alerts', zValidator('query', z.strictObject({ day: LocalDaySchema })), (c) => {
       const id = c.req.param('id')
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
-      return c.json({ alerts: listAlertsOfDay(db, id, c.req.valid('query').day), guard: status() })
+      const { day } = c.req.valid('query')
+      // `pushes`: what became of each level-2 and level-3 alert on its way to his phone (0019). A level-1 alert has none.
+      return c.json({ alerts: listAlertsOfDay(db, id, day), pushes: listPushesOfDay(db, id, day), guard: status() })
     })
     .get('/accounts/:id/guard-settings', (c) => {
       const id = c.req.param('id')

@@ -9,6 +9,7 @@ import { Button, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { BackupPanel } from '../backup/BackupPanel.tsx'
 import { monthOf } from '../journal/month.ts'
+import { GuardSettingsForm } from '../live-guard/settings/GuardSettingsForm.tsx'
 import { AccountReconcile } from '../reconcile/AccountReconcile.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { AccountRow } from './AccountRow.tsx'
@@ -153,6 +154,7 @@ export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean })
               onSubmit={(input) => handleEdit(panel.account, input)}
               onCancel={() => { setPending(null); setPanel({ mode: 'none' }) }}
             />
+            <GuardSettingsForm accountId={panel.account.id} />
             {pending !== null && (
               <OpeningBalanceWarning
                 warning={pending.warning}

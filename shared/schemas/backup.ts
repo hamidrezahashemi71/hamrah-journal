@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
 import { AlertEventSchema } from './alert-event.ts'
+import { AlertPushSchema } from './alert-push.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
 import { guardIssues } from './backup-guard.ts'
@@ -70,6 +71,7 @@ const BackupShapeSchema = z.strictObject({
   /** **The live guard's thresholds and fired alerts** (0018, 5L-A): optional likewise. Both cascade with the account. */
   account_guard_settings: z.array(GuardSettingsRowSchema).optional(),
   alert_events: z.array(AlertEventSchema).optional(),
+  alert_pushes: z.array(AlertPushSchema).optional(), // 0019 (5L-A-2): what became of each alert's phone push
 })
 
 /**
@@ -166,7 +168,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
     ctx.addIssue({ code: 'custom', ...issue })
   }
 
-  for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 

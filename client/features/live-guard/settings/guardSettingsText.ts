@@ -1,0 +1,104 @@
+import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
+import { GuardSettingsSchema, type GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
+
+/**
+ * **The live guard's thresholds, between what he types and what is stored** (5L-A-2). Pure, and validation only: no
+ * rule lives here. The fields are text for CLAUDE.md rule 1's reason — a number input hands back a float — and an
+ * empty box is a real answer: that rule is off.
+ *
+ * **The ranges are the schema's, never repeated here.** What is typed is read into whole numbers, and
+ * `GuardSettingsSchema` — the one the route validates by and the table CHECKs by name — says which of them it will
+ * not take. So a range widened in the schema widens here by itself.
+ */
+export interface GuardSettingsTexts {
+  noStopSeconds: string
+  revengeMinutes: string
+  drawdownMax: string
+  maxTrades: string
+  allowedFrom: string
+  allowedTo: string
+}
+
+/** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
+export type GuardSettingsRefusals = Partial<Record<keyof GuardSettingsTexts | 'hours', true>>
+
+export type GuardSettingsParse = { ok: true; settings: GuardSettings } | { ok: false; refused: GuardSettingsRefusals }
+
+const BOX_OF: Record<keyof GuardSettings, keyof GuardSettingsTexts> = {
+  no_stop_seconds: 'noStopSeconds',
+  revenge_minutes: 'revengeMinutes',
+  drawdown_max_bp: 'drawdownMax',
+  max_trades_per_day: 'maxTrades',
+  allowed_from_minute: 'allowedFrom',
+  allowed_to_minute: 'allowedTo',
+}
+
+const pad = (value: number): string => String(value).padStart(2, '0')
+const clockOf = (minute: number | null): string => (minute === null ? '' : `${pad(Math.trunc(minute / 60))}:${pad(minute % 60)}`)
+const countOf = (value: number | null): string => (value === null ? '' : String(value))
+
+export function textsOf(settings: GuardSettings): GuardSettingsTexts {
+  return {
+    noStopSeconds: countOf(settings.no_stop_seconds),
+    revengeMinutes: countOf(settings.revenge_minutes),
+    drawdownMax: settings.drawdown_max_bp === null ? '' : formatScaled(settings.drawdown_max_bp, 100),
+    maxTrades: countOf(settings.max_trades_per_day),
+    allowedFrom: clockOf(settings.allowed_from_minute),
+    allowedTo: clockOf(settings.allowed_to_minute),
+  }
+}
+
+/** `null` for an empty box, `undefined` for one that is not what the box holds. */
+type Read = number | null | undefined
+
+function readWhole(text: string): Read {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  return /^[0-9]{1,6}$/.test(trimmed) ? Number(trimmed) : undefined
+}
+
+function readPercent(text: string): Read {
+  if (text.trim() === '') return null
+  try {
+    return parseDecimalToScaled(text.trim(), 100, 'threshold')
+  } catch {
+    return undefined
+  }
+}
+
+/** `9:05`, `09:05`, `23:59` — a time of his own day, as its minute. */
+function readClock(text: string): Read {
+  const trimmed = text.trim()
+  if (trimmed === '') return null
+  const match = /^([0-9]{1,2}):([0-9]{2})$/.exec(trimmed)
+  if (match === null) return undefined
+  const [hours, minutes] = [Number(match[1]), Number(match[2])]
+  return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : undefined
+}
+
+export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsParse {
+  const read: Record<keyof GuardSettings, Read> = {
+    no_stop_seconds: readWhole(texts.noStopSeconds),
+    revenge_minutes: readWhole(texts.revengeMinutes),
+    drawdown_max_bp: readPercent(texts.drawdownMax),
+    max_trades_per_day: readWhole(texts.maxTrades),
+    allowed_from_minute: readClock(texts.allowedFrom),
+    allowed_to_minute: readClock(texts.allowedTo),
+  }
+  // Every refusal is collected, so a form with two bad boxes marks both.
+  const refused: GuardSettingsRefusals = {}
+  const fields = Object.keys(read) as (keyof GuardSettings)[]
+  for (const field of fields) if (read[field] === undefined) refused[BOX_OF[field]] = true
+
+  const candidate = Object.fromEntries(fields.map((field) => [field, read[field] ?? null]))
+  const checked = GuardSettingsSchema.safeParse(candidate)
+  if (!checked.success) {
+    for (const issue of checked.error.issues) {
+      const field = issue.path[0]
+      // An issue with no field is the pair's: one end without the other, or the two ends the same.
+      if (typeof field === 'string' && field in BOX_OF) refused[BOX_OF[field as keyof GuardSettings]] = true
+      else if (refused.allowedFrom !== true && refused.allowedTo !== true) refused.hours = true
+    }
+  }
+  return checked.success && Object.keys(refused).length === 0 ? { ok: true, settings: checked.data } : { ok: false, refused }
+}

@@ -1,0 +1,96 @@
+import { useState, type FormEvent } from 'react'
+
+import type { GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
+import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
+import { useResource } from '../../../app/useResource.ts'
+import { Button, Field, TextInput } from '../../../design/index.ts'
+import { readGuardSettings, saveGuardSettings } from '../api.ts'
+import { LIVE_GUARD_WORDS } from '../locale/index.ts'
+import { parseGuardSettings, textsOf, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
+import styles from './GuardSettingsForm.module.css'
+
+/**
+ * **The live guard's thresholds for one account** (5L-A-2) — what migration 0018 stores and 5L-A left without a
+ * form. Under the account's own form, because the two limits the guard also judges by — the daily loss and the risk
+ * per trade — are the account's, set there, and are deliberately not repeated here: one rule, one number (D-388).
+ *
+ * Validation only; no rule lives here. An empty box switches its rule off, which is how R6 and R7 start. A save that
+ * fails keeps what he typed (UX rule 4), and the form is its own — saving it never touches the account above.
+ */
+export function GuardSettingsForm({ accountId }: { accountId: string }) {
+  const words = useWords(LIVE_GUARD_WORDS).settings
+  const { data, error } = useResource((signal) => readGuardSettings(accountId, signal), [accountId])
+
+  return (
+    <section className={styles.section} aria-label={words.title} data-guard-settings>
+      <h3 className={styles.title}>{words.title}</h3>
+      <p className={styles.intro}>{words.intro}</p>
+      {error !== null && <p className={styles.error} role="alert">{words.loadError}</p>}
+      {data !== null && <Loaded key={accountId} accountId={accountId} stored={data} />}
+    </section>
+  )
+}
+
+function Loaded({ accountId, stored }: { accountId: string; stored: GuardSettings }) {
+  const words = useWords(LIVE_GUARD_WORDS).settings
+  const errorText = useErrorText()
+  const [texts, setTexts] = useState<GuardSettingsTexts>(() => textsOf(stored))
+  const [refused, setRefused] = useState<GuardSettingsRefusals>({})
+  const [state, setState] = useState<{ phase: 'idle' | 'saving' | 'saved' } | { phase: 'failed'; error: string }>({ phase: 'idle' })
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
+    event.preventDefault()
+    const parsed = parseGuardSettings(texts)
+    setRefused(parsed.ok ? {} : parsed.refused)
+    if (!parsed.ok) return void setState({ phase: 'idle' })
+
+    setState({ phase: 'saving' })
+    try {
+      // What the server stored is what is shown: `9:00` comes back as `09:00`, `2.5` as `2.50`.
+      setTexts(textsOf(await saveGuardSettings(accountId, parsed.settings)))
+      setState({ phase: 'saved' })
+    } catch (cause: unknown) {
+      // Nothing is cleared. Whatever was typed is still typed.
+      setState({ phase: 'failed', error: errorText(cause, words.saveError) })
+    }
+  }
+
+  const box = (name: keyof GuardSettingsTexts, label: string, hint: string, error: string, placeholder: string, mode: 'numeric' | 'decimal' | 'text') => (
+    <Field label={label} hint={hint} {...(refused[name] === true ? { error } : {})}>
+      {({ id, describedBy, invalid }) => (
+        <TextInput
+          id={id}
+          aria-describedby={describedBy}
+          invalid={invalid}
+          inputMode={mode}
+          dir="ltr"
+          value={texts[name]}
+          placeholder={placeholder}
+          data-guard-setting={name}
+          onChange={(event) => { setTexts({ ...texts, [name]: event.target.value }); setState({ phase: 'idle' }) }}
+        />
+      )}
+    </Field>
+  )
+
+  return (
+    <form className={styles.form} onSubmit={(event) => void handleSubmit(event)} noValidate>
+      <div className={styles.grid}>
+        {box('noStopSeconds', words.noStop, words.noStopHint, words.noStopError, '60', 'numeric')}
+        {box('revengeMinutes', words.revenge, words.revengeHint, words.revengeError, '15', 'numeric')}
+        {box('drawdownMax', words.drawdown, words.drawdownHint, words.drawdownError, '3.00', 'decimal')}
+        {box('maxTrades', words.maxTrades, words.maxTradesHint, words.maxTradesError, '', 'numeric')}
+        {box('allowedFrom', words.hoursFrom, words.hoursHint, words.hoursError, '09:00', 'text')}
+        {box('allowedTo', words.hoursTo, words.hoursHint, words.hoursError, '21:00', 'text')}
+      </div>
+      {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
+      {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}
+      <div className={styles.actions}>
+        {state.phase === 'saved' && <span className={styles.saved} role="status">{words.saved}</span>}
+        <Button variant="secondary" type="submit" disabled={state.phase === 'saving'}>
+          {state.phase === 'saving' ? words.saving : words.save}
+        </Button>
+      </div>
+    </form>
+  )
+}

@@ -4,8 +4,10 @@ import { clockBasis } from '../../shared/clock-history.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
+import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
+import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { LiveSnapshot } from '../../shared/schemas/live.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
@@ -19,6 +21,7 @@ import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
+import type { Deliver } from './deliver.ts'
 
 /**
  * **One look at MetaTrader by the live guard: read, judge, store** (5L-A). The loop calls `tick`; nothing else does.
@@ -35,6 +38,9 @@ import type { LiveSource } from '../terminal/live-source.ts'
  *   and the next tick, whose snapshot has caught up, reads again (`data-integrity-reviewer`, SEVERE, fixed).
  * - **Every alert is stored through its unique key**, so a tick that repeats — a reconnect, a restart — writes nothing.
  *
+ * - **What was stored this tick is handed to `deliver`** — the toast and the phone push (5L-A-2). Only an alert whose
+ *   row is new is handed on, so nothing is delivered twice either.
+ *
  * The guard warns and never acts: this file's whole effect is rows in `alert_events` and a clock measurement. Time and
  * ids are injected.
  */
@@ -44,6 +50,9 @@ export interface GuardDeps {
   readonly terminal: Pick<TerminalSource, 'readHistory'>
   readonly now: () => Date
   readonly newId: () => string
+  /** Where the alerts of a tick go beyond the day view, and what it answers of the recorder (`deliver.ts`, 5L-A-2). */
+  readonly deliver: Deliver
+  readonly report?: (cause: unknown) => void
 }
 
 export interface Guard {
@@ -68,6 +77,7 @@ const cacheKey = (snapshot: LiveSnapshot): string =>
 export function createGuard(deps: GuardDeps): Guard {
   let status: GuardStatus = { state: 'starting' }
   let cache: DealsCache | null = null
+  let reader: ReaderState = 'never'
 
   async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsCache['read']> {
     const key = cacheKey(snapshot)
@@ -85,22 +95,38 @@ export function createGuard(deps: GuardDeps): Guard {
     return cache.read
   }
 
+  /** Delivery never stops the judging: a queue file that could not be read this tick is reported, and read the next. */
+  function handOn(input: Parameters<Deliver>[0]): void {
+    try {
+      reader = deps.deliver(input)
+    } catch (cause: unknown) {
+      ;(deps.report ?? console.error)(cause)
+    }
+  }
+
+  /** One look. Whatever it finds — no terminal included — the pushes still open are settled (`deliver.ts`). */
   async function tick(): Promise<void> {
+    const delivered = await judge()
+    if (!delivered) handOn({ watched: null, fired: [], now: deps.now() })
+  }
+
+  /** True when it reached the delivery itself. */
+  async function judge(): Promise<boolean> {
     const reading = await deps.live.readLive()
-    if (reading.state === 'absent') return void (status = { state: 'absent', reason: reading.reason })
-    if (reading.state === 'unreadable') return void (status = { state: 'unreadable' })
+    if (reading.state === 'absent') return (status = { state: 'absent', reason: reading.reason }, false)
+    if (reading.state === 'unreadable') return (status = { state: 'unreadable' }, false)
 
     const { snapshot } = reading
     const login = snapshot.account.number
     const account = accountBoundTo(deps.db, login)
-    if (account === null) return void (status = { state: 'unbound', login })
+    if (account === null) return (status = { state: 'unbound', login }, false)
 
     const now = deps.now()
     const read = await dealsFor(account, snapshot, now)
 
     // The broker's clock, by the measurements kept for this login — the read above has just added its own.
     const basis = clockBasis(listOffsetsFor(deps.db, account.id, login), null)
-    if (basis === null || basis.storedFrom === null) return void (status = { state: 'clock' })
+    if (basis === null || basis.storedFrom === null) return (status = { state: 'clock' }, false)
     const brokerOffsetMinutes = basis.storedFrom.offset_minutes
     const brokerNow = brokerNowUnix(now, brokerOffsetMinutes)
     const dayStartUnix = brokerDayStart(brokerNow)
@@ -126,18 +152,21 @@ export function createGuard(deps: GuardDeps): Guard {
     }))
     const evaluation = evaluate(facts, fired)
     const at = nowIsoWithOffset(now)
+    const stored: AlertEvent[] = []
     for (const alert of evaluation.alerts) {
-      recordAlert(deps.db, {
-        id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time: brokerStampIso(brokerNow), day: localDay(now), occurred_at: at,
-      })
+      const event = { id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time: brokerStampIso(brokerNow), day: localDay(now), occurred_at: at }
+      if (recordAlert(deps.db, event)) stored.push(event)
     }
+    handOn({ watched: { account, login }, fired: stored, now })
 
     status = {
       state: 'watching', account_id: account.id, login, at, broker_day,
       unavailable: evaluation.unavailable, unpriced: evaluation.unpriced,
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
+      reader,
     }
+    return true
   }
 
   return { tick, status: () => status }

@@ -48,6 +48,8 @@ export function position(overrides: Partial<LivePosition> = {}): LivePosition {
  */
 export function facts(overrides: {
   deals?: Deal[]
+  /** Closings of the 24 hours before the day start — what R5 looks back into. */
+  closingsBefore?: Deal[]
   positions?: LivePosition[]
   floating_minor?: number
   deposits_minor?: number
@@ -71,6 +73,7 @@ export function facts(overrides: {
     positions: overrides.positions ?? [],
     today: overrides.today === 'unread' ? null : {
       deals,
+      closingsBefore: overrides.closingsBefore ?? [],
       balanceDeals: deposits === 0 ? [] : [{ ticket: 'DEAL:400000001', broker_time_unix: DAY_START + 3600, amount_minor: deposits }],
     },
     history: overrides.history === undefined ? { pnl_minor: 0, peak_pnl_minor: 0 } : overrides.history,

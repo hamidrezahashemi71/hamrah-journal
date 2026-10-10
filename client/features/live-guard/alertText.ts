@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../shared/money.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
+import { PUSH_UNSENT, type AlertPush } from '../../../shared/schemas/alert-push.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
 import { formatLots } from '../cards/risk/format.ts'
@@ -57,6 +58,17 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R8: () => words.rule.R8(money('drawdown_minor'), money('peak_balance_minor')),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
+}
+
+/**
+ * **What follows an alert that did not reach his phone** (5L-A-2) — null when it did, when it is still on its way, and
+ * on an account with no recorder at all: that is said once, on the guard's own line, not under every alert.
+ */
+export function pushNote(push: AlertPush | undefined, words: GuardWords): ReactNode {
+  if (push?.state !== 'unsent' || push.error_code === null || push.error_code === PUSH_UNSENT.noReader) return null
+  if (push.error_code === PUSH_UNSENT.expired) return words.push.expired
+  if (push.error_code === PUSH_UNSENT.readerSilent) return words.push.silent
+  return words.push.refused(push.error_code > 0 ? String(push.error_code) : MISSING)
 }
 
 /** What follows R4's sentence: how many legs were summed, and whether the limit was halved. */

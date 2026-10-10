@@ -3,6 +3,7 @@
 The recorder writes your stop/target changes and closing deals to a file, so the journal can later show
 **"stop when set"**, **"seen at startup"** and **"stop at close"** (HAMRAH_DAY_SYNC_SPEC Addendum A).
 It **watches only**: `shared/recorder-guard.ts` refuses every name that could trade, and `pnpm verify` runs it.
+Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below.
 
 Day 23A shipped the source. **Since 23C-1 the connector reads its files** (`GET /recorder-events`), and
 `shared/stops/` decides what each line means. The `#trade` card shows the stops from 23C-2, which adds the columns
@@ -74,6 +75,79 @@ Day 23A-2 fixed that (D-320), and the check below proves the fix.
   are still waiting, those lines are printed whole in the Experts tab (`HamrahRecorder: unwritten …`), not kept.
   An `EXIT` or `STARTUP` line comes back with the next backfill. A stop move (`POSITION`) does not, so copy it
   from the Experts tab if it matters.
+
+## Version 1.10 — the journal's alerts on your phone (5L-A-2)
+
+The recorder now also **carries the live guard's alerts**: a level-2 alert becomes a push on your phone, and a
+level-3 alert also raises MetaTrader's own alert window and its sound. The journal decides everything. The EA sends
+what it is given and decides nothing; it still cannot trade, and the same scan proves it in `pnpm verify`.
+
+**Once, before anything else:** your MetaQuotes ID is in Tools → Options → Notifications, with **Enable Push
+Notifications** ticked (V3 passed there on 2026-10-09).
+
+### Install 1.10
+
+1. Copy `HamrahRecorder.mq5` over the old one (same folder as above), open it in MetaEditor, press **Compile**.
+   Expect **0 errors, 0 warnings**. **If it does not compile, stop and paste the errors: no session can compile
+   MQL5, so this is the first time this code meets the compiler.**
+2. Remove the old EA from its chart and attach the new one. Allow Algo Trading stays **unticked**; the toolbar
+   button stays **off**.
+3. The Experts tab prints
+   `HamrahRecorder 1.10: started. Algo trading allowed for this EA = false … Phone notifications enabled in the terminal = true.`
+4. Within 5 s `notify-reader-53196379.csv` appears beside the event files, one line `v1,<number>`, rewritten every 5 s.
+
+### Measure before relying on it
+
+Run these from the journal's folder in PowerShell. `pnpm notify:test` only appends test lines to the queue file; it
+stops and starts nothing.
+
+- **V3b — a push arrives with algo trading off.** With both switches off: `pnpm notify:test 53196379`.
+  Expected within 10 s: the phone shows `Hamrah test 1 of 1 - level 2`, and `notify-sent-53196379.csv` gains two
+  lines: `v1,<id>,claim`, then one ending `,1,0,0` (pushed, no error, no terminal alert). **If only the claim line
+  appears and no push arrives, report that** — it means the EA read the line and the push did not go out. **A line ending `,0,<code>,0` is a failure with MetaTrader's
+  code** (4517 = notifications not set up in the terminal). Report the line.
+- **Level 3 — the terminal's alert and sound.** `pnpm notify:test 53196379 1 3`. Expected: the push, **and** the
+  terminal's Alert window with the same text, **and** a sound; the sent line ends `,1,0,1`.
+- **V6 — the rate.** `pnpm notify:test 53196379 8`. Eight lines at once is the most the journal ever writes in a
+  minute. Expected: 8 pushes about 5 s apart, 8 sent lines all `,1,0,0`, and **no** `refused for now (error 4518)`
+  in the Experts tab. Report how many arrived and any 4518.
+  *Optional, and only if you want to see the limit itself:* `pnpm notify:test 53196379 15`. MetaTrader documents
+  10 pushes a minute and says it may switch the function off for a terminal that goes over, so this run is expected
+  to print `error 4518` for a while and then finish. If pushes stop arriving afterwards, say so.
+- **Sent once.** `pnpm notify:test 53196379 3`, and after the **first** push arrives remove the EA from the chart;
+  wait 15 s; attach it again. Expected: pushes 2 and 3 arrive, push 1 does **not** arrive again, and the sent file
+  has each line id once.
+- **The whole chain (T, the Windows notification).** After the journal has been restarted on this version: open a
+  small demo trade with **no stop** and leave it. Expected after 60 s: a line `R3 … has had no stop for 1 min` on
+  today's page, **a Windows notification** titled *Hamrah Journal* (shown under the name "Windows PowerShell"), and
+  the push `Hamrah L2: R3 XAUUSD has no stop for 1 min` on the phone; the same again every 60 s until you set the
+  stop. **If the line and the push appear and the Windows notification does not, report exactly that** — it is its
+  own ruling (Focus Assist and the notification settings for "Windows PowerShell" are the first things to look at).
+
+Any failure comes back as a ruling. Nothing is worked around.
+
+**Known.** The EA writes a **claim** into the sent file before it pushes a line. If the terminal closes between the
+push and its acknowledgement, the next start finds the claim and does **not** push the line again — so that one
+alert may have reached your phone and still read "not sent to your phone" in the journal. That is the chosen side:
+never twice. Neither file is ever trimmed; they grow by two short lines per push.
+
+### The three notify files
+
+```
+notify-queue.csv           the journal appends      v1,<line_id>,<login>,<level 2|3>,<not_after_gmt>,<text>,end
+notify-sent-<login>.csv    the EA appends           v1,<line_id>,claim            (before it sends)
+                                                    v1,<line_id>,<pushed 1|0>,<error>,<alerted 1|0>
+notify-reader-<login>.csv  the EA rewrites (5 s)    v1,<gmt_seconds>
+```
+
+- The EA sends a line **only** for its own login, **only** while GMT ≤ `not_after` (ten minutes after it was
+  written), and **never** when its id is already in the sent file. A line whose last field is not `end` is still
+  being written and waits for the next pass.
+- One push per timer pass. Errors 4515 and 4518 are retried until the line's time is up; any other refusal is
+  acknowledged at once with its code, and the journal shows that alert as **not sent to your phone**.
+- On an account where expert advisors are forbidden no reader file ever exists, so the journal queues nothing for
+  it and says so once on the day view. The Windows notification and the line on the page still appear.
+- The journal's side is `shared/live-guard/notify/` and `server/live/deliver.ts`.
 
 ## File format (v1)
 

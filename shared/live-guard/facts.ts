@@ -22,8 +22,16 @@ export interface GuardFacts {
   readonly localOffsetMinutes: number
   readonly account: { readonly balance_minor: number; readonly equity_minor: number }
   readonly positions: readonly LivePosition[]
-  /** This broker day's executed deals and deposits, oldest first — null when they could not be read. */
-  readonly today: { readonly deals: readonly Deal[]; readonly balanceDeals: readonly BalanceDeal[] } | null
+  /**
+   * This broker day's executed deals and deposits, oldest first — null when they could not be read. `closingsBefore`
+   * are the closing deals of the 24 hours before the day start: R5's window reaches back across the broker's midnight,
+   * and nothing else reads them — the day's own figures never do.
+   */
+  readonly today: {
+    readonly deals: readonly Deal[]
+    readonly balanceDeals: readonly BalanceDeal[]
+    readonly closingsBefore: readonly Deal[]
+  } | null
   /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
   readonly history: ClosedHistory | null
   /** The journal's instruments by symbol. A symbol not here has no risk the guard may compute (D-252). */

@@ -4,6 +4,7 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
+import type { AlertPush } from '../shared/schemas/alert-push.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { todayAndYesterday } from './journal-api.ts'
 
@@ -38,18 +39,22 @@ const theAlerts = (accountId: string, day: string): AlertEvent[] => [
   alertOf(accountId, day, 4, { rule: 'R2', level: 3, subject: 'POSITION:386900001', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10, seconds_after_limit: 60 } }),
 ]
 
-async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus): Promise<{ asked: () => number }> {
+async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus, pushes: AlertPush[] = []): Promise<{ asked: () => number }> {
   let asked = 0
   await page.route('**/api/live/accounts/*/alerts*', async (route: Route) => {
     asked += 1
-    await route.fulfill({ json: { alerts, guard } })
+    await route.fulfill({ json: { alerts, pushes, guard } })
   })
   return { asked: () => asked }
 }
 
-const watching = (accountId: string, day: string): GuardStatus => ({
+const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000,
+  unavailable: [], unpriced: [], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader,
+})
+
+const pushOf = (alert: AlertEvent, state: AlertPush['state'], error_code: number | null = null): AlertPush => ({
+  alert_id: alert.id, state, line_id: state === 'pending' || error_code === -3 ? null : '0c4d6b1e-9a3d-4f61-8e2a-5b7f0c1e7f20', error_code, updated_at: alert.occurred_at,
 })
 
 test('with no guard running and no alerts, the day view shows nothing and asks once', async ({ page }) => {
@@ -88,6 +93,46 @@ test('today’s alerts read as rows: when, which rule, and the figures — and t
   const ink = (index: number) => rows.nth(index).evaluate((row) => getComputedStyle(row).color)
   expect(await ink(3)).toBe(await ink(0))
   expect(await rows.nth(3).evaluate((row) => getComputedStyle(row).fontWeight)).toBe('600')
+})
+
+/** 5L-A-2: an alert that did not reach his phone says so on its own row; one that did, or is on its way, says nothing. */
+test('an alert that could not be pushed stays marked as unsent, with why', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard unsent', NO_RULES)
+  const alerts = theAlerts(accountId, today)
+  const [, noStop, risk, afterLimit] = alerts
+  if (noStop === undefined || risk === undefined || afterLimit === undefined) throw new Error('fixture')
+  await answerAlerts(page, alerts, watching(accountId, today), [pushOf(noStop, 'sent'), pushOf(risk, 'unsent', 4517), pushOf(afterLimit, 'unsent', -1)])
+  await openDayOf(page, accountId, today)
+
+  const rows = page.locator('[data-alert]')
+  await expect(rows).toHaveCount(4)
+  await expect(rows.locator('[data-push="unsent"]')).toHaveText([
+    ' Not sent to your phone: MetaTrader refused it (4517).',
+    ' Not sent to your phone: the recorder did not pick it up in time.',
+  ])
+  await expect(rows.nth(1).locator('[data-push]')).toHaveCount(0)
+  await expect(rows.nth(2)).toContainText('over your 100.00 USD per trade. Not sent to your phone')
+  // The recorder is answering, so nothing is said about the account as a whole.
+  await expect(page.locator('[data-phone]')).toHaveCount(0)
+})
+
+/** FeneCup: expert advisors are forbidden, so no alert can reach his phone — said once, not under every alert. */
+test('an account with no recorder says once that it has no phone alerts, and marks no alert', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard no recorder', NO_RULES)
+  const alerts = theAlerts(accountId, today).slice(1, 2)
+  await answerAlerts(page, alerts, watching(accountId, today, 'never'), alerts.map((alert) => pushOf(alert, 'unsent', -3)))
+  await openDayOf(page, accountId, today)
+
+  await expect(page.locator('[data-phone="never"]')).toHaveText('No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification.')
+  await expect(page.locator('[data-guard="watching"]')).toHaveCount(1)
+  await expect(page.locator('[data-push]')).toHaveCount(0)
+
+  await page.unroute('**/api/live/accounts/*/alerts*')
+  await answerAlerts(page, [], watching(accountId, today, 'silent'))
+  await page.reload()
+  await expect(page.locator('[data-phone="silent"]')).toHaveText('Phone alerts are not going out: the recorder in MetaTrader has stopped answering.')
 })
 
 test('today’s alerts are read again on the guard’s beat, and a new one appears without a reload', async ({ page }) => {
@@ -136,7 +181,7 @@ test.describe('in Farsi', () => {
     await openDayOf(page, accountId, today)
 
     const strip = page.locator('[data-alert-strip]')
-    await expect(strip.locator('[data-guard="watching"]')).toContainText('نگهبان زنده متاتریدر را زیر نظر دارد')
+    await expect(strip.locator('[data-guard="watching"]')).toContainText('نگهبان ریسک متاتریدر را زیر نظر دارد')
     const rows = strip.locator('[data-alert]')
     await expect(rows.nth(0)).toContainText('سقف ضرر روزانهٔ شما')
     await expect(rows.nth(0).locator('bdi')).toHaveText(['50%', '100.50 USD', '201.00 USD'])

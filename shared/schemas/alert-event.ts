@@ -10,10 +10,10 @@ import { BrokerTimeSchema, IdSchema, IsoInstantSchema, LocalDaySchema } from './
  * rules by name.
  */
 
-/** A rule's id, in the shape the table accepts. Which ids exist is `shared/live-guard/rules.ts`' list. */
+/** A rule's id, in the shape the table accepts. Which ids exist is `GUARD_RULES`' list (`shared/live-guard/evaluate.ts`). */
 export const AlertRuleIdSchema = z.string().regex(/^R[1-9][0-9a-z]{0,2}$/)
 
-/** 1 banner · 2 + toast and phone · 3 + terminal alert, repeated. The channels beyond the banner are 5L-A-2's. */
+/** 1 banner · 2 + Windows toast and phone push · 3 + the terminal's alert and sound, once (D-393). `server/live/deliver.ts`. */
 export const AlertLevelSchema = z.union([z.literal(1), z.literal(2), z.literal(3)])
 
 /**

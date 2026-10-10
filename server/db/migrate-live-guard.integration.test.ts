@@ -52,10 +52,11 @@ const alertOf = (accountId: string, overrides: Record<string, unknown> = {}) => 
 })
 
 describe('0018 on a journal that already exists', () => {
-  it('is the one after 0017, and the last', () => {
+  // It was the last until 0019 (5L-A-2); `migrate-alert-pushes` now holds which is last.
+  it('is the one after 0017, and the one before 0019', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0017_trade_stops.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0019_alert_pushes.sql')
   })
 
   /** His journal at 0017: two accounts, cards under both. 0018 alters no table, so every row must read back the same. */

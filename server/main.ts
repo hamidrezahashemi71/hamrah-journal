@@ -17,8 +17,11 @@ import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
 import { mountLive } from './http/live-routes.ts'
 import { mountTerminal } from './http/terminal.ts'
+import { createDelivery } from './live/deliver.ts'
 import { guardEnabled, startGuardLoop } from './live/loop.ts'
+import { createNotifyFiles, notifyFolder } from './live/notify-files.ts'
 import { createGuard } from './live/tick.ts'
+import { createToast } from './live/toast.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 import { createLiveSource } from './terminal/live-source.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
@@ -150,7 +153,10 @@ mountTerminal(app, terminal, db, undefined, createStopFileSource(CONNECTOR_URL))
  * nothing. Mounted here for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
  */
 const GUARD_ON = guardEnabled(process.env)
-const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, now: () => new Date(), newId: () => crypto.randomUUID() })
+const newId = (): string => crypto.randomUUID()
+// Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
+const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(process.env)), toast: createToast(), newId })
+const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, now: () => new Date(), newId, deliver })
 mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
 if (GUARD_ON) startGuardLoop(guard)
 

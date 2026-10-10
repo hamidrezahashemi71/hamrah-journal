@@ -55,6 +55,43 @@ describe('R5 — a new position soon after a losing close', () => {
   it('is off when he switches it off', () => {
     expect(alertsOf('R5', facts({ deals: [loss(), openedAfter(60)], settings: { revenge_minutes: null } }))).toEqual([])
   })
+
+  /** A loss closed at broker 23:55 and a position opened at 00:05: ten minutes apart, on two broker days (D-388's gap). */
+  describe('across the broker’s midnight', () => {
+    const lateLoss = () => deal({ entry: 'OUT', position_id: 386_100_003, profit_minor: -4_000, broker_time_unix: DAY_START - 300 })
+    const earlyOpening = () => deal({ entry: 'IN', position_id: 386_100_004, broker_time_unix: DAY_START + 300 })
+
+    it('fires for a position opened ten minutes after a loss closed before midnight', () => {
+      const split = splitDay({ deals: [earlyOpening(), lateLoss()], balance_deals: [] }, DAY_START)
+      const seen = facts({ deals: [...split.today.deals], closingsBefore: [...split.today.closingsBefore], now: DAY_START + 600 })
+      expect(alertsOf('R5', seen)).toEqual([{
+        rule: 'R5', level: 2, subject: 'POSITION:386100004', step: 0,
+        measured: { symbol: 'XAUUSD', seconds_after_loss: 600, loss_minor: -4_000, window_minutes: 15 },
+      }])
+    })
+
+    it('keeps yesterday’s loss out of today’s figures: the day still starts at 10,000.00 with nothing lost', () => {
+      const seen = facts({ deals: [earlyOpening()], closingsBefore: [lateLoss()] })
+      expect(dayFigures(seen)).toMatchObject({ realized_minor: 0, day_pnl_minor: 0, balance_at_day_start_minor: 1_000_000, closings: [] })
+      expect(alertsOf('R1', seen)).toEqual([])
+    })
+
+    it('takes the later of a loss before midnight and one after it, and is silent past the window', () => {
+      const todayLoss = deal({ entry: 'OUT', position_id: 386_100_005, profit_minor: -1_000, broker_time_unix: DAY_START + 120 })
+      expect(alertsOf('R5', facts({ deals: [todayLoss, earlyOpening()], closingsBefore: [lateLoss()] })))
+        .toMatchObject([{ measured: { seconds_after_loss: 180, loss_minor: -1_000 } }])
+      const longBefore = deal({ entry: 'OUT', profit_minor: -4_000, broker_time_unix: DAY_START - 601 })
+      expect(alertsOf('R5', facts({ deals: [earlyOpening()], closingsBefore: [longBefore] }))).toEqual([])
+    })
+
+    it('hands on only closings, and only those of the 24 hours before midnight', () => {
+      const old = deal({ entry: 'OUT', profit_minor: -4_000, broker_time_unix: DAY_START - 86_401 })
+      const edge = deal({ entry: 'OUT', profit_minor: -4_000, broker_time_unix: DAY_START - 86_400 })
+      const openedYesterday = deal({ entry: 'IN', broker_time_unix: DAY_START - 60 })
+      const split = splitDay({ deals: [openedYesterday, edge, old], balance_deals: [] }, DAY_START)
+      expect(split.today.closingsBefore).toEqual([edge])
+    })
+  })
 })
 
 describe('R6 — more trades than his maximum, off until he sets it', () => {
@@ -174,7 +211,7 @@ describe('the broker day', () => {
     const deposit = { ticket: 'DEAL:400000009', broker_time_unix: DAY_START - 60, amount_minor: 100_000 }
     const split = splitDay({ deals: [today, tomorrow, yesterday], balance_deals: [deposit] }, DAY_START)
     expect(split.history).toEqual({ pnl_minor: -15_000, peak_pnl_minor: 0 })
-    expect(split.today).toEqual({ deals: [today], balanceDeals: [] })
+    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday] })
   })
 })
 

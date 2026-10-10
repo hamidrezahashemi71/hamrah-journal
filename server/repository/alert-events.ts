@@ -51,6 +51,12 @@ export function listAlertsOfBrokerDay(db: Db, accountId: string, brokerDay: stri
   return rows.map(fromRow)
 }
 
+/** One alert by its id — null when there is none. */
+export function getAlert(db: Db, id: string): AlertEvent | null {
+  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM alert_events WHERE id = ?`).get(id)
+  return row === undefined ? null : fromRow(row)
+}
+
 /** Every alert, for a backup — ordered by id so two backups of one journal are byte-equal. */
 export function listAllAlerts(db: Db): AlertEvent[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM alert_events ORDER BY id`).all()

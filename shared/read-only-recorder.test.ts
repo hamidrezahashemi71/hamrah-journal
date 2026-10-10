@@ -41,9 +41,18 @@ describe('each rule fires, and not on its near-misses', () => {
   it.each([
     ['a DLL', '#import "user32.dll"'],
     ['the network', 'WebRequest("GET", url, "", 5000, data, result, headers);'],
-    ['a phone push, until ruled', 'SendNotification("stop not set");'],
+    ['mail, which the ruling on the phone push did not open', 'SendMail("alert", "stop not set");'],
+    ['a file sent away', 'SendFTP("events.csv");'],
   ])('M2 flags %s', (_label, source) => {
     expect(rulesIn(source)).toContain('M2')
+  })
+
+  /**
+   * **The phone push is allowed, and only it** (owner's ruling, 2026-10-10, D-393). Until then this line was a red
+   * fixture under M2. The alert, its sound and the push are how the EA warns; none of them can act on the account.
+   */
+  it('passes a phone push, the terminal’s alert and its sound', () => {
+    expect(rulesIn('bool pushed = SendNotification(text);\nAlert(text);\nPlaySound("alert.wav");')).toEqual([])
   })
 
   it('M3 flags a file removed', () => {

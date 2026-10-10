@@ -5,6 +5,7 @@ import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
+import { openPush } from '../repository/alert-pushes.ts'
 import { listAllGuardSettings } from '../repository/guard-settings.ts'
 import { makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -48,21 +49,25 @@ describe('GET /api/live/accounts/:id/alerts', () => {
   it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
     const watching: GuardStatus = {
       state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
-      unavailable: ['R8'], unpriced: ['US500'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000,
+      unavailable: ['R8'], unpriced: ['US500'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent',
     }
     const { app, account, fire } = journal(watching)
     const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
     const first = fire({})
-    fire({ day: '2026-10-11', broker_day: '2026-10-11' })
+    const yesterday = fire({ day: '2026-10-11', broker_day: '2026-10-11' })
+    // The first one could not go out; yesterday's push is yesterday's.
+    const unsent = { alert_id: first.id, state: 'unsent' as const, line_id: null, error_code: -2, updated_at: '2026-10-12T12:27:00+03:30' }
+    openPush(temp.db, unsent)
+    openPush(temp.db, { ...unsent, alert_id: yesterday.id })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
     expect(answer.status).toBe(200)
-    expect(await answer.json()).toEqual({ alerts: [first, later], guard: watching })
+    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], guard: watching })
   })
 
   it('answers no alerts and the guard’s state for a quiet day', async () => {
     const { app, account } = journal({ state: 'absent', reason: 'terminal' })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
-    expect(await answer.json()).toEqual({ alerts: [], guard: { state: 'absent', reason: 'terminal' } })
+    expect(await answer.json()).toEqual({ alerts: [], pushes: [], guard: { state: 'absent', reason: 'terminal' } })
   })
 
   it('never answers another account’s alerts', async () => {
@@ -70,7 +75,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
     fire({})
     const other = createAccount(temp.db, makeAccount())
     const answer = await app.request(`/api/live/accounts/${other.id}/alerts?day=2026-10-12`)
-    expect(await answer.json()).toMatchObject({ alerts: [] })
+    expect(await answer.json()).toMatchObject({ alerts: [], pushes: [] })
   })
 
   it('refuses a day that is not one, and an account that is not there', async () => {
