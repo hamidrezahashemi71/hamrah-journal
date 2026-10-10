@@ -1,0 +1,54 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import ts from 'typescript'
+import { describe, expect, it } from 'vitest'
+
+import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
+
+/**
+ * **The server has one timer, and this is where it lives** (5L-A, D-386).
+ *
+ * Until the live guard, nothing in the journal ran on its own: every read of MetaTrader followed a press, and the
+ * daily backup followed a write (`PHASE2_MT5_FILL_SPEC.md` §10, D-212). The owner's ruling of 2026-10-08 reverses
+ * that **for the live features only**. This guard is what keeps "only": a `setInterval` or a `setTimeout` anywhere in
+ * `server/` or `shared/` outside `server/live/loop.ts` fails here, so a second background job cannot arrive unnoticed.
+ *
+ * Test files are exempt — a test may wait. `setImmediate` is not a timer in this sense: it defers within a request
+ * and schedules nothing.
+ */
+const THE_LOOP = 'server/live/loop.ts'
+const TIMERS = new Set(['setInterval', 'setTimeout'])
+
+function timersIn(source: string): string[] {
+  const found: string[] = []
+  const visit = (node: ts.Node): void => {
+    if (ts.isIdentifier(node) && TIMERS.has(node.text)) found.push(node.text)
+    ts.forEachChild(node, visit)
+  }
+  visit(ts.createSourceFile('scanned.ts', source, ts.ScriptTarget.Latest, true))
+  return found
+}
+
+const production = ['server', 'shared'].flatMap((directory) => sourceFilesUnder(directory)).filter((path) => !path.endsWith('.test.ts'))
+
+describe('timers in the server', () => {
+  it('finds a planted timer, however it is reached — and not one in a comment or a string', () => {
+    expect(timersIn('setInterval(() => {}, 1000)')).toEqual(['setInterval'])
+    expect(timersIn('const wait = globalThis.setTimeout; wait(run, 5)')).toEqual(['setTimeout'])
+    expect(timersIn("// setInterval(poll, 1000)\nconst note = 'setTimeout'")).toEqual([])
+  })
+
+  it('scans the server and the shared code, the loop among them', () => {
+    expect(production.length).toBeGreaterThan(150)
+    expect(production).toContain(THE_LOOP)
+    expect(timersIn(readFileSync(join(ROOT, THE_LOOP), 'utf8'))).toContain('setInterval')
+  })
+
+  it('finds no timer outside the live guard’s loop', () => {
+    const elsewhere = production
+      .filter((path) => path !== THE_LOOP)
+      .flatMap((path) => timersIn(readFileSync(join(ROOT, path), 'utf8')).map((timer) => `${path}: ${timer}`))
+    expect(elsewhere, 'a background job needs the owner’s ruling and a line in ARCHITECTURE.md §6 (D-386)').toEqual([])
+  })
+})

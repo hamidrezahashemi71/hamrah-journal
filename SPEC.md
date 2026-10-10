@@ -42,6 +42,12 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > reading a fence that is no longer true. Built on 13b as one more block in `tokens.css`, held to the same
 > contrast assertions as the dark palette, plus a toolbar toggle — see D-183.
 >
+> **A live risk guard is in, by the owner's rulings of 2026-10-08** (`HAMRAH_LIVE_ASSISTANT_SPEC.md` §1.4 and §1.5,
+> recorded as D-386): the journal may read MetaTrader on a timer **for the live features only**, and store the
+> alerts it measures. It warns and never acts — "it never places, modifies or cancels an order" below is unchanged,
+> and a warning still never blocks a save. Statistics, charts and every other item of the list above stay out; the
+> rest of MetaTrader integration is `PHASE2_MT5_FILL_SPEC.md`'s and the day sync's, each ruled in on its own.
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >

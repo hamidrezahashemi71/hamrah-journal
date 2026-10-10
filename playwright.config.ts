@@ -203,6 +203,8 @@ export default defineConfig({
        * results must not depend on his desk. `e2e/terminal.spec.ts` asserts that this took effect.
        */
       HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:9',
+      /** **No live guard in a test run** (5L-A, D-386): the one timer in the server never starts here. */
+      HAMRAH_LIVE_GUARD: 'off',
     },
     reuseExistingServer: false,
     timeout: 60_000,

@@ -68,6 +68,10 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_plan_closures_2: 'plan_closures.card_id, one closure per plan — the closure loop (backup-closures.ts, D-359)',
   sqlite_autoindex_broker_clock_offsets_1: 'one row per (account, broker day, offset) — the measurement key loop (D-351)',
   sqlite_autoindex_instrument_confirmation_history_1: 'instrument history is not in a backup, as instruments are not',
+  // 0018 (5L-A). Both tables are in `journal.json`, pre-flighted by `guardIssues` (backup-guard.ts).
+  sqlite_autoindex_account_guard_settings_1: 'one settings row per account — the guard loop',
+  sqlite_autoindex_alert_events_1: 'alert_events.id — the guard loop, one id once',
+  sqlite_autoindex_alert_events_2: 'one alert per (account, broker day, rule, subject, step) — the guard loop',
 }
 
 function uniqueIndexes(): string[] {

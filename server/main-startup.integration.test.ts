@@ -88,7 +88,7 @@ interface Started {
  */
 async function startServer(root: string, port: number, until?: RegExp): Promise<Started> {
   const child = spawn(process.execPath, [MAIN], {
-    env: { ...process.env, HAMRAH_DATA_ROOT: root, PORT: String(port), HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:9' },
+    env: { ...process.env, HAMRAH_DATA_ROOT: root, PORT: String(port), HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:9', HAMRAH_LIVE_GUARD: 'off' },
     stdio: ['ignore', 'pipe', 'pipe'],
   })
 

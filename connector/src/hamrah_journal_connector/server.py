@@ -10,6 +10,11 @@ the read-only guard refuses one being added (R6).
                  positions; 503 when there is no terminal to read (a normal
                  state); 502 when the terminal answered with something this
                  connector cannot represent exactly
+  GET /live      200 with the account's balance and equity and its open positions,
+                 each with its floating profit, swap and opening time - what
+                 the journal's live risk guard polls (5L-A). No MetaTrader
+                 function the snapshot does not already call; the same 503
+                 and 502 as above
   GET /symbol?name=XAUUSD
                  200 with that symbol's contract specification as integers;
                  400 without a name; the same 503 and 502 as above
@@ -104,6 +109,8 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                     })
                 elif path == "/snapshot":
                     self._reply(200, client.snapshot())
+                elif path == "/live":
+                    self._reply(200, client.live())
                 elif path == "/symbol":
                     name = (parse_qs(parsed.query).get("name") or [""])[0].strip()
                     if name == "":

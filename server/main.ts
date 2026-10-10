@@ -15,8 +15,12 @@ import { readClientBuild, readGitCommit } from './build-id.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
+import { mountLive } from './http/live-routes.ts'
 import { mountTerminal } from './http/terminal.ts'
+import { guardEnabled, startGuardLoop } from './live/loop.ts'
+import { createGuard } from './live/tick.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
+import { createLiveSource } from './terminal/live-source.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
 
 /**
@@ -137,7 +141,18 @@ const app = createApp({
  * can reach it. `HAMRAH_CONNECTOR_URL` points it elsewhere — the e2e run points it at a port nothing serves.
  */
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
-mountTerminal(app, createTerminalSource(CONNECTOR_URL), db, undefined, createStopFileSource(CONNECTOR_URL))
+const terminal = createTerminalSource(CONNECTOR_URL)
+mountTerminal(app, terminal, db, undefined, createStopFileSource(CONNECTOR_URL))
+
+/**
+ * **The live risk guard** (5L-A, D-386): the one thing in this process that reads MetaTrader on a timer, by the owner's
+ * ruling of 2026-10-08 for the live features only. It reads, judges and stores alerts; it never trades and blocks
+ * nothing. Mounted here for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
+ */
+const GUARD_ON = guardEnabled(process.env)
+const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, now: () => new Date(), newId: () => crypto.randomUUID() })
+mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
+if (GUARD_ON) startGuardLoop(guard)
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 
@@ -178,7 +193,7 @@ const server = serve({ fetch: app.fetch, port: PORT, hostname: '127.0.0.1' }, (i
   // he never looks — silently, because a journal with no cards in it is indistinguishable from a
   // new one. One printed line is the whole mitigation.
   console.log(`  data ${DATA_ROOT}${DATA_ROOT === DEFAULT_DATA_ROOT ? '' : '   <- HAMRAH_DATA_ROOT is set'}`)
-  console.log(`  mt5  ${CONNECTOR_URL}   (optional; read only when the MetaTrader page asks)`)
+  console.log(`  mt5  ${CONNECTOR_URL}   (optional; read when a page asks${GUARD_ON ? ', and every 5 s by the live guard' : '; the live guard is off'})`)
 })
 
 /**

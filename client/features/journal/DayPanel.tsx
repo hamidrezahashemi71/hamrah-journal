@@ -17,6 +17,7 @@ import type { DayView, MonthView } from './api.ts'
 import { DayCaption } from './DayCaption.tsx'
 import { DayControls } from './DayControls.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
+import { AlertStrip } from '../live-guard/AlertStrip.tsx'
 import { DayTally } from './DayTally.tsx'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
@@ -117,6 +118,7 @@ export function DayPanel({
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
+      {day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
         <p className={styles.error} role="alert">

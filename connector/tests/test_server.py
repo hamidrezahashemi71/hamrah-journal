@@ -24,6 +24,9 @@ class StubClient:
     def snapshot(self):
         return self._answer()
 
+    def live(self):
+        return self._answer()
+
     def specification(self, symbol):
         self.asked.append(symbol)
         return self._answer()

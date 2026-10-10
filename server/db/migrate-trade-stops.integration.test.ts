@@ -146,6 +146,8 @@ describe('0017 on a journal that already exists', () => {
   })
 })
 
-it('is the last migration', () => {
-  expect(fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort().at(-1)).toBe(MIGRATION)
+// It was the last until 0018 (5L-A); `migrate-live-guard` now holds which is last.
+it('is the one before 0018', () => {
+  const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
+  expect(all[all.indexOf(MIGRATION) + 1]).toBe('0018_live_guard.sql')
 })

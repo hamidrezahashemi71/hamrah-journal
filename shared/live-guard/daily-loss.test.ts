@@ -1,0 +1,113 @@
+import { describe, expect, it } from 'vitest'
+
+import { dayFigures } from './day-figures.ts'
+import { evaluate } from './evaluate.ts'
+import { deal, facts, firedFrom, NOON, position } from './test-facts.ts'
+
+/**
+ * **R1 and R2 — the daily loss** (5L-A, spec §3 L-A). Every figure is worked by hand against `test-facts.ts`' account:
+ * 10,000.00 at broker-day start, limit 2% = 200.00, so 50% is 100.00, 75% is 150.00.
+ *
+ * The day used throughout: one trade closed at −90.00 with 0.70 commission, and one still open whose entry cost 0.30.
+ *
+ *   realized = −90.00 − 0.70 − 0.30 = −91.00      balance now = 10,000.00 − 91.00 = 9,909.00
+ *
+ * Red-proofs, each against this file alone: dropping the floating half of `day_pnl_minor`; dropping `deposits_minor`
+ * from the day-start balance; dropping commission from `dealMoneyMinor`; firing every step reached instead of the
+ * highest; R2 comparing with `>=` on a stale limit — each turned a case below red.
+ */
+const lostTrade = () => deal({ entry: 'OUT', profit_minor: -9_000, commission_minor: -70 })
+const openTrade = () => deal({ entry: 'IN', commission_minor: -30 })
+const theDay = (floating_minor: number, more: Parameters<typeof facts>[0] = {}) =>
+  facts({ deals: [lostTrade(), openTrade()], positions: [position()], floating_minor, ...more })
+
+const r1 = (seen: ReturnType<typeof facts>, fired = firedFrom([])) => evaluate(seen, fired).alerts.filter((alert) => alert.rule === 'R1')
+
+describe('the day figures', () => {
+  it('count commission and swap in the realized half, and the open positions in the floating half', () => {
+    const swapped = deal({ entry: 'OUT', profit_minor: 2_000, swap_minor: -15, fee_minor: -5 })
+    expect(dayFigures(facts({ deals: [lostTrade(), openTrade(), swapped], floating_minor: -400 }))).toMatchObject({
+      realized_minor: -9_100 + 1_980, // −91.00, and +20.00 less 0.15 swap and 0.05 fee
+      floating_minor: -400,
+      day_pnl_minor: -7_520,
+      balance_at_day_start_minor: 1_000_000,
+      deposits_minor: 0,
+    })
+  })
+
+  it('say nothing when today’s deals were not read', () => {
+    expect(dayFigures(facts({ today: 'unread' }))).toBeNull()
+  })
+})
+
+describe('R1 — the day’s loss against the daily limit', () => {
+  it('is silent one cent short of half the limit', () => {
+    expect(r1(theDay(-899))).toEqual([]) // −91.00 − 8.99 = −99.99
+  })
+
+  it('fires level 1 at 50%: realized −91.00 and floating −9.00 is −100.00 of a 200.00 limit', () => {
+    expect(r1(theDay(-900))).toEqual([{
+      rule: 'R1', level: 1, subject: '', step: 50,
+      measured: { day_pnl_minor: -10_000, realized_minor: -9_100, floating_minor: -900, limit_minor: 20_000, balance_at_day_start_minor: 1_000_000 },
+    }])
+  })
+
+  it('fires level 2 at 75% and level 3 at 100%', () => {
+    expect(r1(theDay(-5_900))).toMatchObject([{ step: 75, level: 2 }])
+    expect(r1(theDay(-10_900))).toMatchObject([{ step: 100, level: 3 }])
+  })
+
+  it('fires the highest step reached alone when the loss jumps straight to the limit', () => {
+    expect(r1(theDay(-30_000)).map((alert) => alert.step)).toEqual([100])
+  })
+
+  it('does not fire a step twice, nor a lower one after a higher one when the loss comes back', () => {
+    const at75 = r1(theDay(-5_900))
+    expect(r1(theDay(-5_900), firedFrom(at75))).toEqual([])
+    expect(r1(theDay(-900), firedFrom(at75))).toEqual([])
+    expect(r1(theDay(-10_900), firedFrom(at75))).toMatchObject([{ step: 100 }])
+  })
+
+  /** 5,000.00 paid in today: the balance is 14,909.00, and the day still began at 10,000.00 and is still down 100.00. */
+  it('does not count a deposit as profit, nor size the limit by it (D-340)', () => {
+    expect(r1(theDay(-900, { deposits_minor: 500_000 }))).toMatchObject([
+      { step: 50, measured: { day_pnl_minor: -10_000, limit_minor: 20_000, balance_at_day_start_minor: 1_000_000 } },
+    ])
+  })
+
+  it('is off with no daily limit on the account, and unavailable when today’s deals were not read', () => {
+    expect(r1(theDay(-30_000, { limits: { daily_loss_max_bp: null } }))).toEqual([])
+    const unread = evaluate(facts({ today: 'unread', floating_minor: -30_000 }), [])
+    expect(unread.alerts.filter((alert) => alert.rule === 'R1')).toEqual([])
+    expect(unread.unavailable).toContain('R1')
+  })
+
+  it('is silent on a winning day', () => {
+    expect(r1(facts({ deals: [deal({ entry: 'OUT', profit_minor: 50_000 })] }))).toEqual([])
+  })
+})
+
+describe('R2 — a position opened after the limit was reached', () => {
+  const limitAt = NOON - 1_800
+  const reached = [{ rule: 'R1', subject: '', step: 100, broker_time_unix: limitAt }]
+  const r2 = (seen: ReturnType<typeof facts>, fired = reached) => evaluate(seen, fired).alerts.filter((alert) => alert.rule === 'R2')
+
+  it('fires level 3 for a position opened a minute after R1’s 100% alert', () => {
+    const opened = deal({ entry: 'IN', position_id: 386_900_001, broker_time_unix: limitAt + 60, volume_lots_hundredths: 10 })
+    expect(r2(facts({ deals: [opened] }))).toEqual([{
+      rule: 'R2', level: 3, subject: 'POSITION:386900001', step: 0,
+      measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10, seconds_after_limit: 60 },
+    }])
+  })
+
+  it('is silent for one opened before the limit, or in its very second', () => {
+    expect(r2(facts({ deals: [deal({ entry: 'IN', broker_time_unix: limitAt - 1 }), deal({ entry: 'IN', broker_time_unix: limitAt })] }))).toEqual([])
+  })
+
+  it('is silent while only 50% or 75% has fired, and fires once per position', () => {
+    const opened = deal({ entry: 'IN', position_id: 386_900_002, broker_time_unix: limitAt + 60 })
+    expect(r2(facts({ deals: [opened] }), [{ rule: 'R1', subject: '', step: 75, broker_time_unix: limitAt }])).toEqual([])
+    const first = r2(facts({ deals: [opened] }))
+    expect(r2(facts({ deals: [opened] }), [...reached, ...firedFrom(first)])).toEqual([])
+  })
+})

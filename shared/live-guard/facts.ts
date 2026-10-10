@@ -1,0 +1,67 @@
+import type { InstrumentSpec } from '../risk.ts'
+import type { AlertLevel, Measured } from '../schemas/alert-event.ts'
+import type { BalanceDeal, Deal } from '../schemas/deal.ts'
+import type { GuardSettings } from '../schemas/guard-settings.ts'
+import type { LivePosition } from '../schemas/live.ts'
+
+/**
+ * **What the live guard judges from** (5L-A, HAMRAH_LIVE_ASSISTANT_SPEC §3 L-A). Plain data, gathered by the server's
+ * tick and handed to `evaluate` — the rules read nothing else, so every one of them is a pure function of this.
+ *
+ * **Every time here is on the broker's clock**, encoded the way MetaTrader encodes it (seconds since the epoch as if
+ * that wall clock were UTC), so an interval between two of them needs no offset. **Every figure is MetaTrader's own**:
+ * no card is read, so a trade not yet synced is still guarded (D-388).
+ */
+export interface GuardFacts {
+  /** Now, on the broker's clock. */
+  readonly brokerNowUnix: number
+  /** The broker's midnight that began this broker day (`shared/broker-day.ts`). */
+  readonly dayStartUnix: number
+  /** The broker's offset from UTC and his own, in minutes — R7 alone needs them, to read a deal's time on his clock. */
+  readonly brokerOffsetMinutes: number
+  readonly localOffsetMinutes: number
+  readonly account: { readonly balance_minor: number; readonly equity_minor: number }
+  readonly positions: readonly LivePosition[]
+  /** This broker day's executed deals and deposits, oldest first — null when they could not be read. */
+  readonly today: { readonly deals: readonly Deal[]; readonly balanceDeals: readonly BalanceDeal[] } | null
+  /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
+  readonly history: ClosedHistory | null
+  /** The journal's instruments by symbol. A symbol not here has no risk the guard may compute (D-252). */
+  readonly instruments: ReadonlyMap<string, InstrumentSpec>
+  /** The account's own two limits: R1's and R4's. Null is off. */
+  readonly limits: { readonly daily_loss_max_bp: number | null; readonly risk_pct_max_bp: number | null }
+  readonly settings: GuardSettings
+}
+
+export interface ClosedHistory {
+  readonly pnl_minor: number
+  /** Never below zero: the balance he started from is the first high. */
+  readonly peak_pnl_minor: number
+}
+
+export const RULE_IDS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8'] as const
+export type RuleId = (typeof RULE_IDS)[number]
+
+/** An alert to fire: the rule, what it is about, which firing, and the figures it was measured from. */
+export interface Alert {
+  readonly rule: RuleId
+  readonly level: AlertLevel
+  /** A position's ticket, a group of them, or '' for the account as a whole. */
+  readonly subject: string
+  readonly step: number
+  readonly measured: Measured
+}
+
+/** An alert already stored for this broker day — the guard's memory (`alert_events`). */
+export interface Fired {
+  readonly rule: string
+  readonly subject: string
+  readonly step: number
+  readonly broker_time_unix: number
+}
+
+export const hasFired = (fired: readonly Fired[], rule: RuleId, subject: string, step: number): boolean =>
+  fired.some((one) => one.rule === rule && one.subject === subject && one.step === step)
+
+/** What a position is called in an alert's subject. */
+export const positionSubject = (positionId: number): string => `POSITION:${String(positionId)}`

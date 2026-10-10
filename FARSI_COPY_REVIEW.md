@@ -1309,3 +1309,44 @@ Shipped marked PROPOSED. Reused, not re-asked: «ساعت بروکر» (§28), �
 3. «خالص کل معامله» for the whole trade's net. «نتیجهٔ خالص» (§31) stays what a single `#result` says.
 
 Every other row of this section is approved as proposed.
+
+
+## 40. The live guard's alerts and its status line (5L-A, D-391) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED, as every section after the review has been. Reused, not re-asked: «حد ضرر», «سقف ضرر روزانه»
+(§14), «ریسک هر معامله», «متاتریدر», «رابط» (§22), «ساعت بروکر», «خرید» / «فروش» (R3), «لات» (R5), «معامله», «حساب»,
+«ژورنال», and the duration units of §37. Symbols, money, times and rule ids (`R1` … `R8`) stay Latin and isolated.
+The words are in `client/features/live-guard/locale/fa.ts`; the examples below use the figures the tests fire.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the strip's accessible name (screen readers only) | Live guard | نگهبان زنده |
+| `rule.R1` | the day's loss against the daily limit | Daily loss at 50% of your limit: 100.50 USD of 201.00 USD. | ضرر امروز به 50% سقف ضرر روزانهٔ شما رسید: 100.50 USD از 201.00 USD. |
+| `rule.R2` | a position opened after the limit | XAUUSD 0.10 lot was opened after the daily limit was reached. | XAUUSD با حجم 0.10 لات بعد از پر شدن سقف ضرر روزانه باز شد. |
+| `rule.R3` | an open position with no stop | XAUUSD has had no stop for 2 min. | XAUUSD 2 دقیقه است که حد ضرر ندارد. |
+| `rule.R4` | risk over the per-trade risk | Risk open on XAUUSD long is 190.50 USD — over your 100.00 USD per trade. | ریسک باز روی XAUUSD (خرید) 190.50 USD است — بیشتر از 100.00 USD ریسک هر معاملهٔ شما. |
+| `legs(n)` / `halved` | after R4, when they apply | 2 positions together. · The limit is halved while the account is in drawdown. | 2 معاملهٔ باز با هم. · تا وقتی حساب در افت است، این سقف نصف می‌شود. |
+| `rule.R5` | a position soon after a loss | XAUUSD was opened 14 min 59 s after a loss of 40.35 USD — inside your 15 min window. | XAUUSD 14 دقیقه 59 ثانیه بعد از ضرر 40.35 USD باز شد — داخل بازهٔ 15 دقیقه‌ای شما. |
+| `rule.R6` | more trades than his maximum | Trade 4 today — your maximum is 3. | معاملهٔ 4 امروز — سقف شما 3 معامله است. |
+| `rule.R7` | a position outside his hours | XAUUSD was opened at 08:50, outside your hours 09:00–21:00. | XAUUSD ساعت 08:50 باز شد، بیرون از ساعت‌های مجاز شما (09:00–21:00). |
+| `rule.R8` | drawdown from the closed-balance peak | Equity is 309.00 USD below the account's closed-balance peak of 10,300.00 USD. Per-trade risk is halved. | دارایی حساب 309.00 USD پایین‌تر از بالاترین موجودیِ بسته‌شدهٔ حساب (10,300.00 USD) است. ریسک هر معامله نصف می‌شود. |
+| `rule.other` | a rule the screen has no sentence for | Rule R9 fired. | قانون R9 فعال شد. |
+| `guard.starting` | the status line, before the first read | Live guard is starting… | نگهبان زنده در حال شروع است… |
+| `guard.watching(at)` | the status line on a quiet day | Live guard is watching MetaTrader — last checked 12:30. | نگهبان زنده متاتریدر را زیر نظر دارد — آخرین بررسی 12:30. |
+| `guard.otherAccount` | MetaTrader is on another journal account | Live guard is watching another account: MetaTrader is logged in to it. | نگهبان زنده حساب دیگری را زیر نظر دارد: متاتریدر به آن وارد شده است. |
+| `guard.connector` | no connector | Live guard is not running: the MetaTrader connector is not answering. | نگهبان زنده کار نمی‌کند: رابط متاتریدر پاسخ نمی‌دهد. |
+| `guard.terminal` | no terminal | Live guard is waiting: MetaTrader is not running. | نگهبان زنده منتظر است: متاتریدر اجرا نیست. |
+| `guard.route` | a connector older than the journal | Live guard is not running: the MetaTrader connector is older than the journal. Restart the connector. | نگهبان زنده کار نمی‌کند: رابط متاتریدر از ژورنال قدیمی‌تر است. رابط را دوباره اجرا کنید. |
+| `guard.unreadable` | an answer of another shape | Live guard could not read MetaTrader's answer, so nothing is being judged. | نگهبان زنده پاسخ متاتریدر را نتوانست بخواند، پس چیزی بررسی نمی‌شود. |
+| `guard.unbound(login)` | a login no account is linked to | Live guard is idle: MetaTrader is on account 96938, which no journal account is linked to. | نگهبان زنده بیکار است: متاتریدر روی حساب 96938 است که به هیچ حسابی در ژورنال وصل نیست. |
+| `guard.clock` | the broker's clock never measured | Live guard is waiting: the broker's clock has not been measured for this account yet. | نگهبان زنده منتظر است: ساعت بروکر هنوز برای این حساب سنجیده نشده است. |
+| `guard.unavailable(rules)` | rules a fact was missing for | Not judged right now, because MetaTrader's deals could not be read: R1, R2. | الان بررسی نمی‌شود، چون معامله‌های متاتریدر خوانده نشد: R1, R2. |
+| `guard.unpriced(symbols)` | an open symbol with no instrument | Risk is not computed for US500: the journal has no instrument for it. | ریسک US500 حساب نمی‌شود: ژورنال ابزاری برای آن ندارد. |
+
+**The questions:**
+1. «نگهبان زنده» for *live guard* — or «نگهبان ریسک» / «هشدار زنده»? It is said in every status line.
+2. «دارایی حساب» for *equity* (balance with the open trades' floating result in it) — or «اکوئیتی»?
+3. «بالاترین موجودیِ بسته‌شدهٔ حساب» for *the closed-balance peak* — or «اوج موجودی حساب»?
+4. «افت» for *drawdown* in «تا وقتی حساب در افت است» — or «دراودان»?
+5. «معاملهٔ باز» for an open *position* — or «پوزیشن»?
+6. «بازهٔ 15 دقیقه‌ای» for the *revenge window* — is «بازه» the word you want?

@@ -1,0 +1,35 @@
+import { useEffect } from 'react'
+
+import { useResource, type Resource } from '../../app/useResource.ts'
+import { readAlerts, type AlertsAnswer } from './api.ts'
+
+/** How often today's alerts are re-read. The server's guard looks at MetaTrader on the same beat. */
+export const REFRESH_MS = 5000
+
+/**
+ * **A day's alerts, re-read every five seconds while they can still change** (5L-A, D-386).
+ *
+ * The first read in the client that repeats on its own, and a narrow one:
+ * - **only today's view** — a past day's alerts are a record, read once;
+ * - **only while the tab is visible** — a hidden journal asks nothing;
+ * - **never when this process runs no guard** (`off`): nothing will ever arrive, so nothing is asked again.
+ *
+ * It reads the journal's own rows. No request here reaches MetaTrader.
+ */
+export function useAlerts(accountId: string, day: string, live: boolean): Resource<AlertsAnswer> {
+  const alerts = useResource((signal) => readAlerts(accountId, day, signal), [accountId, day])
+  const { reload } = alerts
+  const guardRuns = alerts.data !== null && alerts.data.guard.state !== 'off'
+
+  useEffect(() => {
+    if (!live || !guardRuns) return
+    const timer = window.setInterval(() => {
+      if (document.visibilityState === 'visible') reload()
+    }, REFRESH_MS)
+    return () => {
+      window.clearInterval(timer)
+    }
+  }, [live, guardRuns, reload])
+
+  return alerts
+}

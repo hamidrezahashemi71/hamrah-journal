@@ -10,7 +10,8 @@ from collections import namedtuple
 from typing import Any
 
 TerminalInfo = namedtuple("TerminalInfo", "name build connected")
-AccountInfo = namedtuple("AccountInfo", "login trade_mode company server currency balance")
+# `equity` is read by GET /live alone (5L-A); it defaults so every older fixture keeps its six values.
+AccountInfo = namedtuple("AccountInfo", "login trade_mode company server currency balance equity", defaults=(0.0,))
 SymbolInfo = namedtuple(
     "SymbolInfo",
     "name digits trade_contract_size trade_tick_size trade_tick_value"
@@ -75,7 +76,8 @@ TradeOrder = namedtuple(
     "TradeOrder",
     "ticket symbol type volume_initial volume_current price_open price_stoplimit sl tp",
 )
-TradePosition = namedtuple("TradePosition", "ticket symbol type volume price_open sl tp profit")
+# `swap` and `time` are read by GET /live alone (5L-A), and default for the same reason.
+TradePosition = namedtuple("TradePosition", "ticket symbol type volume price_open sl tp profit swap time", defaults=(0.0, 0))
 TradeDeal = namedtuple(
     "TradeDeal",
     "ticket order time time_msc type entry magic position_id reason volume price"

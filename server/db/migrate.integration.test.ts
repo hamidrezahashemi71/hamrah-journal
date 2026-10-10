@@ -34,7 +34,7 @@ describe('migrations', () => {
    * `cards`, and a rebuild that left `cards_new` behind — or dropped a table it meant to keep —
    * would pass a `toContain` and be a wrong database.
    */
-  it('created all seven tables and no others', () => {
+  it('created all nine tables and no others', () => {
     const tables = temp.db
       .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`)
       .all()
@@ -42,7 +42,9 @@ describe('migrations', () => {
       .filter((name) => !name.startsWith('sqlite_'))
 
     expect(tables).toEqual([
+      'account_guard_settings', // 0018
       'accounts',
+      'alert_events', // 0018
       'broker_clock_offsets', // 0015
       'card_images',
       'cards',
@@ -73,6 +75,7 @@ describe('migrations', () => {
     // `idx_cards_settles` arrived with 0014 (23B-1c), the rebuild that also recreated the three before it.
     expect(indexes).toEqual([
       'idx_accounts_mt5',
+      'idx_alert_events_day', // 0018
       'idx_cards_account_day',
       'idx_cards_from_plan',
       'idx_cards_settles',

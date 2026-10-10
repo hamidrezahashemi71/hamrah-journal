@@ -158,9 +158,9 @@ export function setAccountArchived(db: Db, id: string, archivedAt: string | null
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
  *
- * **Not counted, on purpose** (23B-3, D-351): the broker clock's measurements (`broker_clock_offsets`) and a plan's
- * closure (`plan_closures`) go with the account by cascade too. Neither is something he wrote: a measurement is a reading
- * of the broker, and a closure is part of the plan card already counted. Rule 6 counts what he would lose of his own.
+ * **Not counted, on purpose** (D-351; D-390 for 0018's two): the clock's measurements, a plan's closure, the live guard's
+ * thresholds and its fired alerts go with the account by cascade too. None is something he wrote: each is a reading of
+ * the broker, part of a card already counted, or a setting of the account itself. Rule 6 counts what he would lose of his own.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db

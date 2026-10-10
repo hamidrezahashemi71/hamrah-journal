@@ -1,0 +1,68 @@
+import { describe, expect, it } from 'vitest'
+
+import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
+import { wordsFor } from '../../app/locale/words.ts'
+import { alertNotes, alertText, clockOfMinute } from './alertText.ts'
+import { LIVE_GUARD_WORDS } from './locale/index.ts'
+
+/**
+ * **An alert's stored figures become its sentence** (5L-A). The figures are the ones the engine's own tests fire
+ * (`shared/live-guard/*.test.ts`), so the sentence is checked against what really reaches the table.
+ */
+const words = wordsFor(LIVE_GUARD_WORDS, 'en')
+
+const alert = (rule: string, measured: Measured, step = 0): AlertEvent => ({
+  id: '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20', account_id: '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', rule, level: 2, subject: '', step,
+  broker_day: '2026-10-12', broker_time: '2026-10-12T12:00:00', day: '2026-10-12', occurred_at: '2026-10-12T12:30:00+03:30', measured,
+})
+const said = (rule: string, measured: Measured, step = 0) => alertText(alert(rule, measured, step), words, 'USD')
+
+describe('alertText', () => {
+  it('says each rule with the figures it was measured from', () => {
+    expect(said('R1', { day_pnl_minor: -10_050, limit_minor: 20_100 }, 50)).toBe('Daily loss at 50% of your limit: 100.50 USD of 201.00 USD.')
+    expect(said('R2', { symbol: 'XAUUSD', volume_lots_hundredths: 10 })).toBe('XAUUSD 0.10 lot was opened after the daily limit was reached.')
+    expect(said('R3', { symbol: 'XAUUSD', seconds_without_stop: 120 })).toBe('XAUUSD has had no stop for 2 min.')
+    expect(said('R4', { symbol: 'XAUUSD', direction: 'LONG', risk_minor: 19_050, limit_minor: 10_000 })).toBe(
+      'Risk open on XAUUSD long is 190.50 USD — over your 100.00 USD per trade.',
+    )
+    expect(said('R5', { symbol: 'XAUUSD', seconds_after_loss: 899, loss_minor: -4_035, window_minutes: 15 })).toBe(
+      'XAUUSD was opened 14 min 59 s after a loss of 40.35 USD — inside your 15 min window.',
+    )
+    expect(said('R6', { trades: 4, max_trades_per_day: 3 })).toBe('Trade 4 today — your maximum is 3.')
+    expect(said('R7', { symbol: 'XAUUSD', local_minute: 530, allowed_from_minute: 540, allowed_to_minute: 1_260 })).toBe(
+      'XAUUSD was opened at 08:50, outside your hours 09:00–21:00.',
+    )
+    expect(said('R8', { drawdown_minor: 30_900, peak_balance_minor: 1_030_000 })).toBe(
+      'Equity is 309.00 USD below the account’s closed-balance peak of 10,300.00 USD. Per-trade risk is halved.',
+    )
+  })
+
+  it('says a short as a short', () => {
+    expect(said('R4', { symbol: 'US30', direction: 'SHORT', risk_minor: 12_000, limit_minor: 10_000 })).toContain('US30 short')
+  })
+
+  it('names a rule it has no sentence for, rather than dropping the alert', () => {
+    expect(said('R9', { wc_minor: 1 })).toBe('Rule R9 fired.')
+  })
+
+  it('prints a figure that is not there as ?, never as a zero that reads as a measurement', () => {
+    expect(said('R3', {})).toBe('? has had no stop for ?.')
+    expect(said('R1', { day_pnl_minor: 'lots' }, 75)).toBe('Daily loss at 75% of your limit: ? of ?.')
+  })
+})
+
+describe('alertNotes', () => {
+  it('adds how many legs were summed and that the limit was halved, only when they apply', () => {
+    expect(alertNotes(alert('R4', { positions: 1, halved_by_drawdown: 0 }), words)).toEqual([])
+    expect(alertNotes(alert('R4', { positions: 2, halved_by_drawdown: 1 }), words)).toEqual([
+      '2 positions together.', 'The limit is halved while the account is in drawdown.',
+    ])
+    expect(alertNotes(alert('R3', { seconds_without_stop: 60 }), words)).toEqual([])
+  })
+})
+
+describe('clockOfMinute', () => {
+  it('writes a minute of the day as HH:MM', () => {
+    expect([0, 59, 540, 1_439].map(clockOfMinute)).toEqual(['00:00', '00:59', '09:00', '23:59'])
+  })
+})

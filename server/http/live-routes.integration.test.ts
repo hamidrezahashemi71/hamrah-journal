@@ -1,0 +1,119 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
+import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { recordAlert } from '../repository/alert-events.ts'
+import { listAllGuardSettings } from '../repository/guard-settings.ts'
+import { makeAccount, testId } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { createApp } from './app.ts'
+import { mountLive } from './live-routes.ts'
+
+/**
+ * **The live guard's routes** (5L-A): the alerts of a day beside what the guard is doing, and its thresholds. Mounted
+ * the way `main.ts` mounts them. They read the journal's own rows and a status handed in — never MetaTrader.
+ */
+
+let temp: TempDb
+beforeEach(() => {
+  temp = makeTempDb()
+})
+afterEach(() => {
+  temp.cleanup()
+})
+
+const NOW = new Date('2026-10-12T12:30:00+03:30')
+
+function journal(status: GuardStatus = { state: 'off' }) {
+  const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, now: () => NOW })
+  mountLive(app, { db: temp.db, now: () => NOW, status: () => status })
+  const account = createAccount(temp.db, makeAccount())
+  const fire = (overrides: Partial<AlertEvent>): AlertEvent => {
+    const alert: AlertEvent = {
+      id: testId('alert'), account_id: account.id, rule: 'R3', level: 2, subject: 'POSITION:386788801', step: 0,
+      broker_day: '2026-10-12', broker_time: '2026-10-12T11:46:38', day: '2026-10-12', occurred_at: '2026-10-12T12:16:38+03:30',
+      measured: { symbol: 'XAUUSD', seconds_without_stop: 60 }, ...overrides,
+    }
+    recordAlert(temp.db, alert)
+    return alert
+  }
+  const put = (id: string, body: unknown) =>
+    app.request(`/api/live/accounts/${id}/guard-settings`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  return { app, account, fire, put }
+}
+
+describe('GET /api/live/accounts/:id/alerts', () => {
+  it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
+    const watching: GuardStatus = {
+      state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
+      unavailable: ['R8'], unpriced: ['US500'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000,
+    }
+    const { app, account, fire } = journal(watching)
+    const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
+    const first = fire({})
+    fire({ day: '2026-10-11', broker_day: '2026-10-11' })
+    const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
+    expect(answer.status).toBe(200)
+    expect(await answer.json()).toEqual({ alerts: [first, later], guard: watching })
+  })
+
+  it('answers no alerts and the guard’s state for a quiet day', async () => {
+    const { app, account } = journal({ state: 'absent', reason: 'terminal' })
+    const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
+    expect(await answer.json()).toEqual({ alerts: [], guard: { state: 'absent', reason: 'terminal' } })
+  })
+
+  it('never answers another account’s alerts', async () => {
+    const { app, fire } = journal()
+    fire({})
+    const other = createAccount(temp.db, makeAccount())
+    const answer = await app.request(`/api/live/accounts/${other.id}/alerts?day=2026-10-12`)
+    expect(await answer.json()).toMatchObject({ alerts: [] })
+  })
+
+  it('refuses a day that is not one, and an account that is not there', async () => {
+    const { app, account } = journal()
+    expect((await app.request(`/api/live/accounts/${account.id}/alerts?day=12-10-2026`)).status).toBe(400)
+    expect((await app.request(`/api/live/accounts/${account.id}/alerts`)).status).toBe(400)
+    expect((await app.request(`/api/live/accounts/${testId('ghost')}/alerts?day=2026-10-12`)).status).toBe(404)
+  })
+})
+
+describe('the guard’s thresholds', () => {
+  it('reads his current rules for an account that never saved any, and writes nothing by reading', async () => {
+    const { app, account } = journal()
+    expect(await (await app.request(`/api/live/accounts/${account.id}/guard-settings`)).json()).toEqual(DEFAULT_GUARD_SETTINGS)
+    expect(listAllGuardSettings(temp.db)).toEqual([])
+  })
+
+  it('saves the whole set, a null as off, stamped with the instant of the save', async () => {
+    const { app, account, put } = journal()
+    const mine = { no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250 }
+    const saved = await put(account.id, mine)
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual(mine)
+    expect(await (await app.request(`/api/live/accounts/${account.id}/guard-settings`)).json()).toEqual(mine)
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...mine, updated_at: '2026-10-12T12:30:00+03:30' }])
+  })
+
+  it.each([
+    ['a threshold left out', { no_stop_seconds: 45 }],
+    ['a threshold out of range', { ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 0 }],
+    ['a fraction of a second', { ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 45.5 }],
+    ['hours with a start and no end', { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 540 }],
+    ['hours that are no window', { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 540, allowed_to_minute: 540 }],
+    ['a key that is not a threshold', { ...DEFAULT_GUARD_SETTINGS, daily_loss_max_bp: 200 }],
+  ])('refuses %s, and keeps what was there', async (_name, body) => {
+    const { account, put } = journal()
+    expect((await put(account.id, body)).status).toBe(400)
+    expect(listAllGuardSettings(temp.db)).toEqual([])
+  })
+
+  it('answers 404 for an account that is not there', async () => {
+    const { app, put } = journal()
+    expect((await put(testId('ghost'), DEFAULT_GUARD_SETTINGS)).status).toBe(404)
+    expect((await app.request(`/api/live/accounts/${testId('ghost')}/guard-settings`)).status).toBe(404)
+  })
+})

@@ -2,11 +2,14 @@ import { z } from 'zod'
 
 import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
+import { AlertEventSchema } from './alert-event.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
+import { guardIssues } from './backup-guard.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema, type CardImage } from './card-image.ts'
+import { GuardSettingsRowSchema } from './guard-settings.ts'
 import { PlanClosureSchema } from './plan-closure.ts'
 import { IsoInstantSchema } from './primitives.ts'
 
@@ -64,6 +67,9 @@ const BackupShapeSchema = z.strictObject({
   broker_clock_offsets: z.array(BrokerClockOffsetSchema).optional(),
   /** **Closed plans** (day 23B-5, D-359): optional for the same reason. Left out, a restore would reopen every one. */
   plan_closures: z.array(PlanClosureSchema).optional(),
+  /** **The live guard's thresholds and fired alerts** (0018, 5L-A): optional likewise. Both cascade with the account. */
+  account_guard_settings: z.array(GuardSettingsRowSchema).optional(),
+  alert_events: z.array(AlertEventSchema).optional(),
 })
 
 /**
@@ -160,6 +166,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
     ctx.addIssue({ code: 'custom', ...issue })
   }
 
+  for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 

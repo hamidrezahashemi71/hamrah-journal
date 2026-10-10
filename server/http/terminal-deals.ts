@@ -1,6 +1,7 @@
 import { Hono } from 'hono'
 
 import { brokerClockFrom, measurementOf, type BrokerClock } from '../../shared/broker-clock.ts'
+import { brokerMidnight, DAY_SECONDS } from '../../shared/broker-day.ts'
 import { clockBasis, type Measurement } from '../../shared/clock-history.ts'
 import { kindFilledFrom } from '../../shared/card-kinds/index.ts'
 import { dealOffersFor, type DealOffer } from '../../shared/deal-offers.ts'
@@ -37,11 +38,9 @@ import { recordMeasuredClock } from './record-clock.ts'
  * on, and which day it belongs to is still his — a fill never moves a card between days (§5).
  */
 
-/** His day, plus a day either side, in whole seconds on the broker's clock. */
-const DAY_SECONDS = 24 * 60 * 60
-
 /**
- * **Built from `Date.UTC`, deliberately.**
+ * **His day, plus a day either side, in whole seconds on the broker's clock — built from `Date.UTC`, deliberately**
+ * (`brokerMidnight`, `shared/broker-day.ts`: the broker's day has one definition since 5L-A, D-389).
  *
  * The bounds are not instants and must not be computed as though they were: they are the broker's own
  * clock, which is encoded as if it were UTC. Going through local time here would shift the window by
@@ -72,11 +71,6 @@ export function historyWindowFor(openedOn: string, now: Date): { from: number; t
  */
 export function readsTheOpening(window: { readonly from: number }, openedOn: string): boolean {
   return window.from <= brokerMidnight(openedOn)
-}
-
-function brokerMidnight(day: string): number {
-  const [year = 0, month = 0, date = 0] = day.split('-').map(Number)
-  return Date.UTC(year, month - 1, date) / 1000
 }
 
 /**

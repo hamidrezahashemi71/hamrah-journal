@@ -48,6 +48,7 @@ import MetaTrader5 as mt5
 
 from .day_orders import day_orders
 from .deals import normalize_clock, normalize_deal, normalize_opening_order, split_deals
+from .live import live_account, live_position
 from .normalize import (
     normalize_account,
     normalize_order,
@@ -149,6 +150,23 @@ class Mt5Client:
                 self._detach()
                 raise
 
+    def live(self) -> dict[str, Any]:
+        """The account's balance and equity and its open positions, for the live risk guard (5L-A).
+
+        Same lock and same `_attach()` as `snapshot()`, so `terminal_process` is
+        asked before `initialize()` here too (D-239): a guard that polls must no
+        more be able to start a trading terminal than a page that reads orders.
+        The account is read inside the lock with the positions, so an equity can
+        never be reported beside another account's positions (D-260's rule).
+        """
+        with self._lock:
+            self._attach()
+            try:
+                return self._read_live()
+            except TerminalAbsent:
+                self._detach()
+                raise
+
     def recorder_events(self, account: int) -> dict[str, Any]:
         """The recorder's event files for one account (day 23C, D-371).
 
@@ -215,6 +233,28 @@ class Mt5Client:
             ],
             "positions": [
                 normalize_position(row, self._digits(row["symbol"], digits))
+                for row in sorted((item._asdict() for item in positions), key=lambda r: r["ticket"])
+            ],
+        }
+
+    def _read_live(self) -> dict[str, Any]:
+        terminal = mt5.terminal_info()
+        account = mt5.account_info()
+        if terminal is None or account is None:
+            raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
+        if not terminal.connected:
+            # A disconnected terminal still answers, with figures frozen at the last quote.
+            raise TerminalAbsent("the terminal is not connected to its broker")
+
+        positions = mt5.positions_get()
+        if positions is None:
+            raise Mt5Error(f"positions could not be read: {mt5.last_error()!r}")
+
+        digits: dict[str, int] = {}
+        return {
+            "account": live_account(account),
+            "positions": [
+                live_position(row, self._digits(row["symbol"], digits))
                 for row in sorted((item._asdict() for item in positions), key=lambda r: r["ticket"])
             ],
         }
