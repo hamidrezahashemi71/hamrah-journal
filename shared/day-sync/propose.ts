@@ -6,6 +6,7 @@ import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
+import { pyramidsOf } from '../pyramids.ts'
 import { planFillFor } from '../terminal-fill.ts'
 import { tradeFillFor } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
@@ -30,7 +31,8 @@ import type { DaySyncInput, SyncInput } from './sync-input.ts'
  * The rows are **`#plan` from a pending order, `#trade` from an opening deal and `#result` from a closing deal**
  * (D-310; results since 23B-1d, `result-rows.ts`). A row beside a card he typed may be linked to it, filling only its
  * blank columns (23B-1, D-311, D-323). A pending order that ended unfilled closes the plan holding it, or — with no
- * plan — is an unticked `#plan` row carrying its closure (23B-5, `closure-rows.ts`, D-359).
+ * plan — is an unticked `#plan` row carrying its closure (23B-5, `closure-rows.ts`, D-359). A `#trade` row carries the
+ * pyramid its deal is a leg of, as the deals alone say (5L-B2, `shared/pyramids.ts`) — a proposal he can refuse.
  */
 
 export type { DaySyncInput, SyncInput }
@@ -125,6 +127,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
         clock_assumed: assumedOf(order.setup_unix),
         columns: { ...fill.seed, plan_source: fill.plan_source, mt5_ticket: fill.mt5_ticket, occurred_at: occurredAt },
         plan: null, closure: closure === null ? null : { state: closure.state, broker_time: closure.broker_time, closed_at: closure.closed_at },
+        add: null,
       },
       twinOf(fill.seed, occurredAt, onDay(handPlans, day)),
       deletedHolding(deletedPlans, [order.ticket, ...(position === null ? [] : [position])]),
@@ -137,6 +140,12 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   const handTrades = tradeKind === null ? [] : cardsOfKind(input.scopeCards, tradeKind.id).filter((card) => card.mt5_ticket === null)
   const deletedTrades = tradeKind === null ? [] : cardsOfKind(input.deletedTicketed, tradeKind.id)
   const typedOpenPlans = tradeKind === null ? [] : linkCandidates(input.openPlans, tradeKind.id).filter((card) => card.mt5_ticket === null)
+  /**
+   * Which pyramid each position is a leg of, from every deal of the read — never only the day's, so a leg whose
+   * pyramid began yesterday is still numbered (5L-B2). Unknown where the read does not hold the pyramid's first leg.
+   */
+  const pyramids = pyramidsOf(snapshot.deals)
+  const openedAt = new Map(snapshot.deals.filter((one) => sideOfDeal(one.entry) === 'opening').map((one) => [one.ticket, one.broker_time_unix]))
 
   for (const deal of byStamp(snapshot.deals, (row) => row.broker_time_unix)) {
     if (tradeKind === null || !isToday(deal.broker_time_unix)) continue
@@ -167,15 +176,19 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     const day = dayOf(deal.broker_time_unix)
     // "Stop when set" over the order's own (the same when only the order answers), and the two shown-only pairs (23C-2).
     const stops = stopColumnsOf(stopsOfDeal(deal, openingOrders.get(deal.order), fill.scale, day, login, stopSources), fill.seed).columns
+    const leg = pyramids.get(deal.position_id)
+    const pyramid = leg?.state === 'leg' ? { pyramid_id: leg.pyramid_id, leg_index: leg.leg_index } : {}
+    const began = leg?.state === 'leg' && leg.leg_index > 1 ? openedAt.get(leg.pyramid_id) : undefined
     rows.push(withChoice(
       {
         ticket: deal.ticket, kind: tradeKind.id, day, symbol: deal.symbol, broker_time: fill.broker_time, scale: fill.scale,
         clock_assumed: assumedOf(deal.broker_time_unix),
         columns: {
           ...fill.seed, ...presentOf(stops), mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
-          mt5_broker_time: fill.broker_time, occurred_at: occurredAt,
+          mt5_broker_time: fill.broker_time, occurred_at: occurredAt, ...pyramid,
         },
         plan: planOf(fill, plans, planOrders), closure: null,
+        add: leg?.state === 'leg' && began !== undefined ? { leg_index: leg.leg_index, began_broker_time: brokerStampIso(began) } : null,
       },
       twinOf(fill.seed, occurredAt, onDay(handTrades, day)),
       deletedHolding(deletedTrades, [fill.mt5_ticket]),

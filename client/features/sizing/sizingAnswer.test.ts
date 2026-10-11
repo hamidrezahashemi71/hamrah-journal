@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest'
+
+import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
+import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
+import { sizingAnswer, type SizingInput } from './sizingAnswer.ts'
+
+/**
+ * **The sizing panel's answer** (5L-B2; Addendum B §6), on the addendum's own account and its worked example:
+ *
+ *   balance at day start 100,000.00     budget 2,000.00     per-trade risk 1,000.00     minimum R:R 2.00
+ *   XAUUSD 100.00 per 1.00 of price per 1.00 lot, step and minimum 0.01 lot
+ *
+ *   leg 1   room 2,000.00 → 1,000.00 allowed, q 0.50; a 10.00 stop → 1.00 lot
+ *   leg 2   500.00 allowed; an 8.00 stop → 0.625 → 0.62 lot, risking 496.00
+ *   leg 3   250.00 allowed; a 5.00 stop → 0.50 lot
+ *
+ * Red-proofs, each run against this file alone (eleven): a size shown beside "no entry"; an add allowed with an earlier
+ * leg at risk; the adds' maximum off by one; the profit lock not a reason; the per-trade risk not holding a first leg;
+ * q taken from the room now once a pyramid has its first leg; the R:R flag raised on an add; the SP2L tick silencing
+ * the flag instead of re-wording it; a stop on the wrong side sized; an unknown risk used sized as nothing used; the
+ * other side's pyramid taken for this entry's — each turned a case below red.
+ */
+const GOLD = { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
+
+const budgetOf = (used_minor: number, lock: 'waiting' | 'active' = 'waiting'): BudgetStatus => ({
+  budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: used_minor, used_minor },
+  lock: { state: lock, trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 0 } },
+})
+const sizingOf = (pyramids: SizingStatus['pyramids'] = [], more: Partial<SizingStatus> = {}): SizingStatus =>
+  ({ per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids, lock_stops: null, ...more })
+const pyramid = (legs: number | null, at_risk: number, earlier: SizingStatus['pyramids'][number]['earlier']): SizingStatus['pyramids'][number] =>
+  ({ symbol: 'XAUUSD', direction: 'LONG', legs, at_risk, earlier })
+const FIRST = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
+const SECOND = { allowed_risk_minor: 50_000, room_before_minor: 200_000 }
+
+const ask = (more: Partial<SizingInput> = {}) => sizingAnswer({
+  budget: budgetOf(0), sizing: sizingOf(), symbol: 'XAUUSD', direction: 'LONG', instrument: GOLD,
+  entryScaled: 415_000, stopScaled: 414_000, targetScaled: null, fixedExitPlan: false, ...more,
+})
+
+describe('the addendum’s worked example, as the panel answers it', () => {
+  it('leg 1 — 1,000.00 allowed, q 0.50, and a 10.00 stop sizes 1.00 lot', () => {
+    expect(ask()).toEqual({
+      leg: 1, room_minor: 200_000, allowed_minor: 100_000, q_hundredths: 50, blocked: [],
+      size: { state: 'sized', volume_lots_hundredths: 100, risk_minor: 100_000 }, rr_hundredths: null, rr: null,
+    })
+  })
+
+  it('leg 2 — 500.00 allowed once leg 1 is at break-even, and an 8.00 stop sizes 0.62 lot risking 496.00', () => {
+    const answer = ask({ sizing: sizingOf([pyramid(1, 0, [FIRST])]), entryScaled: 417_000, stopScaled: 416_200 })
+    expect(answer).toMatchObject({ leg: 2, allowed_minor: 50_000, q_hundredths: 50, blocked: [], size: { state: 'sized', volume_lots_hundredths: 62, risk_minor: 49_600 } })
+  })
+
+  it('leg 3 — 250.00 allowed, and a 5.00 stop sizes 0.50 lot', () => {
+    const answer = ask({ sizing: sizingOf([pyramid(2, 0, [FIRST, SECOND])]), entryScaled: 419_000, stopScaled: 418_500 })
+    expect(answer).toMatchObject({ leg: 3, allowed_minor: 25_000, blocked: [], size: { state: 'sized', volume_lots_hundredths: 50, risk_minor: 25_000 } })
+  })
+
+  it('the alternative — after a 1,000.00 stop-out, 1,000.00 is left and a new first leg may risk 500.00', () => {
+    expect(ask({ budget: budgetOf(100_000) })).toMatchObject({ leg: 1, room_minor: 100_000, allowed_minor: 50_000, q_hundredths: 50, size: { state: 'sized', volume_lots_hundredths: 50 } })
+  })
+
+  /** Leg 1 was sized at 500.00 in 1,000.00 of room: q stays 0.50 though the room is back at 2,000.00. */
+  it('keeps the pyramid’s own q, from the room its first leg was sized in', () => {
+    const answer = ask({ sizing: sizingOf([pyramid(1, 0, [{ allowed_risk_minor: 50_000, room_before_minor: 100_000 }])]) })
+    expect(answer).toMatchObject({ leg: 2, allowed_minor: 25_000, q_hundredths: 50 })
+  })
+
+  /** A per-trade risk of 300.00 is under half the room: it holds the first leg, and q = 1 − 300 / 2,000 = 0.85. */
+  it('holds a first leg by the per-trade risk when that is the smaller, and by half the room alone when the account has none', () => {
+    expect(ask({ sizing: sizingOf([], { per_trade_minor: 30_000 }) })).toMatchObject({ allowed_minor: 30_000, q_hundredths: 85, size: { state: 'sized', volume_lots_hundredths: 30 } })
+    expect(ask({ sizing: sizingOf([], { per_trade_minor: null }) })).toMatchObject({ allowed_minor: 100_000, q_hundredths: 50 })
+  })
+
+  it('judges a short by the same rule, and keeps the other side’s pyramid out of it', () => {
+    const answer = ask({ direction: 'SHORT', stopScaled: 416_000, sizing: sizingOf([pyramid(2, 1, [FIRST, SECOND])]) })
+    expect(answer).toMatchObject({ leg: 1, blocked: [], size: { state: 'sized', volume_lots_hundredths: 100 } })
+  })
+})
+
+describe('why an entry is not allowed', () => {
+  it('says the budget is used up, and shows no size beside it', () => {
+    expect(ask({ budget: budgetOf(200_000) })).toMatchObject({ room_minor: 0, blocked: ['budget-exhausted'], size: { state: 'waiting' } })
+    expect(ask({ budget: budgetOf(250_000) })).toMatchObject({ room_minor: -50_000, blocked: ['budget-exhausted'] })
+  })
+
+  it('says an earlier leg is not at break-even (B6)', () => {
+    expect(ask({ sizing: sizingOf([pyramid(1, 1, [FIRST])]) })).toMatchObject({ leg: 2, blocked: ['earlier-leg'], size: { state: 'waiting' } })
+  })
+
+  it('says the adds are at their maximum: with 2, the third leg is allowed and the fourth is not (B8)', () => {
+    const three = pyramid(3, 0, [FIRST, SECOND, { allowed_risk_minor: 25_000, room_before_minor: 200_000 }])
+    expect(ask({ sizing: sizingOf([pyramid(2, 0, [FIRST, SECOND])]) }).blocked).toEqual([])
+    expect(ask({ sizing: sizingOf([three]) })).toMatchObject({ leg: 4, blocked: ['max-adds'] })
+    expect(ask({ sizing: sizingOf([three], { max_adds: null }) }).blocked).toEqual([])
+    expect(ask({ sizing: sizingOf([pyramid(1, 0, [FIRST])], { max_adds: 0 }) }).blocked).toEqual(['max-adds'])
+  })
+
+  it('says the profit lock is on (B3) — for a first leg as for an add', () => {
+    expect(ask({ budget: budgetOf(0, 'active') })).toMatchObject({ blocked: ['profit-lock'], size: { state: 'waiting' } })
+  })
+
+  it('says every reason that holds, not only the first', () => {
+    const answer = ask({ budget: budgetOf(200_000, 'active'), sizing: sizingOf([pyramid(3, 2, [FIRST, SECOND, SECOND])]) })
+    expect(answer.blocked).toEqual(['budget-exhausted', 'profit-lock', 'earlier-leg', 'max-adds'])
+  })
+
+  it('says what is missing rather than sizing across it: no budget, an unknown risk used, an unknown pyramid, an unrecorded leg', () => {
+    expect(ask({ budget: null })).toMatchObject({ room_minor: null, allowed_minor: null, blocked: ['no-budget'], size: { state: 'waiting' } })
+    expect(ask({ budget: { ...budgetOf(0), budget_minor: null } }).blocked).toEqual(['no-budget'])
+    const unknown: BudgetStatus = { ...budgetOf(0), used: { state: 'unknown', reason: 'no-stop' } }
+    expect(ask({ budget: unknown })).toMatchObject({ room_minor: null, blocked: ['risk-unknown'], size: { state: 'waiting' } })
+    expect(ask({ sizing: sizingOf([pyramid(null, 0, [])]) })).toMatchObject({ leg: null, allowed_minor: null, blocked: ['pyramid-unknown'] })
+    expect(ask({ sizing: sizingOf([pyramid(1, 0, [null])]) })).toMatchObject({ leg: 2, allowed_minor: null, q_hundredths: null, blocked: ['allowed-unknown'] })
+  })
+})
+
+describe('the size', () => {
+  it('waits for an entry and a stop, and for an instrument the journal has', () => {
+    expect(ask({ entryScaled: null }).size).toEqual({ state: 'waiting' })
+    expect(ask({ stopScaled: null }).size).toEqual({ state: 'waiting' })
+    expect(ask({ instrument: null }).size).toEqual({ state: 'waiting' })
+  })
+
+  it('refuses a stop that is not on the losing side of the entry', () => {
+    expect(ask({ stopScaled: 416_000 }).size).toEqual({ state: 'stop-side' })
+    expect(ask({ stopScaled: 415_000 }).size).toEqual({ state: 'stop-side' })
+    expect(ask({ direction: 'SHORT', stopScaled: 414_000 }).size).toEqual({ state: 'stop-side' })
+  })
+
+  /** 5.00 left of the budget: a first leg may risk 2.50, which at a 10.00 stop is 0.0025 lot — under the 0.01 minimum. */
+  it('says the entry is not possible at this stop distance when the size is below the minimum volume', () => {
+    expect(ask({ budget: budgetOf(199_500) })).toMatchObject({ allowed_minor: 250, blocked: [], size: { state: 'too-small' } })
+  })
+
+  it('floors the lots to the step: 599.00 allowed at a 6.00 stop is 0.998 lot → 0.99', () => {
+    const answer = ask({ budget: budgetOf(80_200), stopScaled: 414_400 })
+    expect(answer).toMatchObject({ allowed_minor: 59_900, size: { state: 'sized', volume_lots_hundredths: 99, risk_minor: 59_400 } })
+  })
+})
+
+describe('the R:R of the target he typed', () => {
+  it('is the reward over the risk, and nothing at all until he types a target', () => {
+    expect(ask({ targetScaled: 417_500 })).toMatchObject({ rr_hundredths: 250, rr: 'ok' })
+    expect(ask()).toMatchObject({ rr_hundredths: null, rr: null })
+  })
+
+  it('flags a first leg under the account’s minimum, and one exactly at it is not under it', () => {
+    expect(ask({ targetScaled: 416_500 })).toMatchObject({ rr_hundredths: 150, rr: 'below' })
+    expect(ask({ targetScaled: 417_000 })).toMatchObject({ rr_hundredths: 200, rr: 'ok' })
+  })
+
+  /** SP2L v1.0 fixes its own targets (TP1 1:1): the same fact, said as information — never hidden. */
+  it('says the same of a setup with its own exit plan as information, not as a warning', () => {
+    expect(ask({ targetScaled: 416_000, fixedExitPlan: true })).toMatchObject({ rr_hundredths: 100, rr: 'below-fixed-plan' })
+    expect(ask({ targetScaled: 417_500, fixedExitPlan: true })).toMatchObject({ rr: 'ok' })
+  })
+
+  it('does not flag an add, nor anything when the account has no minimum', () => {
+    expect(ask({ sizing: sizingOf([pyramid(1, 0, [FIRST])]), targetScaled: 416_000 })).toMatchObject({ leg: 2, rr_hundredths: 100, rr: 'ok' })
+    expect(ask({ sizing: sizingOf([], { rr_min_hundredths: null }), targetScaled: 416_000 })).toMatchObject({ rr: 'ok' })
+  })
+
+  it('is still said when the entry is not allowed: the figure is his target’s, not a size', () => {
+    expect(ask({ budget: budgetOf(0, 'active'), targetScaled: 417_500 })).toMatchObject({ blocked: ['profit-lock'], rr_hundredths: 250 })
+  })
+})

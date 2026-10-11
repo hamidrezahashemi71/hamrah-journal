@@ -2,9 +2,11 @@ import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
-import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
+import type { Fired, GuardFacts, SizedLeg } from '../../shared/live-guard/facts.ts'
+import { positionIdOf, rowOf } from '../../shared/live-guard/pyramid-view.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
+import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
 import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
@@ -19,6 +21,7 @@ import { listAlertsOfBrokerDay, recordAlert } from '../repository/alert-events.t
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
+import { listLegsOfBrokerDay, listLegsOfPositions, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
@@ -45,7 +48,11 @@ import { createStopMoves } from './stop-moves.ts'
  * - **What was stored this tick is handed to `deliver`** — the toast and the phone push (5L-A-2). Only an alert whose
  *   row is new is handed on, so nothing is delivered twice either.
  *
- * The guard warns and never acts: this file's whole effect is rows in `alert_events` and a clock measurement. Time and
+ * - **A pyramid's legs and a locked day's P/L are written down as they are seen** (`pyramid_legs`, `profit_lock_days`,
+ *   5L-B2): the room a leg was sized in and the peak of a locked day cannot be rebuilt afterwards.
+ *
+ * The guard warns and never acts: this file's whole effect is rows in `alert_events` and those two tables, and a clock
+ * measurement. Time and
  * ids are injected.
  */
 export interface GuardDeps {
@@ -102,6 +109,13 @@ export function createGuard(deps: GuardDeps): Guard {
     return cache.read
   }
 
+  /** The legs already recorded: this broker day's, and those of the positions still open — one held across midnight. */
+  function knownLegs(accountId: string, brokerDay: string, snapshot: LiveSnapshot): SizedLeg[] {
+    const open = snapshot.positions.map((position) => positionIdOf(position))
+    const rows = [...listLegsOfBrokerDay(deps.db, accountId, brokerDay), ...listLegsOfPositions(deps.db, accountId, open)]
+    return [...new Map(rows.map((row) => [row.position_id, row])).values()]
+  }
+
   /** Delivery never stops the judging: a queue file that could not be read this tick is reported, and read the next. */
   function handOn(input: Parameters<Deliver>[0]): void {
     try {
@@ -153,6 +167,7 @@ export function createGuard(deps: GuardDeps): Guard {
       limits: { daily_loss_max_bp: account.daily_loss_max_bp, risk_pct_max_bp: account.risk_pct_max_bp },
       settings: getGuardSettings(deps.db, account.id),
       stops: await stopMoves.read({ snapshot, deals: read, dayStartUnix, now }),
+      legs: knownLegs(account.id, broker_day, snapshot),
     }
 
     const fired: Fired[] = listAlertsOfBrokerDay(deps.db, account.id, broker_day).map((alert) => ({
@@ -160,17 +175,33 @@ export function createGuard(deps: GuardDeps): Guard {
     }))
     const evaluation = evaluate(facts, fired)
     const at = nowIsoWithOffset(now)
+    const broker_time = brokerStampIso(brokerNow)
     const stored: AlertEvent[] = []
-    for (const alert of evaluation.alerts) {
-      const event = { id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time: brokerStampIso(brokerNow), day: localDay(now), occurred_at: at }
-      if (recordAlert(deps.db, event)) stored.push(event)
-    }
+    // One transaction: a leg is sized once, and R11 judges it on that one tick — its row and its alert are stored
+    // together, so a process that dies between the two leaves neither a leg that was never judged nor an alert twice.
+    deps.db.transaction(() => {
+      for (const alert of evaluation.alerts) {
+        const event = { id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time, day: localDay(now), occurred_at: at }
+        if (recordAlert(deps.db, event)) stored.push(event)
+      }
+      for (const leg of evaluation.pyramids?.fresh ?? []) {
+        recordLeg(deps.db, { account_id: account.id, broker_day, ...rowOf(leg), broker_time, occurred_at: at })
+      }
+      // H-PYR-1b: on a day the lock holds, how far the day's P/L went after it — a reading that exists nowhere later.
+      const lock = [...fired, ...evaluation.alerts].find((alert) => alert.rule === 'R13')
+      const trigger = lock?.measured?.day_pnl_minor
+      if (typeof trigger === 'number' && evaluation.figures !== null) {
+        seeLockDay(deps.db, { account_id: account.id, broker_day, trigger_day_pnl_minor: trigger, day_pnl_minor: evaluation.figures.day_pnl_minor, broker_time })
+      }
+    })()
     handOn({ watched: { account, login }, fired: stored, now })
 
+    const locked = [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')
     status = {
       state: 'watching', account_id: account.id, login, at, broker_day,
       unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, no_recorder: evaluation.noRecorder,
-      budget: budgetStatusOf(evaluation.budget, [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')),
+      budget: budgetStatusOf(evaluation.budget, locked),
+      sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
       reader,

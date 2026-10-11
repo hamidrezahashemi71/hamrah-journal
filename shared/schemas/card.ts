@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
-import { assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
+import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -18,6 +18,7 @@ import {
   TimeframeSchema,
   VolumeLotsSchema,
 } from './primitives.ts'
+import { LegIndexSchema, PyramidIdSchema } from './pyramid-facts.ts'
 import { TicketSchema } from './terminal.ts'
 
 /**
@@ -143,6 +144,14 @@ export const CardRowSchema = z.strictObject({
   startup_target_scaled: ScaledPriceSchema.nullable().default(null),
   close_stop_scaled: ScaledPriceSchema.nullable().default(null),
   close_target_scaled: ScaledPriceSchema.nullable().default(null),
+  /**
+   * **Which pyramid a `#trade` is a leg of** — 0021, 5L-B2 (Addendum B §7). `pyramid_id` is the `DEAL:` ticket of the
+   * pyramid's first leg's opening deal; `leg_index` is 1 for that leg, 2 for the first add. Proposed by the day sync
+   * from MetaTrader's deals (`shared/pyramids.ts`) and **his to correct**: unlike every other broker fact here, both
+   * are in the patch. Both or neither.
+   */
+  pyramid_id: PyramidIdSchema.nullable().default(null),
+  leg_index: LegIndexSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -182,6 +191,8 @@ const KIND_CONDITIONAL_COLUMNS = [
   'startup_target_scaled',
   'close_stop_scaled',
   'close_target_scaled',
+  'pyramid_id',
+  'leg_index',
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
@@ -212,6 +223,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
 
   assertStopOnLosingSide(row, ctx)
   assertPriceHasItsInstrument(row, ctx)
+  assertLegHasItsPyramid(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>

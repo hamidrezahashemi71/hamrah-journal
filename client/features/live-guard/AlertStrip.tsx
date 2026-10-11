@@ -4,7 +4,9 @@ import { formatMinor } from '../../../shared/money.ts'
 import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
+import { SizingPanel } from '../sizing/SizingPanel.tsx'
 import { alertNotes, alertText, pushNote } from './alertText.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
@@ -24,11 +26,19 @@ import styles from './AlertStrip.module.css'
  *   that once, in a line of its own.
  * - **Today, the daily risk budget in one line** (5L-B1): the budget, the risk used and what is left — or, when the
  *   risk used is not known, why — and the profit lock's state. An account judged from the connector alone says so.
+ * - **Today, the sizing panel as a fold** (5L-B2, `features/sizing/`): what the next entry may risk, from the same status.
  * - **Nothing at all** when this process runs no guard and the day has no alerts.
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
  */
-export function AlertStrip({ accountId, day, today, currency }: { accountId: string; day: string; today: string; currency: string }) {
+export function AlertStrip({ accountId, day, today, currency, instruments }: {
+  accountId: string
+  day: string
+  today: string
+  currency: string
+  /** The journal's instruments, for the sizing panel's symbols and scales. */
+  instruments: readonly Instrument[]
+}) {
   const words = useWords(LIVE_GUARD_WORDS)
   const live = day === today
   const { data } = useAlerts(accountId, day, live)
@@ -58,6 +68,10 @@ export function AlertStrip({ accountId, day, today, currency }: { accountId: str
         <p className={styles.status} data-phone={phone.reader}>
           {phone.line}
         </p>
+      )}
+      {/* The size of the next entry (5L-B2): today, while the guard is watching this account. It writes nothing. */}
+      {live && data.guard.state === 'watching' && data.guard.account_id === accountId && (
+        <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} currency={currency} />
       )}
       {data.alerts.length > 0 && (
         <ul className={styles.alerts} role={live ? 'log' : undefined}>

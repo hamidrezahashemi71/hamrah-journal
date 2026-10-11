@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, StopSourceSchema, TicketSchema, TimeframeSchema,
 } from '../schemas/primitives.ts'
+import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -102,6 +103,13 @@ export const TradePayloadSchema = z.strictObject({
   startup_target_scaled: ScaledPriceSchema.nullable().default(null),
   close_stop_scaled: ScaledPriceSchema.nullable().default(null),
   close_target_scaled: ScaledPriceSchema.nullable().default(null),
+  /**
+   * **The pyramid this trade is a leg of, and which leg** — 0021, 5L-B2 (Addendum B §7). Derived from MetaTrader's
+   * deals by the day sync and shown as a proposal; he may correct either, in the sync's preview or in this form, so
+   * neither is write-once. A trade he typed by hand has none until he says so.
+   */
+  pyramid_id: PyramidIdSchema.nullable().default(null),
+  leg_index: LegIndexSchema.nullable().default(null),
 })
 
 export const tradeKind = {

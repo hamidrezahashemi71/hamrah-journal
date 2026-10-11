@@ -3,7 +3,8 @@ import type { ReactNode } from 'react'
 /**
  * The live guard's alerts and its status line (5L-A) — `FARSI_COPY_REVIEW.md` §40, **APPROVED by the owner,
  * 2026-10-10**. Every figure arrives already formatted, Latin, and is isolated in the Farsi. The budget's words
- * (5L-B1: R9, R13–R16, the budget line, four boxes of the form) are §42, PROPOSED around the five words he ruled.
+ * (5L-B1: R9, R13–R16, the budget line, four boxes of the form) are §42, APPROVED 2026-10-11. The pyramid's words
+ * (5L-B2: R10–R12 and the max-adds box) are §43, PROPOSED around the four words he ruled.
  */
 const words = {
   /** The strip's accessible name. */
@@ -21,6 +22,10 @@ const words = {
     R8: (drawdown: string, peak: string): ReactNode =>
       `Equity is ${drawdown} below the account’s closed-balance peak of ${peak}. Per-trade risk is halved.`,
     R9: (used: string, budget: string): ReactNode => `Risk used today is ${used} — over your daily risk budget of ${budget}.`,
+    R10: (symbol: string, leg: string): ReactNode => `${symbol}: leg ${leg} was added while an earlier leg is not at break-even.`,
+    R11: (symbol: string, leg: string, risk: string, allowed: string): ReactNode =>
+      `${symbol}: leg ${leg} risks ${risk} — over the ${allowed} the formula allows.`,
+    R12: (symbol: string, adds: string, max: string): ReactNode => `${symbol}: add ${adds} — your maximum is ${max}.`,
     R13: (pnl: string, level: string): ReactNode =>
       `Profit lock: the day is up ${pnl}. No new entries — move your stops to keep at least ${level} today.`,
     R13a: (level: string): ReactNode => `Profit lock: your stops do not keep ${level} yet.`,
@@ -107,6 +112,9 @@ const words = {
     rollover: 'Broker’s day ends at',
     rolloverHint: 'Broker server time, like 23:55 or 00:00. Off until you have measured it.',
     rolloverError: 'Enter a time like 23:55.',
+    maxAdds: 'Max adds per pyramid',
+    maxAddsHint: '2 is three legs. An empty box switches the rule off.',
+    maxAddsError: 'Enter a whole number from 0 to 10, like 2 — or leave it empty to switch the rule off.',
     save: 'Save thresholds',
     saving: 'Saving…',
     saved: 'Saved.',

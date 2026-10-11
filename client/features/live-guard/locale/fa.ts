@@ -12,8 +12,12 @@ import type en from './en.ts'
  *
  * §41 — **APPROVED by the owner, 2026-10-10** (5L-B1's dialog): «آستانه‌ها» and «بازهٔ بعد از ضرر» kept; a phone alert is
  * «نوتیفیکیشن», the Windows one «نوتیفیکیشن ویندوز»; a rule that is off is «غیرفعال», not «خاموش».
- * §42 — PROPOSED (5L-B1), around the five words he ruled in the same dialog: «سقف ریسک روزانه» (the daily risk budget),
- * «ریسک مصرف‌شده» (risk used), «باقی‌مانده» (left), «حفظ سود» (the profit lock), «پایان روز بروکر» (rollover).
+ * §42 — **APPROVED by the owner, 2026-10-11** (5L-B2's dialog), around the five words he ruled before it: «سقف ریسک
+ * روزانه» (the daily risk budget), «ریسک مصرف‌شده» (risk used), «باقی‌مانده» (left), «حفظ سود» (the profit lock),
+ * «پایان روز بروکر» (rollover). His two changes: the phone's is «نوتیفیکیشن تلفن» (§41's follow-up), and an account
+ * with no recorder reads «بدون ثبت‌کننده», its reason clause dropped.
+ * §43 — PROPOSED (5L-B2), around the four words he ruled: «پیرامید» (a pyramid), «لِگ» (a leg), «افزایش حجم» (an add),
+ * and «سربه‌سر» for break-even, from §14.
  */
 const words: Words<typeof en> = {
   title: 'نگهبان ریسک',
@@ -34,6 +38,12 @@ const words: Words<typeof en> = {
       sentence('اکوئیتی ', ltr(drawdown), ' پایین‌تر از اوج موجودی حساب (', ltr(peak), ') است. ریسک هر معامله نصف می‌شود.'),
     R9: (used: string, budget: string): ReactNode =>
       sentence('ریسک مصرف‌شدهٔ امروز ', ltr(used), ' است — بیشتر از سقف ریسک روزانهٔ شما (', ltr(budget), ').'),
+    R10: (symbol: string, leg: string): ReactNode =>
+      sentence(ltr(symbol), ': لِگ ', ltr(leg), ' باز شد در حالی که لِگ قبلی هنوز سربه‌سر نشده است.'),
+    R11: (symbol: string, leg: string, risk: string, allowed: string): ReactNode =>
+      sentence(ltr(symbol), ': ریسک لِگ ', ltr(leg), ' ', ltr(risk), ' است — بیشتر از ', ltr(allowed), ' که فرمول اجازه می‌دهد.'),
+    R12: (symbol: string, adds: string, max: string): ReactNode =>
+      sentence(ltr(symbol), ': افزایش حجم ', ltr(adds), ' — حداکثر شما ', ltr(max), ' است.'),
     R13: (pnl: string, level: string): ReactNode =>
       sentence('حفظ سود: امروز ', ltr(pnl), ' سود دارید. معاملهٔ تازه باز نکنید — حد ضررها را طوری جابه‌جا کنید که امروز دست‌کم ', ltr(level), ' بماند.'),
     R13a: (level: string): ReactNode => sentence('حفظ سود: حد ضررهای شما هنوز ', ltr(level), ' را نگه نمی‌دارند.'),
@@ -86,9 +96,9 @@ const words: Words<typeof en> = {
     lockActiveUnknown: (level: string): ReactNode =>
       sentence('حفظ سود فعال است: معاملهٔ تازه باز نکنید. حد ضررها باید ', ltr(level), ' را نگه دارند.'),
     connectorOnly: (rules: string): ReactNode =>
-      sentence('فقط از رابط: ', ltr(rules), ' در این حساب در دسترس نیست، چون ثبت‌کننده ندارد.'),
-    noRecorder: 'این حساب نوتیفیکیشن ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند.',
-    recorderSilent: 'نوتیفیکیشن فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.',
+      sentence('بدون ثبت‌کننده: ', ltr(rules), ' در این حساب در دسترس نیست.'),
+    noRecorder: 'این حساب نوتیفیکیشن تلفن ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند.',
+    recorderSilent: 'نوتیفیکیشن تلفن فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.',
   },
   /** §41 — APPROVED. The words of §40 as he ruled them: «نگهبان ریسک», «دراودان», «بازه», «اوج موجودی حساب». The last four boxes are §42. */
   settings: {
@@ -123,6 +133,9 @@ const words: Words<typeof en> = {
     rollover: 'پایان روز بروکر',
     rolloverHint: 'به ساعت سرور بروکر، مثلاً 23:55 یا 00:00. تا وقتی آن را نسنجیده‌اید غیرفعال است.',
     rolloverError: 'ساعت را مثل 23:55 وارد کنید.',
+    maxAdds: 'حداکثر افزایش حجم در هر پیرامید',
+    maxAddsHint: '2 یعنی سه لِگ. خانهٔ خالی یعنی این قانون غیرفعال است.',
+    maxAddsError: 'عدد صحیحی بین 0 و 10 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن قانون خالی بگذارید.',
     save: 'ذخیرهٔ آستانه‌ها',
     saving: 'در حال ذخیره…',
     saved: 'ذخیره شد.',

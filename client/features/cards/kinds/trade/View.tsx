@@ -5,6 +5,7 @@ import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import { OutcomeLine } from './outcome/OutcomeLine.tsx'
+import { PyramidLine } from './pyramid/PyramidFields.tsx'
 import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
 
@@ -40,6 +41,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, in
       />
       {/* Who saw the stop set, and the two stops never used for risk (23C-2, Addendum A). */}
       <StopLines card={card} instruments={instruments} />
+      {/* Which leg of a pyramid it is, when it is an add (5L-B2) — the sync's proposal, his to correct in the form. */}
+      <PyramidLine card={card} />
       {/* How it ended, from the cards that settle it — derived, never stored (UX-2, D-382). */}
       <OutcomeLine card={card} instruments={instruments} currency={currency} />
       {/* What the broker charged, read off the deal (21B) — shown since 23A, as the display guard demanded. */}

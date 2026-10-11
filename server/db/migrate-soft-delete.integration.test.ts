@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { listImagesByCard } from '../repository/card-images.ts'
-import { COLUMNS_OF_0017, makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
+import { CARD_COLUMNS_SINCE_0017, makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
 import { MIGRATIONS_DIR } from './migrate.ts'
@@ -55,7 +55,7 @@ afterEach(() => {
  * alternative is a fixture that stops being a `Card`, which is what makes the rest of the suite notice
  * a new column at all.
  */
-const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor', 'archived_at', ...COLUMNS_OF_0017]
+const ADDED_AFTER_0006 = ['deleted_at', 'mt5_ticket', 'mt5_account_number', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'settles_card_id', 'amount_minor', 'archived_at', ...CARD_COLUMNS_SINCE_0017]
 
 /** A fixture without the columns a later migration added — the row as this database can hold it. */
 function omit(row: Record<string, unknown>, columns: readonly string[]): Record<string, unknown> {

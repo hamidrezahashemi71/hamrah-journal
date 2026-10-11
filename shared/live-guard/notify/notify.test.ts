@@ -34,6 +34,9 @@ describe('the words of a push', () => {
     expect(say('R7', { symbol: 'XAUUSD', local_minute: 530, allowed_from_minute: 540, allowed_to_minute: 1_260 })).toBe('R7 XAUUSD opened at 08:50 outside 09:00-21:00')
     expect(say('R8', { drawdown_minor: 30_900, peak_balance_minor: 1_030_000 })).toBe('R8 equity is 309.00 USD below the peak of 10300.00 USD')
     expect(say('R9', { used_minor: 250_000, budget_minor: 200_000 })).toBe('R9 risk used 2500.00 USD is over your daily risk budget 2000.00 USD')
+    expect(say('R10', { symbol: 'XAUUSD', leg_index: 2, legs_at_risk: 1 })).toBe('R10 XAUUSD leg 2 added while an earlier leg is not at break-even')
+    expect(say('R11', { symbol: 'XAUUSD', leg_index: 2, risk_minor: 51_200, allowed_risk_minor: 50_000 })).toBe('R11 XAUUSD leg 2 risks 512.00 USD - the formula allows 500.00 USD')
+    expect(say('R12', { symbol: 'XAUUSD', adds: 3, max_adds: 2 })).toBe('R12 XAUUSD add 3 - your maximum is 2')
     expect(say('R13', { day_pnl_minor: 201_000, lock_level_minor: 100_000 })).toBe('R13 profit lock - the day is up 2010.00 USD. No new entries - move stops to keep 1000.00 USD')
     expect(say('R13a', { secured_minor: -5_000, lock_level_minor: 100_000 })).toBe('R13a profit lock - your stops do not keep 1000.00 USD yet')
     expect(say('R13b', { symbol: 'XAUUSD', volume_lots_hundredths: 10 })).toBe('R13b XAUUSD 0.10 lot opened after the profit lock')
@@ -46,7 +49,7 @@ describe('the words of a push', () => {
 
   it('has a sentence for every rule of the guard, names one it does not know, and prints a missing figure as ?', () => {
     for (const rule of RULE_IDS) expect(pushSentence({ rule, level: 2, step: 0, measured: {} }, 'USD')).not.toBe(`${rule} fired`)
-    expect(pushSentence({ rule: 'R10', level: 2, step: 0, measured: {} }, 'USD')).toBe('R10 fired')
+    expect(pushSentence({ rule: 'R99', level: 2, step: 0, measured: {} }, 'USD')).toBe('R99 fired')
     expect(pushSentence({ rule: 'R3', level: 2, step: 0, measured: {} }, 'USD')).toBe('R3 ? has no stop for ?')
   })
 

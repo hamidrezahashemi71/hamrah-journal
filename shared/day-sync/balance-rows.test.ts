@@ -57,7 +57,7 @@ describe('the #balance rows of a sync', () => {
     const [row, ...rest] = balanceRowsOf(withDeposits([...DEALS.balance_deals, LATER])).rows
     expect(rest).toEqual([])
     expect(row).toMatchObject({
-      ticket: 'DEAL:400000001', day: '2026-10-06', choice: 'write', clock_assumed: false, opening_sum: null, deleted: null,
+      ticket: 'DEAL:400000001', day: '2026-10-06', choice: 'write', clock_assumed: false, opening_sum: null, add: null, deleted: null,
       columns: { amount_minor: 50_000, mt5_ticket: 'DEAL:400000001', mt5_broker_time: '2026-10-06T16:31:40', occurred_at: '2026-10-06T17:01:40+03:30' },
     })
   })

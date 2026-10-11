@@ -365,7 +365,8 @@ describe('the guard as a whole, with the budget on', () => {
     const lost = [deal({ entry: 'IN', position_id: 8 }), deal({ entry: 'OUT', position_id: 8, profit_minor: -100_000 })]
     const given = seen([lot(1, 413_950)], { deals: lost, stops: { state: 'none' }, now: DAY_START + 23 * 3_600 + 50 * 60, settings: { rollover_minute: 0 } })
     const judged = evaluate(given, [])
-    expect(judged.alerts.map((alert) => alert.rule)).toEqual(['R1', 'R4', 'R9', 'R14', 'R15'])
+    // R11 with them since 5L-B2: after a 1,000.00 loss the first leg may risk 500.00, and this one risks 1,050.00.
+    expect(judged.alerts.map((alert) => alert.rule)).toEqual(['R1', 'R4', 'R9', 'R11', 'R14', 'R15'])
     expect(judged.unavailable).toEqual([])
     expect(judged.noRecorder).toEqual(['R16'])
   })
@@ -374,7 +375,8 @@ describe('the guard as a whole, with the budget on', () => {
   it('fires nothing twice when the same facts come back', () => {
     const given = seen([lot(1, 413_000), lot(2, 413_900)], { floating_minor: 300_000 })
     const first = evaluate(given, [])
-    expect(first.alerts.map((alert) => alert.rule)).toEqual(['R4', 'R9', 'R13', 'R15'])
+    // Two legs of one direction are a pyramid (5L-B2): the add stands on a leg still at risk (R10), and both are over the formula (R11).
+    expect(first.alerts.map((alert) => alert.rule)).toEqual(['R4', 'R9', 'R10', 'R11', 'R11', 'R13', 'R15'])
     // The lock is in force from the tick after it fired: that tick asks for the stops once (R13a) — and then nothing.
     const second = evaluate(given, firedFrom(first.alerts))
     expect(second.alerts.map((alert) => alert.rule)).toEqual(['R13a'])

@@ -99,7 +99,7 @@ export function resultRows(input: ResultRowsInput): ResultRows {
       link: null,
       deleted,
       plan_twin: null,
-      opening_sum: null, closure: null,
+      opening_sum: null, closure: null, add: null,
       choice: twin === null && deleted === null && !tradeSkipped && !tradeUnrecorded ? 'write' : 'skip',
     })
   }

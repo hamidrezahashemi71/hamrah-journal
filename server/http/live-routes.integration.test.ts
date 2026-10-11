@@ -54,6 +54,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
         budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 15_085 },
         lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },
       },
+      sizing: { per_trade_minor: 10_050, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null },
     }
     const { app, account, fire } = journal(watching)
     const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
@@ -101,7 +102,7 @@ describe('the guard’s thresholds', () => {
     const { app, account, put } = journal()
     const mine = {
       no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
-      budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0,
+      budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3,
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)

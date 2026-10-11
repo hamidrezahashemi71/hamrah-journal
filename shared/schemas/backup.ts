@@ -6,13 +6,14 @@ import { AlertEventSchema } from './alert-event.ts'
 import { AlertPushSchema } from './alert-push.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
-import { guardIssues } from './backup-guard.ts'
+import { guardIssues, pyramidFactIssues } from './backup-guard.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
-import { CardImageSchema, type CardImage } from './card-image.ts'
+import { CardImageSchema } from './card-image.ts'
 import { GuardSettingsRowSchema } from './guard-settings.ts'
 import { PlanClosureSchema } from './plan-closure.ts'
 import { IsoInstantSchema } from './primitives.ts'
+import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
 
 /**
  * The backup file: `journal.json`, the whole journal as rows.
@@ -72,6 +73,9 @@ const BackupShapeSchema = z.strictObject({
   account_guard_settings: z.array(GuardSettingsRowSchema).optional(),
   alert_events: z.array(AlertEventSchema).optional(),
   alert_pushes: z.array(AlertPushSchema).optional(), // 0019 (5L-A-2): what became of each alert's phone push
+  /** **What the guard kept of pyramids and lock days** (0021, 5L-B2): optional likewise, and cascading with the account. */
+  pyramid_legs: z.array(PyramidLegSchema).optional(),
+  profit_lock_days: z.array(ProfitLockDaySchema).optional(),
 })
 
 /**
@@ -169,6 +173,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   }
 
   for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [])) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 
@@ -229,22 +234,5 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
 
 export type Backup = z.infer<typeof BackupSchema>
 
-/**
- * Every media path a set of image rows points at, `thumb_path` included, with nulls dropped.
- *
- * Takes the rows rather than a whole `Backup` because the restore needs this for two different
- * sets — the backup's images and the journal's current ones — in order to compute which files it
- * may sweep. Having one of those go through a different code path is precisely how the two lists
- * would come to disagree.
- *
- * And they must not disagree, in four places: what the backup writer copies out, what the restore
- * validator insists is present, what the restore copies in, and what the sweep may delete. A
- * version that copied `file_path` but not `thumb_path` would restore and render — from the
- * originals — and nobody would notice the thumbnails had gone until a month page started
- * decoding full-size screenshots.
- */
-export function mediaPathsOf(images: readonly CardImage[]): string[] {
-  return images.flatMap((image) =>
-    image.thumb_path === null ? [image.file_path] : [image.file_path, image.thumb_path],
-  )
-}
+// Every media path a set of image rows points at — beside this file since 5L-B2 (`backup-media.ts`).
+export { mediaPathsOf } from './backup-media.ts'

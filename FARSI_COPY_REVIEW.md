@@ -1402,7 +1402,7 @@ no-recorder line reads «این حساب نوتیفیکیشن ندارد … ب�
 If that reads as a contradiction, «نوتیفیکیشن تلفن» for the first is the smallest change.
 
 
-## 42. The daily risk budget, the profit lock and their alerts (5L-B1, D-403 … D-409) — **PROPOSED**, awaiting the owner's ruling
+## 42. The daily risk budget, the profit lock and their alerts (5L-B1, D-403 … D-409) — **APPROVED by the owner, 2026-10-11** (applied in 5L-B2)
 
 Shipped marked PROPOSED, as every section after the review has been — **around five words he ruled in the plan dialog
 (2026-10-10), which are not re-asked**: «سقف ریسک روزانه» for the *daily risk budget* (B), «ریسک مصرف‌شده» for the *risk
@@ -1441,3 +1441,79 @@ durations and rule ids stay Latin and isolated. The words are in `client/feature
 3. «حفظ سود فعال است» for *the profit lock is on* — and «بعد از فعال شدن حفظ سود» in R13b: is «فعال» the word, as the opposite of §41's «غیرفعال»?
 4. «حد ضرر از قیمت دورتر شد» for *the stop was moved away from price* (R16) — or «حد ضرر بازتر شد» / «حد ضرر عقب رفت»?
 5. «فقط از رابط» for *from the connector only* — clear enough, or «بدون ثبت‌کننده»?
+
+**The owner's rulings (2026-10-11, 5L-B2's plan dialog):**
+1. «ریسک مصرف‌شده نامشخص است» — approved as proposed.
+2. «معاملهٔ تازه باز نکنید» — approved as proposed: an instruction, not «ورود تازه ممنوع».
+3. «فعال» — approved: «حفظ سود فعال است», «بعد از فعال شدن حفظ سود».
+4. «حد ضرر از قیمت دورتر شد» — approved as proposed.
+5. An account with no recorder reads «بدون ثبت‌کننده» — not «فقط از رابط» — and its reason clause is dropped as
+   redundant: «بدون ثبت‌کننده: R16 در این حساب در دسترس نیست.» The English line is unchanged.
+
+Every other row of this section is approved as proposed.
+
+**§41's follow-up, ruled in the same dialog and applied here:** the phone's notification is «نوتیفیکیشن تلفن» wherever it
+stands beside the Windows one. `guard.noRecorder` now reads «این حساب نوتیفیکیشن تلفن ندارد: ثبت‌کننده در متاتریدرِ آن اجرا
+نمی‌شود. هشدارها اینجا و به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند.» and `guard.recorderSilent` «نوتیفیکیشن تلفن فرستاده
+نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.» The three `push.*` rows already said «به تلفن شما» and are unchanged.
+
+
+## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED, as every section after the review has been — **around four words he ruled in the plan dialog
+(2026-10-11), which are not re-asked**: «پیرامید» for a *pyramid*, «لِگ» for a *leg*, «افزایش حجم» for an *add*, and
+«حجم ورود بعدی» for the sizing panel's heading. Reused: «سربه‌سر» for break-even (§14), «حد ضرر», «قیمت ورود», «حد سود»,
+«نماد» (§4), «سقف ریسک روزانه», «ریسک مصرف‌شده», «باقی‌مانده», «حفظ سود», «معاملهٔ تازه باز نکنید» (§42), «ساعت بروکر» (§40),
+«متاتریدر», «ژورنال», «غیرفعال» (§41). Money, prices, lots, ratios and rule ids stay Latin and isolated.
+**The push on the phone and the Windows notification are English by his ruling (D-393) and are not in this section.**
+
+The words are in four places: `client/features/live-guard/locale/fa.ts` (the alerts and the box),
+`client/features/sizing/locale/fa.ts` (the panel), `client/features/cards/kinds/trade/pyramid/locale/fa.ts` (the card
+and its form) and `client/features/day-sync/locale/fa.ts` (the sync's preview).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `rule.R10` | an add onto a leg still at risk | XAUUSD: leg 2 was added while an earlier leg is not at break-even. | XAUUSD: لِگ 2 باز شد در حالی که لِگ قبلی هنوز سربه‌سر نشده است. |
+| `rule.R11` | a leg over its formula | XAUUSD: leg 2 risks 512.00 USD — over the 500.00 USD the formula allows. | XAUUSD: ریسک لِگ 2 512.00 USD است — بیشتر از 500.00 USD که فرمول اجازه می‌دهد. |
+| `rule.R12` | more adds than the maximum | XAUUSD: add 3 — your maximum is 2. | XAUUSD: افزایش حجم 3 — حداکثر شما 2 است. |
+| `settings.maxAdds` / hint | R12's box | Max adds per pyramid · 2 is three legs. An empty box switches the rule off. | حداکثر افزایش حجم در هر پیرامید · 2 یعنی سه لِگ. خانهٔ خالی یعنی این قانون غیرفعال است. |
+| `settings.maxAddsError` | under the box | Enter a whole number from 0 to 10, like 2 — or leave it empty to switch the rule off. | عدد صحیحی بین 0 و 10 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن قانون خالی بگذارید. |
+| sizing `title` | the fold's heading — **his word** | Size of the next entry | حجم ورود بعدی |
+| sizing `note` | under the heading | A calculator: it places no order and saves nothing. | فقط یک ماشین‌حساب است: هیچ سفارشی نمی‌گذارد و چیزی ذخیره نمی‌کند. |
+| sizing `fixedPlan` | the tick box | This setup has its own exit plan (SP2L) | این ستاپ برنامهٔ خروج خودش را دارد (SP2L) |
+| sizing `leg` · `allowed` · `lots` | the answer line | Leg 2 · Allowed risk 500.00 USD · 0.62 lot — risks 496.00 USD | لِگ 2 · ریسک مجاز 500.00 USD · 0.62 لات — ریسک 496.00 USD |
+| sizing `q` · `rr` | the answer line | q 0.50 · R:R 2.50 | q 0.50 · R:R 2.50 (Latin, as they are) |
+| sizing `rrBelow` | a first leg under his minimum | Below your minimum of 2.00. | کمتر از حداقلِ شما (2.00). |
+| sizing `rrBelowFixedPlan` | the same, with the box ticked | Below your minimum of 2.00 — this setup has its own exit plan. | کمتر از حداقلِ شما (2.00) — این ستاپ برنامهٔ خروج خودش را دارد. |
+| sizing `blocked.no-budget` | why no entry | No daily risk budget is set on this account, so there is nothing to size from. | برای این حساب سقف ریسک روزانه گذاشته نشده، پس چیزی برای محاسبهٔ حجم نیست. |
+| sizing `blocked.risk-unknown` | | The risk used today is unknown, so what is left is too. | ریسک مصرف‌شدهٔ امروز نامشخص است، پس باقی‌مانده هم نامشخص است. |
+| sizing `blocked.budget-exhausted` | | No entry: the daily risk budget is used up. | معاملهٔ تازه باز نکنید: سقف ریسک روزانه پر شده است. |
+| sizing `blocked.earlier-leg` | | No add: an earlier leg of this pyramid is not at break-even yet. | افزایش حجم نکنید: یک لِگ قبلیِ این پیرامید هنوز سربه‌سر نشده است. |
+| sizing `maxAdds(n)` | | No add: this pyramid already has its 2 adds. | افزایش حجم نکنید: این پیرامید هر 2 افزایش حجمِ خود را دارد. |
+| sizing `blocked.profit-lock` | | No new entries: the profit lock is on. | معاملهٔ تازه باز نکنید: حفظ سود فعال است. |
+| sizing `blocked.pyramid-unknown` | | The deals that were read do not say which pyramid the open position on this side is a leg of. | از معامله‌های خوانده‌شده معلوم نیست معاملهٔ بازِ این سمت لِگِ کدام پیرامید است. |
+| sizing `blocked.allowed-unknown` | | An earlier leg of this pyramid was not recorded, so the next leg’s risk is not known. | یک لِگ قبلیِ این پیرامید ثبت نشده، پس ریسک لِگ بعدی معلوم نیست. |
+| sizing `waiting` | nothing typed yet | Type the entry and the stop to size it. | برای محاسبهٔ حجم، قیمت ورود و حد ضرر را وارد کنید. |
+| sizing `noInstrument` | a symbol with no instrument | The journal has no instrument for this symbol, so nothing is sized. | ژورنال برای این نماد ابزاری ندارد، پس حجمی محاسبه نمی‌شود. |
+| sizing `stopSide` | a stop on the wrong side | The stop must be on the losing side of the entry. | حد ضرر باید در سمت ضررِ قیمت ورود باشد. |
+| sizing `tooSmall` | below the minimum volume | Not possible at this stop distance: the size is below the minimum volume. | با این فاصلهٔ حد ضرر ممکن نیست: حجم از حداقل حجم کمتر می‌شود. |
+| sizing `unreadable` | under a price box | Enter a price like 4150.00. | قیمت را مثل 4150.00 وارد کنید. |
+| sizing `notRead` | today's deals not read | Today’s deals were not read, so nothing can be sized right now. | معامله‌های امروز خوانده نشد، پس الان حجمی محاسبه نمی‌شود. |
+| sizing `securing` / `securingStop` | while the lock holds | Stops that would secure the profit lock: · XAUUSD 386788801 → 4188.44 | حد ضررهایی که حفظ سود را تأمین می‌کنند: · XAUUSD 386788801 ← 4188.44 |
+| sizing `securingUnknown` | the same, not known | The stop that would secure the profit lock is not known: what the stops secure now is not. | حد ضرری که حفظ سود را تأمین کند معلوم نیست: آنچه حد ضررها الان نگه می‌دارند نامشخص است. |
+| pyramid `pyramid` / hint | the trade form's select | Pyramid · Which pyramid this trade is a leg of. The sync proposes it from MetaTrader; correct it here. | پیرامید · این معامله لِگِ کدام پیرامید است. همگام‌سازی آن را از متاتریدر پیشنهاد می‌دهد؛ اینجا می‌توانید درستش کنید. |
+| pyramid `own` | the select's options | This trade begins it | این معامله شروع آن است |
+| pyramid `other(t)` | | The pyramid of the trade at 12:05 | پیرامیدِ معاملهٔ ساعت 12:05 |
+| pyramid `kept(n)` | a pyramid begun on another day | Pyramid 342040905 | پیرامید 342040905 |
+| pyramid `leg` / hint / error | the leg box | Leg · 1 is the first leg, 2 the first add. · Enter a whole leg number from 1 to 99, like 2. | لِگ · 1 یعنی لِگ اول، 2 یعنی اولین افزایش حجم. · شمارهٔ لِگ را عدد صحیح بین 1 و 99 وارد کنید، مثلاً 2. |
+| pyramid `line(n)` | on an add's card | Pyramid · leg 2 | پیرامید · لِگ 2 |
+| day-sync `add(n, t)` | the preview's tick on an add row | Leg 2 of the pyramid that began at 12:00:00, broker clock | لِگ 2 از پیرامیدی که 12:00:00 به ساعت بروکر شروع شد |
+
+**The questions:**
+1. «ستاپ» for a *setup* («این ستاپ برنامهٔ خروج خودش را دارد») — the loanword, or «الگو» / «روش»?
+2. «ریسک مجاز» for the *allowed risk* of a leg — or «ریسک قابل‌قبول» / «سقف ریسک این لِگ»?
+3. «افزایش حجم نکنید» for *no add* — an instruction, as «معاملهٔ تازه باز نکنید» is; or the plain «افزایش حجم مجاز نیست»?
+4. «حد ضررهایی که حفظ سود را تأمین می‌کنند» for *the stops that would secure the profit lock* — is «تأمین می‌کنند» the verb,
+   or «نگه می‌دارند» as in the lock's own line?
+5. «این معامله شروع آن است» for *this trade begins it* (the first leg of its own pyramid) — or «لِگ اولِ پیرامید خودش»?
+6. «که فرمول اجازه می‌دهد» in R11 for *the formula allows* — or «که طبق فرمول مجاز است»?

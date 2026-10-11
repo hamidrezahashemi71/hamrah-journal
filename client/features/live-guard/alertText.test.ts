@@ -57,8 +57,18 @@ describe('alertText', () => {
     expect(said('R4', { symbol: 'US30', direction: 'SHORT', risk_minor: 12_000, limit_minor: 10_000 })).toContain('US30 short')
   })
 
+  /** The figures `pyramid-rules.test.ts` fires (5L-B2). */
+  it('says the pyramid’s three rules with the leg, the risk and the count each measured', () => {
+    expect(said('R10', { symbol: 'XAUUSD', volume_lots_hundredths: 62, leg_index: 2, legs_at_risk: 1 })).toBe('XAUUSD: leg 2 was added while an earlier leg is not at break-even.')
+    expect(said('R11', { symbol: 'XAUUSD', leg_index: 2, risk_minor: 51_200, allowed_risk_minor: 50_000, step_risk_minor: 800 })).toBe(
+      'XAUUSD: leg 2 risks 512.00 USD — over the 500.00 USD the formula allows.',
+    )
+    expect(said('R12', { symbol: 'XAUUSD', volume_lots_hundredths: 100, adds: 3, max_adds: 2 })).toBe('XAUUSD: add 3 — your maximum is 2.')
+    expect(said('R11', { symbol: 'XAUUSD' })).toBe('XAUUSD: leg ? risks ? — over the ? the formula allows.')
+  })
+
   it('names a rule it has no sentence for, rather than dropping the alert', () => {
-    expect(said('R10', { q: 1 })).toBe('Rule R10 fired.')
+    expect(said('R99', { q: 1 })).toBe('Rule R99 fired.')
   })
 
   it('prints a figure that is not there as ?, never as a zero that reads as a measurement', () => {

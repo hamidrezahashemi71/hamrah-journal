@@ -1,0 +1,44 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * `FARSI_COPY_REVIEW.md` §43 — PROPOSED (5L-B2), around the words he ruled in the plan dialog: «حجم ورود بعدی» (the
+ * panel's heading), «پیرامید», «لِگ», «افزایش حجم». From approved sections: «سقف ریسک روزانه», «ریسک مصرف‌شده»,
+ * «باقی‌مانده», «حفظ سود», «معاملهٔ تازه باز نکنید» (§42), «حد ضرر», «سربه‌سر» (§14), «ژورنال», «نماد». Figures stay Latin.
+ */
+const words: Words<typeof en> = {
+  title: 'حجم ورود بعدی',
+  note: 'فقط یک ماشین‌حساب است: هیچ سفارشی نمی‌گذارد و چیزی ذخیره نمی‌کند.',
+  fixedPlan: 'این ستاپ برنامهٔ خروج خودش را دارد (SP2L)',
+  leg: (leg: string): ReactNode => sentence('لِگ ', ltr(leg)),
+  allowed: (risk: string): ReactNode => sentence('ریسک مجاز ', ltr(risk)),
+  lots: (lots: string, risk: string): ReactNode => sentence(ltr(lots), ' لات — ریسک ', ltr(risk)),
+  q: (q: string): ReactNode => sentence(ltr(`q ${q}`)),
+  rr: (rr: string): ReactNode => sentence(ltr(`R:R ${rr}`)),
+  rrBelow: (minimum: string): ReactNode => sentence('کمتر از حداقلِ شما (', ltr(minimum), ').'),
+  rrBelowFixedPlan: (minimum: string): ReactNode => sentence('کمتر از حداقلِ شما (', ltr(minimum), ') — این ستاپ برنامهٔ خروج خودش را دارد.'),
+  blocked: {
+    'no-budget': 'برای این حساب سقف ریسک روزانه گذاشته نشده، پس چیزی برای محاسبهٔ حجم نیست.',
+    'risk-unknown': 'ریسک مصرف‌شدهٔ امروز نامشخص است، پس باقی‌مانده هم نامشخص است.',
+    'budget-exhausted': 'معاملهٔ تازه باز نکنید: سقف ریسک روزانه پر شده است.',
+    'earlier-leg': 'افزایش حجم نکنید: یک لِگ قبلیِ این پیرامید هنوز سربه‌سر نشده است.',
+    'profit-lock': 'معاملهٔ تازه باز نکنید: حفظ سود فعال است.',
+    'pyramid-unknown': 'از معامله‌های خوانده‌شده معلوم نیست معاملهٔ بازِ این سمت لِگِ کدام پیرامید است.',
+    'allowed-unknown': 'یک لِگ قبلیِ این پیرامید ثبت نشده، پس ریسک لِگ بعدی معلوم نیست.',
+  },
+  maxAdds: (max: string): ReactNode => sentence('افزایش حجم نکنید: این پیرامید هر ', ltr(max), ' افزایش حجمِ خود را دارد.'),
+  waiting: 'برای محاسبهٔ حجم، قیمت ورود و حد ضرر را وارد کنید.',
+  noInstrument: 'ژورنال برای این نماد ابزاری ندارد، پس حجمی محاسبه نمی‌شود.',
+  stopSide: 'حد ضرر باید در سمت ضررِ قیمت ورود باشد.',
+  tooSmall: 'با این فاصلهٔ حد ضرر ممکن نیست: حجم از حداقل حجم کمتر می‌شود.',
+  unreadable: 'قیمت را مثل 4150.00 وارد کنید.',
+  notRead: 'معامله‌های امروز خوانده نشد، پس الان حجمی محاسبه نمی‌شود.',
+  securing: 'حد ضررهایی که حفظ سود را تأمین می‌کنند:',
+  securingStop: (symbol: string, ticket: string, price: string): ReactNode => sentence(ltr(symbol), ' ', ltr(ticket), ' ← ', ltr(price)),
+  securingUnknown: 'حد ضرری که حفظ سود را تأمین کند معلوم نیست: آنچه حد ضررها الان نگه می‌دارند نامشخص است.',
+}
+
+export default words

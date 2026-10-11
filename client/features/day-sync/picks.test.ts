@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
 import type { SyncRow } from '../../../shared/day-sync/proposal.ts'
-import { choose, defaultPicks, picked } from './picks.ts'
+import { choose, defaultPicks, notAddsOf, picked } from './picks.ts'
 
 /** Just enough of a row for the picks: its ticket, its default, its plan, whether a typed twin is beside it. */
 function row(ticket: string, overrides: Partial<SyncRow> = {}): SyncRow {
   return {
     ticket, kind: 'TRADE', day: '2026-10-06', symbol: 'XAUUSD', columns: { occurred_at: '2026-10-06T12:00:00+03:30' }, broker_time: '2026-10-06T11:30:00',
-    scale: 100, clock_assumed: false, plan: null, settles: null, twin: null, link: null, deleted: null, plan_twin: null, opening_sum: null, closure: null, choice: 'write', ...overrides,
+    scale: 100, clock_assumed: false, plan: null, settles: null, twin: null, link: null, deleted: null, plan_twin: null, opening_sum: null, closure: null, add: null, choice: 'write', ...overrides,
   }
 }
 
@@ -68,5 +68,17 @@ describe('the picks of one preview', () => {
     const typed = row('DEAL:4', { kind: 'RESULT', settles: { row_ticket: 'DEAL:2' }, twin: TWIN, choice: 'skip' })
     const rows = [row('DEAL:2', { twin: TWIN, link: LINK, choice: 'skip' }), free, typed]
     expect(picked(rows, choose(rows, defaultPicks(rows), 'DEAL:2', 'link'))).toEqual({ ticked: ['DEAL:3'], linked: ['DEAL:2'], with_plan: [] })
+  })
+
+  /** 5L-B2. "Not an add" is a correction of a card being written: it says nothing of a row he skips or links. */
+  it('sends "not an add" only for an add row that is being written', () => {
+    const ADD = { leg_index: 2, began_broker_time: '2026-10-06T11:00:00' }
+    const rows = [row('DEAL:1'), row('DEAL:2', { add: ADD }), row('DEAL:3', { add: ADD, twin: TWIN, link: LINK, choice: 'skip' })]
+    const refused = new Set(['DEAL:1', 'DEAL:2', 'DEAL:3'])
+    expect(notAddsOf(rows, defaultPicks(rows), new Set())).toEqual([])
+    expect(notAddsOf(rows, defaultPicks(rows), refused)).toEqual(['DEAL:2'])
+    expect(notAddsOf(rows, choose(rows, defaultPicks(rows), 'DEAL:3', 'link'), refused)).toEqual(['DEAL:2'])
+    expect(notAddsOf(rows, choose(rows, defaultPicks(rows), 'DEAL:3', 'write'), refused)).toEqual(['DEAL:2', 'DEAL:3'])
+    expect(notAddsOf(rows, choose(rows, defaultPicks(rows), 'DEAL:2', 'skip'), refused)).toEqual([])
   })
 })

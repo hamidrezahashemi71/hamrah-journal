@@ -32,6 +32,8 @@ export type Choices = {
   readonly closed: readonly string[]
   /** The stop rows he confirms — all the preview offered, or none (23C-2, one tick for the group). */
   readonly stopped: readonly string[]
+  /** The add rows he says are not adds (5L-B2): written as the first leg of a pyramid of their own. */
+  readonly not_adds: readonly string[]
 }
 
 export async function applyDaySync(day: string, accountId: string, fingerprint: string, choices: Choices): Promise<ApplyResult> {
@@ -48,8 +50,8 @@ export async function applyMissingSync(accountId: string, fingerprint: string, c
   return applied(await terminal['missing-sync'].$post({ json: { account: accountId, fingerprint, ...lists(choices) } }))
 }
 
-const lists = ({ ticked, linked, with_plan, closed, stopped }: Choices) => ({
-  ticked: [...ticked], linked: [...linked], with_plan: [...with_plan], closed: [...closed], stopped: [...stopped],
+const lists = ({ ticked, linked, with_plan, closed, stopped, not_adds }: Choices) => ({
+  ticked: [...ticked], linked: [...linked], with_plan: [...with_plan], closed: [...closed], stopped: [...stopped], not_adds: [...not_adds],
 })
 
 /** One reading of a confirm's answer, for both syncs: they share the server's apply (`sync-apply.ts`). */

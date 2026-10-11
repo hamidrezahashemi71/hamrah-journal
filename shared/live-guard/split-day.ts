@@ -15,6 +15,9 @@ import { positionSubject, type ClosedHistory, type GuardFacts } from './facts.ts
  *
  * And one more, for a position held across the midnight: the opening deals, older than today, of the positions
  * `openTickets` names as still open. The budget reads the commission they paid (`budget.ts`); no figure of today's does.
+ *
+ * And every older deal on a symbol with a position open now (5L-B2), for the pyramids alone: a held leg is numbered by
+ * its whole pyramid — the legs that closed yesterday too — as the day sync, which reads every deal, numbers its card.
  */
 export function splitDay(
   read: { readonly deals: readonly Deal[]; readonly balance_deals: readonly BalanceDeal[] },
@@ -23,6 +26,7 @@ export function splitDay(
 ): { readonly history: ClosedHistory; readonly today: NonNullable<GuardFacts['today']> } {
   const inDay = (stamp: number): boolean => stamp >= dayStartUnix && stamp < dayStartUnix + DAY_SECONDS
   const ordered = [...read.deals].sort((a, b) => a.broker_time_unix - b.broker_time_unix || a.ticket.localeCompare(b.ticket))
+  const openSymbols = new Set(ordered.filter((deal) => openTickets.has(positionSubject(deal.position_id))).map((deal) => deal.symbol))
   return {
     history: closedHistory(ordered.filter((deal) => deal.broker_time_unix < dayStartUnix)),
     today: {
@@ -32,6 +36,7 @@ export function splitDay(
         deal.broker_time_unix >= dayStartUnix - DAY_SECONDS && deal.broker_time_unix < dayStartUnix && sideOfDeal(deal.entry) === 'closing'),
       openingsBefore: ordered.filter((deal) =>
         deal.broker_time_unix < dayStartUnix && sideOfDeal(deal.entry) === 'opening' && openTickets.has(positionSubject(deal.position_id))),
+      dealsBefore: ordered.filter((deal) => deal.broker_time_unix < dayStartUnix && openSymbols.has(deal.symbol)),
     },
   }
 }

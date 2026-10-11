@@ -35,7 +35,12 @@ const fields = {
   lock_level_bp: z.int().min(1).max(10_000).nullable(),
   /** R14: when the broker's day ends, as a minute of the BROKER's day. His own measurement (V7); null until he types it. */
   rollover_minute: z.int().min(0).max(1439).nullable(),
+  /** R12: the most adds one pyramid may have — 2 is three legs (Addendum B, B8). 0 allows none; null is off. */
+  max_adds: z.int().min(0).max(10).nullable(),
 }
+
+/** Ruling B8's default, read as `BUDGET_DEFAULTS` is: by the defaults, by a row that predates 0021, and by 0021's SQL. */
+const MAX_ADDS_DEFAULT = 2
 
 interface Hours {
   readonly allowed_from_minute: number | null
@@ -62,8 +67,8 @@ const LOCK = { message: 'the profit lock needs both its trigger and a level no h
 export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
- * The stored row — what a backup carries. **The four budget fields default here and only here**: a backup taken
- * before 0020 holds rows without them, and such a row restores as 0020 would have left it. The form's own schema above
+ * The stored row — what a backup carries. **The four budget fields and `max_adds` default here and only here**: a
+ * backup taken before 0020 (or 0021) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
  * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
  */
 export const GuardSettingsRowSchema = z
@@ -74,6 +79,7 @@ export const GuardSettingsRowSchema = z
     lock_trigger_bp: fields.lock_trigger_bp.default(BUDGET_DEFAULTS.lock_trigger_bp),
     lock_level_bp: fields.lock_level_bp.default(BUDGET_DEFAULTS.lock_level_bp),
     rollover_minute: fields.rollover_minute.default(BUDGET_DEFAULTS.rollover_minute),
+    max_adds: fields.max_adds.default(MAX_ADDS_DEFAULT),
     updated_at: IsoInstantSchema,
   })
   .refine(hoursAreAWindow, HOURS_MESSAGE)
@@ -95,4 +101,5 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   allowed_to_minute: null,
   drawdown_max_bp: 300,
   ...BUDGET_DEFAULTS,
+  max_adds: MAX_ADDS_DEFAULT,
 }

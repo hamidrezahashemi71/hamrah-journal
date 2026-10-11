@@ -39,6 +39,8 @@ const words = {
   },
   /** §30: the `#plan` he typed that this deal may have been taken from (D-326). Opt-in. */
   planTwin: (hashtag: string, time: string): ReactNode => `Taken from your ${hashtag} of ${time}`,
+  /** §43 (5L-B2): the deals say this trade is an add. Ticked by default; unticked, it is written as a first leg of its own. */
+  add: (leg: string, time: string): ReactNode => `Leg ${leg} of the pyramid that began at ${time}, broker clock`,
   /** What a link fills on his card — only what is empty there (R-a, D-323). */
   fills: (columns: string): ReactNode => `Linking fills only what is empty on it: ${columns}.`,
   keeps: (columns: string): ReactNode => `What you typed stays: ${columns}.`,

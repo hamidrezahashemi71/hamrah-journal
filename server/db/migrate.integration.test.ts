@@ -52,6 +52,8 @@ describe('migrations', () => {
       'instrument_confirmation_history', // 0015
       'instruments',
       'plan_closures', // 0015
+      'profit_lock_days', // 0021
+      'pyramid_legs', // 0021
       'schema_migrations',
     ])
   })
@@ -82,6 +84,7 @@ describe('migrations', () => {
       'idx_cards_settles',
       'idx_cards_ticket',
       'idx_images_card',
+      'idx_pyramid_legs_day', // 0021
     ])
   })
 

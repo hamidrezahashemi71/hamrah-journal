@@ -38,6 +38,8 @@ test('an account that never saved the form shows his current rules, and R6 and R
   await expect(box('lockTrigger')).toHaveValue('2.00')
   await expect(box('lockLevel')).toHaveValue('1.00')
   await expect(box('rollover')).toHaveValue('')
+  // 5L-B2: two adds — three legs — by ruling B8.
+  await expect(box('maxAdds')).toHaveValue('2')
 })
 
 test('a bad box is refused beside itself, nothing is sent, and what was typed stays', async ({ page }, testInfo) => {
@@ -85,12 +87,13 @@ test('what is saved reads back as typed, an empty box is off, and the account’
   await box('lockTrigger').fill('')
   await box('lockLevel').fill('')
   await box('rollover').fill('0:00')
+  await box('maxAdds').fill('0')
   await form.getByRole('button', { name: 'Save thresholds' }).click()
   await expect(form.getByRole('status')).toHaveText('Saved.')
 
   expect(await stored(page, accountId)).toEqual({
     no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 3, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
-    budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0,
+    budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0,
   })
   // Midnight is a time, not "off": it comes back as 00:00, and the budget as it is stored.
   await expect(box('rollover')).toHaveValue('00:00')
@@ -107,4 +110,6 @@ test('what is saved reads back as typed, an empty box is off, and the account’
   await expect(again.box('allowedTo')).toHaveValue('21:00')
   await expect(again.box('lockTrigger')).toHaveValue('')
   await expect(again.box('rollover')).toHaveValue('00:00')
+  // No add at all is a rule, not "off": it comes back as 0.
+  await expect(again.box('maxAdds')).toHaveValue('0')
 })

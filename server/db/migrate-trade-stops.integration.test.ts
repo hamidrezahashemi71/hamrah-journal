@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
-import { makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { CARD_COLUMNS_SINCE_0017, makeAccount, makeCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -129,7 +129,7 @@ describe('0017 on a journal that already exists', () => {
     const account = makeAccount()
     const card = makeTradeCard(account.id)
     for (const [table, row] of [['accounts', account], ['cards', card]] as [string, Record<string, unknown>][]) {
-      const values = Object.fromEntries(Object.entries(row).filter(([column]) => !SIX.includes(column)))
+      const values = Object.fromEntries(Object.entries(row).filter(([column]) => !CARD_COLUMNS_SINCE_0017.includes(column)))
       const columns = Object.keys(values)
       journal.prepare(`INSERT INTO ${table} (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`).run(values)
     }

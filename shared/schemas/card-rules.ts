@@ -70,6 +70,12 @@ export function assertPriceHasItsInstrument(
   }
 }
 
+/** **A leg and its pyramid are named together** — `leg_index_goes_with_its_pyramid` (0021), as a sentence. */
+export function assertLegHasItsPyramid(row: { pyramid_id: string | null; leg_index: number | null }, ctx: z.RefinementCtx): void {
+  if ((row.pyramid_id === null) === (row.leg_index === null)) return
+  ctx.addIssue({ code: 'custom', path: ['leg_index'], message: 'a leg number and its pyramid are set together, or neither' })
+}
+
 /**
  * **The stop is on the losing side, by definition of a stop.**
  *

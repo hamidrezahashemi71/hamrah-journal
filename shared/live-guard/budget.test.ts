@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { initialRiskMinor } from '../trade-outcome.ts'
-import { dayBudget, exitCostMinor, roomMinor, startedInDrawdown } from './budget.ts'
+import {
+  dayBudget, exitCostMinor, firstLegRiskMinor, legRiskMinor, lockStops, nextLegRiskMinor, qHundredths, roomMinor, sizeLeg, startedInDrawdown,
+} from './budget.ts'
 import { dayFigures } from './day-figures.ts'
 import { DAY_START, deal, facts, GOLD, NOON, position } from './test-facts.ts'
 
@@ -101,6 +103,139 @@ describe('the addendum’s worked example, row by row', () => {
     expect(budget.realized_loss_minor).toBe(100_000)
     expect(usedOf(budget)).toBe(100_000)
     expect(roomMinor(budget)).toBe(100_000)
+  })
+})
+
+/**
+ * **The same table, as sizing** (5L-B2; Addendum §4's pyramid formulas). Per-trade risk 1% = 1,000.00.
+ *
+ *   1  r1 = min(1,000.00, 2,000.00 / 2) = 1,000.00;  q = 1 − 1,000 / 2,000 = 0.50;  stop 10.00 → 1.00 lot
+ *   3  leg 2 = min(1,000.00 × 0.50, 2,000.00) = 500.00;  stop 8.00 → 0.625 → 0.62 lot, which risks 496.00
+ *   5  leg 3 = min(500.00 × 0.50, 2,000.00) = 250.00;  stop 5.00 → 0.50 lot
+ *   —  leg 1 stopped out: R = 1,000.00, so the next r1 = min(1,000.00, 500.00) = 500.00
+ *
+ * Red-proofs, each run against this file alone (seven): r1 not halved from the room; q taken from the room now instead
+ * of the room leg 1 was sized in; a leg's risk rounded up; a leg not capped by the room now; lots rounded to nearest;
+ * a size below the minimum volume returned as a size; a hole in the chain skipped over — each turned a case red. And
+ * four on the lock's stop: its exit cost left out; the other positions' stops ignored; a short not mirrored; a stop
+ * proposed across an unknown.
+ */
+describe('sizing a pyramid, on the addendum’s worked example', () => {
+  const PER_TRADE = 100_000
+  const BASE = { r1_minor: 100_000, room0_minor: 200_000 }
+  const row = (allowed_risk_minor: number | null, room_before_minor = 200_000) => ({ allowed_risk_minor, room_before_minor })
+
+  it('row 1 — leg 1 may risk 1,000.00, q is 0.50, and a 10.00 stop sizes 1.00 lot', () => {
+    expect(firstLegRiskMinor(PER_TRADE, 200_000)).toBe(100_000)
+    expect(qHundredths(BASE)).toBe(50)
+    expect(sizeLeg(GOLD, 415_000, 414_000, 100_000)).toEqual({ ok: true, volume_lots_hundredths: 100, risk_actual_minor: 100_000 })
+  })
+
+  it('row 3 — leg 2 may risk 500.00, and an 8.00 stop sizes 0.62 lot, which risks 496.00', () => {
+    expect(nextLegRiskMinor(100_000, BASE, 200_000)).toBe(50_000)
+    expect(legRiskMinor({ earlier: [row(100_000)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBe(50_000)
+    expect(sizeLeg(GOLD, 417_000, 416_200, 50_000)).toEqual({ ok: true, volume_lots_hundredths: 62, risk_actual_minor: 49_600 })
+  })
+
+  it('row 5 — leg 3 may risk 250.00, and a 5.00 stop sizes 0.50 lot', () => {
+    expect(legRiskMinor({ earlier: [row(100_000), row(50_000, 200_000)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBe(25_000)
+    expect(sizeLeg(GOLD, 419_000, 418_500, 25_000)).toEqual({ ok: true, volume_lots_hundredths: 50, risk_actual_minor: 25_000 })
+  })
+
+  it('the alternative — after leg 1 is stopped out, 1,000.00 is left and the next first leg may risk 500.00', () => {
+    expect(firstLegRiskMinor(PER_TRADE, 100_000)).toBe(50_000)
+    expect(legRiskMinor({ earlier: [], perTradeMinor: PER_TRADE, roomMinor: 100_000 })).toBe(50_000)
+  })
+
+  it('takes q from the room leg 1 was sized in, never from the room now', () => {
+    // Leg 1 was sized at 500.00 in 1,000.00 of room: q = 0.50 — whatever the room has since grown back to.
+    expect(legRiskMinor({ earlier: [row(50_000, 100_000)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBe(25_000)
+  })
+
+  it('caps a leg by the room there is now, and gives nothing when there is none', () => {
+    expect(nextLegRiskMinor(100_000, BASE, 30_000)).toBe(30_000)
+    expect(nextLegRiskMinor(100_000, BASE, -500)).toBe(0)
+    expect(firstLegRiskMinor(PER_TRADE, -500)).toBe(0)
+  })
+
+  /** r1 333.33 in 1,000.00 of room: 333.33 × 666.67 / 1,000.00 = 222.2211… → 222.22, never 222.23. */
+  it('floors a leg’s risk: a limit is never rounded in his favour', () => {
+    expect(nextLegRiskMinor(33_333, { r1_minor: 33_333, room0_minor: 100_000 }, 100_000)).toBe(22_222)
+    expect(qHundredths({ r1_minor: 33_333, room0_minor: 100_000 })).toBe(66)
+  })
+
+  /** `data-integrity-reviewer`, 5L-B2: past 2^53 a product stops being exact with no error at all — so it is one, as in `risk.ts`. */
+  it('throws rather than size from a product too large to be exact', () => {
+    expect(() => nextLegRiskMinor(100_000_000, { r1_minor: 1, room0_minor: 100_000_001 }, 100_000_000)).toThrow(/not exactly representable/)
+    expect(() => qHundredths({ r1_minor: 1, room0_minor: 2 ** 52 })).toThrow(/not exactly representable/)
+  })
+
+  it('is held by half the room alone when the account has no per-trade limit', () => {
+    expect(firstLegRiskMinor(null, 200_000)).toBe(100_000)
+  })
+
+  /** 59.90 at a 6.00 stop is 0.0998 lot: floored to the 0.01 step it is 0.09, never 0.10. */
+  it('floors the lots to the volume step', () => {
+    expect(sizeLeg(GOLD, 415_000, 414_400, 5_990)).toMatchObject({ ok: true, volume_lots_hundredths: 9 })
+  })
+
+  /** 5.00 at a 10.00 stop is 0.005 lot — under the 0.01 minimum: the add is not possible, and no size is made up. */
+  it('refuses a size below the minimum volume: the add is not possible at this stop distance', () => {
+    expect(sizeLeg(GOLD, 415_000, 414_000, 500)).toEqual({ ok: false, reason: 'BELOW_MIN_LOT' })
+    expect(sizeLeg(GOLD, 415_000, 414_000, 0)).toEqual({ ok: false, reason: 'BELOW_MIN_LOT' })
+  })
+
+  it('does not guess across a leg whose allowed risk was never recorded', () => {
+    expect(legRiskMinor({ earlier: [row(null)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBeNull()
+    expect(legRiskMinor({ earlier: [row(100_000), row(null)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBeNull()
+    // A leg with no row at all — it closed before the guard ever saw it — breaks the chain the same way.
+    expect(legRiskMinor({ earlier: [null], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBeNull()
+    expect(legRiskMinor({ earlier: [row(100_000), null], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBeNull()
+  })
+})
+
+describe('the stop that secures the profit lock, per open position (Addendum §6)', () => {
+  const stopsOf = (legs: readonly ReturnType<typeof leg>[], more: Parameters<typeof facts>[0] = {}) => {
+    const seen = facts({
+      sod_minor: SOD, positions: legs.map((one) => one.position), ...more,
+      deals: [...legs.map((one) => one.opening), ...(more.deals ?? [])], settings: { ...ADDENDUM, ...more.settings },
+    })
+    const budget = dayBudget(seen, dayFigures(seen))
+    if (budget === null) throw new Error('the budget was not computed')
+    const stops = lockStops(seen, budget)
+    return stops === null ? null : Object.fromEntries(stops)
+  }
+
+  /** Nothing realized, 1.00 lot long from 4150.00: 1,000.00 kept needs the stop 10.00 above the entry. */
+  it('is the nearest price that keeps the level: 1,000.00 on 1.00 lot is 10.00 beyond the entry', () => {
+    expect(stopsOf([leg1(414_000)])).toEqual({ 'POSITION:1': 416_000 })
+  })
+
+  it('is mirrored for a short', () => {
+    const short = leg(1, { direction: 'SHORT', volume_lots_hundredths: 100, entry_scaled: 415_000, stop_scaled: 416_000 })
+    expect(stopsOf([short])).toEqual({ 'POSITION:1': 414_000 })
+  })
+
+  /** 7.00 to open (realized −7.00) and 7.00 to close: 1,014.00 must come from the price — 10.14 beyond the entry. */
+  it('counts what the position paid to open and will pay to close', () => {
+    const paid = leg(1, { volume_lots_hundredths: 100, entry_scaled: 415_000, stop_scaled: 414_000 }, -700)
+    expect(stopsOf([paid])).toEqual({ 'POSITION:1': 416_014 })
+  })
+
+  /** Realized +1,200.00 already: the level is kept with the stop 2.00 on the LOSING side of the entry, and no nearer. */
+  it('may sit on the losing side when the day’s realized profit already exceeds the level', () => {
+    const win = [deal({ entry: 'IN', position_id: 8 }), deal({ entry: 'OUT', position_id: 8, profit_minor: 120_000 })]
+    expect(stopsOf([leg1(414_000)], { deals: win })).toEqual({ 'POSITION:1': 414_800 })
+  })
+
+  /** Leg 2's stop at its entry keeps 0: leg 1 alone must keep 1,000.00. Leg 1's at +5.00 keeps 500.00: leg 2 the other 500.00 — 8.07 on 0.62 lot. */
+  it('works each position with the others’ stops as they are now', () => {
+    expect(stopsOf([leg1(415_500), leg2(417_000)])).toEqual({ 'POSITION:1': 416_000, 'POSITION:2': 417_807 })
+  })
+
+  it('proposes nothing when what the stops secure is not known, or there is no lock', () => {
+    expect(stopsOf([leg1(414_000), leg(2, { stop_scaled: null })])).toBeNull()
+    expect(stopsOf([leg1(414_000)], { settings: { lock_trigger_bp: null, lock_level_bp: null } })).toBeNull()
   })
 })
 

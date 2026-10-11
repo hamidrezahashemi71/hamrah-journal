@@ -35,6 +35,12 @@ export interface GuardFacts {
     readonly balanceDeals: readonly BalanceDeal[]
     readonly closingsBefore: readonly Deal[]
     readonly openingsBefore: readonly Deal[]
+    /**
+     * Every deal older than the day start on a symbol that has a position open now — openings and closings alike. Read
+     * by the pyramids alone (`pyramid-view.ts`): a leg held across the broker's midnight is numbered by its whole
+     * pyramid, legs that closed yesterday included, exactly as the day sync numbers it. In no figure of today's.
+     */
+    readonly dealsBefore: readonly Deal[]
   } | null
   /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
   readonly history: ClosedHistory | null
@@ -48,6 +54,26 @@ export interface GuardFacts {
    * rule is not available on this account, never inferred from two polls (Addendum B §12). `unread` — not read now.
    */
   readonly stops: { readonly state: 'none' } | { readonly state: 'unread' } | { readonly state: 'read'; readonly widenings: readonly Widening[] }
+  /**
+   * The legs the guard already recorded (`pyramid_legs`): this broker day's, and those of the positions still open.
+   * Its memory of what each leg was allowed when it was first sized — the alerts' memory is `fired`, this is the
+   * pyramids' (5L-B2).
+   */
+  readonly legs: readonly SizedLeg[]
+}
+
+/** A leg as the guard recorded it (`pyramid_legs`), or is about to (`pyramid-view.ts`). */
+export interface SizedLeg {
+  readonly position_id: number
+  /** The `DEAL:` ticket of the pyramid's first leg's opening deal. */
+  readonly pyramid_id: string
+  readonly leg_index: number
+  /** R as it stood before this leg. */
+  readonly room_before_minor: number
+  /** Null when an earlier leg of the pyramid was never recorded: the chain is not guessed across. */
+  readonly allowed_risk_minor: number | null
+  /** Entry → stop × volume as first seen, without the cost of closing. */
+  readonly risk_minor: number
 }
 
 export interface ClosedHistory {
@@ -56,7 +82,7 @@ export interface ClosedHistory {
   readonly peak_pnl_minor: number
 }
 
-export const RULE_IDS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16'] as const
+export const RULE_IDS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16'] as const
 export type RuleId = (typeof RULE_IDS)[number]
 
 /** An alert to fire: the rule, what it is about, which firing, and the figures it was measured from. */
@@ -75,7 +101,7 @@ export interface Fired {
   readonly subject: string
   readonly step: number
   readonly broker_time_unix: number
-  /** What it measured when it fired. R13b reads the lock's own (`r13-profit-lock.ts`); no other rule reads one. */
+  /** What it measured when it fired. R13b reads the lock's own and R2 the limit's — each for `deals_until_unix`. */
   readonly measured?: Measured
 }
 

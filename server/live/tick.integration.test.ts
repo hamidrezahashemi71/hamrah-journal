@@ -8,6 +8,7 @@ import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
+import { listAllLegs, listAllLockDays } from '../repository/pyramid-facts.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
@@ -88,6 +89,9 @@ const LIVE: LiveSnapshot = {
   }],
 }
 
+/** The account's own minimum R:R — handed through to the sizing panel, and judged by no rule of the guard. */
+const ACCOUNT_RR_MIN = 250
+
 let temp: TempDb
 let accountId: string
 let now: Date
@@ -110,7 +114,7 @@ const guardOn = (): Guard =>
 
 beforeEach(() => {
   temp = makeTempDb()
-  accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, daily_loss_max_bp: 200, risk_pct_max_bp: 100 })).id
+  accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, daily_loss_max_bp: 200, risk_pct_max_bp: 100, rr_min_hundredths: ACCOUNT_RR_MIN })).id
   now = NOW
   live = { state: 'present', snapshot: LIVE }
   history = { state: 'present', snapshot: HISTORY }
@@ -136,7 +140,10 @@ describe('a tick', () => {
     expect(stored()).toEqual([
       {
         ...when, rule: 'R1', level: 1, subject: '', step: 50,
-        measured: { day_pnl_minor: -10_050, realized_minor: -9_135, floating_minor: -915, limit_minor: 20_100, balance_at_day_start_minor: 1_005_000 },
+        measured: {
+          day_pnl_minor: -10_050, realized_minor: -9_135, floating_minor: -915, limit_minor: 20_100, balance_at_day_start_minor: 1_005_000,
+          deals_until_unix: BROKER_NOW - 120,
+        },
       },
       {
         ...when, rule: 'R15', level: 2, subject: '', step: 0,
@@ -155,6 +162,11 @@ describe('a tick', () => {
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
       unavailable: [], unpriced: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering',
       budget: { budget_minor: 20_100, halved: false, used: unknown, lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: unknown } },
+      // 5L-B2: the one open position is a pyramid's first leg, not at break-even — and not sized, while it has no stop.
+      sizing: {
+        per_trade_minor: 10_050, rr_min_hundredths: ACCOUNT_RR_MIN, max_adds: 2, lock_stops: null,
+        pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, earlier: [null] }],
+      },
     })
   })
 
@@ -415,6 +427,132 @@ describe('the daily risk budget and the recorder’s stops (5L-B1)', () => {
   })
 })
 
+/**
+ * **Pyramids (5L-B2).** The open position with its stop 10.00 below: 50.00 to the stop and 0.35 to close.
+ *
+ *   used = 91.35 + 50.00 + 0.35 = 141.70 of 201.00            room now 59.30
+ *   room before the leg = 59.30 + 50.35 = 109.65              allowed = min(100.50, 109.65 / 2 = 54.82) = 54.82
+ *
+ * Red-proofs, each against this file alone (four): the recorded legs not handed back to the engine; only today's
+ * legs handed back, so one held across the broker's midnight is sized again; the lock day's peak overwritten by a
+ * lower reading; a lock day written from another rule's alert — each turned a case red. (That a leg's row is never
+ * rewritten, and a lock day's trigger never, is proved at the repository, in `guard-restore.integration.test.ts`.)
+ */
+describe('pyramids: what the guard writes down as it sees it (5L-B2)', () => {
+  const stopped = (stop_scaled: number, equity_minor = LIVE.account.equity_minor): LiveSnapshot =>
+    ({ account: { ...LIVE.account, equity_minor }, positions: LIVE.positions.map((position) => ({ ...position, stop_scaled })) })
+  const LEG = {
+    account_id: '', position_id: 386_000_001, broker_day: '2026-10-06', pyramid_id: 'DEAL:342000003', leg_index: 1,
+    room_before_minor: 10_965, allowed_risk_minor: 5_482, risk_minor: 5_000, broker_time: '2026-10-06T14:00:00', occurred_at: '2026-10-06T14:30:00+03:30',
+  }
+
+  it('sizes a leg once, at the first tick its risk is known — and never again, on the next tick or after a restart', async () => {
+    const guard = guardOn()
+    await guard.tick() // no stop yet: the risk used is unknown, and nothing is sized
+    expect(listAllLegs(temp.db)).toEqual([])
+
+    live = { state: 'present', snapshot: stopped(414_000) }
+    await guard.tick()
+    expect(listAllLegs(temp.db)).toEqual([{ ...LEG, account_id: accountId }])
+
+    // The stop is moved to the entry: the room is now another, and the leg keeps the room it was sized in.
+    live = { state: 'present', snapshot: stopped(415_000) }
+    now = new Date(NOW.getTime() + 5_000)
+    await guard.tick()
+    await guardOn().tick()
+    expect(listAllLegs(temp.db)).toEqual([{ ...LEG, account_id: accountId }])
+  })
+
+  it('says on its status what the next leg stands on: the pyramid, its legs at risk, and each leg’s recorded size', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    const guard = guardOn()
+    await guard.tick()
+    const pyramid = { symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, earlier: [{ allowed_risk_minor: 5_482, room_before_minor: 10_965 }] }
+    expect(guard.status()).toMatchObject({ state: 'watching', sizing: { per_trade_minor: 10_050, rr_min_hundredths: ACCOUNT_RR_MIN, max_adds: 2, lock_stops: null, pyramids: [pyramid] } })
+    // After a restart the row, not anything in memory, is what the next leg stands on; at break-even nothing is at risk.
+    live = { state: 'present', snapshot: stopped(415_000) }
+    const restarted = guardOn()
+    await restarted.tick()
+    expect(restarted.status()).toMatchObject({ sizing: { pyramids: [{ ...pyramid, at_risk: 0 }] } })
+  })
+
+  /**
+   * After the leg is sized, a short is opened and closed for −20.00: the day's loss grows and the room shrinks to
+   * 39.30. Sized again now, the leg would read 89.65 before it and 44.82 allowed — the row says what it was.
+   */
+  it('keeps the room a leg was sized in when the day’s loss grows afterwards, across a restart', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    await guardOn().tick()
+
+    const lost = [deal(342_000_010, 387_000_001, 'IN', BROKER_NOW - 60, { deal_type: 'SELL' }), deal(342_000_011, 387_000_001, 'OUT', BROKER_NOW - 30, { deal_type: 'BUY', profit_minor: -2_000 })]
+    const account = { ...LIVE.account, balance_minor: 993_865, equity_minor: 992_950 }
+    history = { state: 'present', snapshot: { ...HISTORY, account: { ...HISTORY.account, balance_minor: 993_865 }, deals: [...HISTORY.deals, ...lost] } }
+    live = { state: 'present', snapshot: { account, positions: stopped(414_000).positions } }
+    const restarted = guardOn()
+    await restarted.tick()
+
+    expect(restarted.status()).toMatchObject({
+      budget: { used: { state: 'known', used_minor: 16_170 } },
+      sizing: { pyramids: [{ legs: 1, earlier: [{ allowed_risk_minor: 5_482, room_before_minor: 10_965 }] }] },
+    })
+    expect(listAllLegs(temp.db)).toEqual([{ ...LEG, account_id: accountId }])
+  })
+
+  /** Broker 01:00 on 10-07: nothing realized today, so sized now the leg would read 199.17 before it. It is yesterday's row. */
+  it('still knows a leg held across the broker’s midnight by the row of the day it was sized', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    const guard = guardOn()
+    await guard.tick()
+    now = new Date(NOW.getTime() + 11 * 3_600_000)
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ broker_day: '2026-10-07', sizing: { pyramids: [{ legs: 1, earlier: [{ allowed_risk_minor: 5_482, room_before_minor: 10_965 }] }] } })
+    expect(listAllLegs(temp.db)).toEqual([{ ...LEG, account_id: accountId }])
+  })
+
+  /** A 30.00 stop on 0.05 lot is 150.00 against an allowed 54.82, and one step at that stop is 30.00. */
+  it('stores a leg over its formula with its alert, together', async () => {
+    live = { state: 'present', snapshot: stopped(412_000) }
+    await guardOn().tick()
+    expect(stored().filter((alert) => alert.rule === 'R11')).toMatchObject([{
+      level: 2, subject: 'POSITION:386000001',
+      measured: { leg_index: 1, risk_minor: 15_000, allowed_risk_minor: 5_482, step_risk_minor: 3_000, room_before_minor: 10_965, budget_minor: 20_100 },
+    }])
+    expect(listAllLegs(temp.db)).toMatchObject([{ position_id: 386_000_001, risk_minor: 15_000, allowed_risk_minor: 5_482 }])
+    await guardOn().tick()
+    expect(stored().filter((alert) => alert.rule === 'R11')).toHaveLength(1)
+  })
+
+  /**
+   * H-PYR-1b. The equity stands 300.00 over the balance: day P/L = −91.35 + 300.00 = +208.65 ≥ 201.00, so the lock
+   * begins. It then runs to +258.65 and falls back to +158.65: the peak stays, the last figure follows.
+   * The stop that keeps 100.50 today: 100.50 + 91.35 lost + 0.35 to close = 192.20 on 0.05 lot → 38.44 above the entry.
+   */
+  it('keeps a locked day’s trigger, its peak and its last figure, and says which stop would secure the lock', async () => {
+    const at = (equityOverBalance: number, secondsLater: number): void => {
+      live = { state: 'present', snapshot: stopped(414_000, LIVE.account.balance_minor + equityOverBalance) }
+      now = new Date(NOW.getTime() + secondsLater * 1000)
+    }
+    const guard = guardOn()
+    at(30_000, 0)
+    await guard.tick()
+    const day = { account_id: accountId, broker_day: '2026-10-06', trigger_day_pnl_minor: 20_865 }
+    expect(listAllLockDays(temp.db)).toEqual([{ ...day, peak_day_pnl_minor: 20_865, peak_broker_time: '2026-10-06T14:00:00', last_day_pnl_minor: 20_865, last_broker_time: '2026-10-06T14:00:00' }])
+    expect(guard.status()).toMatchObject({ sizing: { lock_stops: [{ ticket: 'POSITION:386000001', symbol: 'XAUUSD', price_scale: 100, stop_scaled: 418_844 }] } })
+
+    at(35_000, 5)
+    await guard.tick()
+    at(25_000, 10)
+    await guardOn().tick() // a restart in between: the row is the memory
+    expect(listAllLockDays(temp.db)).toEqual([{ ...day, peak_day_pnl_minor: 25_865, peak_broker_time: '2026-10-06T14:00:05', last_day_pnl_minor: 15_865, last_broker_time: '2026-10-06T14:00:10' }])
+  })
+
+  it('writes no lock day on a day the lock never began', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    await guardOn().tick()
+    expect(listAllLockDays(temp.db)).toEqual([])
+  })
+})
+
 describe('what the guard does not judge from', () => {
   it('says the connector, the terminal or the route is absent, and stores nothing', async () => {
     for (const reason of ['connector', 'terminal', 'route'] as const) {
@@ -458,7 +596,7 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     await guard.tick()
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R13', 'R13a', 'R13b', 'R15'], day_pnl_minor: null, budget: null })
+    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15'], day_pnl_minor: null, budget: null })
     expect(readHistory).toHaveBeenCalledTimes(1)
 
     now = new Date(NOW.getTime() + RETRY_FAILED_READ_MS)
@@ -495,7 +633,7 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     // R1 would have fired at 75% from −91.35 − 9.50 realized and −9.15 still floating; it must not.
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', day_pnl_minor: null, unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R13', 'R13a', 'R13b', 'R15'] })
+    expect(guard.status()).toMatchObject({ state: 'watching', day_pnl_minor: null, unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15'] })
 
     // The next tick's snapshot has caught up: flat, at the new balance. It reads at once, not a minute later.
     live = { state: 'present', snapshot: { account: { ...LIVE.account, balance_minor: 995_865 - 950, equity_minor: 995_865 - 950 }, positions: [] } }

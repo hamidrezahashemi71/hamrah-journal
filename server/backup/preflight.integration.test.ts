@@ -74,6 +74,9 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_alert_events_2: 'one alert per (account, broker day, rule, subject, step) — the guard loop',
   // 0019 (5L-A-2). In `journal.json`, pre-flighted by the same `guardIssues`.
   sqlite_autoindex_alert_pushes_1: 'alert_pushes.alert_id, one push per alert — the guard loop',
+  // 0021 (5L-B2). Both in `journal.json`, pre-flighted by `pyramidFactIssues` (backup-guard.ts).
+  sqlite_autoindex_pyramid_legs_1: 'one leg per (account, position) — the pyramid-facts loop',
+  sqlite_autoindex_profit_lock_days_1: 'one lock day per (account, broker day) — the pyramid-facts loop',
 }
 
 function uniqueIndexes(): string[] {

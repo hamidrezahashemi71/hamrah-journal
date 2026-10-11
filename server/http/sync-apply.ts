@@ -31,6 +31,8 @@ export const ChoicesShape = {
   closed: z.array(TicketSchema).default([]),
   /** The stop rows to write — all the preview offered, or none (23C-2, one tick for the group). Absent from an older client. */
   stopped: z.array(TicketSchema).default([]),
+  /** The add rows he says are NOT adds: each is written as the first leg of a pyramid of its own (5L-B2). Absent from an older client. */
+  not_adds: z.array(TicketSchema).default([]),
 }
 
 export interface Choices {
@@ -40,6 +42,7 @@ export interface Choices {
   readonly with_plan: readonly string[]
   readonly closed: readonly string[]
   readonly stopped: readonly string[]
+  readonly not_adds: readonly string[]
 }
 
 export type ApplyOutcome =
@@ -63,7 +66,7 @@ export function applySync(
   }
   const { rows, closures, stops } = fresh.proposal
   const refusal = choiceRefusal(rows, choices.ticked, choices.linked) ?? planTwinRefusal(rows, choices) ?? closedRefusal(closures, choices.closed)
-    ?? offeredRefusal('stop row', stops, choices.stopped)
+    ?? offeredRefusal('stop row', stops, choices.stopped) ?? offeredRefusal('row offered as an add', rows.filter((row) => row.add !== null), choices.not_adds)
   if (refusal !== null) return { status: 400, error: refusal }
   try {
     const at = nowIsoWithOffset(now)
@@ -83,7 +86,7 @@ export function applySync(
  * the balance is the one a form save would freeze (`balanceAtPlan`) — replaced, on a card filed before today, by that
  * day's starting balance (`withPastDayDenominators`, 23B-3). Judgement stays empty: no body, no timeframe, no
  * risk he asked for. A link carries only what `link.fills` named — the five R-a columns, never a price or a time
- * (D-323).
+ * (D-323) — so a card he typed is linked without a pyramid, which stays his to set in its form.
  */
 function writesFor(db: Db, accountId: string, rows: readonly SyncRow[], choices: Choices, at: string): SyncWrite[] {
   const ids = new Map<string, string>()
@@ -121,6 +124,8 @@ function writesFor(db: Db, accountId: string, rows: readonly SyncRow[], choices:
     return [{
       create: CardSchema.parse({
         ...row.columns,
+        // His correction of the proposal: not an add, so the first leg of a pyramid named after its own deal (5L-B2).
+        ...(row.add !== null && choices.not_adds.includes(row.ticket) ? { pyramid_id: row.ticket, leg_index: 1 } : {}),
         id, account_id: accountId, day: row.day, kind: row.kind, timeframe: null, body: '',
         // A result's net is the closing deal's (23B-1d); every other kind holds no money.
         profit_minor: row.columns.profit_minor ?? null, loss_minor: row.columns.loss_minor ?? null,

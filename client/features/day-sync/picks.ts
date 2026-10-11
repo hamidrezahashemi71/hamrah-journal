@@ -79,3 +79,11 @@ export function picked(
     .map((row) => row.ticket)
   return { ticked: of('write'), linked: of('link'), with_plan }
 }
+
+/**
+ * **The add rows he said are not adds** (5L-B2) — and only of a card being WRITTEN: a linked card takes no pyramid from
+ * the sync, and a skipped row writes no card, so "not an add" said of either would be a choice with nothing to land on.
+ */
+export function notAddsOf(rows: readonly SyncRow[], picks: Picks, notAdds: ReadonlySet<string>): string[] {
+  return rows.filter((row) => row.add !== null && notAdds.has(row.ticket) && picks.get(row.ticket) === 'write').map((row) => row.ticket)
+}

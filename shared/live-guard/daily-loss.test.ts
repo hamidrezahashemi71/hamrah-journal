@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { dayFigures } from './day-figures.ts'
 import { evaluate } from './evaluate.ts'
-import { deal, facts, firedFrom, NOON, position } from './test-facts.ts'
+import type { Fired } from './facts.ts'
+import { DAY_START, deal, facts, firedFrom, NOON, position } from './test-facts.ts'
 
 /**
  * **R1 and R2 — the daily loss** (5L-A, spec §3 L-A). Every figure is worked by hand against `test-facts.ts`' account:
@@ -48,7 +49,10 @@ describe('R1 — the day’s loss against the daily limit', () => {
   it('fires level 1 at 50%: realized −91.00 and floating −9.00 is −100.00 of a 200.00 limit', () => {
     expect(r1(theDay(-900))).toEqual([{
       rule: 'R1', level: 1, subject: '', step: 50,
-      measured: { day_pnl_minor: -10_000, realized_minor: -9_100, floating_minor: -900, limit_minor: 20_000, balance_at_day_start_minor: 1_000_000 },
+      measured: {
+        day_pnl_minor: -10_000, realized_minor: -9_100, floating_minor: -900, limit_minor: 20_000, balance_at_day_start_minor: 1_000_000,
+        deals_until_unix: NOON - 3600,
+      },
     }])
   })
 
@@ -89,15 +93,38 @@ describe('R1 — the day’s loss against the daily limit', () => {
 
 describe('R2 — a position opened after the limit was reached', () => {
   const limitAt = NOON - 1_800
-  const reached = [{ rule: 'R1', subject: '', step: 100, broker_time_unix: limitAt }]
+  /** R1's 100% alert: the newest deal its read held was stamped `limitAt`; the alert's own time is the host's. */
+  const reachedAt = (alertTime: number): Fired[] =>
+    [{ rule: 'R1', subject: '', step: 100, broker_time_unix: alertTime, measured: { deals_until_unix: limitAt } }]
+  const reached = reachedAt(limitAt)
   const r2 = (seen: ReturnType<typeof facts>, fired = reached) => evaluate(seen, fired).alerts.filter((alert) => alert.rule === 'R2')
 
   it('fires level 3 for a position opened a minute after R1’s 100% alert', () => {
     const opened = deal({ entry: 'IN', position_id: 386_900_001, broker_time_unix: limitAt + 60, volume_lots_hundredths: 10 })
     expect(r2(facts({ deals: [opened] }))).toEqual([{
       rule: 'R2', level: 3, subject: 'POSITION:386900001', step: 0,
-      measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10, seconds_after_limit: 60 },
+      measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10 },
     }])
+  })
+
+  /** The alert's time is the host's clock placed by an offset, up to a minute off the broker's: slow, then fast. */
+  it('judges "after" by the broker’s clock on both sides, never by the alert’s host-derived time', () => {
+    const before = deal({ entry: 'IN', position_id: 386_900_003, broker_time_unix: limitAt - 20 })
+    const after = deal({ entry: 'IN', position_id: 386_900_004, broker_time_unix: limitAt + 20 })
+    for (const alertTime of [limitAt - 45, limitAt + 50]) {
+      expect(r2(facts({ deals: [before, after] }), reachedAt(alertTime)).map((alert) => alert.subject)).toEqual(['POSITION:386900004'])
+    }
+  })
+
+  it('records with R1’s alert the stamp of the newest deal it saw — the day’s start when it saw none', () => {
+    expect(r1(theDay(-10_900))).toMatchObject([{ step: 100, measured: { deals_until_unix: NOON - 3600 } }])
+    expect(r1(facts({ floating_minor: -30_000 }))).toMatchObject([{ step: 100, measured: { deals_until_unix: DAY_START } }])
+  })
+
+  /** A 100% alert stored before the stamp existed: its own time is all there is, for the rest of that one day. */
+  it('falls back to the alert’s own time for a limit alert stored without the stamp', () => {
+    const opened = deal({ entry: 'IN', position_id: 386_900_005, broker_time_unix: limitAt + 60 })
+    expect(r2(facts({ deals: [opened] }), [{ rule: 'R1', subject: '', step: 100, broker_time_unix: limitAt }])).toMatchObject([{ subject: 'POSITION:386900005' }])
   })
 
   it('is silent for one opened before the limit, or in its very second', () => {
@@ -106,7 +133,7 @@ describe('R2 — a position opened after the limit was reached', () => {
 
   it('is silent while only 50% or 75% has fired, and fires once per position', () => {
     const opened = deal({ entry: 'IN', position_id: 386_900_002, broker_time_unix: limitAt + 60 })
-    expect(r2(facts({ deals: [opened] }), [{ rule: 'R1', subject: '', step: 75, broker_time_unix: limitAt }])).toEqual([])
+    expect(r2(facts({ deals: [opened] }), [{ rule: 'R1', subject: '', step: 75, broker_time_unix: limitAt, measured: { deals_until_unix: limitAt } }])).toEqual([])
     const first = r2(facts({ deals: [opened] }))
     expect(r2(facts({ deals: [opened] }), [...reached, ...firedFrom(first)])).toEqual([])
   })

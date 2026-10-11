@@ -9,7 +9,7 @@ import { Button, Skeleton } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { TERMINAL_WORDS } from '../terminal/locale/index.ts'
 import { applyDaySync, applyMissingSync, readDaySync, readMissingSync, type ApplyResult, type Choices } from './api.ts'
-import { choose, defaultPicks, picked, type Picks } from './picks.ts'
+import { choose, defaultPicks, notAddsOf, picked, type Picks } from './picks.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import { SyncRows } from './SyncRows.tsx'
 import { SyncStops } from './SyncStops.tsx'
@@ -43,6 +43,8 @@ interface PicksFor {
   readonly picks: Picks
   /** The rows he said were taken from the `#plan` he typed beside them (D-326). Empty by default. */
   readonly withPlan: ReadonlySet<string>
+  /** The add rows he said are not adds (5L-B2). Empty by default: the deals' own answer stands until he says otherwise. */
+  readonly notAdds: ReadonlySet<string>
   /** The one tick for the plans the broker's order state closes (23B-5) — on by default: each is MetaTrader's own fact. */
   readonly closeAll: boolean
   /** The one tick for the stops of the trades already written (23C-2) — on by default: blank fields only, MetaTrader's own. */
@@ -66,7 +68,7 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
   const read = useResource((signal) => readFor(scope, account.id, signal), [key, account.id, reads])
   /** A 409's new preview, shown in place of the read until he reads again. */
   const [fresh, setFresh] = useState<DaySyncAnswer | null>(null)
-  const [chosen, setChosen] = useState<PicksFor>({ fingerprint: null, picks: new Map(), withPlan: new Set(), closeAll: true, stopAll: true })
+  const [chosen, setChosen] = useState<PicksFor>({ fingerprint: null, picks: new Map(), withPlan: new Set(), notAdds: new Set(), closeAll: true, stopAll: true })
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
 
@@ -76,8 +78,10 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
   const current = chosen.fingerprint === answer?.fingerprint
   const picks: Picks = current ? chosen.picks : defaultPicks(rows)
   const withPlan: ReadonlySet<string> = current ? chosen.withPlan : new Set()
+  const notAdds: ReadonlySet<string> = current ? chosen.notAdds : new Set()
   const closeAll = current ? chosen.closeAll : true
   const { ticked, linked, with_plan } = picked(rows, picks, withPlan)
+  const not_adds = notAddsOf(rows, picks, notAdds)
   const closed = closeAll && proposal?.ok === true ? proposal.closures.map((row) => row.ticket) : []
   const stopAll = current ? chosen.stopAll : true
   const stopped = stopAll && proposal?.ok === true ? proposal.stops.map((row) => row.ticket) : []
@@ -91,26 +95,26 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
   }
 
   /** A trade recorded from a plan row of this sync travels with it (`picks.ts`; the server refuses the pair too). */
-  const onChoose = (ticket: string, choice: SyncChoice): void => {
-    setChosen({ fingerprint: answer?.fingerprint ?? null, picks: choose(rows, picks, ticket, choice), withPlan, closeAll, stopAll })
+  const choosing = (change: Partial<PicksFor>): void => {
+    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan, notAdds, closeAll, stopAll, ...change })
   }
-  const onPlan = (ticket: string, on: boolean): void => {
-    const next = new Set(withPlan)
+  const toggled = (set: ReadonlySet<string>, ticket: string, on: boolean): Set<string> => {
+    const next = new Set(set)
     if (on) next.add(ticket)
     else next.delete(ticket)
-    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan: next, closeAll, stopAll })
+    return next
   }
-  const onCloseAll = (on: boolean): void => {
-    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan, closeAll: on, stopAll })
-  }
-  const onStopAll = (on: boolean): void => {
-    setChosen({ fingerprint: answer?.fingerprint ?? null, picks, withPlan, closeAll, stopAll: on })
-  }
+  const onChoose = (ticket: string, choice: SyncChoice): void => { choosing({ picks: choose(rows, picks, ticket, choice) }) }
+  const onPlan = (ticket: string, on: boolean): void => { choosing({ withPlan: toggled(withPlan, ticket, on) }) }
+  /** The tick says "an add"; taking it off says it is not one. */
+  const onAdd = (ticket: string, isAdd: boolean): void => { choosing({ notAdds: toggled(notAdds, ticket, !isAdd) }) }
+  const onCloseAll = (on: boolean): void => { choosing({ closeAll: on }) }
+  const onStopAll = (on: boolean): void => { choosing({ stopAll: on }) }
 
   const confirm = async (): Promise<void> => {
     if (busy || answer?.fingerprint == null || count === 0) return
     setBusy(true)
-    const result = await applyFor(scope, account.id, answer.fingerprint, { ticked, linked, with_plan, closed, stopped })
+    const result = await applyFor(scope, account.id, answer.fingerprint, { ticked, linked, with_plan, closed, stopped, not_adds })
     setBusy(false)
     if (result.state === 'written') {
       onSynced()
@@ -167,7 +171,7 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
             </p>
           )}
           <SyncRows
-            proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan} closeAll={closeAll} onCloseAll={onCloseAll}
+            proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan} notAdds={notAdds} onAdd={onAdd} closeAll={closeAll} onCloseAll={onCloseAll}
             currency={account.currency}
           />
           <SyncStops stops={proposal.stops} clockFrom={proposal.clock_from} checked={stopAll} onCheck={onStopAll} />

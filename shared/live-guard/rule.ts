@@ -1,6 +1,7 @@
 import type { DayBudget } from './budget.ts'
 import type { DayFigures, Drawdown } from './day-figures.ts'
 import type { Alert, Fired, GuardFacts, RuleId } from './facts.ts'
+import type { PyramidView } from './pyramid-view.ts'
 
 /** Everything a rule may read: the facts, what was derived from them once, and what already fired today. */
 export interface GuardContext {
@@ -11,6 +12,8 @@ export interface GuardContext {
   readonly drawdown: Drawdown | null
   /** The daily risk budget's figures (`budget.ts`). Null when the history or today's deals were not read. */
   readonly budget: DayBudget | null
+  /** The day's pyramids (`pyramid-view.ts`). Null when today's deals were not read. */
+  readonly pyramids: PyramidView | null
   readonly fired: readonly Fired[]
 }
 

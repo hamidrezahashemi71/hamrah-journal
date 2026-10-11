@@ -54,10 +54,11 @@ describe('0020 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0019, and the last', () => {
+  // It was the last until 0021 (5L-B2); `migrate-pyramids` now holds which is last.
+  it('is the one after 0019, and the one before 0021', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0019_alert_pushes.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0021_pyramids.sql')
   })
 
   /** His journal at 0019: thresholds he saved through the form, with a rule switched off and hours set, and an alert. */
@@ -78,14 +79,15 @@ describe('0020 on a journal that already exists', () => {
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
-    expect(listAllGuardSettings(journal)).toEqual([{
+    // Raw SQL: the repository now names 0021's column too, which a journal at 0020 does not have yet.
+    expect(journal.prepare('SELECT * FROM account_guard_settings').all()).toEqual([{
       account_id: account.id, no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540,
       allowed_to_minute: 1_260, drawdown_max_bp: 250, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null,
       updated_at: INSTANT,
     }])
     expect({ accounts: listAccounts(journal), alerts: listAllAlerts(journal) }).toEqual(before)
-    // An account with no row still reads the code's defaults, and no row was written for it.
-    expect(getGuardSettings(journal, bare.id)).toEqual(DEFAULT_GUARD_SETTINGS)
+    // No row was written for the account that never saved: it still reads the code's defaults (held on a current journal below).
+    expect(journal.prepare('SELECT COUNT(*) AS rows FROM account_guard_settings WHERE account_id = ?').get(bare.id)).toEqual({ rows: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])
   })
@@ -96,8 +98,8 @@ describe('0020 on a journal that already exists', () => {
     journal.prepare('INSERT INTO account_guard_settings (account_id, updated_at) VALUES (?, ?)').run(account.id, INSTANT)
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     migrateDeliberately(journal, scratch)
-    const { budget_bp, lock_trigger_bp, lock_level_bp, rollover_minute } = getGuardSettings(journal, account.id)
-    expect({ budget_bp, lock_trigger_bp, lock_level_bp, rollover_minute }).toEqual({
+    const row = journal.prepare('SELECT budget_bp, lock_trigger_bp, lock_level_bp, rollover_minute FROM account_guard_settings WHERE account_id = ?').get(account.id)
+    expect(row).toEqual({
       budget_bp: DEFAULT_GUARD_SETTINGS.budget_bp, lock_trigger_bp: DEFAULT_GUARD_SETTINGS.lock_trigger_bp,
       lock_level_bp: DEFAULT_GUARD_SETTINGS.lock_level_bp, rollover_minute: DEFAULT_GUARD_SETTINGS.rollover_minute,
     })
@@ -175,7 +177,7 @@ describe('the budget’s four columns', () => {
   /** A backup taken before 0020 holds rows of six thresholds: each restores as 0020 would have left it. */
   it('reads a stored row from before 0020 with his current budget rules, and refuses a save that leaves a key out', () => {
     const old = { account_id: testId('account'), no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250, updated_at: INSTANT }
-    expect(GuardSettingsRowSchema.parse(old)).toEqual({ ...old, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null })
+    expect(GuardSettingsRowSchema.parse(old)).toEqual({ ...old, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2 })
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)
   })

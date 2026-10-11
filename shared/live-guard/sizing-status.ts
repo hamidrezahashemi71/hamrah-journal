@@ -1,0 +1,73 @@
+import type { LivePosition } from '../schemas/live.ts'
+import { lockStops, perTradeRiskMinor, type EarlierLeg } from './budget.ts'
+import type { Evaluation } from './evaluate.ts'
+import type { GuardFacts } from './facts.ts'
+import { earlierLegs, positionIdOf } from './pyramid-view.ts'
+
+/**
+ * **What the sizing panel needs beyond the budget line** (5L-B2; Addendum B §6) — worked on the server from the same
+ * evaluation the alerts came from, and carried on the guard's status. The panel then sizes as he types with
+ * `pyramid-sizing.ts`'s own functions: one set of formulas, read twice.
+ *
+ * - `per_trade_minor` — the per-trade risk as R4 judges it now. Null when the account has no limit.
+ * - `rr_min_hundredths` — the account's own minimum R:R, for the panel's one flag on a first leg. The account's
+ *   setting, handed through; the guard judges nothing by it.
+ * - `pyramids` — every pyramid with a leg open. `legs` counts all of its legs so far, closed ones included, so the
+ *   next entry on that symbol and side is leg `legs + 1`; `at_risk` is how many open legs are not at break-even (B6);
+ *   `earlier` is each leg as first recorded, a leg with no row standing as null. `legs` is null when
+ *   the deals do not say which pyramid an open position belongs to — nothing is guessed.
+ * - `lock_stops` — while the profit lock holds: per open position, the stop that would secure the lock's level. Null
+ *   when the lock is not active, or what the stops secure is not known.
+ */
+export interface SizingStatus {
+  readonly per_trade_minor: number | null
+  readonly rr_min_hundredths: number | null
+  readonly max_adds: number | null
+  readonly pyramids: readonly {
+    readonly symbol: string
+    readonly direction: 'LONG' | 'SHORT'
+    readonly legs: number | null
+    readonly at_risk: number
+    readonly earlier: readonly EarlierLeg[]
+  }[]
+  readonly lock_stops: readonly { readonly ticket: string; readonly symbol: string; readonly price_scale: number; readonly stop_scaled: number }[] | null
+}
+
+/** B6's test: the stop at the entry or beyond it. Two prices compared — no instrument needed. A stopless leg is not. */
+export const atBreakEven = ({ direction, stop_scaled, entry_scaled }: LivePosition): boolean =>
+  stop_scaled !== null && (direction === 'LONG' ? stop_scaled >= entry_scaled : stop_scaled <= entry_scaled)
+
+/** Null when today's deals were not read. `locked` is whether R13 has fired this broker day; the minimum R:R is the account's. */
+export function sizingStatusOf(facts: GuardFacts, evaluation: Evaluation, locked: boolean, rrMinHundredths: number | null): SizingStatus | null {
+  const { pyramids, figures, drawdown, budget } = evaluation
+  if (pyramids === null || figures === null) return null
+  const sized = [...facts.legs, ...pyramids.fresh]
+
+  const groups = new Map<string, LivePosition[]>()
+  for (const position of facts.positions) {
+    const leg = pyramids.legs.get(positionIdOf(position))
+    const key = leg?.state === 'leg' ? leg.pyramid_id : `? ${position.symbol} ${position.direction}`
+    groups.set(key, [...(groups.get(key) ?? []), position])
+  }
+
+  const stops = locked && budget !== null ? lockStops(facts, budget) : null
+  return {
+    per_trade_minor: perTradeRiskMinor(facts, figures, drawdown),
+    rr_min_hundredths: rrMinHundredths,
+    max_adds: facts.settings.max_adds,
+    pyramids: [...groups].map(([key, open]) => {
+      const [first] = open
+      const known = !key.startsWith('?')
+      const legs = known ? Math.max(0, ...[...pyramids.legs.values()].map((leg) => (leg.state === 'leg' && leg.pyramid_id === key ? leg.leg_index : 0))) : null
+      return {
+        symbol: first?.symbol ?? '', direction: first?.direction ?? 'LONG', legs,
+        at_risk: open.filter((position) => !atBreakEven(position)).length,
+        earlier: legs === null ? [] : earlierLegs(sized, key, legs + 1),
+      }
+    }),
+    lock_stops: stops === null ? null : facts.positions.flatMap((position) => {
+      const stop_scaled = stops.get(position.ticket)
+      return stop_scaled === undefined ? [] : [{ ticket: position.ticket, symbol: position.symbol, price_scale: position.price_scale, stop_scaled }]
+    }),
+  }
+}

@@ -145,6 +145,8 @@ describe('#plan and #trade carry the same position', () => {
     const TRADE_ONLY = [
       'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'stop_source', 'stop_set_broker_time',
       'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
+      // 0021's two (5L-B2): the pyramid an execution is a leg of — a fact about what he did, never about what he meant to.
+      'pyramid_id', 'leg_index',
     ]
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(

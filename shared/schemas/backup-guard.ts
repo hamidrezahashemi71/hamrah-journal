@@ -1,6 +1,7 @@
 import type { AlertEvent } from './alert-event.ts'
 import type { AlertPush } from './alert-push.ts'
 import type { GuardSettingsRow } from './guard-settings.ts'
+import type { ProfitLockDay, PyramidLegRow } from './pyramid-facts.ts'
 
 /**
  * **What `journal.json`'s live-guard rows must satisfy before a restore touches anything** (0018, 5L-A). Beside
@@ -47,6 +48,27 @@ export function guardIssues(
   pushes.forEach((push, index) => {
     once(`push/${push.alert_id}`, ['alert_pushes', index], `the push of alert ${push.alert_id}`)
     if (!alertIds.has(push.alert_id)) issues.push({ path: ['alert_pushes', index, 'alert_id'], message: `a push belongs to alert ${push.alert_id}, which is not in this backup` })
+  })
+  return issues
+}
+
+/**
+ * The same two rules for what the guard kept of pyramids and lock days (0021, 5L-B2): **a key once** — one leg per
+ * position of an account, one lock day per broker day of an account — and **its account in the file**.
+ */
+export function pyramidFactIssues(legs: readonly PyramidLegRow[], lockDays: readonly ProfitLockDay[], accountIds: ReadonlySet<string>): GuardIssue[] {
+  const issues: GuardIssue[] = []
+  const seen = new Set<string>()
+  const check = (key: string, accountId: string, path: (string | number)[], what: string): void => {
+    if (seen.has(key)) issues.push({ path, message: `${what} is in this backup twice — this backup is damaged` })
+    seen.add(key)
+    if (!accountIds.has(accountId)) issues.push({ path: [...path, 'account_id'], message: `${what} belongs to account ${accountId}, which is not in this backup` })
+  }
+  legs.forEach((leg, index) => {
+    check(`leg/${leg.account_id}/${String(leg.position_id)}`, leg.account_id, ['pyramid_legs', index], `the pyramid leg of position ${String(leg.position_id)}`)
+  })
+  lockDays.forEach((day, index) => {
+    check(`lock/${day.account_id}/${day.broker_day}`, day.account_id, ['profit_lock_days', index], `the profit-lock day ${day.broker_day}`)
   })
   return issues
 }

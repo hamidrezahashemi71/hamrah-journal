@@ -22,6 +22,8 @@ export interface GuardSettingsTexts {
   lockTrigger: string
   lockLevel: string
   rollover: string
+  /** The most adds one pyramid may have (5L-B2). */
+  maxAdds: string
 }
 
 /** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
@@ -40,6 +42,7 @@ const BOX_OF: Record<keyof GuardSettings, keyof GuardSettingsTexts> = {
   lock_trigger_bp: 'lockTrigger',
   lock_level_bp: 'lockLevel',
   rollover_minute: 'rollover',
+  max_adds: 'maxAdds',
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
@@ -59,6 +62,7 @@ export function textsOf(settings: GuardSettings): GuardSettingsTexts {
     lockTrigger: percentOf(settings.lock_trigger_bp),
     lockLevel: percentOf(settings.lock_level_bp),
     rollover: clockOf(settings.rollover_minute),
+    maxAdds: countOf(settings.max_adds),
   }
 }
 
@@ -102,6 +106,7 @@ export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsPars
     lock_trigger_bp: readPercent(texts.lockTrigger),
     lock_level_bp: readPercent(texts.lockLevel),
     rollover_minute: readClock(texts.rollover),
+    max_adds: readWhole(texts.maxAdds),
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: GuardSettingsRefusals = {}

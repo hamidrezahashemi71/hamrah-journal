@@ -10,7 +10,7 @@ import { Button, Toolbar } from '../../design/index.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
-import { NO_SETTLEMENTS, SettlementsContext } from '../cards/settlements/settlements.ts'
+import { DayRead } from '../cards/DayRead.tsx'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
 import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import { useCardFolds } from '../cards/fold/useCardFolds.ts'
@@ -108,8 +108,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   if (account.error !== null) return <AccountUnavailable message={account.error} onRetry={account.reload} />
 
   return (
-    // What settles the day's cards, for the views in the list and for the edit form alike (UX-2, D-382).
-    <SettlementsContext value={dayView.data?.settlements ?? NO_SETTLEMENTS}>
+    // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
+    <DayRead day={dayView.data}>
     <div className={styles.page}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
@@ -245,6 +245,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         />
       )}
     </div>
-    </SettlementsContext>
+    </DayRead>
   )
 }

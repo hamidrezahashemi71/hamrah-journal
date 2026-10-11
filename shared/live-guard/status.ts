@@ -1,6 +1,7 @@
 import type { DayBudget, RiskUsed, Secured } from './budget.ts'
 import type { RuleId } from './facts.ts'
 import type { ReaderState } from './notify/plan-pushes.ts'
+import type { SizingStatus } from './sizing-status.ts'
 
 /** The daily risk budget as the day view shows it (5L-B1, `budget.ts`). */
 export interface BudgetStatus {
@@ -61,6 +62,8 @@ export type GuardStatus =
       readonly unpriced: readonly string[]
       readonly no_recorder: readonly RuleId[]
       readonly budget: BudgetStatus | null
+      /** What the sizing panel reads beside the budget (5L-B2, `sizing-status.ts`). Null when today's deals were not read. */
+      readonly sizing: SizingStatus | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       readonly reader: ReaderState

@@ -36,7 +36,7 @@ const theAlerts = (accountId: string, day: string): AlertEvent[] => [
   alertOf(accountId, day, 3, {
     rule: 'R4', level: 2, subject: '385816903', measured: { symbol: 'XAUUSD', direction: 'LONG', positions: 1, risk_minor: 19_050, limit_minor: 10_000, halved_by_drawdown: 0 },
   }),
-  alertOf(accountId, day, 4, { rule: 'R2', level: 3, subject: 'POSITION:386900001', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10, seconds_after_limit: 60 } }),
+  alertOf(accountId, day, 4, { rule: 'R2', level: 3, subject: 'POSITION:386900001', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10 } }),
 ]
 
 async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus, pushes: AlertPush[] = []): Promise<{ asked: () => number }> {
@@ -50,7 +50,7 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], no_recorder: [], budget: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader,
+  unavailable: [], unpriced: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader,
 })
 
 /** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */
@@ -165,6 +165,24 @@ test('today’s budget reads in one line, and its alerts as rows', async ({ page
   ])
 })
 
+/** 5L-B2: the pyramid's three rules, each with the leg, the risk or the count it measured. */
+test('the pyramid’s alerts read as rows', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard pyramid', NO_RULES)
+  const alerts = [
+    alertOf(accountId, today, 1, { rule: 'R10', subject: 'POSITION:2', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 62, leg_index: 2, legs_at_risk: 1 } }),
+    alertOf(accountId, today, 2, { rule: 'R11', subject: 'POSITION:2', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 64, leg_index: 2, risk_minor: 51_200, allowed_risk_minor: 50_000, step_risk_minor: 800, room_before_minor: 200_000, q_hundredths: 50 } }),
+    alertOf(accountId, today, 3, { rule: 'R12', subject: 'POSITION:4', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 100, adds: 3, max_adds: 2 } }),
+  ]
+  await answerAlerts(page, alerts, watching(accountId, today))
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-alert]')).toHaveText([
+    '12:11R10XAUUSD: leg 2 was added while an earlier leg is not at break-even.',
+    '12:12R11XAUUSD: leg 2 risks 512.00 USD — over the 500.00 USD the formula allows.',
+    '12:13R12XAUUSD: add 3 — your maximum is 2.',
+  ])
+})
+
 /** A position with no stop: the risk used is not a number, and the line says so instead of printing one. */
 test('a budget whose risk is not known says why, a locked day says what the stops keep, and a connector-only account says so', async ({ page }) => {
   const { today } = todayAndYesterday()
@@ -252,5 +270,9 @@ test.describe('in Farsi', () => {
     await expect(line).toContainText('حفظ سود از')
     await expect(line.locator('bdi')).toHaveText(['2,000.00 USD', '496.00 USD', '1,504.00 USD', '+2,000.00 USD', 'R16'])
     await expect(page.locator('[data-phone="never"]')).toContainText('نوتیفیکیشن ویندوز')
+    // §41's follow-up (5L-B2): the first is the phone's, and says so.
+    await expect(page.locator('[data-phone="never"]')).toContainText('این حساب نوتیفیکیشن تلفن ندارد')
+    // §42's fifth answer: «بدون ثبت‌کننده», its reason clause dropped.
+    await expect(line).toContainText('بدون ثبت‌کننده:')
   })
 })

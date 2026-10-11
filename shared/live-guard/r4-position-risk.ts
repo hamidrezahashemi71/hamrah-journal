@@ -1,6 +1,6 @@
-import { riskBudgetMinor, type InstrumentSpec } from '../risk.ts'
+import type { InstrumentSpec } from '../risk.ts'
 import type { LivePosition } from '../schemas/live.ts'
-import { instrumentOf, liveRiskMinor } from './budget.ts'
+import { instrumentOf, liveRiskMinor, perTradeRiskMinor } from './budget.ts'
 import { groupSubject, hasFired } from './facts.ts'
 import type { GuardRule } from './rule.ts'
 
@@ -28,12 +28,12 @@ export function unpricedSymbols(positions: readonly LivePosition[], instruments:
 export const r4PositionRisk: GuardRule = {
   id: 'R4',
   judge({ facts, figures, drawdown, fired }) {
-    const limitBp = facts.limits.risk_pct_max_bp
-    if (limitBp === null) return []
+    if (facts.limits.risk_pct_max_bp === null) return []
     if (figures === null) return 'unavailable'
 
     const halved = drawdown?.active === true
-    const limit_minor = riskBudgetMinor(halved ? Math.floor(limitBp / 2) : limitBp, figures.balance_at_day_start_minor)
+    const limit_minor = perTradeRiskMinor(facts, figures, drawdown)
+    if (limit_minor === null) return []
 
     const groups = new Map<string, { symbol: string; direction: string; tickets: string[]; risk_minor: number }>()
     for (const position of facts.positions) {

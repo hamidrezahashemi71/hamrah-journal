@@ -1,5 +1,6 @@
 import { dayBudget, type DayBudget } from './budget.ts'
 import { dayFigures, drawdownOf, type DayFigures, type Drawdown } from './day-figures.ts'
+import { pyramidView, type PyramidView } from './pyramid-view.ts'
 import type { Alert, Fired, GuardFacts, RuleId } from './facts.ts'
 import { r1DailyLoss } from './r1-daily-loss.ts'
 import { r2OpenAfterLimit } from './r2-open-after-limit.ts'
@@ -9,6 +10,7 @@ import { r5RevengeWindow } from './r5-revenge-window.ts'
 import { r6MaxTrades, r7AllowedHours } from './r6-r7-openings.ts'
 import { r8Drawdown } from './r8-drawdown.ts'
 import { r9Budget } from './r9-budget.ts'
+import { r10AddBeforeBreakEven, r11LegOverFormula, r12TooManyAdds } from './r10-r12-pyramid.ts'
 import { r13aLockNotSecured, r13bOpenAfterLock, r13ProfitLock } from './r13-profit-lock.ts'
 import { r14BeforeDayEnd } from './r14-before-day-end.ts'
 import { r15DayStart } from './r15-day-start.ts'
@@ -24,7 +26,7 @@ import type { GuardRule } from './rule.ts'
  */
 export const GUARD_RULES: readonly GuardRule[] = [
   r1DailyLoss, r2OpenAfterLimit, r3NoStop, r4PositionRisk, r5RevengeWindow, r6MaxTrades, r7AllowedHours, r8Drawdown,
-  r9Budget, r13ProfitLock, r13aLockNotSecured, r13bOpenAfterLock, r14BeforeDayEnd, r15DayStart, r16StopWidened,
+  r9Budget, r10AddBeforeBreakEven, r11LegOverFormula, r12TooManyAdds, r13ProfitLock, r13aLockNotSecured, r13bOpenAfterLock, r14BeforeDayEnd, r15DayStart, r16StopWidened,
 ]
 
 export interface Evaluation {
@@ -39,6 +41,8 @@ export interface Evaluation {
   readonly figures: DayFigures | null
   readonly drawdown: Drawdown | null
   readonly budget: DayBudget | null
+  /** The day's pyramids; `fresh` are the legs sized on this judging, for the tick to write down beside its alerts. */
+  readonly pyramids: PyramidView | null
 }
 
 /**
@@ -49,7 +53,8 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
   const figures = dayFigures(facts)
   const drawdown = drawdownOf(facts, figures)
   const budget = dayBudget(facts, figures)
-  const context = { facts, figures, drawdown, budget, fired }
+  const pyramids = pyramidView(facts, figures, drawdown, budget)
+  const context = { facts, figures, drawdown, budget, pyramids, fired }
 
   const alerts: Alert[] = []
   const unavailable: RuleId[] = []
@@ -60,5 +65,5 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
     else if (verdict === 'no-recorder') noRecorder.push(rule.id)
     else alerts.push(...verdict)
   }
-  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), figures, drawdown, budget }
+  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids }
 }

@@ -9,6 +9,9 @@ import type { GuardRule } from './rule.ts'
  * with the open positions' floating P/L in it. Each step fires once per broker day, and only the highest step reached
  * fires: a loss that jumps straight to the limit says "100%", not three alerts — and once a step has fired, no lower
  * one follows it when the loss comes back.
+ *
+ * Each alert records `deals_until_unix`, the stamp of the newest deal its own read held: R2 judges "after the limit"
+ * from that, the broker's clock, and never from the alert's own time (`r2-open-after-limit.ts`).
  */
 const STEPS: readonly { readonly percent: number; readonly level: AlertLevel }[] = [
   { percent: 100, level: 3 },
@@ -24,7 +27,7 @@ export const r1DailyLoss: GuardRule = {
   judge({ facts, figures, fired }) {
     const limitBp = facts.limits.daily_loss_max_bp
     if (limitBp === null) return []
-    if (figures === null) return 'unavailable'
+    if (figures === null || facts.today === null) return 'unavailable'
 
     const limit_minor = riskBudgetMinor(limitBp, figures.balance_at_day_start_minor)
     const loss_minor = Math.max(0, -figures.day_pnl_minor)
@@ -42,6 +45,8 @@ export const r1DailyLoss: GuardRule = {
         floating_minor: figures.floating_minor,
         limit_minor,
         balance_at_day_start_minor: figures.balance_at_day_start_minor,
+        // Today's deals are oldest first; with none yet, the day's own start is before any deal it can hold.
+        deals_until_unix: facts.today.deals.at(-1)?.broker_time_unix ?? facts.dayStartUnix,
       },
     }]
   },

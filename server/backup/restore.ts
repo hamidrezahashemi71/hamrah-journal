@@ -7,6 +7,7 @@ import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
 import { countJournal, createAccount, deleteAllAccounts } from '../repository/accounts.ts'
 import { putBackAlert } from '../repository/alert-events.ts'
 import { putBackPush } from '../repository/alert-pushes.ts'
+import { putBackLeg, putBackLockDay } from '../repository/pyramid-facts.ts'
 import { listAllOffsets, putBackOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
 import { createCard } from '../repository/cards.ts'
@@ -217,6 +218,8 @@ function restoreStoredBackup(
       for (const row of journal.account_guard_settings ?? []) putBackGuardSettings(db, row)
       for (const alert of journal.alert_events ?? []) putBackAlert(db, alert)
       for (const push of journal.alert_pushes ?? []) putBackPush(db, push)
+      for (const leg of journal.pyramid_legs ?? []) putBackLeg(db, leg)
+      for (const day of journal.profit_lock_days ?? []) putBackLockDay(db, day)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

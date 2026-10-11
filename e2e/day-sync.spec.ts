@@ -8,6 +8,7 @@ import { occurredAtFor } from '../shared/broker-clock.ts'
 import { proposeDaySync } from '../shared/day-sync/propose.ts'
 import type { SyncRow } from '../shared/day-sync/proposal.ts'
 import type { Card } from '../shared/schemas/card.ts'
+import type { DealsSnapshot } from '../shared/schemas/deal.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { localDay } from '../shared/time.ts'
 import { openDayOf } from './account-api.ts'
@@ -59,10 +60,10 @@ async function accountBoundTo(page: Page, mt5_account_number: number): Promise<s
  * Serves the preview from the real engine, and records what the confirm sends. `held` is what the journal
  * already holds — set by the test after a write, the way the route would read it from the store.
  */
-async function serve(page: Page, accountId: string, login: number) {
+async function serve(page: Page, accountId: string, login: number, read: DealsSnapshot = DEALS) {
   const instruments = (await (await page.request.get('/api/instruments')).json()) as Instrument[]
-  const snapshot = { ...DEALS, account: { ...DEALS.account, number: login } }
-  const sent: { fingerprint: string; ticked: string[]; linked: string[]; with_plan: string[] }[] = []
+  const snapshot = { ...read, account: { ...read.account, number: login } }
+  const sent: { fingerprint: string; ticked: string[]; linked: string[]; with_plan: string[]; not_adds?: string[] }[] = []
 
   const answer = async (): Promise<DaySyncAnswer> => {
     const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
@@ -82,7 +83,7 @@ async function serve(page: Page, accountId: string, login: number) {
       await route.fulfill({ json: await answer() })
       return
     }
-    const body = request.postDataJSON() as { fingerprint: string; ticked: string[]; linked: string[]; with_plan: string[] }
+    const body = request.postDataJSON() as { fingerprint: string; ticked: string[]; linked: string[]; with_plan: string[]; not_adds?: string[] }
     sent.push(body)
     const now = await answer()
     if (now.fingerprint !== body.fingerprint || now.proposal?.ok !== true) {
@@ -343,4 +344,43 @@ test('the open preview sits below the day bar, the bar stays one line, and the l
     return hit === null || !element.contains(hit)
   })
   expect(covered, 'something sticky sits on the last card').toBe(false)
+})
+
+/**
+ * **A pyramid in the preview** (5L-B2, Addendum B §7): two gold longs, the second opened ten minutes after the first and
+ * while it was open. The deals say it is the pyramid's second leg — ticked, as MetaTrader's own answer — and unticking it
+ * sends "not an add". That the apply then writes it as the first leg of a pyramid of its own is
+ * `day-sync.integration.test.ts`'s, against the real route.
+ */
+test('an add is offered as the leg the deals say it is, and unticking that sends "not an add"', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, login)
+  const [first] = DEALS.deals
+  if (first === undefined) throw new Error('fixture')
+  const leg = (number: number, minutes: number) => ({
+    ...first, ticket: `DEAL:${String(900_000_000 + number)}`, order: 900_000_000 + number, position_id: 900_000_000 + number,
+    broker_time_unix: first.broker_time_unix + minutes * 60,
+  })
+  const { sent } = await serve(page, accountId, login, { ...DEALS, deals: [leg(1, 0), leg(2, 10)], orders: [], opening_orders: [] })
+  await openDayOf(page, accountId, DAY)
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+
+  const panel = panelOf(page)
+  const add = panel.locator('[data-sync-row="DEAL:900000002"] [data-sync-add]')
+  await expect(panel.locator('[data-sync-row="DEAL:900000001"] [data-sync-add]')).toHaveCount(0)
+  await expect(add).toHaveText('Leg 2 of the pyramid that began at 11:35:33, broker clock')
+  await expect(add.getByRole('checkbox')).toBeChecked()
+
+  // Skipping the row takes the tick with it: "not an add" is said of a card being written.
+  const row = panel.locator('[data-sync-row="DEAL:900000002"]').getByRole('checkbox').first()
+  await row.uncheck()
+  await expect(add.getByRole('checkbox')).toBeDisabled()
+  await row.check()
+
+  await add.getByRole('checkbox').uncheck()
+  await panel.getByRole('button', { name: SYNC_EN.write(2) }).click()
+  await expect(panel).toContainText(SYNC_EN.written(2))
+  expect(sent.map((body) => [body.ticked, body.not_adds])).toEqual([[['DEAL:900000001', 'DEAL:900000002'], ['DEAL:900000002']]])
+  /** The re-read after the confirm, waited for: both are in the journal now, and nothing is left to offer. */
+  await expect(panel).toContainText(SYNC_EN.synced(2))
 })

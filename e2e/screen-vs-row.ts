@@ -168,6 +168,14 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'figure:Commission', columns: ['commission_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.commission_minor },
     { key: 'figure:Swap', columns: ['swap_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.swap_minor },
     { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
+    /**
+     * **The pyramid and the leg (5L-B2): a select and a box, his to correct.** `optional`, unlike the broker's figures
+     * above — and for a reason the form states: with no pyramid to choose and none chosen, neither is drawn, and the leg
+     * box exists only beside a chosen pyramid. Absent, the row holds null for both (the pair is one rule, in the DDL and
+     * in `card-rules.ts`); present, each is compared like any other field.
+     */
+    { key: 'Pyramid', columns: ['pyramid_id'], screen: (text) => (blank(text) ? null : text), row: ({ row }) => row.pyramid_id, optional: true },
+    { key: 'Leg', columns: ['leg_index'], screen: (text) => (blank(text) ? null : Number(text)), row: ({ row }) => row.leg_index, optional: true },
   ],
   RESULT: [
     { key: 'Profit', columns: ['profit_minor'], screen: money, row: ({ row }) => row.profit_minor },

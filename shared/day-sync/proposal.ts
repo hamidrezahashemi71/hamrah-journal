@@ -21,7 +21,7 @@ export type RowColumns = Partial<Pick<
   Card,
   | 'symbol' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'volume_lots_hundredths'
   | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time' | 'profit_minor' | 'loss_minor'
-  | 'amount_minor' | StopFillColumn
+  | 'amount_minor' | 'pyramid_id' | 'leg_index' | StopFillColumn
 >> & { readonly occurred_at: string }
 
 /**
@@ -139,6 +139,12 @@ export interface SyncRow {
    * dead is written only if he wants the record. Null on every other row.
    */
   readonly closure: ClosureFacts | null
+  /**
+   * **An add** (5L-B2, Addendum B §7): a `#trade` row whose deal opened while an earlier leg was open, as the deals alone
+   * say (`shared/pyramids.ts`) — named for the preview, with when the first leg opened on the broker's clock. **He can
+   * refuse it**: sent back as "not an add", the card is the first leg of a pyramid of its own. Null on every other row.
+   */
+  readonly add: { readonly leg_index: number; readonly began_broker_time: string } | null
   /**
    * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
    * card unasked), he deleted the card that held it (D-324), or — on a `#result` — the `#trade` row it settles is

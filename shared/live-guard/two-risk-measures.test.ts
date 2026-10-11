@@ -29,7 +29,7 @@ const sources = SCANNED_DIRECTORIES
   .map((file) => ({ file, text: readFileSync(join(ROOT, file), 'utf8') }))
 
 /** The live measure: `budget.ts` itself, by its path, and the names it exports. */
-const LIVE = /live-guard\/budget\.ts|['"]\.\/budget\.ts['"]|\b(?:liveRiskMinor|exitCostMinor|dayBudget|roomMinor|startedInDrawdown)\b/
+const LIVE = /live-guard\/(?:budget|pyramid-sizing)\.ts|['"]\.\/budget\.ts['"]|\b(?:liveRiskMinor|exitCostMinor|dayBudget|roomMinor|startedInDrawdown|lockStops|perTradeRiskMinor|legRiskMinor|pyramidView|sizeLeg|firstLegRiskMinor|nextLegRiskMinor|qHundredths|earlierLegs)\b/
 
 /** The files allowed to name the live measure, and what each does with it. All of them are the guard. */
 const LIVE_READERS: Readonly<Record<string, string>> = {
@@ -38,6 +38,11 @@ const LIVE_READERS: Readonly<Record<string, string>> = {
   'shared/live-guard/rule.ts': 'the context a rule reads',
   'shared/live-guard/r4-position-risk.ts': 'R4 — the per-trade risk, judged live and stored on no card',
   'shared/live-guard/status.ts': 'the day view’s budget line',
+  'shared/live-guard/pyramid-sizing.ts': 'the sizing formulas — the room a leg is sized in, and no card’s figure',
+  'shared/live-guard/pyramid-view.ts': 'sizes a leg once, from the room as it stands, for R11 and the panel',
+  'shared/live-guard/r10-r12-pyramid.ts': 'R11 — a leg’s live risk against its formula, stored on no card',
+  'shared/live-guard/sizing-status.ts': 'the sizing panel’s figures, carried on the guard’s status',
+  'client/features/sizing/sizingAnswer.ts': 'the sizing panel — sizes the next entry from the room, and writes nothing',
 }
 
 /** The recorded measure: the stop a card holds, and the functions that turn it into a risk or an R multiple. */

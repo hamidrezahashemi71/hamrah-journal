@@ -81,7 +81,7 @@ async function journal(snapshot: DealsSnapshot = DEALS) {
       body: JSON.stringify({ day: DAY, account: account.id, fingerprint, ticked, ...(linked === undefined ? {} : { linked }) }),
     })
   /** The whole request, for the fields `apply` does not name. */
-  const send = (fingerprint: string | null, choices: { ticked: string[]; linked: string[]; with_plan: string[] }) =>
+  const send = (fingerprint: string | null, choices: { ticked: string[]; linked: string[]; with_plan: string[]; not_adds?: string[] }) =>
     app.request('/api/terminal/day-sync', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -465,3 +465,63 @@ describe('a #result from each closing deal (23B-1d)', () => {
   })
 })
 
+/**
+ * **A pyramid, proposed and corrected** (5L-B2, Addendum B §7). Two gold longs on 10-06, the second opened ten minutes
+ * after the first and while it was open: the deals say it is the pyramid's second leg, and he may say it is not.
+ *
+ * Red-proofs, each run against this file alone (three): "not an add" ignored by the apply; "not an add" taken for a
+ * row the preview never called an add; the pyramid's two columns made write-once — each turned a case below red.
+ */
+describe('a pyramid’s legs (5L-B2)', () => {
+  const leg = (number: number, minutes: number): DealsSnapshot['deals'][number] => ({
+    ticket: `DEAL:${String(900_000_000 + number)}`, order: 900_000_000 + number, position_id: 900_000_000 + number, symbol: 'XAUUSD', deal_type: 'BUY',
+    entry: 'IN', price_scale: 100, price_scaled: 414_000, volume_lots_hundredths: 10, commission_minor: -70,
+    swap_minor: 0, profit_minor: 0, fee_minor: 0, broker_time_unix: midnight + 43_200 + minutes * 60,
+  })
+  const TWO_LEGS: DealsSnapshot = { ...DEALS, orders: [], opening_orders: [], deals: [leg(1, 0), leg(2, 10)] }
+  const BOTH = ['DEAL:900000001', 'DEAL:900000002']
+  const legsOf = (cards: Card[]) => cards.map((card) => [card.mt5_ticket, card.pyramid_id, card.leg_index])
+
+  it('offers the second deal as leg 2 of the pyramid the first began, and writes both as proposed', async () => {
+    const { preview, send, cards } = await journal(TWO_LEGS)
+    const seen = await preview()
+    const rows = seen.proposal?.ok === true ? seen.proposal.rows : []
+    expect(rows.map((row) => [row.ticket, row.add])).toEqual([
+      ['DEAL:900000001', null], ['DEAL:900000002', { leg_index: 2, began_broker_time: '2026-10-06T12:00:00' }],
+    ])
+    expect((await send(seen.fingerprint, { ticked: BOTH, linked: [], with_plan: [] })).status).toBe(201)
+    expect(legsOf(cards())).toEqual([['DEAL:900000001', 'DEAL:900000001', 1], ['DEAL:900000002', 'DEAL:900000001', 2]])
+  })
+
+  it('writes the second as the first leg of a pyramid of its own when he says it is not an add', async () => {
+    const { preview, send, cards } = await journal(TWO_LEGS)
+    const { fingerprint } = await preview()
+    expect((await send(fingerprint, { ticked: BOTH, linked: [], with_plan: [], not_adds: ['DEAL:900000002'] })).status).toBe(201)
+    expect(legsOf(cards())).toEqual([['DEAL:900000001', 'DEAL:900000001', 1], ['DEAL:900000002', 'DEAL:900000002', 1]])
+  })
+
+  it('refuses "not an add" for a row the preview never called an add, and writes nothing', async () => {
+    const { preview, send, cards } = await journal(TWO_LEGS)
+    const { fingerprint } = await preview()
+    const refused = await send(fingerprint, { ticked: BOTH, linked: [], with_plan: [], not_adds: ['DEAL:900000001'] })
+    expect(refused.status).toBe(400)
+    expect(await refused.json()).toEqual({ error: 'not a row offered as an add of this preview: DEAL:900000001' })
+    expect(cards()).toEqual([])
+  })
+
+  /** His correction made later, in the trade's own form: the two columns are in the patch, and the ticket beside them is not. */
+  it('lets him correct the leg afterwards through the card’s own route, and never the ticket', async () => {
+    const { account, preview, send, cards } = await journal(TWO_LEGS)
+    await send((await preview()).fingerprint, { ticked: BOTH, linked: [], with_plan: [] })
+    const add = cards().find((card) => card.mt5_ticket === 'DEAL:900000002')
+    const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
+    const patch = (body: object) => app.request(`/api/cards/${add?.id ?? ''}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+
+    expect((await patch({ pyramid_id: 'DEAL:900000002', leg_index: 1 })).status).toBe(200)
+    expect(getCard(temp.db, add?.id ?? '')).toMatchObject({ pyramid_id: 'DEAL:900000002', leg_index: 1, mt5_ticket: 'DEAL:900000002', account_id: account.id })
+    // One without the other is refused as a sentence, and the row is as it was.
+    expect((await patch({ leg_index: null })).status).toBe(400)
+    expect((await patch({ mt5_ticket: 'DEAL:1' })).status).toBe(400)
+    expect(getCard(temp.db, add?.id ?? '')).toMatchObject({ pyramid_id: 'DEAL:900000002', leg_index: 1, mt5_ticket: 'DEAL:900000002' })
+  })
+})

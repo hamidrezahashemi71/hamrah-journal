@@ -118,7 +118,7 @@ export function DayPanel({
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
-      {day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} />}
+      {day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} instruments={instruments} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
         <p className={styles.error} role="alert">

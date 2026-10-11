@@ -46,6 +46,8 @@ export const COLUMN_NAMES = [
   'startup_target_scaled',
   'close_stop_scaled',
   'close_target_scaled',
+  'pyramid_id',
+  'leg_index',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

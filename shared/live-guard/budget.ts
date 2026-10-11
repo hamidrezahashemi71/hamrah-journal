@@ -1,7 +1,7 @@
 import { riskBudgetMinor, riskForVolumeMinor, type InstrumentSpec } from '../risk.ts'
 import type { Deal } from '../schemas/deal.ts'
 import type { LivePosition } from '../schemas/live.ts'
-import type { DayFigures } from './day-figures.ts'
+import type { DayFigures, Drawdown } from './day-figures.ts'
 import { positionSubject, type GuardFacts } from './facts.ts'
 
 /**
@@ -24,6 +24,8 @@ import { positionSubject, type GuardFacts } from './facts.ts'
  * **Nothing is guessed.** A position with no stop, a symbol the journal has no instrument for, an opening deal that
  * is not in the read — each makes the risk used `unknown` with its reason, never a smaller number.
  */
+
+export * from './pyramid-sizing.ts'
 
 /** What is lost between the entry and the stop if it is hit now; null when the position has no stop. Never negative. */
 export function liveRiskMinor(position: LivePosition, instrument: InstrumentSpec): number | null {
@@ -149,6 +151,51 @@ export function dayBudget(facts: GuardFacts, figures: DayFigures | null): DayBud
     },
     secured: reason === undefined ? { state: 'known', secured_minor: figures.realized_minor + at_stops_minor } : { state: 'unknown', reason },
   }
+}
+
+/**
+ * **The per-trade risk in money: the account's own limit of the balance at day start, halved the moment R8 is active**
+ * (rule 15c, D-404). R4 judges by it and a pyramid's first leg is sized by it. Null when the account has no limit.
+ */
+export function perTradeRiskMinor(facts: GuardFacts, figures: DayFigures, drawdown: Drawdown | null): number | null {
+  const limitBp = facts.limits.risk_pct_max_bp
+  if (limitBp === null) return null
+  return riskBudgetMinor(drawdown?.active === true ? Math.floor(limitBp / 2) : limitBp, figures.balance_at_day_start_minor)
+}
+
+/** What a position's stop would book at a signed distance from its entry: positive is the profit side. */
+function atDistanceMinor(position: LivePosition, instrument: InstrumentSpec, distanceScaled: number, exit_minor: number): number {
+  const money_minor = riskForVolumeMinor({
+    instrument, entryScaled: 0, stopScaled: Math.abs(distanceScaled), volumeLotsHundredths: position.volume_lots_hundredths,
+  })
+  return (distanceScaled < 0 ? -money_minor : money_minor) + position.swap_minor - exit_minor
+}
+
+/**
+ * **The stop that would secure the profit lock's level, per open position** (Addendum §6) — each worked with the
+ * other positions' stops as they are now, so any one of them moved to its price is enough on its own. The nearest
+ * price to the entry that does it, never one short. Null for every position when the lock has no level or what the
+ * stops secure is not known: a stop is not proposed across a figure that is missing.
+ */
+export function lockStops(facts: GuardFacts, budget: DayBudget): ReadonlyMap<string, number> | null {
+  if (budget.lock === null || budget.secured.state === 'unknown' || facts.today === null) return null
+  const openings = [...facts.today.openingsBefore, ...facts.today.deals]
+  const stops = new Map<string, number>()
+  for (const position of facts.positions) {
+    const instrument = instrumentOf(position, facts.instruments)
+    const exit_minor = exitCostMinor(position, openings)
+    const leg = legOf(position, facts, openings)
+    if (instrument === null || exit_minor === null || typeof leg === 'string') return null
+    const needed_minor = budget.lock.level_minor - (budget.secured.secured_minor - leg.at_stop_minor)
+
+    // One unit of price for this volume, as money; the first guess is exact but for the money's own rounding.
+    const per_unit = position.volume_lots_hundredths * instrument.value_per_unit_minor
+    let distance = Math.ceil(((needed_minor - position.swap_minor + exit_minor) * instrument.price_scale * 100) / per_unit)
+    while (atDistanceMinor(position, instrument, distance, exit_minor) < needed_minor) distance += 1
+    while (atDistanceMinor(position, instrument, distance - 1, exit_minor) >= needed_minor) distance -= 1
+    stops.set(position.ticket, position.direction === 'LONG' ? position.entry_scaled + distance : position.entry_scaled - distance)
+  }
+  return stops
 }
 
 /** R = B − WC. Null when there is no budget, or the risk used is unknown. */

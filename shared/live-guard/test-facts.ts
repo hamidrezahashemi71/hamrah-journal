@@ -52,6 +52,8 @@ export function facts(overrides: {
   closingsBefore?: Deal[]
   /** Opening deals older than today, of positions still open — what a held position's exit cost is read from. */
   openingsBefore?: Deal[]
+  /** Every older deal on a symbol with a position open now — what a held leg's pyramid is made out from. */
+  dealsBefore?: Deal[]
   stops?: GuardFacts['stops']
   /** The balance the broker day started at, when a case is worked on another account than the 10,000.00 one. */
   sod_minor?: number
@@ -62,6 +64,8 @@ export function facts(overrides: {
   history?: GuardFacts['history']
   limits?: Partial<GuardFacts['limits']>
   settings?: Partial<GuardFacts['settings']>
+  /** The legs the guard already recorded (`pyramid_legs`). */
+  legs?: GuardFacts['legs']
   now?: number
 } = {}): GuardFacts {
   // The baseline day, spelled out: no deals, nothing paid in, nothing floating. A case overrides what it is about.
@@ -80,6 +84,7 @@ export function facts(overrides: {
       deals,
       closingsBefore: overrides.closingsBefore ?? [],
       openingsBefore: overrides.openingsBefore ?? [],
+      dealsBefore: overrides.dealsBefore ?? overrides.openingsBefore ?? [],
       balanceDeals: deposits === 0 ? [] : [{ ticket: 'DEAL:400000001', broker_time_unix: DAY_START + 3600, amount_minor: deposits }],
     },
     history: overrides.history === undefined ? { pnl_minor: 0, peak_pnl_minor: 0 } : overrides.history,
@@ -89,6 +94,7 @@ export function facts(overrides: {
     // theirs still reads exactly what it read. A budget case switches them on by name.
     settings: { ...DEFAULT_GUARD_SETTINGS, budget_bp: null, lock_trigger_bp: null, lock_level_bp: null, ...overrides.settings },
     stops: overrides.stops ?? { state: 'read', widenings: [] },
+    legs: overrides.legs ?? [],
   }
 }
 

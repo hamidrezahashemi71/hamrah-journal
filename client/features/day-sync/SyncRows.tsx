@@ -13,6 +13,7 @@ import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { FILL_WORDS } from '../fill/locale/index.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import type { Picks } from './picks.ts'
+import { AddChoice, PlanTwin } from './SyncRowChoices.tsx'
 import { ClockAssumedNote, RowNotes, settledHashtag } from './SyncRowNotes.tsx'
 import styles from './SyncDay.module.css'
 
@@ -32,6 +33,8 @@ export function SyncRows({
   onChoose,
   withPlan,
   onPlan,
+  notAdds,
+  onAdd,
   closeAll,
   onCloseAll,
   currency,
@@ -43,6 +46,9 @@ export function SyncRows({
   onChoose: (ticket: string, choice: SyncChoice) => void
   withPlan: ReadonlySet<string>
   onPlan: (ticket: string, on: boolean) => void
+  /** The add rows he said are not adds, and the tick that says so (5L-B2). */
+  notAdds: ReadonlySet<string>
+  onAdd: (ticket: string, isAdd: boolean) => void
   /** The group tick for the plans the broker's order state closes (23B-5). */
   closeAll: boolean
   onCloseAll: (on: boolean) => void
@@ -148,6 +154,7 @@ export function SyncRows({
                   onPlan={onPlan}
                 />
               )}
+              <AddChoice row={row} picks={picks} notAdds={notAdds} onAdd={onAdd} />
               <RowNotes row={row} currency={currency} clockFrom={proposal.clock_from} />
             </li>
           ))}
@@ -221,27 +228,5 @@ function TwinChoice({ row, twin, choice, onChoose, children }: {
         </label>
       ))}
     </fieldset>
-  )
-}
-
-/**
- * **"Taken from your #plan of 15:21"** — his own plan, offered for a deal no ticket links to one (D-326). Never ticked
- * by default, and off while the row itself is skipped: a plan link needs a card to land on.
- */
-function PlanTwin({ row, twin, checked, disabled, onPlan }: {
-  row: SyncRow
-  twin: HandWrittenTwin
-  checked: boolean
-  disabled: boolean
-  onPlan: (ticket: string, on: boolean) => void
-}) {
-  const words = useWords(DAY_SYNC_WORDS)
-  const source = getCardKind(row.kind).linkedFrom
-  if (source === null) return null
-  return (
-    <label className={styles.choice} data-sync-plan-twin>
-      <input type="checkbox" checked={checked && !disabled} disabled={disabled} onChange={(event) => { onPlan(row.ticket, event.target.checked) }} />
-      {words.planTwin(getCardKind(source).hashtag, clockTime(twin.occurred_at))}
-    </label>
   )
 }

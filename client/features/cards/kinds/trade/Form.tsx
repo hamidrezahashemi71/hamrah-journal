@@ -16,6 +16,9 @@ import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import { BrokerFactsReadout } from '../../broker-facts/BrokerFacts.tsx'
 import type { CardFormProps, CardPayload } from '../types.ts'
 import { OutcomeLine } from './outcome/OutcomeLine.tsx'
+import { PyramidFields } from './pyramid/PyramidFields.tsx'
+import { PYRAMID_WORDS } from './pyramid/locale/index.ts'
+import { pyramidColumns } from './pyramid/pyramidChoice.ts'
 
 /**
  * The entry itself — what was taken and why, never what it earned.
@@ -57,6 +60,10 @@ export function TradeForm({
   const [timeframe, setTimeframe] = useState<Timeframe | null>(openingTimeframe)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const words = useWords(RISK_WORDS)
+  // The pyramid this trade is a leg of (5L-B2): the sync's proposal, or what a recorded trade's seed carries — his to correct.
+  const openingPyramid = { pyramid: (card ?? seed)?.pyramid_id ?? '', leg: String((card ?? seed)?.leg_index ?? '') }
+  const [pyramid, setPyramid] = useState(openingPyramid)
+  const pyramidWords = useWords(PYRAMID_WORDS)
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
   // A trade is a fact, so the rules leave a mark rather than advice (D-140). Nothing that saves reads it.
@@ -76,9 +83,16 @@ export function TradeForm({
       return null
     }
 
+    // A leg box that does not hold a leg number refuses the save too, at its own box.
+    const legs = pyramidColumns(pyramid.pyramid, pyramid.leg)
+    if (legs === null) {
+      setErrors({ leg_index: pyramidWords.legError })
+      return null
+    }
+
     // No volume, no risk: a trade's percentage is what the size it sent came to (D-083), and the
     // draft's 1.00% seed is not that. See `riskOfTheSizeSent`.
-    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)) }
+    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)), ...legs }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -97,16 +111,18 @@ export function TradeForm({
       // The kind's own fields, for the draft — raw strings as typed (D-065), so `4394.12` comes
       // back as `4394.12` rather than as the integer it parses to.
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...pyramid }}
       baselineValues={{
         body: card?.body ?? '',
         timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
+        ...openingPyramid,
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         position.restoreFromDraft(values)
+        setPyramid({ pyramid: values.pyramid ?? '', leg: values.leg ?? '' })
       }}
     >
       {/*
@@ -159,6 +175,15 @@ export function TradeForm({
         </RiskGroup>
       )}
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}
+      <PyramidFields
+        card={card}
+        symbol={position.symbol}
+        direction={position.direction}
+        pyramid={pyramid.pyramid}
+        leg={pyramid.leg}
+        onChange={(chosen, leg) => { setPyramid({ pyramid: chosen, leg }) }}
+        {...(errors.leg_index !== undefined ? { legError: errors.leg_index } : {})}
+      />
       {/* The broker's commission, swap and stamp, when a deal supplied them — shown, never a box (23A). */}
       <BrokerFactsReadout facts={card ?? seed} currency={currency} />
       {/* How the trade ended, read-only — the card's own line (UX-2). A card not yet written has no outcome. */}

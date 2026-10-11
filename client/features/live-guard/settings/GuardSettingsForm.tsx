@@ -15,7 +15,8 @@ import styles from './GuardSettingsForm.module.css'
  * per trade — are the account's, set there, and are deliberately not repeated here: one rule, one number (D-388).
  *
  * The daily risk budget, the profit lock's trigger and level, and when the broker's day ends (5L-B1) are four more
- * boxes of the same form. The day's end is empty until he has measured it, and R14 is off until then.
+ * boxes of the same form. The day's end is empty until he has measured it, and R14 is off until then. The most adds a
+ * pyramid may have (5L-B2, R12) is the last box.
  *
  * Validation only; no rule lives here. An empty box switches its rule off, which is how R6 and R7 start. A save that
  * fails keeps what he typed (UX rule 4), and the form is its own — saving it never touches the account above.
@@ -89,6 +90,7 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
         {box('lockTrigger', words.lockTrigger, words.lockTriggerHint, words.lockTriggerError, '2.00', 'decimal')}
         {box('lockLevel', words.lockLevel, words.lockLevelHint, words.lockLevelError, '1.00', 'decimal')}
         {box('rollover', words.rollover, words.rolloverHint, words.rolloverError, '', 'text')}
+        {box('maxAdds', words.maxAdds, words.maxAddsHint, words.maxAddsError, '2', 'numeric')}
       </div>
       {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
       {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}

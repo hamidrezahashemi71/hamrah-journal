@@ -36,6 +36,8 @@ const fa: Words<typeof en> = {
     link: (hashtag: string, time: string): ReactNode => sentence('وصل به ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
   },
   planTwin: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان گرفته شده'),
+  /** §43 — PROPOSED (5L-B2), around his words «لِگ» and «پیرامید»; «ساعت بروکر» is §40's. */
+  add: (leg: string, time: string): ReactNode => sentence('لِگ ', ltr(leg), ' از پیرامیدی که ', ltr(time), ' به ساعت بروکر شروع شد'),
   fills: (columns: string): ReactNode => `وصل کردن فقط جاهای خالی آن را پر می‌کند: ${columns}.`,
   keeps: (columns: string): ReactNode => `آنچه خودتان نوشته‌اید می‌ماند: ${columns}.`,
   column: {

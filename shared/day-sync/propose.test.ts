@@ -82,6 +82,8 @@ describe('his 2026-10-06', () => {
       stop_price_scaled: null, target_price_scaled: null,
       mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: 0, mt5_broker_time: '2026-10-06T11:35:33',
       occurred_at: '2026-10-06T12:05:33+03:30',
+      // No other gold long was open when it opened: the first leg of a pyramid named after its own deal (5L-B2).
+      pyramid_id: 'DEAL:341997839', leg_index: 1,
     })
     expect(gold?.plan).toBeNull()
   })
@@ -117,6 +119,60 @@ describe('his 2026-10-06', () => {
     expect(proposal.refused).toEqual([
       { ticket: 'DEAL:342046468', symbol: 'US30', refusal: { reason: 'unknown-symbol', symbol: 'US30' } },
     ])
+  })
+})
+
+/**
+ * **The pyramid a `#trade` is a leg of** (5L-B2, Addendum B §7) — proposed from the deals of the read, by
+ * `shared/pyramids.ts`, the same function the live guard counts adds with.
+ *
+ * Red-proofs, each run against this file alone (four): the pyramid left off the row's columns; an add not named for
+ * the preview; a first leg named as an add; the pyramids made out from the day's deals only, so a leg of yesterday's
+ * pyramid is numbered 1 — each turned a case below red.
+ */
+describe('the pyramid a #trade is a leg of (5L-B2)', () => {
+  const second = (overrides: Partial<Deal> = {}): Deal =>
+    opening({ ticket: 'DEAL:900000002', order: 900_000_002, position_id: 900_000_002, broker_time_unix: BROKER_MIDNIGHT + 43_800, ...overrides })
+  const proposed = (deals: Deal[]) => dealRows(ok(proposeDaySync(input({ snapshot: { ...DEALS, deals, opening_orders: [], orders: [] } }))).rows)
+
+  /** His own day: gold closed before the next gold opened, and US30 is another symbol — three pyramids of one leg. */
+  it('names each of his three trades the first leg of a pyramid of its own, with nothing to refuse', () => {
+    const trades = cardsOfKind(ok(proposeDaySync(input())).rows, 'TRADE')
+    expect(trades.map((row) => [row.columns.pyramid_id, row.columns.leg_index, row.add])).toEqual([
+      ['DEAL:341997839', 1, null], ['DEAL:342046468', 1, null], ['DEAL:342074340', 1, null],
+    ])
+  })
+
+  it('proposes a deal opened while an earlier leg was open as that pyramid’s next leg, and says when it began', () => {
+    const [first, add] = proposed([opening({}), second()])
+    expect([first?.columns.pyramid_id, first?.columns.leg_index, first?.add]).toEqual(['DEAL:900000001', 1, null])
+    expect(add?.columns).toMatchObject({ mt5_ticket: 'DEAL:900000002', pyramid_id: 'DEAL:900000001', leg_index: 2 })
+    expect(add?.add).toEqual({ leg_index: 2, began_broker_time: '2026-10-06T12:00:00' })
+    expect(add?.choice).toBe('write')
+  })
+
+  it('begins a new pyramid when the earlier leg had closed, and keeps the other direction apart', () => {
+    const closed = opening({ ticket: 'DEAL:900000009', order: 900_000_009, deal_type: 'SELL', entry: 'OUT', broker_time_unix: BROKER_MIDNIGHT + 43_500 })
+    expect(cardsOfKind(proposed([opening({}), closed, second()]), 'TRADE').map((row) => [row.columns.leg_index, row.add])).toEqual([[1, null], [1, null]])
+    expect(proposed([opening({}), second({ deal_type: 'SELL' })]).map((row) => [row.columns.pyramid_id, row.add])).toEqual([['DEAL:900000001', null], ['DEAL:900000002', null]])
+  })
+
+  /** The first leg opened at the broker's 23:00 yesterday and is still open: it is no row of today's, and today's deal is its add. */
+  it('numbers a leg by its whole pyramid, also when the first leg opened on another day', () => {
+    const yesterday = opening({ broker_time_unix: BROKER_MIDNIGHT - 3_600 })
+    const rows = proposed([yesterday, second()])
+    expect(rows.map((row) => row.ticket)).toEqual(['DEAL:900000002'])
+    expect(rows[0]?.columns).toMatchObject({ pyramid_id: 'DEAL:900000001', leg_index: 2 })
+    expect(rows[0]?.add).toEqual({ leg_index: 2, began_broker_time: '2026-10-05T23:00:00' })
+  })
+
+  /** Position 777 closes at 12:20 and its opening is older than the read: it was open at 12:10, so the deal then may be its add. */
+  it('proposes no pyramid at all when the read does not hold the pyramid’s first leg — nothing is guessed', () => {
+    const orphan = opening({ ticket: 'DEAL:900000009', order: 900_000_009, position_id: 777, deal_type: 'SELL', entry: 'OUT', profit_minor: 50, broker_time_unix: BROKER_MIDNIGHT + 44_400 })
+    const [trade] = cardsOfKind(proposed([second(), orphan]), 'TRADE')
+    expect(trade?.columns).not.toHaveProperty('pyramid_id')
+    expect(trade?.columns).not.toHaveProperty('leg_index')
+    expect(trade?.add).toBeNull()
   })
 })
 

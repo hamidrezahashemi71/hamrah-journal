@@ -3,11 +3,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
-import { createAccount } from '../repository/accounts.ts'
+import type { ProfitLockDay, PyramidLegRow } from '../../shared/schemas/pyramid-facts.ts'
+import { createAccount, deleteAccount } from '../repository/accounts.ts'
 import type { AlertPush } from '../../shared/schemas/alert-push.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { listAllPushes, markLineSent, markLineUnsent, openPush, queuePushes } from '../repository/alert-pushes.ts'
 import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
+import { listAllLegs, listAllLockDays, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { exportJournal, takeBackup } from './export.ts'
@@ -32,7 +34,7 @@ const NOW = new Date('2026-10-27T10:00:00+03:30')
 const AT = '2026-10-12T12:16:38+03:30'
 const MINE = {
   no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
-  budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435,
+  budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, max_adds: 1,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({
@@ -113,6 +115,88 @@ describe('the live guard across a restore', () => {
     expect(BackupSchema.safeParse(before0018).success).toBe(true)
     // And one written at 0018, before the pushes existed: its alerts come back with no push, as they were.
     expect(BackupSchema.safeParse({ ...before0018, account_guard_settings, alert_events }).success).toBe(true)
+  })
+})
+
+/**
+ * **What the guard kept of pyramids and lock days** (0021, 5L-B2; `scope-warden`: coverage ships with the writer).
+ * Both tables cascade with the account, and neither can be rebuilt: the room a leg was sized in and the peak of a
+ * locked day exist nowhere else once the stops have moved.
+ */
+describe('pyramid legs and profit-lock days across a restore', () => {
+  const legOf = (accountId: string, overrides: Partial<PyramidLegRow> = {}): PyramidLegRow => ({
+    account_id: accountId, position_id: 386_788_801, broker_day: '2026-10-12', pyramid_id: 'DEAL:342040905', leg_index: 1,
+    room_before_minor: 200_000, allowed_risk_minor: 100_000, risk_minor: 100_000, broker_time: '2026-10-12T11:46:38', occurred_at: AT, ...overrides,
+  })
+  const lockOf = (accountId: string): ProfitLockDay => ({
+    account_id: accountId, broker_day: '2026-10-12', trigger_day_pnl_minor: 200_500, peak_day_pnl_minor: 260_000,
+    peak_broker_time: '2026-10-12T13:10:00', last_day_pnl_minor: 240_000, last_broker_time: '2026-10-12T13:20:00',
+  })
+
+  function withFacts() {
+    const made = journal()
+    const legs = [legOf(made.account.id), legOf(made.account.id, { position_id: 386_788_950, leg_index: 2, allowed_risk_minor: null, risk_minor: 49_600 })]
+    for (const leg of legs) recordLeg(temp.db, leg)
+    seeLockDay(temp.db, { account_id: made.account.id, broker_day: '2026-10-12', trigger_day_pnl_minor: 200_500, day_pnl_minor: 200_500, broker_time: '2026-10-12T13:00:00' })
+    seeLockDay(temp.db, { account_id: made.account.id, broker_day: '2026-10-12', trigger_day_pnl_minor: 200_500, day_pnl_minor: 260_000, broker_time: '2026-10-12T13:10:00' })
+    seeLockDay(temp.db, { account_id: made.account.id, broker_day: '2026-10-12', trigger_day_pnl_minor: 999, day_pnl_minor: 240_000, broker_time: '2026-10-12T13:20:00' })
+    return { ...made, legs, lock: lockOf(made.account.id) }
+  }
+
+  it('a lock day keeps its trigger, raises its peak only on a new high, and always holds the last figure', () => {
+    const { lock } = withFacts()
+    expect(listAllLockDays(temp.db)).toEqual([lock])
+  })
+
+  it('a leg is written once: the same position seen again changes nothing', () => {
+    const { account, legs } = withFacts()
+    expect(recordLeg(temp.db, legOf(account.id, { room_before_minor: 1, allowed_risk_minor: 1 }))).toBe(false)
+    expect(listAllLegs(temp.db)).toEqual(legs)
+  })
+
+  it('are carried by a backup and come back exactly; what was written after it is gone', () => {
+    const { account, legs, lock, backUp, restore } = withFacts()
+    expect(exportJournal(temp.db, NOW)).toMatchObject({ pyramid_legs: legs, profit_lock_days: [lock] })
+    const name = backUp()
+    recordLeg(temp.db, legOf(account.id, { position_id: 386_789_000, leg_index: 3 }))
+    seeLockDay(temp.db, { account_id: account.id, broker_day: '2026-10-13', trigger_day_pnl_minor: 5, day_pnl_minor: 5, broker_time: '2026-10-13T09:00:00' })
+
+    restore(name)
+
+    expect(listAllLegs(temp.db)).toEqual(legs)
+    expect(listAllLockDays(temp.db)).toEqual([lock])
+    expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('go with their account when it is deleted', () => {
+    const { account } = withFacts()
+    deleteAccount(temp.db, temp.mediaRoot, account.id)
+    expect(listAllLegs(temp.db)).toEqual([])
+    expect(listAllLockDays(temp.db)).toEqual([])
+  })
+
+  it('a backup from before 0021 holds neither list and still reads; a damaged one is refused by name', () => {
+    const { account, legs, lock } = withFacts()
+    const { pyramid_legs, profit_lock_days, ...before0021 } = exportJournal(temp.db, NOW)
+    expect([pyramid_legs?.length, profit_lock_days?.length]).toEqual([2, 1])
+    expect(BackupSchema.safeParse(before0021).success).toBe(true)
+
+    const issuesOf = (backup: unknown): string[] => {
+      const parsed = BackupSchema.safeParse(backup)
+      return parsed.success ? [] : parsed.error.issues.map((issue) => issue.message)
+    }
+    const [first] = legs
+    expect(issuesOf({ ...before0021, pyramid_legs: [...legs, first], profit_lock_days: [lock, lock] })).toEqual([
+      'the pyramid leg of position 386788801 is in this backup twice — this backup is damaged',
+      'the profit-lock day 2026-10-12 is in this backup twice — this backup is damaged',
+    ])
+    const stray = '9d2e3f40-5b6c-4d7e-8f90-a1b2c3d4e5f6'
+    expect(issuesOf({ ...before0021, pyramid_legs: [legOf(stray)], profit_lock_days: [lockOf(stray)] })).toEqual([
+      `the pyramid leg of position 386788801 belongs to account ${stray}, which is not in this backup`,
+      `the profit-lock day 2026-10-12 belongs to account ${stray}, which is not in this backup`,
+    ])
+    expect(BackupSchema.safeParse({ ...before0021, pyramid_legs: [legOf(account.id, { risk_minor: 190.5 })] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...before0021, profit_lock_days: [{ ...lock, peak_day_pnl_minor: 1 }] }).success).toBe(false)
   })
 })
 

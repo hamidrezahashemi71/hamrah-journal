@@ -80,6 +80,8 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     startup_target_scaled: null,
     close_stop_scaled: null,
     close_target_scaled: null,
+    pyramid_id: null,
+    leg_index: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
@@ -206,9 +208,10 @@ export function accountBefore0016(account: Account): Omit<Account, 'archived_at'
   return Object.fromEntries(Object.entries(account).filter(([column]) => column !== 'archived_at')) as Omit<Account, 'archived_at'>
 }
 
-/** The six columns migration 0017 added to `cards` (day 23C-2, D-375). */
-export const COLUMNS_OF_0017: readonly string[] = [
+/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), and 0021's two (5L-B2). */
+export const CARD_COLUMNS_SINCE_0017: readonly string[] = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
+  'pyramid_id', 'leg_index',
 ]
 
 /**
@@ -216,5 +219,5 @@ export const COLUMNS_OF_0017: readonly string[] = [
  * at an earlier migration and write or compare raw rows. The `accountBefore0016` reason, one table along.
  */
 export function cardBefore0017(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !COLUMNS_OF_0017.includes(column)))
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_SINCE_0017.includes(column)))
 }

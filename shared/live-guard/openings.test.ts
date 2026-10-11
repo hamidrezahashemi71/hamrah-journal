@@ -211,7 +211,24 @@ describe('the broker day', () => {
     const deposit = { ticket: 'DEAL:400000009', broker_time_unix: DAY_START - 60, amount_minor: 100_000 }
     const split = splitDay({ deals: [today, tomorrow, yesterday], balance_deals: [deposit] }, DAY_START)
     expect(split.history).toEqual({ pnl_minor: -15_000, peak_pnl_minor: 0 })
-    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday], openingsBefore: [] })
+    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday], openingsBefore: [], dealsBefore: [] })
+  })
+
+  /**
+   * 5L-B2 (`data-integrity-reviewer`): gold position 2 is held across midnight; position 1, the pyramid's first leg, was
+   * opened and closed yesterday. Every older deal on gold is handed on, so the pyramid is the one the sync sees — and
+   * none on a symbol with nothing open, and none of it in any figure of today's.
+   */
+  it('hands on every older deal on a symbol with a position open now, for the pyramids alone', () => {
+    const first = deal({ entry: 'IN', position_id: 1, broker_time_unix: DAY_START - 7_200 })
+    const held = deal({ entry: 'IN', position_id: 2, broker_time_unix: DAY_START - 3_600 })
+    const firstOut = deal({ entry: 'OUT', position_id: 1, profit_minor: -5_000, broker_time_unix: DAY_START - 1_800 })
+    const other = deal({ entry: 'IN', position_id: 3, symbol: 'US30', broker_time_unix: DAY_START - 900 })
+    const split = splitDay({ deals: [other, firstOut, held, first], balance_deals: [] }, DAY_START, new Set(['POSITION:2']))
+    expect(split.today.dealsBefore).toEqual([first, held, firstOut])
+    expect(split.today.openingsBefore).toEqual([held])
+    expect(split.today.deals).toEqual([])
+    expect(splitDay({ deals: [first, held, firstOut], balance_deals: [] }, DAY_START).today.dealsBefore).toEqual([])
   })
 })
 
@@ -231,11 +248,11 @@ describe('the guard’s memory is what already fired', () => {
 
   it('says which rules it could not judge, and still judges the rest', () => {
     const blind = evaluate(facts({ today: 'unread', history: null, settings: { max_trades_per_day: 3, allowed_from_minute: 0, allowed_to_minute: 60 } }), [])
-    expect(blind.unavailable).toEqual(['R1', 'R2', 'R4', 'R5', 'R6', 'R7', 'R8'])
+    expect(blind.unavailable).toEqual(['R1', 'R2', 'R4', 'R5', 'R6', 'R7', 'R8', 'R10', 'R12'])
     expect(blind.figures).toBeNull()
   })
 
-  it('has exactly the rules of the spec’s table and Addendum B’s part 1, each once', () => {
+  it('has exactly the rules of the spec’s table and Addendum B’s, each once', () => {
     expect(GUARD_RULES.map((rule) => rule.id)).toEqual([...RULE_IDS])
   })
 })

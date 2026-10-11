@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { countAlerts, listAlertsOfBrokerDay, listAlertsOfDay, recordAlert } from '../repository/alert-events.ts'
-import { createCard, listAllCards } from '../repository/cards.ts'
 import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
@@ -63,16 +62,22 @@ describe('0018 on a journal that already exists', () => {
   it('keeps every account and every card exactly as they were, and starts both new tables empty', () => {
     const alpari = createAccount(journal, makeAccount({ name: 'Alpari demo', mt5_account_number: 53_196_379, daily_loss_max_bp: 300 }))
     const old = createAccount(journal, makeAccount({ name: 'Alpari-MT5-Demo-53080421', mt5_account_number: 53_080_421 }))
-    createCard(journal, makeTradeCard(alpari.id, { mt5_ticket: 'DEAL:341997839' }))
-    createCard(journal, makeCard(old.id))
+    // Raw SQL, without 0021's two columns: the repository names them, and a journal at 0017 does not have them yet.
+    for (const card of [makeTradeCard(alpari.id, { mt5_ticket: 'DEAL:341997839' }), makeCard(old.id)]) {
+      const row = Object.fromEntries(Object.entries(card).filter(([column]) => column !== 'pyramid_id' && column !== 'leg_index'))
+      const columns = Object.keys(row)
+      journal.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
+    }
+    const allCards = (): unknown[] => journal.prepare('SELECT * FROM cards ORDER BY id').all()
     const accounts = listAccounts(journal)
-    const cards = listAllCards(journal)
+    const cards = allCards()
+    expect(cards).toHaveLength(2)
 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect(listAccounts(journal)).toEqual(accounts)
-    expect(listAllCards(journal)).toEqual(cards)
+    expect(allCards()).toEqual(cards)
     // Raw SQL: the repository now names 0020's columns too, which a journal at 0018 does not have yet.
     expect(journal.prepare('SELECT * FROM account_guard_settings').all()).toEqual([])
     expect(countAlerts(journal, alpari.id)).toBe(0)
