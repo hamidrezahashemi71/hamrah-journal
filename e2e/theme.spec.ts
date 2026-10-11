@@ -17,6 +17,9 @@ import { openADay } from './helpers.ts'
  * well against a stylesheet that had stopped being applied at all, and it would be a second copy of the
  * palette — the thing `tokens.css` exists to prevent. The probe below reads the token off `:root` and lets the
  * browser normalise both sides, so the assertion is "the page is painted the palette it claims".
+ *
+ * **UX-3 (D-441): the theme is one icon button** — a moon while dark, a sun while light, only the one in force — whose
+ * name and tooltip say what a press does. The language beside it is one compact select.
  */
 
 /** What the browser computes for a token, normalised the same way a painted colour is. */
@@ -64,15 +67,21 @@ test.describe('the theme', () => {
     await page.goto('/#/accounts')
     await expect(themeOf(page)).toHaveAttribute('data-theme', 'dark')
 
-    const theme = page.getByRole('group', { name: 'Theme' })
-    await expect(theme.getByRole('button', { name: 'Dark' }), 'the setting in force is the pressed one').toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
+    // Dark shows the moon, and only the moon; the button is named, and tipped, for what a press does.
+    const toLight = page.getByRole('button', { name: 'Switch to light theme' })
+    await expect(toLight, 'the icon is the theme in force').toHaveAttribute('data-theme-icon', 'moon')
+    await expect(toLight.locator('svg')).toHaveCount(1)
+    await expect(toLight).toHaveAttribute('title', 'Switch to light theme')
+    await expect(page.getByRole('button', { name: 'Switch to dark theme' })).toHaveCount(0)
 
-    await theme.getByRole('button', { name: 'Light' }).click()
+    await toLight.click()
     await expect(themeOf(page), 'it switches where it stands, with no reload').toHaveAttribute('data-theme', 'light')
     expect(await paintedPage(page)).toBe(await tokenColour(page, '--bg-page'))
+    const toDark = page.getByRole('button', { name: 'Switch to dark theme' })
+    await expect(toDark, 'light shows the sun, and only the sun').toHaveAttribute('data-theme-icon', 'sun')
+    await expect(toDark.locator('svg')).toHaveCount(1)
+    await expect(toDark).toHaveAttribute('title', 'Switch to dark theme')
+    await expect(page.getByRole('button', { name: 'Switch to light theme' })).toHaveCount(0)
 
     await page.reload()
     await expect(themeOf(page), 'the choice was stored, and outranks a machine still asking for dark').toHaveAttribute(
@@ -80,6 +89,12 @@ test.describe('the theme', () => {
       'light',
     )
     expect(await page.evaluate((key) => window.localStorage.getItem(key), THEME_STORAGE_KEY)).toBe('light')
+
+    // And the same button takes it back.
+    await page.getByRole('button', { name: 'Switch to dark theme' }).click()
+    await expect(themeOf(page)).toHaveAttribute('data-theme', 'dark')
+    expect(await page.evaluate((key) => window.localStorage.getItem(key), THEME_STORAGE_KEY)).toBe('dark')
+    await expect(page.getByRole('button', { name: 'Switch to light theme' })).toHaveAttribute('data-theme-icon', 'moon')
   })
 })
 
@@ -90,14 +105,14 @@ test.describe('both preferences sit in the toolbar', () => {
    */
   test('on the accounts screen, where a first run lands', async ({ page }) => {
     await page.goto('/#/accounts')
-    await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
-    await expect(page.getByRole('group', { name: 'Language' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Switch to (light|dark) theme$/ })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible()
   })
 
   test('and in the journal, beside that screen’s own actions', async ({ page }) => {
     await openADay(page, 'Theme toolbar')
-    await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
-    await expect(page.getByRole('group', { name: 'Language' })).toBeVisible()
+    await expect(page.getByRole('button', { name: /^Switch to (light|dark) theme$/ })).toBeVisible()
+    await expect(page.getByRole('combobox', { name: 'Language' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Accounts' })).toBeVisible()
   })
 })
@@ -108,9 +123,15 @@ test.describe('in Farsi', () => {
     storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
   })
 
-  test('the pair is named in Farsi', async ({ page }) => {
+  test('the pair is named in Farsi, the tooltip with it, and the name follows the theme', async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'dark' })
     await page.goto('/#/accounts')
-    await expect(page.getByRole('group', { name: 'ظاهر' })).toBeVisible()
-    await expect(page.getByRole('group', { name: 'زبان' })).toBeVisible()
+    const toLight = page.getByRole('button', { name: 'تغییر به ظاهر روشن' })
+    await expect(toLight).toHaveAttribute('title', 'تغییر به ظاهر روشن')
+    await expect(page.getByRole('combobox', { name: 'زبان' }).locator('[data-language-code]')).toHaveText('FA')
+
+    await toLight.click()
+    await expect(page.getByRole('button', { name: 'تغییر به ظاهر تیره' })).toHaveAttribute('title', 'تغییر به ظاهر تیره')
+    await expect(page.getByRole('button', { name: 'تغییر به ظاهر روشن' })).toHaveCount(0)
   })
 })

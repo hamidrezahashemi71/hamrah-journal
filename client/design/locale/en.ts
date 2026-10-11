@@ -17,9 +17,9 @@ const en = {
    */
   preferences: {
     language: 'Language',
-    theme: 'Theme',
-    light: 'Light',
-    dark: 'Dark',
+    /** The theme button's name and tooltip: what a press does (UX-3, D-441) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
+    toLight: 'Switch to light theme',
+    toDark: 'Switch to dark theme',
   },
   /** The two step buttons beside a number box (UX-3 item 2) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
   step: {

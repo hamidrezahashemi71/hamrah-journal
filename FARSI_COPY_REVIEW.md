@@ -1589,7 +1589,7 @@ The words are in `client/features/plan-link/locale/fa.ts` and, for the alert, `c
 | `linked` | the trade's form, once the card names a plan | From your #plan of 15:21 | از #plan ساعت 15:21 خودتان |
 | `rule.R19failed` | R19 for a look that itself failed — it names no position | Automatic recording did not run — open “Sync this day”. | ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید. |
 
-## 46. Archive asks first, the sidebar's toggle, a number box's two buttons (UX-3, D-435 … D-439) — **PROPOSED**, the archive dialog as he chose it (2026-10-11)
+## 46. Archive asks first, the sidebar's toggle, a number box's two buttons, the theme button (UX-3, D-435 … D-441) — **PROPOSED**, the archive dialog as he chose it (2026-10-11)
 
 Asked and answered in the session's dialog, before it was built: the archive confirmation as «… بایگانی شود؟» with
 «بایگانی کن» on its button (over «بایگانی «name»؟» / «بایگانی»). **Not asked, so PROPOSED and his to correct:** the
@@ -1610,8 +1610,16 @@ and `client/design/locale/fa.ts` (`step`).
 | `nav.show` | the toggle's name while it is put away | Show sidebar | نمایش نوار کناری |
 | `step.increase` | the upper button beside a number box | Increase | افزایش |
 | `step.decrease` | the lower one | Decrease | کاهش |
+| `preferences.toLight` | the theme button's name and tooltip while the app is dark (the moon) | Switch to light theme | تغییر به ظاهر روشن |
+| `preferences.toDark` | the same while it is light (the sun) | Switch to dark theme | تغییر به ظاهر تیره |
+
+**Part 2 of the session (D-441).** The theme is now one icon button, named for what a press does; «ظاهر», «روشن» and
+«تیره» are his approved words (13b), so only «تغییر به …» is new. Gone with the two buttons they labelled:
+`preferences.theme` («ظاهر» as a group's name), `preferences.light`, `preferences.dark`. The language select shows
+`FA` / `EN` closed and «فارسی» / «English» open — codes and names, the same in both languages, so not locale words.
 
 Questions for his ruling:
 1. «نوار کناری» for *sidebar* — or «منو», which the navigation's own label already uses («منوی ژورنال», §36)?
 2. «افزایش» / «کاهش» for the two step buttons — or «بیشتر» / «کمتر»? («افزایش حجم» is already the word for a pyramid's
    *add*, §43; these are never shown beside it.)
+3. «تغییر به ظاهر روشن» / «تغییر به ظاهر تیره» for *Switch to light / dark theme* — or «ظاهر روشن» / «ظاهر تیره» alone?

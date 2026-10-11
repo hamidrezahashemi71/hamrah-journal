@@ -16,14 +16,15 @@ import styles from './Preferences.module.css'
  * *every* toolbar rather than only the journal's for a plain reason: with no accounts yet the app lands on
  * the accounts screen, and a first-run journal must not be a journal whose language cannot be changed.
  *
- * Compact by design: two small groups, no labelled rows. The column is 600px and the toolbar lives inside it.
+ * Compact by design, and more so since UX-3 (D-441): one icon button and one small select, no labelled rows. The
+ * column is 600px and the toolbar lives inside it.
  */
 export function Preferences() {
   const words = useWords(COMMON_WORDS).preferences
 
   return (
     <span className={styles.preferences}>
-      <ThemeToggle label={words.theme} names={{ dark: words.dark, light: words.light }} />
+      <ThemeToggle switchTo={{ dark: words.toDark, light: words.toLight }} />
       <LanguageToggle label={words.language} />
     </span>
   )

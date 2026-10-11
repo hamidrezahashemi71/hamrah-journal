@@ -12,9 +12,9 @@ const fa = {
   /** Approved by the owner in planning, 13b — `ظاهر` for the theme, `روشن`/`تیره` for its two settings. */
   preferences: {
     language: 'زبان',
-    theme: 'ظاهر',
-    light: 'روشن',
-    dark: 'تیره',
+    /** UX-3 — §46، پیشنهادی؛ «ظاهر»، «روشن» و «تیره» واژه‌های تأییدشدهٔ خودش‌اند. */
+    toLight: 'تغییر به ظاهر روشن',
+    toDark: 'تغییر به ظاهر تیره',
   },
   /** UX-3 — §46، پیشنهادی. */
   step: {

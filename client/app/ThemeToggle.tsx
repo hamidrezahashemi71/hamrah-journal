@@ -1,9 +1,8 @@
-import { Fragment, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Button } from '../design/index.ts'
 import { applyTheme, prefersLight, readTheme, resolveTheme, writeTheme, type Theme } from './theme.ts'
-
-const THEMES: readonly Theme[] = ['dark', 'light']
+import { ThemeIcon } from './ThemeIcon.tsx'
 
 /**
  * **The theme control** — `PHASE4_SHELL_AND_POLISH_SPEC.md` §4, beside the language control in every toolbar.
@@ -20,8 +19,13 @@ const THEMES: readonly Theme[] = ['dark', 'light']
  *
  * **A refused write changes nothing on screen.** If storage is blocked, applying the theme anyway would give
  * him a light app that is dark again on the next load, with no way to tell why.
+ *
+ * **One icon button since UX-3 (D-441)** — it was two buttons, one pressed. A moon while the app is dark, a sun while
+ * it is light: only the theme in force is drawn, and a press switches to the other. So the button is named for what
+ * the press does (`switchTo`), in the language in force, and the same words are its tooltip; there is no
+ * `aria-pressed`, because the name already says which way it goes.
  */
-export function ThemeToggle({ label, names }: { label: string; names: Readonly<Record<Theme, string>> }) {
+export function ThemeToggle({ switchTo }: { switchTo: Readonly<Record<Theme, string>> }) {
   const [stored, setStored] = useState<Theme | null>(() => readTheme(() => window.localStorage))
   const [systemLight, setSystemLight] = useState(prefersLight)
 
@@ -39,26 +43,20 @@ export function ThemeToggle({ label, names }: { label: string; names: Readonly<R
   // before the first render, so this only ever re-states it or moves it.
   useEffect(() => { applyTheme(current) }, [current])
 
-  function choose(theme: Theme): void {
-    if (theme === current && stored !== null) return
-    if (writeTheme(() => window.localStorage, theme)) setStored(theme)
-  }
+  const other: Theme = current === 'dark' ? 'light' : 'dark'
 
   return (
-    <span role="group" aria-label={label}>
-      {THEMES.map((theme, index) => (
-        <Fragment key={theme}>
-          {index > 0 && ' '}
-          <Button
-            size="sm"
-            variant={theme === current ? 'secondary' : 'ghost'}
-            aria-pressed={theme === current}
-            onClick={() => { choose(theme) }}
-          >
-            {names[theme]}
-          </Button>
-        </Fragment>
-      ))}
-    </span>
+    <Button
+      size="sm"
+      variant="ghost"
+      aria-label={switchTo[other]}
+      title={switchTo[other]}
+      data-theme-icon={current === 'dark' ? 'moon' : 'sun'}
+      onClick={() => {
+        if (writeTheme(() => window.localStorage, other)) setStored(other)
+      }}
+    >
+      <ThemeIcon theme={current} />
+    </Button>
   )
 }

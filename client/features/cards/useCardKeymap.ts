@@ -64,6 +64,14 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalcul
      */
     if (document.querySelector('dialog[open]') !== null) return
 
+    /**
+     * **Nor while a list is open** (UX-3, D-441) — the language select in the toolbar, the account switcher in the
+     * sidebar. A key pressed into an open list belongs to the list: it is how a list is searched. Found by the
+     * language select's own spec — `1` over the open list started a card behind it. Asked of the DOM for the dialog
+     * rule's reason: a list exists only while it is open, and no list has to be threaded up to `MonthPage`.
+     */
+    if (document.querySelector('[role="listbox"]') !== null) return
+
     // A key held with Ctrl, Alt or Meta belongs to the browser or the OS, not to us.
     if (!isBareKey(event)) return
 

@@ -70,6 +70,9 @@ export function writeLanguage(storage: () => WritableStorage, language: Language
 /** Each language named in its own script, as a language menu does — the same in both, so not locale words. */
 export const LANGUAGE_NAMES: Readonly<Record<Language, string>> = { fa: 'فارسی', en: 'English' }
 
+/** What the closed language select shows (UX-3, D-441) — a code, Latin in both languages, so not locale words either. */
+export const LANGUAGE_CODES: Readonly<Record<Language, string>> = { fa: 'FA', en: 'EN' }
+
 export function directionOf(language: Language): TextDirection {
   return language === 'fa' ? 'rtl' : 'ltr'
 }
