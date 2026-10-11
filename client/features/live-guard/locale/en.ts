@@ -124,7 +124,6 @@ const words = {
     autoRecordHint: 'A #trade when a position opens and a #result at each exit. The reason stays yours to write.',
     save: 'Save thresholds',
     saving: 'Saving…',
-    saved: 'Saved.',
     saveError: 'Could not save the thresholds.',
     loadError: 'Could not read the thresholds.',
   },

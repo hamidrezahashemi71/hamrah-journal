@@ -12,10 +12,12 @@
 /*
  * The sidebar and the column (UX-1 item 4, D-367): one fixed 10rem rail at every width, and the column — still D-176's
  * 600px at most — centred in what is left. The window's minimum supported width is 640px (D-368).
+ *
+ * `auto` since UX-3 (D-438): the rail is 10rem or, put away, nothing — `Sidebar.module.css` holds the width and its slide.
  */
 .shell {
   display: grid;
-  grid-template-columns: 10rem minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr);
   align-items: start;
 }
 

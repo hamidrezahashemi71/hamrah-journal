@@ -1,5 +1,6 @@
 import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
-import { GuardSettingsSchema, type GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardSettingsSchema, type GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
+import { PERCENT_STEP, type StepSpec } from '../../../design/index.ts'
 
 /**
  * **The live guard's thresholds, between what he types and what is stored** (5L-A-2). Pure, and validation only: no
@@ -46,6 +47,27 @@ const BOX_OF: Record<Threshold, keyof GuardSettingsTexts> = {
   lock_level_bp: 'lockLevel',
   rollover_minute: 'rollover',
   max_adds: 'maxAdds',
+}
+
+/**
+ * **The step buttons of each box that holds a count or a percentage** (UX-3 item 2). The least and the most are the
+ * schema's own (`GUARD_BOUNDS`), and an empty box starts from his current rule (`DEFAULT_GUARD_SETTINGS`) — neither is
+ * a second copy. The three clock boxes have none: a time has no one natural step.
+ */
+function stepOf(field: keyof typeof GUARD_BOUNDS, unit: 'whole' | 'percent'): StepSpec {
+  const { min, max } = GUARD_BOUNDS[field]
+  return { scale: unit === 'whole' ? 1 : 100, step: unit === 'whole' ? 1 : PERCENT_STEP, min, max, start: DEFAULT_GUARD_SETTINGS[field] ?? min }
+}
+
+export const STEP_OF: Partial<Record<keyof GuardSettingsTexts, StepSpec>> = {
+  noStopSeconds: stepOf('no_stop_seconds', 'whole'),
+  revengeMinutes: stepOf('revenge_minutes', 'whole'),
+  drawdownMax: stepOf('drawdown_max_bp', 'percent'),
+  maxTrades: stepOf('max_trades_per_day', 'whole'),
+  budget: stepOf('budget_bp', 'percent'),
+  lockTrigger: stepOf('lock_trigger_bp', 'percent'),
+  lockLevel: stepOf('lock_level_bp', 'percent'),
+  maxAdds: stepOf('max_adds', 'whole'),
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')

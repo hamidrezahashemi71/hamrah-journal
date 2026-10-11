@@ -14,6 +14,9 @@ const fa = {
     account: 'حساب',
     journal: 'ژورنال',
     calculatorNeedsAccount: 'برای محاسبهٔ حجم با موجودی یک حساب، اول ژورنال آن حساب را باز کنید.',
+    /** UX-3 — §46، پیشنهادی. */
+    hide: 'پنهان کردن نوار کناری',
+    show: 'نمایش نوار کناری',
   },
 } satisfies Words<typeof en>
 

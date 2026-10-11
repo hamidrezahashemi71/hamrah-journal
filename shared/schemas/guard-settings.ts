@@ -16,27 +16,45 @@ import { IdSchema, IsoInstantSchema } from './primitives.ts'
  */
 const BUDGET_DEFAULTS = { budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null } as const
 
+/**
+ * **The least and the most of each threshold that is a count or a percentage** — what the schema below is built from,
+ * and what the form's step buttons stop at (UX-3 item 2). One copy: a range widened here widens the route's refusal and
+ * the buttons together. The values are the ones the fields held as literals; the DDL holds the same ranges by name.
+ */
+export const GUARD_BOUNDS = {
+  no_stop_seconds: { min: 1, max: 3600 },
+  revenge_minutes: { min: 1, max: 1440 },
+  max_trades_per_day: { min: 1, max: 1000 },
+  drawdown_max_bp: { min: 1, max: 10_000 },
+  budget_bp: { min: 1, max: 10_000 },
+  lock_trigger_bp: { min: 1, max: 10_000 },
+  lock_level_bp: { min: 1, max: 10_000 },
+  max_adds: { min: 0, max: 10 },
+} as const
+
+const within = (bounds: { readonly min: number; readonly max: number }) => z.int().min(bounds.min).max(bounds.max).nullable()
+
 const fields = {
   /** R3: an open position with no stop for this long. */
-  no_stop_seconds: z.int().min(1).max(3600).nullable(),
+  no_stop_seconds: within(GUARD_BOUNDS.no_stop_seconds),
   /** R5: a new position this soon after a losing close. */
-  revenge_minutes: z.int().min(1).max(1440).nullable(),
+  revenge_minutes: within(GUARD_BOUNDS.revenge_minutes),
   /** R6: more positions opened in a broker day than this. */
-  max_trades_per_day: z.int().min(1).max(1000).nullable(),
+  max_trades_per_day: within(GUARD_BOUNDS.max_trades_per_day),
   /** R7: the hours he allows himself, as minutes of his own day; `from > to` is a window across midnight. */
   allowed_from_minute: z.int().min(0).max(1439).nullable(),
   allowed_to_minute: z.int().min(0).max(1439).nullable(),
   /** R8: drawdown from the account's closed-balance peak, in basis points of that peak. */
-  drawdown_max_bp: z.int().min(1).max(10_000).nullable(),
+  drawdown_max_bp: within(GUARD_BOUNDS.drawdown_max_bp),
   /** R9: the daily risk budget, in basis points of the balance at broker-day start (Addendum B, B1). */
-  budget_bp: z.int().min(1).max(10_000).nullable(),
+  budget_bp: within(GUARD_BOUNDS.budget_bp),
   /** R13: the day's P/L at which the profit lock begins, and the profit the stops must then keep — both of that balance. */
-  lock_trigger_bp: z.int().min(1).max(10_000).nullable(),
-  lock_level_bp: z.int().min(1).max(10_000).nullable(),
+  lock_trigger_bp: within(GUARD_BOUNDS.lock_trigger_bp),
+  lock_level_bp: within(GUARD_BOUNDS.lock_level_bp),
   /** R14: when the broker's day ends, as a minute of the BROKER's day. His own measurement (V7); null until he types it. */
   rollover_minute: z.int().min(0).max(1439).nullable(),
   /** R12: the most adds one pyramid may have — 2 is three legs (Addendum B, B8). 0 allows none; null is off. */
-  max_adds: z.int().min(0).max(10).nullable(),
+  max_adds: within(GUARD_BOUNDS.max_adds),
   /**
    * Whether the guard writes a `#trade` when a position opens and a `#result` at each exit deal, without a press
    * (5L-B, spec §3 L-B). 1 is on, 0 is off — a switch, so never null. Stored as the integer SQLite holds.

@@ -149,7 +149,6 @@ const words: Words<typeof en> = {
     autoRecordHint: 'با باز شدن هر معامله یک #trade و با هر خروج یک #result. نوشتن دلیل با خود شماست.',
     save: 'ذخیرهٔ آستانه‌ها',
     saving: 'در حال ذخیره…',
-    saved: 'ذخیره شد.',
     saveError: 'آستانه‌ها ذخیره نشد.',
     loadError: 'آستانه‌ها خوانده نشد.',
   },

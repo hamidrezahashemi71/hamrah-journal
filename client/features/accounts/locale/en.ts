@@ -38,10 +38,18 @@ const en = {
     archive: 'Archive',
     archiveError: 'Could not archive the account.',
   },
+  /**
+   * Archiving asks first (UX-3 item 6, D-439) — `FARSI_COPY_REVIEW.md` §46; the Farsi title, body and button as the owner
+   * chose them in the session's dialog. No counts: nothing is removed.
+   */
+  archive: {
+    title: (name: ReactNode): ReactNode => sentence('Archive ', name, '?'),
+    body: 'It moves to Archived accounts with all its cards and images. You can put it back any time.',
+    button: 'Archive',
+  },
   /** The archived accounts (UX-1 item 4, D-366) — §36, **PROPOSED**. */
   archived: {
     title: 'Archived accounts',
-    link: (count: number): string => `Archived accounts (${String(count)})`,
     empty: 'No archived accounts. Archive one from Accounts to keep it out of the way without deleting anything.',
     on: (day: string): ReactNode => sentence('archived ', day),
     open: 'Open',

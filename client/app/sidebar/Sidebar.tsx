@@ -5,7 +5,7 @@ import { BACKUP_WORDS } from '../../features/backup/locale/index.ts'
 import { CALCULATOR_WORDS } from '../../features/calculator/locale/index.ts'
 import { monthOf } from '../../features/journal/month.ts'
 import { TERMINAL_WORDS } from '../../features/terminal/locale/index.ts'
-import { SelectMenu } from '../../design/index.ts'
+import { Arrow, Button, SelectMenu } from '../../design/index.ts'
 import { readLastAccount } from '../landing.ts'
 import { APP_WORDS } from '../locale/index.ts'
 import { useWords } from '../locale/useWords.ts'
@@ -25,14 +25,23 @@ import styles from './Sidebar.module.css'
  * Plain anchors where an item is a place (the browser's own link behaviour, middle-click included), a button where it
  * is an action — the calculator opens over the journal it sizes against, so it is offered only on a journal.
  * Room for statistics: one more item in the list.
+ *
+ * **It can be put away** (UX-3 item 5, D-438): the rail slides to nothing and the column takes the room. The toggle is
+ * outside the `<nav>` — fixed at the window's bottom start corner, where the rail is empty — so it is in the same place
+ * whether the sidebar is there or not; hidden, the `<nav>` is `inert`, so nothing in it can be tabbed to or read.
  */
 interface SidebarProps {
   route: Route
+  /** Shown, or put away. */
+  open: boolean
+  onToggle: () => void
+  /** Changes when a restore replaced the journal: the switcher's accounts are read again. */
+  journal: number
   /** Open the calculator over the journal on screen — `MonthPage` owns it and its account. */
   onOpenCalculator: () => void
 }
 
-export function Sidebar({ route, onOpenCalculator }: SidebarProps) {
+export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: SidebarProps) {
   const words = useWords(APP_WORDS).nav
   const accountsWords = useWords(ACCOUNTS_WORDS)
   const terminal = useWords(TERMINAL_WORDS)
@@ -40,7 +49,7 @@ export function Sidebar({ route, onOpenCalculator }: SidebarProps) {
   const backup = useWords(BACKUP_WORDS)
   // Re-read on every move: an archive or a new account changes the switcher, and nothing else would tell it.
   const hash = routeToHash(route)
-  const accounts = useResource(listAccounts, [hash])
+  const accounts = useResource(listAccounts, [hash, journal])
 
   const listed = accounts.data?.filter((account) => account.archived_at === null) ?? []
   const current = route.name === 'month' ? route.accountId : readLastAccount(() => window.localStorage)
@@ -49,8 +58,17 @@ export function Sidebar({ route, onOpenCalculator }: SidebarProps) {
   const today = localDay()
   const journalHash = shown === null ? null : routeToHash({ name: 'month', accountId: shown.id, month: monthOf(today), day: today })
 
+  const toggleLabel = open ? words.hide : words.show
+
   return (
-    <nav className={styles.sidebar} aria-label={words.label} data-sidebar>
+    <>
+      <span className={styles.toggle}>
+        <Button variant="secondary" size="sm" aria-expanded={open} aria-controls="sidebar" aria-label={toggleLabel} title={toggleLabel} data-sidebar-toggle onClick={onToggle}>
+          <Arrow towards={open ? 'start' : 'end'} />
+        </Button>
+      </span>
+      <div className={styles.rail} data-rail={open ? 'shown' : 'hidden'}>
+    <nav className={styles.sidebar} id="sidebar" aria-label={words.label} inert={!open} data-sidebar>
       <div className={styles.switcher}>
         <label className={styles.switcherLabel} htmlFor="account-switcher">
           {words.account}
@@ -82,9 +100,11 @@ export function Sidebar({ route, onOpenCalculator }: SidebarProps) {
             {calculator.title}
           </button>
         </li>
-        <Item section={null} current={section} href="#/accounts?backups" label={backup.title} />
+        <Item section="backups" current={section} href="#/backups" label={backup.title} />
       </ul>
     </nav>
+      </div>
+    </>
   )
 }
 

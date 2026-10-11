@@ -4,6 +4,7 @@ import { localDay } from '../../shared/time.ts'
 import { listAccounts } from '../features/accounts/api.ts'
 import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
 import { ArchivedPage } from '../features/accounts/ArchivedPage.tsx'
+import { BackupsPage } from '../features/backup/BackupsPage.tsx'
 import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
@@ -15,6 +16,7 @@ import { useWords } from './locale/useWords.ts'
 import { landingAccount, readLastAccount, writeLastAccount } from './landing.ts'
 import { Preferences } from './Preferences.tsx'
 import { Sidebar } from './sidebar/Sidebar.tsx'
+import { readSidebarShown, writeSidebarShown } from './sidebar/sidebarShown.ts'
 import { navigateReplacing, useRoute } from './useRoute.ts'
 import styles from './App.module.css'
 
@@ -25,13 +27,17 @@ import styles from './App.module.css'
 const PREFERENCES = <Preferences />
 
 /**
- * The whole app is four routes (`#/terminal` since day 16). Rendering is a plain match on the parsed route — no route
+ * The whole app is a handful of routes (`#/terminal` since day 16, `#/backups` since UX-3). Rendering is a plain match on the parsed route — no route
  * table, no nested layouts, because there is nothing here that needs them.
  */
 export function App() {
   const route = useRoute()
   /** Presses of the sidebar's calculator item: `MonthPage` opens it over the journal it owns (D-367). */
   const [calculatorRequests, setCalculatorRequests] = useState(0)
+  /** Whether the sidebar is shown — his choice, remembered (UX-3 item 5, D-438). It moves even if the browser refuses to store it. */
+  const [sidebarShown, setSidebarShown] = useState(() => readSidebarShown(() => window.localStorage))
+  /** Restores so far: a restore replaces every account, so the sidebar's switcher reads them again. */
+  const [restores, setRestores] = useState(0)
   const words = useWords(APP_WORDS)
   const common = useWords(COMMON_WORDS)
 
@@ -81,7 +87,16 @@ export function App() {
     <ToolbarEndContext value={PREFERENCES}>
       <CalculatorRequests value={calculatorRequests}>
       <div className={styles.shell}>
-      <Sidebar route={route} onOpenCalculator={() => { setCalculatorRequests((count) => count + 1) }} />
+      <Sidebar
+        route={route}
+        open={sidebarShown}
+        onToggle={() => {
+          writeSidebarShown(() => window.localStorage, !sidebarShown)
+          setSidebarShown(!sidebarShown)
+        }}
+        journal={restores}
+        onOpenCalculator={() => { setCalculatorRequests((count) => count + 1) }}
+      />
       <div className={styles.column} data-column>
         {route.name === 'month' ? (
           <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
@@ -89,6 +104,8 @@ export function App() {
           <TerminalPage />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
+        ) : route.name === 'backups' ? (
+          <BackupsPage onRestored={() => { setRestores((count) => count + 1) }} />
         ) : route.name === 'unknown' ? (
           <div className={styles.page}>
             <Toolbar title={words.notFound.title} />
@@ -100,7 +117,7 @@ export function App() {
             </div>
           </div>
         ) : (
-          <AccountsPage backupsOpen={route.name === 'accounts' && route.backups === true} />
+          <AccountsPage />
         )}
       </div>
       </div>

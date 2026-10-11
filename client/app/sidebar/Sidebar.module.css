@@ -2,14 +2,46 @@
  * The sidebar (UX-1 item 4, D-367): the rail's colour, a hairline edge, the text's own size — a list to scan, not a
  * feature to look at (UX rule 9). Sticky, so the switcher is always one press away however far down the day is.
  */
-.sidebar {
+/*
+ * The rail it slides in (UX-3 item 5, D-438): the grid's first track is as wide as this, so narrowing it to nothing is
+ * the slide, and the column takes the room as it goes. The nav inside keeps its 10rem and is clipped, so its words do
+ * not re-wrap on the way. `--motion` is 0ms under `prefers-reduced-motion` (tokens.css); the rule below says so here too.
+ */
+.rail {
   position: sticky;
   inset-block-start: 0;
+  block-size: 100vh;
+  inline-size: 10rem;
+  overflow: hidden;
+  transition: inline-size var(--motion) var(--ease-out);
+}
+
+.rail[data-rail='hidden'] {
+  inline-size: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rail {
+    transition: none;
+  }
+}
+
+/* In the same corner either way: over the rail's empty foot when it is shown, over the page's margin when it is not. */
+.toggle {
+  position: fixed;
+  inset-block-end: var(--space-2);
+  inset-inline-start: var(--space-2);
+  z-index: 1;
+}
+
+.sidebar {
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
-  block-size: 100vh;
-  padding: var(--space-4) var(--space-2);
+  inline-size: 10rem;
+  block-size: 100%;
+  /* The foot is the toggle's. */
+  padding: var(--space-4) var(--space-2) var(--space-8);
   border-inline-end: 1px solid var(--border);
   background: var(--bg-rail);
   overflow-y: auto;

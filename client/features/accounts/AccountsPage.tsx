@@ -7,15 +7,15 @@ import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
-import { BackupPanel } from '../backup/BackupPanel.tsx'
 import { monthOf } from '../journal/month.ts'
 import { GuardSettingsForm } from '../live-guard/settings/GuardSettingsForm.tsx'
 import { AccountReconcile } from '../reconcile/AccountReconcile.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { AccountRow } from './AccountRow.tsx'
+import { ArchiveAccountDialog } from './ArchiveAccountDialog.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
 import { openingBalanceWarning, type OpeningBalanceWarning as OpeningBalanceWarningFacts } from '../../../shared/reconcile/opening-balance-cards.ts'
-import { archiveAccount, createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
+import { createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
 import { OpeningBalanceWarning } from './opening-balance/OpeningBalanceWarning.tsx'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './AccountsPage.module.css'
@@ -29,31 +29,28 @@ import styles from './AccountsPage.module.css'
  */
 type Panel = { mode: 'none' } | { mode: 'create' } | { mode: 'edit'; account: Account }
 
-/** `backupsOpen`: arrived by the sidebar's Backups link (`#/accounts?backups`), so the backup panel opens unfolded. */
-export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean }) {
+/**
+ * **The accounts, and nothing else** (UX-3 item 4, D-437): the archived accounts and the backups each have their own
+ * page and their own sidebar item, so this screen no longer repeats either underneath the list.
+ */
+export function AccountsPage() {
   const accounts = useResource(listAccounts, [])
   const [panel, setPanel] = useState<Panel>({ mode: 'none' })
   const [deleting, setDeleting] = useState<Account | null>(null)
+  const [archiving, setArchiving] = useState<Account | null>(null)
   const [pending, setPending] = useState<{ account: Account; input: AccountInput; warning: OpeningBalanceWarningFacts } | null>(null)
   const [saving, setSaving] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
   const words = useWords(ACCOUNTS_WORDS)
   const common = useWords(COMMON_WORDS)
-  const [archiveError, setArchiveError] = useState<string | null>(null)
   /**
    * The list leaves out what he archived (UX-1 item 4, D-366) — the account and everything in it are still there, on
    * `#/archived`. Everything below that reads "the accounts" reads this.
    */
   const listed = accounts.data?.filter((account) => account.archived_at === null) ?? null
-  const archivedCount = (accounts.data?.length ?? 0) - (listed?.length ?? 0)
 
-  async function handleArchive(account: Account): Promise<void> {
-    setArchiveError(null)
-    try {
-      await archiveAccount(account.id)
-      accounts.reload()
-    } catch {
-      setArchiveError(words.row.archiveError)
-    }
+  function closePanel(): void {
+    setPending(null)
+    setPanel({ mode: 'none' })
   }
 
   async function handleCreate(input: AccountInput): Promise<void> {
@@ -152,9 +149,10 @@ export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean })
               mode="edit"
               account={panel.account}
               onSubmit={(input) => handleEdit(panel.account, input)}
-              onCancel={() => { setPending(null); setPanel({ mode: 'none' }) }}
+              onCancel={closePanel}
             />
-            <GuardSettingsForm accountId={panel.account.id} />
+            {/* Its save closes the panel as the account's own does (UX-3 item 3, D-436) — two saves on one panel, one way out. */}
+            <GuardSettingsForm accountId={panel.account.id} onSaved={closePanel} />
             {pending !== null && (
               <OpeningBalanceWarning
                 warning={pending.warning}
@@ -174,12 +172,6 @@ export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean })
           </section>
         )}
 
-        {archiveError !== null && (
-          <p className={styles.error} role="alert">
-            {archiveError}
-          </p>
-        )}
-
         {listed !== null && listed.length > 0 && (
           <ul className={styles.list}>
             {listed.map((account) => (
@@ -191,8 +183,8 @@ export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean })
                     <Button size="sm" variant="ghost" onClick={() => { setPanel({ mode: 'edit', account }) }}>
                       {words.row.edit}
                     </Button>
-                    {/* Reversible, so no confirmation (as a withdrawn plan, D-359): it moves to `#/archived`, whole. */}
-                    <Button size="sm" variant="ghost" data-archive-account onClick={() => { void handleArchive(account) }}>
+                    {/* Reversible, and asked about all the same since UX-3 (D-439): it moves to `#/archived`, whole. */}
+                    <Button size="sm" variant="ghost" data-archive-account onClick={() => { setArchiving(account) }}>
                       {words.row.archive}
                     </Button>
                     <Button size="sm" variant="danger" onClick={() => { setDeleting(account) }}>
@@ -206,21 +198,19 @@ export function AccountsPage({ backupsOpen = false }: { backupsOpen?: boolean })
           </ul>
         )}
 
-        {/*
-          Below the accounts, not above them: this screen is about the accounts, and a backup
-          panel at the top would be the first thing read every time for something done once a
-          week. It sits outside the `accounts.data` guard on purpose — a journal with no accounts
-          can still hold a backup worth restoring, and that is exactly the situation after the
-          mistake a restore exists to undo.
-        */}
-        {archivedCount > 0 && (
-          <Button variant="ghost" size="sm" data-archived-link onClick={() => { navigate({ name: 'archived' }) }}>
-            {words.archived.link(archivedCount)}
-          </Button>
-        )}
-
-        <BackupPanel onRestored={accounts.reload} open={backupsOpen} />
       </div>
+
+      {archiving !== null && (
+        <ArchiveAccountDialog
+          accountId={archiving.id}
+          accountName={archiving.name}
+          onCancel={() => { setArchiving(null) }}
+          onArchived={() => {
+            setArchiving(null)
+            accounts.reload()
+          }}
+        />
+      )}
 
       {deleting !== null && (
         <DeleteAccountDialog

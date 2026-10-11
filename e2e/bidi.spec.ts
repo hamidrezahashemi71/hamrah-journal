@@ -212,7 +212,7 @@ test.describe('in Farsi', () => {
         json: { backup: { name: 'backup-served', created_at: '2026-09-12T14:30:00+03:30', ...counts }, journal: counts },
       })
     })
-    await page.goto('/#/accounts')
+    await page.goto('/#/backups')
 
     const status = page.getByText(/^آخرین پشتیبان: /)
     await expect(status).toHaveText('آخرین پشتیبان: 12 Sep ساعت 14:30 — 2 حساب، 40 کارت، 12 اسکرین‌شات.')

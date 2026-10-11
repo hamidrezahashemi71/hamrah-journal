@@ -2,12 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import { parseRoute, routeToHash, type Route } from './routes.ts'
 
-/** `#/archived` and `#/accounts?backups` (UX-1 item 4). Their own file, so `routes.test.ts` stays as it was. */
-describe('the archived accounts and the backups link', () => {
+/** `#/archived` (UX-1 item 4) and `#/backups` (UX-3 item 4). Their own file, so `routes.test.ts` stays as it was. */
+describe('the archived accounts and the backups page', () => {
   it('parses each, and builds the same hash back', () => {
     const cases: [string, Route][] = [
       ['#/archived', { name: 'archived' }],
-      ['#/accounts?backups', { name: 'accounts', backups: true }],
+      ['#/backups', { name: 'backups' }],
       ['#/accounts', { name: 'accounts' }],
     ]
     for (const [hash, route] of cases) {
@@ -18,5 +18,11 @@ describe('the archived accounts and the backups link', () => {
 
   it('is not found with anything after it', () => {
     expect(parseRoute('#/archived/x')).toEqual({ name: 'unknown' })
+    expect(parseRoute('#/backups/x')).toEqual({ name: 'unknown' })
+  })
+
+  /** UX-3: the panel left the accounts page, so its old address is the accounts page and nothing more. */
+  it('reads the old backups link as the accounts page', () => {
+    expect(parseRoute('#/accounts?backups')).toEqual({ name: 'accounts' })
   })
 })

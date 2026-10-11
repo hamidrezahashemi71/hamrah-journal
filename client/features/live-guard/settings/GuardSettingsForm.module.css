@@ -54,11 +54,6 @@
   gap: var(--space-3);
 }
 
-.saved {
-  font-size: var(--text-sm);
-  color: var(--text-secondary);
-}
-
 .error {
   margin: 0;
   padding: var(--space-2) var(--space-3);

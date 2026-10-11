@@ -1,6 +1,7 @@
 import { parseDecimalToScaled } from '../../../shared/price.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Field, TextInput } from '../../design/index.ts'
+import { Field, PERCENT_STEP, StepperInput, type StepSpec } from '../../design/index.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 
 /**
@@ -30,6 +31,21 @@ export type ThresholdParse =
 
 const TWO_DECIMALS = 100
 
+/** 0.01 to 100.00 — the range both percentage columns CHECK — and an R:R above zero, with no most. */
+const PERCENT = { min: 1, max: 10_000 } as const
+const RR_LEAST = 1
+
+/**
+ * The step buttons (UX-3 item 2): a quarter at a time, within the same ranges `parseThresholds` refuses outside of. An
+ * empty box starts from the figure its placeholder shows. The starting balance and the MetaTrader account have none,
+ * on purpose: money has no natural step and a wheel on it is a hazard, and an account number is a name, not a quantity.
+ */
+const STEPS = {
+  riskPctMax: { scale: TWO_DECIMALS, step: PERCENT_STEP, ...PERCENT, start: 100 },
+  rrMin: { scale: TWO_DECIMALS, step: PERCENT_STEP, min: RR_LEAST, max: null, start: 200 },
+  dailyLossMax: { scale: TWO_DECIMALS, step: PERCENT_STEP, ...PERCENT, start: 300 },
+} as const satisfies Record<keyof ThresholdTexts, StepSpec>
+
 /** Empty to null, text to an integer at two decimals, anything else to a refusal beside the box. */
 export function parseThresholds(texts: ThresholdTexts): ThresholdParse {
   const riskPctMax = readTwoDecimals(texts.riskPctMax)
@@ -39,7 +55,7 @@ export function parseThresholds(texts: ThresholdTexts): ThresholdParse {
 
   if (!isPercentage(riskPctMax)) refused.riskPctMax = true
   if (!isPercentage(dailyLossMax)) refused.dailyLossMax = true
-  if (rrMin === undefined || (rrMin !== null && rrMin < 1)) {
+  if (rrMin === undefined || (rrMin !== null && rrMin < RR_LEAST)) {
     refused.rrMin = true
   }
 
@@ -51,7 +67,7 @@ export function parseThresholds(texts: ThresholdTexts): ThresholdParse {
 
 /** Empty, or a percentage from 0.01 to 100.00 — the range both percentage columns CHECK. */
 function isPercentage(value: number | null | undefined): boolean {
-  return value === null || (value !== undefined && value >= 1 && value <= 10_000)
+  return value === null || (value !== undefined && value >= PERCENT.min && value <= PERCENT.max)
 }
 
 /** `null` for an empty box, `undefined` for one that is not a number at two decimals. */
@@ -74,6 +90,7 @@ export function ThresholdFields({
   refused: ThresholdRefusals
 }) {
   const words = useWords(ACCOUNTS_WORDS).form
+  const labels = useWords(COMMON_WORDS).step
 
   return (
     <>
@@ -83,7 +100,7 @@ export function ThresholdFields({
         {...(refused.riskPctMax === true ? { error: words.maxRiskError } : {})}
       >
         {({ id, describedBy, invalid }) => (
-          <TextInput
+          <StepperInput
             id={id}
             aria-describedby={describedBy}
             invalid={invalid}
@@ -91,6 +108,9 @@ export function ThresholdFields({
             dir="ltr"
             value={texts.riskPctMax}
             placeholder="1.00"
+            step={STEPS.riskPctMax}
+            labels={labels}
+            onStep={(text) => { onChange({ ...texts, riskPctMax: text }) }}
             onChange={(event) => { onChange({ ...texts, riskPctMax: event.target.value }) }}
           />
         )}
@@ -102,7 +122,7 @@ export function ThresholdFields({
         {...(refused.rrMin === true ? { error: words.minRrError } : {})}
       >
         {({ id, describedBy, invalid }) => (
-          <TextInput
+          <StepperInput
             id={id}
             aria-describedby={describedBy}
             invalid={invalid}
@@ -110,6 +130,9 @@ export function ThresholdFields({
             dir="ltr"
             value={texts.rrMin}
             placeholder="2.00"
+            step={STEPS.rrMin}
+            labels={labels}
+            onStep={(text) => { onChange({ ...texts, rrMin: text }) }}
             onChange={(event) => { onChange({ ...texts, rrMin: event.target.value }) }}
           />
         )}
@@ -121,7 +144,7 @@ export function ThresholdFields({
         {...(refused.dailyLossMax === true ? { error: words.dailyLossError } : {})}
       >
         {({ id, describedBy, invalid }) => (
-          <TextInput
+          <StepperInput
             id={id}
             aria-describedby={describedBy}
             invalid={invalid}
@@ -129,6 +152,9 @@ export function ThresholdFields({
             dir="ltr"
             value={texts.dailyLossMax}
             placeholder="3.00"
+            step={STEPS.dailyLossMax}
+            labels={labels}
+            onStep={(text) => { onChange({ ...texts, dailyLossMax: text }) }}
             onChange={(event) => { onChange({ ...texts, dailyLossMax: event.target.value }) }}
           />
         )}

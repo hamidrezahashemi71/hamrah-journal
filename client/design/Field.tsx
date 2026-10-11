@@ -1,4 +1,4 @@
-import { useId, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
+import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
 import styles from './Field.module.css'
 
@@ -66,6 +66,8 @@ export function Field({ label, hint, error, children }: FieldProps) {
 type TextInputProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'className' | 'dir'> & {
   invalid?: boolean
   dir?: 'auto' | 'ltr'
+  /** A plain prop in React 19, spread onto the element with the rest — `StepperInput` listens for the wheel on it. */
+  ref?: Ref<HTMLInputElement>
 }
 
 export function TextInput({ invalid = false, dir = 'auto', ...props }: TextInputProps) {

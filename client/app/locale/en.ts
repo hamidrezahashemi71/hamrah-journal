@@ -18,6 +18,9 @@ const en = {
     account: 'Account',
     journal: 'Journal',
     calculatorNeedsAccount: "Open an account's journal to size a position against its balance.",
+    /** The sidebar's own toggle (UX-3 item 5) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
+    hide: 'Hide sidebar',
+    show: 'Show sidebar',
   },
 }
 

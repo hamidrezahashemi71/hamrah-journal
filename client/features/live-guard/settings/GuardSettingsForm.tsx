@@ -3,10 +3,12 @@ import { useState, type FormEvent } from 'react'
 import type { GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, TextInput } from '../../../design/index.ts'
+import { Button, Field, StepperInput, TextInput } from '../../../design/index.ts'
+import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { readGuardSettings, saveGuardSettings } from '../api.ts'
 import { LIVE_GUARD_WORDS } from '../locale/index.ts'
-import { parseGuardSettings, textsOf, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
+import { maskClock } from './clockMask.ts'
+import { parseGuardSettings, STEP_OF, textsOf, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
 import styles from './GuardSettingsForm.module.css'
 
 /**
@@ -21,8 +23,12 @@ import styles from './GuardSettingsForm.module.css'
  *
  * Validation only; no rule lives here. An empty box switches its rule off, which is how R6 and R7 start. A save that
  * fails keeps what he typed (UX rule 4), and the form is its own — saving it never touches the account above.
+ *
+ * **UX-3:** a count or a percentage has its two step buttons (`STEP_OF`); a clock box writes its own colon
+ * (`maskClock`); and a save that went through tells the page (`onSaved`), which closes the panel as the account's own
+ * save does — so there is no "Saved." line any more: the panel closing is the answer.
  */
-export function GuardSettingsForm({ accountId }: { accountId: string }) {
+export function GuardSettingsForm({ accountId, onSaved }: { accountId: string; onSaved: () => void }) {
   const words = useWords(LIVE_GUARD_WORDS).settings
   const { data, error } = useResource((signal) => readGuardSettings(accountId, signal), [accountId])
 
@@ -31,18 +37,19 @@ export function GuardSettingsForm({ accountId }: { accountId: string }) {
       <h3 className={styles.title}>{words.title}</h3>
       <p className={styles.intro}>{words.intro}</p>
       {error !== null && <p className={styles.error} role="alert">{words.loadError}</p>}
-      {data !== null && <Loaded key={accountId} accountId={accountId} stored={data} />}
+      {data !== null && <Loaded key={accountId} accountId={accountId} stored={data} onSaved={onSaved} />}
     </section>
   )
 }
 
-function Loaded({ accountId, stored }: { accountId: string; stored: GuardSettings }) {
+function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: GuardSettings; onSaved: () => void }) {
   const words = useWords(LIVE_GUARD_WORDS).settings
+  const step = useWords(COMMON_WORDS).step
   const errorText = useErrorText()
   const [texts, setTexts] = useState<GuardSettingsTexts>(() => textsOf(stored))
   const [autoRecord, setAutoRecord] = useState(stored.auto_record === 1)
   const [refused, setRefused] = useState<GuardSettingsRefusals>({})
-  const [state, setState] = useState<{ phase: 'idle' | 'saving' | 'saved' } | { phase: 'failed'; error: string }>({ phase: 'idle' })
+  const [state, setState] = useState<{ phase: 'idle' | 'saving' } | { phase: 'failed'; error: string }>({ phase: 'idle' })
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
@@ -52,34 +59,34 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
 
     setState({ phase: 'saving' })
     try {
-      // What the server stored is what is shown: `9:00` comes back as `09:00`, `2.5` as `2.50`.
-      const saved = await saveGuardSettings(accountId, parsed.settings)
-      setTexts(textsOf(saved))
-      setAutoRecord(saved.auto_record === 1)
-      setState({ phase: 'saved' })
+      await saveGuardSettings(accountId, parsed.settings)
+      onSaved()
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.
       setState({ phase: 'failed', error: errorText(cause, words.saveError) })
     }
   }
 
-  const box = (name: keyof GuardSettingsTexts, label: string, hint: string, error: string, placeholder: string, mode: 'numeric' | 'decimal' | 'text') => (
-    <Field label={label} hint={hint} {...(refused[name] === true ? { error } : {})}>
-      {({ id, describedBy, invalid }) => (
-        <TextInput
-          id={id}
-          aria-describedby={describedBy}
-          invalid={invalid}
-          inputMode={mode}
-          dir="ltr"
-          value={texts[name]}
-          placeholder={placeholder}
-          data-guard-setting={name}
-          onChange={(event) => { setTexts({ ...texts, [name]: event.target.value }); setState({ phase: 'idle' }) }}
-        />
-      )}
-    </Field>
-  )
+  const type = (name: keyof GuardSettingsTexts, text: string): void => {
+    setTexts({ ...texts, [name]: text })
+    setState({ phase: 'idle' })
+  }
+
+  const box = (name: keyof GuardSettingsTexts, label: string, hint: string, error: string, placeholder: string, mode: 'numeric' | 'decimal' | 'clock') => {
+    const spec = STEP_OF[name]
+    return (
+      <Field label={label} hint={hint} {...(refused[name] === true ? { error } : {})}>
+        {({ id, describedBy, invalid }) => {
+          const shared = { id, 'aria-describedby': describedBy, invalid, dir: 'ltr', value: texts[name], placeholder, 'data-guard-setting': name } as const
+          if (mode === 'clock') {
+            return <TextInput {...shared} inputMode="numeric" maxLength={5} onChange={(event) => { type(name, maskClock(event.target.value)) }} />
+          }
+          if (spec === undefined) return <TextInput {...shared} inputMode={mode} onChange={(event) => { type(name, event.target.value) }} />
+          return <StepperInput {...shared} inputMode={mode} step={spec} labels={step} onStep={(text) => { type(name, text) }} onChange={(event) => { type(name, event.target.value) }} />
+        }}
+      </Field>
+    )
+  }
 
   return (
     <form className={styles.form} onSubmit={(event) => void handleSubmit(event)} noValidate>
@@ -88,12 +95,12 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
         {box('revengeMinutes', words.revenge, words.revengeHint, words.revengeError, '15', 'numeric')}
         {box('drawdownMax', words.drawdown, words.drawdownHint, words.drawdownError, '3.00', 'decimal')}
         {box('maxTrades', words.maxTrades, words.maxTradesHint, words.maxTradesError, '', 'numeric')}
-        {box('allowedFrom', words.hoursFrom, words.hoursHint, words.hoursError, '09:00', 'text')}
-        {box('allowedTo', words.hoursTo, words.hoursHint, words.hoursError, '21:00', 'text')}
+        {box('allowedFrom', words.hoursFrom, words.hoursHint, words.hoursError, '09:00', 'clock')}
+        {box('allowedTo', words.hoursTo, words.hoursHint, words.hoursError, '21:00', 'clock')}
         {box('budget', words.budget, words.budgetHint, words.budgetError, '2.00', 'decimal')}
         {box('lockTrigger', words.lockTrigger, words.lockTriggerHint, words.lockTriggerError, '2.00', 'decimal')}
         {box('lockLevel', words.lockLevel, words.lockLevelHint, words.lockLevelError, '1.00', 'decimal')}
-        {box('rollover', words.rollover, words.rolloverHint, words.rolloverError, '', 'text')}
+        {box('rollover', words.rollover, words.rolloverHint, words.rolloverError, '', 'clock')}
         {box('maxAdds', words.maxAdds, words.maxAddsHint, words.maxAddsError, '2', 'numeric')}
       </div>
       <label className={styles.tick}>
@@ -104,7 +111,6 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
       {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
       {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}
       <div className={styles.actions}>
-        {state.phase === 'saved' && <span className={styles.saved} role="status">{words.saved}</span>}
         <Button variant="secondary" type="submit" disabled={state.phase === 'saving'}>
           {state.phase === 'saving' ? words.saving : words.save}
         </Button>

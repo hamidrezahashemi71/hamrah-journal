@@ -7,6 +7,9 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  * **The last account, and archiving one** (UX-1 item 4, D-365, D-366). The app always opened on the first account ever
  * created — the old Alpari his broker closed. Now it opens on the one he used last. And an account can be archived: it
  * leaves the list, keeps every card, is shown on `#/archived` with no badge, and comes back whole.
+ *
+ * **UX-3:** archiving asks first (D-439) — "Cancel" archives nothing — and the way to the archived accounts is the
+ * sidebar's item; the accounts page no longer repeats it under the list (D-437).
  */
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
@@ -33,16 +36,34 @@ test('an empty address opens the account used last, not the oldest', async ({ pa
   expect(await landedOn(page)).toBe(notFirst)
 })
 
-test('archiving moves an account to its own page with every card, and "Back to accounts" puts it back', async ({ page }) => {
+test('archiving asks first, then moves an account to its own page with every card, and "Back to accounts" puts it back', async ({ page }) => {
   const kept = await accountByApi(page, 'Archive — kept', NO_RULES)
   const { today } = todayAndYesterday()
   await postCard(page, { account_id: kept, kind: 'NOTE', day: today, body: 'Still here after the archive' })
 
   await page.goto('/#/accounts')
+  const archivedAt = async (): Promise<string | null | undefined> =>
+    ((await (await page.request.get('/api/accounts')).json()) as { id: string; archived_at: string | null }[]).find((account) => account.id === kept)?.archived_at
+  const dialog = page.getByRole('dialog')
+
+  // One press only asks. "Cancel" archives nothing: the row is still there, and so says the server.
   await rowOf(page, kept).getByRole('button', { name: 'Archive', exact: true }).click()
+  await expect(dialog.getByRole('heading')).toHaveText('Archive Archive — kept?')
+  await expect(dialog).toContainText('It moves to Archived accounts with all its cards and images. You can put it back any time.')
+  expect(await archivedAt(), 'nothing is archived by the first press').toBeNull()
+  await dialog.getByRole('button', { name: 'Cancel' }).click()
+  await expect(dialog).toHaveCount(0)
+  await expect(rowOf(page, kept)).toBeVisible()
+  expect(await archivedAt(), 'nor by "Cancel"').toBeNull()
+
+  await rowOf(page, kept).getByRole('button', { name: 'Archive', exact: true }).click()
+  await dialog.getByRole('button', { name: 'Archive', exact: true }).click()
+  await expect(dialog).toHaveCount(0)
   await expect(rowOf(page, kept)).toHaveCount(0)
 
-  await page.getByRole('button', { name: /^Archived accounts \(\d+\)$/ }).click()
+  // The archived accounts are the sidebar's item; the page itself no longer links to them.
+  await expect(page.locator('[data-column]').getByRole('button', { name: /Archived accounts/ })).toHaveCount(0)
+  await page.getByRole('navigation', { name: 'Journal navigation' }).getByRole('link', { name: 'Archived accounts', exact: true }).click()
   await expect(page).toHaveURL(/#\/archived$/)
   const row = rowOf(page, kept)
   await expect(row).toContainText('Archive — kept')

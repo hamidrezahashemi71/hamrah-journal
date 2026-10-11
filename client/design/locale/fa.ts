@@ -16,6 +16,11 @@ const fa = {
     light: 'روشن',
     dark: 'تیره',
   },
+  /** UX-3 — §46، پیشنهادی. */
+  step: {
+    increase: 'افزایش',
+    decrease: 'کاهش',
+  },
   requestFailed: (status: number): string => `درخواست ناموفق بود (${String(status)})`,
   delete: {
     keep: 'نگه‌داشتن',

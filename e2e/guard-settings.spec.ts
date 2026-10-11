@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { accountByApi } from './account-api.ts'
 
@@ -8,6 +8,10 @@ import { accountByApi } from './account-api.ts'
  *
  * What it holds: an account that never saved the form shows his current rules; a bad box is refused beside itself
  * and nothing is sent; what is saved reads back as typed; and an empty box is "off", stored as null.
+ *
+ * **UX-3:** a save that went through closes the edit panel, as the account's own save does (D-436) — so what was stored
+ * is read on the form opened again; a clock box writes its own colon; and a count or a percentage has two step buttons
+ * and answers the wheel only while it holds the focus (D-435).
  */
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 
@@ -72,7 +76,7 @@ test('a bad box is refused beside itself, nothing is sent, and what was typed st
   expect(await stored(page, accountId)).toMatchObject({ no_stop_seconds: 60, drawdown_max_bp: 300, allowed_from_minute: null, lock_level_bp: 100, rollover_minute: null })
 })
 
-test('what is saved reads back as typed, an empty box is off, and the account’s own form stays open', async ({ page }, testInfo) => {
+test('what is saved reads back as typed, an empty box is off, and the save closes the panel', async ({ page }, testInfo) => {
   const name = `Guard form save (${testInfo.project.name})`
   const accountId = await accountByApi(page, name, NO_RULES)
   const { form, box } = await openTheForm(page, name)
@@ -92,29 +96,126 @@ test('what is saved reads back as typed, an empty box is off, and the account’
   const recording = form.getByLabel('Record trades from MetaTrader automatically')
   await expect(recording).toBeChecked()
   await recording.uncheck()
+  // The colon is the mask's, and a colon he typed after one digit is honoured: these two are 09:00 and 00:00 on screen.
+  await expect(box('allowedFrom')).toHaveValue('09:00')
+  await expect(box('rollover')).toHaveValue('00:00')
   await form.getByRole('button', { name: 'Save thresholds' }).click()
-  await expect(form.getByRole('status')).toHaveText('Saved.')
+  // UX-3: the panel closes — this form and the account's own with it — as the account's own save does.
+  await expect(form).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
 
   expect(await stored(page, accountId)).toEqual({
     no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 3, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
     budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0, auto_record: 0,
   })
-  // Midnight is a time, not "off": it comes back as 00:00, and the budget as it is stored.
-  await expect(box('rollover')).toHaveValue('00:00')
-  await expect(box('budget')).toHaveValue('1.50')
-  // What the server stored is what is shown, and saving this form did not close or submit the account's.
-  await expect(box('allowedFrom')).toHaveValue('09:00')
-  await expect(box('drawdownMax')).toHaveValue('2.50')
-  await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
-
   const again = await openTheForm(page, name)
+  // What the server stored is what is shown: `2.5` as `2.50`, the budget as it is stored.
+  await expect(again.box('budget')).toHaveValue('1.50')
+  await expect(again.box('allowedFrom')).toHaveValue('09:00')
+  await expect(again.box('drawdownMax')).toHaveValue('2.50')
   await expect(again.form.getByLabel('Record trades from MetaTrader automatically')).not.toBeChecked()
   await expect(again.box('noStopSeconds')).toHaveValue('45')
   await expect(again.box('revengeMinutes')).toHaveValue('')
   await expect(again.box('maxTrades')).toHaveValue('3')
   await expect(again.box('allowedTo')).toHaveValue('21:00')
   await expect(again.box('lockTrigger')).toHaveValue('')
+  // Midnight is a time, not "off": it comes back as 00:00.
   await expect(again.box('rollover')).toHaveValue('00:00')
   // No add at all is a rule, not "off": it comes back as 0.
   await expect(again.box('maxAdds')).toHaveValue('0')
+})
+
+test('a clock box writes its own colon, and a time that is not one is refused on save as it always was', async ({ page }, testInfo) => {
+  const name = `Guard form clock (${testInfo.project.name})`
+  const accountId = await accountByApi(page, name, NO_RULES)
+  const { form, box } = await openTheForm(page, name)
+
+  await box('rollover').pressSequentially('2355')
+  await expect(box('rollover')).toHaveValue('23:55')
+  // A backspace over the third digit takes the colon with it — it never sticks on it.
+  await box('rollover').press('Backspace')
+  await expect(box('rollover')).toHaveValue('23:5')
+  await box('rollover').press('Backspace')
+  await expect(box('rollover')).toHaveValue('23')
+  await box('rollover').pressSequentially('55x9')
+  await expect(box('rollover'), 'four digits and nothing else').toHaveValue('23:55')
+
+  await box('allowedFrom').pressSequentially('0900')
+  await expect(box('allowedFrom')).toHaveValue('09:00')
+  // The mask does not judge: 25:99 can be typed, and the save refuses it with the sentence it always had.
+  await box('allowedTo').pressSequentially('2599')
+  await expect(box('allowedTo')).toHaveValue('25:99')
+  await form.getByRole('button', { name: 'Save thresholds' }).click()
+  await expect(form.getByText('Enter a time like 09:00.')).toBeVisible()
+  await expect(box('allowedTo')).toHaveAttribute('aria-invalid', 'true')
+  await expect(box('allowedTo')).toHaveValue('25:99')
+  expect(await stored(page, accountId)).toMatchObject({ rollover_minute: null, allowed_from_minute: null, allowed_to_minute: null })
+})
+
+test('a number box steps by its two buttons within its range, and by the wheel only while it holds the focus', async ({ page }, testInfo) => {
+  const name = `Guard form steps (${testInfo.project.name})`
+  await accountByApi(page, name, NO_RULES)
+  const { form, box } = await openTheForm(page, name)
+  const press = (target: Locator, label: 'Increase' | 'Decrease') => target.locator('..').getByRole('button', { name: label }).click()
+
+  // A count moves by one, a percentage by a quarter.
+  await press(box('noStopSeconds'), 'Increase')
+  await expect(box('noStopSeconds')).toHaveValue('61')
+  await press(box('noStopSeconds'), 'Decrease')
+  await press(box('noStopSeconds'), 'Decrease')
+  await expect(box('noStopSeconds')).toHaveValue('59')
+  await press(box('drawdownMax'), 'Increase')
+  await expect(box('drawdownMax')).toHaveValue('3.25')
+
+  // It stops at the schema's least and most.
+  await box('maxAdds').fill('10')
+  await press(box('maxAdds'), 'Increase')
+  await expect(box('maxAdds')).toHaveValue('10')
+  await box('maxAdds').fill('0')
+  await press(box('maxAdds'), 'Decrease')
+  await expect(box('maxAdds')).toHaveValue('0')
+
+  // An empty box is "off": a press starts it — here from the least, R6 having no usual value.
+  await expect(box('maxTrades')).toHaveValue('')
+  await press(box('maxTrades'), 'Increase')
+  await expect(box('maxTrades')).toHaveValue('1')
+
+  // A clock has no one natural step, so no buttons; the account's own rules above have theirs.
+  await expect(box('rollover').locator('..').getByRole('button')).toHaveCount(0)
+  const maxRisk = page.getByLabel('Max risk per trade (%)')
+  await press(maxRisk, 'Increase')
+  await expect(maxRisk, 'empty starts from the figure its placeholder shows').toHaveValue('1.00')
+  await press(maxRisk, 'Increase')
+  await expect(maxRisk).toHaveValue('1.25')
+  // Money has no step: the starting balance is a plain box.
+  await expect(page.getByLabel('Starting balance').locator('..').getByRole('button')).toHaveCount(0)
+
+  // --- The wheel. Focused: the box moves and the page does not.
+  const scrollY = (): Promise<number> => page.evaluate(() => window.scrollY)
+  const revenge = box('revengeMinutes')
+  await revenge.focus()
+  await revenge.hover()
+  const held = await scrollY()
+  await page.mouse.wheel(0, -100)
+  await expect(revenge).toHaveValue('16')
+  await page.mouse.wheel(0, 100)
+  await page.mouse.wheel(0, 100)
+  await expect(revenge).toHaveValue('14')
+  expect(await scrollY(), 'the page stayed where it was').toBe(held)
+
+  // Focused and empty: the wheel must not switch a rule on.
+  await revenge.fill('')
+  await page.mouse.wheel(0, -100)
+  await page.mouse.wheel(0, 100)
+  await expect(revenge).toHaveValue('')
+  await revenge.fill('14')
+
+  // Not focused, the pointer still over it: the page scrolls past, and the box is as it was.
+  await form.getByRole('heading', { name: 'Live guard' }).click()
+  await revenge.hover()
+  await expect(revenge).not.toBeFocused()
+  const before = await scrollY()
+  await page.mouse.wheel(0, 100)
+  await expect.poll(scrollY, 'the page scrolled').toBeGreaterThan(before)
+  await expect(revenge).toHaveValue('14')
 })

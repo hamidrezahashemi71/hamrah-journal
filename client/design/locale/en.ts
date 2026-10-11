@@ -21,6 +21,11 @@ const en = {
     light: 'Light',
     dark: 'Dark',
   },
+  /** The two step buttons beside a number box (UX-3 item 2) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
+  step: {
+    increase: 'Increase',
+    decrease: 'Decrease',
+  },
   requestFailed: (status: number): string => `Request failed (${String(status)})`,
   delete: {
     keep: 'Keep it',

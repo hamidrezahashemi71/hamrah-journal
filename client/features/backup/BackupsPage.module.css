@@ -1,0 +1,13 @@
+/* The backups page (UX-3 item 4): the accounts page's own frame, holding the one panel. */
+.page {
+  min-height: 100vh;
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4);
+}

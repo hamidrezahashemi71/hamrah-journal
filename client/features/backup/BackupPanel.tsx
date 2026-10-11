@@ -27,8 +27,8 @@ const BACKUPS_FOLDER = 'data/backups'
 const DATA_FOLDER = 'data'
 
 /**
- * Backup and restore (SPEC.md §2), on the accounts screen — the one page that is about the
- * journal as a whole rather than about one account's month.
+ * Backup and restore (SPEC.md §2) — on `#/backups`, a page of its own since UX-3 (D-437); it was a panel on the
+ * accounts screen until then.
  *
  * **Since 14d the journal backs itself up** with the first change of each day, and this panel is where
  * that is said: one quiet line, never a toast (D-212). Restore picks from the list of kept backups
@@ -43,7 +43,7 @@ const DATA_FOLDER = 'data'
  * line stays: the chevron, the title, the last backup with its counts, and "Back up now". Unfolding shows the rest, and
  * restore is still two presses to its dialog (unfold, then the backup's Restore). **A problem is never folded away**:
  * a failed daily backup or a list that could not be read holds it open, and what a press said shows either way.
- * `open` is the sidebar's Backups link (`#/accounts?backups`), which arrives unfolded.
+ * `open` is `BackupsPage`'s: on its own page it arrives unfolded.
  */
 export function BackupPanel({ onRestored, open: openFromLink = false }: { onRestored: () => void; open?: boolean }) {
   const state = useResource(readBackupState, [])
