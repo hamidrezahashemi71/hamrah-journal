@@ -2,6 +2,7 @@ import { cardsOfKind } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import type { Card } from '../schemas/card.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
+import type { RemovedTicket } from '../schemas/deleted-ticket.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import { resultFillFor } from '../result-fill.ts'
 import { deletedHolding, resultTwinOf, twinFacts } from './look-alikes.ts'
@@ -26,7 +27,7 @@ export interface ResultRowsInput {
   readonly ticketed: readonly Card[]
   /** The live cards of the days in scope; a row's typed look-alikes are the ones filed on its own day. */
   readonly scopeCards: readonly Card[]
-  readonly deletedTicketed: readonly Card[]
+  readonly deletedTicketed: readonly RemovedTicket[]
   /** This sync's `#trade` rows, already decided. */
   readonly tradeRows: readonly SyncRow[]
   readonly instantOf: (stamp: number) => string

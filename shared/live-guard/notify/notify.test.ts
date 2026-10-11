@@ -36,6 +36,7 @@ describe('the words of a push', () => {
     expect(say('R9', { used_minor: 250_000, budget_minor: 200_000 })).toBe('R9 risk used 2500.00 USD is over your daily risk budget 2000.00 USD')
     expect(say('R10', { symbol: 'XAUUSD', leg_index: 2, legs_at_risk: 1 })).toBe('R10 XAUUSD leg 2 added while an earlier leg is not at break-even')
     expect(say('R11', { symbol: 'XAUUSD', leg_index: 2, risk_minor: 51_200, allowed_risk_minor: 50_000 })).toBe('R11 XAUUSD leg 2 risks 512.00 USD - the formula allows 500.00 USD')
+    expect(say('R11', { symbol: 'XAUUSD', leg_index: 1, risk_minor: 94_000, exit_cost_minor: 6_580, allowed_risk_minor: 100_000 })).toBe('R11 XAUUSD leg 1 risks 1005.80 USD - the formula allows 1000.00 USD')
     expect(say('R12', { symbol: 'XAUUSD', adds: 3, max_adds: 2 })).toBe('R12 XAUUSD add 3 - your maximum is 2')
     expect(say('R13', { day_pnl_minor: 201_000, lock_level_minor: 100_000 })).toBe('R13 profit lock - the day is up 2010.00 USD. No new entries - move stops to keep 1000.00 USD')
     expect(say('R13a', { secured_minor: -5_000, lock_level_minor: 100_000 })).toBe('R13a profit lock - your stops do not keep 1000.00 USD yet')

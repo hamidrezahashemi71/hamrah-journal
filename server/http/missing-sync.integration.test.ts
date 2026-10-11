@@ -158,7 +158,7 @@ describe('sync what is missing', () => {
    * **A trade synced onto a past day freezes that day's starting balance, never today's** (owner's ruling, 23B-3).
    * Opening 10,000.00; a loss he typed on 10-07 of 1,000.00. The 10-05 trade started from 10,000.00; a second trade, on
    * 10-06, from 10,000.00 less the first's 0.07 commission — a card the same confirm writes, a day earlier. "Now" would
-   * have frozen 9,000.00 on both. Red with `withPastDayDenominators` removed from the apply.
+   * have frozen 9,000.00 on both. Red with `withDenominators` removed from the plan (`server/domain/sync-plan.ts`).
    */
   it('freezes each past day’s starting balance on the trades it writes there, counting what the same confirm adds', async () => {
     const OPEN_10_06 = deal({ ticket: 'DEAL:900000004', order: 900_000_004, position_id: 779, commission_minor: -9, broker_time_unix: MIDNIGHT + 3_600 })

@@ -4,7 +4,7 @@ import type { ReactNode } from 'react'
  * The live guard's alerts and its status line (5L-A) — `FARSI_COPY_REVIEW.md` §40, **APPROVED by the owner,
  * 2026-10-10**. Every figure arrives already formatted, Latin, and is isolated in the Farsi. The budget's words
  * (5L-B1: R9, R13–R16, the budget line, four boxes of the form) are §42, APPROVED 2026-10-11. The pyramid's words
- * (5L-B2: R10–R12 and the max-adds box) are §43, PROPOSED around the four words he ruled.
+ * (5L-B2: R10–R12 and the max-adds box) are §43, APPROVED 2026-10-11 around the four words he ruled.
  */
 const words = {
   /** The strip's accessible name. */
@@ -33,6 +33,10 @@ const words = {
     R14: (positions: string, left: string): ReactNode => `Open positions: ${positions} — the broker’s day ends in ${left}.`,
     R15: (budget: string): ReactNode => `Today: daily risk budget ${budget}.`,
     R16: (symbol: string, from: string, to: string): ReactNode => `${symbol}: the stop was moved away from price, ${from} to ${to}.`,
+    /** 5L-B — `FARSI_COPY_REVIEW.md` §44, PROPOSED around «دلیل» and «ثبت خودکار معامله‌ها», which he ruled. */
+    R17: (symbol: string, at: string): ReactNode => `Write the reason for ${symbol} ${at}.`,
+    R18: (net: string, alerts: string, without: string): ReactNode => `The day ended: net ${net} · alerts ${alerts} · trades without a reason ${without}.`,
+    R19: (symbol: string, position: string): ReactNode => `${symbol} ${position} was not recorded automatically — open “Sync this day” to see why.`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
@@ -115,6 +119,8 @@ const words = {
     maxAdds: 'Max adds per pyramid',
     maxAddsHint: '2 is three legs. An empty box switches the rule off.',
     maxAddsError: 'Enter a whole number from 0 to 10, like 2 — or leave it empty to switch the rule off.',
+    autoRecord: 'Record trades from MetaTrader automatically',
+    autoRecordHint: 'A #trade when a position opens and a #result at each exit. The reason stays yours to write.',
     save: 'Save thresholds',
     saving: 'Saving…',
     saved: 'Saved.',

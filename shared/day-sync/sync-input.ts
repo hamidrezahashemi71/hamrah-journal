@@ -1,6 +1,7 @@
 import type { Measurement } from '../clock-history.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DealsSnapshot } from '../schemas/deal.ts'
+import type { RemovedTicket } from '../schemas/deleted-ticket.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import type { RecorderFileEntry } from '../stops/recorder-file.ts'
 import type { Binding } from '../terminal-fill.ts'
@@ -70,8 +71,8 @@ interface SyncFacts {
   readonly binding: Binding
   /** Every live card in the account that holds a ticket, of any kind — what is already synced. */
   readonly ticketed: readonly Card[]
-  /** Every DELETED card in the account that holds a ticket: a row it held is proposed unticked (D-324). */
-  readonly deletedTicketed: readonly Card[]
+  /** Every ticket whose card he deleted, or deleted and then destroyed (0022): a row it held is proposed unticked (D-324). */
+  readonly deletedTicketed: readonly RemovedTicket[]
   /** The account's open plans — a plan no live trade is recorded from — for a typed plan a deal came from (D-326). */
   readonly openPlans: readonly Card[]
   /** The ids of the account's plans a closure already holds (23B-5): an ended order's plan already closed is synced. */

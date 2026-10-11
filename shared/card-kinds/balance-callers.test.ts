@@ -24,7 +24,7 @@ const ALLOWED: Readonly<Record<string, readonly string[]>> = {
   'server/domain/balance.ts': ['balanceEffectMinor'], // the running and current balance, and the day's START balance
   'server/http/account-balance.ts': ['currentBalance'], // the one path to an account's balance now (D-337)
   'server/http/app.ts': ['currentBalance', 'runningBalance'], // the day view's balance column and header
-  'server/http/balance-at-plan.ts': ['currentBalance'], // a synced card of today, priced as the write leaves the account
+  'server/domain/sync-plan.ts': ['currentBalance'], // a synced card of today, priced as the write leaves the account (moved here from balance-at-plan.ts, 5L-B)
   'server/domain/rb-check.ts': ['balanceEffectMinor'], // D-312's read-only balance check
   'shared/reconcile/reconcile.ts': ['balanceEffectMinor'], // the journal's balance against MetaTrader's BALANCE
   'client/features/cards/deletion/PermanentDeleteDialog.tsx': ['balanceEffectMinor'], // "this moves the balance"

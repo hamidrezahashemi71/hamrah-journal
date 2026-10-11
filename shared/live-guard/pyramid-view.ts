@@ -2,7 +2,7 @@ import { pyramidsOf, type PyramidLeg } from '../pyramids.ts'
 import { riskForVolumeMinor } from '../risk.ts'
 import type { LivePosition } from '../schemas/live.ts'
 import { exitCostMinor, instrumentOf, legRiskMinor, liveRiskMinor, perTradeRiskMinor, roomMinor, type DayBudget, type EarlierLeg } from './budget.ts'
-import type { DayFigures, Drawdown } from './day-figures.ts'
+import { dealMoneyMinor, type DayFigures, type Drawdown } from './day-figures.ts'
 import { numberOfTicket, type GuardFacts, type SizedLeg } from './facts.ts'
 
 /**
@@ -15,13 +15,16 @@ import { numberOfTicket, type GuardFacts, type SizedLeg } from './facts.ts'
  *   risk is known**, and the tick writes it down (`pyramid_legs`): the room it was sized in cannot be rebuilt once
  *   the stops have moved. Nothing is sized while there is no budget, or while the risk used is unknown.
  *
- * **The room before a leg** is the room now plus what that leg — and every fresh leg opened after it — uses now: the
- * nearest the guard can stand to the moment it was opened, a tick later.
+ * **The room before a leg** is the budget less what is used without that leg and every fresh leg opened after it —
+ * their risk, their exit cost and what their opening deals paid: the nearest the guard can stand to the moment it was
+ * opened, a tick later, and the room the sizing panel showed him then.
  */
 
 /** A leg sized on this tick: its row, and what R11 needs beside it. */
 export interface FreshLeg extends SizedLeg {
   readonly position: LivePosition
+  /** What closing the leg will cost — judged with its risk by R11, and stored on no row. */
+  readonly exit_minor: number
   /** What one lot step risks at this leg's stop distance — R11's tolerance. */
   readonly step_risk_minor: number
 }
@@ -80,13 +83,18 @@ export function pyramidView(facts: GuardFacts, figures: DayFigures | null, drawd
   unsized.forEach((position, index) => {
     const mine = used[index]
     const leg = legs.get(positionIdOf(position))
-    if (mine === null || mine === undefined || leg?.state !== 'leg') return
+    if (mine === null || mine === undefined || leg?.state !== 'leg' || budget === null || budget.budget_minor === null || budget.used.state === 'unknown') return
+    // The budget as it stood without this leg and the fresh ones after it: their risk and exit cost out of the open
+    // risk, and what their opening deals paid today out of the realized loss — the three things a leg costs (D-421).
+    const later = new Set(unsized.slice(index).map((one) => positionIdOf(one)))
     const later_minor = used.slice(index).reduce((sum, one) => sum + (one === null ? 0 : one.risk_minor + one.exit_minor), 0)
-    const room_before_minor = room_minor + later_minor
+    const paid_minor = figures.openings.reduce((sum, deal) => sum + (later.has(deal.position_id) ? dealMoneyMinor(deal) : 0), 0)
+    const room_before_minor = budget.budget_minor - Math.max(0, -(figures.realized_minor - paid_minor)) - (budget.used.open_risk_minor - later_minor)
     const one: FreshLeg = {
       position_id: positionIdOf(position), pyramid_id: leg.pyramid_id, leg_index: leg.leg_index, room_before_minor,
       allowed_risk_minor: legRiskMinor({ earlier: earlierLegs(sized, leg.pyramid_id, leg.leg_index), perTradeMinor: per_trade_minor, roomMinor: room_before_minor }),
       risk_minor: mine.risk_minor,
+      exit_minor: mine.exit_minor,
       position,
       step_risk_minor: riskForVolumeMinor({
         instrument: mine.instrument, entryScaled: position.entry_scaled, stopScaled: position.stop_scaled ?? position.entry_scaled, volumeLotsHundredths: mine.instrument.lot_step,

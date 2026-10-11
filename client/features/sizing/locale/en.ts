@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 
 /**
- * The sizing panel (5L-B2; Addendum B §6) — `FARSI_COPY_REVIEW.md` §43, PROPOSED around the words he ruled. Every
+ * The sizing panel (5L-B2; Addendum B §6) — `FARSI_COPY_REVIEW.md` §43, APPROVED 2026-10-11 around the words he ruled. Every
  * figure arrives already formatted, in Latin digits. The boxes' own labels — symbol, direction, entry, stop, target —
  * are the position form's (§4), and the budget line is the guard's (§42): neither is said a second way here.
  */
@@ -30,6 +30,7 @@ const words = {
   noInstrument: 'The journal has no instrument for this symbol, so nothing is sized.',
   stopSide: 'The stop must be on the losing side of the entry.',
   tooSmall: 'Not possible at this stop distance: the size is below the minimum volume.',
+  costUnknown: 'The commission on this symbol is not known yet, so these lots leave no room for it.',
   unreadable: 'Enter a price like 4150.00.',
   notRead: 'Today’s deals were not read, so nothing can be sized right now.',
   securing: 'Stops that would secure the profit lock:',

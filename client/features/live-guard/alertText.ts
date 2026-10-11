@@ -43,12 +43,18 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
   }
   /** A loss is said as an amount: "a loss of 40.35", not "of −40.35". */
   const money = (key: string): string => figure(key, (minor) => `${formatMinor(Math.abs(minor))} ${currency}`)
+  /** A day's result keeps its sign: "+152.30", "−91.35" — the one figure here that is not said as an amount. */
+  const signed = (key: string): string => figure(key, (minor) => `${minor < 0 ? '−' : minor > 0 ? '+' : ''}${formatMinor(Math.abs(minor))} ${currency}`)
   const count = (key: string): string => figure(key, String)
   const duration = (key: string): string => figure(key, (seconds) => durationText(seconds, words.units))
   const clock = (key: string): string => figure(key, clockOfMinute)
   const symbol = textOf(measured, 'symbol')
   const scale = numberOf(measured, 'price_scale')
   const price = (key: string): string => (scale === null || scale <= 0 ? MISSING : figure(key, (scaled) => formatScaled(scaled, scale)))
+
+  // R11 judges a leg's risk with what closing it will cost (D-421); a row stored before that holds the distance alone.
+  const risk = numberOf(measured, 'risk_minor')
+  const legRisk = risk === null ? MISSING : `${formatMinor(risk + (numberOf(measured, 'exit_cost_minor') ?? 0))} ${currency}`
 
   const sentences: Record<string, () => ReactNode> = {
     R1: () => words.rule.R1(String(alert.step), money('day_pnl_minor'), money('limit_minor')),
@@ -61,7 +67,7 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R8: () => words.rule.R8(money('drawdown_minor'), money('peak_balance_minor')),
     R9: () => words.rule.R9(money('used_minor'), money('budget_minor')),
     R10: () => words.rule.R10(symbol, count('leg_index')),
-    R11: () => words.rule.R11(symbol, count('leg_index'), money('risk_minor'), money('allowed_risk_minor')),
+    R11: () => words.rule.R11(symbol, count('leg_index'), legRisk, money('allowed_risk_minor')),
     R12: () => words.rule.R12(symbol, count('adds'), count('max_adds')),
     R13: () => words.rule.R13(money('day_pnl_minor'), money('lock_level_minor')),
     R13a: () => words.rule.R13a(money('lock_level_minor')),
@@ -69,6 +75,9 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R14: () => words.rule.R14(count('open_positions'), duration('seconds_left')),
     R15: () => words.rule.R15(money('budget_minor')),
     R16: () => words.rule.R16(symbol, price('from_scaled'), price('to_scaled')),
+    R17: () => words.rule.R17(symbol, clock('local_minute')),
+    R18: () => words.rule.R18(signed('net_minor'), count('alerts'), count('without_reason')),
+    R19: () => words.rule.R19(symbol, count('position')),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }

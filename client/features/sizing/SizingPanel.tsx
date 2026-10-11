@@ -140,6 +140,7 @@ function Answer({ answer, sizing, priced, money }: {
       {answer.rr === 'below-fixed-plan' && <p className={styles.note} data-sizing-rr="below-fixed-plan">{words.rrBelowFixedPlan(minimum)}</p>}
       {blocked.map(({ reason, text }) => <p key={reason} className={styles.blocked} role="status" data-sizing-blocked={reason}>{text}</p>)}
       {sizeNote !== null && <p className={styles.note} role="status" data-sizing-size={priced ? size.state : 'no-instrument'}>{sizeNote}</p>}
+      {size.state === 'sized' && !size.cost_known && <p className={styles.note} role="status" data-sizing-cost="unknown">{words.costUnknown}</p>}
     </>
   )
 }

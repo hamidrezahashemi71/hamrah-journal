@@ -13,6 +13,7 @@ import { CardImageSchema } from './card-image.ts'
 import { GuardSettingsRowSchema } from './guard-settings.ts'
 import { PlanClosureSchema } from './plan-closure.ts'
 import { IsoInstantSchema } from './primitives.ts'
+import { DeletedTicketSchema } from './deleted-ticket.ts'
 import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
 
 /**
@@ -76,6 +77,7 @@ const BackupShapeSchema = z.strictObject({
   /** **What the guard kept of pyramids and lock days** (0021, 5L-B2): optional likewise, and cascading with the account. */
   pyramid_legs: z.array(PyramidLegSchema).optional(),
   profit_lock_days: z.array(ProfitLockDaySchema).optional(),
+  deleted_card_tickets: z.array(DeletedTicketSchema).optional(), // 0022 (5L-B): the tickets of the cards he destroyed
 })
 
 /**
@@ -173,7 +175,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   }
 
   for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [])) ctx.addIssue({ code: 'custom', ...issue })
-  for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 

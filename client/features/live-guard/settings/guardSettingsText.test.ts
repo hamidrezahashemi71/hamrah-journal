@@ -17,7 +17,7 @@ const DEFAULTS: GuardSettingsTexts = {
   noStopSeconds: '60', revengeMinutes: '15', drawdownMax: '3.00', maxTrades: '', allowedFrom: '', allowedTo: '',
   budget: '2.00', lockTrigger: '2.00', lockLevel: '1.00', rollover: '', maxAdds: '2',
 }
-const typed = (overrides: Partial<GuardSettingsTexts>) => parseGuardSettings({ ...DEFAULTS, ...overrides })
+const typed = (overrides: Partial<GuardSettingsTexts>) => parseGuardSettings({ ...DEFAULTS, ...overrides }, true)
 
 describe('the stored thresholds as text', () => {
   it('shows his current rules as he would type them, an off rule as an empty box', () => {
@@ -30,10 +30,17 @@ describe('the stored thresholds as text', () => {
   it('reads back exactly what it showed', () => {
     const mine = {
       no_stop_seconds: 45, revenge_minutes: 1_440, max_trades_per_day: 1_000, allowed_from_minute: 1_320, allowed_to_minute: 120, drawdown_max_bp: 10_000,
-      budget_bp: 150, lock_trigger_bp: 10_000, lock_level_bp: 1, rollover_minute: 0, max_adds: 10,
+      budget_bp: 150, lock_trigger_bp: 10_000, lock_level_bp: 1, rollover_minute: 0, max_adds: 10, auto_record: 0 as const,
     }
-    expect(parseGuardSettings(textsOf(mine))).toEqual({ ok: true, settings: mine })
-    expect(parseGuardSettings(textsOf(DEFAULT_GUARD_SETTINGS))).toEqual({ ok: true, settings: DEFAULT_GUARD_SETTINGS })
+    expect(parseGuardSettings(textsOf(mine), false)).toEqual({ ok: true, settings: mine })
+    expect(parseGuardSettings(textsOf(DEFAULT_GUARD_SETTINGS), true)).toEqual({ ok: true, settings: DEFAULT_GUARD_SETTINGS })
+  })
+
+  /** 5L-B: the one switch is a tick beside the boxes — it is stored as 1 or 0, and no box holds it. */
+  it('carries the automatic-recording tick as the stored switch, whatever the boxes hold', () => {
+    expect(parseGuardSettings(textsOf(DEFAULT_GUARD_SETTINGS), false)).toEqual({ ok: true, settings: { ...DEFAULT_GUARD_SETTINGS, auto_record: 0 } })
+    expect(DEFAULT_GUARD_SETTINGS.auto_record).toBe(1)
+    expect(Object.keys(textsOf(DEFAULT_GUARD_SETTINGS))).not.toContain('autoRecord')
   })
 })
 
@@ -43,7 +50,7 @@ describe('what he types', () => {
       ok: true,
       settings: {
         no_stop_seconds: null, revenge_minutes: null, max_trades_per_day: null, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: null,
-        budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2,
+        budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2, auto_record: 1,
       },
     })
     expect(typed({ budget: '', lockTrigger: ' ', lockLevel: '' })).toMatchObject({ ok: true, settings: { budget_bp: null, lock_trigger_bp: null, lock_level_bp: null } })
@@ -116,7 +123,7 @@ describe('what he types', () => {
   it('never hands on something the schema would refuse', () => {
     const samples = ['', '0', '1', '60', '3600', '3601', '1440', '1441', '1000', '1001', '0.01', '100', '100.01', '09:00', '9:00', '23:59', '24:00', 'x']
     for (const a of samples) for (const b of samples) {
-      const parsed = parseGuardSettings({ noStopSeconds: a, revengeMinutes: b, drawdownMax: a, maxTrades: b, allowedFrom: a, allowedTo: b, budget: b, lockTrigger: a, lockLevel: b, rollover: a, maxAdds: b })
+      const parsed = parseGuardSettings({ noStopSeconds: a, revengeMinutes: b, drawdownMax: a, maxTrades: b, allowedFrom: a, allowedTo: b, budget: b, lockTrigger: a, lockLevel: b, rollover: a, maxAdds: b }, true)
       if (parsed.ok) expect(GuardSettingsSchema.safeParse(parsed.settings).success).toBe(true)
       else expect(Object.keys(parsed.refused).length).toBeGreaterThan(0)
     }

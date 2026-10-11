@@ -31,6 +31,11 @@ function figures(alert: PushAlert, currency: string) {
     symbol: typeof alert.measured.symbol === 'string' ? alert.measured.symbol : MISSING,
     /** A loss is said as an amount, and thousands are not separated: the queue line holds no comma. */
     money: (key: string): string => number(key, (minor) => `${formatMinor(Math.abs(minor)).replaceAll(',', '')} ${currency}`),
+    /** A figure with a later one added to it — R11's risk with its exit cost; a row from before the second holds the first alone. */
+    sum: (key: string, added: string): string => {
+      const more = alert.measured[added]
+      return number(key, (minor) => `${formatMinor(minor + (typeof more === 'number' ? more : 0)).replaceAll(',', '')} ${currency}`)
+    },
     count: (key: string): string => number(key, String),
     lots: (key: string): string => number(key, (hundredths) => `${String(Math.trunc(hundredths / 100))}.${pad(hundredths % 100)}`),
     duration: (key: string): string => number(key, (seconds) => (seconds < 60 ? `${String(seconds)} s` : `${String(Math.trunc(seconds / 60))} min`)),
@@ -57,7 +62,7 @@ const SENTENCES: Record<RuleId, Say> = {
   R8: (_alert, read) => `equity is ${read.money('drawdown_minor')} below the peak of ${read.money('peak_balance_minor')}`,
   R9: (_alert, read) => `risk used ${read.money('used_minor')} is over your daily risk budget ${read.money('budget_minor')}`,
   R10: (_alert, read) => `${read.symbol} leg ${read.count('leg_index')} added while an earlier leg is not at break-even`,
-  R11: (_alert, read) => `${read.symbol} leg ${read.count('leg_index')} risks ${read.money('risk_minor')} - the formula allows ${read.money('allowed_risk_minor')}`,
+  R11: (_alert, read) => `${read.symbol} leg ${read.count('leg_index')} risks ${read.sum('risk_minor', 'exit_cost_minor')} - the formula allows ${read.money('allowed_risk_minor')}`,
   R12: (_alert, read) => `${read.symbol} add ${read.count('adds')} - your maximum is ${read.count('max_adds')}`,
   R13: (_alert, read) => `profit lock - the day is up ${read.money('day_pnl_minor')}. No new entries - move stops to keep ${read.money('lock_level_minor')}`,
   R13a: (_alert, read) => `profit lock - your stops do not keep ${read.money('lock_level_minor')} yet`,
@@ -70,6 +75,10 @@ const SENTENCES: Record<RuleId, Say> = {
     ...(_alert.measured.in_drawdown === 1 ? ['in drawdown'] : []),
   ].join(' - '),
   R16: (_alert, read) => `${read.symbol} stop moved away from price - ${read.price('from_scaled')} to ${read.price('to_scaled')}`,
+  R17: (_alert, read) => `write the reason for ${read.symbol} ${read.clock('local_minute')}`,
+  // Level 1, so never pushed: here because every rule has its line, and a stored row is never dropped for lacking one.
+  R18: (alert, read) => `the day ended ${typeof alert.measured.net_minor === 'number' && alert.measured.net_minor < 0 ? 'down' : 'up'} ${read.money('net_minor')} - ${read.count('alerts')} alerts - ${read.count('without_reason')} trades without a reason`,
+  R19: (_alert, read) => `${read.symbol} ${read.count('position')} was not recorded automatically - open Sync this day`,
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

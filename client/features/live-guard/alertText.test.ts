@@ -63,6 +63,10 @@ describe('alertText', () => {
     expect(said('R11', { symbol: 'XAUUSD', leg_index: 2, risk_minor: 51_200, allowed_risk_minor: 50_000, step_risk_minor: 800 })).toBe(
       'XAUUSD: leg 2 risks 512.00 USD — over the 500.00 USD the formula allows.',
     )
+    // D-421: the risk R11 judged is the distance with what closing the leg will cost — 940.00 + 65.80.
+    expect(said('R11', { symbol: 'XAUUSD', leg_index: 1, risk_minor: 94_000, exit_cost_minor: 6_580, allowed_risk_minor: 100_000 })).toBe(
+      'XAUUSD: leg 1 risks 1,005.80 USD — over the 1,000.00 USD the formula allows.',
+    )
     expect(said('R12', { symbol: 'XAUUSD', volume_lots_hundredths: 100, adds: 3, max_adds: 2 })).toBe('XAUUSD: add 3 — your maximum is 2.')
     expect(said('R11', { symbol: 'XAUUSD' })).toBe('XAUUSD: leg ? risks ? — over the ? the formula allows.')
   })

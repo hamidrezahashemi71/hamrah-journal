@@ -1,10 +1,12 @@
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { RemovedTicket } from '../../shared/schemas/deleted-ticket.ts'
 import type { BrokerClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
 import { COLUMNS } from './card-columns.ts'
 import { fillBlanks, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
 import { createCard } from './cards.ts'
+import { listDestroyedTickets } from './deleted-tickets.ts'
 import { insertBrokerClosure } from './plan-closures.ts'
 import { visible } from './card-visibility.ts'
 
@@ -60,14 +62,16 @@ export function listTicketedCards(db: Db, accountId: string): Card[] {
 }
 
 /**
- * **Every DELETED card in the account that holds a ticket** (23B-1, D-324). Not to stop a row — a deleted card's
- * ticket is free (D-229) — but to say so: the row it held is proposed unticked, with a line naming what he did.
+ * **Every ticket of the account whose card he removed** (23B-1, D-324): the deleted cards that hold one, and the
+ * tickets of the cards he then destroyed for good (`deleted_card_tickets`, 0022). Not to stop a row at the index — a
+ * removed card's ticket is free (D-229) — but to say so: the row it held is proposed unticked, with a line naming what
+ * he did, and the automatic recording, which writes only what is proposed ticked, never writes it back.
  */
-export function listDeletedTicketedCards(db: Db, accountId: string): Card[] {
+export function listRemovedTickets(db: Db, accountId: string): RemovedTicket[] {
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND mt5_ticket IS NOT NULL AND ${visible('deleted')}`)
     .all(accountId)
-  return rows.map((row) => CardSchema.parse(row))
+  return [...rows.map((row) => CardSchema.parse(row)), ...listDestroyedTickets(db, accountId)]
 }
 
 /**

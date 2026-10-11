@@ -1,7 +1,6 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
 import type { Db } from '../db/connection.ts'
-import { balanceAtDayStart, currentBalance, type DayLossInput } from '../domain/balance.ts'
 import * as accounts from '../repository/accounts.ts'
 import { accountBalanceMinor } from './account-balance.ts'
 
@@ -27,33 +26,13 @@ import { accountBalanceMinor } from './account-balance.ts'
  *
  * A missing account returns null and lets the foreign key refuse the insert, rather than
  * inventing a second "no such account" path that would have to be kept in step with it.
+ *
+ * **A card the sync writes takes another figure** — the start of its own day when that day is past, the balance as the
+ * same write leaves it otherwise (owner's ruling, day 23B-3): `withDenominators` in `server/domain/sync-plan.ts`.
  */
-export function balanceAtPlan(db: Db, kind: CardKindId, accountId: string, asOf: BalanceAsOf = 'now'): number | null {
+export function balanceAtPlan(db: Db, kind: CardKindId, accountId: string): number | null {
   if (!Object.hasOwn(getCardKind(kind).schema.shape, 'balance_at_plan_minor')) return null
 
   const account = accounts.getAccount(db, accountId)
-  if (account === null) return null
-
-  if (asOf === 'now') return accountBalanceMinor(db, account)
-  if ('current' in asOf) return currentBalance(account.initial_balance_minor, asOf.current)
-  return balanceAtDayStart(account.initial_balance_minor, asOf.journal, asOf.dayStart)
+  return account === null ? null : accountBalanceMinor(db, account)
 }
-
-/**
- * **Which balance a new card's risk is measured against** (owner's ruling, day 23B-3). `'now'` for a card he is
- * writing — the form showed its percentage against that figure. **The start of a past day** for a card the sync writes
- * onto one: a trade of 10-06 synced on 10-08 risked 10-06's money, never what the account held after 10-07's losses
- * (D-345's "kept for his ruling"). The same start the daily-loss limit divides by (`balanceAtDayStart`).
- *
- * `journal` is the account's balance-moving cards **as they will stand once the write lands** — the caller's to give,
- * because only it knows what the same write adds: "sync what's missing" writes a 10-05 result and a 10-06 trade in one
- * transaction, and the trade's start must count the result (and any cost the same write fills onto a card he typed).
- */
-export type BalanceAsOf =
-  | 'now'
-  | { readonly dayStart: string; readonly journal: readonly DayLossInput[] }
-  /**
-   * The balance now **as the same write leaves it** — for a card of today the sync writes beside others: what a form save
-   * made right after the confirm would freeze (`data-integrity-reviewer`, 23B-3).
-   */
-  | { readonly current: readonly DayLossInput[] }

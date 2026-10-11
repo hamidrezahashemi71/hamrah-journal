@@ -8,7 +8,7 @@ import { CardSchema } from '../../shared/schemas/card.ts'
 import { DEFAULT_GUARD_SETTINGS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { createCard, getCard, updateCard } from '../repository/cards.ts'
-import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
+import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { CARD_COLUMNS_SINCE_0017, INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -59,10 +59,10 @@ describe('0021 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0020, and the last', () => {
+  it('is the one after 0020, and 0022 the one after it', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0020_risk_budget.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0022_auto_record.sql')
   })
 
   /** His journal at 0020: thresholds he saved, a trade the sync wrote, a note. Written as the journal at 0020 writes them. */
@@ -83,9 +83,10 @@ describe('0021 on a journal that already exists', () => {
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect({ accounts: listAccounts(journal), root: rootPage() }).toEqual(before)
-    expect(listAllGuardSettings(journal)).toEqual([{
+    // Raw SQL: the repository now names 0022's column too, which a journal at 0021 does not have yet.
+    expect(journal.prepare('SELECT * FROM account_guard_settings').all()).toEqual([{
       account_id: account.id, no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260,
-      drawdown_max_bp: 250, budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, max_adds: 2, updated_at: INSTANT,
+      drawdown_max_bp: 250, budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, updated_at: INSTANT, max_adds: 2,
     }])
     for (const card of cards) expect(getCard(journal, card.id)).toEqual({ ...card, pyramid_id: null, leg_index: null })
     expect(journal.prepare('SELECT COUNT(*) AS rows FROM pyramid_legs').get()).toEqual({ rows: 0 })
@@ -100,7 +101,7 @@ describe('0021 on a journal that already exists', () => {
     insert(journal, 'account_guard_settings', { account_id: account.id, updated_at: INSTANT })
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     migrateDeliberately(journal, scratch)
-    expect(getGuardSettings(journal, account.id).max_adds).toBe(DEFAULT_GUARD_SETTINGS.max_adds)
+    expect(journal.prepare('SELECT max_adds FROM account_guard_settings WHERE account_id = ?').get(account.id)).toEqual({ max_adds: DEFAULT_GUARD_SETTINGS.max_adds })
     expect(DEFAULT_GUARD_SETTINGS.max_adds).toBe(2)
   })
 })

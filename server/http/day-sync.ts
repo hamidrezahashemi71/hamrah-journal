@@ -4,18 +4,15 @@ import { z } from 'zod'
 
 import { proposeDaySync } from '../../shared/day-sync/propose.ts'
 import type { DaySyncProposal } from '../../shared/day-sync/proposal.ts'
+import type { Account } from '../../shared/schemas/account.ts'
 import type { DealsReading } from '../../shared/schemas/deal.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
-import { listDeletedTicketedCards, listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay } from '../repository/cards.ts'
-import { listOpenPlans } from '../repository/open-plans.ts'
-import { closedPlanIds } from '../repository/plan-closures.ts'
-import { listInstruments } from '../repository/instruments.ts'
+import { readSyncFacts } from '../repository/sync-journal.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import type { StopReads } from '../../shared/day-sync/sync-input.ts'
@@ -47,30 +44,28 @@ export interface DaySyncAnswer {
 const ApplySchema = z.strictObject({ day: LocalDaySchema, account: IdSchema, ...ChoicesShape })
 
 export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES) {
-  async function answer(day: string, accountId: string, signal: AbortSignal): Promise<DaySyncAnswer | null> {
+  async function answer(day: string, accountId: string, signal: AbortSignal): Promise<{ readonly account: Account; readonly answer: DaySyncAnswer } | null> {
     const account = getAccount(db, accountId)
     if (account === null) return null
     const window = dealWindowFor(day)
     const reading = await source.readDeals(window.from, window.to, signal)
-    if (reading.state !== 'present') return { connector_url: source.url, reading, proposal: null, fingerprint: null }
+    if (reading.state !== 'present') return { account, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
     recordMeasuredClock(db, account, reading.snapshot, now()) // the clock's history, before 10-25 (23B-3)
+    // Read before the journal's facts, not among them: nothing may be written between those facts and the proposal —
+    // the live guard records on its own timer since 5L-B (`data-integrity-reviewer`).
+    const stopReads = await readStops(stops, reading.snapshot.account.number, day, signal) // the recorder and the tab's log (23C-2)
 
     const proposal = proposeDaySync({
       day,
       openedOn: account.opened_on,
       snapshot: reading.snapshot,
-      clockHistory: listOffsetsFor(db, account.id, reading.snapshot.account.number),
-      balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: readsTheOpening(window, account.opened_on) }, // after the record above, so this read's own is kept first (23B-4)
-      instruments: listInstruments(db),
+      ...readSyncFacts(db, account, reading.snapshot.account.number), // after the record above, so this read's own clock is kept first (23B-4)
+      balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: readsTheOpening(window, account.opened_on) },
       binding: bindingOf(account.mt5_account_number, reading.snapshot.account.number),
-      ticketed: listTicketedCards(db, account.id),
       dayCards: listCardsByDay(db, account.id, day),
-      deletedTicketed: listDeletedTicketedCards(db, account.id),
-      openPlans: listOpenPlans(db, account.id),
-      closedPlanIds: closedPlanIds(db, account.id),
-      stopReads: await readStops(stops, reading.snapshot.account.number, day, signal), // the recorder and the tab's log (23C-2)
+      stopReads,
     })
-    return { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
+    return { account, answer: { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) } }
   }
 
   return new Hono()
@@ -78,17 +73,17 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       const day = LocalDaySchema.safeParse(c.req.query('day'))
       if (!day.success) return c.json({ error: 'a day is needed, as YYYY-MM-DD' } as const, 400)
       const found = await answer(day.data, c.req.query('account') ?? '', c.req.raw.signal)
-      return found === null ? c.json({ error: 'not found' } as const, 404) : c.json(found)
+      return found === null ? c.json({ error: 'not found' } as const, 404) : c.json(found.answer)
     })
 
     .post('/', zValidator('json', ApplySchema), async (c) => {
       const body = c.req.valid('json')
       const fresh = await answer(body.day, body.account, c.req.raw.signal)
       if (fresh === null) return c.json({ error: 'not found' } as const, 404)
-      const outcome = applySync(db, body.account, fresh, body, now())
+      const outcome = applySync(db, fresh.account, fresh.answer, body, now())
       if (outcome.status === 201) return c.json({ written: outcome.written }, 201)
       if (outcome.status === 400) return c.json({ error: outcome.error } as const, 400)
-      return c.json({ error: outcome.error, answer: fresh } as const, 409)
+      return c.json({ error: outcome.error, answer: fresh.answer } as const, 409)
     })
 }
 

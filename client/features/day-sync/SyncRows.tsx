@@ -154,7 +154,7 @@ export function SyncRows({
                   onPlan={onPlan}
                 />
               )}
-              <AddChoice row={row} picks={picks} notAdds={notAdds} onAdd={onAdd} />
+              <AddChoice row={row} rows={proposal.rows} picks={picks} notAdds={notAdds} onAdd={onAdd} />
               <RowNotes row={row} currency={currency} clockFrom={proposal.clock_from} />
             </li>
           ))}

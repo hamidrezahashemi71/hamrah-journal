@@ -16,7 +16,8 @@ import styles from './GuardSettingsForm.module.css'
  *
  * The daily risk budget, the profit lock's trigger and level, and when the broker's day ends (5L-B1) are four more
  * boxes of the same form. The day's end is empty until he has measured it, and R14 is off until then. The most adds a
- * pyramid may have (5L-B2, R12) is the last box.
+ * pyramid may have (5L-B2, R12) is the last box. Under the boxes, one tick: whether the guard records his trades from
+ * MetaTrader by itself (5L-B) — the only setting that is a switch, on unless he turns it off.
  *
  * Validation only; no rule lives here. An empty box switches its rule off, which is how R6 and R7 start. A save that
  * fails keeps what he typed (UX rule 4), and the form is its own — saving it never touches the account above.
@@ -39,19 +40,22 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
   const words = useWords(LIVE_GUARD_WORDS).settings
   const errorText = useErrorText()
   const [texts, setTexts] = useState<GuardSettingsTexts>(() => textsOf(stored))
+  const [autoRecord, setAutoRecord] = useState(stored.auto_record === 1)
   const [refused, setRefused] = useState<GuardSettingsRefusals>({})
   const [state, setState] = useState<{ phase: 'idle' | 'saving' | 'saved' } | { phase: 'failed'; error: string }>({ phase: 'idle' })
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
-    const parsed = parseGuardSettings(texts)
+    const parsed = parseGuardSettings(texts, autoRecord)
     setRefused(parsed.ok ? {} : parsed.refused)
     if (!parsed.ok) return void setState({ phase: 'idle' })
 
     setState({ phase: 'saving' })
     try {
       // What the server stored is what is shown: `9:00` comes back as `09:00`, `2.5` as `2.50`.
-      setTexts(textsOf(await saveGuardSettings(accountId, parsed.settings)))
+      const saved = await saveGuardSettings(accountId, parsed.settings)
+      setTexts(textsOf(saved))
+      setAutoRecord(saved.auto_record === 1)
       setState({ phase: 'saved' })
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.
@@ -92,6 +96,11 @@ function Loaded({ accountId, stored }: { accountId: string; stored: GuardSetting
         {box('rollover', words.rollover, words.rolloverHint, words.rolloverError, '', 'text')}
         {box('maxAdds', words.maxAdds, words.maxAddsHint, words.maxAddsError, '2', 'numeric')}
       </div>
+      <label className={styles.tick}>
+        <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked); setState({ phase: 'idle' }) }} />
+        <span>{words.autoRecord}</span>
+        <span className={styles.tickHint}>{words.autoRecordHint}</span>
+      </label>
       {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
       {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}
       <div className={styles.actions}>

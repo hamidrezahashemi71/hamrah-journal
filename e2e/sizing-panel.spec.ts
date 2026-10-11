@@ -26,12 +26,14 @@ const budgetOf = (used_minor: number, lock: 'waiting' | 'active' = 'waiting'): B
   lock: { state: lock, trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 90_000 } },
 })
 const sizingOf = (more: Partial<SizingStatus> = {}): SizingStatus =>
-  ({ per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, ...more })
+  ({ per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {}, ...more })
+/** The symbol's newest opening deal paid 7.00 for 1.00 lot: the lots reserve 0.14 a step for the two commissions (D-421). */
+const PAID = { commissions: { XAUUSD: { paid_minor: 700, volume_lots_hundredths: 100 } } }
 const FIRST_LEG = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
 
 const watching = (accountId: string, day: string, budget: BudgetStatus | null, sizing: SizingStatus | null): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never',
+  unavailable: [], unpriced: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null,
 })
 
 async function answerGuard(page: Page, guard: GuardStatus): Promise<void> {
@@ -47,10 +49,10 @@ async function openPanel(page: Page) {
   return { panel, type }
 }
 
-test('sizes the addendum’s three legs: 1.00 lot, then 0.62, then 0.50 — and sends nothing while it does', async ({ page }) => {
+test('sizes the addendum’s three legs with their commissions: 0.98 lot, then 0.61, then 0.48 — and sends nothing while it does', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Sizing legs', NO_RULES)
-  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf()))
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf(PAID)))
   await openDayOf(page, accountId, today)
   const sent: string[] = []
   page.on('request', (request) => {
@@ -62,23 +64,24 @@ test('sizes the addendum’s three legs: 1.00 lot, then 0.62, then 0.50 — and 
   await expect(panel.locator('[data-sizing-size="waiting"]')).toHaveText('Type the entry and the stop to size it.')
   await type('entry', '4150.00')
   await type('stop', '4140.00')
-  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 1 · Allowed risk 1,000.00 USD · 1.00 lot — risks 1,000.00 USD · q 0.50')
+  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 1 · Allowed risk 1,000.00 USD · 0.98 lot — risks 980.00 USD · q 0.50')
+  await expect(panel.locator('[data-sizing-cost]')).toHaveCount(0)
 
   // Leg 1 is at break-even and recorded: the next entry on this side is the pyramid's second leg.
   await page.unroute('**/api/live/accounts/*/alerts*')
-  const second = sizingOf({ pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 0, earlier: [FIRST_LEG] }] })
+  const second = sizingOf({ ...PAID, pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 0, earlier: [FIRST_LEG] }] })
   await answerGuard(page, watching(accountId, today, budgetOf(0), second))
   await type('entry', '4170.00')
   await type('stop', '4162.00')
   // The strip reads again on its five-second beat; what he typed is still in the boxes when it does.
-  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 2 · Allowed risk 500.00 USD · 0.62 lot — risks 496.00 USD · q 0.50', { timeout: 12_000 })
+  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 2 · Allowed risk 500.00 USD · 0.61 lot — risks 488.00 USD · q 0.50', { timeout: 12_000 })
 
   await page.unroute('**/api/live/accounts/*/alerts*')
-  const third = sizingOf({ pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 2, at_risk: 0, earlier: [FIRST_LEG, { allowed_risk_minor: 50_000, room_before_minor: 200_000 }] }] })
+  const third = sizingOf({ ...PAID, pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 2, at_risk: 0, earlier: [FIRST_LEG, { allowed_risk_minor: 50_000, room_before_minor: 200_000 }] }] })
   await answerGuard(page, watching(accountId, today, budgetOf(0), third))
   await type('entry', '4190.00')
   await type('stop', '4185.00')
-  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 3 · Allowed risk 250.00 USD · 0.50 lot — risks 250.00 USD · q 0.50', { timeout: 12_000 })
+  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 3 · Allowed risk 250.00 USD · 0.48 lot — risks 240.00 USD · q 0.50', { timeout: 12_000 })
 
   // A calculator: nothing was written, anywhere, by any of it.
   expect(sent).toEqual([])
@@ -130,6 +133,8 @@ test('flags a first leg under his minimum R:R, and says the same as information 
   await expect(panel.locator('[data-sizing-rr="below-fixed-plan"]')).toHaveText('Below your minimum of 2.00 — this setup has its own exit plan.')
   // The size is still his to use: the flag is about the target, not about the entry.
   await expect(panel.locator('[data-sizing-fact="lots"]')).toContainText('1.00 lot')
+  // No opening deal on the symbol yet: the lots hold the distance alone, and the panel says so (D-421).
+  await expect(panel.locator('[data-sizing-cost="unknown"]')).toHaveText('The commission on this symbol is not known yet, so these lots leave no room for it.')
 })
 
 test('refuses what it cannot size: a stop on the wrong side, a size under the minimum volume, a price that does not read, deals not read', async ({ page }) => {

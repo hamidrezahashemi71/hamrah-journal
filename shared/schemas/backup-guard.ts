@@ -1,5 +1,6 @@
 import type { AlertEvent } from './alert-event.ts'
 import type { AlertPush } from './alert-push.ts'
+import type { DeletedTicket } from './deleted-ticket.ts'
 import type { GuardSettingsRow } from './guard-settings.ts'
 import type { ProfitLockDay, PyramidLegRow } from './pyramid-facts.ts'
 
@@ -56,7 +57,9 @@ export function guardIssues(
  * The same two rules for what the guard kept of pyramids and lock days (0021, 5L-B2): **a key once** — one leg per
  * position of an account, one lock day per broker day of an account — and **its account in the file**.
  */
-export function pyramidFactIssues(legs: readonly PyramidLegRow[], lockDays: readonly ProfitLockDay[], accountIds: ReadonlySet<string>): GuardIssue[] {
+export function pyramidFactIssues(
+  legs: readonly PyramidLegRow[], lockDays: readonly ProfitLockDay[], accountIds: ReadonlySet<string>, deletedTickets: readonly DeletedTicket[] = [],
+): GuardIssue[] {
   const issues: GuardIssue[] = []
   const seen = new Set<string>()
   const check = (key: string, accountId: string, path: (string | number)[], what: string): void => {
@@ -69,6 +72,10 @@ export function pyramidFactIssues(legs: readonly PyramidLegRow[], lockDays: read
   })
   lockDays.forEach((day, index) => {
     check(`lock/${day.account_id}/${day.broker_day}`, day.account_id, ['profit_lock_days', index], `the profit-lock day ${day.broker_day}`)
+  })
+  // 0022 (5L-B): a destroyed card's ticket — once per account and kind, as its primary key holds it.
+  deletedTickets.forEach((row, index) => {
+    check(`gone/${row.account_id}/${row.kind}/${row.mt5_ticket}`, row.account_id, ['deleted_card_tickets', index], `the destroyed card’s ticket ${row.mt5_ticket}`)
   })
   return issues
 }

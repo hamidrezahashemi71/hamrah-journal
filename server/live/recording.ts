@@ -1,0 +1,118 @@
+import { brokerStampIso } from '../../shared/broker-clock.ts'
+import { brokerDayOfUnix } from '../../shared/broker-day.ts'
+import { kindFilledFrom } from '../../shared/card-kinds/index.ts'
+import { daySummary, dealsOfEndedDay } from '../../shared/live-guard/day-summary.ts'
+import type { Alert, GuardFacts } from '../../shared/live-guard/facts.ts'
+import type { Account } from '../../shared/schemas/account.ts'
+import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
+import { sideOfDeal, type Deal, type DealsSnapshot } from '../../shared/schemas/deal.ts'
+import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
+import { nowIsoWithOffset } from '../../shared/time.ts'
+import type { Db } from '../db/connection.ts'
+import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
+import { listReasonsByTicket } from '../repository/trade-reasons.ts'
+import { autoRecord } from './auto-record.ts'
+
+/**
+ * **What the tick does for the journal's cards** (5L-B) — beside `tick.ts`, which judges: when to look for deals to
+ * record, which `#trade`s still lack a reason, and the line for a broker day that has ended.
+ *
+ * - **A look is made when something changed** — the deals read, a stop, the recorder's files, the broker day — and
+ *   not again until something does: the proposal reads the journal, and a quiet tick has nothing new to find. A look
+ *   that threw is made again on the next tick.
+ * - **`recordedAt` is when a look last wrote a card.** The day view reads it beside the alerts and re-reads its cards
+ *   and the reconciliation when it moves, so what was written without a press appears without a reload. It is this
+ *   process's memory only: after a restart it is null until the next write.
+ * - **The first write of a day takes a backup**, as a write through the app does (`afterWrite`, D-212): the timer's
+ *   writes do not pass the app's middleware, so they are handed to the same hook here.
+ */
+export interface RecordingDeps {
+  readonly db: Db
+  readonly newId: () => string
+  /** The daily backup's hook (`createDailyBackup().afterWrite`), called after a look that wrote. Never throws. */
+  readonly afterWrite?: () => void
+  readonly report?: (cause: unknown) => void
+}
+
+export interface Look {
+  readonly account: Account
+  readonly snapshot: DealsSnapshot
+  readonly brokerDay: string
+  readonly recorder: readonly RecorderFileEntry[] | null
+  readonly now: Date
+  /** Whatever a new look depends on, as one string: the live snapshot's key, the stops, when the recorder was read. */
+  readonly signature: string
+}
+
+export interface Recording {
+  /** The alerts for rows that could not be written (R19) — the last look's, on every tick, until something changes. */
+  look(input: Look): readonly Alert[]
+  recordedAt(): string | null
+  /** Which positions' `#trade`s hold a reason — for the positions with a closing deal today (R17). */
+  reasons(account: Account, snapshot: DealsSnapshot, closings: readonly Deal[]): GuardFacts['trades']
+  /** The ended broker day's line (R18), once, on the first tick that can write it; null on every other. */
+  summary(account: Account, snapshot: DealsSnapshot, dayStartUnix: number, now: Date): AlertEvent | null
+}
+
+export function createRecording(deps: RecordingDeps): Recording {
+  let looked: { readonly key: string; readonly unrecorded: readonly Alert[] } | null = null
+  let recordedAt: string | null = null
+  let summarised: string | null = null
+  const tradeKind = kindFilledFrom('DEAL', 'opening')
+
+  const reasonsOf = (account: Account, openings: readonly Deal[]): Map<string, boolean> =>
+    tradeKind === null ? new Map<string, boolean>() : listReasonsByTicket(deps.db, account.id, tradeKind.id, openings.map((deal) => deal.ticket))
+
+  return {
+    look({ account, snapshot, brokerDay, recorder, now, signature }) {
+      const key = `${account.id}|${brokerDay}|${signature}`
+      // The same answer until something changes: the alert's own key stores it once, and a tick whose transaction
+      // failed after this look hands it on again (`data-integrity-reviewer`, 5L-B).
+      if (looked?.key === key) return looked.unrecorded
+      try {
+        const { written, unrecorded } = autoRecord({ db: deps.db, account, snapshot, brokerDay, recorder, now, newId: deps.newId })
+        looked = { key, unrecorded }
+        if (written.length > 0) {
+          recordedAt = nowIsoWithOffset(now)
+          deps.afterWrite?.()
+        }
+      } catch (cause: unknown) {
+        // Recording never stops the judging: the look is reported, said once as R19, and made again when MetaTrader
+        // next changes — not every five seconds.
+        ;(deps.report ?? console.error)(cause)
+        looked = { key, unrecorded: [{ rule: 'R19', level: 2, subject: '', step: 0, measured: { reason: 'recording-failed' } }] }
+      }
+      return looked.unrecorded
+    },
+
+    recordedAt: () => recordedAt,
+
+    reasons(account, snapshot, closings) {
+      const closed = new Set(closings.map((deal) => deal.position_id))
+      const openings = snapshot.deals.filter((deal) => closed.has(deal.position_id) && sideOfDeal(deal.entry) === 'opening')
+      const reasons = reasonsOf(account, openings)
+      const trades = new Map<number, { opened_broker_time_unix: number; has_reason: boolean }>()
+      // A position's first opening deal is its `#trade`'s; a later one of the same position names no card of its own.
+      for (const deal of [...openings].sort((a, b) => a.broker_time_unix - b.broker_time_unix)) {
+        const has_reason = reasons.get(deal.ticket)
+        if (has_reason !== undefined && !trades.has(deal.position_id)) trades.set(deal.position_id, { opened_broker_time_unix: deal.broker_time_unix, has_reason })
+      }
+      return trades
+    },
+
+    summary(account, snapshot, dayStartUnix, now) {
+      const endedDay = brokerDayOfUnix(dayStartUnix - 1)
+      const key = `${account.id}|${endedDay}`
+      if (summarised === key) return null
+      const fired = listAlertsOfBrokerDay(deps.db, account.id, endedDay)
+      const deals = dealsOfEndedDay(snapshot.deals, dayStartUnix)
+      const line = fired.some((alert) => alert.rule === 'R18')
+        ? null
+        : daySummary({ deals, alerts: fired.length, reasons: reasonsOf(account, deals.filter((deal) => sideOfDeal(deal.entry) === 'opening')) })
+      // Done only once the row is there, or there is nothing to say: a tick that failed to store it writes it again.
+      if (line === null) return (summarised = key, null)
+      // Stored under the day it is about, at that day's last second on the broker's clock, and on that day's tab.
+      return { id: deps.newId(), account_id: account.id, ...line, broker_day: endedDay, broker_time: brokerStampIso(dayStartUnix - 1), day: endedDay, occurred_at: nowIsoWithOffset(now) }
+    },
+  }
+}

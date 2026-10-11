@@ -6,6 +6,7 @@ import type { Placement } from '../clock-history.ts'
 import { openingDeposits } from '../reconcile/opening-deposits.ts'
 import type { Card } from '../schemas/card.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
+import type { RemovedTicket } from '../schemas/deleted-ticket.ts'
 import { deletedHolding } from './look-alikes.ts'
 import type { SyncedRow, SyncRow } from './proposal.ts'
 import type { SyncInput } from './sync-input.ts'
@@ -30,7 +31,7 @@ export interface BalanceRowsInput {
   /** Whether the read reaches back to the day the account opened (`openingDeposits`). */
   readonly readsTheOpening: boolean
   readonly ticketed: readonly Card[]
-  readonly deletedTicketed: readonly Card[]
+  readonly deletedTicketed: readonly RemovedTicket[]
   readonly inScope: (day: string) => boolean
   readonly placed: (stamp: number) => Placement
 }

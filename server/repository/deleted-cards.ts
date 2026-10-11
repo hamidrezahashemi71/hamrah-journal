@@ -5,6 +5,7 @@ import { deleteMediaFiles } from '../media/storage.ts'
 import { COLUMNS, ORDER } from './card-columns.ts'
 import { cardHoldingTicket, CardTicketTaken } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
+import { keepTicketOfDestroyedCard } from './deleted-tickets.ts'
 
 /**
  * **Deleting a card, and taking it back** (14e, D-218).
@@ -84,7 +85,8 @@ export function restoreCard(db: Db, id: string): Card | null {
 /**
  * **The one statement in this project that destroys a card** (14g, D-224). The row goes; `card_images ON DELETE
  * CASCADE` takes its image rows; `from_plan_card_id ON DELETE SET NULL` cuts every trade recorded from it, for good.
- * Then the files go. Null when there is no such **deleted** card — `visible('deleted')` is in the DELETE itself, so a
+ * Its ticket, if it holds one, is kept in `deleted_card_tickets` in the same transaction, so no sync writes the card
+ * back (0022). Then the files go. Null when there is no such **deleted** card — `visible('deleted')` is in the DELETE itself, so a
  * live card cannot be destroyed in one step whoever calls this.
  *
  * ## Read the paths, delete the rows, then unlink the files — in that order
@@ -115,6 +117,8 @@ export function deleteCardPermanently(
       .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?')
       .all(cardId) as { file_path: string; thumb_path: string | null }[]
 
+    // Before the row goes: its ticket is what tells a sync he removed this card (0022, 5L-B).
+    keepTicketOfDestroyedCard(db, cardId)
     const info = db.prepare(`DELETE FROM cards WHERE id = ? AND ${visible('deleted')}`).run(cardId)
     return info.changes === 0 ? null : paths
   })

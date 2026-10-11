@@ -10,6 +10,7 @@ import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listAllPushes } from '../repository/alert-pushes.ts'
+import { listAllDeletedTickets } from '../repository/deleted-tickets.ts'
 import { listAllLegs, listAllLockDays } from '../repository/pyramid-facts.ts'
 import { listAllOffsets } from '../repository/broker-clock-offsets.ts'
 import { listAllClosures } from '../repository/plan-closures.ts'
@@ -62,6 +63,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     alert_pushes: listAllPushes(db),
     pyramid_legs: listAllLegs(db),
     profit_lock_days: listAllLockDays(db),
+    deleted_card_tickets: listAllDeletedTickets(db),
   })
 }
 

@@ -127,13 +127,15 @@ if (applied.length > 0) {
   console.log(`migrated: ${applied.join(', ')}`)
 }
 
+// The first successful write of each day backs the journal up (D-212). No timer: nothing runs until something is written.
+const dailyBackup = createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() })
+
 const app = createApp({
   db,
   mediaRoot: MEDIA_ROOT,
   dataRoot: DATA_ROOT,
   backupsRoot: BACKUPS_ROOT,
-  // The first successful write of each day backs the journal up (D-212). No timer: nothing runs until he writes.
-  dailyBackup: createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() }),
+  dailyBackup,
   // Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
   identity: { commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) },
 })
@@ -157,7 +159,8 @@ const GUARD_ON = guardEnabled(process.env)
 const newId = (): string => crypto.randomUUID()
 // Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
 const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(process.env)), toast: createToast(), newId })
-const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, stops: stopFiles, now: () => new Date(), newId, deliver })
+// The cards the guard writes by itself take the day's first backup as a write through the app does (5L-B, D-212).
+const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, stops: stopFiles, now: () => new Date(), newId, deliver, afterWrite: () => { dailyBackup.afterWrite() } })
 mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
 if (GUARD_ON) startGuardLoop(guard)
 

@@ -10,11 +10,8 @@ import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
-import { listDeletedTicketedCards, listLiveCardsFrom, listTicketedCards } from '../repository/card-batch.ts'
-import { listOpenPlans } from '../repository/open-plans.ts'
-import { closedPlanIds } from '../repository/plan-closures.ts'
-import { listInstruments } from '../repository/instruments.ts'
+import { listLiveCardsFrom } from '../repository/card-batch.ts'
+import { readSyncFacts } from '../repository/sync-journal.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
 import { recordMeasuredClock } from './record-clock.ts'
@@ -42,15 +39,10 @@ export async function readMissing(
   recordMeasuredClock(db, account, reading.snapshot, now) // the clock's history, before 10-25 (23B-3)
   const proposal = proposeSync({
     snapshot: reading.snapshot,
-    clockHistory: listOffsetsFor(db, account.id, reading.snapshot.account.number),
+    ...readSyncFacts(db, account, reading.snapshot.account.number), // after the record above, so this read's own clock is kept first (23B-4)
     // The read starts a broker day before the account opened, so it always holds the opening (23B-4).
-    balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: true }, // after the record above, so this read's own is kept first (23B-4)
-    instruments: listInstruments(db),
+    balanceFacts: { initialBalanceMinor: account.initial_balance_minor, readsTheOpening: true },
     binding: bindingOf(account.mt5_account_number, reading.snapshot.account.number),
-    ticketed: listTicketedCards(db, account.id),
-    deletedTicketed: listDeletedTicketedCards(db, account.id),
-    openPlans: listOpenPlans(db, account.id),
-    closedPlanIds: closedPlanIds(db, account.id),
     stopReads: null, // the stops arrive through the day sync; log reads here were cut (D-371)
     inScope: (day) => day >= account.opened_on,
     openedOn: account.opened_on,
@@ -85,7 +77,7 @@ export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Dat
       const body = c.req.valid('json')
       const found = await answer(body.account, c.req.raw.signal)
       if (found === null) return c.json({ error: 'not found' } as const, 404)
-      const outcome = applySync(db, body.account, found.answer, body, now())
+      const outcome = applySync(db, found.account, found.answer, body, now())
       if (outcome.status === 201) return c.json({ written: outcome.written }, 201)
       if (outcome.status === 400) return c.json({ error: outcome.error } as const, 400)
       return c.json({ error: outcome.error, answer: found.answer } as const, 409)

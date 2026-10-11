@@ -16,8 +16,10 @@ import type en from './en.ts'
  * روزانه» (the daily risk budget), «ریسک مصرف‌شده» (risk used), «باقی‌مانده» (left), «حفظ سود» (the profit lock),
  * «پایان روز بروکر» (rollover). His two changes: the phone's is «نوتیفیکیشن تلفن» (§41's follow-up), and an account
  * with no recorder reads «بدون ثبت‌کننده», its reason clause dropped.
- * §43 — PROPOSED (5L-B2), around the four words he ruled: «پیرامید» (a pyramid), «لِگ» (a leg), «افزایش حجم» (an add),
- * and «سربه‌سر» for break-even, from §14.
+ * §43 — **APPROVED by the owner, 2026-10-11** (5L-B's dialog), around the four words he ruled before it: «پیرامید»
+ * (a pyramid), «لِگ» (a leg), «افزایش حجم» (an add), and «سربه‌سر» for break-even, from §14. His one change here: R11 reads
+ * «که طبق فرمول مجاز است».
+ * §44 — PROPOSED (5L-B), around the two he ruled: «دلیل» (the reason he writes) and «ثبت خودکار معامله‌ها» (the switch).
  */
 const words: Words<typeof en> = {
   title: 'نگهبان ریسک',
@@ -41,7 +43,7 @@ const words: Words<typeof en> = {
     R10: (symbol: string, leg: string): ReactNode =>
       sentence(ltr(symbol), ': لِگ ', ltr(leg), ' باز شد در حالی که لِگ قبلی هنوز سربه‌سر نشده است.'),
     R11: (symbol: string, leg: string, risk: string, allowed: string): ReactNode =>
-      sentence(ltr(symbol), ': ریسک لِگ ', ltr(leg), ' ', ltr(risk), ' است — بیشتر از ', ltr(allowed), ' که فرمول اجازه می‌دهد.'),
+      sentence(ltr(symbol), ': ریسک لِگ ', ltr(leg), ' ', ltr(risk), ' است — بیشتر از ', ltr(allowed), ' که طبق فرمول مجاز است.'),
     R12: (symbol: string, adds: string, max: string): ReactNode =>
       sentence(ltr(symbol), ': افزایش حجم ', ltr(adds), ' — حداکثر شما ', ltr(max), ' است.'),
     R13: (pnl: string, level: string): ReactNode =>
@@ -52,6 +54,12 @@ const words: Words<typeof en> = {
     R15: (budget: string): ReactNode => sentence('امروز: سقف ریسک روزانه ', ltr(budget), '.'),
     R16: (symbol: string, from: string, to: string): ReactNode =>
       sentence(ltr(symbol), ': حد ضرر از قیمت دورتر شد، از ', ltr(from), ' به ', ltr(to), '.'),
+    // §44 — PROPOSED (5L-B), around «دلیل», which he ruled.
+    R17: (symbol: string, at: string): ReactNode => sentence('دلیل معاملهٔ ', ltr(symbol), ' ساعت ', ltr(at), ' را بنویسید.'),
+    R18: (net: string, alerts: string, without: string): ReactNode =>
+      sentence('پایان روز: نتیجهٔ خالص ', ltr(net), ' · هشدارها ', ltr(alerts), ' · معامله‌های بدون دلیل ', ltr(without), '.'),
+    R19: (symbol: string, position: string): ReactNode =>
+      sentence(ltr(symbol), ' ', ltr(position), ' خودکار ثبت نشد — برای دیدن علت، «همگام‌سازی این روز» را باز کنید.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   legs: (count: string): ReactNode => sentence(ltr(count), ' معاملهٔ باز با هم.'),
@@ -136,6 +144,8 @@ const words: Words<typeof en> = {
     maxAdds: 'حداکثر افزایش حجم در هر پیرامید',
     maxAddsHint: '2 یعنی سه لِگ. خانهٔ خالی یعنی این قانون غیرفعال است.',
     maxAddsError: 'عدد صحیحی بین 0 و 10 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن قانون خالی بگذارید.',
+    autoRecord: 'ثبت خودکار معامله‌ها از متاتریدر',
+    autoRecordHint: 'با باز شدن هر معامله یک #trade و با هر خروج یک #result. نوشتن دلیل با خود شماست.',
     save: 'ذخیرهٔ آستانه‌ها',
     saving: 'در حال ذخیره…',
     saved: 'ذخیره شد.',

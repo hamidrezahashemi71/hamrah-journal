@@ -1458,7 +1458,7 @@ stands beside the Windows one. `guard.noRecorder` now reads «این حساب ن
 نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.» The three `push.*` rows already said «به تلفن شما» and are unchanged.
 
 
-## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **PROPOSED**, awaiting the owner's ruling
+## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **APPROVED by the owner, 2026-10-11** (applied in 5L-B)
 
 Shipped marked PROPOSED, as every section after the review has been — **around four words he ruled in the plan dialog
 (2026-10-11), which are not re-asked**: «پیرامید» for a *pyramid*, «لِگ» for a *leg*, «افزایش حجم» for an *add*, and
@@ -1517,3 +1517,49 @@ and its form) and `client/features/day-sync/locale/fa.ts` (the sync's preview).
    or «نگه می‌دارند» as in the lock's own line?
 5. «این معامله شروع آن است» for *this trade begins it* (the first leg of its own pyramid) — or «لِگ اولِ پیرامید خودش»?
 6. «که فرمول اجازه می‌دهد» in R11 for *the formula allows* — or «که طبق فرمول مجاز است»?
+
+**The owner's rulings (2026-10-11, 5L-B's plan dialog):**
+1. «ستاپ» — approved as proposed: the loanword.
+2. «ریسک مجاز» — approved as proposed.
+3. «افزایش حجم نکنید» — approved as proposed: an instruction, as «معاملهٔ تازه باز نکنید» is.
+4. The stops «نگه می‌دارند» the profit lock — not «تأمین می‌کنند»: sizing `securing` now reads «حد ضررهایی که حفظ سود را
+   نگه می‌دارند:» and `securingUnknown` «حد ضرری که حفظ سود را نگه دارد معلوم نیست: آنچه حد ضررها الان نگه می‌دارند نامشخص است.»
+5. «این معامله شروع آن است» — approved as proposed.
+6. R11 reads «که طبق فرمول مجاز است» — not «که فرمول اجازه می‌دهد»: «XAUUSD: ریسک لِگ 2 512.00 USD است — بیشتر از 500.00 USD
+   که طبق فرمول مجاز است.»
+
+Every other row of this section is approved as proposed.
+
+**Changed in 5L-B, by his ruling on the sizing (D-421), not by a copy ruling:** the sizing panel's example line now reads
+`0.61 lot — risks 488.00 USD` for leg 2 — the lots reserve both commissions — and R11's figure is the leg's risk with what
+closing it will cost. The words are unchanged.
+
+## 44. Automatic recording: the reminder, the day's line, a deal that was not recorded, the switch (5L-B, D-421 … D-427) — **PROPOSED**, awaiting the owner's ruling
+
+Shipped marked PROPOSED, as every section after the review has been — **around two words he ruled in the plan dialog
+(2026-10-11), which are not re-asked**: «دلیل» for the *reason* he writes for a trade, and «ثبت خودکار معامله‌ها» for the
+switch. Reused: «معامله», «متاتریدر» (§22), «همگام‌سازی این روز» (§29), «کمیسیون», «نماد», «حجم» (§4), «هشدار» (§40),
+«پایان روز» (§42). Hashtags, money, times, position numbers and rule ids stay Latin and isolated.
+**The push on the phone and the Windows notification are English by his ruling (D-393) and are not in this section.**
+
+The words are in three places: `client/features/live-guard/locale/fa.ts` (the three alerts and the switch),
+`client/features/sizing/locale/fa.ts` (the panel's one new line) and `client/features/day-sync/locale/fa.ts` (a row whose
+card he destroyed).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `rule.R17` | a position fully closed, its #trade with no reason | Write the reason for XAUUSD 11:30. | دلیل معاملهٔ XAUUSD ساعت 11:30 را بنویسید. |
+| `rule.R18` | the broker day that ended, on that day's tab | The day ended: net +13.60 USD · alerts 2 · trades without a reason 1. | پایان روز: نتیجهٔ خالص +13.60 USD · هشدارها 2 · معامله‌های بدون دلیل 1. |
+| `rule.R19` | a deal the guard could not record | XAUUSD 900000001 was not recorded automatically — open “Sync this day” to see why. | XAUUSD 900000001 خودکار ثبت نشد — برای دیدن علت، «همگام‌سازی این روز» را باز کنید. |
+| `settings.autoRecord` | the tick under the thresholds — **his words** | Record trades from MetaTrader automatically | ثبت خودکار معامله‌ها از متاتریدر |
+| `settings.autoRecordHint` | beside the tick | A #trade when a position opens and a #result at each exit. The reason stays yours to write. | با باز شدن هر معامله یک #trade و با هر خروج یک #result. نوشتن دلیل با خود شماست. |
+| sizing `costUnknown` | under the lots, for a symbol never traded | The commission on this symbol is not known yet, so these lots leave no room for it. | کمیسیون این نماد هنوز معلوم نیست، پس در این حجم جایی برای آن گذاشته نشده است. |
+| day-sync `destroyed` | a preview row whose card he deleted permanently | You deleted the #trade that held this, on 2026-10-12 12:16, and then deleted it permanently — so it is not ticked. Tick it to write it again. | این روی یک #trade بود که در 2026-10-12 12:16 پاکش کردید و بعد برای همیشه حذف شد — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید. |
+
+**The questions:**
+1. «نتیجهٔ خالص» for the day's *net result* — or «سود و ضرر خالص» / «خالص روز»?
+2. «خودکار ثبت نشد» for *was not recorded automatically* — and «علت» for *why* beside «دلیل», which is now the word for the
+   reason he writes: is keeping the two apart right, or should it read «برای دیدن دلیل»?
+3. «نوشتن دلیل با خود شماست» for *the reason stays yours to write* — or «دلیل را خودتان بنویسید»?
+4. «جایی برای آن گذاشته نشده است» for *these lots leave no room for it* (the commission) — or «کمیسیون در این حجم حساب نشده است»?
+5. «برای همیشه حذف شد» for *deleted it permanently* — the delete dialog's own word for it (§19), or another?

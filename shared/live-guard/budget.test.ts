@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { initialRiskMinor } from '../trade-outcome.ts'
 import {
-  dayBudget, exitCostMinor, firstLegRiskMinor, legRiskMinor, lockStops, nextLegRiskMinor, qHundredths, roomMinor, sizeLeg, startedInDrawdown,
+  commissionForMinor, dayBudget, exitCostMinor, firstLegRiskMinor, legRiskMinor, lockStops, nextLegRiskMinor, qHundredths, referenceCommissions, roomMinor,
+  sizeLeg, startedInDrawdown,
 } from './budget.ts'
 import { dayFigures } from './day-figures.ts'
 import { DAY_START, deal, facts, GOLD, NOON, position } from './test-facts.ts'
@@ -109,14 +110,26 @@ describe('the addendum’s worked example, row by row', () => {
 /**
  * **The same table, as sizing** (5L-B2; Addendum §4's pyramid formulas). Per-trade risk 1% = 1,000.00.
  *
- *   1  r1 = min(1,000.00, 2,000.00 / 2) = 1,000.00;  q = 1 − 1,000 / 2,000 = 0.50;  stop 10.00 → 1.00 lot
- *   3  leg 2 = min(1,000.00 × 0.50, 2,000.00) = 500.00;  stop 8.00 → 0.625 → 0.62 lot, which risks 496.00
- *   5  leg 3 = min(500.00 × 0.50, 2,000.00) = 250.00;  stop 5.00 → 0.50 lot
+ *   1  r1 = min(1,000.00, 2,000.00 / 2) = 1,000.00;  q = 1 − 1,000 / 2,000 = 0.50
+ *   3  leg 2 = min(1,000.00 × 0.50, 2,000.00) = 500.00
+ *   5  leg 3 = min(500.00 × 0.50, 2,000.00) = 250.00
  *   —  leg 1 stopped out: R = 1,000.00, so the next r1 = min(1,000.00, 500.00) = 500.00
+ *
+ * **The lots reserve both commissions** (D-421, reversing D-416): the addendum's rows are printed with none, so they
+ * are worked here at 7.00 per 1.00 lot per side — 0.14 a step for the two — read off an opening deal on the symbol:
+ *
+ *   1  stop 10.00:  1,000.00 ÷ 10.14 = 98.6 → 0.98 lot     980.00 + 2 × 6.86 = 993.72
+ *   3  stop  8.00:    500.00 ÷  8.14 = 61.4 → 0.61 lot     488.00 + 2 × 4.27 = 496.54
+ *   5  stop  5.00:    250.00 ÷  5.14 = 48.6 → 0.48 lot     240.00 + 2 × 3.36 = 246.72
+ *
+ * With no opening deal on the symbol there is no commission to read: the addendum's own lots (1.00, 0.62, 0.50), said
+ * to hold none.
  *
  * Red-proofs, each run against this file alone (seven): r1 not halved from the room; q taken from the room now instead
  * of the room leg 1 was sized in; a leg's risk rounded up; a leg not capped by the room now; lots rounded to nearest;
- * a size below the minimum volume returned as a size; a hole in the chain skipped over — each turned a case red. And
+ * a size below the minimum volume returned as a size; a hole in the chain skipped over — each turned a case red. Three
+ * on the commissions (5L-B): one side reserved instead of two; a commission rounded down; an older deal on the symbol
+ * taken for the newest. And
  * four on the lock's stop: its exit cost left out; the other positions' stops ignored; a short not mirrored; a stop
  * proposed across an unknown.
  */
@@ -124,22 +137,49 @@ describe('sizing a pyramid, on the addendum’s worked example', () => {
   const PER_TRADE = 100_000
   const BASE = { r1_minor: 100_000, room0_minor: 200_000 }
   const row = (allowed_risk_minor: number | null, room_before_minor = 200_000) => ({ allowed_risk_minor, room_before_minor })
+  /** 7.00 paid to open 1.00 lot. */
+  const PAID = { paid_minor: 700, volume_lots_hundredths: 100 }
 
-  it('row 1 — leg 1 may risk 1,000.00, q is 0.50, and a 10.00 stop sizes 1.00 lot', () => {
+  it('row 1 — leg 1 may risk 1,000.00, q is 0.50, and a 10.00 stop sizes 0.98 lot', () => {
     expect(firstLegRiskMinor(PER_TRADE, 200_000)).toBe(100_000)
     expect(qHundredths(BASE)).toBe(50)
-    expect(sizeLeg(GOLD, 415_000, 414_000, 100_000)).toEqual({ ok: true, volume_lots_hundredths: 100, risk_actual_minor: 100_000 })
+    expect(sizeLeg(GOLD, 415_000, 414_000, 100_000, PAID)).toEqual({ ok: true, volume_lots_hundredths: 98, risk_actual_minor: 98_000, cost_known: true })
   })
 
-  it('row 3 — leg 2 may risk 500.00, and an 8.00 stop sizes 0.62 lot, which risks 496.00', () => {
+  it('row 3 — leg 2 may risk 500.00, and an 8.00 stop sizes 0.61 lot, which risks 488.00', () => {
     expect(nextLegRiskMinor(100_000, BASE, 200_000)).toBe(50_000)
     expect(legRiskMinor({ earlier: [row(100_000)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBe(50_000)
-    expect(sizeLeg(GOLD, 417_000, 416_200, 50_000)).toEqual({ ok: true, volume_lots_hundredths: 62, risk_actual_minor: 49_600 })
+    expect(sizeLeg(GOLD, 417_000, 416_200, 50_000, PAID)).toEqual({ ok: true, volume_lots_hundredths: 61, risk_actual_minor: 48_800, cost_known: true })
   })
 
-  it('row 5 — leg 3 may risk 250.00, and a 5.00 stop sizes 0.50 lot', () => {
+  it('row 5 — leg 3 may risk 250.00, and a 5.00 stop sizes 0.48 lot', () => {
     expect(legRiskMinor({ earlier: [row(100_000), row(50_000, 200_000)], perTradeMinor: PER_TRADE, roomMinor: 200_000 })).toBe(25_000)
-    expect(sizeLeg(GOLD, 419_000, 418_500, 25_000)).toEqual({ ok: true, volume_lots_hundredths: 50, risk_actual_minor: 25_000 })
+    expect(sizeLeg(GOLD, 419_000, 418_500, 25_000, PAID)).toEqual({ ok: true, volume_lots_hundredths: 48, risk_actual_minor: 24_000, cost_known: true })
+  })
+
+  it('sizes on the distance alone, and says so, for a symbol with no opening deal to read a commission from', () => {
+    expect(sizeLeg(GOLD, 415_000, 414_000, 100_000, null)).toEqual({ ok: true, volume_lots_hundredths: 100, risk_actual_minor: 100_000, cost_known: false })
+    expect(sizeLeg(GOLD, 417_000, 416_200, 50_000, null)).toEqual({ ok: true, volume_lots_hundredths: 62, risk_actual_minor: 49_600, cost_known: false })
+    expect(sizeLeg(GOLD, 419_000, 418_500, 25_000, null)).toEqual({ ok: true, volume_lots_hundredths: 50, risk_actual_minor: 25_000, cost_known: false })
+  })
+
+  /** 0.01 paid per 1.00 lot is 0.0001 a step — and 0.01 a side once charged: 10.00 + 0.02 does not fit in 10.01. */
+  it('rounds each commission up, and steps the lots down when that takes them over', () => {
+    expect(commissionForMinor({ paid_minor: 1, volume_lots_hundredths: 100 }, 1)).toBe(1)
+    expect(sizeLeg(GOLD, 415_000, 414_000, 1_001, { paid_minor: 1, volume_lots_hundredths: 100 })).toEqual({ ok: false, reason: 'BELOW_MIN_LOT', cost_known: true })
+    expect(sizeLeg(GOLD, 415_000, 414_000, 1_002, { paid_minor: 1, volume_lots_hundredths: 100 })).toMatchObject({ ok: true, volume_lots_hundredths: 1 })
+  })
+
+  it('reads the commission off the newest opening deal of each symbol: fee included, a rebate no cost, a closing deal never', () => {
+    const opened = (more: Parameters<typeof deal>[0]) => deal({ volume_lots_hundredths: 100, ...more })
+    const read = [
+      opened({ entry: 'IN', commission_minor: -500 }),
+      opened({ entry: 'IN', commission_minor: -700, fee_minor: -70, volume_lots_hundredths: 50 }),
+      opened({ entry: 'OUT', commission_minor: -900 }),
+      opened({ entry: 'IN', symbol: 'US30', commission_minor: 25 }),
+    ]
+    expect(referenceCommissions(read)).toEqual({ XAUUSD: { paid_minor: 770, volume_lots_hundredths: 50 }, US30: { paid_minor: 0, volume_lots_hundredths: 100 } })
+    expect(referenceCommissions([])).toEqual({})
   })
 
   it('the alternative — after leg 1 is stopped out, 1,000.00 is left and the next first leg may risk 500.00', () => {
@@ -176,13 +216,13 @@ describe('sizing a pyramid, on the addendum’s worked example', () => {
 
   /** 59.90 at a 6.00 stop is 0.0998 lot: floored to the 0.01 step it is 0.09, never 0.10. */
   it('floors the lots to the volume step', () => {
-    expect(sizeLeg(GOLD, 415_000, 414_400, 5_990)).toMatchObject({ ok: true, volume_lots_hundredths: 9 })
+    expect(sizeLeg(GOLD, 415_000, 414_400, 5_990, null)).toMatchObject({ ok: true, volume_lots_hundredths: 9 })
   })
 
   /** 5.00 at a 10.00 stop is 0.005 lot — under the 0.01 minimum: the add is not possible, and no size is made up. */
   it('refuses a size below the minimum volume: the add is not possible at this stop distance', () => {
-    expect(sizeLeg(GOLD, 415_000, 414_000, 500)).toEqual({ ok: false, reason: 'BELOW_MIN_LOT' })
-    expect(sizeLeg(GOLD, 415_000, 414_000, 0)).toEqual({ ok: false, reason: 'BELOW_MIN_LOT' })
+    expect(sizeLeg(GOLD, 415_000, 414_000, 500, null)).toEqual({ ok: false, reason: 'BELOW_MIN_LOT', cost_known: false })
+    expect(sizeLeg(GOLD, 415_000, 414_000, 0, PAID)).toEqual({ ok: false, reason: 'BELOW_MIN_LOT', cost_known: true })
   })
 
   it('does not guess across a leg whose allowed risk was never recorded', () => {

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { SyncRow } from '../../../shared/day-sync/proposal.ts'
+import { legsAfter } from '../../../shared/day-sync/renumber.ts'
 import { choose, defaultPicks, notAddsOf, picked } from './picks.ts'
 
 /** Just enough of a row for the picks: its ticket, its default, its plan, whether a typed twin is beside it. */
@@ -80,5 +81,28 @@ describe('the picks of one preview', () => {
     expect(notAddsOf(rows, choose(rows, defaultPicks(rows), 'DEAL:3', 'link'), refused)).toEqual(['DEAL:2'])
     expect(notAddsOf(rows, choose(rows, defaultPicks(rows), 'DEAL:3', 'write'), refused)).toEqual(['DEAL:2', 'DEAL:3'])
     expect(notAddsOf(rows, choose(rows, defaultPicks(rows), 'DEAL:2', 'skip'), refused)).toEqual([])
+  })
+
+  /**
+   * 5L-B (D-422). The leg each tick says is the leg the apply writes — both read `legsAfter`. Four legs of one pyramid
+   * and a lone trade of another: with the second refused, the third and fourth close up to 2 and 3.
+   */
+  it('renumbers the legs after a refused add, in its own pyramid only, and never around a refused row that is skipped', () => {
+    const leg = (number: number, pyramid = 'DEAL:1') => row(`DEAL:${String(number)}`, {
+      columns: { occurred_at: '2026-10-06T12:00:00+03:30', pyramid_id: pyramid, leg_index: number },
+      add: number === 1 ? null : { leg_index: number, began_broker_time: '2026-10-06T11:00:00' },
+    })
+    const other = row('DEAL:9', { columns: { occurred_at: '2026-10-06T12:00:00+03:30', pyramid_id: 'DEAL:9', leg_index: 1 } })
+    const unknown = row('DEAL:8')
+    const rows = [leg(1), leg(2), leg(3), leg(4), other, unknown]
+    const numbers = (refused: string[]) => [...legsAfter(rows, refused)].map(([ticket, at]) => [ticket, at.pyramid_id, at.leg_index])
+
+    expect(numbers([])).toEqual([['DEAL:1', 'DEAL:1', 1], ['DEAL:2', 'DEAL:1', 2], ['DEAL:3', 'DEAL:1', 3], ['DEAL:4', 'DEAL:1', 4], ['DEAL:9', 'DEAL:9', 1]])
+    expect(numbers(['DEAL:2'])).toEqual([['DEAL:1', 'DEAL:1', 1], ['DEAL:2', 'DEAL:2', 1], ['DEAL:3', 'DEAL:1', 2], ['DEAL:4', 'DEAL:1', 3], ['DEAL:9', 'DEAL:9', 1]])
+    expect(numbers(['DEAL:2', 'DEAL:4']).slice(2, 4)).toEqual([['DEAL:3', 'DEAL:1', 2], ['DEAL:4', 'DEAL:4', 1]])
+    // A first leg is never an add, so naming it refuses nothing; and what the panel sends leaves a skipped row out.
+    expect(numbers(['DEAL:1'])).toEqual(numbers([]))
+    const skipped = choose(rows, defaultPicks(rows), 'DEAL:2', 'skip')
+    expect(legsAfter(rows, notAddsOf(rows, skipped, new Set(['DEAL:2']))).get('DEAL:3')).toEqual({ pyramid_id: 'DEAL:1', leg_index: 3 })
   })
 })

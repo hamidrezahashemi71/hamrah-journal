@@ -1,5 +1,6 @@
+import type { Deal } from '../schemas/deal.ts'
 import type { LivePosition } from '../schemas/live.ts'
-import { lockStops, perTradeRiskMinor, type EarlierLeg } from './budget.ts'
+import { lockStops, perTradeRiskMinor, referenceCommissions, type CommissionReference, type EarlierLeg } from './budget.ts'
 import type { Evaluation } from './evaluate.ts'
 import type { GuardFacts } from './facts.ts'
 import { earlierLegs, positionIdOf } from './pyramid-view.ts'
@@ -31,14 +32,21 @@ export interface SizingStatus {
     readonly earlier: readonly EarlierLeg[]
   }[]
   readonly lock_stops: readonly { readonly ticket: string; readonly symbol: string; readonly price_scale: number; readonly stop_scaled: number }[] | null
+  /** Per symbol, what its newest opening deal paid — the commission the lots reserve. A symbol never traded has none. */
+  readonly commissions: Readonly<Record<string, CommissionReference>>
 }
 
 /** B6's test: the stop at the entry or beyond it. Two prices compared — no instrument needed. A stopless leg is not. */
 export const atBreakEven = ({ direction, stop_scaled, entry_scaled }: LivePosition): boolean =>
   stop_scaled !== null && (direction === 'LONG' ? stop_scaled >= entry_scaled : stop_scaled <= entry_scaled)
 
-/** Null when today's deals were not read. `locked` is whether R13 has fired this broker day; the minimum R:R is the account's. */
-export function sizingStatusOf(facts: GuardFacts, evaluation: Evaluation, locked: boolean, rrMinHundredths: number | null): SizingStatus | null {
+/**
+ * Null when today's deals were not read. `locked` is whether R13 has fired this broker day; the minimum R:R is the
+ * account's; `history` is every deal of the read, oldest first — the commissions are read off it.
+ */
+export function sizingStatusOf(
+  facts: GuardFacts, evaluation: Evaluation, locked: boolean, rrMinHundredths: number | null, history: readonly Deal[],
+): SizingStatus | null {
   const { pyramids, figures, drawdown, budget } = evaluation
   if (pyramids === null || figures === null) return null
   const sized = [...facts.legs, ...pyramids.fresh]
@@ -69,5 +77,6 @@ export function sizingStatusOf(facts: GuardFacts, evaluation: Evaluation, locked
       const stop_scaled = stops.get(position.ticket)
       return stop_scaled === undefined ? [] : [{ ticket: position.ticket, symbol: position.symbol, price_scale: position.price_scale, stop_scaled }]
     }),
+    commissions: referenceCommissions(history),
   }
 }

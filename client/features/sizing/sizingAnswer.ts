@@ -38,7 +38,8 @@ export type Size =
   | { readonly state: 'stop-side' }
   /** Below the minimum volume: the entry is not possible at this stop distance. */
   | { readonly state: 'too-small' }
-  | { readonly state: 'sized'; readonly volume_lots_hundredths: number; readonly risk_minor: number }
+  /** `cost_known` false: no opening deal on the symbol to read a commission from, so the lots hold the distance alone. */
+  | { readonly state: 'sized'; readonly volume_lots_hundredths: number; readonly risk_minor: number; readonly cost_known: boolean }
 
 export interface SizingAnswer {
   /** 1 for a new pyramid, n + 1 beside one with n legs; null when the deals do not say. */
@@ -98,6 +99,8 @@ function sizeOf(input: SizingInput, allowedMinor: number | null): Size {
   if (instrument === null || entryScaled === null || stopScaled === null) return { state: 'waiting' }
   if (direction === 'LONG' ? stopScaled >= entryScaled : stopScaled <= entryScaled) return { state: 'stop-side' }
   if (allowedMinor === null) return { state: 'waiting' }
-  const sized = sizeLeg(instrument, entryScaled, stopScaled, allowedMinor)
-  return sized.ok ? { state: 'sized', volume_lots_hundredths: sized.volume_lots_hundredths, risk_minor: sized.risk_actual_minor } : { state: 'too-small' }
+  const sized = sizeLeg(instrument, entryScaled, stopScaled, allowedMinor, input.sizing.commissions[input.symbol] ?? null)
+  return sized.ok
+    ? { state: 'sized', volume_lots_hundredths: sized.volume_lots_hundredths, risk_minor: sized.risk_actual_minor, cost_known: sized.cost_known }
+    : { state: 'too-small' }
 }

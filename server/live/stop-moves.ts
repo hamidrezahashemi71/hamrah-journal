@@ -3,7 +3,7 @@ import type { GuardFacts } from '../../shared/live-guard/facts.ts'
 import { linesMatchStops, stopWidenings } from '../../shared/live-guard/stop-widenings.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { LiveSnapshot } from '../../shared/schemas/live.ts'
-import { recorderSources, type RecorderEvent } from '../../shared/stops/recorder-file.ts'
+import { recorderSources, type RecorderEvent, type RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 
 /**
@@ -28,6 +28,8 @@ export interface StopMoves {
     readonly dayStartUnix: number
     readonly now: Date
   }): Promise<GuardFacts['stops']>
+  /** This login's event files as last read, and when — for the cards' stops (5L-B). Null when the read did not come back. */
+  files(): { readonly entries: readonly RecorderFileEntry[] | null; readonly atMs: number }
 }
 
 /** How long a failed recorder read is left alone before it is tried again. */
@@ -40,6 +42,7 @@ interface Cache {
   readonly key: string
   /** Null when the read did not come back, or today's file lost a line; `'none'` when it holds no file of this login. */
   readonly events: readonly RecorderEvent[] | 'none' | null
+  readonly files: readonly RecorderFileEntry[] | null
   /** Whether the file's newest lines hold the stops the terminal showed. */
   readonly settled: boolean
   readonly atMs: number
@@ -73,7 +76,7 @@ export function createStopMoves(source: Pick<StopFileSource, 'readRecorderFiles'
         // A line lost from today's file may be the very one that widened a stop: the day is not read.
         : sources.gapDays.includes(brokerDayOfUnix(dayStartUnix)) ? null : sources.events
     cache = {
-      key, events, atMs: nowMs,
+      key, events, files: mine ?? null, atMs: nowMs,
       settled: events === null || events === 'none' || linesMatchStops(login, snapshot.positions, events),
       sinceMs: cache !== null && cache.key === key ? cache.sinceMs : nowMs,
     }
@@ -81,6 +84,7 @@ export function createStopMoves(source: Pick<StopFileSource, 'readRecorderFiles'
   }
 
   return {
+    files: () => ({ entries: cache?.files ?? null, atMs: cache?.atMs ?? 0 }),
     async read({ snapshot, deals, dayStartUnix, now }) {
       const events = await eventsFor(snapshot, dayStartUnix, now)
       if (events === null) return { state: 'unread' }

@@ -469,8 +469,9 @@ describe('a #result from each closing deal (23B-1d)', () => {
  * **A pyramid, proposed and corrected** (5L-B2, Addendum B §7). Two gold longs on 10-06, the second opened ten minutes
  * after the first and while it was open: the deals say it is the pyramid's second leg, and he may say it is not.
  *
- * Red-proofs, each run against this file alone (three): "not an add" ignored by the apply; "not an add" taken for a
- * row the preview never called an add; the pyramid's two columns made write-once — each turned a case below red.
+ * Red-proofs, each run against this file alone (five): "not an add" ignored by the apply; "not an add" taken for a
+ * row the preview never called an add; the pyramid's two columns made write-once; the later legs left at the deals'
+ * numbers (5L-B); a refused row that is skipped counted as refused — each turned a case below red.
  */
 describe('a pyramid’s legs (5L-B2)', () => {
   const leg = (number: number, minutes: number): DealsSnapshot['deals'][number] => ({
@@ -498,6 +499,46 @@ describe('a pyramid’s legs (5L-B2)', () => {
     const { fingerprint } = await preview()
     expect((await send(fingerprint, { ticked: BOTH, linked: [], with_plan: [], not_adds: ['DEAL:900000002'] })).status).toBe(201)
     expect(legsOf(cards())).toEqual([['DEAL:900000001', 'DEAL:900000001', 1], ['DEAL:900000002', 'DEAL:900000002', 1]])
+  })
+
+  /**
+   * 5L-B (D-422, reversing D-420's kept note). Three legs, ten minutes apart, each opened while the others are open.
+   * He says the second is not an add: the third is then his pyramid's second leg — never "1, then 3".
+   */
+  describe('“not an add” on a middle leg', () => {
+    const THREE_LEGS: DealsSnapshot = { ...TWO_LEGS, deals: [leg(1, 0), leg(2, 10), leg(3, 20)] }
+    const ALL = [...BOTH, 'DEAL:900000003']
+
+    it('renumbers the later legs of the same pyramid in the same confirm', async () => {
+      const { preview, send, cards } = await journal(THREE_LEGS)
+      const { fingerprint } = await preview()
+      expect((await send(fingerprint, { ticked: ALL, linked: [], with_plan: [], not_adds: ['DEAL:900000002'] })).status).toBe(201)
+      expect(legsOf(cards())).toEqual([
+        ['DEAL:900000001', 'DEAL:900000001', 1], ['DEAL:900000002', 'DEAL:900000002', 1], ['DEAL:900000003', 'DEAL:900000001', 2],
+      ])
+    })
+
+    it('leaves the numbers as the deals gave them when nothing is refused', async () => {
+      const { preview, send, cards } = await journal(THREE_LEGS)
+      await send((await preview()).fingerprint, { ticked: ALL, linked: [], with_plan: [] })
+      expect(legsOf(cards()).map(([, , index]) => index)).toEqual([1, 2, 3])
+    })
+
+    it('makes each refused add the first leg of its own pyramid when he refuses both', async () => {
+      const { preview, send, cards } = await journal(THREE_LEGS)
+      await send((await preview()).fingerprint, { ticked: ALL, linked: [], with_plan: [], not_adds: ['DEAL:900000002', 'DEAL:900000003'] })
+      expect(legsOf(cards())).toEqual([
+        ['DEAL:900000001', 'DEAL:900000001', 1], ['DEAL:900000002', 'DEAL:900000002', 1], ['DEAL:900000003', 'DEAL:900000003', 1],
+      ])
+    })
+
+    /** A refused row that is not written moves nothing: its deal is still the pyramid's second leg, for the sync that writes it. */
+    it('does not renumber around a refused row that is skipped', async () => {
+      const { preview, send, cards } = await journal(THREE_LEGS)
+      const { fingerprint } = await preview()
+      await send(fingerprint, { ticked: ['DEAL:900000001', 'DEAL:900000003'], linked: [], with_plan: [], not_adds: ['DEAL:900000002'] })
+      expect(legsOf(cards())).toEqual([['DEAL:900000001', 'DEAL:900000001', 1], ['DEAL:900000003', 'DEAL:900000001', 3]])
+    })
   })
 
   it('refuses "not an add" for a row the preview never called an add, and writes nothing', async () => {

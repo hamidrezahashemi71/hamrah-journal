@@ -88,12 +88,16 @@ test('what is saved reads back as typed, an empty box is off, and the account’
   await box('lockLevel').fill('')
   await box('rollover').fill('0:00')
   await box('maxAdds').fill('0')
+  // 5L-B: the one switch. On unless he turns it off — and off is what is stored when he does.
+  const recording = form.getByLabel('Record trades from MetaTrader automatically')
+  await expect(recording).toBeChecked()
+  await recording.uncheck()
   await form.getByRole('button', { name: 'Save thresholds' }).click()
   await expect(form.getByRole('status')).toHaveText('Saved.')
 
   expect(await stored(page, accountId)).toEqual({
     no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 3, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
-    budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0,
+    budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0, auto_record: 0,
   })
   // Midnight is a time, not "off": it comes back as 00:00, and the budget as it is stored.
   await expect(box('rollover')).toHaveValue('00:00')
@@ -104,6 +108,7 @@ test('what is saved reads back as typed, an empty box is off, and the account’
   await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
 
   const again = await openTheForm(page, name)
+  await expect(again.form.getByLabel('Record trades from MetaTrader automatically')).not.toBeChecked()
   await expect(again.box('noStopSeconds')).toHaveValue('45')
   await expect(again.box('revengeMinutes')).toHaveValue('')
   await expect(again.box('maxTrades')).toHaveValue('3')

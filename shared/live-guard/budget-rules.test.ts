@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { evaluate, GUARD_RULES } from './evaluate.ts'
-import { RULE_IDS } from './facts.ts'
+import { RECORDING_RULE_IDS, RULE_IDS } from './facts.ts'
 import { secondsToMinuteOfDay } from './r14-before-day-end.ts'
 import { linesMatchStops, stopWidenings } from './stop-widenings.ts'
 import { DAY_START, deal, facts, firedFrom, NOON, position } from './test-facts.ts'
@@ -383,7 +383,9 @@ describe('the guard as a whole, with the budget on', () => {
     expect(evaluate(given, firedFrom([...first.alerts, ...second.alerts])).alerts).toEqual([])
   })
 
+  /** R18 and R19 are the recording's, not the engine's (5L-B): every other id has its rule, once, in the list's order. */
   it('has every rule of the list once, in the list’s order', () => {
-    expect(GUARD_RULES.map((rule) => rule.id)).toEqual([...RULE_IDS])
+    expect(GUARD_RULES.map((rule) => rule.id)).toEqual(RULE_IDS.filter((id) => !RECORDING_RULE_IDS.includes(id)))
+    expect(RULE_IDS.filter((id) => RECORDING_RULE_IDS.includes(id))).toEqual(['R18', 'R19'])
   })
 })

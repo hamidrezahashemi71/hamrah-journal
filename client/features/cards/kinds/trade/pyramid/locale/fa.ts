@@ -5,7 +5,7 @@ import type { Words } from '../../../../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §43 — PROPOSED (5L-B2), around the words he ruled in the plan dialog: «پیرامید» (a pyramid),
+ * `FARSI_COPY_REVIEW.md` §43 — **APPROVED by the owner, 2026-10-11** (5L-B's dialog), around the words he ruled before it: «پیرامید» (a pyramid),
  * «لِگ» (a leg), «افزایش حجم» (an add). «متاتریدر» and «معامله» are from approved sections. Figures stay Latin.
  */
 const words: Words<typeof en> = {

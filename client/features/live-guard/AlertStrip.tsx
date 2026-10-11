@@ -10,6 +10,7 @@ import { SizingPanel } from '../sizing/SizingPanel.tsx'
 import { alertNotes, alertText, pushNote } from './alertText.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
+import { useRecorded } from './recorded.ts'
 import { useAlerts } from './useAlerts.ts'
 import styles from './AlertStrip.module.css'
 
@@ -31,17 +32,20 @@ import styles from './AlertStrip.module.css'
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
  */
-export function AlertStrip({ accountId, day, today, currency, instruments }: {
+export function AlertStrip({ accountId, day, today, currency, instruments, onRecorded }: {
   accountId: string
   day: string
   today: string
   currency: string
+  /** The guard wrote a card by itself (5L-B): the page re-reads its cards and the reconciliation (`recorded.ts`). */
+  onRecorded?: () => void
   /** The journal's instruments, for the sizing panel's symbols and scales. */
   instruments: readonly Instrument[]
 }) {
   const words = useWords(LIVE_GUARD_WORDS)
   const live = day === today
   const { data } = useAlerts(accountId, day, live)
+  useRecorded(live ? (data?.guard ?? null) : null, accountId, onRecorded)
   if (data === null) return null
 
   const status = live ? guardLine(data.guard, accountId, words) : null

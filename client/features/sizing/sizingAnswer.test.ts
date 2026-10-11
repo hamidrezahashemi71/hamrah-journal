@@ -10,9 +10,12 @@ import { sizingAnswer, type SizingInput } from './sizingAnswer.ts'
  *   balance at day start 100,000.00     budget 2,000.00     per-trade risk 1,000.00     minimum R:R 2.00
  *   XAUUSD 100.00 per 1.00 of price per 1.00 lot, step and minimum 0.01 lot
  *
- *   leg 1   room 2,000.00 → 1,000.00 allowed, q 0.50; a 10.00 stop → 1.00 lot
- *   leg 2   500.00 allowed; an 8.00 stop → 0.625 → 0.62 lot, risking 496.00
- *   leg 3   250.00 allowed; a 5.00 stop → 0.50 lot
+ *   leg 1   room 2,000.00 → 1,000.00 allowed, q 0.50; a 10.00 stop → 0.98 lot, risking 980.00
+ *   leg 2   500.00 allowed; an 8.00 stop → 0.61 lot, risking 488.00
+ *   leg 3   250.00 allowed; a 5.00 stop → 0.48 lot
+ *
+ * The lots reserve both commissions (D-421), at the 7.00 per 1.00 lot the symbol's newest opening deal paid — worked in
+ * `budget.test.ts`. A symbol with no such deal is sized on the distance alone, and the answer says so.
  *
  * Red-proofs, each run against this file alone (eleven): a size shown beside "no entry"; an add allowed with an earlier
  * leg at risk; the adds' maximum off by one; the profit lock not a reason; the per-trade risk not holding a first leg;
@@ -27,9 +30,11 @@ const budgetOf = (used_minor: number, lock: 'waiting' | 'active' = 'waiting'): B
   lock: { state: lock, trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 0 } },
 })
 const sizingOf = (pyramids: SizingStatus['pyramids'] = [], more: Partial<SizingStatus> = {}): SizingStatus =>
-  ({ per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids, lock_stops: null, ...more })
+  ({ per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids, lock_stops: null, commissions: {}, ...more })
 const pyramid = (legs: number | null, at_risk: number, earlier: SizingStatus['pyramids'][number]['earlier']): SizingStatus['pyramids'][number] =>
   ({ symbol: 'XAUUSD', direction: 'LONG', legs, at_risk, earlier })
+/** The symbol's newest opening deal paid 7.00 for 1.00 lot. */
+const PAID = { commissions: { XAUUSD: { paid_minor: 700, volume_lots_hundredths: 100 } } }
 const FIRST = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
 const SECOND = { allowed_risk_minor: 50_000, room_before_minor: 200_000 }
 
@@ -39,21 +44,26 @@ const ask = (more: Partial<SizingInput> = {}) => sizingAnswer({
 })
 
 describe('the addendum’s worked example, as the panel answers it', () => {
-  it('leg 1 — 1,000.00 allowed, q 0.50, and a 10.00 stop sizes 1.00 lot', () => {
-    expect(ask()).toEqual({
+  it('leg 1 — 1,000.00 allowed, q 0.50, and a 10.00 stop sizes 0.98 lot', () => {
+    expect(ask({ sizing: sizingOf([], PAID) })).toEqual({
       leg: 1, room_minor: 200_000, allowed_minor: 100_000, q_hundredths: 50, blocked: [],
-      size: { state: 'sized', volume_lots_hundredths: 100, risk_minor: 100_000 }, rr_hundredths: null, rr: null,
+      size: { state: 'sized', volume_lots_hundredths: 98, risk_minor: 98_000, cost_known: true }, rr_hundredths: null, rr: null,
     })
   })
 
-  it('leg 2 — 500.00 allowed once leg 1 is at break-even, and an 8.00 stop sizes 0.62 lot risking 496.00', () => {
-    const answer = ask({ sizing: sizingOf([pyramid(1, 0, [FIRST])]), entryScaled: 417_000, stopScaled: 416_200 })
-    expect(answer).toMatchObject({ leg: 2, allowed_minor: 50_000, q_hundredths: 50, blocked: [], size: { state: 'sized', volume_lots_hundredths: 62, risk_minor: 49_600 } })
+  it('leg 2 — 500.00 allowed once leg 1 is at break-even, and an 8.00 stop sizes 0.61 lot risking 488.00', () => {
+    const answer = ask({ sizing: sizingOf([pyramid(1, 0, [FIRST])], PAID), entryScaled: 417_000, stopScaled: 416_200 })
+    expect(answer).toMatchObject({ leg: 2, allowed_minor: 50_000, q_hundredths: 50, blocked: [], size: { state: 'sized', volume_lots_hundredths: 61, risk_minor: 48_800 } })
   })
 
-  it('leg 3 — 250.00 allowed, and a 5.00 stop sizes 0.50 lot', () => {
-    const answer = ask({ sizing: sizingOf([pyramid(2, 0, [FIRST, SECOND])]), entryScaled: 419_000, stopScaled: 418_500 })
-    expect(answer).toMatchObject({ leg: 3, allowed_minor: 25_000, blocked: [], size: { state: 'sized', volume_lots_hundredths: 50, risk_minor: 25_000 } })
+  it('leg 3 — 250.00 allowed, and a 5.00 stop sizes 0.48 lot', () => {
+    const answer = ask({ sizing: sizingOf([pyramid(2, 0, [FIRST, SECOND])], PAID), entryScaled: 419_000, stopScaled: 418_500 })
+    expect(answer).toMatchObject({ leg: 3, allowed_minor: 25_000, blocked: [], size: { state: 'sized', volume_lots_hundredths: 48, risk_minor: 24_000 } })
+  })
+
+  it('sizes a symbol with no opening deal on the distance alone — the addendum’s own 1.00 lot — and says the commission is not known', () => {
+    expect(ask().size).toEqual({ state: 'sized', volume_lots_hundredths: 100, risk_minor: 100_000, cost_known: false })
+    expect(ask({ sizing: sizingOf([], { commissions: { US30: { paid_minor: 700, volume_lots_hundredths: 100 } } }) }).size).toMatchObject({ volume_lots_hundredths: 100, cost_known: false })
   })
 
   it('the alternative — after a 1,000.00 stop-out, 1,000.00 is left and a new first leg may risk 500.00', () => {

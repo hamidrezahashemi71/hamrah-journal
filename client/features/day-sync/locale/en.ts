@@ -51,6 +51,9 @@ const words = {
     swap_minor: 'swap',
     mt5_broker_time: 'broker time',
   },
+  /** A row whose card he deleted and then destroyed (0022): it can be written again, and not restored. */
+  destroyed: (hashtag: string, when: string): ReactNode =>
+    `You deleted the ${hashtag} that held this, on ${when}, and then deleted it permanently — so it is not ticked. Tick it to write it again.`,
   /** A row whose card he deleted (D-324). */
   deleted: (hashtag: string, when: string): ReactNode =>
     `You deleted the ${hashtag} that held this, on ${when} — so it is not ticked. Tick it to write it again, or restore the deleted card instead.`,

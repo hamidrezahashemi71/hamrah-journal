@@ -36,7 +36,7 @@ const fa: Words<typeof en> = {
     link: (hashtag: string, time: string): ReactNode => sentence('وصل به ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان'),
   },
   planTwin: (hashtag: string, time: string): ReactNode => sentence('از ', ltr(hashtag), ' ساعت ', ltr(time), ' خودتان گرفته شده'),
-  /** §43 — PROPOSED (5L-B2), around his words «لِگ» and «پیرامید»; «ساعت بروکر» is §40's. */
+  /** §43 — APPROVED by the owner, 2026-10-11 (5L-B's dialog), around his words «لِگ» and «پیرامید»; «ساعت بروکر» is §40's. */
   add: (leg: string, time: string): ReactNode => sentence('لِگ ', ltr(leg), ' از پیرامیدی که ', ltr(time), ' به ساعت بروکر شروع شد'),
   fills: (columns: string): ReactNode => `وصل کردن فقط جاهای خالی آن را پر می‌کند: ${columns}.`,
   keeps: (columns: string): ReactNode => `آنچه خودتان نوشته‌اید می‌ماند: ${columns}.`,
@@ -47,6 +47,12 @@ const fa: Words<typeof en> = {
     swap_minor: 'سواپ',
     mt5_broker_time: 'ساعت بروکر',
   },
+  // PROPOSED (FARSI_COPY_REVIEW §44, 5L-B): the same sentence for a card he then deleted for good — nothing to restore.
+  destroyed: (hashtag: string, when: string): ReactNode =>
+    sentence(
+      'این روی یک ', ltr(hashtag), ' بود که در ', ltr(when),
+      ' پاکش کردید و بعد برای همیشه حذف شد — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید.',
+    ),
   deleted: (hashtag: string, when: string): ReactNode =>
     sentence(
       'این روی یک ', ltr(hashtag), ' بود که در ', ltr(when),

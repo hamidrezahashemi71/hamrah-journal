@@ -1,4 +1,5 @@
-import { sizeForRisk, type InstrumentSpec, type Sizing } from '../risk.ts'
+import { riskForVolumeMinor, sizeForRisk, type InstrumentSpec, type Sizing } from '../risk.ts'
+import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 
 /**
  * **How much a pyramid's next leg may risk — Addendum B §4's sizing, and nothing else computes it** (5L-B2). Pure,
@@ -7,15 +8,18 @@ import { sizeForRisk, type InstrumentSpec, type Sizing } from '../risk.ts'
  *   r1     = min(per-trade risk, R / 2)          leg 1; R / 2 keeps a reserve after a stop-out
  *   q      = 1 − r1 / R0                         R0 = R at the moment leg 1 is sized
  *   risk_n = min(risk_{n−1} × q, R now)          leg n ≥ 2
- *   lots_n = risk_n / (stop distance × value), floored to the instrument's lot step
+ *   lots_n = the most lots, floored to the instrument's step, with
+ *            stop distance × value × lots + opening commission + closing commission ≤ risk_n
  *
  * `q` is never held as a fraction of its own: it is the two integers it comes from, `(R0 − r1) / R0`, so a leg's risk
  * is one exact division, floored — a limit is not rounded in his favour. The legs then form the series
  * r1 · (1 + q + q² + …) = R0: even if no leg ever reached break-even, their risks cannot exceed the room the pyramid
  * began with.
  *
- * **The lots formula has no exit cost in it**, as §4 prints it; the room R does count what closing a leg will cost
- * (`budget.ts`). So a leg filled at exactly its lots uses its allowed risk plus that commission.
+ * **The lots reserve both commissions** (owner's ruling, 2026-10-11, D-421 — §4 prints the formula without them, and
+ * D-416 built it so). A leg costs the budget its entry → stop distance, what closing it will cost, and the commission
+ * its opening deal paid, which is the day's realized loss (`budget.ts`). Sized on the distance alone, a leg filled at
+ * exactly its lots went over its allowed risk — and, capped by the room, over the budget.
  */
 
 /** Past 2^53 a product stops being exact with no error at all, so it is one — `risk.ts`'s own rule, for the two products here. */
@@ -69,7 +73,56 @@ export function legRiskMinor(input: {
   return nextLegRiskMinor(previous, { r1_minor, room0_minor: first.room_before_minor }, input.roomMinor)
 }
 
-/** The lots a leg's allowed risk buys at this stop, floored to the step — or the refusal, below the minimum volume. */
-export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopScaled: number, allowedMinor: number): Sizing {
-  return sizeForRisk({ instrument, entryScaled, stopScaled, riskBudgetMinor: allowedMinor })
+/** What an opening deal on the symbol paid, and for how much volume: the only commission figure there is before an entry. */
+export interface CommissionReference {
+  readonly paid_minor: number
+  readonly volume_lots_hundredths: number
+}
+
+/**
+ * **The newest opening deal of each symbol, as a commission to size from** (owner's ruling, 2026-10-11) — newest by its
+ * own stamp, whatever order the read came in. Commission and fee, as `exitCostMinor` reads them; a rebate is no cost.
+ * An estimate, and said to be: commission follows the notional (D-278), so a price far from that deal's moves it.
+ */
+export function referenceCommissions(deals: readonly Deal[]): Record<string, CommissionReference> {
+  const newest: Record<string, CommissionReference> = {}
+  for (const deal of [...deals].sort((a, b) => a.broker_time_unix - b.broker_time_unix || a.ticket.localeCompare(b.ticket))) {
+    if (sideOfDeal(deal.entry) !== 'opening' || deal.volume_lots_hundredths <= 0) continue
+    newest[deal.symbol] = { paid_minor: Math.max(0, -(deal.commission_minor + deal.fee_minor)), volume_lots_hundredths: deal.volume_lots_hundredths }
+  }
+  return newest
+}
+
+/** One side's commission for a volume, by the reference deal's own rate — rounded up, as a cost is. */
+export function commissionForMinor(reference: CommissionReference, volumeLotsHundredths: number): number {
+  return Math.ceil(exact(reference.paid_minor * volumeLotsHundredths, 'commission') / reference.volume_lots_hundredths)
+}
+
+export type LegSizing = Sizing & { readonly cost_known: boolean }
+
+/**
+ * **The lots a leg's allowed risk buys at this stop** — floored to the step, or the refusal below the minimum volume.
+ * The largest volume with `entry → stop + opening commission + closing commission ≤ allowed`: the first guess is the
+ * exact division, then the real figures — each with its own rounding — step it down until it holds.
+ *
+ * With no opening deal on the symbol to read a commission from, the lots are sized on the distance alone and
+ * `cost_known` says so: nothing is made up for a symbol he has never traded.
+ */
+export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopScaled: number, allowedMinor: number, reference: CommissionReference | null): LegSizing {
+  const position = { instrument, entryScaled, stopScaled }
+  const uncosted = sizeForRisk({ ...position, riskBudgetMinor: allowedMinor })
+  if (reference === null) return { ...uncosted, cost_known: false }
+  if (!uncosted.ok) return { ...uncosted, cost_known: true }
+
+  const costs = (volume: number): number => riskForVolumeMinor({ ...position, volumeLotsHundredths: volume }) + 2 * commissionForMinor(reference, volume)
+  // Per hundredth of a lot: distance × value / (scale × 100) to the stop, and 2 × paid / volume in commissions.
+  const toStop = exact(Math.abs(entryScaled - stopScaled) * instrument.value_per_unit_minor * reference.volume_lots_hundredths, 'sized distance')
+  const inCommissions = exact(2 * reference.paid_minor * instrument.price_scale * 100, 'sized commission')
+  const numerator = exact(allowedMinor * instrument.price_scale * 100 * reference.volume_lots_hundredths, 'sized numerator')
+  let steps = Math.min(Math.floor(uncosted.volume_lots_hundredths / instrument.lot_step), Math.floor(numerator / exact((toStop + inCommissions) * instrument.lot_step, 'sized divisor')))
+  while (steps > 0 && costs(steps * instrument.lot_step) > allowedMinor) steps -= 1
+
+  const volume = steps * instrument.lot_step
+  if (volume < instrument.min_lot) return { ok: false, reason: 'BELOW_MIN_LOT', cost_known: true }
+  return { ok: true, volume_lots_hundredths: volume, risk_actual_minor: riskForVolumeMinor({ ...position, volumeLotsHundredths: volume }), cost_known: true }
 }

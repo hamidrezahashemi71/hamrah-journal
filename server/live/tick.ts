@@ -10,7 +10,7 @@ import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
 import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
+import { sideOfDeal, type DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { LiveSnapshot } from '../../shared/schemas/live.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -26,6 +26,7 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
+import { createRecording } from './recording.ts'
 import { createStopMoves } from './stop-moves.ts'
 
 /**
@@ -51,9 +52,11 @@ import { createStopMoves } from './stop-moves.ts'
  * - **A pyramid's legs and a locked day's P/L are written down as they are seen** (`pyramid_legs`, `profit_lock_days`,
  *   5L-B2): the room a leg was sized in and the peak of a locked day cannot be rebuilt afterwards.
  *
- * The guard warns and never acts: this file's whole effect is rows in `alert_events` and those two tables, and a clock
- * measurement. Time and
- * ids are injected.
+ * - **The broker day's deals become `#trade` and `#result` cards** (`recording.ts`, 5L-B; spec §1.5 and §3 L-B) —
+ *   through the day sync's own proposal and plan, unless the account's switch is off.
+ *
+ * The guard warns and never acts on MetaTrader: this file's effect is rows in `alert_events` and those two tables, a
+ * clock measurement, and — since 5L-B — the cards of his own trades. Time and ids are injected.
  */
 export interface GuardDeps {
   readonly db: Db
@@ -65,6 +68,8 @@ export interface GuardDeps {
   readonly newId: () => string
   /** Where the alerts of a tick go beyond the day view, and what it answers of the recorder (`deliver.ts`, 5L-A-2). */
   readonly deliver: Deliver
+  /** The daily backup's hook, for the cards the guard writes by itself (`recording.ts`, 5L-B). */
+  readonly afterWrite?: () => void
   readonly report?: (cause: unknown) => void
 }
 
@@ -79,7 +84,7 @@ export const RETRY_FAILED_READ_MS = 60_000
 interface DealsCache {
   readonly key: string
   /** Null when the read did not come back as deals. */
-  readonly read: Pick<DealsSnapshot, 'deals' | 'balance_deals' | 'opening_orders'> | null
+  readonly read: DealsSnapshot | null
   readonly atMs: number
 }
 
@@ -92,6 +97,9 @@ export function createGuard(deps: GuardDeps): Guard {
   let cache: DealsCache | null = null
   let reader: ReaderState = 'never'
   const stopMoves = createStopMoves(deps.stops)
+  const recording = createRecording({
+    db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
+  })
 
   async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsCache['read']> {
     const key = cacheKey(snapshot)
@@ -154,6 +162,14 @@ export function createGuard(deps: GuardDeps): Guard {
     const broker_day = brokerDayOfUnix(brokerNow)
 
     const split = read === null ? null : splitDay(read, dayStartUnix, new Set(snapshot.positions.map((position) => position.ticket)))
+    const settings = getGuardSettings(deps.db, account.id)
+    const stops = await stopMoves.read({ snapshot, deals: read, dayStartUnix, now })
+    // 5L-B: the day's deals become cards before the day is judged, so R17 asks about a card that is already there.
+    const files = stopMoves.files()
+    const unrecorded = read === null || settings.auto_record !== 1 || account.archived_at !== null ? [] : recording.look({
+      account, snapshot: read, brokerDay: broker_day, recorder: files.entries, now,
+      signature: [cacheKey(snapshot), ...snapshot.positions.map((position) => String(position.stop_scaled)), String(files.atMs)].join('|'),
+    })
     const facts: GuardFacts = {
       brokerNowUnix: brokerNow,
       dayStartUnix,
@@ -165,9 +181,10 @@ export function createGuard(deps: GuardDeps): Guard {
       history: split?.history ?? null,
       instruments: new Map(listInstruments(deps.db).map((instrument) => [instrument.symbol, instrument])),
       limits: { daily_loss_max_bp: account.daily_loss_max_bp, risk_pct_max_bp: account.risk_pct_max_bp },
-      settings: getGuardSettings(deps.db, account.id),
-      stops: await stopMoves.read({ snapshot, deals: read, dayStartUnix, now }),
+      settings,
+      stops,
       legs: knownLegs(account.id, broker_day, snapshot),
+      trades: read === null || split === null ? new Map() : recording.reasons(account, read, split.today.deals.filter((deal) => sideOfDeal(deal.entry) === 'closing')),
     }
 
     const fired: Fired[] = listAlertsOfBrokerDay(deps.db, account.id, broker_day).map((alert) => ({
@@ -177,10 +194,12 @@ export function createGuard(deps: GuardDeps): Guard {
     const at = nowIsoWithOffset(now)
     const broker_time = brokerStampIso(brokerNow)
     const stored: AlertEvent[] = []
+    const summary = read === null ? null : recording.summary(account, read, dayStartUnix, now)
     // One transaction: a leg is sized once, and R11 judges it on that one tick — its row and its alert are stored
     // together, so a process that dies between the two leaves neither a leg that was never judged nor an alert twice.
     deps.db.transaction(() => {
-      for (const alert of evaluation.alerts) {
+      if (summary !== null) recordAlert(deps.db, summary) // R18: the day that ended, under its own day — level 1, handed to nobody
+      for (const alert of [...evaluation.alerts, ...unrecorded]) {
         const event = { id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time, day: localDay(now), occurred_at: at }
         if (recordAlert(deps.db, event)) stored.push(event)
       }
@@ -201,7 +220,8 @@ export function createGuard(deps: GuardDeps): Guard {
       state: 'watching', account_id: account.id, login, at, broker_day,
       unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, no_recorder: evaluation.noRecorder,
       budget: budgetStatusOf(evaluation.budget, locked),
-      sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths),
+      sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
+      recorded_at: recording.recordedAt(),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
       reader,

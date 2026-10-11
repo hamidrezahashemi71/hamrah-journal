@@ -31,7 +31,10 @@ export type GuardSettingsRefusals = Partial<Record<keyof GuardSettingsTexts | 'h
 
 export type GuardSettingsParse = { ok: true; settings: GuardSettings } | { ok: false; refused: GuardSettingsRefusals }
 
-const BOX_OF: Record<keyof GuardSettings, keyof GuardSettingsTexts> = {
+/** The thresholds — every setting that is a box. The one switch, automatic recording, is a tick and is handed in beside them. */
+type Threshold = Exclude<keyof GuardSettings, 'auto_record'>
+
+const BOX_OF: Record<Threshold, keyof GuardSettingsTexts> = {
   no_stop_seconds: 'noStopSeconds',
   revenge_minutes: 'revengeMinutes',
   drawdown_max_bp: 'drawdownMax',
@@ -94,8 +97,8 @@ function readClock(text: string): Read {
   return hours <= 23 && minutes <= 59 ? hours * 60 + minutes : undefined
 }
 
-export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsParse {
-  const read: Record<keyof GuardSettings, Read> = {
+export function parseGuardSettings(texts: GuardSettingsTexts, autoRecord: boolean): GuardSettingsParse {
+  const read: Record<Threshold, Read> = {
     no_stop_seconds: readWhole(texts.noStopSeconds),
     revenge_minutes: readWhole(texts.revengeMinutes),
     drawdown_max_bp: readPercent(texts.drawdownMax),
@@ -110,10 +113,10 @@ export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsPars
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: GuardSettingsRefusals = {}
-  const fields = Object.keys(read) as (keyof GuardSettings)[]
+  const fields = Object.keys(read) as Threshold[]
   for (const field of fields) if (read[field] === undefined) refused[BOX_OF[field]] = true
 
-  const candidate = Object.fromEntries(fields.map((field) => [field, read[field] ?? null]))
+  const candidate = { ...Object.fromEntries(fields.map((field) => [field, read[field] ?? null])), auto_record: autoRecord ? 1 : 0 }
   const checked = GuardSettingsSchema.safeParse(candidate)
   if (!checked.success) {
     for (const issue of checked.error.issues) {
@@ -122,7 +125,7 @@ export function parseGuardSettings(texts: GuardSettingsTexts): GuardSettingsPars
       // lock's pair names its level (`guard-settings.ts`), so a trigger with no level is marked at the level's box.
       // A lock box that could not be read was handed on as empty, so the pair's complaint is only its echo: skipped.
       if (issue.code === 'custom' && field === 'lock_level_bp' && (read.lock_trigger_bp === undefined || read.lock_level_bp === undefined)) continue
-      if (typeof field === 'string' && field in BOX_OF) refused[BOX_OF[field as keyof GuardSettings]] = true
+      if (typeof field === 'string' && field in BOX_OF) refused[BOX_OF[field as Threshold]] = true
       else if (refused.allowedFrom !== true && refused.allowedTo !== true) refused.hours = true
     }
   }

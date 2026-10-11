@@ -6,7 +6,7 @@ import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../shared/schemas/alert-push.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { todayAndYesterday } from './journal-api.ts'
+import { loss, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **The live guard's strip on the day view** (5L-A).
@@ -50,7 +50,7 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader,
+  unavailable: [], unpriced: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null,
 })
 
 /** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */
@@ -215,6 +215,28 @@ test('today’s alerts are read again on the guard’s beat, and a new one appea
   alerts.push(alertOf(accountId, today, 2, {}))
   await expect(page.locator('[data-alert]')).toHaveCount(2, { timeout: 12_000 })
   expect(reads.asked()).toBeGreaterThan(before)
+})
+
+/**
+ * 5L-B. A card the guard wrote by itself: the guard's status says when it last wrote, and the page re-reads its cards
+ * on the same beat. The card here is put in the journal through the API — as a tick's write is, behind the page's back —
+ * and only then does the stubbed status move.
+ */
+test('a card written behind the page appears without a reload, once the guard says it has written', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard records', NO_RULES)
+  let guard: GuardStatus = watching(accountId, today)
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], guard } }))
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-guard="watching"]')).toBeVisible()
+
+  await postCard(page, loss(accountId, today, 1_035))
+  // The status has not moved: two beats pass and the page has asked for nothing of its cards.
+  await page.waitForTimeout(11_000)
+  await expect(page.locator('article')).toHaveCount(0)
+
+  if (guard.state === 'watching') guard = { ...guard, recorded_at: `${today}T12:31:00+03:30` }
+  await expect(page.locator('article')).toHaveCount(1, { timeout: 12_000 })
 })
 
 test('a silent guard says why: MetaTrader is not running, or is on an account the journal does not know', async ({ page }) => {

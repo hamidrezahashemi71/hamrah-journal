@@ -1,5 +1,6 @@
 import { netMinor } from '../money.ts'
 import type { Card } from '../schemas/card.ts'
+import type { RemovedTicket } from '../schemas/deleted-ticket.ts'
 import type { DeletedHolder, HandWrittenTwin } from './proposal.ts'
 
 /**
@@ -18,16 +19,18 @@ const TWIN_WINDOW_MS = 15 * 60 * 1000
 export const twinFacts = (card: Card): HandWrittenTwin => ({ card_id: card.id, occurred_at: card.occurred_at, updated_at: card.updated_at })
 
 /**
- * **The card he deleted that held this row's ticket** (D-324) — on a plan its order or its position, on a trade
+ * **The card he deleted — or deleted and then destroyed — that held this row's ticket** (D-324, 0022) — on a plan its order or its position, on a trade
  * its deal. The latest deleted when there are several, ties on the id, so the proposal is deterministic.
  * `deleted_at` is in the fingerprint: a restore between preview and confirm changes what was shown.
  */
-export function deletedHolding(deleted: readonly Card[], tickets: readonly string[]): DeletedHolder | null {
+export function deletedHolding(deleted: readonly RemovedTicket[], tickets: readonly string[]): DeletedHolder | null {
   const holders = deleted
     .filter((card) => card.mt5_ticket !== null && card.deleted_at !== null && tickets.includes(card.mt5_ticket))
     .sort((a, b) => (b.deleted_at ?? '').localeCompare(a.deleted_at ?? '') || a.id.localeCompare(b.id))
   const [latest] = holders
-  return latest === undefined ? null : { card_id: latest.id, deleted_at: latest.deleted_at ?? '' }
+  if (latest === undefined) return null
+  // Said only of a card that is gone for good: it can be written again, and never restored (0022).
+  return { card_id: latest.id, deleted_at: latest.deleted_at ?? '', ...(latest.destroyed === true ? { destroyed: true as const } : {}) }
 }
 
 /**

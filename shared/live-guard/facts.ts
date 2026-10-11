@@ -60,6 +60,12 @@ export interface GuardFacts {
    * pyramids' (5L-B2).
    */
   readonly legs: readonly SizedLeg[]
+  /**
+   * **Whether the `#trade` of a position holds a reason** (5L-B, R17) — for the positions with a closing deal today,
+   * by position number. A position the journal has no live `#trade` for is absent. The one thing the guard reads off a
+   * card, and it is not a figure: nothing a card holds is ever read into the guard's own (D-388).
+   */
+  readonly trades: ReadonlyMap<number, { readonly opened_broker_time_unix: number; readonly has_reason: boolean }>
 }
 
 /** A leg as the guard recorded it (`pyramid_legs`), or is about to (`pyramid-view.ts`). */
@@ -82,7 +88,16 @@ export interface ClosedHistory {
   readonly peak_pnl_minor: number
 }
 
-export const RULE_IDS = ['R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16'] as const
+/**
+ * R1–R17 are judged by the engine (`evaluate.ts`). R18, the ended day's line, and R19, a deal that could not be
+ * recorded, are written by the tick's recording (`server/live/recording.ts`): neither is a judgement of the day's facts.
+ */
+export const RULE_IDS = [
+  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19',
+] as const
+
+/** The ids the engine does not judge: written by the tick's recording, never by `GUARD_RULES`. */
+export const RECORDING_RULE_IDS: readonly string[] = ['R18', 'R19']
 export type RuleId = (typeof RULE_IDS)[number]
 
 /** An alert to fire: the rule, what it is about, which firing, and the figures it was measured from. */

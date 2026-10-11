@@ -17,8 +17,8 @@ import { atBreakEven } from './sizing-status.ts'
  *   back off break-even after the add; the tick is five seconds, so an add made a moment before the earlier stop was
  *   moved fires too — it was opened onto a leg still at risk.
  * - **R11 — a leg's risk exceeds what the formula allowed it by more than one volume step** (B7). Judged once, on the
- *   tick the leg is first sized (`pyramid-view.ts`), against the entry → stop distance alone: the lots formula has no
- *   exit cost in it. Off without a daily budget, since the formula is made of the budget's room; a leg whose allowed
+ *   tick the leg is first sized (`pyramid-view.ts`), on the entry → stop distance plus what closing the leg will cost
+ *   — the addendum's "live risk", and what the lots reserve (D-421). Off without a daily budget, since the formula is made of the budget's room; a leg whose allowed
  *   risk is not known — an earlier leg was never recorded — is not judged.
  * - **R12 — a pyramid has more adds than the maximum** (B8, his setting; 2 is three legs). Read off today's opening
  *   deals, so an add that was opened and closed between two ticks still counts. Off when the setting is empty.
@@ -51,7 +51,7 @@ export const r11LegOverFormula: GuardRule = {
     const room_minor = roomMinor(budget)
 
     return pyramids.fresh.flatMap((leg) => {
-      if (leg.allowed_risk_minor === null || leg.risk_minor <= leg.allowed_risk_minor + leg.step_risk_minor) return []
+      if (leg.allowed_risk_minor === null || leg.risk_minor + leg.exit_minor <= leg.allowed_risk_minor + leg.step_risk_minor) return []
       if (hasFired(fired, 'R11', leg.position.ticket, 0)) return []
       const [first] = [...facts.legs, ...pyramids.fresh].filter((one) => one.pyramid_id === leg.pyramid_id && one.leg_index === 1)
       const q = first === undefined || first.allowed_risk_minor === null ? null : qHundredths({ r1_minor: first.allowed_risk_minor, room0_minor: first.room_before_minor })
@@ -59,7 +59,7 @@ export const r11LegOverFormula: GuardRule = {
         rule: 'R11' as const, level: 2 as const, subject: leg.position.ticket, step: 0,
         measured: {
           symbol: leg.position.symbol, volume_lots_hundredths: leg.position.volume_lots_hundredths, leg_index: leg.leg_index,
-          risk_minor: leg.risk_minor, allowed_risk_minor: leg.allowed_risk_minor, step_risk_minor: leg.step_risk_minor,
+          risk_minor: leg.risk_minor, exit_cost_minor: leg.exit_minor, allowed_risk_minor: leg.allowed_risk_minor, step_risk_minor: leg.step_risk_minor,
           room_before_minor: leg.room_before_minor,
           ...(budget.budget_minor === null ? {} : { budget_minor: budget.budget_minor }),
           ...(room_minor === null ? {} : { room_minor }),

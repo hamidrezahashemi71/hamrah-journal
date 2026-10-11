@@ -177,7 +177,7 @@ describe('the budget’s four columns', () => {
   /** A backup taken before 0020 holds rows of six thresholds: each restores as 0020 would have left it. */
   it('reads a stored row from before 0020 with his current budget rules, and refuses a save that leaves a key out', () => {
     const old = { account_id: testId('account'), no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250, updated_at: INSTANT }
-    expect(GuardSettingsRowSchema.parse(old)).toEqual({ ...old, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2 })
+    expect(GuardSettingsRowSchema.parse(old)).toEqual({ ...old, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2, auto_record: 1 })
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)
   })

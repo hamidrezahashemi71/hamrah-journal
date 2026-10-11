@@ -49,12 +49,12 @@ describe('GET /api/live/accounts/:id/alerts', () => {
   it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
     const watching: GuardStatus = {
       state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
-      unavailable: ['R8'], unpriced: ['US500'], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent',
+      unavailable: ['R8'], unpriced: ['US500'], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null,
       budget: {
         budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 15_085 },
         lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },
       },
-      sizing: { per_trade_minor: 10_050, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null },
+      sizing: { per_trade_minor: 10_050, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {} },
     }
     const { app, account, fire } = journal(watching)
     const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
@@ -102,7 +102,7 @@ describe('the guard’s thresholds', () => {
     const { app, account, put } = journal()
     const mine = {
       no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
-      budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3,
+      budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3, auto_record: 0,
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)

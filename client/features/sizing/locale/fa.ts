@@ -5,8 +5,9 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §43 — PROPOSED (5L-B2), around the words he ruled in the plan dialog: «حجم ورود بعدی» (the
- * panel's heading), «پیرامید», «لِگ», «افزایش حجم». From approved sections: «سقف ریسک روزانه», «ریسک مصرف‌شده»,
+ * `FARSI_COPY_REVIEW.md` §43 — **APPROVED by the owner, 2026-10-11** (5L-B's dialog), around the words he ruled before
+ * it: «حجم ورود بعدی» (the panel's heading), «پیرامید», «لِگ», «افزایش حجم». His one change here: the stops «نگه می‌دارند»
+ * the profit lock, as the lock's own line says. `costUnknown` is §44's, PROPOSED (5L-B). From approved sections: «سقف ریسک روزانه», «ریسک مصرف‌شده»,
  * «باقی‌مانده», «حفظ سود», «معاملهٔ تازه باز نکنید» (§42), «حد ضرر», «سربه‌سر» (§14), «ژورنال», «نماد». Figures stay Latin.
  */
 const words: Words<typeof en> = {
@@ -34,11 +35,12 @@ const words: Words<typeof en> = {
   noInstrument: 'ژورنال برای این نماد ابزاری ندارد، پس حجمی محاسبه نمی‌شود.',
   stopSide: 'حد ضرر باید در سمت ضررِ قیمت ورود باشد.',
   tooSmall: 'با این فاصلهٔ حد ضرر ممکن نیست: حجم از حداقل حجم کمتر می‌شود.',
+  costUnknown: 'کمیسیون این نماد هنوز معلوم نیست، پس در این حجم جایی برای آن گذاشته نشده است.',
   unreadable: 'قیمت را مثل 4150.00 وارد کنید.',
   notRead: 'معامله‌های امروز خوانده نشد، پس الان حجمی محاسبه نمی‌شود.',
-  securing: 'حد ضررهایی که حفظ سود را تأمین می‌کنند:',
+  securing: 'حد ضررهایی که حفظ سود را نگه می‌دارند:',
   securingStop: (symbol: string, ticket: string, price: string): ReactNode => sentence(ltr(symbol), ' ', ltr(ticket), ' ← ', ltr(price)),
-  securingUnknown: 'حد ضرری که حفظ سود را تأمین کند معلوم نیست: آنچه حد ضررها الان نگه می‌دارند نامشخص است.',
+  securingUnknown: 'حد ضرری که حفظ سود را نگه دارد معلوم نیست: آنچه حد ضررها الان نگه می‌دارند نامشخص است.',
 }
 
 export default words

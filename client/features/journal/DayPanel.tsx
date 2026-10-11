@@ -72,7 +72,7 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   onPick: (kind: CardKindId) => void
   onEdit: (card: Card) => void
   onRecord: (source: Card) => void
-  /** Re-read after a plan is withdrawn or reopened (23B-5) — the page's `reloadAfterWrite`. */
+  /** Re-read after a plan is withdrawn or reopened (23B-5), or the guard wrote a card by itself (5L-B) — the page's `reloadAfterWrite`. */
   onClosureChange: () => void
   /** The MetaTrader fill's control, handed to the day's bar (day 18). Absent when there is no day. */
   fill?: ReactNode
@@ -118,7 +118,7 @@ export function DayPanel({
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
-      {day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} instruments={instruments} />}
+      {day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
         <p className={styles.error} role="alert">

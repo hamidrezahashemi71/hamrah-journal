@@ -66,6 +66,8 @@ export function facts(overrides: {
   settings?: Partial<GuardFacts['settings']>
   /** The legs the guard already recorded (`pyramid_legs`). */
   legs?: GuardFacts['legs']
+  /** Whether each closed position's `#trade` holds a reason (R17). */
+  trades?: GuardFacts['trades']
   now?: number
 } = {}): GuardFacts {
   // The baseline day, spelled out: no deals, nothing paid in, nothing floating. A case overrides what it is about.
@@ -95,6 +97,7 @@ export function facts(overrides: {
     settings: { ...DEFAULT_GUARD_SETTINGS, budget_bp: null, lock_trigger_bp: null, lock_level_bp: null, ...overrides.settings },
     stops: overrides.stops ?? { state: 'read', widenings: [] },
     legs: overrides.legs ?? [],
+    trades: overrides.trades ?? new Map(),
   }
 }
 

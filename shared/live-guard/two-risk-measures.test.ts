@@ -29,7 +29,7 @@ const sources = SCANNED_DIRECTORIES
   .map((file) => ({ file, text: readFileSync(join(ROOT, file), 'utf8') }))
 
 /** The live measure: `budget.ts` itself, by its path, and the names it exports. */
-const LIVE = /live-guard\/(?:budget|pyramid-sizing)\.ts|['"]\.\/budget\.ts['"]|\b(?:liveRiskMinor|exitCostMinor|dayBudget|roomMinor|startedInDrawdown|lockStops|perTradeRiskMinor|legRiskMinor|pyramidView|sizeLeg|firstLegRiskMinor|nextLegRiskMinor|qHundredths|earlierLegs)\b/
+const LIVE = /live-guard\/(?:budget|pyramid-sizing)\.ts|['"]\.\/budget\.ts['"]|\b(?:liveRiskMinor|exitCostMinor|dayBudget|roomMinor|startedInDrawdown|lockStops|perTradeRiskMinor|legRiskMinor|pyramidView|sizeLeg|referenceCommissions|commissionForMinor|firstLegRiskMinor|nextLegRiskMinor|qHundredths|earlierLegs)\b/
 
 /** The files allowed to name the live measure, and what each does with it. All of them are the guard. */
 const LIVE_READERS: Readonly<Record<string, string>> = {

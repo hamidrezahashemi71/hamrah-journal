@@ -3,6 +3,7 @@ import type { Measurement } from '../clock-history.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import type { Card } from '../schemas/card.ts'
 import type { DayOrderRefusal } from '../schemas/day-order.ts'
+import type { DeletedHolder } from '../schemas/deleted-ticket.ts'
 import type { ClosedOrderState } from '../schemas/plan-closure.ts'
 import type { Ticket } from '../schemas/primitives.ts'
 import type { Binding, FillRefusal } from '../terminal-fill.ts'
@@ -50,15 +51,8 @@ export interface LinkFill {
   readonly keeps: readonly { readonly column: BlankFillColumn; readonly typed: string | number }[]
 }
 
-/**
- * **A card of this kind he deleted, holding this row's ticket** (23B-1, D-324). A deleted card's ticket is free
- * (D-229), so the row is proposed — but **unticked**, with a line saying he deleted it: a sync never quietly
- * writes back what he chose to remove.
- */
-export interface DeletedHolder {
-  readonly card_id: string
-  readonly deleted_at: string
-}
+/** The card he deleted that held this row's ticket (D-324) — beside the destroyed tickets it may come from (0022). */
+export type { DeletedHolder }
 
 /**
  * **The `#trade` a `#result` row settles** (23B-1d) — found by ticket only: the deal in the read that opened the same

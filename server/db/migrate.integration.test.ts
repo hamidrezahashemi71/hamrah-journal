@@ -34,7 +34,7 @@ describe('migrations', () => {
    * `cards`, and a rebuild that left `cards_new` behind — or dropped a table it meant to keep —
    * would pass a `toContain` and be a wrong database.
    */
-  it('created all nine tables and no others', () => {
+  it('created every table and no others', () => {
     const tables = temp.db
       .prepare(`SELECT name FROM sqlite_master WHERE type = 'table' ORDER BY name`)
       .all()
@@ -49,6 +49,7 @@ describe('migrations', () => {
       'broker_clock_offsets', // 0015
       'card_images',
       'cards',
+      'deleted_card_tickets', // 0022
       'instrument_confirmation_history', // 0015
       'instruments',
       'plan_closures', // 0015

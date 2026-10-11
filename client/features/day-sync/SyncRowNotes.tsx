@@ -62,7 +62,7 @@ export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency:
       )}
       {row.deleted !== null && (
         <p className={styles.note} data-sync-deleted>
-          {words.deleted(hashtag, `${row.deleted.deleted_at.slice(0, 10)} ${clockTime(row.deleted.deleted_at)}`)}
+          {(row.deleted.destroyed === true ? words.destroyed : words.deleted)(hashtag, `${row.deleted.deleted_at.slice(0, 10)} ${clockTime(row.deleted.deleted_at)}`)}
         </p>
       )}
     </>

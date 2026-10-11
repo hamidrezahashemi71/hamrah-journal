@@ -64,6 +64,11 @@ export type GuardStatus =
       readonly budget: BudgetStatus | null
       /** What the sizing panel reads beside the budget (5L-B2, `sizing-status.ts`). Null when today's deals were not read. */
       readonly sizing: SizingStatus | null
+      /**
+       * When the guard last wrote a card by itself (5L-B) — null until it has, in this run of the journal. The day
+       * view re-reads its cards and the reconciliation when this moves.
+       */
+      readonly recorded_at: string | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       readonly reader: ReaderState

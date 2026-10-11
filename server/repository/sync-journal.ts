@@ -1,0 +1,61 @@
+import type { DaySyncProposal } from '../../shared/day-sync/proposal.ts'
+import type { Account } from '../../shared/schemas/account.ts'
+import type { Card } from '../../shared/schemas/card.ts'
+import type { RemovedTicket } from '../../shared/schemas/deleted-ticket.ts'
+import type { Instrument } from '../../shared/schemas/instrument.ts'
+import type { Measurement } from '../../shared/clock-history.ts'
+import type { Db } from '../db/connection.ts'
+import { listOffsetsFor } from './broker-clock-offsets.ts'
+import { listRemovedTickets, listTicketedCards } from './card-batch.ts'
+import { getMaxSortIndex, listBalanceAffectingCards } from './cards.ts'
+import { listInstruments } from './instruments.ts'
+import { listOpenPlans } from './open-plans.ts'
+import { closedPlanIds } from './plan-closures.ts'
+
+/**
+ * **The journal as a sync reads it — once for the proposal, once for the writes** (5L-B, D-423). The three callers of
+ * the sync engine (the day sync, "sync what's missing", the live guard's automatic recording) read the same facts
+ * through here, so none can leave one out or read it another way.
+ */
+
+/** The facts every proposal is made from, whatever days it is over. The scope's own cards are the caller's to add. */
+export interface SyncJournalFacts {
+  readonly clockHistory: readonly Measurement[]
+  readonly instruments: readonly Instrument[]
+  readonly ticketed: readonly Card[]
+  readonly deletedTicketed: readonly RemovedTicket[]
+  readonly openPlans: readonly Card[]
+  readonly closedPlanIds: readonly string[]
+}
+
+/** `login` is the MetaTrader account the read came from: the clock's history is kept per login. */
+export function readSyncFacts(db: Db, account: Pick<Account, 'id'>, login: number): SyncJournalFacts {
+  return {
+    clockHistory: listOffsetsFor(db, account.id, login),
+    instruments: listInstruments(db),
+    ticketed: listTicketedCards(db, account.id),
+    deletedTicketed: listRemovedTickets(db, account.id),
+    openPlans: listOpenPlans(db, account.id),
+    closedPlanIds: closedPlanIds(db, account.id),
+  }
+}
+
+/** The journal as the writes need it (`server/domain/sync-plan.ts`) — one read, made by the caller just before. */
+export interface SyncJournal {
+  readonly accountId: string
+  readonly initialBalanceMinor: number
+  /** Every live card that moves the balance (`listBalanceAffectingCards`). */
+  readonly balanceCards: readonly Card[]
+  /** The last sort index of each day a row is filed on; null for a day that holds no card yet. */
+  readonly lastSortIndex: ReadonlyMap<string, number | null>
+}
+
+export function readSyncJournal(db: Db, account: Pick<Account, 'id' | 'initial_balance_minor'>, proposal: DaySyncProposal | null): SyncJournal {
+  const days = proposal !== null && proposal.ok ? [...new Set(proposal.rows.map((row) => row.day))] : []
+  return {
+    accountId: account.id,
+    initialBalanceMinor: account.initial_balance_minor,
+    balanceCards: listBalanceAffectingCards(db, account.id),
+    lastSortIndex: new Map(days.map((day) => [day, getMaxSortIndex(db, account.id, day)])),
+  }
+}

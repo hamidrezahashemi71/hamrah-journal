@@ -37,7 +37,15 @@ const fields = {
   rollover_minute: z.int().min(0).max(1439).nullable(),
   /** R12: the most adds one pyramid may have — 2 is three legs (Addendum B, B8). 0 allows none; null is off. */
   max_adds: z.int().min(0).max(10).nullable(),
+  /**
+   * Whether the guard writes a `#trade` when a position opens and a `#result` at each exit deal, without a press
+   * (5L-B, spec §3 L-B). 1 is on, 0 is off — a switch, so never null. Stored as the integer SQLite holds.
+   */
+  auto_record: z.union([z.literal(0), z.literal(1)]),
 }
+
+/** On unless he switches it off (owner's brief, 2026-10-11) — read by the defaults, by a row that predates 0022, and by 0022's SQL. */
+const AUTO_RECORD_DEFAULT = 1
 
 /** Ruling B8's default, read as `BUDGET_DEFAULTS` is: by the defaults, by a row that predates 0021, and by 0021's SQL. */
 const MAX_ADDS_DEFAULT = 2
@@ -67,8 +75,8 @@ const LOCK = { message: 'the profit lock needs both its trigger and a level no h
 export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
- * The stored row — what a backup carries. **The four budget fields and `max_adds` default here and only here**: a
- * backup taken before 0020 (or 0021) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
+ * The stored row — what a backup carries. **The four budget fields, `max_adds` and `auto_record` default here and only
+ * here**: a backup taken before 0020 (or 0021, or 0022) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
  * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
  */
 export const GuardSettingsRowSchema = z
@@ -80,6 +88,7 @@ export const GuardSettingsRowSchema = z
     lock_level_bp: fields.lock_level_bp.default(BUDGET_DEFAULTS.lock_level_bp),
     rollover_minute: fields.rollover_minute.default(BUDGET_DEFAULTS.rollover_minute),
     max_adds: fields.max_adds.default(MAX_ADDS_DEFAULT),
+    auto_record: fields.auto_record.default(AUTO_RECORD_DEFAULT),
     updated_at: IsoInstantSchema,
   })
   .refine(hoursAreAWindow, HOURS_MESSAGE)
@@ -102,4 +111,5 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   drawdown_max_bp: 300,
   ...BUDGET_DEFAULTS,
   max_adds: MAX_ADDS_DEFAULT,
+  auto_record: AUTO_RECORD_DEFAULT,
 }
