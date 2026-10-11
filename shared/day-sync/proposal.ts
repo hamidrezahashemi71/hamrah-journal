@@ -6,6 +6,7 @@ import type { DayOrderRefusal } from '../schemas/day-order.ts'
 import type { DeletedHolder } from '../schemas/deleted-ticket.ts'
 import type { ClosedOrderState } from '../schemas/plan-closure.ts'
 import type { Ticket } from '../schemas/primitives.ts'
+import type { PlanLinkRow } from './plan-links.ts'
 import type { Binding, FillRefusal } from '../terminal-fill.ts'
 import type { TradeRefusal } from '../trade-fill.ts'
 
@@ -227,6 +228,8 @@ export type DaySyncProposal =
       readonly closures: readonly ClosureRow[]
       /** The `#trade` cards already written whose blank stop columns the stops fill (23C-2, `stop-rows.ts`). */
       readonly stops: readonly StopRow[]
+      /** The recorded trades with no plan that a ticket names one for (5L-B-fix, `plan-links.ts`). */
+      readonly plan_links: readonly PlanLinkRow[]
       /**
        * **The stored measurement every row was placed by**, because this read could not measure the clock (D-380) —
        * every row is then "clock assumed", and the preview names this date. Null when this read measured it.

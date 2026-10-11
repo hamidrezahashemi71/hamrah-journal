@@ -10,7 +10,7 @@ import { getCard } from './cards.ts'
  * (day 23B-1, R-a, D-311, D-323).
  *
  * The only write in the app that changes a ticket, a plan link or a broker figure on an existing row, and it
- * can only go one way: **empty → value, once**. Each column is its own `UPDATE … WHERE <col> IS NULL`, so a
+ * can only go one way: **empty → value, once**. `linkTradeToPlan` below is the same write for the plan link alone. Each column is its own `UPDATE … WHERE <col> IS NULL`, so a
  * value he typed is never replaced even if a caller asked for it, and a column filled since is left alone.
  * `NEVER_UPDATED` and the update input are untouched: the form's PATCH still cannot reach any of these (D-255).
  *
@@ -54,4 +54,23 @@ export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
     }
   }
   return getCard(db, fill.card_id) ?? next
+}
+
+/**
+ * **A trade's plan, set once from empty — after the card was written** (5L-B-fix; owner's ruling, 2026-10-11, closing
+ * D-428's M3). An automatic `#trade` is written at the entry with no link, and a `#plan` he types afterwards — or one
+ * that was there and held no ticket — is his to name: by the proposal on the card or in the trade's form, both through
+ * here. It is `fillBlanks` with the one column, so the same rules hold: the plan is a live plan of the same account
+ * (D-091), and a card that already names a plan keeps it — another plan is refused, the same plan changes nothing.
+ * The form's PATCH still cannot carry the link (D-255).
+ *
+ * A card that is deleted, or not there, takes nothing — and that is said: a 201 that did not link is the defect.
+ */
+export function linkTradeToPlan(db: Db, cardId: string, planId: string, updatedAt: string): Card {
+  const link = db.transaction((): Card => {
+    const card = fillBlanks(db, { card_id: cardId, values: { from_plan_card_id: planId } }, updatedAt)
+    if (card.from_plan_card_id !== planId) throw new CardLinkRefused(`the card ${cardId} is not in the journal, so it was not linked`)
+    return card
+  })
+  return link()
 }

@@ -109,7 +109,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
   return (
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
-    <DayRead day={dayView.data}>
+    <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }}>
     <div className={styles.page}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>

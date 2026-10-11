@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createApp } from './app.ts'
 import { getCard } from '../repository/cards.ts'
+import { deleteCard } from '../repository/deleted-cards.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -151,6 +152,107 @@ describe('PATCH /api/cards/:id cannot carry a link', () => {
     // No GET-one-card route exists, so the row is read where it lives.
     expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
     expect(await openPlanIds(accountId)).toEqual([otherPlan.id])
+  })
+})
+
+/**
+ * **The link set once, after the card was written** (5L-B-fix; owner's ruling, 2026-10-11): an automatic `#trade` is
+ * written at the entry with no plan, and the plan it came from is then his to name — once. Red first, against this
+ * file alone: with no route, every case below was a 404.
+ */
+describe('POST /api/cards/:id/plan-link', () => {
+  const aPlan = (accountId: string) => created('/api/cards', { account_id: accountId, kind: 'PLAN', body: '', timeframe: null, ...A_POSITION })
+  const aTrade = (accountId: string) => created('/api/cards', { account_id: accountId, kind: 'TRADE', body: 'Sold the London high.', timeframe: null })
+  const link = (tradeId: string, body: unknown) => send('POST', `/api/cards/${tradeId}/plan-link`, body)
+
+  it('sets the link of a trade that has none, touches nothing else, and the plan leaves the open list', async () => {
+    const accountId = await anAccount()
+    const plan = await aPlan(accountId)
+    const trade = await aTrade(accountId)
+    const before = getCard(temp.db, trade.id)
+
+    const response = await link(trade.id, { plan_id: plan.id })
+    expect(response.status).toBe(201)
+    expect(await response.json()).toMatchObject({ id: trade.id, from_plan_card_id: plan.id })
+    expect(getCard(temp.db, trade.id)).toEqual({ ...before, from_plan_card_id: plan.id, updated_at: AT })
+    expect(await openPlanIds(accountId)).toEqual([])
+  })
+
+  it('refuses a second plan with a 400 that says why, and the link is unchanged — once set, it stays', async () => {
+    const accountId = await anAccount()
+    const plan = await aPlan(accountId)
+    const otherPlan = await aPlan(accountId)
+    const trade = await aTrade(accountId)
+    expect((await link(trade.id, { plan_id: plan.id })).status).toBe(201)
+
+    const response = await link(trade.id, { plan_id: otherPlan.id })
+    expect(response.status).toBe(400)
+    expect(await response.json()).toEqual({ error: `the card ${trade.id} is already recorded from ${plan.id}, so it cannot also be from ${otherPlan.id}` })
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
+    expect(await openPlanIds(accountId)).toEqual([otherPlan.id])
+  })
+
+  it('refuses a trade recorded from a plan at its creation the same way', async () => {
+    const accountId = await anAccount()
+    const plan = await aPlan(accountId)
+    const otherPlan = await aPlan(accountId)
+    const trade = await created('/api/cards', { account_id: accountId, kind: 'TRADE', body: '', timeframe: null, from_plan_card_id: plan.id })
+
+    expect((await link(trade.id, { plan_id: otherPlan.id })).status).toBe(400)
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
+  })
+
+  it('refuses a note as the plan, another account’s plan, and a plan he deleted — each with a 400, linking nothing', async () => {
+    const mine = await anAccount()
+    const theirs = await anAccount()
+    const trade = await aTrade(mine)
+    const note = await created('/api/cards', { account_id: mine, kind: 'NOTE', body: 'Quiet session' })
+    const theirPlan = await aPlan(theirs)
+    const gone = await aPlan(mine)
+    deleteCard(temp.db, gone.id, AT)
+
+    for (const planId of [note.id, theirPlan.id, gone.id, '00000000-0000-4000-8000-00000000dead']) {
+      expect((await link(trade.id, { plan_id: planId })).status, planId).toBe(400)
+    }
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBeNull()
+  })
+
+  it('refuses a plan as the card being linked: only a trade is recorded from one', async () => {
+    const accountId = await anAccount()
+    const plan = await aPlan(accountId)
+    const otherPlan = await aPlan(accountId)
+    expect((await link(otherPlan.id, { plan_id: plan.id })).status).toBe(400)
+    expect(getCard(temp.db, otherPlan.id)?.from_plan_card_id).toBeNull()
+  })
+
+  it('refuses a trade he deleted, and one that does not exist: a 201 that linked nothing is the defect', async () => {
+    const accountId = await anAccount()
+    const plan = await aPlan(accountId)
+    const trade = await aTrade(accountId)
+    deleteCard(temp.db, trade.id, AT)
+
+    expect((await link(trade.id, { plan_id: plan.id })).status).toBe(400)
+    expect((await link('00000000-0000-4000-8000-00000000dead', { plan_id: plan.id })).status).toBe(400)
+    expect(await openPlanIds(accountId)).toEqual([plan.id])
+  })
+
+  it('refuses a body that is not exactly one plan id', async () => {
+    const accountId = await anAccount()
+    const plan = await aPlan(accountId)
+    const trade = await aTrade(accountId)
+    for (const body of [{}, { plan_id: 'not-an-id' }, { plan_id: plan.id, body: 'and an edit' }]) {
+      expect((await link(trade.id, body)).status).toBe(400)
+    }
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBeNull()
+  })
+})
+
+describe('GET /api/accounts/:id/plan-proposals', () => {
+  it('answers 404 for an account that does not exist, and nothing for one bound to no MetaTrader login', async () => {
+    expect((await app.request('/api/accounts/00000000-0000-4000-8000-00000000dead/plan-proposals')).status).toBe(404)
+    const response = await app.request(`/api/accounts/${await anAccount()}/plan-proposals`)
+    expect(response.status).toBe(200)
+    expect(await response.json()).toEqual([])
   })
 })
 

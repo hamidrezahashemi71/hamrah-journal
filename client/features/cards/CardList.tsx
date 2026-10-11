@@ -7,6 +7,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
+import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { RecordButton } from './RecordButton.tsx'
@@ -134,6 +135,8 @@ export function CardList({
                     )}
                     {/* An open plan holding no order may be withdrawn; one holding an order is closed by MetaTrader (D-359). */}
                     {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
+                    {/* A recorded trade one open plan of his fits: one click names it (5L-B-fix) — the actions stay on a folded card. */}
+                    <LinkPlanButton card={card} />
                   </CardActions>
                 }
                 // Only on the rare row whose instant falls on another date than its tab. Ordering

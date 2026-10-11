@@ -38,6 +38,15 @@ describe('alertText', () => {
     )
   })
 
+  /** A look that itself failed is stored with no symbol and no position: its own sentence, never one with two `?` in it. */
+  it('says a deal that was not recorded with its position, and a look that failed without one (5L-B-fix)', () => {
+    expect(said('R19', { symbol: 'XAUUSD', position: 900_000_001, reason: 'fee-charged', ticket: 'DEAL:800000003' })).toBe(
+      'XAUUSD 900000001 was not recorded automatically — open “Sync this day” to see why.',
+    )
+    expect(said('R19', { reason: 'recording-failed' })).toBe('Automatic recording did not run — open “Sync this day”.')
+    expect(alertText(alert('R19', { reason: 'recording-failed' }), wordsFor(LIVE_GUARD_WORDS, 'fa'), 'USD')).toBe('ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.')
+  })
+
   it('says the budget’s rules (5L-B1) with theirs', () => {
     expect(said('R9', { used_minor: 200_001, budget_minor: 200_000 })).toBe('Risk used today is 2,000.01 USD — over your daily risk budget of 2,000.00 USD.')
     expect(said('R13', { day_pnl_minor: 200_000, lock_level_minor: 100_000 })).toBe(

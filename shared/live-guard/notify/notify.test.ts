@@ -51,6 +51,11 @@ describe('the words of a push', () => {
   it('has a sentence for every rule of the guard, names one it does not know, and prints a missing figure as ?', () => {
     for (const rule of RULE_IDS) expect(pushSentence({ rule, level: 2, step: 0, measured: {} }, 'USD')).not.toBe(`${rule} fired`)
     expect(pushSentence({ rule: 'R99', level: 2, step: 0, measured: {} }, 'USD')).toBe('R99 fired')
+    // A look that itself failed names no position (5L-B-fix): said as that, not as "? ? was not recorded".
+    expect(pushSentence({ rule: 'R19', level: 2, step: 0, measured: { reason: 'recording-failed' } }, 'USD')).toBe('R19 automatic recording did not run - open Sync this day')
+    expect(pushSentence({ rule: 'R19', level: 2, step: 0, measured: { symbol: 'XAUUSD', position: 900_000_001, reason: 'fee-charged' } }, 'USD')).toBe(
+      'R19 XAUUSD 900000001 was not recorded automatically - open Sync this day',
+    )
     expect(pushSentence({ rule: 'R3', level: 2, step: 0, measured: {} }, 'USD')).toBe('R3 ? has no stop for ?')
   })
 

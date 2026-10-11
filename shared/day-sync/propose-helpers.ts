@@ -20,7 +20,7 @@ export function byStamp<T extends { readonly ticket: string }>(rows: readonly T[
  * fill's own rule), else a plan row of this sync whose order produced the deal. Never by price or time.
  */
 export function planOf(
-  fill: TradeFill,
+  fill: Pick<TradeFill, 'position_id' | 'order'>,
   plans: readonly Card[],
   planOrders: ReadonlyMap<string, DayOrder>,
 ): SyncRow['plan'] {

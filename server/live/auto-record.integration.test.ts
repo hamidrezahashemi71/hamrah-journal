@@ -2,8 +2,10 @@ import { createServer, type Server } from 'node:http'
 
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { Reconciliation } from '../../shared/reconcile/reconcile.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import type { DayOrder } from '../../shared/schemas/day-order.ts'
 import type { Deal, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import type { LivePosition, LiveSnapshot } from '../../shared/schemas/live.ts'
@@ -12,12 +14,12 @@ import type { DaySyncAnswer } from '../http/day-sync.ts'
 import { mountTerminal } from '../http/terminal.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
-import { listCardsByDay, updateCard } from '../repository/cards.ts'
+import { createCard, listCardsByDay, updateCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
-import { INSTANT, makeAccount } from '../test-support/fixtures.ts'
+import { INSTANT, makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
@@ -79,6 +81,8 @@ interface Moment {
   readonly deals: readonly Deal[]
   readonly positions: readonly LivePosition[]
   readonly now: Date
+  /** The day's orders, where a case has a pending one; none otherwise. */
+  readonly orders?: readonly DayOrder[]
 }
 const balanceOf = (deals: readonly Deal[]): number =>
   deals.reduce((sum, one) => sum + one.profit_minor + one.commission_minor + one.swap_minor + one.fee_minor, INITIAL)
@@ -97,17 +101,17 @@ let recorderFiles: [] | null
 
 const historyOf = (): DealsSnapshot => ({
   ...DEALS, account: { ...DEALS.account, number: LOGIN, balance_minor: balanceOf(moment.deals) },
-  deals: [...moment.deals], opening_orders: [], orders: [], orders_refused: [], balance_deals: [], balance_deal_times: [],
+  deals: [...moment.deals], opening_orders: [], orders: [...(moment.orders ?? [])], orders_refused: [], balance_deals: [], balance_deal_times: [],
 })
 const liveOf = (): LiveSnapshot => {
   const balance_minor = balanceOf(moment.deals)
   return { account: { number: LOGIN, currency: 'USD', balance_minor, equity_minor: balance_minor }, positions: [...moment.positions] }
 }
 
-const guardOn = (): Guard => createGuard({
+const guardOn = (report?: (cause: unknown) => void): Guard => createGuard({
   db: temp.db, live: { readLive: () => Promise.resolve({ state: 'present', snapshot: liveOf() }) },
   terminal: { readHistory: () => Promise.resolve({ state: 'present', snapshot: historyOf() }) },
-  stops: { readRecorderFiles: () => Promise.resolve(recorderFiles) }, now: () => moment.now, newId: () => crypto.randomUUID(), deliver, afterWrite,
+  stops: { readRecorderFiles: () => Promise.resolve(recorderFiles) }, now: () => moment.now, newId: () => crypto.randomUUID(), deliver, afterWrite, ...(report === undefined ? {} : { report }),
 })
 
 /** One tick at a moment of the day. */
@@ -145,6 +149,8 @@ async function app() {
   mountTerminal(built, connectorAt(`http://127.0.0.1:${String(port)}`), temp.db)
   return {
     badge: async (): Promise<Reconciliation> => (await (await built.request(`/api/terminal/reconciliation?account=${accountId}`)).json()) as Reconciliation,
+    proposals: async (): Promise<unknown> => (await built.request(`/api/accounts/${accountId}/plan-proposals`)).json(),
+    link: (cardId: string, planId: string) => built.request(`/api/cards/${cardId}/plan-link`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ plan_id: planId }) }),
     preview: async (): Promise<DaySyncAnswer> => (await (await built.request(`/api/terminal/day-sync?day=${DAY}&account=${accountId}`)).json()) as DaySyncAnswer,
   }
 }
@@ -364,6 +370,142 @@ describe('R19 — a deal it could not record', () => {
     const { preview } = await app()
     const answer = await preview()
     expect(answer.proposal?.ok === true && answer.proposal.refused).toMatchObject([{ ticket: SECOND, refusal: { reason: 'fee-charged', fee_minor: -10 } }])
+  })
+})
+
+/**
+ * **A `#plan` never holds the `#trade` back** (5L-B-fix, owner's ruling 2026-10-11: plan first, then the entry, is how he
+ * trades — so waiting for the plan switched the recording off exactly when he traded correctly). A ticket links the two;
+ * nothing else does, and a plan he typed is left for him to link (`shared/card-kinds/plan-proposal.ts`).
+ *
+ * Red-proofs, each against this file alone: the ticket's link by a mutation of `planForDeal` (it was already so, and
+ * untested); the typed plan and the pending order with no plan by the hold-back itself, as it stood at 38d7112.
+ */
+describe('a #plan beside the entry', () => {
+  const planned = (more: Partial<Card>): Card => createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, {
+    day: DAY, occurred_at: '2026-10-06T11:20:00+03:30', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_000, stop_price_scaled: 413_000,
+    target_price_scaled: null, volume_lots_hundredths: 10, body: 'Buy the retest.', ...more,
+  }))
+  const tradeCard = (): Card => cardOf(TRADE)
+  /** The Buy Limit that became the position: set up at 10:00, filled at 11:00 by the opening deal's own order. */
+  const PENDING: DayOrder = {
+    ticket: `ORDER:${String(OPENED.order)}`, symbol: 'XAUUSD', placed_type: 'BUY_LIMIT', direction: 'LONG', state: 'FILLED', setup_unix: at(10), done_unix: at(11),
+    position_id: POSITION, volume_lots_hundredths: 10, price_scale: 100, entry_scaled: 414_000, stop_scaled: 413_000, target_scaled: null,
+  }
+
+  it('links the #trade to the #plan holding the entry deal’s order ticket', async () => {
+    const plan = planned({ mt5_ticket: PENDING.ticket, plan_source: 'PENDING_ORDER' })
+    await seen(guardOn(), AT_ENTRY)
+    expect(tradeCard().from_plan_card_id).toBe(plan.id)
+    expect(alertsOf('R19')).toEqual([])
+  })
+
+  it('writes the #trade unlinked beside a #plan he typed that looks like it, says no R19, and the badge is ✅', async () => {
+    planned({})
+    const { badge } = await app()
+    await seen(guardOn(), AT_ENTRY)
+    expect(tradeCard()).toMatchObject({ from_plan_card_id: null, commission_minor: -70 })
+    expect(alertsOf('R19')).toEqual([])
+    expect(await badge()).toEqual({ state: 'reconciled', journal_minor: 999_930, mt5_minor: 999_930 })
+  })
+
+  /** The whole of rule 2 and rule 3 on one journal: the proposal the page would show, the one write, and what is left. */
+  it('offers that one typed #plan on the card, and one link later it is the trade’s plan and nothing is offered', async () => {
+    const plan = planned({})
+    const { proposals, link, badge } = await app()
+    await seen(guardOn(), AT_ENTRY)
+    expect(await proposals()).toEqual([{ trade_id: tradeCard().id, plan_id: plan.id, plan_occurred_at: plan.occurred_at }])
+
+    expect((await link(tradeCard().id, plan.id)).status).toBe(201)
+    expect(tradeCard().from_plan_card_id).toBe(plan.id)
+    expect(await proposals()).toEqual([])
+    expect(await badge()).toEqual({ state: 'reconciled', journal_minor: 999_930, mt5_minor: 999_930 })
+  })
+
+  it('offers nothing when two #plans he typed fit, or none does', async () => {
+    const { proposals } = await app()
+    planned({})
+    planned({ occurred_at: '2026-10-06T09:00:00+03:30', volume_lots_hundredths: 20 })
+    planned({ direction: 'SHORT', stop_price_scaled: 415_000 })
+    await seen(guardOn(), AT_ENTRY)
+    expect(tradeCard().from_plan_card_id).toBeNull()
+    expect(await proposals()).toEqual([])
+  })
+
+  it('writes the #trade unlinked when the pending order’s #plan is not in the journal, and writes no #plan itself', async () => {
+    const { badge } = await app()
+    await seen(guardOn(), { ...AT_ENTRY, orders: [PENDING] })
+    expect(written()).toEqual([['TRADE', TRADE]])
+    expect(tradeCard().from_plan_card_id).toBeNull()
+    expect(alertsOf('R19')).toEqual([])
+    expect(await badge()).toEqual({ state: 'reconciled', journal_minor: 999_930, mt5_minor: 999_930 })
+  })
+
+  /** The plan arrives afterwards holding the order's ticket — he filled it from MetaTrader, or synced the day it was set up on. */
+  it('links that trade by the ticket on the first look after its #plan is in the journal, and says it wrote', async () => {
+    const guard = guardOn()
+    await seen(guard, { ...AT_ENTRY, orders: [PENDING] })
+    expect(tradeCard().from_plan_card_id).toBeNull()
+
+    const plan = planned({ mt5_ticket: PENDING.ticket, plan_source: 'PENDING_ORDER' })
+    afterWrite.mockClear()
+    await seen(guard, { ...AT_ENTRY, orders: [PENDING], positions: [open(10, { stop_scaled: 413_500 })], now: nowAt(at(11, 5)) })
+    expect(tradeCard().from_plan_card_id).toBe(plan.id)
+    expect(afterWrite).toHaveBeenCalledTimes(1)
+    expect(written().filter(([, ticket]) => ticket === TRADE)).toHaveLength(1)
+  })
+
+  it('writes the results of such a trade as it writes any other', async () => {
+    planned({})
+    await seen(guardOn(), { ...AT_CLOSE, orders: [PENDING] })
+    expect(written().filter(([, ticket]) => ticket !== null)).toEqual([['TRADE', TRADE], ['RESULT', FIRST], ['RESULT', SECOND]])
+    expect(alertsOf('R19')).toEqual([])
+  })
+})
+
+/**
+ * **A look that throws** (`data-integrity-reviewer`, 5L-B, M2 — D-428 said no input was found that makes one throw).
+ * The fault is injected where a real one would come from: a trigger on this test's own database refuses every insert
+ * into `cards`, so the sync's one transaction aborts. No seam in the code under test.
+ */
+describe('a look that throws', () => {
+  const refuseInserts = (): void => { temp.db.exec("CREATE TRIGGER injected_fault BEFORE INSERT ON cards BEGIN SELECT RAISE(ABORT, 'injected fault'); END") }
+
+  it('is reported by the tick, said once as R19, and the guard goes on judging', async () => {
+    refuseInserts()
+    const reports: unknown[] = []
+    const guard = guardOn((cause) => void reports.push(cause))
+
+    await seen(guard, AT_ENTRY)
+    expect(reports).toHaveLength(1)
+    expect(String(reports[0])).toContain('injected fault')
+    expect(cards()).toEqual([])
+    expect(alertsOf('R19')).toMatchObject([{ level: 2, subject: '', step: 0, broker_day: DAY, measured: { reason: 'recording-failed' } }])
+    expect(deliver.mock.calls.flatMap(([input]) => input.fired.map((alert) => alert.rule))).toContain('R19')
+    // The rest of the tick ran: the day's budget line was judged and stored, and the guard is watching.
+    expect(alertsOf('R15')).toHaveLength(1)
+    expect(guard.status()).toMatchObject({ state: 'watching', recorded_at: null })
+
+    // Nothing changed in MetaTrader: no second look, no second report, no second alert.
+    await seen(guard, { ...AT_ENTRY, now: nowAt(at(11, 2)) })
+    expect(reports).toHaveLength(1)
+    expect(alertsOf('R19')).toHaveLength(1)
+
+    // MetaTrader moved: it looks again, fails again, and the alert's own key still holds it to one.
+    await seen(guard, AT_PARTIAL)
+    expect(reports).toHaveLength(2)
+    expect(alertsOf('R19')).toHaveLength(1)
+  })
+
+  it('writes what it missed on the first look after the fault is gone', async () => {
+    refuseInserts()
+    const guard = guardOn(() => undefined)
+    await seen(guard, AT_ENTRY)
+    expect(cards()).toEqual([])
+
+    temp.db.exec('DROP TRIGGER injected_fault')
+    await seen(guard, AT_PARTIAL)
+    expect(written()).toEqual([['TRADE', TRADE], ['RESULT', FIRST]])
   })
 })
 

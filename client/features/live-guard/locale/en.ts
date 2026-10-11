@@ -33,10 +33,11 @@ const words = {
     R14: (positions: string, left: string): ReactNode => `Open positions: ${positions} — the broker’s day ends in ${left}.`,
     R15: (budget: string): ReactNode => `Today: daily risk budget ${budget}.`,
     R16: (symbol: string, from: string, to: string): ReactNode => `${symbol}: the stop was moved away from price, ${from} to ${to}.`,
-    /** 5L-B — `FARSI_COPY_REVIEW.md` §44, PROPOSED around «دلیل» and «ثبت خودکار معامله‌ها», which he ruled. */
+    /** 5L-B — `FARSI_COPY_REVIEW.md` §44, **APPROVED 2026-10-11**; `R19failed` is §45's. */
     R17: (symbol: string, at: string): ReactNode => `Write the reason for ${symbol} ${at}.`,
     R18: (net: string, alerts: string, without: string): ReactNode => `The day ended: net ${net} · alerts ${alerts} · trades without a reason ${without}.`,
     R19: (symbol: string, position: string): ReactNode => `${symbol} ${position} was not recorded automatically — open “Sync this day” to see why.`,
+    R19failed: 'Automatic recording did not run — open “Sync this day”.',
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },

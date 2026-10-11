@@ -1534,10 +1534,10 @@ Every other row of this section is approved as proposed.
 `0.61 lot — risks 488.00 USD` for leg 2 — the lots reserve both commissions — and R11's figure is the leg's risk with what
 closing it will cost. The words are unchanged.
 
-## 44. Automatic recording: the reminder, the day's line, a deal that was not recorded, the switch (5L-B, D-421 … D-427) — **PROPOSED**, awaiting the owner's ruling
+## 44. Automatic recording: the reminder, the day's line, a deal that was not recorded, the switch (5L-B, D-421 … D-427) — **APPROVED by the owner, 2026-10-11** (5L-B-fix's dialog)
 
-Shipped marked PROPOSED, as every section after the review has been — **around two words he ruled in the plan dialog
-(2026-10-11), which are not re-asked**: «دلیل» for the *reason* he writes for a trade, and «ثبت خودکار معامله‌ها» for the
+Shipped marked PROPOSED in 5L-B and ruled in the next session's dialog, the same day — **around two words he had ruled in
+5L-B's own plan dialog**: «دلیل» for the *reason* he writes for a trade, and «ثبت خودکار معامله‌ها» for the
 switch. Reused: «معامله», «متاتریدر» (§22), «همگام‌سازی این روز» (§29), «کمیسیون», «نماد», «حجم» (§4), «هشدار» (§40),
 «پایان روز» (§42). Hashtags, money, times, position numbers and rule ids stay Latin and isolated.
 **The push on the phone and the Windows notification are English by his ruling (D-393) and are not in this section.**
@@ -1549,17 +1549,42 @@ card he destroyed).
 | key | where | English | Farsi |
 |---|---|---|---|
 | `rule.R17` | a position fully closed, its #trade with no reason | Write the reason for XAUUSD 11:30. | دلیل معاملهٔ XAUUSD ساعت 11:30 را بنویسید. |
-| `rule.R18` | the broker day that ended, on that day's tab | The day ended: net +13.60 USD · alerts 2 · trades without a reason 1. | پایان روز: نتیجهٔ خالص +13.60 USD · هشدارها 2 · معامله‌های بدون دلیل 1. |
-| `rule.R19` | a deal the guard could not record | XAUUSD 900000001 was not recorded automatically — open “Sync this day” to see why. | XAUUSD 900000001 خودکار ثبت نشد — برای دیدن علت، «همگام‌سازی این روز» را باز کنید. |
+| `rule.R18` | the broker day that ended, on that day's tab | The day ended: net +13.60 USD · alerts 2 · trades without a reason 1. | پایان روز: خالص روز +13.60 USD · هشدارها 2 · معامله‌های بدون دلیل 1. |
+| `rule.R19` | a deal the guard could not record | XAUUSD 900000001 was not recorded automatically — open “Sync this day” to see why. | XAUUSD 900000001 خودکار ثبت نشد — برای دیدن دلیل، «همگام‌سازی این روز» را باز کنید. |
 | `settings.autoRecord` | the tick under the thresholds — **his words** | Record trades from MetaTrader automatically | ثبت خودکار معامله‌ها از متاتریدر |
 | `settings.autoRecordHint` | beside the tick | A #trade when a position opens and a #result at each exit. The reason stays yours to write. | با باز شدن هر معامله یک #trade و با هر خروج یک #result. نوشتن دلیل با خود شماست. |
-| sizing `costUnknown` | under the lots, for a symbol never traded | The commission on this symbol is not known yet, so these lots leave no room for it. | کمیسیون این نماد هنوز معلوم نیست، پس در این حجم جایی برای آن گذاشته نشده است. |
+| sizing `costUnknown` | under the lots, for a symbol never traded | The commission on this symbol is not known yet, so these lots leave no room for it. | کمیسیون این نماد هنوز معلوم نیست، پس کمیسیون در این حجم حساب نشده است. |
 | day-sync `destroyed` | a preview row whose card he deleted permanently | You deleted the #trade that held this, on 2026-10-12 12:16, and then deleted it permanently — so it is not ticked. Tick it to write it again. | این روی یک #trade بود که در 2026-10-12 12:16 پاکش کردید و بعد برای همیشه حذف شد — برای همین تیک نخورده. برای نوشتن دوباره تیکش بزنید. |
 
-**The questions:**
+**The table above is as he ruled it. The questions, and his answers (2026-10-11):**
+1. → **«خالص روز»**, not «نتیجهٔ خالص».
+2. → **«برای دیدن دلیل»**: one word, «دلیل», for the reason he writes and for why a deal was not recorded.
+3. → «نوشتن دلیل با خود شماست», as proposed.
+4. → **«کمیسیون در این حجم حساب نشده است»**, not «جایی برای آن گذاشته نشده است».
+5. → «برای همیشه حذف شد», as proposed.
+
+As they were asked:
 1. «نتیجهٔ خالص» for the day's *net result* — or «سود و ضرر خالص» / «خالص روز»?
 2. «خودکار ثبت نشد» for *was not recorded automatically* — and «علت» for *why* beside «دلیل», which is now the word for the
    reason he writes: is keeping the two apart right, or should it read «برای دیدن دلیل»?
 3. «نوشتن دلیل با خود شماست» for *the reason stays yours to write* — or «دلیل را خودتان بنویسید»?
 4. «جایی برای آن گذاشته نشده است» for *these lots leave no room for it* (the commission) — or «کمیسیون در این حجم حساب نشده است»?
 5. «برای همیشه حذف شد» for *deleted it permanently* — the delete dialog's own word for it (§19), or another?
+
+## 45. A recorded trade's plan, named afterwards; a look that failed (5L-B-fix, D-429 … D-433) — **APPROVED by the owner, 2026-10-11**
+
+Asked and answered in the session's dialog, before any of it was built: «وصل» for *link* (over «پیوند», and over reusing
+the day sync's «از … گرفته شده» as a button), «دیگر عوض نمی‌شود» (over «قابل تغییر نیست»), and «ثبت خودکار انجام نشد» (over
+«ثبت خودکار به خطا خورد»). Reused: «پلنی که از آن آمده» (§29, the day sync's name for the column), «همگام‌سازی این روز» (§29).
+Hashtags and times stay Latin and isolated. **The push on the phone is English by his ruling (D-393).**
+
+The words are in `client/features/plan-link/locale/fa.ts` and, for the alert, `client/features/live-guard/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `propose` | the one-click button on a recorded #trade that exactly one open plan of his fits | Link to your #plan of 15:21 | وصل کردن به #plan ساعت 15:21 خودتان |
+| `label` | the trade's form, over the select of his open plans | The plan it came from | پلنی که از آن آمده |
+| `link` | the button beside that select | Link | وصل کن |
+| `hint` | under the select | Once linked, this cannot be changed. | بعد از انتخاب، دیگر عوض نمی‌شود. |
+| `linked` | the trade's form, once the card names a plan | From your #plan of 15:21 | از #plan ساعت 15:21 خودتان |
+| `rule.R19failed` | R19 for a look that itself failed — it names no position | Automatic recording did not run — open “Sync this day”. | ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید. |

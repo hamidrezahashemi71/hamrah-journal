@@ -10,6 +10,7 @@ import { pyramidsOf } from '../pyramids.ts'
 import { planFillFor } from '../terminal-fill.ts'
 import { tradeFillFor } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
+import { planLinksOf } from './plan-links.ts'
 import { byStamp, planOf } from './propose-helpers.ts'
 import { presentOf, stopColumnsOf, stopRows, stopsOfDeal, stopSourcesOf, type HeldDeal } from './stop-rows.ts'
 import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
@@ -222,7 +223,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   })
   synced.push(...closed.synced)
   const stops = stopRows({ held, openingOrders, instruments, sources: stopSources, login, storedClock: basis.storedFrom !== null })
-  return { ok: true, rows, synced, refused, closures: closed.closures, stops, clock_from: basis.storedFrom }
+  return { ok: true, rows, synced, refused, closures: closed.closures, stops, plan_links: planLinksOf(held, plans, planOrders), clock_from: basis.storedFrom }
 }
 
 type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'opening_sum' | 'choice'>

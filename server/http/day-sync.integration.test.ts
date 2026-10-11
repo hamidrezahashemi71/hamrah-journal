@@ -7,7 +7,7 @@ import type { Card } from '../../shared/schemas/card.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { applyDaySyncWrites } from '../repository/card-batch.ts'
-import { createCard, getCard, listCardsByDay } from '../repository/cards.ts'
+import { createCard, getCard, listCardsByDay, updateCard } from '../repository/cards.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
@@ -184,6 +184,93 @@ describe('preview, then one confirm', () => {
     const seen = await preview()
     expect((await apply(seen.fingerprint, ['DEAL:900000011'])).status).toBe(400)
     expect(cards()).toEqual([])
+  })
+})
+
+/**
+ * **The plan of a trade that was recorded before it** (5L-B-fix; owner's ruling, 2026-10-11). The automatic recording
+ * writes the `#trade` at the entry and never a `#plan`, so a pending order's fill is in the journal before its plan is.
+ * The sync that then writes the plan from that order names it on the trade — by the order's ticket, empty → value, once.
+ * A plan holding a ticket is never among the proposals on a card, so without this the two would never be linked.
+ * Red first, against this file alone: the trade's link stayed null.
+ */
+describe('a #plan written after the #trade recorded from its order', () => {
+  const recorded = (accountId: string, more: Partial<Card> = {}): Card => createCard(temp.db, makeTradeCard(accountId, {
+    day: DAY, occurred_at: '2026-10-06T12:40:00+03:30', mt5_ticket: 'DEAL:900000011', mt5_broker_time: '2026-10-06T12:10:00', body: '', ...more,
+  }))
+
+  it('fills the trade’s empty plan link in the same write, and the plan is not open', async () => {
+    const { account, preview, apply } = await journal(PLAN_AND_TRADE)
+    const trade = recorded(account.id)
+    const seen = await preview()
+    expect(seen.proposal?.ok === true && seen.proposal.rows.map((row) => [row.ticket, row.choice])).toEqual([['ORDER:900000010', 'write']])
+    expect(seen.proposal?.ok === true && seen.proposal.plan_links).toEqual([{ plan: { row_ticket: 'ORDER:900000010' }, card: { card_id: trade.id, updated_at: trade.updated_at } }])
+
+    expect((await apply(seen.fingerprint, ['ORDER:900000010'])).status).toBe(201)
+    const plan = listCardsByDay(temp.db, account.id, DAY).find((card) => card.mt5_ticket === 'ORDER:900000010')
+    expect(plan).toBeDefined()
+    expect(getCard(temp.db, trade.id)).toMatchObject({ from_plan_card_id: plan?.id, body: '', mt5_ticket: 'DEAL:900000011' })
+    expect(listOpenPlans(temp.db, account.id)).toEqual([])
+  })
+
+  it('leaves the trade unlinked while he leaves the plan row unticked', async () => {
+    const { account, preview, apply } = await journal(PLAN_AND_TRADE)
+    const trade = recorded(account.id)
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, [])).status).toBe(201)
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBeNull()
+  })
+
+  it('never replaces a plan the trade already names', async () => {
+    const { account, preview, apply } = await journal(PLAN_AND_TRADE)
+    const his = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-10-05', occurred_at: '2026-10-05T20:00:00+03:30' }))
+    const trade = recorded(account.id, { from_plan_card_id: his.id })
+    const seen = await preview()
+    expect(seen.proposal?.ok === true && seen.proposal.plan_links).toEqual([])
+
+    expect((await apply(seen.fingerprint, ['ORDER:900000010'])).status).toBe(201)
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(his.id)
+  })
+
+  /**
+   * **The order was set up on one day and filled on the next** (`data-integrity-reviewer`, 5L-B-fix — reproduced): its
+   * plan is written by the sync of the day before, where the deal is out of scope, so no plan *row* ever meets the
+   * trade. The plan card holding the ticket does: any later confirm over the deal's day names it on the trade.
+   */
+  it('links the trade to a plan already in the journal that holds its order’s ticket — a confirm with nothing ticked does it', async () => {
+    const overnight: DealsSnapshot = {
+      ...PLAN_AND_TRADE,
+      orders: PLAN_AND_TRADE.orders.map((order) => ({ ...order, setup_unix: midnight - 3_600, done_unix: midnight + 3_600 })),
+      deals: PLAN_AND_TRADE.deals.map((deal) => ({ ...deal, broker_time_unix: midnight + 3_600 })),
+    }
+    const { account, preview, apply } = await journal(overnight)
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
+      day: '2026-10-05', occurred_at: '2026-10-05T23:30:00+03:30', mt5_ticket: 'ORDER:900000010', plan_source: 'PENDING_ORDER',
+    }))
+    const trade = recorded(account.id, { occurred_at: '2026-10-06T01:30:00+03:30', mt5_broker_time: '2026-10-06T01:00:00' })
+    expect(listOpenPlans(temp.db, account.id).map((card) => card.id)).toEqual([plan.id])
+
+    const seen = await preview()
+    // Neither the order nor the deal is a row: both are in the journal. (The read's deposits are rows here, and stay unticked.)
+    expect(seen.proposal?.ok === true && seen.proposal.rows.filter((row) => row.symbol === 'XAUUSD')).toEqual([])
+    expect(seen.proposal?.ok === true && seen.proposal.plan_links).toEqual([{ plan: { card_id: plan.id }, card: { card_id: trade.id, updated_at: trade.updated_at } }])
+    expect((await apply(seen.fingerprint, [])).status).toBe(201)
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
+    expect(listOpenPlans(temp.db, account.id)).toEqual([])
+
+    const after = await preview()
+    expect(after.proposal?.ok === true && after.proposal.plan_links).toEqual([])
+  })
+
+  /** His edit of the trade between the preview and the confirm changes what was shown: a 409, as for any other row. */
+  it('is in the fingerprint: a trade edited since the preview refuses the confirm', async () => {
+    const { account, preview, apply } = await journal(PLAN_AND_TRADE)
+    const trade = recorded(account.id)
+    const seen = await preview()
+    updateCard(temp.db, trade.id, { body: 'Bought the retest.' }, '2026-10-08T12:05:00+03:30')
+
+    expect((await apply(seen.fingerprint, ['ORDER:900000010'])).status).toBe(409)
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBeNull()
   })
 })
 

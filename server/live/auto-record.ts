@@ -32,12 +32,17 @@ import { readSyncFacts, readSyncJournal } from '../repository/sync-journal.ts'
  *   a deal of the day before that is still unwritten is said (R19), so one made seconds before the midnight is not lost
  *   in silence;
  * - never a link to a card he typed, never a plan closed, never "not an add";
+ * - **never held back by a `#plan`** (5L-B-fix, owner's ruling 2026-10-11 — plan first, then the entry, is how he
+ *   trades). A live plan holding the deal's `ORDER:` or `POSITION:` ticket is the trade's plan, by the ticket; a plan he
+ *   typed is never linked by a guess, and a pending order whose plan is not in the journal yet is no reason to wait:
+ *   the trade is written without a link, which stays settable once (`linkTradeToPlan`) — by the day sync that writes
+ *   that plan, by the proposal on the card, or in the trade's form;
  * - the stops, into blank columns only, for the positions that traded today: he sets his stop minutes after the entry
  *   (Addendum A), so the card written at the entry takes it on a later look.
  *
  * **A row of today it could not write is said, never skipped silently**: an R19 alert naming the position and the
- * reason (owner's ruling: a fee charged; and by the same path an unknown symbol, a card he typed beside it, a trade or
- * a plan that is not in the journal). The day sync shows the same row with the same reason, and is where he settles it.
+ * reason (owner's ruling: a fee charged; and by the same path an unknown symbol, a card he typed beside it, a trade
+ * that is not in the journal). The day sync shows the same row with the same reason, and is where he settles it.
  */
 export interface AutoRecordInput {
   readonly db: Db
@@ -64,7 +69,7 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
   const kinds = new Set([kindFilledFrom('DEAL', 'opening')?.id, kindFilledFrom('DEAL', 'closing')?.id])
   const login = snapshot.account.number
   const facts = readSyncFacts(db, account, login)
-  const proposal = proposeSync({
+  const offered = proposeSync({
     snapshot,
     ...facts,
     balanceFacts: null, // a deposit is never written by itself: no balance row is proposed here at all
@@ -74,7 +79,10 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
     openedOn: account.opened_on,
     scopeCards: listLiveCardsFrom(db, account.id, account.opened_on),
   })
-  if (!proposal.ok) return NOTHING
+  if (!offered.ok) return NOTHING
+  // A plan row is never ours to write, and a trade does not wait for one: here a trade recorded from a plan *row* is a
+  // trade with no plan. Its own proposal from here on — the fingerprint below is taken of this one.
+  const proposal = { ...offered, rows: offered.rows.map((row) => (row.plan !== null && 'row_ticket' in row.plan ? { ...row, plan: null } : row)) }
 
   const dealOf = new Map(snapshot.deals.map((deal) => [deal.ticket, deal]))
   const ofToday = (ticket: string): boolean => {
@@ -93,10 +101,8 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
   const said = proposal.rows.filter((row) => kinds.has(row.kind) && ofTheDays(row.ticket))
   const mine = said.filter((row) => ofToday(row.ticket))
 
-  // A row is written only with the rows it depends on: a result with its trade row, a trade with its plan row — and a
-  // plan row is never ours to write, so a trade recorded from one waits for his own sync. Nor is a trade written beside
-  // a `#plan` he typed that it may have been taken from: the plan link is write-once, and choosing it is his (D-326).
-  let ticked = mine.filter((row) => row.choice === 'write' && row.plan_twin === null)
+  // A row is written only with the rows it depends on: a result with its trade row.
+  let ticked = mine.filter((row) => row.choice === 'write')
   for (let before = -1; before !== ticked.length;) {
     before = ticked.length
     const chosen = new Set(ticked.map((row) => row.ticket))
@@ -114,7 +120,9 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
     ...proposal.refused.filter((row) => ofTheDays(row.ticket)).map((row) => ({ ticket: row.ticket, reason: row.refusal.reason })),
     ...said.filter((row) => !chosen.has(row.ticket) && row.deleted === null).map((row) => ({ ticket: row.ticket, reason: ofToday(row.ticket) ? reasonOf(row) : 'earlier-day' })),
   ].filter((row) => !removedPositions.has(dealOf.get(row.ticket)?.position_id ?? -1)), dealOf)
-  if (ticked.length === 0 && stopped.length === 0) return { written: [], unrecorded }
+  // A trade recorded before its plan was, and a live plan now holding its order's ticket: linked by this look (rule 1).
+  const linkable = proposal.plan_links.some((link) => 'card_id' in link.plan)
+  if (ticked.length === 0 && stopped.length === 0 && !linkable) return { written: [], unrecorded }
 
   const fingerprint = daySyncFingerprint(proposal)
   const choices = { fingerprint, ticked: [...chosen], linked: [], with_plan: [], closed: [], stopped, not_adds: [] }
@@ -126,10 +134,7 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
 
 /** Why a row the proposal left unticked was not written — for the alert's evidence; the sentence does not branch on it. */
 function reasonOf(row: SyncRow): string {
-  if (row.twin !== null) return 'typed-card'
-  if (row.plan_twin !== null) return 'typed-plan'
-  if (row.plan !== null && 'row_ticket' in row.plan) return 'plan-not-in-journal'
-  return 'trade-not-in-journal'
+  return row.twin !== null ? 'typed-card' : 'trade-not-in-journal'
 }
 
 /** One alert per position, by its first row that was not written. Level 2: he is told on his phone too. */

@@ -19,7 +19,7 @@ import { autoRecord } from './auto-record.ts'
  *
  * - **A look is made when something changed** — the deals read, a stop, the recorder's files, the broker day — and
  *   not again until something does: the proposal reads the journal, and a quiet tick has nothing new to find. A look
- *   that threw is made again on the next tick.
+ *   that threw is the same: reported, said once as R19, and made again when MetaTrader next changes (D-428, M2).
  * - **`recordedAt` is when a look last wrote a card.** The day view reads it beside the alerts and re-reads its cards
  *   and the reconciliation when it moves, so what was written without a press appears without a reload. It is this
  *   process's memory only: after a restart it is null until the next write.

@@ -1,8 +1,16 @@
+import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
+import { z } from 'zod'
 
+import { planProposals } from '../../shared/card-kinds/plan-proposal.ts'
+import { clockBasis } from '../../shared/clock-history.ts'
+import { IdSchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import * as accounts from '../repository/accounts.ts'
+import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
+import { listTicketedCards } from '../repository/card-batch.ts'
+import { linkTradeToPlan } from '../repository/card-link.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
 
@@ -13,7 +21,12 @@ import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
  * A refusal (`ClosureRefused`, a `WriteRefused`) is the app's 400 with its sentence — a plan holding a ticket, already
  * closed, recorded, or a broker closure he asked to reopen. A withdrawal is reversible, so it is not a destructive
  * action and asks no confirmation (rule 6): "Reopen" is its undo.
+ *
+ * **And a trade's plan, set once after the card was written** (5L-B-fix): the proposals a card may show, and the one
+ * write both the proposal and the trade's form make. Not a PATCH — the form's update still cannot carry a link.
  */
+const PlanLinkSchema = z.strictObject({ plan_id: IdSchema })
+
 const notFound = { error: 'not found' } as const
 
 export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
@@ -26,6 +39,24 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
       const account = accounts.getAccount(db, c.req.param('id'))
       if (account === null) return c.json(notFound, 404)
       return c.json(listOpenPlans(db, account.id))
+    })
+
+    /**
+     * The recorded trades with no plan that exactly one open plan of his fits (`planProposals`) — derived on the read,
+     * like the open plans themselves. An account bound to no MetaTrader login has no broker day to place a plan in.
+     */
+    .get('/accounts/:id/plan-proposals', (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      const login = account.mt5_account_number
+      const basis = login === null ? null : clockBasis(listOffsetsFor(db, account.id, login), null)
+      return c.json(planProposals(listTicketedCards(db, account.id), listOpenPlans(db, account.id), basis))
+    })
+
+    /** "Link to this plan": empty → value, once (`linkTradeToPlan`). A refusal is its sentence, as a 400. */
+    .post('/cards/:id/plan-link', zValidator('json', PlanLinkSchema), (c) => {
+      const card = linkTradeToPlan(db, c.req.param('id'), c.req.valid('json').plan_id, nowIsoWithOffset(now()))
+      return c.json(card, 201)
     })
 
     /** "I withdrew this plan" (spec §6): a closure of his own, at the moment he says so. */

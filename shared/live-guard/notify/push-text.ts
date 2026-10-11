@@ -78,7 +78,10 @@ const SENTENCES: Record<RuleId, Say> = {
   R17: (_alert, read) => `write the reason for ${read.symbol} ${read.clock('local_minute')}`,
   // Level 1, so never pushed: here because every rule has its line, and a stored row is never dropped for lacking one.
   R18: (alert, read) => `the day ended ${typeof alert.measured.net_minor === 'number' && alert.measured.net_minor < 0 ? 'down' : 'up'} ${read.money('net_minor')} - ${read.count('alerts')} alerts - ${read.count('without_reason')} trades without a reason`,
-  R19: (_alert, read) => `${read.symbol} ${read.count('position')} was not recorded automatically - open Sync this day`,
+  // A look that itself failed names no position (`recording.ts`).
+  R19: (alert, read) => (alert.measured.reason === 'recording-failed'
+    ? 'automatic recording did not run - open Sync this day'
+    : `${read.symbol} ${read.count('position')} was not recorded automatically - open Sync this day`),
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

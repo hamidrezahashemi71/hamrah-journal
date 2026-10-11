@@ -4,6 +4,7 @@ import { useResource } from '../../app/useResource.ts'
 import type { Exposure } from '../cards/kinds/types.ts'
 import { readInstruments } from '../cards/risk/api.ts'
 import { readOpenPlans } from '../open-plans/api.ts'
+import { readPlanProposals } from '../plan-link/api.ts'
 import { readClockChanges } from '../clock-notice/api.ts'
 import { readReconciliation } from '../reconcile/api.ts'
 import { readAccount, readDay, readMonth } from './api.ts'
@@ -25,6 +26,8 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   )
   /** Account-wide, so it does not change with the month or the day — only with a write. */
   const openPlans = useResource((signal) => readOpenPlans(accountId, signal), [accountId])
+  /** The recorded trades one open plan of his fits (5L-B-fix) — derived by the server, re-read with the open plans. */
+  const planProposals = useResource((signal) => readPlanProposals(accountId, signal), [accountId])
 
   /**
    * The instruments table, read once for the page and handed to every card form and view.
@@ -62,6 +65,7 @@ export function useMonthData(accountId: string, month: string, day: string | nul
     dayView.reload()
     view.reload()
     openPlans.reload()
+    planProposals.reload()
     reconciliation.reload()
     clockChanges.reload()
   }
@@ -79,5 +83,5 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   /** What a plan written now has on top of it: the open plans, and — only when the day is today — the day's loss. */
   const exposure: Exposure = { openPlans: openPlans.data, todayLimit: day === localDay() ? dayLimit : null }
 
-  return { account, view, dayView, openPlans, instruments, reconciliation, clockChanges, dayLimit, exposure, reloadAfterWrite }
+  return { account, view, dayView, openPlans, planProposals, instruments, reconciliation, clockChanges, dayLimit, exposure, reloadAfterWrite }
 }

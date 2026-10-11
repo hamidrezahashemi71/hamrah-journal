@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { accountByApi, openDayOf } from './account-api.ts'
 import { pick } from './form-cases.ts'
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **The whole of 11c″'s "done means", pressed through the browser.**
@@ -110,4 +112,49 @@ test('a plan, recorded as the trade that filled, keeps what it intended', async 
   const trade = cards.find((entry) => entry.body === 'Filled late on the retest')
   expect(plan, 'the plan is on the day').toBeDefined()
   expect(trade?.from_plan_card_id).toBe(plan?.id)
+})
+
+/**
+ * **The other order of events** (5L-B-fix): the trade was recorded first — by the automatic recording, at the entry —
+ * and the plan it came from is named afterwards, by one click on the card. Once; the form then says which plan.
+ *
+ * Which plan fits is the server's answer (`planProposals`, proved in its own tests and against a real tick in
+ * `auto-record.integration.test.ts`): it needs the broker's day, and a browser run has no MetaTrader to measure one.
+ * So the proposal is stood in for here — for as long as the plan is really still open — and the click, the write and
+ * everything the page re-reads are the app's own.
+ */
+test('a recorded trade is linked to the plan that fits by one click, once, and the plan is no longer open', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Plan link', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  const plan = (await postCard(page, goldPlan(accountId, today, 439_500, 10))) as { id: string; occurred_at: string }
+  const trade = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Recorded at the entry', timeframe: null })
+
+  // The day is opened before the stand-in answers: `openDayOf` waits for the one button named "#plan", and the proposal names it too.
+  await openDayOf(page, accountId, today)
+  await page.route('**/api/accounts/*/plan-proposals', async (route) => {
+    const open = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as { id: string }[]
+    await route.fulfill({ json: open.some((one) => one.id === plan.id) ? [{ trade_id: trade.id, plan_id: plan.id, plan_occurred_at: plan.occurred_at }] : [] })
+  })
+  await page.reload()
+  await expect(strip(page).getByRole('listitem')).toHaveCount(1)
+
+  // A day opens folded, and a folded card keeps its actions: one button on the day, on the trade and not the plan.
+  const proposal = page.locator('[data-plan-proposal]')
+  await expect(proposal).toHaveCount(1)
+  await expect(proposal).toHaveText(/^Link to your #plan of \d{2}:\d{2}$/)
+  await expect(page.locator('ol > li').filter({ hasText: '#trade' }).locator('[data-plan-proposal]')).toHaveCount(1)
+  await proposal.click()
+
+  // --- Linked: nothing left to offer, and the plan is no longer open.
+  await expect(page.locator('[data-plan-proposal]')).toHaveCount(0)
+  await expect(strip(page).getByText(/^Nothing open/)).toBeVisible()
+  const { cards } = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: { id: string; from_plan_card_id: string | null }[] }
+  expect(cards.find((card) => card.id === trade.id)?.from_plan_card_id).toBe(plan.id)
+
+  // --- And the trade's form says which plan, with nothing left to choose.
+  await unfoldAll(page)
+  await reopen(page, 'Recorded at the entry', async () => {
+    await expect(dialog(page).locator('[data-plan-linked]')).toHaveText(/^From your #plan of \d{2}:\d{2}$/)
+    await expect(dialog(page).locator('[data-plan-link]')).toHaveCount(0)
+  })
 })

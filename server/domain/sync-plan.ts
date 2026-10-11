@@ -1,5 +1,6 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
+import type { PlanLinkRow } from '../../shared/day-sync/plan-links.ts'
 import type { ClosureRow, DaySyncProposal, StopRow, SyncRow } from '../../shared/day-sync/proposal.ts'
 import { legsAfter } from '../../shared/day-sync/renumber.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
@@ -49,13 +50,13 @@ export function planSync(
   if (fresh.proposal === null || !fresh.proposal.ok || fresh.fingerprint !== choices.fingerprint) {
     return { ok: false, status: 409, error: 'MetaTrader or the journal changed since the preview' }
   }
-  const { rows, closures, stops } = fresh.proposal
+  const { rows, closures, stops, plan_links } = fresh.proposal
   const refusal = choiceRefusal(rows, choices.ticked, choices.linked) ?? planTwinRefusal(rows, choices) ?? closedRefusal(closures, choices.closed)
     ?? offeredRefusal('stop row', stops, choices.stopped) ?? offeredRefusal('row offered as an add', rows.filter((row) => row.add !== null), choices.not_adds)
   if (refusal !== null) return { ok: false, status: 400, error: refusal }
 
   const at = nowIsoWithOffset(now)
-  const writes = [...writesFor(journal, rows, choices, at, newId), ...closesFor(closures, choices.closed, newId), ...stopFillsFor(stops, choices.stopped)]
+  const writes = [...writesFor(journal, rows, plan_links, choices, at, newId), ...closesFor(closures, choices.closed, newId), ...stopFillsFor(stops, choices.stopped)]
   return { ok: true, writes: withDenominators(journal, writes, localDay(now)), at }
 }
 
@@ -70,8 +71,12 @@ const carriesBalance = (kind: CardKindId): boolean => Object.hasOwn(getCardKind(
  * the balance is `withDenominators`'. Judgement stays empty: no body, no timeframe, no risk he asked for. A link
  * carries only what `link.fills` named — the five R-a columns, never a price or a time (D-323) — so a card he typed is
  * linked without a pyramid, which stays his to set in its form.
+ *
+ * **Last, the trades recorded before their plan was** (5L-B-fix): the empty plan link of the trade an order produced
+ * is filled (`plan_links`) — with a plan row written or linked here, after every card of the write so the plan exists,
+ * or with the live plan that already holds the ticket, which needs no tick: the ticket decided it.
  */
-function writesFor(journal: SyncJournal, rows: readonly SyncRow[], choices: Choices, at: string, newId: () => string): SyncWrite[] {
+function writesFor(journal: SyncJournal, rows: readonly SyncRow[], planLinks: readonly PlanLinkRow[], choices: Choices, at: string, newId: () => string): SyncWrite[] {
   const ids = new Map<string, string>()
   const lastIndex = new Map(journal.lastSortIndex)
   const nextIndexOn = (day: string): number => {
@@ -91,7 +96,7 @@ function writesFor(journal: SyncJournal, rows: readonly SyncRow[], choices: Choi
   }
   const legs = legsAfter(rows, choices.not_adds.filter((ticket) => choices.ticked.includes(ticket)))
 
-  return rows.flatMap((row): SyncWrite[] => {
+  const cards = rows.flatMap((row): SyncWrite[] => {
     if (choices.linked.includes(row.ticket) && row.twin !== null && row.link !== null) {
       ids.set(row.ticket, row.twin.card_id)
       const plan = planId(row)
@@ -121,6 +126,11 @@ function writesFor(journal: SyncJournal, rows: readonly SyncRow[], choices: Choi
       }),
     }, ...closeOf(row, id, newId)]
   })
+  const late = planLinks.flatMap((link): SyncWrite[] => {
+    const plan = 'card_id' in link.plan ? link.plan.card_id : ids.get(link.plan.row_ticket)
+    return plan === undefined ? [] : [{ fill: { card_id: link.card.card_id, values: { from_plan_card_id: plan } } }]
+  })
+  return [...cards, ...late]
 }
 
 /** A plan row for an order already ended carries its closure: written right after the plan, in the same write (D-359). */

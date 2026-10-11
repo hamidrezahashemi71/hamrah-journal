@@ -14,6 +14,7 @@ import { NoBalance } from '../../risk/RiskNotices.tsx'
 import { RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import { BrokerFactsReadout } from '../../broker-facts/BrokerFacts.tsx'
+import { PlanLinkField } from '../../../plan-link/PlanLink.tsx'
 import type { CardFormProps, CardPayload } from '../types.ts'
 import { OutcomeLine } from './outcome/OutcomeLine.tsx'
 import { PyramidFields } from './pyramid/PyramidFields.tsx'
@@ -184,6 +185,8 @@ export function TradeForm({
         onChange={(chosen, leg) => { setPyramid({ pyramid: chosen, leg }) }}
         {...(errors.leg_index !== undefined ? { legError: errors.leg_index } : {})}
       />
+      {/* The plan it came from: set once, by its own button — never part of this form's save (5L-B-fix). */}
+      <PlanLinkField card={card} />
       {/* The broker's commission, swap and stamp, when a deal supplied them — shown, never a box (23A). */}
       <BrokerFactsReadout facts={card ?? seed} currency={currency} />
       {/* How the trade ended, read-only — the card's own line (UX-2). A card not yet written has no outcome. */}

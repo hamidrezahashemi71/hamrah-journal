@@ -54,12 +54,13 @@ const words: Words<typeof en> = {
     R15: (budget: string): ReactNode => sentence('امروز: سقف ریسک روزانه ', ltr(budget), '.'),
     R16: (symbol: string, from: string, to: string): ReactNode =>
       sentence(ltr(symbol), ': حد ضرر از قیمت دورتر شد، از ', ltr(from), ' به ', ltr(to), '.'),
-    // §44 — PROPOSED (5L-B), around «دلیل», which he ruled.
+    // §44 — APPROVED by the owner, 2026-10-11 («خالص روز», «برای دیدن دلیل»); `R19failed` is §45's, approved the same day.
     R17: (symbol: string, at: string): ReactNode => sentence('دلیل معاملهٔ ', ltr(symbol), ' ساعت ', ltr(at), ' را بنویسید.'),
     R18: (net: string, alerts: string, without: string): ReactNode =>
-      sentence('پایان روز: نتیجهٔ خالص ', ltr(net), ' · هشدارها ', ltr(alerts), ' · معامله‌های بدون دلیل ', ltr(without), '.'),
+      sentence('پایان روز: خالص روز ', ltr(net), ' · هشدارها ', ltr(alerts), ' · معامله‌های بدون دلیل ', ltr(without), '.'),
     R19: (symbol: string, position: string): ReactNode =>
-      sentence(ltr(symbol), ' ', ltr(position), ' خودکار ثبت نشد — برای دیدن علت، «همگام‌سازی این روز» را باز کنید.'),
+      sentence(ltr(symbol), ' ', ltr(position), ' خودکار ثبت نشد — برای دیدن دلیل، «همگام‌سازی این روز» را باز کنید.'),
+    R19failed: 'ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.',
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   legs: (count: string): ReactNode => sentence(ltr(count), ' معاملهٔ باز با هم.'),
