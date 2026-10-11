@@ -15,7 +15,7 @@ import type { Deal, DealsSnapshot } from '../../shared/schemas/deal.ts'
  * - `DEAL:342046468` is **US30** — position 385787639, the fill that proves migration 0013's multiplier
  *   (D-274). Until day 22 the journal had no row for it (D-273) and it was here to be refused by the
  *   broker's exact string; since 0013 it is offered, and that refusal is proved by deleting the row in
- *   the one test that needs its absence (`terminal-deals.integration.test.ts`).
+ *   the one test that needs its absence (`day-sync-read.integration.test.ts`).
  * - `balance_deal_times` are his ten deposits, left out by the connector, at their real broker stamps
  *   (spike 21D's CSV: 09:08:11, then 09:11:11 to 09:11:27, all on the broker's 2026-10-06).
  *

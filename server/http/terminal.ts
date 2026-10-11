@@ -14,7 +14,6 @@ import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
 import { MISSING_SYNC_PATH, missingSyncRoutes } from './missing-sync.ts'
 import { RECONCILIATION_PATH, reconciliationRoutes } from './reconciliation.ts'
-import { terminalDealsRoutes, TERMINAL_DEALS_PATH } from './terminal-deals.ts'
 
 /**
  * **Everything the journal reads from MetaTrader** (day 16, day 19).
@@ -104,15 +103,6 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
-    /**
-     * **The deal history, in its own file** (day 21) — mounted here rather than written here, because
-     * this file is at its length ceiling and because executions are a different subject from one
-     * instrument's figures. Mounting it on this sub-app keeps D-241's property exactly as it was:
-     * everything that can reach MetaTrader still hangs off `main.ts`, and nothing `createApp` imports
-     * can reach any of it.
-     */
-    .route(TERMINAL_DEALS_PATH, terminalDealsRoutes(source, db))
-
     /** The day sync's preview and apply (23A-2) — its own file, on this sub-app for D-241's reason above. */
     .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops))
 

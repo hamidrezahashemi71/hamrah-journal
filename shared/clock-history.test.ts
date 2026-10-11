@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { occurredAtFor } from './broker-clock.ts'
-import { clockBasis, clockChanges, offsetBy, offsetFor, placeBy, placeStamp, withReading, type Measurement } from './clock-history.ts'
+import { clockBasis, clockChanges, offsetFor, placeBy, placeStamp, withReading, type Measurement } from './clock-history.ts'
 import { localDay } from './time.ts'
 
 /**
@@ -240,7 +240,6 @@ describe('clockBasis', () => {
     // Friday's own deal would be vouched for by Friday's measurement; on a weekend read it is still assumed.
     const fridayNoon = Date.parse('2026-10-09T12:00:00Z') / 1000
     expect(offsetFor(fridayNoon, basis.history)).toEqual({ offset_minutes: 180, assumed: false })
-    expect(offsetBy(basis, fridayNoon)).toEqual({ offset_minutes: 180, assumed: true })
     expect(placeBy(basis, fridayNoon)).toEqual({ ...placeStamp(fridayNoon, basis.history), assumed: true })
   })
 

@@ -17,10 +17,6 @@
   border-bottom: 1px solid var(--border);
 }
 
-.fill-rows {
-  padding-block: var(--space-1);
-}
-
 .terminal-facts {
   justify-content: space-between;
 }
@@ -50,12 +46,6 @@
 .text {
   flex: 1;
   max-inline-size: 16rem;
-}
-
-.button {
-  inline-size: 4.5rem;
-  block-size: 1.4rem;
-  margin-inline-start: auto;
 }
 
 .label {

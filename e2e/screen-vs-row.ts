@@ -159,7 +159,7 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'figure:Risk', columns: ['risk_pct_bp'], screen: (text) => riskFigure(text).pct, row: ({ row }) => row.risk_pct_bp },
     /**
      * **The broker's figures, shown since 23A — the 21B exemption, retired as it said it would be.** A read-out
-     * (`BrokerFactsReadout`), never a box: the dialog writes them from the fill.
+     * (`BrokerFactsReadout`), never a box: the day sync and the automatic recording write them.
      *
      * **Not `optional`, on purpose.** A hand-written trade shows none and holds null, which agree. A filled
      * trade whose read-out went missing would read as null against `-7` — which is exactly the regression an
@@ -221,8 +221,8 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',
     /**
      * **Provenance, not content** — where the numbers came from and which MetaTrader object they were
-     * read off (day 18, D-233, MT5 §11). Neither is a field: the fill writes them beside the payload the
-     * way the link is written, and nothing he types can set or change either.
+     * read off (day 18, D-233, MT5 §11). Neither is a field: the day sync writes them with the card, and
+     * nothing he types can set or change either.
      *
      * **Recorded as an open question, not settled.** MT5 §11's reason for `plan_source` is that *"a
      * later review cannot tell an intention he typed from one the terminal supplied"* — and today
@@ -231,8 +231,8 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      * plan and has not been ruled on. Until it is, these are exempt because they are genuinely not
      * fields — not because the question has been answered.
      */
-    plan_source: 'where the numbers came from; written by the fill, never a field (MT5 §11) — display is an open question',
-    mt5_ticket: 'the MetaTrader object they were read off; written by the fill, never a field (D-233)',
+    plan_source: 'where the numbers came from; written by the sync, never a field (MT5 §11) — display is an open question',
+    mt5_ticket: 'the MetaTrader object they were read off; written by the sync, never a field (D-233)',
   },
   TRADE: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through the Risk figure',
@@ -249,7 +249,7 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      * card should carry a visible mark is still a display decision nobody has ruled on; this is exempt
      * because it is genuinely not a field, not because that question has been answered.
      */
-    mt5_ticket: 'the opening deal it was filled from; written by the fill, never a field (D-233, D-284)',
+    mt5_ticket: 'the opening deal it was filled from; written by the sync, never a field (D-233, D-284)',
     /**
      * `commission_minor`, `swap_minor` and `mt5_broker_time` were exempt here from 21B with an expiry — *"if
      * day 23 ships … and these are still invisible, this entry is the defect"*. Day 23A shows them (the card

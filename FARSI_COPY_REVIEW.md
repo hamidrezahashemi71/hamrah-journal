@@ -515,7 +515,7 @@ and §19: `بازگردانی`, `حذف برای همیشه`, `کارت‌های
 **One English-language note for the review:** `manyLinked` reads awkwardly at a count of 1 ("1 card … one of these");
 if you would rather it always spoke in the plural, say so and both languages change together.
 
-## 22. Filling a plan from MetaTrader (day 18) — **PROPOSED, awaiting the owner's ruling**
+## 22. Filling a plan from MetaTrader (day 18) — **REMOVED with the fill panel (SYNC-1, D-442); what moved is §47** — was PROPOSED, never ruled
 
 **Not approved.** These strings were written after §1–§20's review, so under the standing rule they go on this
 list rather than being treated as settled. They are in `client/features/fill/locale/fa.ts` because the app must
@@ -791,7 +791,7 @@ two prices together as one left-to-right run, the arrow would have to become `�
 
 ---
 
-## 25. Recording a trade from a deal (day 21B) — **APPROVED by the owner, 2026-10-07**
+## 25. Recording a trade from a deal (day 21B) — **REMOVED with the fill panel (SYNC-1, D-442); what moved is §47** — was APPROVED by the owner, 2026-10-07
 
 Nine strings, in `client/features/fill/locale/`, added beside §22's plan fill rather than in a file of
 their own — same panel, same vocabulary. **Approved with three corrections**, applied to the table below
@@ -843,7 +843,7 @@ appear anywhere.
 
 ---
 
-## 25a. The panel's own heading, and what it promises (day 21C) — **heading APPROVED 2026-10-07; the note still PROPOSED**
+## 25a. The panel's own heading, and what it promises (day 21C) — **REMOVED with the fill panel (SYNC-1, D-442)** — was: heading APPROVED 2026-10-07; the note still PROPOSED
 
 Two strings the panel already had, both of which 21C made **untrue** rather than merely dated. They are kept
 out of §25's table above, which is approved as a table of nine, because these two are 21C's own — the
@@ -1623,3 +1623,36 @@ Questions for his ruling:
 2. «افزایش» / «کاهش» for the two step buttons — or «بیشتر» / «کمتر»? («افزایش حجم» is already the word for a pyramid's
    *add*, §43; these are never shown beside it.)
 3. «تغییر به ظاهر روشن» / «تغییر به ظاهر تیره» for *Switch to light / dark theme* — or «ظاهر روشن» / «ظاهر تیره» alone?
+
+## 47. The sync asks the linking question; the fill panel is gone (SYNC-1, D-442, D-444 …) — **three sentences APPROVED in the dialog (2026-10-11), the rest PROPOSED**
+
+"Fill from MetaTrader" is removed (D-442), so **every string of §22, §25 and §25a is gone with the panel** except the
+ones listed here, which moved into the sync panel's own locale. Asked and answered in the session's dialog, before any
+of it was built: the linking question's second sentence, the clock refusal (the shorter of two), and that the four row
+refusals the sync borrowed from the fill are reworded from «چیزی پر نشد» to the sync. **Not asked, so PROPOSED and his
+to correct:** the exact words of those four, the mismatch sentence, the failed link, «وصل شد.», the second clock
+sentence and the account form's hint. Reused: «وصل» (§45), «فعلاً نه» (§30), «همگام» (§29), «نماد» (D-267), «ساعت بروکر» (§28).
+
+The words are in `client/features/day-sync/locale/fa.ts` and, for the hint, `client/features/accounts/locale/fa.ts`.
+`bindingRefused` (§29, «اول از «پر کردن از متاتریدر» وصلش کنید») is deleted: the question stands where it stood.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `bind.question` | the sync panel, for an account linked to no login — **second sentence his choice** | Link "Alpari_Demo_2" to Alpari account 53196379? This login’s deals will then be synced and recorded into this journal account. | «Alpari_Demo_2» به حساب 53196379 در Alpari وصل شود؟ از آن پس معامله‌های همین حساب متاتریدر در این حساب ژورنال همگام و ثبت می‌شوند. |
+| `bind.confirm` | its confirming button (§22's, never ruled) | Link this account | وصل کردن این حساب |
+| `bind.cancel` | its other button (§30's word) | Not now | فعلاً نه |
+| `bind.failed` | the link could not be saved, and the server said nothing more | That account could not be linked, so nothing is synced. | این حساب وصل نشد، پس چیزی همگام نمی‌شود. |
+| `bind.done` | the panel's status line, once linked | Linked. | وصل شد. |
+| `accountMismatch` | the sync panel, when the terminal is on another login | This journal account is account 53080421. The terminal is logged in to 53196379, so nothing from it is synced into this account. Open the account and change its MetaTrader account number if you have moved broker. | این حساب ژورنال، حساب 53080421 است. ترمینال با حساب 53196379 وارد شده است، پس هیچ‌چیز از آن در این حساب همگام نمی‌شود. اگر بروکرتان را عوض کرده‌اید، حساب را باز کنید و شمارهٔ حساب متاتریدرش را تغییر دهید. |
+| `clockRefused` | no clock measured now and none stored, because the price is not moving — **his choice** | The broker’s clock is read from a moving price and the market is closed, so nothing is synced. It resolves once the market is open — read again then. | ساعت بروکر از روی قیمتِ در حال حرکت خوانده می‌شود و بازار بسته است، پس چیزی همگام نمی‌شود. با باز شدن بازار حل می‌شود — آن‌وقت دوباره بخوانید. |
+| `clockUnreliable` | the same refusal when the market is *not* the reason (the quotes disagree, or imply an impossible offset) | The broker’s clock could not be read reliably (…), so nothing is synced. Read again. | ساعت بروکر قابل‌اعتماد خوانده نشد (…)، پس چیزی همگام نمی‌شود. دوباره بخوانید. |
+| `unknownSymbol` | a row's refusal (was §22's) | EURUSD is not an instrument in this journal, so its prices cannot be read and it is not synced. | EURUSD در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود. |
+| `scaleMismatch` | a row's refusal (was §22's) | The terminal prices US30 to a scale of 10 and this journal uses 100. Syncing it would put every price out by that factor, so it is not synced. | ترمینال قیمت US30 را با مقیاس 10 می‌دهد و این ژورنال از 100 استفاده می‌کند. همگام‌کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس همگام نمی‌شود. |
+| `feeCharged` | a row's refusal (was §25's) | The broker charged a fee on this deal (1.20 USD) and this journal has nowhere to record it, so it is not synced. Record this trade by hand. | بروکر روی این معامله کارمزدی گرفته (1.20 USD) و این ژورنال جایی برای ثبتش ندارد، پس همگام نمی‌شود. این معامله را دستی ثبت کنید. |
+| `alreadyRecorded` | a row's refusal (§25's, word for word) | 341997839 is already on a #trade in this account, so it cannot be recorded twice. | 341997839 همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود. |
+| `form.mt5AccountHint` | under the account form's login box | Optional. The login this account trades on — the sync asks once if it is empty. | اختیاری. شماره‌ای که این حساب با آن معامله می‌کند — اگر خالی باشد، هنگام همگام‌سازی یک‌بار پرسیده می‌شود. |
+
+Questions for his ruling:
+1. «همگام نمی‌شود» at the end of the three reworded row refusals — or «نوشته نمی‌شود», since a row of the sync is *written*?
+2. «قابل‌اعتماد خوانده نشد» for *could not be read reliably* — or «درست خوانده نشد»?
+3. «وصل شد.» alone after a link — or with the login, «به حساب 53196379 وصل شد.»?

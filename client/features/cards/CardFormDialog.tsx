@@ -13,10 +13,8 @@ import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { formOf, getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
-import { dealSeed, type DealFillTarget, type FillTarget } from '../fill/target.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
-import { SeededInstantContext } from './seededInstant.ts'
 
 /**
  * Writing a card, in a modal.
@@ -37,10 +35,6 @@ export type CardFormTarget =
   | { mode: 'edit'; card: Card }
   /** A new card recorded from another — "Record the trade" (`record.ts`). */
   | RecordTarget
-  /** A new card pre-filled from MetaTrader — the numbers are the terminal's, the saving is his (day 18). */
-  | FillTarget
-  /** A new `#trade` pre-filled from an executed deal — the costs and the broker's clock ride with it (21B). */
-  | DealFillTarget
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -78,10 +72,6 @@ export function CardFormDialog({
   const card = target.mode === 'edit' ? target.card : undefined
   const kindId = target.mode === 'edit' ? target.card.kind : target.kind
   const source = target.mode === 'record' ? target.from : undefined
-  const filled = target.mode === 'fill' ? target.fill : undefined
-  // A deal fill is its own target because what rides beside the payload differs: no `plan_source`, but
-  // what the broker charged, its own stamp, and the link to the plan this execution answers.
-  const dealFill = target.mode === 'deal-fill' ? target : undefined
 
   const definition = getCardKind(kindId)
   const Form = formOf(kindId)
@@ -95,12 +85,10 @@ export function CardFormDialog({
         : words.newTitle(kindLabel)
 
   /**
-   * The plan's numbers — or a deal's, with what the broker charged (23A) — captured once: the form reads
-   * them only when it opens, and the plan itself is never written to by anything in this dialog.
+   * The plan's numbers, captured once: the form reads them only when it opens, and the plan itself is never
+   * written to by anything in this dialog.
    */
-  const [seed] = useState(() =>
-    source !== undefined ? seedFrom(source, definition) : (filled?.seed ?? dealSeed(dealFill)),
-  )
+  const [seed] = useState(() => (source !== undefined ? seedFrom(source, definition) : undefined))
 
   /**
    * The id of a card this dialog has already written, on a **create** whose images then failed.
@@ -144,41 +132,9 @@ export function CardFormDialog({
      */
     const link = source === undefined ? {} : { from_plan_card_id: source.id }
 
-    /**
-     * **The ticket and its source ride here, beside the link, and for the same reasons.** They are not
-     * fields he edits, so the form never sees them; and `mt5_ticket` is write-once (`NEVER_UPDATED`),
-     * so the retry path below — an update — correctly does not send it.
-     *
-     * Whether this ticket is already on a live card of this kind is the **database's** to refuse, through
-     * the partial unique index 0008 added; the route turns that into a sentence. A check here would be a
-     * property of this caller, which is the argument D-087 rejects.
-     */
-    const fromTerminal =
-      filled === undefined ? {} : { mt5_ticket: filled.mt5_ticket, plan_source: filled.plan_source }
-
-    /**
-     * **What the broker said, beside the numbers he is saving** (21B). All three are write-once
-     * (`NEVER_UPDATED`), so the retry path below — an update — correctly sends none of them.
-     *
-     * **`occurred_at` is deliberately NOT here** (21C): spread *after* `input`, it overwrote the instant
-     * the form had composed, so a time he corrected in the box was discarded in silence. It now reaches
-     * the form *before* it opens (`SeededInstantContext` below) — early enough to be seen and edited
-     * rather than late enough to overrule him. `day` is untouched either way (§6's date banner).
-     */
-    const fromDeal =
-      dealFill === undefined
-        ? {}
-        : {
-            mt5_ticket: dealFill.fill.mt5_ticket,
-            commission_minor: dealFill.fill.commission_minor,
-            swap_minor: dealFill.fill.swap_minor,
-            mt5_broker_time: dealFill.fill.broker_time,
-            ...(dealFill.fromPlanCardId === null ? {} : { from_plan_card_id: dealFill.fromPlanCardId }),
-          }
-
     const saved =
       existingId === null || existingId === undefined
-        ? await createCard({ ...input, ...link, ...fromTerminal, ...fromDeal, account_id: accountId, kind: kindId })
+        ? await createCard({ ...input, ...link, account_id: accountId, kind: kindId })
         : await updateCard(existingId, input)
 
     setWritten(saved.id)
@@ -216,34 +172,30 @@ export function CardFormDialog({
     >
       {/* The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`. */}
       <KindLabelContext value={kindLabel}>
-        {/* The instant the form opens with, when something already knows it: the deal's own, converted to
-            his offset, and `null` on every other target. See `seededInstant.ts` (21C). */}
-        <SeededInstantContext value={dealFill?.fill.occurred_at ?? null}>
-          <Form
-            card={card}
-            day={day}
-            definition={definition}
-            {...(images !== undefined ? { images } : {})}
-            {...(seed !== undefined ? { seed } : {})}
-            instruments={instruments}
-            balanceMinor={balanceMinor}
-            currency={currency}
-            thresholds={thresholds}
-            exposure={exposure}
-            /*
-             * Where this form's draft lives. Built here because this is the only component that knows
-             * the account and whether a card is being created or edited.
-             *
-             * On a create the key carries the *kind*, or an abandoned Analysis would be restored into
-             * the next new Note — dropping its text into a form with different fields. On an edit it
-             * carries the card id. `day` is the tab the dialog opened on, never the editable field:
-             * the key has to be stable for the life of the form.
-             */
-            draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id ?? filled?.mt5_ticket ?? dealFill?.fill.mt5_ticket))}
-            onSubmit={handleSubmit}
-            onCancel={handleClose}
-          />
-        </SeededInstantContext>
+        <Form
+          card={card}
+          day={day}
+          definition={definition}
+          {...(images !== undefined ? { images } : {})}
+          {...(seed !== undefined ? { seed } : {})}
+          instruments={instruments}
+          balanceMinor={balanceMinor}
+          currency={currency}
+          thresholds={thresholds}
+          exposure={exposure}
+          /*
+           * Where this form's draft lives. Built here because this is the only component that knows
+           * the account and whether a card is being created or edited.
+           *
+           * On a create the key carries the *kind*, or an abandoned Analysis would be restored into
+           * the next new Note — dropping its text into a form with different fields. On an edit it
+           * carries the card id. `day` is the tab the dialog opened on, never the editable field:
+           * the key has to be stable for the life of the form.
+           */
+          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id))}
+          onSubmit={handleSubmit}
+          onCancel={handleClose}
+        />
       </KindLabelContext>
     </Dialog>
   )

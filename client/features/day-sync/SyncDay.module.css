@@ -1,6 +1,6 @@
 /*
- * The day sync's preview (23A-2). It drops into the day under the control bar, beside the fill's panel and
- * built the same way — a bordered block in the flow, not a dialog — because what it writes is listed in
+ * The day sync's preview (23A-2). It drops into the day under the control bar —
+ * a bordered block in the flow, not a dialog — because what it writes is listed in
  * full above its one confirm, and every row can be unticked.
  *
  * Dense: it is checked against MetaTrader's History tab row by row (UX rule 9). Logical properties only.
@@ -131,4 +131,23 @@
 .actions {
   display: flex;
   justify-content: flex-end;
+}
+
+/* The one-time linking question (D-244): the sentence, then its two answers — where the preview's rows would be. */
+.bind {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.question {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.bindActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
 }

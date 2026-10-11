@@ -65,7 +65,7 @@ const AN_ORDER: TerminalOrder = {
 }
 
 describe('which account the terminal is (D-244)', () => {
-  /** No account is bound until a fill asks, so this is the state every journal starts in. */
+  /** No account is bound until a sync asks, so this is the state every journal starts in. */
   it('is unbound while the journal account holds no number', () => {
     expect(bindingOf(null, 53080421)).toBe('unbound')
   })

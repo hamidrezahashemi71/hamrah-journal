@@ -66,12 +66,7 @@ async function weekend(stored: 'his' | 'another-login' | 'none') {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ day: DAY, account: account.id, fingerprint, ticked }),
     })
-  const deals = async () =>
-    (await (await app.request(`/api/terminal/deals?day=${DAY}&account=${account.id}`)).json()) as {
-      clock_from: unknown
-      offers: { deal: { ticket: string }; outcome: { ok: boolean; fill?: { clock_assumed: boolean } } }[]
-    }
-  return { account, preview, apply, deals }
+  return { account, preview, apply }
 }
 
 describe('the day sync on a weekend', () => {
@@ -96,22 +91,5 @@ describe('the day sync on a weekend', () => {
   it('is refused when the only stored measurement was taken on another login', async () => {
     const { preview } = await weekend('another-login')
     expect((await preview()).proposal).toMatchObject({ ok: false, refusal: { reason: 'clock' } })
-  })
-})
-
-describe('the fill panel on a weekend', () => {
-  it('places every offer by his Friday measurement, each "clock assumed", and names it', async () => {
-    const { deals } = await weekend('his')
-    const answer = await deals()
-    expect(answer.clock_from).toEqual(FRIDAY)
-    const filled = answer.offers.filter((offer) => offer.outcome.ok)
-    expect(filled.length).toBeGreaterThan(0)
-    expect(filled.filter((offer) => offer.outcome.fill?.clock_assumed !== true)).toEqual([])
-  })
-
-  it('keeps his own time when no measurement of this login is stored — the day-21 fallback', async () => {
-    const answer = await (await weekend('another-login')).deals()
-    expect(answer.clock_from).toBeNull()
-    expect(answer.offers.filter((offer) => offer.outcome.ok && offer.outcome.fill?.clock_assumed === true)).toEqual([])
   })
 })

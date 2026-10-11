@@ -115,8 +115,42 @@ const fa: Words<typeof en> = {
     sentence('بازار بسته است، پس ساعت بروکر الان سنجیده نشد. همهٔ ردیف‌ها با اختلاف ساعتی که ', ltr(day), ' سنجیده شد (', ltr(offset), ') جای‌گذاری شده‌اند و «ساعت فرضی» خورده‌اند — زمان‌ها را بررسی کنید.'),
   clockAssumedFrom: (day: string): ReactNode => sentence('ساعت فرضی: با اختلاف ساعتِ سنجیده‌شده در ', ltr(day), ' — زمانش را بررسی کنید.'),
 
-  clockRefused: 'ساعت بروکر سنجیده نشد، پس معلوم نیست هر معامله مال کدام روز است و چیزی همگام نمی‌شود. وقتی بازار باز است دوباره بخوانید؛ یک معامله را هنوز می‌توان از پنل کناری پر کرد.',
-  bindingRefused: 'این حساب ژورنال به حساب ترمینال وصل نیست. اول از «پر کردن از متاتریدر» وصلش کنید.',
+  // §47 — APPROVED by the owner, 2026-10-11 (SYNC-1's dialog): the shorter of two.
+  clockRefused: 'ساعت بروکر از روی قیمتِ در حال حرکت خوانده می‌شود و بازار بسته است، پس چیزی همگام نمی‌شود. با باز شدن بازار حل می‌شود — آن‌وقت دوباره بخوانید.',
+  // PROPOSED (FARSI_COPY_REVIEW §47, SYNC-1).
+  clockUnreliable: (detail: string): ReactNode => sentence('ساعت بروکر قابل‌اعتماد خوانده نشد (', ltr(detail), ')، پس چیزی همگام نمی‌شود. دوباره بخوانید.'),
+
+  // §47: the question's second sentence APPROVED by the owner, 2026-10-11; «فعلاً نه» is §30's; the rest PROPOSED.
+  bind: {
+    question: (accountName: string, company: string, terminalNumber: string): ReactNode =>
+      sentence(
+        '«', accountName, '» به حساب ', ltr(terminalNumber), ' در ', ltr(company),
+        ' وصل شود؟ از آن پس معامله‌های همین حساب متاتریدر در این حساب ژورنال همگام و ثبت می‌شوند.',
+      ),
+    confirm: 'وصل کردن این حساب',
+    cancel: 'فعلاً نه',
+    failed: 'این حساب وصل نشد، پس چیزی همگام نمی‌شود.',
+    done: 'وصل شد.',
+  },
+  // PROPOSED (§47).
+  accountMismatch: (journalNumber: string, terminalNumber: string): ReactNode =>
+    sentence(
+      'این حساب ژورنال، حساب ', ltr(journalNumber), ' است. ترمینال با حساب ', ltr(terminalNumber),
+      ' وارد شده است، پس هیچ‌چیز از آن در این حساب همگام نمی‌شود. اگر بروکرتان را عوض کرده‌اید، حساب را باز کنید و شمارهٔ حساب متاتریدرش را تغییر دهید.',
+    ),
+
+  // PROPOSED (§47): the fill panel's four, reworded to the sync by his ruling of 2026-10-11; «نماد» is D-267's.
+  unknownSymbol: (symbol: string): ReactNode =>
+    sentence(ltr(symbol), ' در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود.'),
+  scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>
+    sentence(
+      'ترمینال قیمت ', ltr(symbol), ' را با مقیاس ', ltr(terminalScale), ' می‌دهد و این ژورنال از ', ltr(journalScale),
+      ' استفاده می‌کند. همگام‌کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس همگام نمی‌شود.',
+    ),
+  feeCharged: (fee: string): ReactNode =>
+    sentence('بروکر روی این معامله کارمزدی گرفته (', ltr(fee), ') و این ژورنال جایی برای ثبتش ندارد، پس همگام نمی‌شود. این معامله را دستی ثبت کنید.'),
+  alreadyRecorded: (ticket: string): ReactNode =>
+    sentence(ltr(ticket), ' همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود.'),
   changed: 'متاتریدر یا ژورنال از این پیش‌نمایش به بعد تغییر کرده است. این نسخهٔ تازه است — بررسی کنید و دوباره تأیید کنید.',
 }
 

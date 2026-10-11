@@ -28,7 +28,7 @@ import styles from './MonthPage.module.css'
  *
  * Lifted out of `MonthPage` on day 18, which had reached the ~250-line ratchet exactly
  * (`shared/file-length.test.ts`, D-141) and so could not gain a line. This is the seam because it is
- * also where the MetaTrader fill lands: the day's own content, with the month's navigation left behind.
+ * also where the day sync's preview opens: the day's own content, with the month's navigation left behind.
  *
  * **The render order inside is unchanged, deliberately.** Two of the blocks below are about the
  * *month* rather than the day — the month read's error, and the count shown when no day is selected —
@@ -74,8 +74,8 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   onRecord: (source: Card) => void
   /** Re-read after a plan is withdrawn or reopened (23B-5), or the guard wrote a card by itself (5L-B) — the page's `reloadAfterWrite`. */
   onClosureChange: () => void
-  /** The MetaTrader fill's control, handed to the day's bar (day 18). Absent when there is no day. */
-  fill?: ReactNode
+  /** The day sync's control, handed to the day's bar (23A-2; the only one since SYNC-1). Absent when there is no day. */
+  sync?: ReactNode
 }
 
 export function DayPanel({
@@ -98,7 +98,7 @@ export function DayPanel({
   onEdit,
   onRecord,
   onClosureChange,
-  fill,
+  sync,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
@@ -108,7 +108,7 @@ export function DayPanel({
     <div className={styles.body} {...panel}>
       {day !== null && (
         <DayControls
-          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} fill={fill}
+          folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}
           deleteAll={
             dayView.data !== null && (
               <DeleteDayCards accountId={accountId} day={day} cards={dayView.data.cards} deletion={deletion} />

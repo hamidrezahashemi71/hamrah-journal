@@ -32,7 +32,7 @@ export interface AccountInput {
    * The broker account this journal account **is** — `null` until it is bound (D-244, migration 0008).
    *
    * Written from two places, and from nowhere else: the account form, which is the deliberate escape
-   * hatch for a change of broker, and the fill's one-time question. Never bound silently.
+   * hatch for a change of broker, and the day sync's one-time question. Never bound silently.
    */
   mt5_account_number: number | null
 }

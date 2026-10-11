@@ -24,7 +24,7 @@ describe('Skeleton.module.css', () => {
   it('has a row shape for every variant the component offers', () => {
     const component = fs.readFileSync(path.join(import.meta.dirname, 'Skeleton.tsx'), 'utf8')
     const variants = /export type SkeletonVariant = ([^\n]+)/.exec(component)?.[1]?.match(/'[^']+'/g) ?? []
-    expect(variants.length).toBe(3)
+    expect(variants.length).toBe(2) // the fill panel's went with it (SYNC-1)
     for (const variant of variants) expect(css, variant).toContain(`.${variant.slice(1, -1)}`)
   })
 })

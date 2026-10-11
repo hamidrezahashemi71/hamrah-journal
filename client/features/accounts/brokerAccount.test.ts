@@ -16,7 +16,7 @@ describe('reading a broker account number a person typed', () => {
   })
 
   /**
-   * **Empty means unbound, not zero** — the state every account starts in, and the one the fill's
+   * **Empty means unbound, not zero** — the state every account starts in, and the one the sync's
    * question exists to move out of. `0` would be a different claim, and the DDL refuses it.
    */
   it('reads an empty box as unbound', () => {

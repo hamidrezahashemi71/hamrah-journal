@@ -130,12 +130,6 @@ export function placeBy(basis: ClockBasis, brokerTimeUnix: number): Placement {
   return basis.storedFrom === null ? placement : { ...placement, assumed: true }
 }
 
-/** `offsetFor` by a basis, the same way — for the fill panel, which hands the offset to the form. */
-export function offsetBy(basis: ClockBasis, brokerTimeUnix: number): ChosenOffset {
-  const chosen = offsetFor(brokerTimeUnix, basis.history)
-  return basis.storedFrom === null ? chosen : { ...chosen, assumed: true }
-}
-
 /** A kept measurement as the notice reads it: its day, its offset, and whether he has dismissed it. */
 export interface NoticeableMeasurement extends Measurement {
   readonly noticed_at: string | null

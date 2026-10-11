@@ -31,7 +31,7 @@ import { createTerminalSource, type TerminalSource } from '../terminal/connector
  *
  * It does **not** loosen any assertion about behaviour, and it is not for testing the deadline itself:
  * `connector.test.ts` pins its own short bounds on purpose, and
- * `terminal-deals.integration.test.ts`'s absent-connector case passes a deliberately tiny one, because
+ * `day-sync-read.integration.test.ts`'s absent-connector case passes a deliberately tiny one, because
  * there the timeout *is* the subject.
  */
 const TEST_BOUND_MS = 10_000

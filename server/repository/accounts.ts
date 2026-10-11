@@ -61,7 +61,7 @@ export function accountBoundTo(db: Db, mt5AccountNumber: number): Account | null
 
 /**
  * D-244's model is one journal account per broker account. Checked on **both** write paths, because the
- * binding is reachable from two — the account form and the fill's one-time question — and a rule held on
+ * binding is reachable from two — the account form and the day sync's one-time question — and a rule held on
  * one of them is a property of who calls (D-087).
  */
 function assertBindingFree(db: Db, row: Account): void {

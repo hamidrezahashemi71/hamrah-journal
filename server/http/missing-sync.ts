@@ -13,10 +13,10 @@ import { getAccount } from '../repository/accounts.ts'
 import { listLiveCardsFrom } from '../repository/card-batch.ts'
 import { readSyncFacts } from '../repository/sync-journal.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
-import type { DaySyncAnswer } from './day-sync.ts'
+import { loginOf, type DaySyncAnswer } from './day-sync.ts'
+import { historyWindowFor } from './deal-windows.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
-import { historyWindowFor } from './terminal-deals.ts'
 
 /**
  * **The read and the proposal for one account**, or null for an account that does not exist — what the preview shows,
@@ -51,7 +51,7 @@ export async function readMissing(
   return {
     account,
     reading,
-    answer: { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) },
+    answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal) },
   }
 }
 

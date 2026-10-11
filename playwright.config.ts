@@ -13,7 +13,7 @@ import { currentRun, WEB_ORIGIN } from './server/dev/test-ports.ts'
  *
  * That is deliberate, and it is the reason this was done with shards rather than by raising `workers`.
  * Every mechanism this suite relies on to know what it is talking to — `health.setup.ts` (D-076),
- * `rtl.setup.ts`, `PROJECT_SLOT` in the fill specs, `backup-picker.spec.ts`' assumption that nothing
+ * `rtl.setup.ts`, `PROJECT_SLOT` in the sync specs, `backup-picker.spec.ts`' assumption that nothing
  * else is writing while it replaces the journal — keeps working unexamined, four times over. Raising
  * `workers` would have had to replace all four, and a faster suite that re-opened D-070 would be a bad
  * trade at any speed.

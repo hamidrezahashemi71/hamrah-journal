@@ -45,7 +45,7 @@ const AccountFieldsSchema = z.strictObject({
    * **The broker account this journal account IS** — `null` until it is bound (D-244, migration 0008).
    *
    * A field a person sets, so it lives here: the account form is D-244's escape hatch, for a deliberate
-   * change of broker. The fill also writes it once, by `PATCH`, the first time it reads a terminal for
+   * change of broker. The day sync also writes it once, by `PATCH`, the first time it reads a terminal for
    * an unbound account — after asking, never silently.
    */
   mt5_account_number: BrokerAccountNumberSchema.nullable(),

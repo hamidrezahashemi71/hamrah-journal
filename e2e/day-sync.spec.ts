@@ -7,9 +7,11 @@ import type { DaySyncAnswer } from '../server/http/day-sync.ts'
 import { occurredAtFor } from '../shared/broker-clock.ts'
 import { proposeDaySync } from '../shared/day-sync/propose.ts'
 import type { SyncRow } from '../shared/day-sync/proposal.ts'
+import type { Account } from '../shared/schemas/account.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { DealsSnapshot } from '../shared/schemas/deal.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
+import { bindingOf } from '../shared/terminal-fill.ts'
 import { localDay } from '../shared/time.ts'
 import { openDayOf } from './account-api.ts'
 import { readForm } from './form-cases.ts'
@@ -45,10 +47,10 @@ function loginFor(info: TestInfo): number {
   return 61_000_000 + (slot ?? 0) * 1_000_000 + info.workerIndex * 10_000 + (sequence += 1)
 }
 
-async function accountBoundTo(page: Page, mt5_account_number: number): Promise<string> {
+async function accountBoundTo(page: Page, mt5_account_number: number | null, name = `Sync ${String(mt5_account_number)}`): Promise<string> {
   const response = await page.request.post('/api/accounts', {
     data: {
-      name: `Sync ${String(mt5_account_number)}`, account_type: 'PROP', broker: 'FTMO', currency: 'USD', opened_on: DAY,
+      name, account_type: 'PROP', broker: 'FTMO', currency: 'USD', opened_on: DAY,
       initial_balance_minor: 1_000_000, risk_pct_max_bp: null, rr_min_hundredths: null, mt5_account_number,
     },
   })
@@ -69,12 +71,14 @@ async function serve(page: Page, accountId: string, login: number, read: DealsSn
     const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
     const deleted = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}/deleted`)).json()) as Card[]
     const openPlans = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as Card[]
+    /** The binding as the route judges it: the account as the server holds it now, against the login that was read. */
+    const account = (await (await page.request.get(`/api/accounts/${accountId}`)).json()) as Account
     const proposal = proposeDaySync({
-      day: DAY, snapshot, instruments, binding: 'matching',
+      day: DAY, snapshot, instruments, binding: bindingOf(account.mt5_account_number, login),
       ticketed: day.cards.filter((card) => card.mt5_ticket !== null), dayCards: day.cards,
       deletedTicketed: deleted.filter((card) => card.mt5_ticket !== null), openPlans, closedPlanIds: [], clockHistory: [], balanceFacts: null, stopReads: null,
     })
-    return { connector_url: 'http://127.0.0.1:9', reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
+    return { connector_url: 'http://127.0.0.1:9', reading: { state: 'present', account: { number: login, company: snapshot.account.company } }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }
 
   await page.route('**/api/terminal/day-sync*', async (route: Route) => {
@@ -383,4 +387,88 @@ test('an add is offered as the leg the deals say it is, and unticking that sends
   expect(sent.map((body) => [body.ticked, body.not_adds])).toEqual([[['DEAL:900000001', 'DEAL:900000002'], ['DEAL:900000002']]])
   /** The re-read after the confirm, waited for: both are in the journal now, and nothing is left to offer. */
   await expect(panel).toContainText(SYNC_EN.synced(2))
+})
+
+/**
+ * **An account linked to no login is asked in the sync panel, linked, and synced — with no fill button anywhere**
+ * (SYNC-1; D-442 item 1, D-244). The question was the fill panel's; that panel is gone, and this is the one place left
+ * that asks. Asked once, by name, never silently: nothing is offered until he answers, the answer is the account's own
+ * `PATCH`, and the preview that follows is the ordinary one. The stub judges the binding from the account as the server
+ * holds it, so the rows can only appear if the link was really written.
+ */
+test('an unbound account is asked in the sync panel, linked there, and synced — with no fill button', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, null, `Unbound ${String(login)}`)
+  const { sent } = await serve(page, accountId, login)
+  await openDayOf(page, accountId, DAY)
+  await expect(page.getByRole('button', { name: /Fill from MetaTrader|پر کردن از متاتریدر/ })).toHaveCount(0)
+
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const panel = panelOf(page)
+  const linkIt = panel.getByRole('button', { name: SYNC_EN.bind.confirm })
+  await expect(linkIt).toBeVisible()
+  /** Both halves of the question, by name: the journal account, and the broker and login the terminal is on. */
+  const question = panel.locator('[data-sync-bind]')
+  await expect(question).toContainText(`Unbound ${String(login)}`)
+  await expect(question).toContainText(DEALS.account.company)
+  await expect(question).toContainText(String(login))
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(0)
+  const before = (await (await page.request.get(`/api/accounts/${accountId}`)).json()) as Account
+  expect(before.mt5_account_number, 'opening the panel linked nothing').toBeNull()
+
+  await linkIt.click()
+
+  /** The sync continues in place: the same panel, now the preview, and one confirm writes it. */
+  await expect(panel.locator('[data-sync-row^="DEAL:"]')).toHaveCount(5)
+  await expect(panel).toContainText(SYNC_EN.bind.done)
+  const after = (await (await page.request.get(`/api/accounts/${accountId}`)).json()) as Account
+  expect(after.mt5_account_number).toBe(login)
+  await panel.getByRole('button', { name: SYNC_EN.write(5) }).click()
+  await expect(panel).toContainText(SYNC_EN.written(5))
+  expect(sent).toHaveLength(1)
+  await expect(page.locator('ol > li')).toHaveCount(5)
+
+  /** Asked once: closed and opened again, it is the preview and not the question. */
+  await panel.getByRole('button', { name: SYNC_EN.close, exact: true }).click()
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  await expect(panel).toContainText(SYNC_EN.synced(5))
+  await expect(linkIt).toHaveCount(0)
+})
+
+/**
+ * **The three ways the question does not link** (D-244, D-256): "Not now" writes nothing and the question comes back; a
+ * login another account already holds is refused in the repository's own sentence, naming that account; and an account
+ * linked to a *different* login is not asked at all — it is told both numbers and where to change one.
+ */
+test('"Not now" links nothing, a login another account holds is refused by name, and another login is named, not asked', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, null, `Open ${String(login)}`)
+  await serve(page, accountId, login)
+  await openDayOf(page, accountId, DAY)
+
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const panel = panelOf(page)
+  await panel.getByRole('button', { name: SYNC_EN.bind.cancel }).click()
+  await expect(panel).toBeHidden()
+  expect(((await (await page.request.get(`/api/accounts/${accountId}`)).json()) as Account).mt5_account_number).toBeNull()
+
+  /** Meanwhile the login is taken by another account — the terminal changed logins between two looks (D-256). */
+  await accountBoundTo(page, login, `Holder ${String(login)}`)
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  await panel.getByRole('button', { name: SYNC_EN.bind.confirm }).click()
+  await expect(panel.getByRole('alert')).toContainText(`is already linked to "Holder ${String(login)}"`)
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(0)
+  expect(((await (await page.request.get(`/api/accounts/${accountId}`)).json()) as Account).mt5_account_number).toBeNull()
+
+  /** An account that names another login: both numbers, no question, nothing offered. */
+  const other = login + 500_000
+  const elsewhere = await accountBoundTo(page, other, `Elsewhere ${String(login)}`)
+  await serve(page, elsewhere, login)
+  await openDayOf(page, elsewhere, DAY)
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const mismatch = panelOf(page).getByRole('alert')
+  await expect(mismatch).toContainText(String(other))
+  await expect(mismatch).toContainText(String(login))
+  await expect(panelOf(page).getByRole('button', { name: SYNC_EN.bind.confirm })).toHaveCount(0)
+  await expect(panelOf(page).locator('[data-sync-row]')).toHaveCount(0)
 })

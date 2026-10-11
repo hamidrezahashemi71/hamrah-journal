@@ -6,14 +6,13 @@ import styles from './Skeleton.module.css'
  *
  * **Explicit variants, not knobs** (`composition-patterns`, rule 12): each is shaped like one place's rows.
  * - `sync-rows` — the sync preview: a tick, a hashtag, two clocks, a line of text.
- * - `fill-rows` — the fill panel: a hashtag, a line, a button.
  * - `terminal-facts` — the terminal page: label and value pairs.
  *
  * **The words stay**, visually hidden in a `role="status"` region with `aria-busy`: a screen reader still hears
  * "Reading the terminal…", and so does every spec that waits for it to go. The shimmer is motion that means "working",
  * so `prefers-reduced-motion` turns it into a still outline (the CSS).
  */
-export type SkeletonVariant = 'sync-rows' | 'fill-rows' | 'terminal-facts'
+export type SkeletonVariant = 'sync-rows' | 'terminal-facts'
 
 const ROWS = 3
 
@@ -30,13 +29,6 @@ export function Skeleton({ variant, label }: { variant: SkeletonVariant; label: 
               <span className={`${styles.bar} ${styles.clock}`} />
               <span className={`${styles.bar} ${styles.clock}`} />
               <span className={`${styles.bar} ${styles.text}`} />
-            </>
-          )}
-          {variant === 'fill-rows' && (
-            <>
-              <span className={`${styles.bar} ${styles.tag}`} />
-              <span className={`${styles.bar} ${styles.text}`} />
-              <span className={`${styles.bar} ${styles.button}`} />
             </>
           )}
           {variant === 'terminal-facts' && (

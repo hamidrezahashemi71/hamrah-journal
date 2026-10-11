@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { proposeDaySync } from '../../shared/day-sync/propose.ts'
 import type { DaySyncProposal } from '../../shared/day-sync/proposal.ts'
 import type { Account } from '../../shared/schemas/account.ts'
-import type { DealsReading } from '../../shared/schemas/deal.ts'
+import type { DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
@@ -18,7 +18,7 @@ import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import type { StopReads } from '../../shared/day-sync/sync-input.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
-import { dealWindowFor, readsTheOpening } from './terminal-deals.ts'
+import { dealWindowFor, readsTheOpening } from './deal-windows.ts'
 
 /**
  * **"Sync this day with MetaTrader": the preview, and the one confirm that writes it** (day 23A-2,
@@ -30,8 +30,21 @@ import { dealWindowFor, readsTheOpening } from './terminal-deals.ts'
  * the rows themselves never come from the client: it sends tickets, the server decides what they mean.
  */
 
-/** The reading's verdict without the snapshot: the preview needs the state, not the broker's raw rows. */
-export type ReadingState = Exclude<DealsReading, { state: 'present' }> | { state: 'present' }
+/** The account the terminal is logged in to: what the one-time linking question names (D-244; SYNC-1). */
+export interface TerminalLogin {
+  readonly number: number
+  readonly company: string
+}
+
+/**
+ * The reading's verdict without the snapshot: the preview needs the state, not the broker's raw rows — and the login
+ * it was read from, which is beside the proposal rather than in it so that the fingerprint is of the proposal alone.
+ */
+export type ReadingState = Exclude<DealsReading, { state: 'present' }> | { state: 'present'; account: TerminalLogin }
+
+export function loginOf(snapshot: DealsSnapshot): TerminalLogin {
+  return { number: snapshot.account.number, company: snapshot.account.company }
+}
 
 export interface DaySyncAnswer {
   readonly connector_url: string | null
@@ -65,7 +78,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       dayCards: listCardsByDay(db, account.id, day),
       stopReads,
     })
-    return { account, answer: { connector_url: source.url, reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) } }
+    return { account, answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal) } }
   }
 
   return new Hono()

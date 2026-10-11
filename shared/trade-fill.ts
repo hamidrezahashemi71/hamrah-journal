@@ -106,7 +106,7 @@ export interface TradeFill {
    *
    * Both are carried because a plan may hold either namespace: one filled from an open position holds
    * `POSITION:<n>`, one filled from a pending order holds `ORDER:<n>`, and each is matched against the
-   * field of the deal that names the same thing (`client/features/fill/target.ts`). In MT5 the two
+   * field of the deal that names the same thing (`planForDeal`, `shared/deal-offers.ts`). In MT5 the two
    * numbers are normally equal, which would make one comparison do — and D-233 declined to depend on
    * that, so neither does this.
    */

@@ -70,7 +70,7 @@ export function BrokerClock({ stamp, day }: { stamp: string | null; day: string 
 }
 
 /**
- * In the form, as a read-out: nothing here is typed, and the dialog writes these three from the fill. A
+ * In the form, as a read-out: nothing here is typed: the day sync and the automatic recording write these three. A
  * live region of label-then-value spans, which is the shape `readForm` sweeps — so `screen-vs-row.ts` holds
  * each against the row the save writes (the 21B exemption, retired here).
  */

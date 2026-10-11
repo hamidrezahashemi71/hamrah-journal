@@ -10,7 +10,6 @@ import { BROKER_FACTS_WORDS } from '../cards/broker-facts/locale/index.ts'
 import { clockTime, clockTimeSeconds } from '../cards/time.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
-import { FILL_WORDS } from '../fill/locale/index.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import type { Picks } from './picks.ts'
 import { AddChoice, PlanTwin } from './SyncRowChoices.tsx'
@@ -55,7 +54,6 @@ export function SyncRows({
   currency: string
 }) {
   const words = useWords(DAY_SYNC_WORDS)
-  const fill = useWords(FILL_WORDS)
   const risk = useWords(RISK_WORDS)
   const broker = useWords(BROKER_FACTS_WORDS)
   const closingHashtag = kindFilledFrom('DEAL', 'closing')?.hashtag ?? ''
@@ -67,16 +65,16 @@ export function SyncRows({
     const ticket = ticketNumber(row.ticket)
     switch (refusal.reason) {
       case 'unknown-symbol':
-        return fill.unknownSymbol(refusal.symbol)
+        return words.unknownSymbol(refusal.symbol)
       case 'scale-mismatch':
-        return fill.scaleMismatch(refusal.symbol, String(refusal.terminalScale), String(refusal.journalScale))
+        return words.scaleMismatch(refusal.symbol, String(refusal.terminalScale), String(refusal.journalScale))
       case 'fee-charged':
-        return fill.deals.feeCharged(`${formatMinor(refusal.fee_minor)} ${currency}`)
+        return words.feeCharged(`${formatMinor(refusal.fee_minor)} ${currency}`)
       case 'not-an-opening-deal':
         // In the sync only a reversal reaches this: a closing deal is a `#result` row since 23B-1d.
         return words.notClosing(ticket, closingHashtag)
       case 'ticket-taken':
-        return fill.deals.alreadyRecorded(ticketNumber(refusal.ticket))
+        return words.alreadyRecorded(ticketNumber(refusal.ticket))
       case 'no-entry':
         return words.noEntry(ticket)
       case 'symbol-unreadable':

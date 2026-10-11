@@ -49,7 +49,7 @@ const ok = (proposal: ReturnType<typeof proposeDaySync>) => {
   return proposal
 }
 
-/** The broker's 10-06 midnight, on its own clock encoded as UTC (as `terminal-deals.ts` builds it). */
+/** The broker's 10-06 midnight, on its own clock encoded as UTC (as `deal-windows.ts` builds it). */
 const BROKER_MIDNIGHT = 1_791_244_800
 
 const opening = (overrides: Partial<Deal>): Deal => ({

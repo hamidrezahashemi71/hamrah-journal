@@ -17,8 +17,6 @@ import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { SyncDay } from '../day-sync/SyncDay.tsx'
-import { FillFromTerminal } from '../fill/FillFromTerminal.tsx'
-import { dealFillTargetFor, fillTargetFor } from '../fill/target.ts'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayPanel } from './DayPanel.tsx'
@@ -41,7 +39,6 @@ interface MonthPageProps {
 }
 
 /** Hoisted so a fallback is not a new array — a fresh prop — on every render (`rerender-memo-with-default-value`). */
-const EMPTY_CARDS: readonly Card[] = []
 const NO_INSTRUMENTS: readonly Instrument[] = []
 
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
@@ -53,12 +50,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const folds = useCardFolds()
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [calculating, setCalculating] = useCalculatorOpen()
-  /**
-   * **How many cards have been written since this page loaded** (21C). Nothing displays it; the fill
-   * panel's deals read takes it as a dependency, so a deal he has just recorded says *already recorded*
-   * without him pressing "Read again". See `FillFromTerminal`'s `writes`.
-   */
-  const [writes, setWrites] = useState(0)
   // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
@@ -126,7 +117,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         view={view}
         reconciliation={data.reconciliation} clockChanges={data.clockChanges}
         account={account.data}
-        onSynced={() => { reloadAfterWrite(); setWrites((written) => written + 1) }}
+        onSynced={reloadAfterWrite}
         currency={currency}
         onShiftMonth={(delta) => { navigate({ name: 'month', accountId, month: shiftMonth(month, delta), day: null }) }}
         onToday={() => { navigate({ name: 'month', accountId, month: monthOf(today), day: today }) }}
@@ -172,33 +163,12 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
           onRecord={startRecording} onClosureChange={reloadAfterWrite}
-          fill={
-            account.data === null ? undefined : (
-              <>
-                <FillFromTerminal
-                  account={account.data}
-                  instruments={instrumentRows}
-                  // The binding was just written, so the next read must see it rather than ask again.
-                  onBound={account.reload}
-                  // It opens a form; it does not write a card. He reads the numbers, then saves (D-024).
-                  onFill={(filled) => { setComposing(fillTargetFor(filled)) }}
-                  /**
-                   * The day whose history to read, and the cards to match a deal's position against. The day
-                   * a filled card is FILED under is still the tab he is on — this chooses which deals to
-                   * offer, never where one lands (§5).
-                   */
-                  day={day ?? today}
-                  cards={dayView.data?.cards ?? EMPTY_CARDS}
-                  onDealFill={(filled, plans) => { setComposing(dealFillTargetFor(filled, plans)) }}
-                  writes={writes}
-                />
-                {/* One press per day (23A-2): its preview, then one confirm. Off a day tab it has no day to act on. */}
-                {day !== null && (
-                  <SyncDay account={account.data} day={day} onSynced={() => { reloadAfterWrite(); setWrites((written) => written + 1) }} />
-                )}
-              </>
-            )
-          }
+          // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the
+          // day (SYNC-1, D-442). Off a day tab it has no day to act on. A link made by its one-time question (D-244)
+          // was just written, so the account is re-read rather than asked about again.
+          sync={account.data === null || day === null ? undefined : (
+            <SyncDay account={account.data} day={day} onSynced={reloadAfterWrite} onBound={account.reload} />
+          )}
         />
       </DayTabs>
 
@@ -224,9 +194,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onSaved={() => {
             setComposing(null)
             reloadAfterWrite()
-            // The fill panel reads the terminal, which `reloadAfterWrite` has no business doing — so it
-            // is told separately that a card now exists (21C).
-            setWrites((written) => written + 1)
             // Land where the new card went, so the trade he just recorded is on screen.
             if (day === null) navigate({ name: 'month', accountId, month: monthOf(today), day: today })
           }}

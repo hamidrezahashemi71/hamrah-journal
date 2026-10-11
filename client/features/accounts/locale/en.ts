@@ -71,7 +71,7 @@ const en = {
      * `FARSI_COPY_REVIEW.md` §22.
      */
     mt5Account: 'MetaTrader account',
-    mt5AccountHint: 'Optional. The login this account trades on — the fill asks once if it is empty.',
+    mt5AccountHint: 'Optional. The login this account trades on — the sync asks once if it is empty.',
     mt5AccountError: 'Enter the account number as digits, e.g. 53080421, or leave it empty.',
     maxRisk: 'Max risk per trade (%)',
     maxRiskHint: 'A plan above this is flagged. Empty for no warning.',

@@ -9,7 +9,7 @@ import { ACCOUNTS_WORDS } from './locale/index.ts'
  * when this field was added, and a ratchet is never paid for by deleting the reasoning around it — when
  * the choice is *trim the comments or extract*, it is always extract (owner's ruling, day 18).
  *
- * **Optional, and empty means unbound**, which is where every account starts. The fill asks once when it
+ * **Optional, and empty means unbound**, which is where every account starts. The day sync asks once when it
  * finds an empty one; this field is the deliberate way to change or clear a binding afterwards, for a
  * real change of broker. It is the only escape hatch from D-244's refusal, so it must stay reachable.
  *

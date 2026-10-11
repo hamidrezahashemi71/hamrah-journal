@@ -52,7 +52,6 @@ async function journal(snapshot: DealsSnapshot, login: number = HIS_LOGIN) {
 const READS = {
   'the day sync': (id: string) => `/api/terminal/day-sync?day=2026-10-06&account=${id}`,
   'sync what is missing': (id: string) => `/api/terminal/missing-sync?account=${id}`,
-  'the fill panel': (id: string) => `/api/terminal/deals?day=2026-10-06&account=${id}`,
 } as const
 
 describe('the broker clock’s history', () => {
@@ -66,7 +65,6 @@ describe('the broker clock’s history', () => {
     const { app, account, kept } = await journal(DEALS)
     await app.request(READS['the day sync'](account.id))
     const first = listOffsets(temp.db, account.id)[0]?.measured_at
-    await app.request(READS['the fill panel'](account.id))
     await app.request(READS['sync what is missing'](account.id))
     expect(kept()).toEqual([[HIS_LOGIN, '2026-10-06', 180]])
     expect(listOffsets(temp.db, account.id)[0]?.measured_at).toBe(first)

@@ -64,7 +64,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
   const [thresholdRefusals, setThresholdRefusals] = useState<ThresholdRefusals>({})
 
   // D-244's escape hatch: the one place a binding can be changed deliberately, and the only other
-  // writer is the fill's one-time question.
+  // writer is the day sync's one-time question (`SyncBinding`).
   const [mt5Account, setMt5Account] = useState(
     account?.mt5_account_number == null ? '' : String(account.mt5_account_number),
   )

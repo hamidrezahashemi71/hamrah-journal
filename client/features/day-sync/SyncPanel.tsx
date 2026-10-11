@@ -11,6 +11,7 @@ import { TERMINAL_WORDS } from '../terminal/locale/index.ts'
 import { applyDaySync, applyMissingSync, readDaySync, readMissingSync, type ApplyResult, type Choices } from './api.ts'
 import { choose, defaultPicks, notAddsOf, picked, type Picks } from './picks.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
+import { SyncBinding } from './SyncBinding.tsx'
 import { SyncRows } from './SyncRows.tsx'
 import { SyncStops } from './SyncStops.tsx'
 import { formatOffset } from '../clock-notice/offset.ts'
@@ -34,6 +35,8 @@ interface SyncPanelProps {
   scope: SyncOver
   /** Cards were written: whatever shows them re-reads. */
   onSynced: () => void
+  /** The account was linked to the terminal's login from this panel: whatever holds the account re-reads it. */
+  onBound: () => void
   onClose: () => void
 }
 
@@ -59,7 +62,7 @@ function applyFor(scope: SyncOver, accountId: string, fingerprint: string, choic
   return scope.over === 'day' ? applyDaySync(scope.day, accountId, fingerprint, choices) : applyMissingSync(accountId, fingerprint, choices)
 }
 
-export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps) {
+export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPanelProps) {
   const words = useWords(DAY_SYNC_WORDS)
   const terminal = useWords(TERMINAL_WORDS)
   const common = useWords(COMMON_WORDS)
@@ -92,6 +95,13 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
     setFresh(null)
     setMessage(null)
     setReads((count) => count + 1)
+  }
+
+  /** The account was just linked (D-244): read again, so the panel becomes the preview — or says what still stops it. */
+  const bound = (): void => {
+    onBound()
+    reload()
+    setMessage(words.bind.done)
   }
 
   /** A trade recorded from a plan row of this sync travels with it (`picks.ts`; the server refuses the pair too). */
@@ -160,9 +170,14 @@ export function SyncPanel({ account, scope, onSynced, onClose }: SyncPanelProps)
           {terminal.unreadable} <bdi dir="ltr">{answer.reading.detail}</bdi>
         </p>
       ) : proposal === null ? null : !proposal.ok ? (
-        <p className={styles.error} role="alert">
-          {proposal.refusal.reason === 'clock' ? words.clockRefused : words.bindingRefused}
-        </p>
+        proposal.refusal.reason === 'binding' ? (
+          <SyncBinding account={account} login={answer.reading.account} binding={proposal.refusal.binding} onBound={bound} onDecline={onClose} />
+        ) : (
+          // A closed market is the one cause that resolves by itself, so only it is told to wait for the open (D-442).
+          <p className={styles.error} role="alert" data-sync-clock-refused={proposal.refusal.clock}>
+            {proposal.refusal.clock === 'quote-not-advancing' ? words.clockRefused : words.clockUnreliable(proposal.refusal.detail)}
+          </p>
+        )
       ) : (
         <>
           {proposal.clock_from !== null && (

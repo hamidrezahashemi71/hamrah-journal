@@ -14,11 +14,13 @@ interface SyncDayProps {
   account: Account
   /** The tab he is on: the only day the sync reads for and writes to (§2). */
   day: string
-  /** Cards were written: the day re-reads, and so does the fill panel beside this one. */
+  /** Cards were written: the day re-reads. */
   onSynced: () => void
+  /** The account was linked from the panel's one-time question (D-244): the page re-reads the account. */
+  onBound: () => void
 }
 
-export function SyncDay({ account, day, onSynced }: SyncDayProps) {
+export function SyncDay({ account, day, onSynced, onBound }: SyncDayProps) {
   const words = useWords(DAY_SYNC_WORDS)
   const [open, setOpen] = useState(false)
   return (
@@ -28,7 +30,7 @@ export function SyncDay({ account, day, onSynced }: SyncDayProps) {
       </Button>
       {open && (
         <BelowBar>
-          <SyncPanel account={account} scope={{ over: 'day', day }} onSynced={onSynced} onClose={() => { setOpen(false) }} />
+          <SyncPanel account={account} scope={{ over: 'day', day }} onSynced={onSynced} onBound={onBound} onClose={() => { setOpen(false) }} />
         </BelowBar>
       )}
     </>

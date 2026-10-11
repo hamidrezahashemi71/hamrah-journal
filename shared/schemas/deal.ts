@@ -196,7 +196,7 @@ export const DealsSnapshotSchema = z.strictObject({
    *
    * **Stamps, not a count** (day 23A, HAMRAH_DAY_SYNC_SPEC Addendum B): the window is three days wide
    * (D-282), so a count here would charge yesterday's deposit to today's tab. The journal decides which
-   * fall on the day (`balanceDealsOnDay`).
+   * fall on which day.
    */
   balance_deal_times: z.array(z.int().nonnegative()),
   /** The same balance rows, whole (day 23B-2): what reconciliation names and what 23B-3 will sync as rows. */

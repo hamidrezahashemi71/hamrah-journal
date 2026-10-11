@@ -1,15 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { CardSchema, type Card } from '../../../shared/schemas/card.ts'
-import type { TradeFill } from '../../../shared/trade-fill.ts'
-import { dealFillTargetFor, planForDeal } from './target.ts'
+import { planForDeal } from './deal-offers.ts'
+import { CardSchema, type Card } from './schemas/card.ts'
+import type { TradeFill } from './trade-fill.ts'
 
 /**
- * **Which `#plan` a deal belongs to** (day 21B) — the match that makes §13.2's slippage cost nothing.
+ * **Which `#plan` a deal belongs to** (day 21B) — the match that makes §13.2's slippage cost nothing. Moved here,
+ * beside the function, from the fill panel's folder when that panel was removed (SYNC-1): the day sync is its caller.
  *
  * His own 2026-10-06 journal is the fixture, because it holds both shapes the match has to handle: a plan
  * filled from an **open position** (`POSITION:385816903`, written 15:21) and one filled from a **pending
  * order** (`ORDER:385836186`, written 15:48, whose order later left the terminal without ever filling).
+ * Nothing writes a `POSITION:` plan any more (D-442), and his journal still holds the ones it wrote.
  *
  * Expected values by hand: deal `342074340` carries `position_id` and `order` both `385816903`, so it
  * matches the first plan. Nothing in the journal matches the second, because it never became a deal.
@@ -55,30 +57,10 @@ const PLAN_ON_THE_ORDER = card({
   plan_source: 'PENDING_ORDER',
 })
 
-/**
- * The deal that opened the position the first plan describes: 0.15 lot at 4173.53, commission −1.13.
- *
- * Its stop and target are **null**, which is his own history: the order that opened this one is not among
- * the ones whose stop was read off his History tab, and nothing here invents a figure for it (21C).
- */
-const fill = (over: Partial<TradeFill> = {}): TradeFill => ({
-  seed: {
-    symbol: 'XAUUSD',
-    direction: 'LONG',
-    entry_price_scaled: 417_353,
-    volume_lots_hundredths: 15,
-    stop_price_scaled: null,
-    target_price_scaled: null,
-  },
-  mt5_ticket: 'DEAL:342074340',
+/** The two fields of the deal that opened the position the first plan describes: 0.15 lot at 4173.53. */
+const fill = (over: Partial<Pick<TradeFill, 'position_id' | 'order'>> = {}): Pick<TradeFill, 'position_id' | 'order'> => ({
   position_id: 385_816_903,
   order: 385_816_903,
-  commission_minor: -113,
-  swap_minor: 0,
-  broker_time: '2026-10-06T14:46:13',
-  occurred_at: '2026-10-06T15:16:13+03:30',
-  clock_assumed: false,
-  scale: 100,
   ...over,
 })
 
@@ -124,29 +106,12 @@ describe('planForDeal', () => {
   })
 
   /**
-   * The caller passes the cards of the day it is showing, which are one account's. **Account scope is
-   * therefore the caller's**, and `planLinkRefusal` is what refuses a cross-account link at the write —
-   * so this function does not repeat the check, and that is written down rather than assumed.
+   * The caller passes the cards of one account. **Account scope is therefore the caller's**, and
+   * `planLinkRefusal` is what refuses a cross-account link at the write — so this function does not repeat
+   * the check, and that is written down rather than assumed.
    */
   it('leaves the account check to the write, and says so here', () => {
     const elsewhere = card({ id: ids.otherAccount, account_id: ids.otherAccount, symbol: 'XAUUSD', mt5_ticket: 'POSITION:385816903' })
     expect(planForDeal(fill(), [elsewhere])?.id).toBe(ids.otherAccount)
-  })
-})
-
-describe('dealFillTargetFor', () => {
-  it('opens a #trade, with the kind read off the registry and the plan linked', () => {
-    expect(dealFillTargetFor(fill(), [PLAN_ON_THE_POSITION])).toEqual({
-      mode: 'deal-fill',
-      kind: 'TRADE',
-      fill: fill(),
-      fromPlanCardId: ids.byPosition,
-    })
-  })
-
-  it('opens the same form with no link when the journal has no matching plan', () => {
-    const target = dealFillTargetFor(fill(), [])
-    expect(target?.fromPlanCardId).toBeNull()
-    expect(target?.fill.commission_minor).toBe(-113)
   })
 })

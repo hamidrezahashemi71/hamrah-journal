@@ -72,7 +72,7 @@ async function serve(page: Page, accountId: string, login: number) {
   }
   const answer = async (): Promise<DaySyncAnswer> => {
     const { proposal } = await read()
-    return { connector_url: 'http://127.0.0.1:9', reading: { state: 'present' }, proposal, fingerprint: daySyncFingerprint(proposal) }
+    return { connector_url: 'http://127.0.0.1:9', reading: { state: 'present', account: { number: login, company: snapshot.account.company } }, proposal, fingerprint: daySyncFingerprint(proposal) }
   }
 
   await page.route('**/api/terminal/reconciliation*', async (route: Route) => {

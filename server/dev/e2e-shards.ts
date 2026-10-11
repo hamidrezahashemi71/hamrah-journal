@@ -18,7 +18,7 @@ import { DEFAULT_SHARDS, shardEnv, testShards, type TestShard } from './test-por
  *
  * `workers: 4` was the obvious move and was rejected. Every mechanism this suite uses to know what it
  * is talking to is built out of Playwright *projects*: `health.setup.ts` and `rtl.setup.ts` are setup
- * projects every spec declares a dependency on (D-076), and `PROJECT_SLOT` in the two fill specs hands
+ * projects every spec declares a dependency on (D-076), and `PROJECT_SLOT` in the sync specs hands
  * out MT5 logins by project name because that column is globally unique. Giving each worker its own
  * server means giving each one its own project, which breaks `PROJECT_SLOT` outright and moves D-076's
  * assertion — the one thing that saved his journal on day 9 — out of the structure that made it work.

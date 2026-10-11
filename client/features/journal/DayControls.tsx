@@ -28,19 +28,19 @@ interface DayControlsProps {
   stickyOffset: number
   onPick: (kind: CardKindId) => void
   /**
-   * The MetaTrader fill's control, or nothing (day 18). Passed in as a slot rather than rendered here,
-   * so this bar stays a bar: it knows where its controls sit and not what they read from. The fill owns
-   * a terminal read and an account binding, neither of which the day's layout has any business seeing.
+   * The day sync's control, or nothing (a slot since day 18; the sync's alone since SYNC-1). Passed in rather
+   * than rendered here, so this bar stays a bar: it knows where its controls sit and not what they read from. The
+   * sync owns a terminal read and an account binding, neither of which the day's layout has any business seeing.
    *
    * A panel the slot's controls open goes **below** the bar, through `BelowBar`, not inside it (UX-1, D-369): the
    * bar stays one line tall however tall the preview is, and the cards stay reachable.
    */
-  fill?: ReactNode
+  sync?: ReactNode
   /** "Delete all" for the day (UX-1 item 2) — built by the panel, which holds the day's cards and the deletion. */
   deleteAll?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, fill, deleteAll }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, deleteAll }: DayControlsProps) {
   const [panels, setPanels] = useState<HTMLDivElement | null>(null)
   return (
     <>
@@ -53,7 +53,7 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, 
         <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} onPick={onPick} />
         <FoldControls folds={folds} />
         {deleteAll}
-        <BarSlotProvider value={panels}>{fill}</BarSlotProvider>
+        <BarSlotProvider value={panels}>{sync}</BarSlotProvider>
       </div>
       <div ref={setPanels} data-day-panels />
     </>

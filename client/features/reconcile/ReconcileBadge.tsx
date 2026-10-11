@@ -56,7 +56,8 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
       <Dialog open={open} title={words.title} onClose={() => { setOpen(false) }} dismiss="explicit">
         <p className={styles.note}>{words.figures(money(answer.journal_minor), money(answer.mt5_minor))}</p>
         <ReconcileCauses differs={answer} currency={account.currency} />
-        <SyncPanel account={account} scope={{ over: 'every-day' }} onSynced={onSynced} onClose={() => { setOpen(false) }} />
+        {/* `onBound` is the page's re-read too: a difference is only shown for a linked account, so nothing is linked from here. */}
+        <SyncPanel account={account} scope={{ over: 'every-day' }} onSynced={onSynced} onBound={onSynced} onClose={() => { setOpen(false) }} />
       </Dialog>
     </span>
   )

@@ -1,7 +1,6 @@
 import { useState } from 'react'
 
 import type { Card } from '../../../shared/schemas/card.ts'
-import { useSeededInstant } from './seededInstant.ts'
 import { clockNow, clockTime, composeOccurredAt, instantDateOf } from './time.ts'
 
 /**
@@ -44,18 +43,11 @@ export interface WhenFields {
 
 export function useWhenFields(card: Card | undefined, initialDay: string): WhenFields {
   /**
-   * **The instant this form opens with, or `null` when there is not one yet** (21C).
-   *
-   * Every line below that used to ask `card === undefined` was really asking *is there an instant yet?*,
-   * and the two questions came apart the moment a `#trade` could be filled from an executed deal: a new
-   * card that nonetheless knows exactly when it happened. So the question is asked once, here, by the
-   * name of the thing it is about — `seededInstant.ts` says why it arrives as a context.
-   *
-   * An edit takes precedence over a seed because the two cannot both be present: a fill writes a new
-   * card. Written as a `??` rather than a branch so that neither can be forgotten.
+   * **The instant this form opens with, or `null` when there is not one yet.** Every line below asks *is there an
+   * instant yet?* by that name rather than `card === undefined` (21C). Only a card being edited has one since the
+   * fill panel went (SYNC-1): a new card's time box opens at the clock, and what MetaTrader knows arrives by the sync.
    */
-  const seededInstant = useSeededInstant()
-  const opening = card?.occurred_at ?? seededInstant
+  const opening = card?.occurred_at ?? null
   const instantDay = card?.day ?? initialDay
 
   const [day, setDay] = useState(card?.day ?? initialDay)

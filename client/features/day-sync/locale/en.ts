@@ -4,8 +4,8 @@ import type { ReactNode } from 'react'
  * Syncing a day with MetaTrader — `FARSI_COPY_REVIEW.md` §29, **approved 2026-10-08**, and §30 (day 23B-1: linking
  * a card he typed, a card he deleted), **approved 2026-10-08**.
  *
- * The refusals of a single row (an unknown symbol, a scale, a fee) are the fill's own sentences, reused
- * rather than written twice (`FILL_WORDS`); these are only what the sync says that the fill never had to.
+ * The refusals of a single row (an unknown symbol, a scale, a fee) and the one-time linking question were the fill
+ * panel's until it was removed (SYNC-1, D-442); they are here now, as §47.
  * A ticket in a sentence is its bare number (D-325): the hashtag beside it says what the number is.
  */
 const words = {
@@ -122,8 +122,43 @@ const words = {
     `The market is closed, so the broker’s clock could not be measured now. Every row uses the offset measured on ${day} (${offset}) and is marked clock assumed — check the times.`,
   clockAssumedFrom: (day: string): ReactNode => `Clock assumed: placed by the offset measured on ${day} — check its time.`,
 
-  clockRefused: 'The broker’s clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one.',
-  bindingRefused: 'This journal account is not bound to the terminal’s login. Bind it from “Fill from MetaTrader” first.',
+  /**
+   * §47 (SYNC-1), his choice of two: no clock measured by this read and none stored, because the price it is read from
+   * is not moving. It says why, and what resolves it — one read with the market open is kept from then on (D-380).
+   */
+  clockRefused: 'The broker’s clock is read from a moving price and the market is closed, so nothing is synced. It resolves once the market is open — read again then.',
+  /** §47, PROPOSED: the same refusal when the market is not the reason — the detail is the measurement's own. */
+  clockUnreliable: (detail: string): ReactNode => `The broker’s clock could not be read reliably (${detail}), so nothing is synced. Read again.`,
+
+  /**
+   * **The one-time question** (D-244; here since SYNC-1, D-442) — §47. Explicit, named, and asked once: never a silent
+   * bind. Its second sentence is the owner's choice (2026-10-11): what linking starts.
+   */
+  bind: {
+    question: (accountName: string, company: string, terminalNumber: string): ReactNode =>
+      `Link "${accountName}" to ${company} account ${terminalNumber}? This login’s deals will then be synced and recorded into this journal account.`,
+    confirm: 'Link this account',
+    cancel: 'Not now',
+    failed: 'That account could not be linked, so nothing is synced.',
+    done: 'Linked.',
+  },
+  /** Both numbers, and the way out: the account form is where a move of broker is said deliberately (D-244). */
+  accountMismatch: (journalNumber: string, terminalNumber: string): ReactNode =>
+    `This journal account is account ${journalNumber}. The terminal is logged in to ${terminalNumber}, so nothing from it is synced into this account. Open the account and change its MetaTrader account number if you have moved broker.`,
+
+  /**
+   * **A row the sync will not write, and why** — §47. These four were the fill panel's sentences, borrowed; they are
+   * the sync's own since SYNC-1 and say "synced". Each names what it saw: the broker's own string, both scales, the fee.
+   */
+  unknownSymbol: (symbol: string): ReactNode =>
+    `${symbol} is not an instrument in this journal, so its prices cannot be read and it is not synced.`,
+  scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>
+    `The terminal prices ${symbol} to a scale of ${terminalScale} and this journal uses ${journalScale}. Syncing it would put every price out by that factor, so it is not synced.`,
+  /** In money, not in minor units (the owner's ruling, 2026-10-07): the caller formats it and adds the currency. */
+  feeCharged: (fee: string): ReactNode =>
+    `The broker charged a fee on this deal (${fee}) and this journal has nowhere to record it, so it is not synced. Record this trade by hand.`,
+  alreadyRecorded: (ticket: string): ReactNode =>
+    `${ticket} is already on a #trade in this account, so it cannot be recorded twice.`,
   changed: 'MetaTrader or the journal changed since this preview. Here is the new one — check it and confirm again.',
 }
 
