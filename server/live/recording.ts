@@ -2,7 +2,7 @@ import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerDayOfUnix } from '../../shared/broker-day.ts'
 import { kindFilledFrom } from '../../shared/card-kinds/index.ts'
 import { daySummary, dealsOfEndedDay } from '../../shared/live-guard/day-summary.ts'
-import type { Alert, GuardFacts } from '../../shared/live-guard/facts.ts'
+import type { Alert, GuardFacts, TradeNotes } from '../../shared/live-guard/facts.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { sideOfDeal, type Deal, type DealsSnapshot } from '../../shared/schemas/deal.ts'
@@ -10,7 +10,7 @@ import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
-import { listReasonsByTicket } from '../repository/trade-reasons.ts'
+import { listNotesByTicket } from '../repository/trade-reasons.ts'
 import { autoRecord } from './auto-record.ts'
 
 /**
@@ -48,7 +48,7 @@ export interface Recording {
   /** The alerts for rows that could not be written (R19) — the last look's, on every tick, until something changes. */
   look(input: Look): readonly Alert[]
   recordedAt(): string | null
-  /** Which positions' `#trade`s hold a reason — for the positions with a closing deal today (R17). */
+  /** What each position's `#trade` still lacks of his own — for the positions with a closing deal today (R17). */
   reasons(account: Account, snapshot: DealsSnapshot, closings: readonly Deal[]): GuardFacts['trades']
   /** The ended broker day's line (R18), once, on the first tick that can write it; null on every other. */
   summary(account: Account, snapshot: DealsSnapshot, dayStartUnix: number, now: Date): AlertEvent | null
@@ -60,8 +60,8 @@ export function createRecording(deps: RecordingDeps): Recording {
   let summarised: string | null = null
   const tradeKind = kindFilledFrom('DEAL', 'opening')
 
-  const reasonsOf = (account: Account, openings: readonly Deal[]): Map<string, boolean> =>
-    tradeKind === null ? new Map<string, boolean>() : listReasonsByTicket(deps.db, account.id, tradeKind.id, openings.map((deal) => deal.ticket))
+  const notesOf = (account: Account, openings: readonly Deal[]): Map<string, TradeNotes> =>
+    tradeKind === null ? new Map<string, TradeNotes>() : listNotesByTicket(deps.db, account.id, tradeKind.id, openings.map((deal) => deal.ticket))
 
   return {
     look({ account, snapshot, brokerDay, recorder, now, signature }) {
@@ -90,12 +90,12 @@ export function createRecording(deps: RecordingDeps): Recording {
     reasons(account, snapshot, closings) {
       const closed = new Set(closings.map((deal) => deal.position_id))
       const openings = snapshot.deals.filter((deal) => closed.has(deal.position_id) && sideOfDeal(deal.entry) === 'opening')
-      const reasons = reasonsOf(account, openings)
-      const trades = new Map<number, { opened_broker_time_unix: number; has_reason: boolean }>()
+      const notes = notesOf(account, openings)
+      const trades = new Map<number, TradeNotes & { opened_broker_time_unix: number }>()
       // A position's first opening deal is its `#trade`'s; a later one of the same position names no card of its own.
       for (const deal of [...openings].sort((a, b) => a.broker_time_unix - b.broker_time_unix)) {
-        const has_reason = reasons.get(deal.ticket)
-        if (has_reason !== undefined && !trades.has(deal.position_id)) trades.set(deal.position_id, { opened_broker_time_unix: deal.broker_time_unix, has_reason })
+        const card = notes.get(deal.ticket)
+        if (card !== undefined && !trades.has(deal.position_id)) trades.set(deal.position_id, { opened_broker_time_unix: deal.broker_time_unix, ...card })
       }
       return trades
     },
@@ -106,9 +106,10 @@ export function createRecording(deps: RecordingDeps): Recording {
       if (summarised === key) return null
       const fired = listAlertsOfBrokerDay(deps.db, account.id, endedDay)
       const deals = dealsOfEndedDay(snapshot.deals, dayStartUnix)
-      const line = fired.some((alert) => alert.rule === 'R18')
-        ? null
-        : daySummary({ deals, alerts: fired.length, reasons: reasonsOf(account, deals.filter((deal) => sideOfDeal(deal.entry) === 'opening')) })
+      // The day's line counts the trades without a reason, and only that (§44): a setup or a plan answer is not in it.
+      const reasons = (): Map<string, boolean> =>
+        new Map([...notesOf(account, deals.filter((deal) => sideOfDeal(deal.entry) === 'opening'))].map(([ticket, card]) => [ticket, card.has_reason]))
+      const line = fired.some((alert) => alert.rule === 'R18') ? null : daySummary({ deals, alerts: fired.length, reasons: reasons() })
       // Done only once the row is there, or there is nothing to say: a tick that failed to store it writes it again.
       if (line === null) return (summarised = key, null)
       // Stored under the day it is about, at that day's last second on the broker's clock, and on that day's tab.

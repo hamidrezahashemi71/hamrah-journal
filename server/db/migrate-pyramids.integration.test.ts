@@ -9,7 +9,7 @@ import { DEFAULT_GUARD_SETTINGS, GuardSettingsRowSchema, GuardSettingsSchema } f
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { createCard, getCard, updateCard } from '../repository/cards.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
-import { CARD_COLUMNS_SINCE_0017, INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import { CARD_COLUMNS_SINCE_0017, cardBefore0023, INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -73,7 +73,7 @@ describe('0021 on a journal that already exists', () => {
       drawdown_max_bp: 250, budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, updated_at: INSTANT,
     })
     const at0020 = (card: object): Record<string, unknown> =>
-      Object.fromEntries(Object.entries(card).filter(([column]) => column !== 'pyramid_id' && column !== 'leg_index'))
+      Object.fromEntries(Object.entries(cardBefore0023(card)).filter(([column]) => column !== 'pyramid_id' && column !== 'leg_index'))
     const cards = [makeTradeCard(account.id, { mt5_ticket: 'DEAL:341997839' }), makeCard(account.id)]
     for (const card of cards) insert(journal, 'cards', at0020(card))
     const rootPage = (): unknown => journal.prepare("SELECT rootpage FROM sqlite_master WHERE type = 'table' AND name = 'cards'").get()
@@ -88,7 +88,10 @@ describe('0021 on a journal that already exists', () => {
       account_id: account.id, no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260,
       drawdown_max_bp: 250, budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, updated_at: INSTANT, max_adds: 2,
     }])
-    for (const card of cards) expect(getCard(journal, card.id)).toEqual({ ...card, pyramid_id: null, leg_index: null })
+    // Raw SQL here too: the repository names 0023's columns, which a journal at 0021 does not have yet.
+    for (const card of cards) {
+      expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual({ ...cardBefore0023(card), pyramid_id: null, leg_index: null })
+    }
     expect(journal.prepare('SELECT COUNT(*) AS rows FROM pyramid_legs').get()).toEqual({ rows: 0 })
     expect(journal.prepare('SELECT COUNT(*) AS rows FROM profit_lock_days').get()).toEqual({ rows: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])

@@ -1,6 +1,6 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Measurement } from '../../../shared/clock-history.ts'
-import type { SyncRow } from '../../../shared/day-sync/proposal.ts'
+import type { BlankFillColumn, SyncRow } from '../../../shared/day-sync/proposal.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { clockTime, clockTimeSeconds } from '../cards/time.ts'
@@ -31,10 +31,13 @@ export function ClockAssumedNote({ from }: { from: Measurement | null }) {
 export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency: string; clockFrom: Measurement | null }) {
   const words = useWords(DAY_SYNC_WORDS)
   const hashtag = getCardKind(row.kind).hashtag
-  const named = (columns: readonly (keyof typeof words.column)[]) => columns.map((column) => words.column[column]).join(', ')
-  const kept = (row.link?.keeps ?? []).map(({ column, typed }) =>
-    typeof typed === 'number' && column !== 'mt5_ticket' ? `${words.column[column]} ${formatMinor(typed)} ${currency}` : words.column[column],
-  )
+  // The position rides with the ticket that names its deal (0023) — one identity, so it is not named beside it.
+  const isNamed = (column: BlankFillColumn): column is keyof typeof words.column => column !== 'mt5_position_ticket'
+  const fills = (row.link?.fills ?? []).filter(isNamed).map((column) => words.column[column])
+  const kept = (row.link?.keeps ?? []).flatMap(({ column, typed }) => {
+    if (!isNamed(column)) return []
+    return [typeof typed === 'number' && column !== 'mt5_ticket' ? `${words.column[column]} ${formatMinor(typed)} ${currency}` : words.column[column]]
+  })
   return (
     <>
       {row.clock_assumed && <ClockAssumedNote from={clockFrom} />}
@@ -49,7 +52,7 @@ export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency:
         </p>
       )}
       {row.twin !== null && <p className={styles.note}>{words.twin(hashtag, clockTime(row.twin.occurred_at))}</p>}
-      {row.link !== null && row.link.fills.length > 0 && <p className={styles.note}>{words.fills(named(row.link.fills))}</p>}
+      {fills.length > 0 && <p className={styles.note}>{words.fills(fills.join(', '))}</p>}
       {kept.length > 0 && <p className={styles.note}>{words.keeps(kept.join(', '))}</p>}
       {row.settles !== null && 'opening' in row.settles && (
         <p className={styles.note} data-sync-settles={row.settles.opening}>

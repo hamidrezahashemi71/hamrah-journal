@@ -2,6 +2,7 @@ import { formatMinor } from '../../money.ts'
 import { formatScaled } from '../../price.ts'
 import type { AlertLevel, Measured } from '../../schemas/alert-event.ts'
 import type { RuleId } from '../facts.ts'
+import { partsOf } from '../r17-reason.ts'
 import { PUSH_TEXT_MAX, pushSafe } from './queue-line.ts'
 
 /**
@@ -51,6 +52,9 @@ function figures(alert: PushAlert, currency: string) {
 
 type Say = (alert: PushAlert, read: ReturnType<typeof figures>) => string
 
+/** R17's parts as the phone reads them (session 6): the same three the screen names, in English as every push is. */
+const R17_PUSH_PARTS = { reason: 'reason', setup: 'setup', adherence: 'plan answer' } as const
+
 const SENTENCES: Record<RuleId, Say> = {
   R1: (alert, read) => `daily loss at ${String(alert.step)}% of your limit - ${read.money('day_pnl_minor')} of ${read.money('limit_minor')}`,
   R2: (_alert, read) => `${read.symbol} ${read.lots('volume_lots_hundredths')} lot opened after the daily limit`,
@@ -75,7 +79,7 @@ const SENTENCES: Record<RuleId, Say> = {
     ...(_alert.measured.in_drawdown === 1 ? ['in drawdown'] : []),
   ].join(' - '),
   R16: (_alert, read) => `${read.symbol} stop moved away from price - ${read.price('from_scaled')} to ${read.price('to_scaled')}`,
-  R17: (_alert, read) => `write the reason for ${read.symbol} ${read.clock('local_minute')}`,
+  R17: (alert, read) => `${read.symbol} ${read.clock('local_minute')} still to do - ${partsOf(alert.measured.missing).map((part) => R17_PUSH_PARTS[part]).join(' + ')}`,
   // Level 1, so never pushed: here because every rule has its line, and a stored row is never dropped for lacking one.
   R18: (alert, read) => `the day ended ${typeof alert.measured.net_minor === 'number' && alert.measured.net_minor < 0 ? 'down' : 'up'} ${read.money('net_minor')} - ${read.count('alerts')} alerts - ${read.count('without_reason')} trades without a reason`,
   // A look that itself failed names no position (`recording.ts`).

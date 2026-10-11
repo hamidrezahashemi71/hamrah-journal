@@ -1,8 +1,8 @@
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { RemovedTicket } from '../../shared/schemas/deleted-ticket.ts'
 import type { BrokerClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
-import { COLUMNS } from './card-columns.ts'
+import { cardOfRow, COLUMNS } from './card-columns.ts'
 import { fillBlanks, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
 import { createCard } from './cards.ts'
@@ -58,7 +58,7 @@ export function listTicketedCards(db: Db, accountId: string): Card[] {
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND mt5_ticket IS NOT NULL AND ${visible('live')}`)
     .all(accountId)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /**
@@ -71,7 +71,7 @@ export function listRemovedTickets(db: Db, accountId: string): RemovedTicket[] {
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND mt5_ticket IS NOT NULL AND ${visible('deleted')}`)
     .all(accountId)
-  return [...rows.map((row) => CardSchema.parse(row)), ...listDestroyedTickets(db, accountId)]
+  return [...rows.map((row) => cardOfRow(row)), ...listDestroyedTickets(db, accountId)]
 }
 
 /**
@@ -82,5 +82,5 @@ export function listLiveCardsFrom(db: Db, accountId: string, fromDay: string): C
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day >= ? AND ${visible('live')}`)
     .all(accountId, fromDay)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }

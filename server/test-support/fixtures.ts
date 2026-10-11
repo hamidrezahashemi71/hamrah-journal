@@ -82,6 +82,7 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     close_target_scaled: null,
     pyramid_id: null,
     leg_index: null,
+    setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null, mt5_position_ticket: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
@@ -208,10 +209,18 @@ export function accountBefore0016(account: Account): Omit<Account, 'archived_at'
   return Object.fromEntries(Object.entries(account).filter(([column]) => column !== 'archived_at')) as Omit<Account, 'archived_at'>
 }
 
-/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), and 0021's two (5L-B2). */
+/** 0023's five (session 6): how a trade was taken, and the position behind it. */
+export const CARD_COLUMNS_OF_0023: readonly string[] = ['setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket']
+
+/** A card as the table holds it **before migration 0023**, for the migration tests that stop at 0021 or 0022. */
+export function cardBefore0023(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0023.includes(column)))
+}
+
+/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), 0021's two (5L-B2), and 0023's five. */
 export const CARD_COLUMNS_SINCE_0017: readonly string[] = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
-  'pyramid_id', 'leg_index',
+  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023,
 ]
 
 /**

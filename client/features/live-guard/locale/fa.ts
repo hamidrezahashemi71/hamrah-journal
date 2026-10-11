@@ -55,7 +55,9 @@ const words: Words<typeof en> = {
     R16: (symbol: string, from: string, to: string): ReactNode =>
       sentence(ltr(symbol), ': حد ضرر از قیمت دورتر شد، از ', ltr(from), ' به ', ltr(to), '.'),
     // §44 — APPROVED by the owner, 2026-10-11 («خالص روز», «برای دیدن دلیل»); `R19failed` is §45's, approved the same day.
-    R17: (symbol: string, at: string): ReactNode => sentence('دلیل معاملهٔ ', ltr(symbol), ' ساعت ', ltr(at), ' را بنویسید.'),
+    // §48 — his ruling, 2026-10-11: one list form always, in place of §44's sentence. The parts' words are PROPOSED.
+    R17: (symbol: string, at: string, missing: readonly string[]): ReactNode =>
+      sentence('معاملهٔ ', ltr(symbol), ' ساعت ', ltr(at), ' — هنوز مانده: ', missing.join('، '), '.'),
     R18: (net: string, alerts: string, without: string): ReactNode =>
       sentence('پایان روز: خالص روز ', ltr(net), ' · هشدارها ', ltr(alerts), ' · معامله‌های بدون دلیل ', ltr(without), '.'),
     R19: (symbol: string, position: string): ReactNode =>
@@ -63,6 +65,8 @@ const words: Words<typeof en> = {
     R19failed: 'ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.',
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
+  // §48 — what R17 names as still missing on a closed trade. «طبق پلن؟» is his ruling (2026-10-11), over «پاسخ پلن».
+  missing: { reason: 'دلیل', setup: 'ستاپ', adherence: 'طبق پلن؟' },
   legs: (count: string): ReactNode => sentence(ltr(count), ' معاملهٔ باز با هم.'),
   halved: 'تا وقتی حساب در دراودان است، این سقف نصف می‌شود.',
   perTrade: (risk: string): ReactNode => sentence('ریسک هر معامله ', ltr(risk), '.'),

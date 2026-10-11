@@ -1,6 +1,6 @@
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
-import { COLUMNS, ORDER } from './card-columns.ts'
+import { cardOfRow, COLUMNS, ORDER } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -64,7 +64,7 @@ export function deleteDayCards(
     const rows: unknown[] = db
       .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? AND ${visible('live')} ${ORDER}`)
       .all(accountId, day)
-    const cards = rows.map((row) => CardSchema.parse(row))
+    const cards = rows.map((row) => cardOfRow(row))
     const expected = new Set(expectedIds)
     if (cards.length !== expected.size || cards.some((card) => !expected.has(card.id))) {
       return { changed: countDayDeletion(db, accountId, day) }

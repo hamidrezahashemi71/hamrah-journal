@@ -14,6 +14,7 @@ import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
 import type { CardFolds } from './fold/useCardFolds.ts'
 import { getCardKindUi } from './kinds/index.ts'
+import { MistakeProposals } from './kinds/trade/review/MistakeProposals.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
@@ -137,6 +138,8 @@ export function CardList({
                     {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
                     {/* A recorded trade one open plan of his fits: one click names it (5L-B-fix) — the actions stay on a folded card. */}
                     <LinkPlanButton card={card} />
+                    {/* A mistake the guard already measured on this card's position: one click tags it, never anything else (session 6). */}
+                    <MistakeProposals card={card} />
                   </CardActions>
                 }
                 // Only on the rare row whose instant falls on another date than its tab. Ordering

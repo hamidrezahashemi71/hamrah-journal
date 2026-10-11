@@ -40,10 +40,10 @@ import { createGuard, type Guard } from './tick.ts'
  * The journal's balance is derived from the cards alone (R-b, D-312): 10,000.00 − 0.70 on the `#trade`, + 24.65 and
  * − 10.35 on its two `#result`s. So the badge can only read ✅ if each card was written, once, with the broker's figures.
  *
- * Red-proofs, each run against this file alone (nine): the `#trade` held back until the first exit; a result per
+ * Red-proofs, each run against this file alone (eleven — the last three are session 6's): the `#trade` held back until the first exit; a result per
  * position instead of per exit deal; a deal of an earlier broker day written; a row the proposal left unticked written
- * anyway — the deleted card came back; the destroyed ticket not read — the destroyed card came back; R17 fired while the position was still open; R17 fired over a reason already
- * written; the fee refusal not said; the switch ignored — each turned a case below red.
+ * anyway — the deleted card came back; the destroyed ticket not read — the destroyed card came back; R17 fired while the position was still open; R17 fired over a reason and a setup
+ * already written; R17 silent for an untagged setup; the recorder's card written without its position; the fee refusal not said; the switch ignored — each turned a case below red.
  */
 const originalTz = process.env.TZ
 beforeAll(() => {
@@ -335,13 +335,38 @@ describe('R17 — write the reason', () => {
     expect(alertsOf('R17')).toHaveLength(1)
   })
 
-  it('is silent when he wrote the reason while the trade was open', async () => {
+  /** Since session 6 (D-453) the setup is asked for too, so "silent" needs both — and the plan answer is not needed. */
+  it('is silent when he wrote the reason and named the setup while the trade was open', async () => {
+    const guard = guardOn()
+    await seen(guard, AT_ENTRY)
+    updateCard(temp.db, cardOf(TRADE).id, { body: 'Breakout of the Asian high, retest held.', setup_id: 'SP2L@1.0' }, INSTANT)
+    await seen(guard, AT_CLOSE)
+    expect(alertsOf('R17')).toEqual([])
+    expect(cardOf(TRADE).body).toBe('Breakout of the Asian high, retest held.')
+  })
+
+  it('asks for the setup of a trade whose reason is written, and names the plan answer beside it', async () => {
     const guard = guardOn()
     await seen(guard, AT_ENTRY)
     updateCard(temp.db, cardOf(TRADE).id, { body: 'Breakout of the Asian high, retest held.' }, INSTANT)
     await seen(guard, AT_CLOSE)
-    expect(alertsOf('R17')).toEqual([])
-    expect(cardOf(TRADE).body).toBe('Breakout of the Asian high, retest held.')
+    expect(alertsOf('R17').map((alert) => alert.measured.missing)).toEqual(['setup+adherence'])
+  })
+
+  /**
+   * **Item 8 of session 6: what he decided is never written over.** Everything of his is set while the trade is open;
+   * the partial close and the last exit then run — two looks that write two `#result`s and fill the card's stops.
+   */
+  it('leaves his setup, checklist, plan answer and mistakes exactly as he set them, through every look', async () => {
+    const guard = guardOn()
+    await seen(guard, AT_ENTRY)
+    const his = {
+      setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 3: 'NO' }, plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'],
+    } as const
+    updateCard(temp.db, cardOf(TRADE).id, { ...his, checklist_answers: { ...his.checklist_answers }, mistake_tags: [...his.mistake_tags] }, INSTANT)
+    await seen(guard, AT_PARTIAL)
+    await seen(guard, AT_CLOSE)
+    expect(cardOf(TRADE)).toMatchObject({ ...his, mt5_position_ticket: `POSITION:${String(POSITION)}` })
   })
 
   it('asks on the look after the one that wrote the card, for a position that came and went unseen', async () => {

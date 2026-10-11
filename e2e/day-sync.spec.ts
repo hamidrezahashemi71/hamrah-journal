@@ -97,7 +97,9 @@ async function serve(page: Page, accountId: string, login: number, read: DealsSn
     const rows = now.proposal.rows.filter((row: SyncRow) => body.ticked.includes(row.ticket))
     const written: Card[] = []
     for (const row of rows) {
-      const response = await page.request.post('/api/cards', { data: { ...row.columns, account_id: accountId, day: DAY, kind: row.kind } })
+      // The stand-in writes through the form's own create, which rightly refuses the position: only the sync writes it (0023).
+      const columns = Object.fromEntries(Object.entries(row.columns).filter(([column]) => column !== 'mt5_position_ticket'))
+      const response = await page.request.post('/api/cards', { data: { ...columns, account_id: accountId, day: DAY, kind: row.kind } })
       expect(response.ok(), await response.text()).toBe(true)
       written.push((await response.json()) as Card)
     }
@@ -420,7 +422,8 @@ test('an unbound account is asked in the sync panel, linked there, and synced โ€
 
   /** The sync continues in place: the same panel, now the preview, and one confirm writes it. */
   await expect(panel.locator('[data-sync-row^="DEAL:"]')).toHaveCount(5)
-  await expect(panel).toContainText(SYNC_EN.bind.done)
+  // With the login, by his ruling (ยง47): which account it is now linked to.
+  await expect(panel).toContainText(`Linked to account ${String(login)}.`)
   const after = (await (await page.request.get(`/api/accounts/${accountId}`)).json()) as Account
   expect(after.mt5_account_number).toBe(login)
   await panel.getByRole('button', { name: SYNC_EN.write(5) }).click()

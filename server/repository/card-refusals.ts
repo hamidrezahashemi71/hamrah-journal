@@ -1,9 +1,9 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { planLinkRefusal, settlesLinkRefusal } from '../../shared/card-kinds/link.ts'
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { LinkTargets } from './cards.ts'
 import type { Db } from '../db/connection.ts'
-import { COLUMNS } from './card-columns.ts'
+import { cardOfRow, COLUMNS } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 import { getCard } from './cards.ts'
 import { getCardInAnyState } from './deleted-cards.ts'
@@ -50,7 +50,7 @@ export function cardHoldingTicket(db: Db, accountId: string, kind: string, ticke
         WHERE account_id = ? AND kind = ? AND mt5_ticket = ? AND ${visible('live')}`,
     )
     .get(accountId, kind, ticket)
-  return row === undefined ? null : CardSchema.parse(row)
+  return row === undefined ? null : cardOfRow(row)
 }
 
 /**

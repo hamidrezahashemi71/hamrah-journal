@@ -1,6 +1,7 @@
 import { useState } from 'react'
 
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { hasOwnExitPlan } from '../../../../../shared/setups/index.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
@@ -20,6 +21,8 @@ import { OutcomeLine } from './outcome/OutcomeLine.tsx'
 import { PyramidFields } from './pyramid/PyramidFields.tsx'
 import { PYRAMID_WORDS } from './pyramid/locale/index.ts'
 import { pyramidColumns } from './pyramid/pyramidChoice.ts'
+import { ReviewFields } from './review/ReviewFields.tsx'
+import { openingReview, reviewColumns, reviewDraft, reviewFromDraft } from './review/reviewState.ts'
 
 /**
  * The entry itself — what was taken and why, never what it earned.
@@ -65,6 +68,9 @@ export function TradeForm({
   const openingPyramid = { pyramid: (card ?? seed)?.pyramid_id ?? '', leg: String((card ?? seed)?.leg_index ?? '') }
   const [pyramid, setPyramid] = useState(openingPyramid)
   const pyramidWords = useWords(PYRAMID_WORDS)
+  // How it was taken (session 6): his setup, its checklist, the plan answer, his mistakes — advisory, never needed for a save.
+  const openingOfReview = openingReview(card)
+  const [review, setReview] = useState(openingOfReview)
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
   // A trade is a fact, so the rules leave a mark rather than advice (D-140). Nothing that saves reads it.
@@ -93,7 +99,7 @@ export function TradeForm({
 
     // No volume, no risk: a trade's percentage is what the size it sent came to (D-083), and the
     // draft's 1.00% seed is not that. See `riskOfTheSizeSent`.
-    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)), ...legs }
+    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)), ...legs, ...reviewColumns(review) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -112,18 +118,20 @@ export function TradeForm({
       // The kind's own fields, for the draft — raw strings as typed (D-065), so `4394.12` comes
       // back as `4394.12` rather than as the integer it parses to.
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...pyramid }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...pyramid, ...reviewDraft(review) }}
       baselineValues={{
         body: card?.body ?? '',
         timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
         ...openingPyramid,
+        ...reviewDraft(openingOfReview),
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         position.restoreFromDraft(values)
         setPyramid({ pyramid: values.pyramid ?? '', leg: values.leg ?? '' })
+        setReview(reviewFromDraft(values))
       }}
     >
       {/*
@@ -171,7 +179,8 @@ export function TradeForm({
             lots={position.draft.volumeLotsHundredths}
             currency={currency}
             riskNote={<RiskTradeNote checks={checks} />}
-            rrNote={<RrTradeNote checks={checks} />}
+            // A setup that fixes its own exits (SP2L): the same fact, as information and not a mark (D-418, session 6).
+            rrNote={<RrTradeNote checks={checks} tone={hasOwnExitPlan(reviewColumns(review).setup_id) ? 'information' : 'mark'} />}
           />
         </RiskGroup>
       )}
@@ -185,6 +194,7 @@ export function TradeForm({
         onChange={(chosen, leg) => { setPyramid({ pyramid: chosen, leg }) }}
         {...(errors.leg_index !== undefined ? { legError: errors.leg_index } : {})}
       />
+      <ReviewFields card={card} pyramid={pyramid.pyramid} review={review} onChange={setReview} />
       {/* The plan it came from: set once, by its own button — never part of this form's save (5L-B-fix). */}
       <PlanLinkField card={card} />
       {/* The broker's commission, swap and stamp, when a deal supplied them — shown, never a box (23A). */}

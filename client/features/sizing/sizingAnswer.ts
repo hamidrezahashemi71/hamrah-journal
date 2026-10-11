@@ -28,7 +28,7 @@ export interface SizingInput {
   readonly entryScaled: number | null
   readonly stopScaled: number | null
   readonly targetScaled: number | null
-  /** He ticked "this setup has its own exit plan" (SP2L): a first leg under the minimum R:R is then information only. */
+  /** The setup he chose has its own exit plan (SP2L, `shared/setups`): a first leg under the minimum R:R is then information only. */
   readonly fixedExitPlan: boolean
 }
 

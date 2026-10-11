@@ -34,13 +34,15 @@ const words = {
     R15: (budget: string): ReactNode => `Today: daily risk budget ${budget}.`,
     R16: (symbol: string, from: string, to: string): ReactNode => `${symbol}: the stop was moved away from price, ${from} to ${to}.`,
     /** 5L-B — `FARSI_COPY_REVIEW.md` §44, **APPROVED 2026-10-11**; `R19failed` is §45's. */
-    R17: (symbol: string, at: string): ReactNode => `Write the reason for ${symbol} ${at}.`,
+    R17: (symbol: string, at: string, missing: readonly string[]): ReactNode => `${symbol} ${at} — still to do: ${missing.join(', ')}.`,
     R18: (net: string, alerts: string, without: string): ReactNode => `The day ended: net ${net} · alerts ${alerts} · trades without a reason ${without}.`,
     R19: (symbol: string, position: string): ReactNode => `${symbol} ${position} was not recorded automatically — open “Sync this day” to see why.`,
     R19failed: 'Automatic recording did not run — open “Sync this day”.',
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
+  /** What R17 names as still missing on a closed trade (session 6) — only the ones that are. */
+  missing: { reason: 'reason', setup: 'setup', adherence: 'plan answer' },
   /** After R4's sentence, when it applies. */
   legs: (count: string): ReactNode => `${count} positions together.`,
   halved: 'The limit is halved while the account is in drawdown.',

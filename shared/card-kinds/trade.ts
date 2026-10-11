@@ -4,6 +4,7 @@ import {
   BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, StopSourceSchema, TicketSchema, TimeframeSchema,
 } from '../schemas/primitives.ts'
 import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
+import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from '../schemas/trade-review.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -110,6 +111,22 @@ export const TradePayloadSchema = z.strictObject({
    */
   pyramid_id: PyramidIdSchema.nullable().default(null),
   leg_index: LegIndexSchema.nullable().default(null),
+  /**
+   * **How the trade was taken — his decisions, every one advisory** (0023, session 6; `schemas/trade-review.ts`). The
+   * setup with its version, that setup's entry checklist, "did I follow my plan?", and his mistakes. Null is "not
+   * answered", never "no": a trade the recorder writes holds none. They ride the form's ordinary PATCH, and **no sync
+   * and no recorder ever writes one** — none is in `BLANK_FILL_COLUMNS` or the stop fill, held by a guard test.
+   */
+  setup_id: SetupIdSchema.nullable().default(null),
+  checklist_answers: ChecklistAnswersSchema.nullable().default(null),
+  plan_adherence: PlanAdherenceSchema.nullable().default(null),
+  mistake_tags: MistakeTagsSchema.nullable().default(null),
+  /**
+   * **The position the opening deal opened** — `POSITION:<n>`, a broker fact (0023; owner's ruling, 2026-10-11). What
+   * lets a guard alert, which names a position, be found for this card; the alert still references no card (D-390).
+   * Written once by the sync, from the deal — at the insert, or into a blank. No form or patch may send it.
+   */
+  mt5_position_ticket: PositionTicketSchema.nullable().default(null),
 })
 
 export const tradeKind = {

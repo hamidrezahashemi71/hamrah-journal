@@ -58,7 +58,26 @@ interface Shown {
 const EMPTY = new Set(['', '—'])
 const blank = (text: string): boolean => EMPTY.has(text.trim())
 
-const column = (row: Card, name: string): Value => row[name as keyof Card]
+/** A column that is one value. The two that are lists (0023) have their own entries, which read one item each. */
+const column = (row: Card, name: string): Value => {
+  const value = row[name as keyof Card]
+  if (typeof value === 'object' && value !== null) throw new Error(`column ${name} holds a list, not one value`)
+  return value
+}
+
+/** One line of a setup's entry checklist: a select whose blank is "not answered" — null, never "no". Drawn only for that setup. */
+const checklistItem = (key: string, item: string): Shown => ({
+  key, columns: ['checklist_answers'], optional: true,
+  screen: (text) => (blank(text) ? null : text),
+  row: ({ row }) => row.checklist_answers?.[item] ?? null,
+})
+
+/** One mistake tag: a tick, compared with whether the row's list holds its id. */
+const mistakeTick = (key: string, id: string): Shown => ({
+  key, columns: ['mistake_tags'],
+  screen: (text) => text,
+  row: ({ row }) => String((row.mistake_tags ?? []).some((tag) => tag === id)),
+})
 
 /** A box holding a column's text as it is — the body, a select's option. */
 const asIs = (key: string, name: string): Shown => ({
@@ -176,6 +195,32 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
      */
     { key: 'Pyramid', columns: ['pyramid_id'], screen: (text) => (blank(text) ? null : text), row: ({ row }) => row.pyramid_id, optional: true },
     { key: 'Leg', columns: ['leg_index'], screen: (text) => (blank(text) ? null : Number(text)), row: ({ row }) => row.leg_index, optional: true },
+    /**
+     * **How the trade was taken (session 6, 0023): two selects, a checklist and eleven ticks — every one his, every one
+     * blank until he answers.** The setup and the plan answer are always drawn; the checklist only for the setup that
+     * has one, so its lines are `optional`. Written out by hand like the rest: a label changed in the locale is red here.
+     */
+    asIs('Setup', 'setup_id'),
+    asIs('Did I follow my plan?', 'plan_adherence'),
+    checklistItem('M15 trend is with the trade', '1'),
+    checklistItem('Not an EGAP', '2'),
+    checklistItem('Inside the time window (09:30–12:00 New York)', '3'),
+    checklistItem('A base before the spike', '4'),
+    checklistItem('Spike of 3 candles or fewer', '5'),
+    checklistItem('Breakout candle closed outside the base', '6'),
+    checklistItem('Follow-through body fully outside the base', '7'),
+    checklistItem('FVG is there', '8'),
+    mistakeTick('Entered early', 'ENTERED_EARLY'),
+    mistakeTick('Chased / entered late', 'CHASED'),
+    mistakeTick('No stop, or stop set late', 'NO_STOP'),
+    mistakeTick('Moved stop away', 'MOVED_STOP'),
+    mistakeTick('Exited early (fear)', 'EXITED_EARLY'),
+    mistakeTick('Ignored exit plan', 'IGNORED_EXIT_PLAN'),
+    mistakeTick('Oversized', 'OVERSIZED'),
+    mistakeTick('Revenge / overtrading', 'REVENGE'),
+    mistakeTick('Outside my hours', 'OUTSIDE_HOURS'),
+    mistakeTick('Ignored news', 'IGNORED_NEWS'),
+    mistakeTick('Added to a loser', 'ADDED_TO_LOSER'),
   ],
   RESULT: [
     { key: 'Profit', columns: ['profit_minor'], screen: money, row: ({ row }) => row.profit_minor },
@@ -266,6 +311,7 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     startup_target_scaled: '"seen at startup"; written by the day sync only, never a field (D-375)',
     close_stop_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
     close_target_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
+    mt5_position_ticket: 'the position its opening deal opened; written by the day sync only, never a field (0023)',
   },
   /**
    * **Provenance, not content** (0014; written by the day sync since 23B-1d) — exempt for the reason a `#trade`'s

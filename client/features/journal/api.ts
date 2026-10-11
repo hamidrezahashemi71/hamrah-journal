@@ -1,6 +1,7 @@
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
@@ -48,6 +49,8 @@ export interface DayView {
   closures: PlanClosure[]
   /** The cards that settle this day's cards, from any day, keyed by the settled card's id (UX-2, D-382). */
   settlements: Record<string, Card[]>
+  /** The mistake tags the live guard's alerts offer on this day's trades (session 6) — derived on the read, stored nowhere. */
+  mistake_proposals: MistakeProposal[]
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

@@ -7,11 +7,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_GUARD_SETTINGS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { listRemovedTickets } from '../repository/card-batch.ts'
-import { createCard, getCard } from '../repository/cards.ts'
+import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from '../repository/deleted-cards.ts'
 import { listAllDeletedTickets } from '../repository/deleted-tickets.ts'
 import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
-import { INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import { cardBefore0023, INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -62,10 +62,10 @@ describe('0022 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0021, and the last', () => {
+  it('is the one after 0021, and 0023 the one after it', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0021_pyramids.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0023_trade_review.sql')
   })
 
   /** His journal at 0021: thresholds he saved, a trade the sync wrote, a note. */
@@ -76,7 +76,10 @@ describe('0022 on a journal that already exists', () => {
       drawdown_max_bp: 250, budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, max_adds: 1, updated_at: INSTANT,
     }
     insert(journal, 'account_guard_settings', thresholds)
-    const cards = [createCard(journal, makeTradeCard(account.id, { mt5_ticket: 'DEAL:341997839' })), createCard(journal, makeCard(account.id))]
+    // Raw SQL, without 0023's columns: the repository names them, and a journal at 0021 does not have them yet.
+    for (const card of [makeTradeCard(account.id, { mt5_ticket: 'DEAL:341997839' }), makeCard(account.id)]) insert(journal, 'cards', cardBefore0023(card))
+    const allCards = (): unknown[] => journal.prepare('SELECT * FROM cards ORDER BY id').all()
+    const cards = allCards()
     const before = listAccounts(journal)
 
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
@@ -84,7 +87,8 @@ describe('0022 on a journal that already exists', () => {
 
     expect(listAccounts(journal)).toEqual(before)
     expect(listAllGuardSettings(journal)).toEqual([{ ...thresholds, auto_record: 1 }])
-    for (const card of cards) expect(getCard(journal, card.id)).toEqual(card)
+    expect(cards).toHaveLength(2)
+    expect(allCards()).toEqual(cards)
     expect(listAllDeletedTickets(journal)).toEqual([])
     expect(journal.pragma('foreign_key_check')).toEqual([])
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])

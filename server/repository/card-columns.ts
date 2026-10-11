@@ -1,3 +1,5 @@
+import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+
 /**
  * The column list and reading order of `cards`, shared by `cards.ts` and `deleted-cards.ts`.
  *
@@ -48,9 +50,42 @@ export const COLUMN_NAMES = [
   'close_target_scaled',
   'pyramid_id',
   'leg_index',
+  'setup_id',
+  'checklist_answers',
+  'plan_adherence',
+  'mistake_tags',
+  'mt5_position_ticket',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')
+
+/**
+ * **The two columns SQLite holds as JSON text** (0023): an object and an array on the card, a string in the table.
+ * Every read of a `cards` row goes through `cardOfRow` and both writes of a whole row through `rowOfCard`, so the
+ * text never leaves this layer and a card never reaches the driver holding something it cannot bind.
+ *
+ * Text that is not JSON is handed on as it is, for `CardSchema` to refuse by name — never swallowed into a null.
+ */
+const JSON_COLUMNS = ['checklist_answers', 'mistake_tags'] as const
+
+function decoded(value: unknown): unknown {
+  if (typeof value !== 'string') return value
+  try {
+    return JSON.parse(value) as unknown
+  } catch {
+    return value
+  }
+}
+
+export function cardOfRow(row: unknown): Card {
+  const columns = row as Record<string, unknown>
+  return CardSchema.parse({ ...columns, ...Object.fromEntries(JSON_COLUMNS.map((column) => [column, decoded(columns[column])])) })
+}
+
+/** The card as the INSERT and the UPDATE bind it: its JSON columns as text, every other value as it is. */
+export function rowOfCard(card: Card): Record<string, unknown> {
+  return { ...card, ...Object.fromEntries(JSON_COLUMNS.map((column) => [column, card[column] === null ? null : JSON.stringify(card[column])])) }
+}
 
 /**
  * `@id, @account_id, …` — the named parameters of the INSERT, built from the same list.

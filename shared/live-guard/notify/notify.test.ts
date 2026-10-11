@@ -57,6 +57,10 @@ describe('the words of a push', () => {
       'R19 XAUUSD 900000001 was not recorded automatically - open Sync this day',
     )
     expect(pushSentence({ rule: 'R3', level: 2, step: 0, measured: {} }, 'USD')).toBe('R3 ? has no stop for ?')
+    // R17 names what is missing on the closed trade's card (session 6); a row from before it names the reason.
+    const closed = { symbol: 'XAUUSD', local_minute: 690 }
+    expect(pushSentence({ rule: 'R17', level: 2, step: 0, measured: { ...closed, missing: 'reason+setup+adherence' } }, 'USD')).toBe('R17 XAUUSD 11:30 still to do - reason + setup + plan answer')
+    expect(pushSentence({ rule: 'R17', level: 2, step: 0, measured: closed }, 'USD')).toBe('R17 XAUUSD 11:30 still to do - reason')
   })
 
   it('carries nothing a queue line cannot: no comma, no quote, no line break, nothing beyond ASCII, 255 at most', () => {

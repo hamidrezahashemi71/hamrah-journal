@@ -29,8 +29,8 @@ interface SyncBindingProps {
   /** The login the terminal is on, read beside the deals this panel would sync. */
   login: TerminalLogin
   binding: Exclude<Binding, 'matching'>
-  /** The link was written: the panel reads again, and whatever shows the account re-reads it. */
-  onBound: () => void
+  /** The link was written, to this login: the panel reads again, and whatever shows the account re-reads it. */
+  onBound: (terminalNumber: string) => void
   /** Declining closes the panel and writes nothing. */
   onDecline: () => void
 }
@@ -56,7 +56,7 @@ export function SyncBinding({ account, login, binding, onBound, onDecline }: Syn
     setSaving(true)
     try {
       await updateAccount(account.id, { mt5_account_number: login.number })
-      onBound()
+      onBound(String(login.number))
     } catch (cause: unknown) {
       setFailed(errorText(cause, words.bind.failed))
     } finally {

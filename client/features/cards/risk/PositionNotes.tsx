@@ -80,6 +80,13 @@ export function RrMark({ checks }: { checks: RuleVerdicts }) {
   return rr.state === 'broken' ? <Note variant="mark">{words.rrUnder(formatRr(rr.finding.limitHundredths))}</Note> : null
 }
 
+/** The same fact as `RrMark`, said as information: under the floor, on a setup that has its own exit plan. */
+export function RrInformation({ checks }: { checks: RuleVerdicts }) {
+  const words = useWords(RISK_WORDS).mark
+  const { rr } = checks
+  return rr.state === 'broken' ? <span data-rr-information><Note variant="unchecked">{words.rrUnder(formatRr(rr.finding.limitHundredths))}</Note></span> : null
+}
+
 /** The mark beside a trade's risk. */
 export function RiskMark({ checks }: { checks: RuleVerdicts }) {
   const words = useWords(RISK_WORDS).mark
@@ -125,11 +132,14 @@ export function RiskTradeNote({ checks }: { checks: RuleVerdicts }) {
   )
 }
 
-/** The trade form's mark beside the R:R. */
-export function RrTradeNote({ checks }: { checks: RuleVerdicts }) {
+/**
+ * The trade form's mark beside the R:R. **`information`** is for a trade whose setup fixes its own exits (SP2L, D-418;
+ * session 6): the same words, in the unchecked note's tone — a fact about the setup, not a rule he broke.
+ */
+export function RrTradeNote({ checks, tone }: { checks: RuleVerdicts; tone: 'mark' | 'information' }) {
   return (
     <>
-      <RrMark checks={checks} />
+      {tone === 'mark' ? <RrMark checks={checks} /> : <RrInformation checks={checks} />}
       <RrWithinMark checks={checks} />
       <RrUnchecked checks={checks} />
     </>

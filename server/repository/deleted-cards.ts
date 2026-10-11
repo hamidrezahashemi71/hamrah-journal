@@ -1,8 +1,8 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
-import { COLUMNS, ORDER } from './card-columns.ts'
+import { cardOfRow, COLUMNS, ORDER } from './card-columns.ts'
 import { cardHoldingTicket, CardTicketTaken } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 import { keepTicketOfDestroyedCard } from './deleted-tickets.ts'
@@ -181,7 +181,7 @@ export function listDeletedCardsByDay(db: Db, accountId: string, day: string): C
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? AND ${visible('deleted')} ${ORDER}`)
     .all(accountId, day)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /**
@@ -191,5 +191,5 @@ export function listDeletedCardsByDay(db: Db, accountId: string, day: string): C
  */
 export function getCardInAnyState(db: Db, id: string): Card | null {
   const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM cards WHERE id = ?`).get(id)
-  return row === undefined ? null : CardSchema.parse(row)
+  return row === undefined ? null : cardOfRow(row)
 }

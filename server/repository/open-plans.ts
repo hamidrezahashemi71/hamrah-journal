@@ -1,9 +1,9 @@
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
 import { POSITION_FACT_COLUMNS } from '../../shared/card-kinds/position.ts'
 import type { CardKindId } from '../../shared/card-kinds/types.ts'
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
-import { COLUMN_NAMES } from './card-columns.ts'
+import { cardOfRow, COLUMN_NAMES } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 
 /*
@@ -55,7 +55,7 @@ const SOURCE_HAS_POSITION = `(${POSITION_FACT_COLUMNS.map((column) => `source.${
  */
 export function listOpenPlans(db: Db, accountId: string): Card[] {
   const rows: unknown[] = db.prepare(OPEN_PLANS_SQL).all(...openPlansParameters(accountId))
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /**

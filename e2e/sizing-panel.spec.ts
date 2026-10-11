@@ -128,7 +128,10 @@ test('flags a first leg under his minimum R:R, and says the same as information 
 
   await type('target', '4160.00')
   await expect(panel.locator('[data-sizing-rr="below"]')).toHaveText('Below your minimum of 2.00.')
-  await panel.getByLabel('This setup has its own exit plan (SP2L)').check()
+  // A setup with no exit plan of its own changes nothing: the flag stays a flag (session 6 — the select replaced the tick).
+  await panel.getByLabel('Setup').selectOption({ label: 'No setup (discretionary)' })
+  await expect(panel.locator('[data-sizing-rr="below"]')).toHaveText('Below your minimum of 2.00.')
+  await panel.getByLabel('Setup').selectOption({ label: 'SP2L v1.0' })
   await expect(panel.locator('[data-sizing-rr="below"]')).toHaveCount(0)
   await expect(panel.locator('[data-sizing-rr="below-fixed-plan"]')).toHaveText('Below your minimum of 2.00 — this setup has its own exit plan.')
   // The size is still his to use: the flag is about the target, not about the entry.

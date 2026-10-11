@@ -1480,7 +1480,7 @@ and its form) and `client/features/day-sync/locale/fa.ts` (the sync's preview).
 | `settings.maxAddsError` | under the box | Enter a whole number from 0 to 10, like 2 — or leave it empty to switch the rule off. | عدد صحیحی بین 0 و 10 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن قانون خالی بگذارید. |
 | sizing `title` | the fold's heading — **his word** | Size of the next entry | حجم ورود بعدی |
 | sizing `note` | under the heading | A calculator: it places no order and saves nothing. | فقط یک ماشین‌حساب است: هیچ سفارشی نمی‌گذارد و چیزی ذخیره نمی‌کند. |
-| sizing `fixedPlan` | the tick box | This setup has its own exit plan (SP2L) | این ستاپ برنامهٔ خروج خودش را دارد (SP2L) |
+| sizing `fixedPlan` | the tick box — **gone in session 6: the panel's setup select replaces it (§48)** | This setup has its own exit plan (SP2L) | این ستاپ برنامهٔ خروج خودش را دارد (SP2L) |
 | sizing `leg` · `allowed` · `lots` | the answer line | Leg 2 · Allowed risk 500.00 USD · 0.62 lot — risks 496.00 USD | لِگ 2 · ریسک مجاز 500.00 USD · 0.62 لات — ریسک 496.00 USD |
 | sizing `q` · `rr` | the answer line | q 0.50 · R:R 2.50 | q 0.50 · R:R 2.50 (Latin, as they are) |
 | sizing `rrBelow` | a first leg under his minimum | Below your minimum of 2.00. | کمتر از حداقلِ شما (2.00). |
@@ -1548,7 +1548,7 @@ card he destroyed).
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `rule.R17` | a position fully closed, its #trade with no reason | Write the reason for XAUUSD 11:30. | دلیل معاملهٔ XAUUSD ساعت 11:30 را بنویسید. |
+| `rule.R17` | a position fully closed, its #trade with no reason — **replaced in session 6 by §48's list form** | Write the reason for XAUUSD 11:30. | دلیل معاملهٔ XAUUSD ساعت 11:30 را بنویسید. |
 | `rule.R18` | the broker day that ended, on that day's tab | The day ended: net +13.60 USD · alerts 2 · trades without a reason 1. | پایان روز: خالص روز +13.60 USD · هشدارها 2 · معامله‌های بدون دلیل 1. |
 | `rule.R19` | a deal the guard could not record | XAUUSD 900000001 was not recorded automatically — open “Sync this day” to see why. | XAUUSD 900000001 خودکار ثبت نشد — برای دیدن دلیل، «همگام‌سازی این روز» را باز کنید. |
 | `settings.autoRecord` | the tick under the thresholds — **his words** | Record trades from MetaTrader automatically | ثبت خودکار معامله‌ها از متاتریدر |
@@ -1624,7 +1624,7 @@ Questions for his ruling:
    *add*, §43; these are never shown beside it.)
 3. «تغییر به ظاهر روشن» / «تغییر به ظاهر تیره» for *Switch to light / dark theme* — or «ظاهر روشن» / «ظاهر تیره» alone?
 
-## 47. The sync asks the linking question; the fill panel is gone (SYNC-1, D-442, D-444 …) — **three sentences APPROVED in the dialog (2026-10-11), the rest PROPOSED**
+## 47. The sync asks the linking question; the fill panel is gone (SYNC-1, D-442, D-444 …) — **three sentences APPROVED in the dialog (2026-10-11), its three questions RULED the same day (applied in session 6), five rows still PROPOSED**
 
 "Fill from MetaTrader" is removed (D-442), so **every string of §22, §25 and §25a is gone with the panel** except the
 ones listed here, which moved into the sync panel's own locale. Asked and answered in the session's dialog, before any
@@ -1642,17 +1642,111 @@ The words are in `client/features/day-sync/locale/fa.ts` and, for the hint, `cli
 | `bind.confirm` | its confirming button (§22's, never ruled) | Link this account | وصل کردن این حساب |
 | `bind.cancel` | its other button (§30's word) | Not now | فعلاً نه |
 | `bind.failed` | the link could not be saved, and the server said nothing more | That account could not be linked, so nothing is synced. | این حساب وصل نشد، پس چیزی همگام نمی‌شود. |
-| `bind.done` | the panel's status line, once linked | Linked. | وصل شد. |
+| `bind.done(login)` | the panel's status line, once linked — **his words** | Linked to account 96938. | به حساب 96938 وصل شد. |
 | `accountMismatch` | the sync panel, when the terminal is on another login | This journal account is account 53080421. The terminal is logged in to 53196379, so nothing from it is synced into this account. Open the account and change its MetaTrader account number if you have moved broker. | این حساب ژورنال، حساب 53080421 است. ترمینال با حساب 53196379 وارد شده است، پس هیچ‌چیز از آن در این حساب همگام نمی‌شود. اگر بروکرتان را عوض کرده‌اید، حساب را باز کنید و شمارهٔ حساب متاتریدرش را تغییر دهید. |
 | `clockRefused` | no clock measured now and none stored, because the price is not moving — **his choice** | The broker’s clock is read from a moving price and the market is closed, so nothing is synced. It resolves once the market is open — read again then. | ساعت بروکر از روی قیمتِ در حال حرکت خوانده می‌شود و بازار بسته است، پس چیزی همگام نمی‌شود. با باز شدن بازار حل می‌شود — آن‌وقت دوباره بخوانید. |
-| `clockUnreliable` | the same refusal when the market is *not* the reason (the quotes disagree, or imply an impossible offset) | The broker’s clock could not be read reliably (…), so nothing is synced. Read again. | ساعت بروکر قابل‌اعتماد خوانده نشد (…)، پس چیزی همگام نمی‌شود. دوباره بخوانید. |
+| `clockUnreliable` | the same refusal when the market is *not* the reason (the quotes disagree, or imply an impossible offset) | The broker’s clock could not be read reliably (…), so nothing is synced. Read again. | ساعت بروکر درست خوانده نشد (…)، پس چیزی همگام نمی‌شود. دوباره بخوانید. |
 | `unknownSymbol` | a row's refusal (was §22's) | EURUSD is not an instrument in this journal, so its prices cannot be read and it is not synced. | EURUSD در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود. |
 | `scaleMismatch` | a row's refusal (was §22's) | The terminal prices US30 to a scale of 10 and this journal uses 100. Syncing it would put every price out by that factor, so it is not synced. | ترمینال قیمت US30 را با مقیاس 10 می‌دهد و این ژورنال از 100 استفاده می‌کند. همگام‌کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس همگام نمی‌شود. |
 | `feeCharged` | a row's refusal (was §25's) | The broker charged a fee on this deal (1.20 USD) and this journal has nowhere to record it, so it is not synced. Record this trade by hand. | بروکر روی این معامله کارمزدی گرفته (1.20 USD) و این ژورنال جایی برای ثبتش ندارد، پس همگام نمی‌شود. این معامله را دستی ثبت کنید. |
 | `alreadyRecorded` | a row's refusal (§25's, word for word) | 341997839 is already on a #trade in this account, so it cannot be recorded twice. | 341997839 همین حالا روی یک #trade در این حساب هست، پس دوباره ثبت نمی‌شود. |
 | `form.mt5AccountHint` | under the account form's login box | Optional. The login this account trades on — the sync asks once if it is empty. | اختیاری. شماره‌ای که این حساب با آن معامله می‌کند — اگر خالی باشد، هنگام همگام‌سازی یک‌بار پرسیده می‌شود. |
 
-Questions for his ruling:
+**The three questions are answered (session 6's brief, 2026-10-11), and the table above is as he ruled it:**
+1. → «همگام نمی‌شود», as proposed.
+2. → **«درست خوانده نشد»**, not «قابل‌اعتماد خوانده نشد».
+3. → **with the login: «به حساب 96938 وصل شد.»** — `bind.done` now takes the login; its English is "Linked to account 96938."
+
+Still PROPOSED, never asked: `bind.confirm`, `bind.failed`, `accountMismatch`, `alreadyRecorded`, `form.mt5AccountHint`.
+
+As they were asked:
 1. «همگام نمی‌شود» at the end of the three reworded row refusals — or «نوشته نمی‌شود», since a row of the sync is *written*?
 2. «قابل‌اعتماد خوانده نشد» for *could not be read reliably* — or «درست خوانده نشد»?
 3. «وصل شد.» alone after a link — or with the login, «به حساب 53196379 وصل شد.»?
+
+## 48. A trade's setup, its checklist, plan adherence and mistakes (session 6, D-449 …) — **its seven questions RULED by the owner, 2026-10-11 (applied in session 6); the rows never asked about still PROPOSED**
+
+Asked and answered in the session's dialog: «بدون ستاپ (به تشخیص خودم)», checklist lines that read for a long and a short
+alike, and R17 as one list in every case — so §44's «دلیل معاملهٔ … را بنویسید.» is replaced. **Not asked, so PROPOSED
+and his to correct:** every other row. Reused: «ستاپ» (§43, the sizing panel), «پلن», «دلیل» (§44), «حد ضرر»,
+«ساعت‌های مجاز» (§41), «افزایش حجم» and «لِگ» (§43), «بله» / «نه» (his checklist's own words). The eight checklist lines
+are short forms of `SP2L_CHECKLIST_v1.md` items 1–8, written so they read for a long and a short alike. Setup names
+(`SP2L v1.0`), rule ids, `M15`, `EGAP`, `FVG`, `Follow-through`, symbols and times stay Latin and isolated.
+**The push on the phone is English by his ruling (D-393).** The sizing panel's tick «این ستاپ برنامهٔ خروج خودش را دارد
+(SP2L)» (§43, `fixedPlan`) is gone: the panel's setup select replaces it.
+
+The words are in `client/features/cards/kinds/trade/review/locale/fa.ts`, and for the alert and the panel in
+`client/features/live-guard/locale/fa.ts` and `client/features/sizing/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `setup.label` | the trade's form, over the select; the sizing panel's select too | Setup | ستاپ |
+| `setup.blank` | the select's empty choice — not tagged yet | Not tagged | انتخاب نشده |
+| `setup.none` | the choice that says there was no setup — **his choice** | No setup (discretionary) | بدون ستاپ (به تشخیص خودم) |
+| `setup.inherited` | beside a leg's setup that is leg 1's, not its own | from leg 1 | از لِگ 1 |
+| `checklist.title` | over the eight lines, when the setup has a checklist | Entry checklist | چک‌لیست ورود |
+| `answer.YES` | a checklist line's and the plan question's answer | Yes | بله |
+| `answer.NO` | the same | No | نه |
+| `answer.PARTLY` | the plan question only | Partly | تا حدی |
+| `answer.blank` | no answer given — never read as "no" | Not answered | پاسخ داده نشده |
+| `item.1` | SP2L v1.0, item 1 | M15 trend is with the trade | روند M15 هم‌جهت است |
+| `item.2` | item 2 | Not an EGAP | EGAP نیست |
+| `item.3` | item 3 | Inside the time window (09:30–12:00 New York) | داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک) |
+| `item.4` | item 4 | A base before the spike | بیس وجود دارد |
+| `item.5` | item 5 | Spike of 3 candles or fewer | اسپایک حداکثر 3 کندل |
+| `item.6` | item 6 | Breakout candle closed outside the base | کندل بریک‌اوت بیرون از بیس بسته شد |
+| `item.7` | item 7 | Follow-through body fully outside the base | بدنهٔ کندل Follow-through کاملاً بیرون از بیس است |
+| `item.8` | item 8 | FVG is there | FVG وجود دارد |
+| `adherence.label` | the plan question | Did I follow my plan? | طبق پلنم عمل کردم؟ |
+| `mistakes.label` | over the multi-select | Mistakes | اشتباه‌ها |
+| `mistake.ENTERED_EARLY` | a mistake tag | Entered early | ورود زودهنگام |
+| `mistake.CHASED` | | Chased / entered late | دنبال قیمت دویدن / ورود دیرهنگام |
+| `mistake.NO_STOP` | | No stop, or stop set late | بدون حد ضرر، یا حد ضرر دیرهنگام |
+| `mistake.MOVED_STOP` | | Moved stop away | دور کردن حد ضرر |
+| `mistake.EXITED_EARLY` | | Exited early (fear) | خروج زودهنگام (ترس) |
+| `mistake.IGNORED_EXIT_PLAN` | | Ignored exit plan | نادیده گرفتن برنامهٔ خروج |
+| `mistake.OVERSIZED` | | Oversized | حجم بیش از حد |
+| `mistake.REVENGE` | **his words** | Revenge / overtrading | معاملهٔ انتقامی / بیش‌معامله‌گری |
+| `mistake.OUTSIDE_HOURS` | | Outside my hours | بیرون از ساعت‌های مجاز |
+| `mistake.IGNORED_NEWS` | | Ignored news | نادیده گرفتن خبر |
+| `mistake.ADDED_TO_LOSER` | | Added to a loser | افزایش حجم روی معاملهٔ بازنده |
+| `propose(tag, rule)` | the one-click button on a #trade whose position a guard rule alerted on | Tag “Moved stop away” (R16) | برچسب «دور کردن حد ضرر» (R16) |
+| `proposeError` | beside that button, when the save failed | The tag was not saved. | برچسب ذخیره نشد. |
+| `line.setup(name)` | the small line on a #trade in the day view | Setup SP2L v1.0 | ستاپ SP2L v1.0 |
+| `line.setupInherited(name, from)` | the same, on a leg that takes its first leg's setup — with `setup.inherited` | Setup SP2L v1.0 (from leg 1) | ستاپ SP2L v1.0 (از لِگ 1) |
+| `line.noSetup` | the same, not tagged | Setup — | ستاپ — |
+| `line.adherence(answer)` | the same line, with the answer's own word | Plan: partly | پلن: تا حدی |
+| `line.noAdherence` | the same, not answered | Plan — | پلن — |
+| `line.mistakes(count)` | the same line, when there is at least one | Mistakes 2 | اشتباه‌ها 2 |
+| live-guard `rule.R17` | a position fully closed, with what is still missing on its #trade — replaces §44's sentence, **the list form his choice** | XAUUSD 11:30 — still to do: reason, setup, plan answer. | معاملهٔ XAUUSD ساعت 11:30 — هنوز مانده: دلیل، ستاپ، طبق پلن؟. |
+| live-guard `missing.reason` | a part of that list | reason | دلیل |
+| live-guard `missing.setup` | | setup | ستاپ |
+| live-guard `missing.adherence` | **his words** | plan answer | طبق پلن؟ |
+
+The sizing panel's select uses `setup.label` and the setups' own names, with «—» for none chosen: no new word. On the
+`#trade` form, the R:R mark «زیر حداقل 2.00» (§4) is unchanged in words for a setup with its own exit plan — only its
+tone is the quiet one.
+
+**Answered in the dialog (2026-10-11):**
+1. → «بدون ستاپ (به تشخیص خودم)», as proposed.
+2. → direction-neutral, as proposed.
+3. → one list form always.
+
+**Answered afterwards, the same day:**
+4. → «تا حدی», as proposed.
+5. → **«معاملهٔ انتقامی / بیش‌معامله‌گری»**, not «معاملهٔ زیادی».
+6. → «انتخاب نشده» and «پاسخ داده نشده», as proposed.
+7. → **«طبق پلن؟»**, not «پاسخ پلن».
+
+As those four were asked:
+4. «تا حدی» for *partly* — or «نسبتاً» / «نه کاملاً»?
+5. «معاملهٔ انتقامی / معاملهٔ زیادی» for *revenge / overtrading* — or «اورترید»?
+6. «انتخاب نشده» (setup) and «پاسخ داده نشده» (an answer) for the two blanks — or one word for both, e.g. «خالی»?
+7. «پاسخ پلن» in R17's list for *plan answer* — or «پایبندی به پلن»?
+
+As the first three were asked:
+1. «بدون ستاپ (به تشخیص خودم)» for *No setup (discretionary)* — or «بدون ستاپ (اختیاری)» / «بدون ستاپ»?
+2. The checklist lines are written direction-neutral («بیرون از بیس») where his checklist says «بالای سقف بیس» for a long —
+   keep neutral, or his long wording word for word?
+3. R17 as one list — «هنوز مانده: دلیل، ستاپ، پاسخ پلن» — for every case, or keep §44's «دلیل معاملهٔ … را بنویسید.» when only
+   the reason is missing?

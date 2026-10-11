@@ -127,7 +127,7 @@ const words = {
    * is not moving. It says why, and what resolves it — one read with the market open is kept from then on (D-380).
    */
   clockRefused: 'The broker’s clock is read from a moving price and the market is closed, so nothing is synced. It resolves once the market is open — read again then.',
-  /** §47, PROPOSED: the same refusal when the market is not the reason — the detail is the measurement's own. */
+  /** §47: the same refusal when the market is not the reason — the detail is the measurement's own. */
   clockUnreliable: (detail: string): ReactNode => `The broker’s clock could not be read reliably (${detail}), so nothing is synced. Read again.`,
 
   /**
@@ -140,7 +140,8 @@ const words = {
     confirm: 'Link this account',
     cancel: 'Not now',
     failed: 'That account could not be linked, so nothing is synced.',
-    done: 'Linked.',
+    /** With the login, by his ruling of 2026-10-11 (§47): which account the journal account is now linked to. */
+    done: (terminalNumber: string): ReactNode => `Linked to account ${terminalNumber}.`,
   },
   /** Both numbers, and the way out: the account form is where a move of broker is said deliberately (D-244). */
   accountMismatch: (journalNumber: string, terminalNumber: string): ReactNode =>

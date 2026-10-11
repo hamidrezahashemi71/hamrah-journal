@@ -97,7 +97,9 @@ async function serve(page: Page, accountId: string, login: number) {
     }
     const written: Card[] = []
     for (const row of now.proposal.rows.filter((one: SyncRow) => body.ticked.includes(one.ticket))) {
-      const response = await page.request.post('/api/cards', { data: { ...row.columns, account_id: accountId, day: row.day, kind: row.kind } })
+      // The stand-in writes through the form's own create, which rightly refuses the position: only the sync writes it (0023).
+      const columns = Object.fromEntries(Object.entries(row.columns).filter(([column]) => column !== 'mt5_position_ticket'))
+      const response = await page.request.post('/api/cards', { data: { ...columns, account_id: accountId, day: row.day, kind: row.kind } })
       expect(response.ok(), await response.text()).toBe(true)
       written.push((await response.json()) as Card)
     }

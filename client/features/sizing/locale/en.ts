@@ -8,7 +8,6 @@ import type { ReactNode } from 'react'
 const words = {
   title: 'Size of the next entry',
   note: 'A calculator: it places no order and saves nothing.',
-  fixedPlan: 'This setup has its own exit plan (SP2L)',
   leg: (leg: string): ReactNode => `Leg ${leg}`,
   allowed: (risk: string): ReactNode => `Allowed risk ${risk}`,
   lots: (lots: string, risk: string): ReactNode => `${lots} lot — risks ${risk}`,

@@ -224,13 +224,15 @@ export async function readForm(page: Page): Promise<ScreenState> {
        * skipping a field (D-151) — that guard is the only reason this swap could be made safely at all.
        */
       const chosen = control instanceof HTMLButtonElement ? control.dataset.value : undefined
+      // A tick reports whether it is ticked (session 6): its `.value` is "on" either way, which would compare nothing.
+      const ticked = control instanceof HTMLInputElement && control.type === 'checkbox' ? String(control.checked) : undefined
       const native =
         control instanceof HTMLInputElement ||
         control instanceof HTMLTextAreaElement ||
         control instanceof HTMLSelectElement
           ? control.value
           : undefined
-      const read = chosen ?? native
+      const read = chosen ?? ticked ?? native
       if (read === undefined) {
         unreadable.push(`label "${name}" is for ${control === null ? 'no element' : `a <${control.tagName.toLowerCase()}>`}, which has no value to read`)
         continue

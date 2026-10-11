@@ -147,6 +147,8 @@ describe('#plan and #trade carry the same position', () => {
       'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
       // 0021's two (5L-B2): the pyramid an execution is a leg of — a fact about what he did, never about what he meant to.
       'pyramid_id', 'leg_index',
+      // 0023's five (session 6): how the trade was taken — his decisions about an execution — and the position it opened.
+      'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
     ]
 
     expect(Object.keys(PlanPayloadSchema.shape).filter((key) => !PLAN_ONLY.includes(key)).sort()).toEqual(

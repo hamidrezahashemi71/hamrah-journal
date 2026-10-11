@@ -66,6 +66,13 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > stay OUT above and behind Phase 2's trigger below; "any statistic computed across plans" still means them. Written
 > here so the fence and the build agree (D-183's reason) — narrowly, and not as a general carve-out. See D-203, D-204.
 
+> **A `#trade`'s setup, entry checklist, plan answer and mistake tags are in, by the owner's brief of 2026-10-11**
+> (session 6, D-449). "Tags beyond the four fixed hashtags" above still stands for everything else: these are four
+> structured fields **on a `#trade` only**, chosen from two code registries (`shared/setups`, `shared/mistakes`), not
+> free tags on any card and not a tag editor. Every one is advisory — the rule below holds: none can block a save, and a
+> blank is never read as "no". **Statistics over them stay OUT** (the next session's, behind its own ruling), as does a
+> setup on a `#plan`. Written here for D-183's reason: the fence `scope-warden` reads must be the fence that is true.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

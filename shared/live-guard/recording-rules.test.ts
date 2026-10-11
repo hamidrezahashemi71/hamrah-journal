@@ -12,20 +12,36 @@ import { DAY_START, deal, facts, firedFrom, NOON, position } from './test-facts.
  *
  * Red-proofs, each run against this file alone (six): R17 fired at a partial close; fired with the switch off; fired
  * for a position with no `#trade`; fired twice; the summary's net taken from the profit alone; a trade with no card
- * counted as one without a reason — each turned a case below red.
+ * counted as one without a reason — each turned a case below red. Session 6 (two): R17 silent for an untagged setup;
+ * R17 fired for an unanswered plan question alone.
  */
 const OPENED = NOON - 3_600
 const opening = deal({ entry: 'IN', position_id: 7, ticket: 'DEAL:70', commission_minor: -35, broker_time_unix: OPENED })
 const closing = (more: Parameters<typeof deal>[0] = { entry: 'OUT' }) => deal({ position_id: 7, deal_type: 'SELL', profit_minor: 1_000, commission_minor: -35, broker_time_unix: NOON - 600, ...more })
-const noReason = new Map([[7, { opened_broker_time_unix: OPENED, has_reason: false }]])
+const card = (more: { has_reason?: boolean; has_setup?: boolean; has_adherence?: boolean } = {}) =>
+  new Map([[7, { opened_broker_time_unix: OPENED, has_reason: false, has_setup: false, has_adherence: false, ...more }]])
+const noReason = card({ has_setup: true, has_adherence: true })
 const RECORDING = { auto_record: 1 as const }
 const r17 = (given: ReturnType<typeof facts>, fired = firedFrom([])) => evaluate(given, fired).alerts.filter((alert) => alert.rule === 'R17')
 
 describe('R17 — the reason for a trade that is over', () => {
   it('asks once the position is gone and its #trade has no reason: level 2, with the time he entered', () => {
     expect(r17(facts({ deals: [opening, closing()], trades: noReason, settings: RECORDING }))).toEqual([
-      { rule: 'R17', level: 2, subject: 'POSITION:7', step: 0, measured: { symbol: 'XAUUSD', local_minute: 690 } },
+      { rule: 'R17', level: 2, subject: 'POSITION:7', step: 0, measured: { symbol: 'XAUUSD', local_minute: 690, missing: 'reason' } },
     ])
+  })
+
+  /** Session 6 (D-453): the setup is his to name while the trade is open, so a closed trade without one is asked about too. */
+  it('asks for an untagged setup as it does for the reason, and names everything that is missing in one alert', () => {
+    const missing = (trades: ReturnType<typeof card>) => r17(facts({ deals: [opening, closing()], trades, settings: RECORDING })).map((alert) => alert.measured.missing)
+    expect(missing(card({ has_reason: true, has_adherence: true }))).toEqual(['setup'])
+    expect(missing(card({ has_reason: true }))).toEqual(['setup+adherence'])
+    expect(missing(card({ has_setup: true }))).toEqual(['reason+adherence'])
+    expect(missing(card())).toEqual(['reason+setup+adherence'])
+  })
+
+  it('never fires for an unanswered plan question alone: it cannot be answered before the exit', () => {
+    expect(r17(facts({ deals: [opening, closing()], trades: card({ has_reason: true, has_setup: true }), settings: RECORDING }))).toEqual([])
   })
 
   it('is silent while the position is still open — a partial close is not the last exit', () => {
@@ -34,7 +50,7 @@ describe('R17 — the reason for a trade that is over', () => {
   })
 
   it('is silent when the reason is written, and for a position the journal has no #trade for', () => {
-    const written = new Map([[7, { opened_broker_time_unix: OPENED, has_reason: true }]])
+    const written = card({ has_reason: true, has_setup: true, has_adherence: true })
     expect(r17(facts({ deals: [opening, closing()], trades: written, settings: RECORDING }))).toEqual([])
     expect(r17(facts({ deals: [opening, closing()], settings: RECORDING }))).toEqual([])
   })

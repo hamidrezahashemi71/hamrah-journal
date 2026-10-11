@@ -186,7 +186,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
         clock_assumed: assumedOf(deal.broker_time_unix),
         columns: {
           ...fill.seed, ...presentOf(stops), mt5_ticket: fill.mt5_ticket, commission_minor: fill.commission_minor, swap_minor: fill.swap_minor,
-          mt5_broker_time: fill.broker_time, occurred_at: occurredAt, ...pyramid,
+          mt5_broker_time: fill.broker_time, mt5_position_ticket: `POSITION:${String(fill.position_id)}`, occurred_at: occurredAt, ...pyramid,
         },
         plan: planOf(fill, plans, planOrders), closure: null,
         add: leg?.state === 'leg' && began !== undefined ? { leg_index: leg.leg_index, began_broker_time: brokerStampIso(began) } : null,

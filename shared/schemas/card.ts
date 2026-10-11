@@ -20,6 +20,9 @@ import {
 } from './primitives.ts'
 import { LegIndexSchema, PyramidIdSchema } from './pyramid-facts.ts'
 import { TicketSchema } from './terminal.ts'
+import {
+  assertAnswersBelongToSetup, ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema,
+} from './trade-review.ts'
 
 /**
  * The `cards` row, field for field with SPEC.md §3.
@@ -152,6 +155,12 @@ export const CardRowSchema = z.strictObject({
    */
   pyramid_id: PyramidIdSchema.nullable().default(null),
   leg_index: LegIndexSchema.nullable().default(null),
+  /** **How a `#trade` was taken, and the position behind it** — 0023, session 6. His decisions; see `trade-review.ts`. */
+  setup_id: SetupIdSchema.nullable().default(null),
+  checklist_answers: ChecklistAnswersSchema.nullable().default(null),
+  plan_adherence: PlanAdherenceSchema.nullable().default(null),
+  mistake_tags: MistakeTagsSchema.nullable().default(null),
+  mt5_position_ticket: PositionTicketSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -193,6 +202,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'close_target_scaled',
   'pyramid_id',
   'leg_index',
+  'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
@@ -224,6 +234,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertStopOnLosingSide(row, ctx)
   assertPriceHasItsInstrument(row, ctx)
   assertLegHasItsPyramid(row, ctx)
+  assertAnswersBelongToSetup(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>

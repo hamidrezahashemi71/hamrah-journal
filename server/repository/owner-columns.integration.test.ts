@@ -1,0 +1,130 @@
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { BLANK_FILL_COLUMNS } from '../../shared/day-sync/proposal.ts'
+import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
+import { dayAttachments } from '../http/day-attachments.ts'
+import { INSTANT, makeAccount, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { createAccount } from './accounts.ts'
+import { listAlertsNaming, recordAlert } from './alert-events.ts'
+import { fillBlanks } from './card-link.ts'
+import { fillStops, STOP_FILL_COLUMNS } from './card-stops.ts'
+import { createCard, getCard } from './cards.ts'
+import { deleteCard } from './deleted-cards.ts'
+import { listNotesByTicket } from './trade-reasons.ts'
+
+/**
+ * **What is his is never written by a sync, and what the guard reads of it** (session 6, the brief's items 4, 6, 8).
+ *
+ * The four columns he decides — setup, checklist, plan answer, mistakes — are in neither of the two lists a sync may
+ * fill, and the two writes a sync makes onto an existing card leave them byte for byte. The rest of this file is the
+ * two reads that go the other way: what R17 asks of a card, and which alerts name a card's position.
+ *
+ * Red-proofs, each run against this file alone (five): `setup_id` added to `BLANK_FILL_COLUMNS`; `mistake_tags` added
+ * to the stop fill's list; a leg not given its first leg's setup; a deleted first leg's setup still counted; an alert
+ * of another account read — each turned a case below red.
+ */
+const OWNER_COLUMNS = ['setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags'] as const
+const his = { setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 3: 'NO' }, plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'] } as const
+const asHis = () => ({ ...his, checklist_answers: { ...his.checklist_answers }, mistake_tags: [...his.mistake_tags] })
+const AT = '2026-10-12T12:16:38+03:30'
+
+let temp: TempDb
+beforeEach(() => {
+  temp = makeTempDb()
+})
+afterEach(() => {
+  temp.cleanup()
+})
+
+describe('the columns a sync may fill', () => {
+  it('name none of his four — in the blank fill, or in the stop fill', () => {
+    for (const column of OWNER_COLUMNS) {
+      expect(BLANK_FILL_COLUMNS as readonly string[]).not.toContain(column)
+      expect(STOP_FILL_COLUMNS as readonly string[]).not.toContain(column)
+    }
+    // The position is the broker's fact, so it is the one new column a sync does fill — into a blank, once.
+    expect(BLANK_FILL_COLUMNS).toContain('mt5_position_ticket')
+  })
+
+  it('leave his four exactly as he set them when a link fills the card’s blanks', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const typed = createCard(temp.db, makeTradeCard(account.id, asHis()))
+    const linked = fillBlanks(temp.db, { card_id: typed.id, values: { mt5_ticket: 'DEAL:70', commission_minor: -35, swap_minor: 0, mt5_broker_time: '2026-10-12T11:00:00', mt5_position_ticket: 'POSITION:7' } }, AT)
+    expect(linked).toEqual({ ...typed, mt5_ticket: 'DEAL:70', commission_minor: -35, swap_minor: 0, mt5_broker_time: '2026-10-12T11:00:00', mt5_position_ticket: 'POSITION:7', updated_at: AT })
+    expect(getCard(temp.db, typed.id)).toMatchObject(his)
+  })
+
+  it('leave his four exactly as he set them when the stops are filled, and a position once written is not written again', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const card = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7', stop_price_scaled: null, target_price_scaled: null }))
+    const stopped = fillStops(temp.db, { card_id: card.id, ticket: 'DEAL:70', values: { stop_price_scaled: 438_941, stop_source: 'ORDER', stop_set_broker_time: '2026-10-12T11:00:00', target_price_scaled: 440_354 } }, AT)
+    expect(stopped).toMatchObject({ ...his, stop_price_scaled: 438_941, stop_source: 'ORDER', target_price_scaled: 440_354 })
+    expect(fillBlanks(temp.db, { card_id: card.id, values: { mt5_position_ticket: 'POSITION:8' } }, AT).mt5_position_ticket).toBe('POSITION:7')
+  })
+})
+
+describe('what R17 asks of a card', () => {
+  const notes = (accountId: string, ...tickets: string[]) => Object.fromEntries(listNotesByTicket(temp.db, accountId, 'TRADE', tickets))
+
+  it('says, per ticket, whether the reason is written, a setup named and the plan question answered', () => {
+    const account = createAccount(temp.db, makeAccount())
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', body: '   ' }))
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', body: 'Breakout.', setup_id: 'NONE', plan_adherence: 'NO' }))
+    expect(notes(account.id, 'DEAL:70', 'DEAL:71', 'DEAL:99')).toEqual({
+      'DEAL:70': { has_reason: false, has_setup: false, has_adherence: false },
+      'DEAL:71': { has_reason: true, has_setup: true, has_adherence: true },
+    })
+  })
+
+  it('counts a leg under its pyramid’s first leg’s setup — until that card is deleted, and never across accounts', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const other = createAccount(temp.db, makeAccount({ name: 'Another' }))
+    const first = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1, setup_id: 'SP2L@1.0' }))
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2 }))
+    createCard(temp.db, makeTradeCard(other.id, { mt5_ticket: 'DEAL:72', pyramid_id: 'DEAL:70', leg_index: 2 }))
+    expect(notes(account.id, 'DEAL:71')['DEAL:71']?.has_setup).toBe(true)
+    expect(notes(other.id, 'DEAL:72')['DEAL:72']?.has_setup).toBe(false)
+
+    deleteCard(temp.db, first.id, AT)
+    expect(notes(account.id, 'DEAL:71')['DEAL:71']?.has_setup).toBe(false)
+  })
+})
+
+describe('the mistakes the guard’s alerts offer, read with a day', () => {
+  const alert = (accountId: string, rule: string, subject: string, brokerDay = '2026-10-12'): AlertEvent => ({
+    id: testId('alert'), account_id: accountId, rule, level: 2, subject, step: 0,
+    broker_day: brokerDay, broker_time: `${brokerDay}T12:00:00`, day: brokerDay, occurred_at: INSTANT, measured: { symbol: 'XAUUSD' },
+  })
+
+  it('reads the alerts that name a card’s position, on any day, and no other account’s', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const other = createAccount(temp.db, makeAccount({ name: 'Another' }))
+    recordAlert(temp.db, alert(account.id, 'R3', 'POSITION:7'))
+    recordAlert(temp.db, alert(account.id, 'R16', 'POSITION:7', '2026-10-13'))
+    recordAlert(temp.db, alert(account.id, 'R4', '7+8'))
+    recordAlert(temp.db, alert(account.id, 'R3', 'POSITION:9'))
+    recordAlert(temp.db, alert(account.id, 'R1', ''))
+    recordAlert(temp.db, alert(other.id, 'R5', 'POSITION:7'))
+    expect(listAlertsNaming(temp.db, account.id, ['POSITION:7'])).toEqual([
+      { rule: 'R16', subject: 'POSITION:7' }, { rule: 'R3', subject: 'POSITION:7' }, { rule: 'R4', subject: '7+8' },
+    ])
+    expect(listAlertsNaming(temp.db, account.id, [])).toEqual([])
+  })
+
+  it('offers each measured tag on its card with the day’s read, and stores nothing', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const tagged = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7', mistake_tags: ['NO_STOP'] }))
+    const typed = createCard(temp.db, makeTradeCard(account.id))
+    recordAlert(temp.db, alert(account.id, 'R3', 'POSITION:7'))
+    recordAlert(temp.db, alert(account.id, 'R16', 'POSITION:7', '2026-10-13'))
+    recordAlert(temp.db, alert(account.id, 'R4', '7+8'))
+
+    expect(dayAttachments(temp.db, account.id, [tagged, typed]).mistake_proposals).toEqual([
+      { card_id: tagged.id, mistake: 'MOVED_STOP', rule: 'R16' },
+      { card_id: tagged.id, mistake: 'OVERSIZED', rule: 'R4' },
+    ])
+    // Derived on the read: the card is as he left it.
+    expect(getCard(temp.db, tagged.id)).toEqual(tagged)
+  })
+})

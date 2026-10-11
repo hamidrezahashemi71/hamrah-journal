@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { partsOf } from '../../../shared/live-guard/r17-reason.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
@@ -75,7 +76,7 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R14: () => words.rule.R14(count('open_positions'), duration('seconds_left')),
     R15: () => words.rule.R15(money('budget_minor')),
     R16: () => words.rule.R16(symbol, price('from_scaled'), price('to_scaled')),
-    R17: () => words.rule.R17(symbol, clock('local_minute')),
+    R17: () => words.rule.R17(symbol, clock('local_minute'), partsOf(measured.missing).map((part) => words.missing[part])),
     R18: () => words.rule.R18(signed('net_minor'), count('alerts'), count('without_reason')),
     // A look that itself failed names no position (`recording.ts`): its own sentence, never one with two blanks in it.
     R19: () => (measured.reason === 'recording-failed' ? words.rule.R19failed : words.rule.R19(symbol, count('position'))),

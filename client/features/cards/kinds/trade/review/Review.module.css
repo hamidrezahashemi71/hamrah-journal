@@ -1,0 +1,50 @@
+/*
+ * How a trade was taken (session 6). The line on the card is as quiet as the pyramid and stop lines beside it: a fact
+ * to scan, one compact row. In the form, the checklist and the mistakes are groups with a legend, the same shape as
+ * the risk group, and the ticks wrap so eleven of them stay a few short rows.
+ */
+.line {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.dot {
+  margin-inline: var(--space-2);
+}
+
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.legend {
+  padding: 0;
+  margin-block-end: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.ticks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+}
+
+.tick {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.error {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

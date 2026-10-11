@@ -117,10 +117,10 @@ const fa: Words<typeof en> = {
 
   // §47 — APPROVED by the owner, 2026-10-11 (SYNC-1's dialog): the shorter of two.
   clockRefused: 'ساعت بروکر از روی قیمتِ در حال حرکت خوانده می‌شود و بازار بسته است، پس چیزی همگام نمی‌شود. با باز شدن بازار حل می‌شود — آن‌وقت دوباره بخوانید.',
-  // PROPOSED (FARSI_COPY_REVIEW §47, SYNC-1).
-  clockUnreliable: (detail: string): ReactNode => sentence('ساعت بروکر قابل‌اعتماد خوانده نشد (', ltr(detail), ')، پس چیزی همگام نمی‌شود. دوباره بخوانید.'),
+  // §47 — his ruling, 2026-10-11 (session 6's brief): «درست خوانده نشد», not «قابل‌اعتماد خوانده نشد».
+  clockUnreliable: (detail: string): ReactNode => sentence('ساعت بروکر درست خوانده نشد (', ltr(detail), ')، پس چیزی همگام نمی‌شود. دوباره بخوانید.'),
 
-  // §47: the question's second sentence APPROVED by the owner, 2026-10-11; «فعلاً نه» is §30's; the rest PROPOSED.
+  // §47: the question's second sentence and `done` with its login are his (2026-10-11); «فعلاً نه» is §30's; `confirm` and `failed` PROPOSED.
   bind: {
     question: (accountName: string, company: string, terminalNumber: string): ReactNode =>
       sentence(
@@ -130,7 +130,7 @@ const fa: Words<typeof en> = {
     confirm: 'وصل کردن این حساب',
     cancel: 'فعلاً نه',
     failed: 'این حساب وصل نشد، پس چیزی همگام نمی‌شود.',
-    done: 'وصل شد.',
+    done: (terminalNumber: string): ReactNode => sentence('به حساب ', ltr(terminalNumber), ' وصل شد.'),
   },
   // PROPOSED (§47).
   accountMismatch: (journalNumber: string, terminalNumber: string): ReactNode =>
@@ -139,7 +139,7 @@ const fa: Words<typeof en> = {
       ' وارد شده است، پس هیچ‌چیز از آن در این حساب همگام نمی‌شود. اگر بروکرتان را عوض کرده‌اید، حساب را باز کنید و شمارهٔ حساب متاتریدرش را تغییر دهید.',
     ),
 
-  // PROPOSED (§47): the fill panel's four, reworded to the sync by his ruling of 2026-10-11; «نماد» is D-267's.
+  // §47: the fill panel's four, reworded to the sync — «همگام نمی‌شود» kept by his ruling of 2026-10-11; «نماد» is D-267's.
   unknownSymbol: (symbol: string): ReactNode =>
     sentence(ltr(symbol), ' در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود.'),
   scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>

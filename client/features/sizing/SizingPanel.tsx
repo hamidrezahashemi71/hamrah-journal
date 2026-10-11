@@ -6,8 +6,11 @@ import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled, parseDecimalToScaled } from '../../../shared/price.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
+import { hasOwnExitPlan, SETUPS } from '../../../shared/setups/index.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Field, Select, TextInput } from '../../design/index.ts'
+import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
+import { setupName } from '../cards/kinds/trade/review/setupName.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { SIZING_WORDS } from './locale/index.ts'
@@ -38,7 +41,10 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
   const [symbol, setSymbol] = useState<string>(instruments.length === 1 ? (instruments[0]?.symbol ?? '') : '')
   const [direction, setDirection] = useState<'LONG' | 'SHORT'>('LONG')
   const [texts, setTexts] = useState({ entry: '', stop: '', target: '' })
-  const [fixedExitPlan, setFixedExitPlan] = useState(false)
+  // The setup he is about to take (session 6): the registry's list, in place of the SP2L tick. The panel's own, unstored.
+  const review = useWords(REVIEW_WORDS)
+  const [setup, setSetup] = useState('')
+  const fixedExitPlan = hasOwnExitPlan(setup === '' ? null : setup)
 
   const instrument = instruments.find((row) => row.symbol === symbol) ?? null
   /** `null` for an empty box, `undefined` for one that does not read as a price of this symbol. */
@@ -89,10 +95,14 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
         {priceBox('stop', risk.position.stop, stop)}
         {priceBox('target', risk.position.target, target)}
       </div>
-      <label className={styles.tick}>
-        <input type="checkbox" checked={fixedExitPlan} data-sizing-input="fixed-plan" onChange={(event) => { setFixedExitPlan(event.target.checked) }} />
-        {words.fixedPlan}
-      </label>
+      <Field label={review.setup.label}>
+        {({ id, describedBy, invalid }) => (
+          <Select id={id} aria-describedby={describedBy} invalid={invalid} value={setup} data-sizing-input="setup" onChange={(event) => { setSetup(event.target.value) }}>
+            <option value="">—</option>
+            {SETUPS.map((one) => <option key={one.id} value={one.id}>{setupName(one.id, review)}</option>)}
+          </Select>
+        )}
+      </Field>
 
       {sizing === null ? (
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>

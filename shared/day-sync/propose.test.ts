@@ -81,6 +81,8 @@ describe('his 2026-10-06', () => {
       // His opening order carried no stop (D-319): none is invented.
       stop_price_scaled: null, target_price_scaled: null,
       mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: 0, mt5_broker_time: '2026-10-06T11:35:33',
+      // The position the deal opened (0023): what a guard alert names, so the card can be found for it.
+      mt5_position_ticket: 'POSITION:385735537',
       occurred_at: '2026-10-06T12:05:33+03:30',
       // No other gold long was open when it opened: the first leg of a pyramid named after its own deal (5L-B2).
       pyramid_id: 'DEAL:341997839', leg_index: 1,
@@ -378,14 +380,14 @@ describe('linking a row to the card he typed (R-a, D-311, D-323)', () => {
 
   it('would fill his card’s blank ticket, costs and broker stamp — never a price or a time', () => {
     expect(big([typedTrade()])?.link).toEqual({
-      fills: ['mt5_ticket', 'commission_minor', 'swap_minor', 'mt5_broker_time'],
+      fills: ['mt5_ticket', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket'],
       keeps: [],
     })
   })
 
   it('keeps a value he typed and names it, rather than filling over it', () => {
     expect(big([typedTrade({ commission_minor: -100 })])?.link).toEqual({
-      fills: ['mt5_ticket', 'swap_minor', 'mt5_broker_time'],
+      fills: ['mt5_ticket', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket'],
       keeps: [{ column: 'commission_minor', typed: -100 }],
     })
   })

@@ -1,3 +1,4 @@
+import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
@@ -45,6 +46,17 @@ describe('alertText', () => {
     )
     expect(said('R19', { reason: 'recording-failed' })).toBe('Automatic recording did not run — open “Sync this day”.')
     expect(alertText(alert('R19', { reason: 'recording-failed' }), wordsFor(LIVE_GUARD_WORDS, 'fa'), 'USD')).toBe('ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.')
+  })
+
+  /** Session 6 (§48): one list form, naming only what is missing — and a row stored before it reads as the reason. */
+  it('says what a closed trade still lacks, in one list', () => {
+    const at = { symbol: 'XAUUSD', local_minute: 690 }
+    expect(said('R17', { ...at, missing: 'reason+setup+adherence' })).toBe('XAUUSD 11:30 — still to do: reason, setup, plan answer.')
+    expect(said('R17', { ...at, missing: 'setup' })).toBe('XAUUSD 11:30 — still to do: setup.')
+    expect(said('R17', at)).toBe('XAUUSD 11:30 — still to do: reason.')
+    expect(renderToStaticMarkup(alertText(alert('R17', { ...at, missing: 'reason+adherence' }), wordsFor(LIVE_GUARD_WORDS, 'fa'), 'USD'))).toBe(
+      'معاملهٔ <bdi dir="ltr">XAUUSD</bdi> ساعت <bdi dir="ltr">11:30</bdi> — هنوز مانده: دلیل، طبق پلن؟.',
+    )
   })
 
   it('says the budget’s rules (5L-B1) with theirs', () => {

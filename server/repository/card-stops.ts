@@ -35,6 +35,9 @@ const WHEN_SET = ['stop_price_scaled', 'stop_source', 'stop_set_broker_time'] as
 /** Each on its own: the target, and the two shown-only pairs. */
 const ONE_BY_ONE = ['target_price_scaled', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled'] as const
 
+/** Every column the stop fill may write — and nothing of his: `owner-columns.integration.test.ts` holds it (session 6). */
+export const STOP_FILL_COLUMNS = [...WHEN_SET, ...ONE_BY_ONE] as const
+
 export function fillStops(db: Db, fill: StopFill, updatedAt: string): Card {
   const current = getCard(db, fill.card_id)
   if (current?.mt5_ticket !== fill.ticket) {

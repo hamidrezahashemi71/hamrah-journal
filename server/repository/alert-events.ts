@@ -51,6 +51,22 @@ export function listAlertsOfBrokerDay(db: Db, accountId: string, brokerDay: stri
   return rows.map(fromRow)
 }
 
+/**
+ * **Which rules alerted on these positions, on any day** (session 6) — what a `#trade`'s mistake proposals are derived
+ * from. A subject is one position (`POSITION:n`) or, for a rule that judges a group, their numbers joined by `+`;
+ * every group subject is handed back and `mistakeProposals` reads which positions it names. Nothing here names a card.
+ */
+export function listAlertsNaming(db: Db, accountId: string, positions: readonly string[]): { rule: string; subject: string }[] {
+  if (positions.length === 0) return []
+  return db
+    .prepare(
+      `SELECT DISTINCT rule, subject FROM alert_events
+        WHERE account_id = ? AND (subject IN (${positions.map(() => '?').join(', ')}) OR instr(subject, '+') > 0)
+        ORDER BY rule, subject`,
+    )
+    .all(accountId, ...positions) as { rule: string; subject: string }[]
+}
+
 /** One alert by its id — null when there is none. */
 export function getAlert(db: Db, id: string): AlertEvent | null {
   const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM alert_events WHERE id = ?`).get(id)

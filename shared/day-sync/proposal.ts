@@ -23,7 +23,7 @@ export type RowColumns = Partial<Pick<
   Card,
   | 'symbol' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'volume_lots_hundredths'
   | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time' | 'profit_minor' | 'loss_minor'
-  | 'amount_minor' | 'pyramid_id' | 'leg_index' | StopFillColumn
+  | 'amount_minor' | 'pyramid_id' | 'leg_index' | 'mt5_position_ticket' | StopFillColumn
 >> & { readonly occurred_at: string }
 
 /**
@@ -42,7 +42,7 @@ export interface HandWrittenTwin {
  * `WHERE <col> IS NULL` guard. Nothing else on his card is ever touched by a sync: not a price, not the time,
  * not `plan_source`, whose null still truthfully says *he typed this intention* (D-323).
  */
-export const BLANK_FILL_COLUMNS = ['mt5_ticket', 'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time'] as const
+export const BLANK_FILL_COLUMNS = ['mt5_ticket', 'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket'] as const
 export type BlankFillColumn = (typeof BLANK_FILL_COLUMNS)[number]
 
 /** What linking a row to its twin would do: the columns it fills, and the ones he typed that it keeps. */

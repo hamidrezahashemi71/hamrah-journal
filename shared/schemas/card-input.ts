@@ -24,11 +24,11 @@ export const SYNC_ONLY_STOP_COLUMNS = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
 ] as const
 
-/** A card created by a request: none of the six, which only the day sync writes. */
+/** A card created by a request: none of the six, nor the position behind it (0023) — only the day sync writes them. */
 export const NO_RECORDED_STOPS = {
   stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
-  startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null,
-} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number], null>
+  startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null, mt5_position_ticket: null,
+} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket', null>
 
 const SYNC_ONLY_STOPS = {
   stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true,
@@ -61,6 +61,8 @@ export const CreateCardInputSchema = CardRowSchema.omit({
    * with no sentence saying so. The schema is strict, so a body that sends it is refused.
    */
   settles_card_id: true,
+  /** The position behind a `#trade` is the broker's fact, written by the sync alone (0023) — as the stops are. */
+  mt5_position_ticket: true,
   ...SYNC_ONLY_STOPS,
 }).partial({
   day: true,
@@ -133,6 +135,8 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   commission_minor: true,
   swap_minor: true,
   mt5_broker_time: true,
+  /** Write-once with the ticket it belongs to (0023): which position this card's deal opened is never his to edit. */
+  mt5_position_ticket: true,
   ...SYNC_ONLY_STOPS,
 }))
 

@@ -13,7 +13,6 @@ import type en from './en.ts'
 const words: Words<typeof en> = {
   title: 'حجم ورود بعدی',
   note: 'فقط یک ماشین‌حساب است: هیچ سفارشی نمی‌گذارد و چیزی ذخیره نمی‌کند.',
-  fixedPlan: 'این ستاپ برنامهٔ خروج خودش را دارد (SP2L)',
   leg: (leg: string): ReactNode => sentence('لِگ ', ltr(leg)),
   allowed: (risk: string): ReactNode => sentence('ریسک مجاز ', ltr(risk)),
   lots: (lots: string, risk: string): ReactNode => sentence(ltr(lots), ' لات — ریسک ', ltr(risk)),

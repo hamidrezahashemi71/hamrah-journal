@@ -2,12 +2,15 @@ import type { ReactNode } from 'react'
 
 import type { PlanProposal } from '../../../shared/card-kinds/plan-proposal.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import { PlanLinksContext } from '../plan-link/planLinks.ts'
+import { MistakeOffersContext } from './kinds/trade/review/MistakeProposals.tsx'
 import { DayCardsContext } from './dayCards.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
 
 const NO_CARDS: readonly Card[] = []
 const NO_PROPOSALS: readonly PlanProposal[] = []
+const NO_OFFERS: readonly MistakeProposal[] = []
 
 /**
  * **What the day on screen holds, for the views in the list and for the edit form alike**: what settles its cards
@@ -18,7 +21,7 @@ const NO_PROPOSALS: readonly PlanProposal[] = []
  * Before the day is read there are no cards and nothing settles anything.
  */
 export function DayRead({ day, planLinks, children }: {
-  day: { readonly cards: readonly Card[]; readonly settlements: Settlements } | null | undefined
+  day: { readonly cards: readonly Card[]; readonly settlements: Settlements; readonly mistake_proposals: readonly MistakeProposal[] } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   children: ReactNode
 }) {
@@ -26,7 +29,10 @@ export function DayRead({ day, planLinks, children }: {
     <SettlementsContext value={day?.settlements ?? NO_SETTLEMENTS}>
       <DayCardsContext value={day?.cards ?? NO_CARDS}>
         <PlanLinksContext value={{ proposals: planLinks.proposals ?? NO_PROPOSALS, openPlans: planLinks.openPlans ?? NO_CARDS, onLinked: planLinks.onLinked }}>
-          {children}
+          {/* The mistakes the guard measured on the day's trades (session 6): read with the day, re-read by the same reload. */}
+          <MistakeOffersContext value={{ proposals: day?.mistake_proposals ?? NO_OFFERS, onTagged: planLinks.onLinked }}>
+            {children}
+          </MistakeOffersContext>
         </PlanLinksContext>
       </DayCardsContext>
     </SettlementsContext>

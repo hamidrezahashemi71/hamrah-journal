@@ -317,6 +317,25 @@ describe('linking a #trade he typed to its deal (R-a, D-311, D-323)', () => {
     expect(again.proposal?.ok === true && again.proposal.synced.map((row) => row.ticket)).toContain('DEAL:342074340')
   })
 
+  /**
+   * **Session 6, the brief's item 8**: how he says the trade was taken is his, and a sync that links the card — the one
+   * sync write that lands on a card he wrote — leaves all four as they were, and names the position the deal opened.
+   */
+  it('leaves his setup, checklist, plan answer and mistakes untouched by a link, and writes the deal’s position beside the ticket', async () => {
+    const { account, preview, apply, cards } = await journal()
+    const his = { setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 3: 'NO' }, plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'] } as const
+    const typed = typedFor(account.id, { ...his, checklist_answers: { ...his.checklist_answers }, mistake_tags: [...his.mistake_tags] })
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, [], ['DEAL:342074340'])).status).toBe(201)
+    expect(getCard(temp.db, typed.id)).toMatchObject({ ...his, mt5_ticket: 'DEAL:342074340', mt5_position_ticket: 'POSITION:385816903' })
+
+    /** And a card the sync writes itself starts blank in all four — never a "no" — with its position. */
+    const again = await preview()
+    expect((await apply(again.fingerprint, ['DEAL:341997839'])).status).toBe(201)
+    const written = cards().find((card) => card.mt5_ticket === 'DEAL:341997839')
+    expect(written).toMatchObject({ setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null, mt5_position_ticket: 'POSITION:385735537' })
+  })
+
   /** **A value he typed is never replaced**: the engine leaves it out of what a link fills (D-323). */
   it('keeps a commission he typed, and the link to a plan he chose', async () => {
     const { account, preview, apply } = await journal()

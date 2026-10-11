@@ -1,6 +1,6 @@
-import { CardSchema, type Card } from '../../shared/schemas/card.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
-import { COLUMNS, ORDER } from './card-columns.ts'
+import { cardOfRow, COLUMNS, ORDER } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -21,5 +21,5 @@ export function listSettlingCards(db: Db, accountId: string, cardIds: readonly s
         WHERE account_id = ? AND settles_card_id IN (${cardIds.map(() => '?').join(', ')}) AND ${visible('live')} ${ORDER}`,
     )
     .all(accountId, ...cardIds)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }

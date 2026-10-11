@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { SyncChoice } from '../../../shared/day-sync/proposal.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
@@ -73,7 +73,7 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
   const [fresh, setFresh] = useState<DaySyncAnswer | null>(null)
   const [chosen, setChosen] = useState<PicksFor>({ fingerprint: null, picks: new Map(), withPlan: new Set(), notAdds: new Set(), closeAll: true, stopAll: true })
   const [busy, setBusy] = useState(false)
-  const [message, setMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<ReactNode>(null)
 
   const answer = fresh ?? read.data
   const proposal = answer?.proposal ?? null
@@ -98,10 +98,10 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
   }
 
   /** The account was just linked (D-244): read again, so the panel becomes the preview — or says what still stops it. */
-  const bound = (): void => {
+  const bound = (terminalNumber: string): void => {
     onBound()
     reload()
-    setMessage(words.bind.done)
+    setMessage(words.bind.done(terminalNumber))
   }
 
   /** A trade recorded from a plan row of this sync travels with it (`picks.ts`; the server refuses the pair too). */

@@ -61,11 +61,18 @@ export interface GuardFacts {
    */
   readonly legs: readonly SizedLeg[]
   /**
-   * **Whether the `#trade` of a position holds a reason** (5L-B, R17) — for the positions with a closing deal today,
-   * by position number. A position the journal has no live `#trade` for is absent. The one thing the guard reads off a
-   * card, and it is not a figure: nothing a card holds is ever read into the guard's own (D-388).
+   * **What the `#trade` of a position still lacks of his own** (5L-B, R17; session 6) — for the positions with a closing
+   * deal today, by position number. A position the journal has no live `#trade` for is absent. The one thing the guard
+   * reads off a card, and none of it is a figure: nothing a card holds is ever read into the guard's own (D-388).
    */
-  readonly trades: ReadonlyMap<number, { readonly opened_broker_time_unix: number; readonly has_reason: boolean }>
+  readonly trades: ReadonlyMap<number, TradeNotes & { readonly opened_broker_time_unix: number }>
+}
+
+/** Whether a `#trade` holds a reason, names a setup (its own or its first leg's), and answers the plan question. */
+export interface TradeNotes {
+  readonly has_reason: boolean
+  readonly has_setup: boolean
+  readonly has_adherence: boolean
 }
 
 /** A leg as the guard recorded it (`pyramid_legs`), or is about to (`pyramid-view.ts`). */

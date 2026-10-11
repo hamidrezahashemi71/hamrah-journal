@@ -2,7 +2,7 @@ import { BALANCE_KIND_IDS } from '../../shared/card-kinds/balance.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import { SYNC_ONLY_STOP_COLUMNS, type UpdateCardInput } from '../../shared/schemas/card-input.ts'
 import type { Db } from '../db/connection.ts'
-import { COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER } from './card-columns.ts'
+import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertLinkAllowed, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
@@ -41,7 +41,7 @@ import { visible } from './card-visibility.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', ...SYNC_ONLY_STOP_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -70,20 +70,20 @@ export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Car
   const row = CardSchema.parse(card)
   assertLinkAllowed(db, row, links)
   assertTicketFree(db, row)
-  db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(row)
+  db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(rowOfCard(row))
   return row
 }
 
 export function getCard(db: Db, id: string): Card | null {
   const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM cards WHERE id = ? AND ${visible('live')}`).get(id)
-  return row === undefined ? null : CardSchema.parse(row)
+  return row === undefined ? null : cardOfRow(row)
 }
 
 export function listCardsByDay(db: Db, accountId: string, day: string): Card[] {
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? AND ${visible('live')} ${ORDER}`)
     .all(accountId, day)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /** `month` is 'YYYY-MM'. Months are derived from `day`, never stored (SPEC.md §3). */
@@ -91,7 +91,7 @@ export function listCardsByMonth(db: Db, accountId: string, month: string): Card
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day LIKE ? AND ${visible('live')} ${ORDER}`)
     .all(accountId, `${month}-%`)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /** The counts the month page puts on each day tab. */
@@ -142,7 +142,7 @@ export function listBalanceAffectingCards(db: Db, accountId: string): Card[] {
       `SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND kind IN (${BALANCE_KIND_SLOTS}) AND ${visible('live')} ${ORDER}`,
     )
     .all(accountId, ...BALANCE_KIND_IDS)
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /**
@@ -158,7 +158,7 @@ export function listAllCards(db: Db): Card[] {
   const rows: unknown[] = db
     .prepare(`SELECT ${COLUMNS} FROM cards ORDER BY account_id, day, sort_index, id`)
     .all()
-  return rows.map((row) => CardSchema.parse(row))
+  return rows.map((row) => cardOfRow(row))
 }
 
 /**
@@ -206,7 +206,7 @@ export function updateCard(
   )
   const next = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
 
-  db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(next)
+  db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
 
   return next
 }

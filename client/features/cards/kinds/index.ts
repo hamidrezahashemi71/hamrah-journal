@@ -23,6 +23,7 @@ import { ResultView } from './result/View.tsx'
 import { TradeForm } from './trade/Form.tsx'
 import tradeEn from './trade/locale/en.ts'
 import tradeFa from './trade/locale/fa.ts'
+import { TradeSummary } from './trade/Summary.tsx'
 import { TradeView } from './trade/View.tsx'
 import type { CardFormProps, CardKindUi } from './types.ts'
 
@@ -42,13 +43,13 @@ import type { CardFormProps, CardKindUi } from './types.ts'
  * asks. The other two are answered by iterating the shared registry (the kind picker) and by each
  * Form building its own payload (D-046) — so none of the three is a `switch`.
  *
- * `Summary` is what a folded card keeps (14c §3): a plan and a trade keep their position, prose kinds their first
+ * `Summary` is what a folded card keeps (14c §3): a plan keeps its position, a trade its position and its review line, prose kinds their first
  * line, and a result nothing more than its header, which already carries the money.
  */
 export const CARD_KIND_UI = {
   ANALYSIS: { entry: 'form', View: AnalysisView, Form: AnalysisForm, Summary: FirstLine, words: { en: analysisEn, fa: analysisFa } },
   PLAN: { entry: 'form', View: PlanView, Form: PlanForm, Summary: PositionLine, words: { en: planEn, fa: planFa } },
-  TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: PositionLine, words: { en: tradeEn, fa: tradeFa } },
+  TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: TradeSummary, words: { en: tradeEn, fa: tradeFa } },
   RESULT: { entry: 'form', View: ResultView, Form: ResultForm, Summary: NoLine, words: { en: resultEn, fa: resultFa } },
   NOTE: { entry: 'form', View: NoteView, Form: NoteForm, Summary: FirstLine, words: { en: noteEn, fa: noteFa } },
   // A deposit or a withdrawal (23B-4): written by a sync only; its form edits his text and images (23B-5, D-360).
