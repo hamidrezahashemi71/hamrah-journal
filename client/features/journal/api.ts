@@ -1,6 +1,7 @@
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { api } from '../../app/rpc.ts'
@@ -51,6 +52,11 @@ export interface DayView {
   settlements: Record<string, Card[]>
   /** The mistake tags the live guard's alerts offer on this day's trades (session 6) — derived on the read, stored nowhere. */
   mistake_proposals: MistakeProposal[]
+  /**
+   * The slippage of each stop or target fill on screen — this day's results and the ones in `settlements` — keyed by
+   * the settling card's id (EXIT-PRICE part 1, D-462). Derived on the read, stored nowhere; absent from an older server.
+   */
+  exit_slippage?: ExitSlippages
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

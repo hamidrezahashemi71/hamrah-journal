@@ -1,6 +1,7 @@
 import { netMinor } from '../../../../../shared/money.ts'
 import { CardShell, Money } from '../../../../design/index.ts'
 import { BrokerClock, BrokerCostsLine } from '../../broker-facts/BrokerFacts.tsx'
+import { ExitLine } from '../../broker-facts/ExitFacts.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
@@ -44,6 +45,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
     >
       {/* What the closing deal charged — already inside the net above, shown so it can be read (23B-1d, D-331's expiry). */}
       <BrokerCostsLine facts={card} currency={currency} />
+      {/* What it was filled at, and how far from the stop or the target it was — the second derived, never stored (D-462). */}
+      <ExitLine card={card} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

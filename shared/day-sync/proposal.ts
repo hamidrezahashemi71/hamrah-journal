@@ -24,6 +24,7 @@ export type RowColumns = Partial<Pick<
   | 'symbol' | 'direction' | 'entry_price_scaled' | 'stop_price_scaled' | 'target_price_scaled' | 'volume_lots_hundredths'
   | 'plan_source' | 'mt5_ticket' | 'commission_minor' | 'swap_minor' | 'mt5_broker_time' | 'profit_minor' | 'loss_minor'
   | 'amount_minor' | 'pyramid_id' | 'leg_index' | 'mt5_position_ticket' | StopFillColumn
+  | 'exit_price_scaled' | 'exit_price_scale' | 'exit_reason'
 >> & { readonly occurred_at: string }
 
 /**

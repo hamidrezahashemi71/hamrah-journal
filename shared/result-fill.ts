@@ -1,5 +1,6 @@
 import { brokerStampIso } from './broker-clock.ts'
 import type { Deal } from './schemas/deal.ts'
+import { exitReasonOf, type ExitReason } from './schemas/exit-facts.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { Ticket } from './schemas/primitives.ts'
 import type { TradeRefusal } from './trade-fill.ts'
@@ -35,6 +36,14 @@ export interface ResultFill {
   readonly broker_time: string
   /** The position this deal closed — a number, never a ticket (D-233): what finds the `#trade` it settles. */
   readonly position_id: number
+  /**
+   * **The price the deal was filled at, with the scale it is in, and why it closed** (0024, D-458/D-459) — read and
+   * never computed, and never part of the net above. The scale is the deal's own, kept beside the price because a
+   * `#result` has no symbol to find one by. A null reason is one the connector did not send.
+   */
+  readonly exit_price_scaled: number
+  readonly exit_price_scale: number
+  readonly exit_reason: ExitReason | null
 }
 
 export type ResultFillOutcome = { ok: true; fill: ResultFill } | { ok: false; refusal: ResultRefusal }
@@ -70,6 +79,9 @@ export function resultFillFor(deal: Deal, instruments: readonly Instrument[], ta
       swap_minor: deal.swap_minor,
       broker_time: brokerStampIso(deal.broker_time_unix),
       position_id: deal.position_id,
+      exit_price_scaled: deal.price_scaled,
+      exit_price_scale: deal.price_scale,
+      exit_reason: exitReasonOf(deal.reason),
     },
   }
 }

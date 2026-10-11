@@ -55,6 +55,9 @@ export const COLUMN_NAMES = [
   'plan_adherence',
   'mistake_tags',
   'mt5_position_ticket',
+  'exit_price_scaled',
+  'exit_price_scale',
+  'exit_reason',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

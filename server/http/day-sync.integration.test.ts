@@ -561,6 +561,77 @@ describe('a #result from each closing deal (23B-1d)', () => {
     expect(await balance()).toBe(1_000_000 + HIS_DAY_MINOR)
   })
 
+  /**
+   * **The exit price, its scale and the reason, written with the card and never again** (EXIT-PRICE part 1, 0024).
+   *
+   * Red-proofs, in one run against this file alone: the three left out of the row's `columns` (`result-rows.ts`) —
+   * the first two cases went red, the columns null; a `synced` result re-offered as a row — the last two did.
+   */
+  describe('what the closing deal was filled at, and why', () => {
+    const EXIT = ['exit_price_scaled', 'exit_price_scale', 'exit_reason'] as const
+    const exitOf = (card: Card | undefined) => (card === undefined ? 'no card' : Object.fromEntries(EXIT.map((column) => [column, card[column]])))
+    /** 342001982 was his target and 342133428 his stop (Addendum A's reasons 5 and 4), as a connector that sends them. */
+    const WITH_REASONS: DealsSnapshot = {
+      ...DEALS,
+      deals: DEALS.deals.map((deal) => ({ ...deal, ...(deal.ticket === 'DEAL:342001982' ? { reason: 5 } : deal.ticket === 'DEAL:342133428' ? { reason: 4 } : { reason: 0 }) })),
+    }
+
+    it('writes each result’s exit price at the deal’s own scale, and the reason the connector sent', async () => {
+      const { preview, apply, cards } = await journal(WITH_REASONS)
+      expect((await apply((await preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+      const byTicket = new Map(cards().map((card) => [card.mt5_ticket, card]))
+      expect(exitOf(byTicket.get('DEAL:342001982'))).toEqual({ exit_price_scaled: 415_200, exit_price_scale: 100, exit_reason: 'TARGET' })
+      expect(exitOf(byTicket.get('DEAL:342133428'))).toEqual({ exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: 'STOP' })
+      // A `#trade` holds none of the three, whatever its opening deal's reason was.
+      for (const ticket of OPENINGS) expect(exitOf(byTicket.get(ticket))).toEqual({ exit_price_scaled: null, exit_price_scale: null, exit_reason: null })
+    })
+
+    it('writes the price and leaves the reason not read when an older connector sends none', async () => {
+      const { preview, apply, cards } = await journal()
+      expect((await apply((await preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+      expect(exitOf(cards().find((card) => card.mt5_ticket === 'DEAL:342133428'))).toEqual({ exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: null })
+    })
+
+    /** The same deals, but MetaTrader now answers another price and another reason for each close. */
+    const CHANGED: DealsSnapshot = {
+      ...WITH_REASONS,
+      deals: WITH_REASONS.deals.map((deal) => (CLOSES.includes(deal.ticket) ? { ...deal, price_scaled: deal.price_scaled + 25, reason: 0 } : deal)),
+    }
+
+    it('never overwrites what a result holds: a second sync over changed deals writes nothing', async () => {
+      const first = await journal(WITH_REASONS)
+      expect((await first.apply((await first.preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+      const before = JSON.stringify(first.cards())
+
+      if (fake !== null) await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
+      const again = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
+      mountTerminal(again, await connectorServing(CHANGED), temp.db)
+      const seen = (await (await again.request(`/api/terminal/day-sync?day=${DAY}&account=${first.account.id}`)).json()) as DaySyncAnswer
+      expect(seen.proposal?.ok === true && seen.proposal.synced.map((row) => row.ticket)).toEqual(expect.arrayContaining(CLOSES))
+      expect(seen.proposal?.ok === true && seen.proposal.rows.filter((row) => CLOSES.includes(row.ticket))).toEqual([])
+      const response = await again.request('/api/terminal/day-sync', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ day: DAY, account: first.account.id, fingerprint: seen.fingerprint, ticked: [] }),
+      })
+      expect(response.status).toBe(201)
+      expect(JSON.stringify(first.cards())).toBe(before)
+    })
+
+    /** **Existing blanks are the backfill's alone** (D-461): a sync does not fill a result it already wrote. */
+    it('does not fill a blank on a result already in the journal — that is the backfill’s', async () => {
+      const { preview, apply, cards } = await journal(WITH_REASONS)
+      expect((await apply((await preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+      temp.db.prepare("UPDATE cards SET exit_price_scaled = NULL, exit_price_scale = NULL, exit_reason = NULL WHERE kind = 'RESULT'").run()
+
+      const seen = await preview()
+      expect(seen.proposal?.ok === true && seen.proposal.rows.filter((row) => CLOSES.includes(row.ticket))).toEqual([])
+      expect((await apply(seen.fingerprint, [])).status).toBe(201)
+      for (const ticket of CLOSES) {
+        expect(exitOf(cards().find((card) => card.mt5_ticket === ticket))).toEqual({ exit_price_scaled: null, exit_price_scale: null, exit_reason: null })
+      }
+    })
+  })
+
   /** Linked to the `#trade` he typed, the trade row's id is his card's — and the result settles his card. */
   it('settles the #trade he typed when its row is linked to it', async () => {
     const { account, preview, apply, cards } = await journal()

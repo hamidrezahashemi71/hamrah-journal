@@ -10,6 +10,10 @@ const words: Words<typeof en> = {
   swap: 'سواپ',
   brokerTime: 'زمان بروکر',
   brokerClock: 'ساعت بروکر',
+  // §49, PROPOSED — «اسلیپیج» is the owner's choice (2026-10-12); «حد ضرر» and «حد سود» are §37's, reused.
+  exitPrice: 'قیمت خروج',
+  stopSlippage: 'اسلیپیج حد ضرر',
+  targetSlippage: 'اسلیپیج حد سود',
 }
 
 export default words

@@ -29,6 +29,8 @@ describe('resultFillFor — one closing deal, its net', () => {
       fill: {
         symbol: 'XAUUSD', profit_minor: 526 - 7, loss_minor: 0, mt5_ticket: 'DEAL:342001982',
         commission_minor: -7, swap_minor: 0, broker_time: '2026-10-06T11:42:25', position_id: 385_735_537,
+        // The fixture is a reading from before the connector sent `reason`: the price is kept, the reason is not read.
+        exit_price_scaled: 415_200, exit_price_scale: 100, exit_reason: null,
       },
     })
   })
@@ -62,5 +64,49 @@ describe('resultFillFor — one closing deal, its net', () => {
 
   it('says a ticket a live #result holds is taken', () => {
     expect(resultFillFor(WIN, [XAUUSD], ['DEAL:342001982'])).toEqual({ ok: false, refusal: { reason: 'ticket-taken', ticket: 'DEAL:342001982' } })
+  })
+})
+
+/**
+ * **What the deal was filled at, and why it closed** (EXIT-PRICE part 1, 0024). Read off the deal and nothing else.
+ *
+ * Red-proofs, in one run against this file alone: `exit_price_scale` taken from the instrument's row instead of the
+ * deal; `exitReasonOf` answering `OTHER` for an absent reason; 4 and 5 swapped — the scale, the absent-reason and the
+ * stop-and-target cases went red, and the field-for-field case above with them.
+ */
+describe('resultFillFor — the exit price, its scale and the reason', () => {
+  const exitOf = (deal: Deal) => {
+    const outcome = resultFillFor(deal, [XAUUSD], [])
+    if (!outcome.ok) throw new Error('refused')
+    const { exit_price_scaled, exit_price_scale, exit_reason } = outcome.fill
+    return { exit_price_scaled, exit_price_scale, exit_reason }
+  }
+
+  /** 342133428 closed at 4160.98 with reason 4, his stop; 342001982 at 4152.00 with reason 5, his target (Addendum A). */
+  it('reads his stop and his target by MetaTrader’s own numbers', () => {
+    expect(exitOf({ ...LOSS, reason: 4 })).toEqual({ exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: 'STOP' })
+    expect(exitOf({ ...WIN, reason: 5 })).toEqual({ exit_price_scaled: 415_200, exit_price_scale: 100, exit_reason: 'TARGET' })
+  })
+
+  it.each([0, 1, 2, 3, 6, 7, 8, 9, 42])('reads reason %i — a hand close, an expert, a stop-out, one not yet invented — as OTHER', (reason) => {
+    expect(exitOf({ ...WIN, reason }).exit_reason).toBe('OTHER')
+  })
+
+  it('reads a deal with no reason as not read — null, never OTHER', () => {
+    expect('reason' in WIN).toBe(false)
+    expect(exitOf(WIN).exit_reason).toBeNull()
+  })
+
+  it('keeps the scale the deal came with, not the one the journal’s row holds', () => {
+    // A US30 deal at one decimal against a row that (wrongly) says two: the integer keeps the scale it was read at.
+    expect(exitOf({ ...WIN, price_scaled: 467_215, price_scale: 10 })).toMatchObject({ exit_price_scaled: 467_215, exit_price_scale: 10 })
+  })
+
+  it('never lets the price into the net', () => {
+    const cheap = resultFillFor({ ...WIN, price_scaled: 1 }, [XAUUSD], [])
+    const dear = resultFillFor({ ...WIN, price_scaled: 999_999_999 }, [XAUUSD], [])
+    if (!cheap.ok || !dear.ok) throw new Error('refused')
+    expect([cheap.fill.profit_minor, cheap.fill.loss_minor]).toEqual([dear.fill.profit_minor, dear.fill.loss_minor])
+    expect([cheap.fill.profit_minor, cheap.fill.loss_minor]).toEqual([519, 0])
   })
 })

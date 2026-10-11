@@ -34,7 +34,21 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'client/features/cards/kinds/trade/stops/stopLines.ts': 'the card\'s labelled lines',
   'client/features/day-sync/SyncStops.tsx': 'the preview\'s lines',
   'client/features/cards/kinds/trade/outcome/OutcomeLine.tsx': 'the outcome line prints the stop at close — R is shared/trade-outcome.ts\'s, which must stay off this list',
+  // The one file that computes from them (EXIT-PRICE part 1, D-462), and what it computes is neither risk, R:R nor
+  // money: a price difference between an exit and the level it was a fill of. Shown, stored nowhere.
+  'shared/exit-slippage.ts': 'slippage — the exit price against the stop or target at close; a price difference, never risk, R or money',
 }
+
+/**
+ * **A `#result`'s exit facts are not money** (0024, EXIT-PRICE part 1 — the owner's item 5). The price, its scale and
+ * the reason never enter the balance, P/L or R: the files that compute those must never name them. A second list on
+ * the same mechanism, not an addition to the one above.
+ */
+const EXIT_FACTS = /\bexit_(?:price_scaled|price_scale|reason)\b/
+const MONEY_AND_R = [
+  'shared/risk.ts', 'shared/trade-outcome.ts', 'shared/money.ts', 'shared/card-kinds/balance.ts', 'shared/card-kinds/types.ts',
+  'server/domain/balance.ts', 'client/features/cards/risk/PositionSummary.tsx', 'client/features/cards/risk/recompute.ts',
+]
 
 const naming = SCANNED_DIRECTORIES
   .flatMap((directory) => sourceFilesUnder(directory))
@@ -55,5 +69,15 @@ describe('the shown-only stops', () => {
     for (const file of ['shared/risk.ts', 'client/features/cards/risk/PositionSummary.tsx', 'client/features/cards/risk/recompute.ts']) {
       expect(SHOWN_ONLY.test(readFileSync(join(ROOT, file), 'utf8')), file).toBe(false)
     }
+  })
+})
+
+describe('a result’s exit price, its scale and its reason', () => {
+  it('are never named by the balance, the P/L, R or the risk arithmetic', () => {
+    for (const file of MONEY_AND_R) expect(EXIT_FACTS.test(readFileSync(join(ROOT, file), 'utf8')), file).toBe(false)
+  })
+
+  it('are named somewhere — by the kind that declares them — so the pattern is not one that matches nothing', () => {
+    expect(EXIT_FACTS.test(readFileSync(join(ROOT, 'shared/card-kinds/result.ts'), 'utf8'))).toBe(true)
   })
 })

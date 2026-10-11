@@ -95,6 +95,12 @@ def normalize_deal(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
     seconds on the broker's clock, and the journal keeps it verbatim beside the
     instant it derives from it, so a later fault in that derivation is recoverable
     rather than baked in (`PHASE2_MT5_FILL_SPEC.md` section 5).
+
+    `reason` goes out as MetaTrader's own number (EXIT-PRICE part 1, D-459). It
+    is what says a closing deal WAS the stop (4) or the target (5), which nothing
+    else read here can: the journal decides what each number means, and this
+    side names none of them. No new call - `history_deals_get` already returned
+    it, and the guard allows calls, not fields (D-237).
     """
     ticket = int(raw["ticket"])
     type_word = DEAL_TYPES.get(raw["type"])
@@ -119,6 +125,7 @@ def normalize_deal(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
         "profit_minor": signed_minor(raw["profit"], f"deal {ticket} profit"),
         "fee_minor": signed_minor(raw["fee"], f"deal {ticket} fee"),
         "broker_time_unix": int(raw["time"]),
+        "reason": int(raw["reason"]),
     }
 
 

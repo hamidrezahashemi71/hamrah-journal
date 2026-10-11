@@ -8,6 +8,13 @@ const words = {
   brokerTime: 'Broker time',
   /** Under the card's own time: `broker 11:35:33`. */
   brokerClock: 'broker',
+  /**
+   * The price a closing deal was filled at, and how far that was from the stop or the target it was
+   * (EXIT-PRICE part 1) — `FARSI_COPY_REVIEW.md` §49, **PROPOSED**. `Exit price 4160.48 · stop slippage −0.25`.
+   */
+  exitPrice: 'Exit price',
+  stopSlippage: 'stop slippage',
+  targetSlippage: 'target slippage',
 }
 
 export default words

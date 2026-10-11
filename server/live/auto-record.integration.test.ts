@@ -189,6 +189,28 @@ describe('the cards it writes', () => {
     expect(cardOf(SECOND)).toMatchObject({ profit_minor: 0, loss_minor: 1_035, commission_minor: -35, settles_card_id: trade.id })
   })
 
+  /**
+   * **Each result carries what its own exit deal was filled at, and why** (EXIT-PRICE part 1, 0024) — the day sync's
+   * one writer (D-423), so the same three columns. A partial close by hand at 4152.50, then the stop at 4129.75.
+   * Red first, against this file alone: with the three left out of the row's `columns` both results held nulls.
+   */
+  it('writes each #result’s exit price, its scale and the reason, and none of them on the #trade', async () => {
+    const partial = { ...PARTIAL, price_scaled: 415_250, reason: 0 }
+    const stopped = { ...CLOSED, price_scaled: 412_975, reason: 4 }
+    const guard = guardOn()
+    await seen(guard, AT_ENTRY)
+    await seen(guard, { ...AT_PARTIAL, deals: [OPENED, partial] })
+    await seen(guard, { ...AT_CLOSE, deals: [OPENED, partial, stopped] })
+    expect(cardOf(FIRST)).toMatchObject({ exit_price_scaled: 415_250, exit_price_scale: 100, exit_reason: 'OTHER' })
+    expect(cardOf(SECOND)).toMatchObject({ exit_price_scaled: 412_975, exit_price_scale: 100, exit_reason: 'STOP' })
+    expect(cardOf(TRADE)).toMatchObject({ exit_price_scaled: null, exit_price_scale: null, exit_reason: null })
+
+    // A later look, MetaTrader now answering another price for the same deals: nothing is written over.
+    const before = JSON.stringify(cards())
+    await seen(guard, { ...AT_CLOSE, deals: [OPENED, { ...partial, price_scaled: 1 }, { ...stopped, price_scaled: 1, reason: 5 }] })
+    expect(JSON.stringify(cards())).toBe(before)
+  })
+
   /** The journal was started after the position had come and gone: one look writes all three, the trade before its results. */
   it('writes a position that opened and closed before it looked, whole', async () => {
     await seen(guardOn(), AT_CLOSE)

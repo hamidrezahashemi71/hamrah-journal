@@ -46,6 +46,10 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/accounts.ts#countAccountChildren': 'deleting the account destroys deleted cards too; the true count includes them',
   'server/repository/accounts.ts#countJournal': 'a restore replaces deleted cards too, and the backup side of the dialog counts them',
   'server/repository/accounts.ts#deleteAccount': "a deleted card's image files go with its account",
+  // EXIT-PRICE part 1 (D-463): the one-time backfill, and only it. No page reads through either.
+  'server/repository/card-exit.ts#fillExitFacts': 'the backfill fills a deleted result too: restoring it must bring back a whole card, and it stays deleted',
+  'server/repository/card-exit.ts#countExitFacts': 'compares the journal with its pre-backfill image, row for row — the whole table on both sides',
+  'server/repository/card-exit.ts#journalShape': 'the same comparison: every card the journal holds, deleted ones too, against every card the image holds',
 }
 
 interface CardsQuery {

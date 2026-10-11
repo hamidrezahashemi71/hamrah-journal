@@ -3,6 +3,7 @@ import { Fragment, type ReactNode } from 'react'
 import { formatMinor } from '../../../../shared/money.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { brokerClockText, brokerStampText, hasBrokerFacts, type BrokerFacts } from './brokerFacts.ts'
+import { exitPriceText, type ExitPrice } from './exitFacts.ts'
 import { BROKER_FACTS_WORDS } from './locale/index.ts'
 import styles from './BrokerFacts.module.css'
 
@@ -16,7 +17,8 @@ import styles from './BrokerFacts.module.css'
  */
 
 interface FactsProps {
-  facts: Partial<BrokerFacts> | undefined
+  /** A `#result` carries its exit price too (0024); on every other card those two keys are null and nothing is drawn. */
+  facts: Partial<BrokerFacts & ExitPrice> | undefined
   currency: string
 }
 
@@ -81,6 +83,8 @@ export function BrokerFactsReadout({ facts, currency }: FactsProps) {
     [words.commission, money(facts.commission_minor, currency)],
     [words.swap, money(facts.swap_minor, currency)],
     [words.brokerTime, facts.mt5_broker_time === null || facts.mt5_broker_time === undefined ? null : brokerStampText(facts.mt5_broker_time)],
+    // What the closing deal was filled at (EXIT-PRICE part 1) — the card's own column, so the screen is held to the row.
+    [words.exitPrice, exitPriceText(facts)],
   ]
   return (
     <div className={styles.readout} aria-live="polite">

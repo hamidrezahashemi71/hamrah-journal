@@ -234,6 +234,18 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'figure:Commission', columns: ['commission_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.commission_minor },
     { key: 'figure:Swap', columns: ['swap_minor'], screen: (text) => money(text.split(' ')[0] ?? ''), row: ({ row }) => row.swap_minor },
     { key: 'figure:Broker time', columns: ['mt5_broker_time'], screen: (text) => (blank(text) ? null : text.replace(' ', 'T')), row: ({ row }) => row.mt5_broker_time },
+    /**
+     * **What the closing deal was filled at (0024, EXIT-PRICE part 1)** — in the same read-out, and **not `optional`**
+     * for the same reason: a typed result shows none and holds null, which agree. Read at the row's own
+     * `exit_price_scale`, which is why that column is accounted for here and not below: the figure on screen is the
+     * two of them together, and a scale that did not match the price would print a different number.
+     */
+    {
+      key: 'figure:Exit price',
+      columns: ['exit_price_scaled', 'exit_price_scale'],
+      screen: (text, { row }) => (blank(text) || row.exit_price_scale === null ? null : parseDecimalToScaled(text, row.exit_price_scale, 'exit price')),
+      row: ({ row }) => row.exit_price_scaled,
+    },
   ],
   NOTE: [asIs('Note', 'body')],
   /**
@@ -320,6 +332,12 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
   RESULT: {
     settles_card_id: 'the trade it settles; written by the day sync, never a field (D-330, D-334)',
     mt5_ticket: 'the closing deal it was filled from; written by the sync, never a field (D-233, D-331)',
+    /**
+     * Why the deal closed (0024). Never a field, and not a figure of the form: the card shows it as the *name* of the
+     * slippage beside the exit price ("stop slippage"), which is another card's data too — the trade's stop at close —
+     * and so is `exit-price.spec.ts`'s to hold, not this table's.
+     */
+    exit_reason: 'why MetaTrader says it closed; written by the sync, never a field (D-459) — shown as the slippage\'s name',
   },
 }
 

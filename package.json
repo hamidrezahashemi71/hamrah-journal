@@ -26,6 +26,7 @@
     "db:reset": "node server/db/reset.ts",
     "db:migrate": "node server/db/migrate-cli.ts",
     "db:check-rb": "node server/db/rb-check-cli.ts",
+    "backfill:exit-price": "node server/db/backfill-exit-price-cli.ts",
     "notify:test": "node server/dev/notify-test.ts",
     "connector": "cd connector/src && python -m hamrah_journal_connector run",
     "test:connector": "cd connector && python -m pytest -p no:cacheprovider"

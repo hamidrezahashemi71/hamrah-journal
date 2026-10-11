@@ -5,6 +5,7 @@ from fake_mt5 import (
     SELL_LIMIT_015,
     CANCELLED_ORDERS,
     BIG_IN,
+    BIG_OUT,
     DEPOSIT,
     GOLD_IN,
     GOLD_IN_ORDER,
@@ -119,7 +120,14 @@ class TestNormalizeDeal:
             "profit_minor": 0,
             "fee_minor": 0,
             "broker_time_unix": 1791286533,
+            "reason": 0,
         }
+
+    def test_a_closing_deal_says_why_it_closed_in_metatraders_own_number(self):
+        """4 is his stop and 5 his target, as measured (Addendum A). The number goes
+        out as it is: which of them the journal tells apart is the journal's."""
+        assert normalize_deal(BIG_OUT._asdict(), 2)["reason"] == 4
+        assert normalize_deal(GOLD_OUT._asdict(), 2)["reason"] == 5
 
     def test_the_closing_deal_carries_the_profit_and_its_own_ticket(self):
         wire = normalize_deal(GOLD_OUT._asdict(), 2)

@@ -1750,3 +1750,28 @@ As the first three were asked:
    keep neutral, or his long wording word for word?
 3. R17 as one list — «هنوز مانده: دلیل، ستاپ، پاسخ پلن» — for every case, or keep §44's «دلیل معاملهٔ … را بنویسید.» when only
    the reason is missing?
+
+## 49. A result's exit price and its slippage (EXIT-PRICE part 1, D-458 … D-462) — **PROPOSED**; «اسلیپیج» as he chose it (2026-10-12)
+
+Asked in the session's dialog and answered: the word for *slippage* is **«اسلیپیج»**, not «لغزش»; and the figure reads
+as a price difference with the level named. **Not asked, so PROPOSED and his to correct:** «قیمت خروج», and the two
+compounds built from his word. Reused, not re-asked: «حد ضرر» and «حد سود» (§37, the stop lines' `SL` / `TP` in words).
+Prices and the signed difference stay Latin and isolated; the minus is a real `−`, as on the R multiple, and a fill
+exactly at the level prints `0.00` with no sign. Negative is worse for him — a sign, not a word, so nothing is translated.
+
+The same three words serve both places: the `#result` card's own line, and each close in the `#trade`'s outcome line
+(§39), whose approved `closed` label is unchanged — `بسته شد، ساعت بروکر 12:17:03 · 4400.00 12:40:10 · 4390.75 · اسلیپیج حد ضرر −0.25`.
+
+The words are in `client/features/cards/broker-facts/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `exitPrice` | the result's line under its commission and swap; the result form's read-out | Exit price 4390.75 | قیمت خروج 4390.75 |
+| `stopSlippage` — **«اسلیپیج» is his choice** | beside the exit price, when MetaTrader says the exit was the stop | stop slippage −0.25 | اسلیپیج حد ضرر −0.25 |
+| `targetSlippage` — **«اسلیپیج» is his choice** | the same, when the exit was the target | target slippage +0.10 | اسلیپیج حد سود +0.10 |
+
+Questions for his ruling:
+1. «قیمت خروج» for *exit price* — or «قیمت بسته شدن», which sits closer to §39's «بسته شد»?
+2. «اسلیپیج حد ضرر» / «اسلیپیج حد سود» — or the level second, «اسلیپیج از حد ضرر»?
+3. On the card the two read as labels over figures; in the outcome line they run in a sentence after the time. One
+   wording for both, as now — or a shorter one in the outcome line (e.g. «اسلیپیج −0.25», the level unnamed there)?

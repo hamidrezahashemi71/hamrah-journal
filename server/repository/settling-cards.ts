@@ -23,3 +23,18 @@ export function listSettlingCards(db: Db, accountId: string, cardIds: readonly s
     .all(accountId, ...cardIds)
   return rows.map((row) => cardOfRow(row))
 }
+
+/**
+ * **The live cards these ids name — the other direction of the same link** (EXIT-PRICE part 1, D-462): the cards a
+ * day's settling cards settle, wherever *they* are filed. A result is filed on its closing deal's day, so the trade
+ * it settles may be on an earlier one, and its slippage is read against that trade's stop at close.
+ *
+ * Account-scoped and live-only for `listSettlingCards`' reasons. Names no kind.
+ */
+export function listSettledCards(db: Db, accountId: string, cardIds: readonly string[]): Card[] {
+  if (cardIds.length === 0) return []
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND id IN (${cardIds.map(() => '?').join(', ')}) AND ${visible('live')} ${ORDER}`)
+    .all(accountId, ...cardIds)
+  return rows.map((row) => cardOfRow(row))
+}

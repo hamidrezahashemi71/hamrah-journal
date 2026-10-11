@@ -5,6 +5,7 @@ import { tradeOutcome } from '../../../../../../shared/trade-outcome.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { Money } from '../../../../../design/index.ts'
 import { brokerClockText } from '../../../broker-facts/brokerFacts.ts'
+import { ExitFigures } from '../../../broker-facts/ExitFacts.tsx'
 import { formatRr } from '../../../risk/format.ts'
 import { useSettlingCards } from '../../../settlements/settlements.ts'
 import { OUTCOME_WORDS } from './locale/index.ts'
@@ -15,7 +16,8 @@ const R = 'R'
 const NO_R = '—'
 
 /**
- * **How the trade ended, on the trade's own card** (UX-2, D-382): when it was closed on the broker's clock, the whole
+ * **How the trade ended, on the trade's own card** (UX-2, D-382): when it was closed on the broker's clock — and, since
+ * EXIT-PRICE part 1, at what price and how far from its stop or target, one entry per close — the whole
  * trade's net, that net as a multiple of the initial risk, and the stop at close. Derived each time from the cards
  * that settle it (`tradeOutcome`); nothing here is stored, and a trade nothing settles says so.
  *
@@ -55,6 +57,8 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
             ) : (
               <bdi dir="ltr">{brokerClockText(close.broker_time, card.day)}</bdi>
             )}
+            {/* That close's own exit price, and its slippage when it was the stop or the target (D-462) — not R's. */}
+            {settling.filter((one) => one.id === close.id).map((one) => <ExitFigures key={one.id} card={one} />)}
           </span>
         ))}
       </span>

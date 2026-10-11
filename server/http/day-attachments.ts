@@ -1,10 +1,12 @@
+import { exitSlippages } from '../../shared/exit-slippage.ts'
 import { mistakeProposals } from '../../shared/mistakes/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { listAlertsNaming } from '../repository/alert-events.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
+import { listInstruments } from '../repository/instruments.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
-import { listSettlingCards } from '../repository/settling-cards.ts'
+import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 
 /**
  * **What rides along with a day's cards** — one query each for the whole day, never one per card (an N+1 that grows
@@ -17,15 +19,26 @@ import { listSettlingCards } from '../repository/settling-cards.ts'
  * - `mistake_proposals`: the mistake tags a live-guard alert offers on the day's trades (session 6) — derived here from
  *   the alerts that name each card's position, **on any day**, and stored nowhere. He applies one by a click, or not.
  *
+ * - `exit_slippage`: the slippage of every card on screen that settles another and was a stop or a target fill
+ *   (EXIT-PRICE part 1, D-462) — the day's own, and the ones in `settlements` — keyed by the settling card's id,
+ *   derived here from stored facts and stored nowhere. The card it settles may be on another day: one more query.
+ *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
 export function dayAttachments(db: Db, accountId: string, dayCards: readonly Card[]) {
   const ids = dayCards.map((card) => card.id)
+  const settling = listSettlingCards(db, accountId, ids)
   const settlements: Record<string, Card[]> = {}
-  for (const card of listSettlingCards(db, accountId, ids)) {
+  for (const card of settling) {
     if (card.settles_card_id !== null) (settlements[card.settles_card_id] ??= []).push(card)
   }
   const positions = dayCards.flatMap((card) => (card.mt5_position_ticket === null ? [] : [card.mt5_position_ticket]))
   const mistake_proposals = mistakeProposals(dayCards, listAlertsNaming(db, accountId, positions))
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals }
+
+  // What the day's own cards settle and the day does not hold: read once, by id.
+  const elsewhere = dayCards.flatMap((card) => (card.settles_card_id === null || ids.includes(card.settles_card_id) ? [] : [card.settles_card_id]))
+  const settled = [...dayCards, ...listSettledCards(db, accountId, [...new Set(elsewhere)])]
+  const exit_slippage = exitSlippages([...dayCards, ...settling], settled, listInstruments(db))
+
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage }
 }

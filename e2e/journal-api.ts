@@ -1,6 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 
 import type { CreateCardInput } from '../shared/schemas/card-input.ts'
+import { EXIT_FACT_COLUMNS } from '../shared/schemas/exit-facts.ts'
 import { localDay } from '../shared/time.ts'
 
 /**
@@ -22,6 +23,18 @@ export function todayAndYesterday(): { today: string; yesterday: string } {
   const now = new Date()
   const before = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12)
   return { today: localDay(now), yesterday: localDay(before) }
+}
+
+/**
+ * **The columns of a sync row that only a sync may write**, which the create route therefore refuses: the position
+ * behind a `#trade` (0023) and a `#result`'s three exit facts (0024, D-460). The specs that stand in for the day sync
+ * write its rows through the form's own create — there is no connector to sync from (D-241) — so they leave these out.
+ * What a real sync writes into them is the integration tests' to hold.
+ */
+const SYNC_ONLY = ['mt5_position_ticket', ...EXIT_FACT_COLUMNS] as readonly string[]
+
+export function withoutSyncOnly(columns: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(columns).filter(([column]) => !SYNC_ONLY.includes(column)))
 }
 
 export async function postCard(page: Page, card: CreateCardInput): Promise<{ id: string }> {

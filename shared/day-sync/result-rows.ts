@@ -92,6 +92,8 @@ export function resultRows(input: ResultRowsInput): ResultRows {
         profit_minor: fill.profit_minor, loss_minor: fill.loss_minor, mt5_ticket: fill.mt5_ticket,
         commission_minor: fill.commission_minor, swap_minor: fill.swap_minor, mt5_broker_time: fill.broker_time,
         occurred_at: occurredAt,
+        // 0024: what the deal was filled at and why it closed — written with the card, and never again by a sync.
+        exit_price_scaled: fill.exit_price_scaled, exit_price_scale: fill.exit_price_scale, exit_reason: fill.exit_reason,
       },
       plan: null,
       settles,

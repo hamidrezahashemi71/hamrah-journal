@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
-import { BrokerTimeSchema, IdSchema, MinorAmountSchema, TicketSchema } from '../schemas/primitives.ts'
+import { ExitPriceScaleSchema, ExitReasonSchema } from '../schemas/exit-facts.ts'
+import { BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, TicketSchema } from '../schemas/primitives.ts'
 import type { CardKindDefinition } from './types.ts'
 
 /**
@@ -34,6 +35,14 @@ export const ResultPayloadSchema = z.strictObject({
    * `settlesLinkRefusal` (`link.ts`) the way `from_plan_card_id` is by `planLinkRefusal`.
    */
   settles_card_id: IdSchema.nullable().default(null),
+  /**
+   * **The price that closing deal was filled at, the scale it is in, and why MetaTrader says it closed** — 0024
+   * (`exit-facts.ts`). Read from the deal when the sync creates the result; null on one he typed, which cannot type
+   * them. **Not money**: neither list of terms below names them, and the slippage they give is derived, never stored.
+   */
+  exit_price_scaled: ScaledPriceSchema.nullable().default(null),
+  exit_price_scale: ExitPriceScaleSchema.nullable().default(null),
+  exit_reason: ExitReasonSchema.nullable().default(null),
 })
 
 export const resultKind = {

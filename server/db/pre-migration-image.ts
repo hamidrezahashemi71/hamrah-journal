@@ -84,11 +84,19 @@ export interface ImageRequest {
   readonly backupsRoot: string
   readonly pending: readonly string[]
   readonly now: Date
+  /**
+   * **For the one caller that is not a migration** (EXIT-PRICE part 1's backfill, D-463): the folder's name in place
+   * of `pre-migration-<version>`, and what to check on the copy in place of "none of `pending` is applied". Both
+   * optional and both defaulted to exactly what this always did, so a migration's image is the same image, taken the
+   * same way — `scope-warden`'s condition for sharing this file rather than rewriting it.
+   */
+  readonly label?: string
+  readonly verify?: (imageFile: string) => void
 }
 
 /** Where the image went. Throws rather than returning a partial one — a half-copy is not a backup. */
-export function imageBeforeMigrations({ db, dbFile, backupsRoot, pending, now }: ImageRequest): string {
-  const target = path.join(backupsRoot, `pre-migration-${versionLabel(pending)}-${stampOf(now)}`)
+export function imageBeforeMigrations({ db, dbFile, backupsRoot, pending, now, label, verify }: ImageRequest): string {
+  const target = path.join(backupsRoot, `${label ?? `pre-migration-${versionLabel(pending)}`}-${stampOf(now)}`)
 
   try {
     fs.mkdirSync(target, { recursive: true })
@@ -116,7 +124,9 @@ export function imageBeforeMigrations({ db, dbFile, backupsRoot, pending, now }:
       db.exec('ROLLBACK')
     }
 
-    assertImagePredates(path.join(target, path.basename(dbFile)), pending)
+    const imageFile = path.join(target, path.basename(dbFile))
+    if (verify === undefined) assertImagePredates(imageFile, pending)
+    else verify(imageFile)
 
     /*
       Reading the image put SQLite into WAL mode against the copy, which leaves a `-wal` and a `-shm`
@@ -136,7 +146,7 @@ export function imageBeforeMigrations({ db, dbFile, backupsRoot, pending, now }:
     // Leave nothing behind that could be mistaken for a usable image.
     fs.rmSync(target, { recursive: true, force: true })
     throw new Error(
-      `pre-migration image failed, so no migration was applied: ${cause instanceof Error ? cause.message : String(cause)}`,
+      `${label === undefined ? 'pre-migration image failed, so no migration was applied' : `${label} image failed, so nothing was written`}: ${cause instanceof Error ? cause.message : String(cause)}`,
       { cause },
     )
   }

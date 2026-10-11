@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { CARD_KINDS } from '../card-kinds/index.ts'
 import { CardRowSchema } from './card.ts'
+import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { patchOf } from './patch.ts'
 
 /**
@@ -24,11 +25,24 @@ export const SYNC_ONLY_STOP_COLUMNS = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
 ] as const
 
-/** A card created by a request: none of the six, nor the position behind it (0023) — only the day sync writes them. */
+/**
+ * A card created by a request: none of the six, nor the position behind it (0023), nor a result's exit facts (0024) —
+ * only the day sync writes them.
+ */
 export const NO_RECORDED_STOPS = {
   stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
   startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null, mt5_position_ticket: null,
-} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket', null>
+  exit_price_scaled: null, exit_price_scale: null, exit_reason: null,
+} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | (typeof EXIT_FACT_COLUMNS)[number], null>
+
+/**
+ * **A `#result`'s exit facts are MetaTrader's alone** (0024, D-460) — absent from the create and the patch, and from
+ * the repository's UPDATE. The price, its scale and the reason are what the closing deal said; a request that could
+ * send them could put another deal's price beside this deal's ticket.
+ */
+const EXIT_FACTS = {
+  exit_price_scaled: true, exit_price_scale: true, exit_reason: true,
+} as const satisfies Record<(typeof EXIT_FACT_COLUMNS)[number], true>
 
 const SYNC_ONLY_STOPS = {
   stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true,
@@ -64,6 +78,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   /** The position behind a `#trade` is the broker's fact, written by the sync alone (0023) — as the stops are. */
   mt5_position_ticket: true,
   ...SYNC_ONLY_STOPS,
+  ...EXIT_FACTS,
 }).partial({
   day: true,
   occurred_at: true,
@@ -138,6 +153,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   /** Write-once with the ticket it belongs to (0023): which position this card's deal opened is never his to edit. */
   mt5_position_ticket: true,
   ...SYNC_ONLY_STOPS,
+  ...EXIT_FACTS,
 }))
 
 /**

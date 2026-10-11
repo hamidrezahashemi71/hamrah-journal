@@ -15,6 +15,7 @@ import { bindingOf } from '../shared/terminal-fill.ts'
 import { localDay } from '../shared/time.ts'
 import { openDayOf } from './account-api.ts'
 import { readForm } from './form-cases.ts'
+import { withoutSyncOnly } from './journal-api.ts'
 import { screenVsRow } from './screen-vs-row.ts'
 
 /**
@@ -97,8 +98,8 @@ async function serve(page: Page, accountId: string, login: number, read: DealsSn
     const rows = now.proposal.rows.filter((row: SyncRow) => body.ticked.includes(row.ticket))
     const written: Card[] = []
     for (const row of rows) {
-      // The stand-in writes through the form's own create, which rightly refuses the position: only the sync writes it (0023).
-      const columns = Object.fromEntries(Object.entries(row.columns).filter(([column]) => column !== 'mt5_position_ticket'))
+      // The stand-in writes through the form's own create, which rightly refuses what only the sync writes (0023, 0024).
+      const columns = withoutSyncOnly(row.columns)
       const response = await page.request.post('/api/cards', { data: { ...columns, account_id: accountId, day: DAY, kind: row.kind } })
       expect(response.ok(), await response.text()).toBe(true)
       written.push((await response.json()) as Card)

@@ -102,6 +102,14 @@ export const DealSchema = z.strictObject({
   fee_minor: MinorAmountSchema,
   /** Whole seconds on the BROKER's clock, verbatim. Not an instant until something measures the offset. */
   broker_time_unix: z.int().positive(),
+  /**
+   * **MetaTrader's own number for why the deal happened** (EXIT-PRICE part 1, D-459) — what says a closing deal was
+   * the stop or the target. Which numbers the journal tells apart is `exitReasonOf`'s (`exit-facts.ts`).
+   *
+   * **Optional, and that is the point**: a connector from before it does not send the key, and its reading must stay
+   * readable. Absent is *not read* — never a reason of its own.
+   */
+  reason: z.int().nonnegative().optional(),
 })
 
 /**

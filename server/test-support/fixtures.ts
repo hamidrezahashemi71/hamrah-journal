@@ -83,6 +83,7 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     pyramid_id: null,
     leg_index: null,
     setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null, mt5_position_ticket: null,
+    exit_price_scaled: null, exit_price_scale: null, exit_reason: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
@@ -212,15 +213,23 @@ export function accountBefore0016(account: Account): Omit<Account, 'archived_at'
 /** 0023's five (session 6): how a trade was taken, and the position behind it. */
 export const CARD_COLUMNS_OF_0023: readonly string[] = ['setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket']
 
-/** A card as the table holds it **before migration 0023**, for the migration tests that stop at 0021 or 0022. */
-export function cardBefore0023(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0023.includes(column)))
+/** 0024's three (EXIT-PRICE part 1): a result's exit price, its scale, and why it closed. */
+export const CARD_COLUMNS_OF_0024: readonly string[] = ['exit_price_scaled', 'exit_price_scale', 'exit_reason']
+
+/** A card as the table holds it **before migration 0024**, for the migration test that stops at 0023. */
+export function cardBefore0024(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0024.includes(column)))
 }
 
-/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), 0021's two (5L-B2), and 0023's five. */
+/** A card as the table holds it **before migration 0023**, for the migration tests that stop at 0021 or 0022. */
+export function cardBefore0023(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(cardBefore0024(card)).filter(([column]) => !CARD_COLUMNS_OF_0023.includes(column)))
+}
+
+/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), 0021's two (5L-B2), 0023's five, 0024's three. */
 export const CARD_COLUMNS_SINCE_0017: readonly string[] = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
-  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023,
+  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023, ...CARD_COLUMNS_OF_0024,
 ]
 
 /**
