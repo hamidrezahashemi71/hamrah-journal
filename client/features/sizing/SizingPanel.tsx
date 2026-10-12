@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
+import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
 import { formatMinor } from '../../../shared/money.ts'
@@ -17,6 +18,9 @@ import { SIZING_WORDS } from './locale/index.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
 import styles from './SizingPanel.module.css'
 
+/** The price the "enter a price like …" example is written at, in the symbol's own decimals: 4150.00, or 4150.000. */
+const EXAMPLE_PRICE = 4150
+
 /**
  * **The sizing panel: what the next entry may risk, before he makes it** (5L-B2; Addendum B §6). A fold under the
  * guard's strip, on today's page, while the guard is watching this account.
@@ -28,12 +32,18 @@ import styles from './SizingPanel.module.css'
  *
  * Every figure is `sizingAnswer`'s, from the guard's last status — the same formulas R11 judges by. It needs no
  * recorder: an account judged from the connector alone is sized the same way.
+ *
+ * **Sized with the watched account's own definition** (INSTR-1, 0027), and one line says which: two brokers quote one
+ * symbol at two scales, so a size is only as right as the definition it came from. An account that defines nothing
+ * yet is told where to define a symbol, in place of boxes that could price nothing.
  */
-export function SizingPanel({ budget, sizing, instruments, currency }: {
+export function SizingPanel({ budget, sizing, instruments, accountName, currency }: {
   budget: BudgetStatus | null
   /** Null when today's deals were not read: then nothing is sized, and the panel says so. */
   sizing: SizingStatus | null
+  /** This account's definitions — never another's (`definitionFor` refuses a list that spans two). */
   instruments: readonly Instrument[]
+  accountName: string
   currency: string
 }) {
   const words = useWords(SIZING_WORDS)
@@ -46,7 +56,7 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
   const [setup, setSetup] = useState('')
   const fixedExitPlan = hasOwnExitPlan(setup === '' ? null : setup)
 
-  const instrument = instruments.find((row) => row.symbol === symbol) ?? null
+  const instrument = definitionFor(instruments, symbol)
   /** `null` for an empty box, `undefined` for one that does not read as a price of this symbol. */
   const priceOf = (text: string): number | null | undefined => {
     if (text.trim() === '' || instrument === null) return null
@@ -60,7 +70,7 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
   const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
 
   const priceBox = (name: keyof typeof texts, label: string, read: number | null | undefined) => (
-    <Field label={label} {...(read === undefined ? { error: words.unreadable } : {})}>
+    <Field label={label} {...(read === undefined && instrument !== null ? { error: words.unreadable(formatScaled(EXAMPLE_PRICE * instrument.price_scale, instrument.price_scale)) } : {})}>
       {({ id, describedBy, invalid }) => (
         <TextInput
           id={id} aria-describedby={describedBy} invalid={invalid} inputMode="decimal" dir="ltr" value={texts[name]} data-sizing-input={name}
@@ -69,6 +79,15 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
       )}
     </Field>
   )
+
+  if (instruments.length === 0) {
+    return (
+      <details className={styles.panel} data-sizing>
+        <summary className={styles.title}>{words.title}</summary>
+        <p className={styles.note} role="status" data-sizing-empty>{words.noInstruments}</p>
+      </details>
+    )
+  }
 
   return (
     <details className={styles.panel} data-sizing>
@@ -95,6 +114,7 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
         {priceBox('stop', risk.position.stop, stop)}
         {priceBox('target', risk.position.target, target)}
       </div>
+      {instrument !== null && <Source instrument={instrument} accountName={accountName} money={money} />}
       <Field label={review.setup.label}>
         {({ id, describedBy, invalid }) => (
           <Select id={id} aria-describedby={describedBy} invalid={invalid} value={setup} data-sizing-input="setup" onChange={(event) => { setSetup(event.target.value) }}>
@@ -109,7 +129,7 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
       ) : symbol === '' ? null : (
         <Answer
           answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan })}
-          sizing={sizing} priced={instrument !== null} money={money}
+          sizing={sizing} priced={instrument !== null} maxLot={instrument?.max_lot ?? null} money={money}
         />
       )}
       {budget?.lock?.state === 'active' && sizing !== null && <LockStops stops={sizing.lock_stops} />}
@@ -117,10 +137,33 @@ export function SizingPanel({ budget, sizing, instruments, currency }: {
   )
 }
 
-function Answer({ answer, sizing, priced, money }: {
+/**
+ * **Which definition sized it** — one line, under the boxes: whose it is, the broker's server it was read from (or
+ * that it was carried over from before definitions were per account, 0027), and the four figures the size depends on.
+ */
+function Source({ instrument, accountName, money }: { instrument: Instrument; accountName: string; money: (minor: number) => string }) {
+  const { source } = useWords(SIZING_WORDS)
+  const facts: { key: string; text: ReactNode }[] = [
+    { key: 'account', text: source.account(accountName) },
+    { key: 'server', text: instrument.spec_server === null ? source.carriedOver : <bdi dir="ltr">{instrument.spec_server}</bdi> },
+    { key: 'contract', text: source.contract(money(instrument.value_per_unit_minor)) },
+    { key: 'step', text: source.step(formatLots(instrument.lot_step)) },
+    { key: 'min', text: source.min(formatLots(instrument.min_lot)) },
+    ...(instrument.max_lot === null ? [] : [{ key: 'max', text: source.max(formatLots(instrument.max_lot)) }]),
+  ]
+  return (
+    <p className={styles.note} data-sizing-source={instrument.symbol}>
+      {facts.map((fact, index) => <span key={fact.key} data-sizing-source-fact={fact.key}>{index > 0 ? ' · ' : ''}{fact.text}</span>)}
+    </p>
+  )
+}
+
+function Answer({ answer, sizing, priced, maxLot, money }: {
   answer: ReturnType<typeof sizingAnswer>
   sizing: SizingStatus
   priced: boolean
+  /** The broker's largest order, in hundredths of a lot — null when the definition holds none. Said, never enforced. */
+  maxLot: number | null
   money: (minor: number) => string
 }) {
   const words = useWords(SIZING_WORDS)
@@ -150,6 +193,9 @@ function Answer({ answer, sizing, priced, money }: {
       {answer.rr === 'below-fixed-plan' && <p className={styles.note} data-sizing-rr="below-fixed-plan">{words.rrBelowFixedPlan(minimum)}</p>}
       {blocked.map(({ reason, text }) => <p key={reason} className={styles.blocked} role="status" data-sizing-blocked={reason}>{text}</p>)}
       {sizeNote !== null && <p className={styles.note} role="status" data-sizing-size={priced ? size.state : 'no-instrument'}>{sizeNote}</p>}
+      {size.state === 'sized' && maxLot !== null && size.volume_lots_hundredths > maxLot && (
+        <p className={styles.note} role="status" data-sizing-max="above">{words.aboveMax(formatLots(size.volume_lots_hundredths), formatLots(maxLot))}</p>
+      )}
       {size.state === 'sized' && !size.cost_known && <p className={styles.note} role="status" data-sizing-cost="unknown">{words.costUnknown}</p>}
     </>
   )

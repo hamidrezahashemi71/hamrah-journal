@@ -29,14 +29,23 @@ const TERMINAL_REGION = 'MetaTrader'
  */
 const FILL_REGION = 'Confirm from a real fill — XAUUSD'
 
-/** The seeded XAUUSD row, exactly as migration 0002 wrote it and 0010 left it. */
+/**
+ * Whose definitions the page lists (0027): the journal account the terminal is logged in to. Null in the day-16
+ * specs, where the subject is the terminal's own reading.
+ */
+const ACCOUNT = { id: 'acc-alpari', name: 'Alpari' }
+
+/** The XAUUSD row as migration 0002 wrote it, 0010 left it and 0027 carried it over to an account. */
 const JOURNAL_ROW = {
-  symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1,
+  account_id: ACCOUNT.id, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1,
   value_source: 'SEEDED', confirmed_login: null,
   // 0011's six, NULL on the seeded row. Written out because the server always sends them and a
   // fixture that omitted them would test the screen against a row shape that cannot occur.
   fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null,
   fill_volume_lots_hundredths: null, fill_profit_minor: null,
+  // 0027's six, NULL on a row carried over from before definitions were per account: no reading was kept.
+  spec_server: null, spec_login: null, spec_contract_value_per_unit_minor: null, spec_tick_value_per_unit_minor: null,
+  max_lot: null, spec_read_at: null,
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
 }
 
@@ -96,13 +105,14 @@ async function serveInstruments(page: Page, body: unknown): Promise<void> {
  * subject of each test the thing it was written to check.
  */
 async function serveNoInstruments(page: Page): Promise<void> {
-  await serveInstruments(page, { connector_url: PINNED_CONNECTOR, instruments: [] })
+  await serveInstruments(page, { connector_url: PINNED_CONNECTOR, account: null, instruments: [] })
 }
 
 /** One instrument's answer, with the fields a test does not care about filled in. */
 function instrumentAnswer(overrides: Record<string, unknown> = {}) {
   return {
     connector_url: PINNED_CONNECTOR,
+    account: ACCOUNT,
     instruments: [{
       instrument: JOURNAL_ROW,
       reading: { state: 'absent', reason: 'connector' },
@@ -139,18 +149,34 @@ test('with no connector, the page says so plainly — and the run really has non
   await expect(page.getByRole('region', { name: TERMINAL_REGION }).getByRole('status')).toHaveText(
     "MetaTrader isn't reachable: the connector is not running. The journal works the same without it.",
   )
-  // One specification per instrument since day 22 — US30 first, as `ORDER BY symbol` lists them — and each
-  // says the same honest thing. Unmocked, so this is also the e2e journal's own two rows (migration 0013).
-  const specs = page.getByRole('region', { name: /^Instrument specification/ })
-  await expect(specs).toHaveCount(2)
-  await expect(page.getByRole('region', { name: 'Instrument specification — US30' })).toBeVisible()
+  // No terminal, so no login, so no account whose definitions to list (0027: a definition is one account's — until
+  // INSTR-1 this listed the journal's two global rows). Unmocked: the server's own answer names no account and no
+  // row, and the page neither lists a specification nor offers to define one for nobody.
+  const listed = (await (await request.get('/api/terminal/instruments')).json()) as { account: unknown; instruments: unknown[] }
+  expect(listed).toMatchObject({ account: null, instruments: [] })
+  await expect(page.getByRole('region', { name: /^Instrument specification/ })).toHaveCount(0)
+  await expect(page.getByRole('region', { name: 'Symbol definitions' })).toHaveCount(0)
+  await expect(page.getByRole('table')).toHaveCount(0)
+  await expect(page.getByText('Reading the terminal…')).toHaveCount(0)
+})
+
+/**
+ * One specification per definition of the terminal's account — US30 first, as `ORDER BY symbol` lists them — and a
+ * specification that could not be read says so in its own region. Mocked since INSTR-1: the e2e server has no
+ * terminal, so it names no account and lists no row (the test above).
+ */
+test('each definition has its own specification region, and one that cannot be read says so', async ({ page }) => {
+  await serve(page, { state: 'absent', reason: 'connector' })
+  const unread = { reading: { state: 'absent', reason: 'connector' }, comparison: null, cards_priced_by_it: 0 }
+  await serveInstruments(page, { connector_url: PINNED_CONNECTOR, account: ACCOUNT, instruments: [{ instrument: US30_ROW, ...unread }, { instrument: JOURNAL_ROW, ...unread }] })
+  await page.goto('/#/terminal')
+
+  await expect(page.getByRole('region', { name: /^Instrument specification/ })).toHaveCount(2)
   for (const symbol of ['US30', 'XAUUSD']) {
     await expect(page.getByRole('region', { name: `Instrument specification — ${symbol}` }).getByRole('status')).toHaveText(
       'The specification cannot be read: the connector is not running.',
     )
   }
-  await expect(page.getByRole('table')).toHaveCount(0)
-  await expect(page.getByText('Reading the terminal…')).toHaveCount(0)
 })
 
 test('a closed terminal is named as such', async ({ page }) => {
@@ -267,6 +293,7 @@ test.describe('the instrument specification (day 19)', () => {
     await serve(page, { state: 'absent', reason: 'connector' })
     await serveInstruments(page, {
       connector_url: PINNED_CONNECTOR,
+      account: ACCOUNT,
       instruments: [
         { instrument: US30_ROW, reading: { state: 'present', spec: {} }, comparison: US30_COMPARISON, cards_priced_by_it: 0 },
         { instrument: JOURNAL_ROW, reading: { state: 'present', spec: {} }, comparison: REFUSED_COMPARISON, cards_priced_by_it: 11 },

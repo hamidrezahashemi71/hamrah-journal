@@ -68,13 +68,17 @@ const words = {
     unbound: (login: string): ReactNode => `Live guard is idle: MetaTrader is on account ${login}, which no journal account is linked to.`,
     clock: 'Live guard is waiting: the broker’s clock has not been measured for this account yet.',
     unavailable: (rules: string): ReactNode => `Not judged right now, because MetaTrader’s deals could not be read: ${rules}.`,
-    unpriced: (symbols: string): ReactNode => `Risk is not computed for ${symbols}: the journal has no instrument for it.`,
+    /** INSTR-1, §52: two causes, each said truthfully — the account defines no such symbol, or defines it at another scale. */
+    notDefined: (symbols: string): ReactNode =>
+      `Risk is not computed for ${symbols}: this account does not define it. Define it from MetaTrader, on the MetaTrader page.`,
+    scaleDiffers: (symbols: string): ReactNode =>
+      `Risk is not computed for ${symbols}: this account’s definition and the terminal quote it at different scales.`,
     /** The budget line (5L-B1, §42): B, the risk used and what is left — or why the risk used is not known. */
     budget: (budget: string, used: string, left: string): ReactNode => `Daily risk budget ${budget} · used ${used} · left ${left}.`,
     budgetUnknown: (budget: string, reason: string): ReactNode => `Daily risk budget ${budget} · risk used is unknown: ${reason}`,
     unknown: {
       'no-stop': 'an open position has no stop.',
-      unpriced: 'the journal has no instrument for an open symbol.',
+      unpriced: 'this account has no usable definition of an open symbol.',
       'exit-cost': 'the opening deal of an open position was not read.',
     },
     budgetHalved: 'Halved today: the day began in drawdown.',

@@ -33,6 +33,8 @@ export interface InstrumentAnswer {
 
 export interface InstrumentsAnswer {
   connector_url: string | null
+  /** Whose definitions these are (0027): the journal account the terminal is logged in to. Null: unread, or a login linked to none. */
+  account: { id: string; name: string } | null
   instruments: InstrumentAnswer[]
 }
 

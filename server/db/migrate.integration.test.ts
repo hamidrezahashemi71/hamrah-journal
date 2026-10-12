@@ -77,13 +77,17 @@ describe('migrations', () => {
     // `idx_cards_ticket` arrived with migration 0008 (day 18): the partial unique index over
     // (account_id, kind, mt5_ticket) that refuses a second fill of one MetaTrader object (D-235).
     // `idx_cards_settles` arrived with 0014 (23B-1c), the rebuild that also recreated the three before it.
+    // 0027 (INSTR-1) rebuilt `cards` once more — the four above it recreated by hand — and added two of its own: the
+    // child side of the composite reference to an account's definition, and the history's lookup by its definition.
     expect(indexes).toEqual([
       'idx_accounts_mt5',
       'idx_alert_events_day', // 0018
       'idx_cards_account_day',
+      'idx_cards_definition', // 0027
       'idx_cards_from_plan',
       'idx_cards_settles',
       'idx_cards_ticket',
+      'idx_confirmation_history_definition', // 0027
       'idx_images_card',
       'idx_pyramid_legs_day', // 0021
     ])

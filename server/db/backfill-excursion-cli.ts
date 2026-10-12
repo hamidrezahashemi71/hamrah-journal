@@ -93,8 +93,8 @@ function whyLine(outcome: Extract<ExcursionOutcome, { facts: null }>): string {
   return more == null ? WHY[outcome.reason] : `${WHY[outcome.reason]} (${more})`
 }
 
-function sayPlan(db: Db, outcomes: readonly ExcursionOutcome[], say: (line: string) => void): void {
-  const scales = new Map(listInstruments(db).map((instrument) => [instrument.symbol, instrument.price_scale]))
+function sayPlan(db: Db, accountId: string, outcomes: readonly ExcursionOutcome[], say: (line: string) => void): void {
+  const scales = new Map(listInstruments(db, accountId).map((instrument) => [instrument.symbol, instrument.price_scale]))
   const fill = outcomes.filter((outcome) => outcome.facts !== null)
   const cannot = outcomes.filter((outcome) => outcome.facts === null)
   say(`\n  would fill — ${String(fill.length)}`)
@@ -139,11 +139,11 @@ export async function runExcursionBackfill(deps: ExcursionBackfillDeps): Promise
     if (history.snapshot.account.number !== login) return refuse(`MetaTrader changed login while it was being read (${String(login)}, then ${String(history.snapshot.account.number)}).`)
 
     const trades = listTradesWithoutExcursion(db, account.id)
-    const outcomes = await readExcursions(deps.bars, { trades, deals: history.snapshot.deals, instruments: listInstruments(db) })
+    const outcomes = await readExcursions(deps.bars, { trades, deals: history.snapshot.deals, instruments: listInstruments(db, account.id) })
 
     say(`${NAME} — journal ${deps.dbFile}`)
     say(`${NAME} — MetaTrader login ${String(login)} (${account.name}), ${String(history.snapshot.deals.length)} deals read since ${account.opened_on}; ${String(trades.length)} trade(s) of this account hold no figures yet`)
-    sayPlan(db, outcomes, say)
+    sayPlan(db, account.id, outcomes, say)
 
     const fills = outcomes.flatMap((outcome) => (outcome.facts === null || outcome.card.mt5_ticket === null ? [] : [{ id: outcome.card.id, ticket: outcome.card.mt5_ticket, facts: outcome.facts }]))
     if (dryRun) {

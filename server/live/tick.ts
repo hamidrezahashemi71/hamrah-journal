@@ -184,7 +184,7 @@ export function createGuard(deps: GuardDeps): Guard {
       positions: snapshot.positions,
       today: split?.today ?? null,
       history: split?.history ?? null,
-      instruments: new Map(listInstruments(deps.db).map((instrument) => [instrument.symbol, instrument])),
+      instruments: new Map(listInstruments(deps.db, account.id).map((instrument) => [instrument.symbol, instrument])), // the watched account's own (0027)
       limits: { daily_loss_max_bp: account.daily_loss_max_bp, risk_pct_max_bp: account.risk_pct_max_bp },
       settings,
       stops,
@@ -223,7 +223,7 @@ export function createGuard(deps: GuardDeps): Guard {
     const locked = [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')
     status = {
       state: 'watching', account_id: account.id, login, at, broker_day,
-      unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, no_recorder: evaluation.noRecorder,
+      unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, scale_differs: evaluation.scaleDiffers, no_recorder: evaluation.noRecorder,
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
       recorded_at: recording.recordedAt(),

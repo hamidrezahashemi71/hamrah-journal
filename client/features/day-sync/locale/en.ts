@@ -152,9 +152,9 @@ const words = {
    * the sync's own since SYNC-1 and say "synced". Each names what it saw: the broker's own string, both scales, the fee.
    */
   unknownSymbol: (symbol: string): ReactNode =>
-    `${symbol} is not an instrument in this journal, so its prices cannot be read and it is not synced.`,
+    `This account does not define ${symbol}, so its prices cannot be read and it is not synced.`,
   scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>
-    `The terminal prices ${symbol} to a scale of ${terminalScale} and this journal uses ${journalScale}. Syncing it would put every price out by that factor, so it is not synced.`,
+    `The terminal prices ${symbol} to a scale of ${terminalScale} and this account’s definition uses ${journalScale}. Syncing it would put every price out by that factor, so it is not synced.`,
   /** In money, not in minor units (the owner's ruling, 2026-10-07): the caller formats it and adds the currency. */
   feeCharged: (fee: string): ReactNode =>
     `The broker charged a fee on this deal (${fee}) and this journal has nowhere to record it, so it is not synced. Record this trade by hand.`,

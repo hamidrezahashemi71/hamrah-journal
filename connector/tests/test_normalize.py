@@ -121,12 +121,12 @@ class TestPosition:
             normalize_position(position(type=5), digits=5)
 
 
-def spec(info, account_currency="USD", account_login=53196379):
+def spec(info, account_currency="USD", account_login=53196379, account_server="Alpari-MT5-Demo"):
     """The raw mapping exactly as `Mt5Client._read_specification` assembles it:
-    `symbol` from `info.name`, and `volume_max` never read."""
-    raw = {key: value for key, value in info._asdict().items() if key != "volume_max"}
+    `symbol` from `info.name`, and `volume_max` among the fields since INSTR-1."""
+    raw = info._asdict()
     raw["symbol"] = raw.pop("name")
-    return normalize_specification(raw, account_currency, account_login)
+    return normalize_specification(raw, account_currency, account_login, account_server)
 
 
 class TestSpecification:
@@ -141,9 +141,11 @@ class TestSpecification:
             "contract_value_per_unit_minor": 10000,
             "lot_step": 1,
             "min_lot": 1,
+            "max_lot": 10000,
             "currency_profit": "USD",
             "account_currency": "USD",
             "account_login": 53196379,
+            "server": "Alpari-MT5-Demo",
             "tick_value_symmetric": True,
         }
 
@@ -173,9 +175,11 @@ class TestSpecification:
         ({"trade_contract_size": 100.005}, "contract size per price unit"),
         ({"volume_step": 0.001}, "whole hundredth"),
         ({"volume_min": 0.015}, "whole hundredth"),
+        ({"volume_max": 100.005}, "whole hundredth"),
         ({"trade_tick_size": 0.0}, "not positive"),
         ({"trade_tick_value": 0.0}, "not positive"),
         ({"volume_min": 0.0}, "not positive"),
+        ({"volume_max": 0.0}, "not positive"),
     ])
     def test_refused_never_rounded(self, overrides, why):
         with pytest.raises(NormalizeError, match=why):
@@ -184,10 +188,38 @@ class TestSpecification:
     def test_the_digit_count_sets_the_scale(self):
         assert spec(gold(digits=5))["price_scale"] == 100000
 
-    def test_carries_no_upper_volume_bound(self):
-        """volume_max is read by nothing: nothing sizes a position above what
-        he types, so a bound here would be a number with no consumer."""
-        assert "volume_max" not in spec(gold())
+    def test_carries_the_brokers_largest_volume_in_hundredths(self):
+        """volume_max has a consumer since INSTR-1 (owner's ruling, 2026-10-12):
+        the sizing panel shows the broker's largest volume. It is shown, never
+        enforced - so it is reported as a fact, in the unit `lot_step` and
+        `min_lot` already use, and under the wire's name rather than MetaTrader's."""
+        wire = spec(gold())
+        assert wire["max_lot"] == 10000
+        assert spec(gold(volume_max=0.5))["max_lot"] == 50
+        assert "volume_max" not in wire
+
+    def test_carries_the_server_that_answered(self):
+        """A definition is per journal account, and a login alone does not say
+        whose: the server has to survive the conversion beside it."""
+        assert spec(gold(), account_server="Alpari-MT5")["server"] == "Alpari-MT5"
+
+    @pytest.mark.parametrize("server", ["", "   ", None])
+    def test_a_blank_server_is_refused_not_sent(self, server):
+        """An empty string would be stored as if it named a server."""
+        with pytest.raises(NormalizeError, match="server name .* is empty"):
+            spec(gold(), account_server=server)
+
+    def test_a_server_name_the_journal_cannot_hold_is_refused(self):
+        """64 characters is the journal's own bound; one more is refused here,
+        by name, rather than sent to fail there without one."""
+        assert spec(gold(), account_server="S" * 64)["server"] == "S" * 64
+        with pytest.raises(NormalizeError, match="longer than 64"):
+            spec(gold(), account_server="S" * 65)
+
+    def test_a_three_decimal_gold_keeps_its_scale_beside_the_new_keys(self):
+        wire = spec(gold(digits=3, trade_tick_size=0.001, trade_tick_value=0.1,
+                         trade_tick_value_profit=0.1, trade_tick_value_loss=0.1))
+        assert (wire["price_scale"], wire["max_lot"], wire["server"]) == (1000, 10000, "Alpari-MT5-Demo")
 
 
 def account(trade_mode):

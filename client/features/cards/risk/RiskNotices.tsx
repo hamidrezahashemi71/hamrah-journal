@@ -8,7 +8,7 @@ import styles from './Risk.module.css'
  * taken that file past its ceiling; they share nothing with the boxes but the stylesheet.
  */
 
-/** There is no instrument to price against. A sentence, because it should never happen. */
+/** This account defines no symbol yet (0027: a new account has none). The sentence says where to define one. */
 export function NoInstruments() {
   const words = useWords(RISK_WORDS).fields
   return <p className={styles.unavailable}>{words.noInstruments}</p>

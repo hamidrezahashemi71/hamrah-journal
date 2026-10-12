@@ -34,6 +34,12 @@ export const BrokerSpecSchema = z.strictObject({
   contract_value_per_unit_minor: z.int().positive(),
   lot_step: z.int().positive(),
   min_lot: z.int().positive(),
+  /**
+   * From `volume_max`, in hundredths of a lot (INSTR-1, D-481 …). Until 0027 this was deliberately not read — nothing
+   * sized a position above what he typed. It is read now because a definition is the account's own and the sizing
+   * panel shows it; it is still never a limit the journal enforces.
+   */
+  max_lot: z.int().positive(),
   /** The currency a profit is paid in. When it is not the account's, the tick value moves with a rate. */
   currency_profit: CurrencySchema,
   account_currency: CurrencySchema,
@@ -46,6 +52,8 @@ export const BrokerSpecSchema = z.strictObject({
    * is exactly how D-256 was found.
    */
   account_login: z.int().positive(),
+  /** The broker's server, from the same `account_info()` call as the login — which broker's definition this is. */
+  server: z.string().min(1).max(64).refine((name) => !name.includes(String.fromCharCode(0)), 'a server name holds no NUL'),
   /** `trade_tick_value_profit === trade_tick_value_loss`. False means there is no single value to store. */
   tick_value_symmetric: z.boolean(),
 })

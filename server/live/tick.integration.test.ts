@@ -169,7 +169,7 @@ describe('a tick', () => {
     const unknown = { state: 'unknown', reason: 'no-stop' }
     expect(guard.status()).toEqual({
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
-      unavailable: [], unpriced: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null,
+      unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null,
       budget: { budget_minor: 20_100, halved: false, used: unknown, lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: unknown } },
       // 5L-B2: the one open position is a pyramid's first leg, not at break-even — and not sized, while it has no stop.
       sizing: {
@@ -656,6 +656,70 @@ describe('what the guard does not judge from', () => {
     // Day P/L: −91.35 − 9.50 = −100.85, counted once.
     expect(guard.status()).toMatchObject({ day_pnl_minor: -10_085, balance_at_day_start_minor: 1_005_000, unavailable: [] })
     expect(stored().filter((alert) => alert.rule === 'R1').map((alert) => alert.step)).toEqual([50])
+  })
+
+  /**
+   * **The watched account's instruments are its OWN** (INSTR-1, migration 0027; `tick.ts`:
+   * `listInstruments(deps.db, account.id)`). A second broker's shape — XAUUSD at three decimals, synthetic prices: the
+   * open 0.05 lot from 4150.000 with its stop at 4140.000 is 10,000 points at a scale of 1000:
+   *   10,000 × 5 × 10000 / (1000 × 100) = 5,000 minor = 50.00, and 0.35 to close it → 50.35 open,
+   *   91.35 realized + 50.35 = 141.70 used of 201.00 — the two-decimal case's figures, at another scale.
+   *
+   * Red-proof, run against this file alone: with `listInstruments` made to answer the LAST-created account's rows
+   * whatever account is asked (a temporary mock in this file — `tick.ts` itself was not edited), the first case read
+   * `unpriced: ['XAUUSD']` and the second `unpriced: []`. The true red is the main session's, at that line of `tick.ts`.
+   */
+  describe('on an account whose broker quotes XAUUSD to three decimals (INSTR-1)', () => {
+    const THREE: LiveSnapshot = { ...LIVE, positions: LIVE.positions.map((position) => ({ ...position, price_scale: 1000, entry_scaled: 4_150_000, stop_scaled: 4_140_000 })) }
+    const scaleOf = (id: string): unknown => temp.db.prepare("SELECT price_scale FROM instruments WHERE account_id = ? AND symbol = 'XAUUSD'").get(id)
+    /** The fixture database gave every account XAUUSD at 100; this one is its broker's, at 1000. Raw: no code moves a figure. */
+    const quoteThreeDecimals = (id: string): void => {
+      expect(temp.db.prepare("UPDATE instruments SET price_scale = 1000 WHERE account_id = ? AND symbol = 'XAUUSD'").run(id).changes).toBe(1)
+    }
+
+    it('prices its open position by its own scale-1000 definition, with another account’s scale-100 row in the same journal', async () => {
+      const alpari = createAccount(temp.db, makeAccount({ name: 'Alpari', mt5_account_number: 53_080_421 })).id
+      quoteThreeDecimals(accountId)
+      expect([scaleOf(accountId), scaleOf(alpari)]).toEqual([{ price_scale: 1000 }, { price_scale: 100 }])
+      live = { state: 'present', snapshot: THREE }
+
+      const guard = guardOn()
+      await guard.tick()
+
+      expect(guard.status()).toMatchObject({
+        state: 'watching', account_id: accountId, unavailable: [], unpriced: [], scale_differs: [],
+        budget: {
+          budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 14_170 },
+          lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -14_170 } },
+        },
+      })
+    })
+
+    /** The mirror: the OTHER account is the one at 1000. Its row must not price the watched account's position. */
+    it('does not borrow another account’s scale-1000 row: the position is unpriced, and the status says the scale differs', async () => {
+      const fenefx = createAccount(temp.db, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
+      quoteThreeDecimals(fenefx)
+      expect([scaleOf(accountId), scaleOf(fenefx)]).toEqual([{ price_scale: 100 }, { price_scale: 1000 }])
+      live = { state: 'present', snapshot: THREE }
+
+      const guard = guardOn()
+      await guard.tick()
+
+      expect(guard.status()).toMatchObject({
+        state: 'watching', account_id: accountId, unpriced: ['XAUUSD'], scale_differs: ['XAUUSD'],
+        budget: { used: { state: 'unknown', reason: 'unpriced' } },
+      })
+    })
+
+    it('names a symbol the watched account does not define as unpriced, with no scale said to differ', async () => {
+      temp.db.prepare("DELETE FROM instruments WHERE account_id = ? AND symbol = 'XAUUSD'").run(accountId)
+      live = { state: 'present', snapshot: THREE }
+
+      const guard = guardOn()
+      await guard.tick()
+
+      expect(guard.status()).toMatchObject({ state: 'watching', unpriced: ['XAUUSD'], scale_differs: [], budget: { used: { state: 'unknown', reason: 'unpriced' } } })
+    })
   })
 
   it('judges by the thresholds he saved, and by nothing when he switches a rule off', async () => {

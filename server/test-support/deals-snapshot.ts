@@ -151,3 +151,35 @@ export const POSITION_385781746: readonly [Deal, Deal] = [
     commission_minor: 0, swap_minor: 0, profit_minor: 0, fee_minor: 0, broker_time_unix: 1_791_293_775,
   },
 ]
+
+/**
+ * **SYNTHETIC — not his.** A second broker's day, shaped like the one he met on 2026-10-12 (INSTR-1): **XAUUSD quoted
+ * to THREE decimals**, on login 96938. Only the shape is his — the login, the position number 12497401 and the third
+ * decimal. Every price, ticket, time, cost and amount is made up, and chosen so the arithmetic can be done by hand:
+ *
+ *     DEAL:900012497  BUY  IN   0.02 lot  4187.692   commission -0.14   order stop 4182.982, target 4197.112
+ *     DEAL:900012498  SELL OUT  0.02 lot  4192.402   commission -0.14   profit 9.42, reason 5 (target)
+ *
+ * 4192.402 − 4187.692 is 4710 points at a scale of 1000; × 2 hundredths × 10000 ÷ (1000 × 100) = 942. The net of the
+ * close is 9.42 − 0.14 = 9.28. The times are `DEALS`' own two gold deals', so the day, the clock and the ten deposits
+ * are that fixture's — nothing here is about them.
+ */
+export const SYNTHETIC_THREE_DECIMAL_LOGIN = 96_938
+export const SYNTHETIC_THREE_DECIMAL_DEALS: DealsSnapshot = {
+  ...DEALS,
+  account: { ...DEALS.account, number: SYNTHETIC_THREE_DECIMAL_LOGIN, company: 'FeneFX', server: 'FeneFX-Server' },
+  deals: [
+    {
+      ticket: 'DEAL:900012497', order: 12_497_401, position_id: 12_497_401, symbol: 'XAUUSD',
+      deal_type: 'BUY', entry: 'IN', price_scale: 1000, price_scaled: 4_187_692, volume_lots_hundredths: 2,
+      commission_minor: -14, swap_minor: 0, profit_minor: 0, fee_minor: 0, broker_time_unix: 1_791_286_533,
+    },
+    {
+      ticket: 'DEAL:900012498', order: 12_497_402, position_id: 12_497_401, symbol: 'XAUUSD',
+      deal_type: 'SELL', entry: 'OUT', price_scale: 1000, price_scaled: 4_192_402, volume_lots_hundredths: 2,
+      commission_minor: -14, swap_minor: 0, profit_minor: 942, fee_minor: 0, broker_time_unix: 1_791_286_945, reason: 5,
+    },
+  ],
+  opening_orders: [{ order: 12_497_401, stop_scaled: 4_182_982, target_scaled: 4_197_112 }],
+  orders: [],
+}

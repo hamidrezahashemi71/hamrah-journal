@@ -249,6 +249,18 @@ describe('the symbol shown is the symbol written', () => {
     expect(soleSymbol([{ symbol: 'US30' }, { symbol: 'XAUUSD' }])).toBeNull()
   })
 
+  // INSTR-1 (0027): a definition is one account's, so "sole" is sole on THIS account. Red-proof, against this file alone:
+  // `soleSymbol` answering from the list's length without `definitionFor` turned the last line red.
+  it('means sole on this account — a list is one account’s own, and one that spans two is refused', () => {
+    const fenefx = [{ account_id: 'fenefx', symbol: 'XAUUSD' }]
+    const alpari = [{ account_id: 'alpari', symbol: 'US30' }, { account_id: 'alpari', symbol: 'XAUUSD' }]
+    expect(soleSymbol(fenefx)).toBe('XAUUSD')
+    expect(soleSymbol(alpari)).toBeNull()
+    expect(resolveSymbol({ hasPosition: true, chosen: null, instruments: fenefx }).shown).toBe('XAUUSD')
+    // Two accounts' rows in one list name no single definition: never a default, and never silently the other broker's.
+    expect(() => soleSymbol([...fenefx, ...alpari])).toThrow('spans more than one account')
+  })
+
   it('writes the value it shows', () => {
     const { shown } = resolveSymbol({ hasPosition: true, chosen: null, instruments: gold })
     expect(positionPayload(form({ entryScaled: 439_412 }, { symbol: shown })).symbol).toBe('XAUUSD')

@@ -17,6 +17,7 @@ import { listAllClosures } from '../repository/plan-closures.ts'
 import { listAllCardImages } from '../repository/card-images.ts'
 import { listAllCards } from '../repository/cards.ts'
 import { listAllGuardSettings } from '../repository/guard-settings.ts'
+import { listConfirmationHistory, listEveryInstrument } from '../repository/instrument-records.ts'
 import { newestBackup, readBackupJournal, writeBackup, type StoredBackup } from './store.ts'
 
 /**
@@ -64,6 +65,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     pyramid_legs: listAllLegs(db),
     profit_lock_days: listAllLockDays(db),
     deleted_card_tickets: listAllDeletedTickets(db),
+    instruments: listEveryInstrument(db),
+    instrument_confirmation_history: listConfirmationHistory(db),
   })
 }
 

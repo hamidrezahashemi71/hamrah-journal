@@ -141,10 +141,11 @@ const fa: Words<typeof en> = {
 
   // §47: the fill panel's four, reworded to the sync — «همگام نمی‌شود» kept by his ruling of 2026-10-11; «نماد» is D-267's.
   unknownSymbol: (symbol: string): ReactNode =>
-    sentence(ltr(symbol), ' در این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود.'),
+    // §52 — PROPOSED (INSTR-1): a definition is the account's own; §47's approved sentence said «در این ژورنال نمادی نیست».
+    sentence('این حساب ', ltr(symbol), ' را تعریف نکرده، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود.'),
   scaleMismatch: (symbol: string, terminalScale: string, journalScale: string): ReactNode =>
     sentence(
-      'ترمینال قیمت ', ltr(symbol), ' را با مقیاس ', ltr(terminalScale), ' می‌دهد و این ژورنال از ', ltr(journalScale),
+      'ترمینال قیمت ', ltr(symbol), ' را با مقیاس ', ltr(terminalScale), ' می‌دهد و تعریفِ این حساب از ', ltr(journalScale),
       ' استفاده می‌کند. همگام‌کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس همگام نمی‌شود.',
     ),
   feeCharged: (fee: string): ReactNode =>

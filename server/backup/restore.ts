@@ -4,7 +4,7 @@ import path from 'node:path'
 import { mediaPathsOf, type Backup } from '../../shared/schemas/backup.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
-import { countJournal, createAccount, deleteAllAccounts } from '../repository/accounts.ts'
+import { countJournal, deleteAllAccounts } from '../repository/accounts.ts'
 import { putBackAlert } from '../repository/alert-events.ts'
 import { putBackPush } from '../repository/alert-pushes.ts'
 import { putBackDeletedTicket } from '../repository/deleted-tickets.ts'
@@ -15,6 +15,7 @@ import { createCard } from '../repository/cards.ts'
 import { putBackGuardSettings } from '../repository/guard-settings.ts'
 import { putBackClosure } from '../repository/plan-closures.ts'
 import { takeBackup } from './export.ts'
+import { putBackAccounts } from './restore-accounts.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
@@ -209,7 +210,7 @@ function restoreStoredBackup(
     // ── 4. One transaction: out with the old rows, in with the backup's ─────────────────────
     db.transaction(() => {
       deleteAllAccounts(db)
-      for (const account of journal.accounts) createAccount(db, account)
+      putBackAccounts(db, journal, now) // each with its own definitions, before any card names one (0027)
       // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
       for (const card of linkedCardsLast(journal.cards)) createCard(db, card, 'as-recorded')
       for (const image of journal.card_images) createCardImage(db, image)

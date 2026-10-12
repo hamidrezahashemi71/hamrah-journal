@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { Instrument } from './schemas/instrument.ts'
 import type { TerminalOrder, TerminalPosition } from './schemas/terminal.ts'
 import { bindingOf, planFillFor } from './terminal-fill.ts'
+import { NO_READING } from '../server/test-support/instrument-row.ts'
 
 /**
  * **The fill's rules, checked against numbers written by hand.**
@@ -14,6 +15,8 @@ import { bindingOf, planFillFor } from './terminal-fill.ts'
 
 /** The seeded row, exactly as migration 0002 wrote it and 0010 left it: gold at two decimals. */
 const XAUUSD: Instrument = {
+  account_id: 'acct-his',
+  ...NO_READING,
   symbol: 'XAUUSD',
   price_scale: 100,
   value_per_unit_minor: 10000,

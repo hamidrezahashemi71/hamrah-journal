@@ -1,4 +1,5 @@
 import { tradeExcursion } from '../../../../../../shared/excursion.ts'
+import { definitionFor } from '../../../../../../shared/instrument-definition.ts'
 import { formatScaled } from '../../../../../../shared/price.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
@@ -41,8 +42,8 @@ const MAE = 'MAE'
 export function OutcomeLine({ card, instruments, currency }: { card: Card; instruments: readonly Instrument[]; currency: string }) {
   const words = useWords(OUTCOME_WORDS)
   const settling = useSettlingCards(card.id)
-  const instrument = instruments.find((row) => row.symbol === card.symbol)
-  const outcome = tradeOutcome(card, settling, instrument)
+  const instrument = definitionFor(instruments, card.symbol)
+  const outcome = tradeOutcome(card, settling, instrument ?? undefined)
 
   if (outcome.state === 'open') {
     return (
@@ -55,7 +56,7 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
 
   const { net_minor: net, r_hundredths: r } = outcome
   const excursion = tradeExcursion(card)
-  const went = excursion === null || instrument === undefined ? null : excursionTexts(excursion, instrument.price_scale)
+  const went = excursion === null || instrument === null ? null : excursionTexts(excursion, instrument.price_scale)
   return (
     <p className={styles.line} data-outcome="closed" dir="auto">
       <span className={styles.title}>{words.title}</span>
@@ -103,7 +104,7 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
           )}
         </>
       )}
-      {card.close_stop_scaled !== null && instrument !== undefined && (
+      {card.close_stop_scaled !== null && instrument !== null && (
         <span data-outcome-stop>
           <span className={styles.label}>{words.atClose}</span>{' '}
           <bdi dir="ltr">{formatScaled(card.close_stop_scaled, instrument.price_scale)}</bdi>

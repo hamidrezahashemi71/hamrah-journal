@@ -4,6 +4,7 @@ import { expect, test } from '@playwright/test'
 
 import { isTestJournal } from '../server/db/e2e-root.ts'
 import { currentRun } from '../server/dev/test-ports.ts'
+import { seedDefinitions, shardJournalRoot } from './seed-definitions.ts'
 
 /**
  * **Before the first spec: check we are talking to the test journal.**
@@ -60,6 +61,9 @@ import { currentRun } from '../server/dev/test-ports.ts'
 const E2E_ROOT = fileURLToPath(new URL('../data-e2e', import.meta.url))
 const EXPECTED_DATA_ROOT = currentRun().dataRoot
 
+/** In order, and the second only if the first passed: nothing is opened until the journal is proved to be the test one. */
+test.describe.configure({ mode: 'serial' })
+
 test('the API answering this run is the test one, writing to the test journal', async ({
   request,
   baseURL,
@@ -111,4 +115,29 @@ test('the API answering this run is the test one, writing to the test journal', 
   // changed in a way that would put screenshots and backups somewhere the data root does not say.
   expect(health.media_root.startsWith(EXPECTED_DATA_ROOT)).toBe(true)
   expect(health.backups_root.startsWith(EXPECTED_DATA_ROOT)).toBe(true)
+})
+
+/**
+ * **Then, once: every account a spec creates takes the two pre-0027 definitions** (INSTR-1, `seed-definitions.ts`).
+ *
+ * Here because this is the one moment that is after the test server created and migrated the shard's journal — it
+ * has just answered — and before any spec creates an account: every spec project depends on this one. Serial with
+ * the test above, so the database file is never opened unless the server answering was proved to be writing to it.
+ *
+ * It asserts what it did through the app, not through the connection that did it: an account created over the API
+ * comes back with its two definitions, and is then removed so the specs still start from an empty journal.
+ */
+test('every account a spec creates takes the two definitions every journal held before 0027', async ({ request }) => {
+  const root = shardJournalRoot()
+  expect(root, 'the journal to seed is the one the server above said it is writing to').toBe(EXPECTED_DATA_ROOT)
+  seedDefinitions(root)
+
+  const created = await request.post('/api/accounts', {
+    data: { name: 'seed check', account_type: 'DEMO', broker: 'Seed', currency: 'USD', opened_on: '2026-10-01', initial_balance_minor: 100_000, risk_pct_max_bp: null, rr_min_hundredths: null },
+  })
+  expect(created.ok(), await created.text()).toBe(true)
+  const { id } = (await created.json()) as { id: string }
+  const defined = (await (await request.get(`/api/accounts/${id}/instruments`)).json()) as { symbol: string; price_scale: number }[]
+  expect(defined.map((row) => `${row.symbol}@${String(row.price_scale)}`).sort()).toEqual(['US30@10', 'XAUUSD@100'])
+  expect((await request.delete(`/api/accounts/${id}`)).ok()).toBe(true)
 })

@@ -50,7 +50,7 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null,
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null,
 })
 
 /** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */
@@ -201,6 +201,35 @@ test('a budget whose risk is not known says why, a locked day says what the stop
   await answerAlerts(page, [], withBudget(watching(accountId, today), locked))
   await page.reload()
   await expect(page.locator('[data-budget]')).toContainText('Profit lock is on: no new entries. Your stops keep 900.00 USD of 1,000.00 USD.')
+})
+
+/**
+ * INSTR-1: an open symbol whose risk is not computed has one of two causes, and each is said truthfully — the account
+ * does not define the symbol (and where to define it), or defines it at another scale than its terminal quotes
+ * (`scale_differs`, a subset of `unpriced`). The budget line's reason says the same thing in its own clause.
+ * Red-proof, against this file alone: every unpriced symbol said as "not defined" turned the first assertion red.
+ */
+test('an open symbol the account does not define, and one it defines at another scale, are each said as what they are', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard unpriced', NO_RULES)
+  const guard = watching(accountId, today)
+  const both = guard.state === 'watching' ? { ...guard, unpriced: ['BTCUSD', 'XAUUSD'], scale_differs: ['XAUUSD'] } : guard
+  const unknown: BudgetStatus = { budget_minor: 100_000, halved: false, used: { state: 'unknown', reason: 'unpriced' }, lock: null }
+  await answerAlerts(page, [], withBudget(both, unknown))
+  await openDayOf(page, accountId, today)
+
+  const status = page.locator('[data-guard="watching"]')
+  await expect(status.locator('[data-guard-unpriced]')).toHaveText([
+    'Risk is not computed for BTCUSD: this account does not define it. Define it from MetaTrader, on the MetaTrader page.',
+    'Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales.',
+  ])
+  await expect(page.locator('[data-budget]')).toHaveText('Daily risk budget 1,000.00 USD · risk used is unknown: this account has no usable definition of an open symbol.')
+
+  // Only the scale differs: the sentence about defining is not said, because the symbol is defined.
+  await page.unroute('**/api/live/accounts/*/alerts*')
+  await answerAlerts(page, [], guard.state === 'watching' ? { ...guard, unpriced: ['XAUUSD'], scale_differs: ['XAUUSD'] } : guard)
+  await page.reload()
+  await expect(status.locator('[data-guard-unpriced]')).toHaveText(['Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales.'])
 })
 
 test('today’s alerts are read again on the guard’s beat, and a new one appears without a reload', async ({ page }) => {

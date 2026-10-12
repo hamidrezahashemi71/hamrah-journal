@@ -20,6 +20,19 @@ import type { GuardRule } from './rule.ts'
  * position risks is `budget.ts`'s `liveRiskMinor` — the same figure the daily budget sums.
  */
 
+/**
+ * **Of the unpriced symbols, the ones this account DOES define — at another scale than its terminal quotes** (INSTR-1).
+ * The two need different things from him: an undefined symbol is defined from the terminal once; a scale that differs
+ * means the definition and the terminal no longer describe the same instrument, and nothing here resolves that.
+ */
+export function scaleDifferingSymbols(positions: readonly LivePosition[], instruments: ReadonlyMap<string, InstrumentSpec>): string[] {
+  const differs = (position: LivePosition): boolean => {
+    const instrument = instruments.get(position.symbol)
+    return instrument !== undefined && instrument.price_scale !== position.price_scale
+  }
+  return [...new Set(positions.filter(differs).map((position) => position.symbol))].sort()
+}
+
 /** Open symbols whose risk the guard cannot compute, in name order. */
 export function unpricedSymbols(positions: readonly LivePosition[], instruments: ReadonlyMap<string, InstrumentSpec>): string[] {
   return [...new Set(positions.filter((position) => instrumentOf(position, instruments) === null).map((position) => position.symbol))].sort()

@@ -1,0 +1,70 @@
+/*
+ * The "define this symbol" question (INSTR-1). Compact, in the tones of the panels it is asked in — the day sync's
+ * and the MetaTrader page's: the sentence, the figures as a two-column list aligned like a ledger, then two answers.
+ */
+.define {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.question {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: 0;
+  color: var(--loss);
+}
+
+.detail {
+  color: var(--text-secondary);
+}
+
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  column-gap: var(--space-4);
+  row-gap: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Each pair is a row of the grid: the label in the first column, the figure in the second. */
+.fact {
+  display: contents;
+}
+
+.fact > dt {
+  color: var(--text-secondary);
+}
+
+.fact > dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* The MetaTrader page's own control: a symbol box and its button on one line. */
+.ask {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.ask > :first-child {
+  flex: 0 1 12rem;
+}

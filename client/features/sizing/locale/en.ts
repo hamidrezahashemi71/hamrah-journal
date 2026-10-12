@@ -26,11 +26,25 @@ const words = {
   },
   maxAdds: (max: string): ReactNode => `No add: this pyramid already has its ${max} adds.`,
   waiting: 'Type the entry and the stop to size it.',
-  noInstrument: 'The journal has no instrument for this symbol, so nothing is sized.',
+  noInstrument: 'This account does not define this symbol, so nothing is sized.',
+  /** INSTR-1, §52: a new account defines nothing until a symbol is read from its own terminal. */
+  noInstruments: 'This account defines no symbol yet, so nothing can be sized. Define one on the MetaTrader page.',
   stopSide: 'The stop must be on the losing side of the entry.',
   tooSmall: 'Not possible at this stop distance: the size is below the minimum volume.',
   costUnknown: 'The commission on this symbol is not known yet, so these lots leave no room for it.',
-  unreadable: 'Enter a price like 4150.00.',
+  /** The example follows the symbol's own scale: 4150.00 at two decimals, 4150.000 at three. */
+  unreadable: (example: string): string => `Enter a price like ${example}.`,
+  /** INSTR-1, §52 — the one line under the boxes: which definition sized it. Each fact is one span, joined by ` · `. */
+  source: {
+    account: (name: string): ReactNode => `Definition of “${name}”`,
+    carriedOver: 'carried over from before definitions were per account',
+    contract: (value: string): ReactNode => `contract ${value} per price unit, per lot`,
+    step: (lots: string): ReactNode => `step ${lots}`,
+    min: (lots: string): ReactNode => `min ${lots}`,
+    max: (lots: string): ReactNode => `max ${lots}`,
+  },
+  /** Said, never enforced: the broker refuses the order, not this panel. */
+  aboveMax: (lots: string, max: string): ReactNode => `${lots} lot is above the ${max} lot this broker takes in one order.`,
   notRead: 'Today’s deals were not read, so nothing can be sized right now.',
   securing: 'Stops that would secure the profit lock:',
   securingStop: (symbol: string, ticket: string, price: string): ReactNode => `${symbol} ${ticket} → ${price}`,

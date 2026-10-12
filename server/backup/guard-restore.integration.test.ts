@@ -210,10 +210,14 @@ describe('a damaged backup is refused before anything is touched', () => {
     const { account } = journal()
     const backup = exportJournal(temp.db, NOW)
     const orphaned = { ...backup, accounts: backup.accounts.filter((one) => one.id !== account.id) }
+    // Since 0027 (INSTR-1) a backup carries each account's definitions, and they are orphaned with it: the two the
+    // fixture database gives the account are named too, after the rows this test is about.
     expect(issuesOf(orphaned)).toEqual([
       `a guard settings row belongs to account ${account.id}, which is not in this backup`,
       `alert 5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20 belongs to account ${account.id}, which is not in this backup`,
       `alert 7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f belongs to account ${account.id}, which is not in this backup`,
+      'instrument US30 belongs to an account that is not in this backup',
+      'instrument XAUUSD belongs to an account that is not in this backup',
     ])
   })
 

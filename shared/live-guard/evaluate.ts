@@ -5,7 +5,7 @@ import type { Alert, Fired, GuardFacts, RuleId } from './facts.ts'
 import { r1DailyLoss } from './r1-daily-loss.ts'
 import { r2OpenAfterLimit } from './r2-open-after-limit.ts'
 import { r3NoStop } from './r3-no-stop.ts'
-import { r4PositionRisk, unpricedSymbols } from './r4-position-risk.ts'
+import { r4PositionRisk, scaleDifferingSymbols, unpricedSymbols } from './r4-position-risk.ts'
 import { r5RevengeWindow } from './r5-revenge-window.ts'
 import { r6MaxTrades, r7AllowedHours } from './r6-r7-openings.ts'
 import { r8Drawdown } from './r8-drawdown.ts'
@@ -40,6 +40,8 @@ export interface Evaluation {
   readonly noRecorder: readonly RuleId[]
   /** Open symbols the journal has no instrument for: their risk is not computed, and not guessed. */
   readonly unpriced: readonly string[]
+  /** Of `unpriced`: defined on this account, at another scale than the terminal quotes. The rest are not defined on it. */
+  readonly scaleDiffers: readonly string[]
   readonly figures: DayFigures | null
   readonly drawdown: Drawdown | null
   readonly budget: DayBudget | null
@@ -67,5 +69,5 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
     else if (verdict === 'no-recorder') noRecorder.push(rule.id)
     else alerts.push(...verdict)
   }
-  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids }
+  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids }
 }

@@ -146,6 +146,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <DayPanel
           accountId={accountId}
+          accountName={account.data?.name ?? ''}
           month={month}
           day={day}
           today={today}

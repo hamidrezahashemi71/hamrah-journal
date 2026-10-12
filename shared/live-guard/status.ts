@@ -60,6 +60,8 @@ export type GuardStatus =
       readonly broker_day: string
       readonly unavailable: readonly RuleId[]
       readonly unpriced: readonly string[]
+      /** Of `unpriced`: this account defines the symbol at another scale than its terminal quotes (INSTR-1). */
+      readonly scale_differs: readonly string[]
       readonly no_recorder: readonly RuleId[]
       readonly budget: BudgetStatus | null
       /** What the sizing panel reads beside the budget (5L-B2, `sizing-status.ts`). Null when today's deals were not read. */

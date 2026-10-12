@@ -7,12 +7,14 @@ import type { SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
+import { accountBoundTo } from '../repository/accounts.ts'
 import * as instruments from '../repository/instruments.ts'
 import type { Confirmation } from '../repository/instruments.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
+import { DEFINITIONS_PATH, definitionRoutes } from './instrument-define.ts'
 import { MISSING_SYNC_PATH, missingSyncRoutes } from './missing-sync.ts'
 import { RECONCILIATION_PATH, reconciliationRoutes } from './reconciliation.ts'
 
@@ -48,7 +50,7 @@ export interface InstrumentReading {
 }
 
 async function compare(source: TerminalSource, db: Db, instrument: Instrument, signal?: AbortSignal): Promise<InstrumentReading> {
-  const cards_priced_by_it = instruments.countCardsPricedBy(db, instrument.symbol)
+  const cards_priced_by_it = instruments.countCardsPricedBy(db, instrument.account_id, instrument.symbol)
   const reading = await source.readSpecification(instrument.symbol, signal)
   if (reading.state !== 'present') return { instrument, reading, comparison: null, cards_priced_by_it }
 
@@ -113,19 +115,25 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
     /** The reconciliation badge (23B-2): the journal's balance against MetaTrader's, and why they differ. */
     .route(RECONCILIATION_PATH, reconciliationRoutes(source, db, now))
 
+    /** An account's own definition of a symbol, read from its terminal and written once (INSTR-1) — its own file. */
+    .route(DEFINITIONS_PATH, definitionRoutes(source, db, now))
+
     .get('/', async (c) => {
       const reading = await source.read(c.req.raw.signal)
       return c.json({ connector_url: source.url, reading })
     })
 
     /**
-     * What the terminal says about each instrument the journal holds, beside the journal's own row.
-     * One request per instrument — one row today, and a loop is honest about what it costs.
+     * What the terminal says about each instrument of **the account it is logged in to**, beside that account's own
+     * row (0027: a definition is one account's). One request per instrument, and a loop is honest about what it costs.
+     * `account` is null when the terminal cannot be read or its login is linked to no journal account — then there
+     * is no definition to compare, and nothing is listed rather than another account's shown.
      */
     .get('/instruments', async (c) => {
-      const rows = instruments.listInstruments(db)
+      const account = await terminalAccount(source, db, c.req.raw.signal)
+      const rows = account === null ? [] : instruments.listInstruments(db, account.id)
       const read = await Promise.all(rows.map((row) => compare(source, db, row, c.req.raw.signal)))
-      return c.json({ connector_url: source.url, instruments: read })
+      return c.json({ connector_url: source.url, account: account === null ? null : { id: account.id, name: account.name }, instruments: read })
     })
 
     /**
@@ -141,7 +149,8 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
      */
     .post('/instruments/:symbol/confirm', async (c) => {
       const symbol = c.req.param('symbol')
-      const instrument = instruments.getInstrument(db, symbol)
+      const account = await terminalAccount(source, db, c.req.raw.signal)
+      const instrument = account === null ? null : instruments.getInstrument(db, account.id, symbol)
       if (instrument === null) return c.json({ error: 'not found' } as const, 404)
 
       const checked = await compare(source, db, instrument, c.req.raw.signal)
@@ -151,7 +160,9 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 
       // The login comes from the reading that was just judged, never from a second call: the row
       // must name the terminal these figures were actually compared against (migration 0010).
-      return answer(c, instruments.confirmFromMt5(db, symbol, checked.reading.spec.account_login, stamp()))
+      // …and it must be the login this definition's account is linked to: the read above and this one are two calls.
+      if (checked.reading.spec.account_login !== account?.mt5_account_number) return c.json({ error: 'the terminal changed login while it was being read' } as const, 409)
+      return answer(c, instruments.confirmFromMt5(db, instrument.account_id, symbol, checked.reading.spec.account_login, stamp()))
     })
 
     /**
@@ -175,9 +186,6 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
      */
     .post('/instruments/:symbol/confirm-fill', async (c) => {
       const symbol = c.req.param('symbol')
-      const instrument = instruments.getInstrument(db, symbol)
-      if (instrument === null) return c.json({ error: 'not found' } as const, 404)
-
       const body: unknown = await c.req.json().catch(() => null)
       const parsed = InstrumentFillSchema.safeParse(body)
       if (!parsed.success) {
@@ -199,14 +207,24 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
           409,
         )
       }
+      // The definition is the account's that this terminal is logged in to (0027) — found from the same read.
+      const account = accountBoundTo(db, reading.snapshot.account.number)
+      const instrument = account === null ? null : instruments.getInstrument(db, account.id, symbol)
+      if (instrument === null) return c.json({ error: 'not found' } as const, 404)
 
       const comparison = fillComparisonFor(instrument, fill)
       if (!mayConfirmFromFill(comparison)) {
         return c.json({ error: 'this fill does not prove the journal’s figure', comparison }, 409)
       }
 
-      return answer(c, instruments.confirmFromFill(db, symbol, fill, stamp()))
+      return answer(c, instruments.confirmFromFill(db, instrument.account_id, symbol, fill, stamp()))
     })
+}
+
+/** The journal account the terminal is logged in to, or null: unread, or a login no account is linked to. */
+async function terminalAccount(source: TerminalSource, db: Db, signal?: AbortSignal) {
+  const reading = await source.read(signal)
+  return reading.state === 'present' ? accountBoundTo(db, reading.snapshot.account.number) : null
 }
 
 export const TERMINAL_PATH = '/api/terminal'

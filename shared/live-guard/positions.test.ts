@@ -145,6 +145,56 @@ describe('R4 — the risk open on a symbol against the per-trade risk', () => {
   })
 
   /**
+   * **A second broker quoting gold to three decimals** (INSTR-1, migration 0027). The watched account's instruments are
+   * its OWN since 0027, so a three-decimal position is priced when that account defines the symbol at 1000 — and is
+   * not when it defines it at 100, which the status now says apart from "no instrument at all".
+   *
+   * His 0.15 lot with a 12.70 stop, as that broker would quote it — synthetic prices, the same money:
+   *   entry 4160.730, stop 4148.030 → 12,700 points at a scale of 1000
+   *   12,700 × 15 × 10000 / (1000 × 100) = 19,050 minor = 190.50, against a per-trade risk of 100.00
+   */
+  describe('on an account whose broker quotes three decimals', () => {
+    const GOLD_AT_THREE = { ...GOLD, price_scale: 1000 }
+    const threeDigit = (overrides: Parameters<typeof position>[0] = {}) =>
+      position({ ticket: 'POSITION:12497401', price_scale: 1000, volume_lots_hundredths: 15, entry_scaled: 4_160_730, stop_scaled: 4_148_030, ...overrides })
+    const seenBy = (instruments: Map<string, typeof GOLD>, positions = [threeDigit()]) => evaluate({ ...facts({ positions }), instruments }, [])
+
+    it('prices a three-decimal position by the account’s scale-1000 definition, and R4 judges it: 190.50 against 100.00', () => {
+      const seen = seenBy(new Map([['XAUUSD', GOLD_AT_THREE]]))
+      expect(liveRiskMinor(threeDigit(), GOLD_AT_THREE)).toBe(19_050)
+      expect(seen.alerts.filter((alert) => alert.rule === 'R4')).toEqual([{
+        rule: 'R4', level: 2, subject: '12497401', step: 0,
+        measured: { symbol: 'XAUUSD', direction: 'LONG', positions: 1, risk_minor: 19_050, limit_minor: 10_000, halved_by_drawdown: 0 },
+      }])
+      expect([seen.unpriced, seen.scaleDiffers]).toEqual([[], []])
+    })
+
+    /** Priced by a two-decimal row the same integers would read as 1,905.00 at risk — ten times the truth. Never priced. */
+    it('does not price it by a scale-100 definition, and names the symbol as unpriced AND as differing in scale', () => {
+      const seen = seenBy(new Map([['XAUUSD', GOLD]]))
+      expect(seen.alerts.filter((alert) => alert.rule === 'R4')).toEqual([])
+      expect([seen.unpriced, seen.scaleDiffers]).toEqual([['XAUUSD'], ['XAUUSD']])
+    })
+
+    it('names a symbol the account does not define at all as unpriced only — there is no scale to differ from', () => {
+      const seen = seenBy(new Map())
+      expect(seen.alerts.filter((alert) => alert.rule === 'R4')).toEqual([])
+      expect([seen.unpriced, seen.scaleDiffers]).toEqual([['XAUUSD'], []])
+    })
+
+    it('names each symbol once, in order — the differing ones always among the unpriced', () => {
+      const positions = [threeDigit(), threeDigit({ ticket: 'POSITION:12497402' }), position({ symbol: 'US500' }), position({ symbol: 'EURUSD', price_scale: 100_000 })]
+      const seen = seenBy(new Map([['XAUUSD', GOLD], ['EURUSD', { ...GOLD, price_scale: 100_000 }]]), positions)
+      expect(seen.unpriced).toEqual(['US500', 'XAUUSD'])
+      expect(seen.scaleDiffers).toEqual(['XAUUSD'])
+    })
+
+    it('says nothing differs when every position is at its definition’s scale', () => {
+      expect(evaluate(facts({ positions: [position()] }), [])).toMatchObject({ unpriced: [], scaleDiffers: [] })
+    })
+  })
+
+  /**
    * R8 active: the closed P/L peaked at +500.00 and stands at +200.00, so the peak balance is
    * 10,000.00 − 200.00 + 500.00 = 10,300.00. The equity is 9,950.00: a drawdown of 350.00 against 3% = 309.00.
    * The per-trade limit halves from 100.00 to 50.00, and a 0.05 lot with a 12.70 stop — 63.50 — is now over it.

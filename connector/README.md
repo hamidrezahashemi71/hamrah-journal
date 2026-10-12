@@ -35,6 +35,26 @@ on every `pnpm verify`, with the rules in `shared/connector-guard.ts` (D-234, D-
 Reading never locks the recorder out: Python's `open` shares read and write, so the EA keeps writing while the
 connector reads its file.
 
+## What `GET /symbol?name=<symbol>` answers
+
+One symbol's contract specification, as integers, with the account it was read beside:
+
+| key | from | meaning |
+|---|---|---|
+| `symbol` | `symbol_info().name` | the symbol, as the broker spells it |
+| `price_scale` | `digits` | `10 ** digits` |
+| `value_per_unit_minor` | tick value ÷ tick size | minor units per 1.00 price unit per 1.00 lot |
+| `contract_value_per_unit_minor` | contract size | the same figure derived the other way; the journal refuses when the two differ |
+| `lot_step`, `min_lot` | `volume_step`, `volume_min` | hundredths of a lot |
+| `max_lot` | `volume_max` | hundredths of a lot. The broker's largest volume, **shown and never enforced** (INSTR-1, owner's ruling 2026-10-12) |
+| `currency_profit` | `currency_profit` | reported, not judged |
+| `account_currency`, `account_login`, `server` | one `account_info()` call | which account answered. `server` is 1–64 characters, never empty (INSTR-1) |
+| `tick_value_symmetric` | the profit and loss tick values | whether a tick is worth the same both ways |
+
+Every number is exact or the answer is refused — `502` with `reason: "conversion"` — never rounded. A `volume_max`
+that is not a whole hundredth of a lot, and a server name that is blank or longer than 64 characters, are refused the
+same way.
+
 **Read the limits before relying on it.** It is a token scan, weaker than a syntax-tree walk: it cannot
 follow a value through a variable, and it allows *calls*, not *fields* — `symbol_info` returns every
 field, and reading only `digits` from it is a discipline of `mt5_client.py`, not something the guard sees.

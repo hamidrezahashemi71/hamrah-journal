@@ -12,6 +12,7 @@ import { formatLots } from '../cards/risk/format.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import type { Picks } from './picks.ts'
+import { SyncDefine } from './SyncDefine.tsx'
 import { AddChoice, PlanTwin } from './SyncRowChoices.tsx'
 import { ClockAssumedNote, RowNotes, settledHashtag } from './SyncRowNotes.tsx'
 import styles from './SyncDay.module.css'
@@ -36,6 +37,7 @@ export function SyncRows({
   onAdd,
   closeAll,
   onCloseAll,
+  onDefined,
   currency,
 }: {
   proposal: Proposal
@@ -51,6 +53,8 @@ export function SyncRows({
   /** The group tick for the plans the broker's order state closes (23B-5). */
   closeAll: boolean
   onCloseAll: (on: boolean) => void
+  /** A refused row's symbol was defined for this account from the panel (INSTR-1): the preview is read again. */
+  onDefined: (symbol: string) => void
   currency: string
 }) {
   const words = useWords(DAY_SYNC_WORDS)
@@ -168,6 +172,7 @@ export function SyncRows({
           ))}
         </ul>
       )}
+      <SyncDefine refused={proposal.refused} onDefined={onDefined} />
 
       {proposal.synced.length > 0 && <p className={styles.muted}>{words.synced(proposal.synced.length)}</p>}
       {proposal.closures.length > 0 && (

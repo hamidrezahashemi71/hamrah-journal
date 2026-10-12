@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 
+import { DEFINITIONS_BEFORE_0027 } from '../../shared/definitions-before-0027.ts'
 import { openDb, type Db } from '../db/connection.ts'
 import { migrate, MIGRATIONS_DIR } from '../db/migrate.ts'
 
@@ -27,7 +28,7 @@ export interface TempDb {
  * here — cascades, CHECK constraints, orphaned files — are precisely the behaviours a mock
  * would have to fake, and would therefore never catch.
  */
-export function makeTempDb(): TempDb {
+export function makeTempDb(definitions: 'as-before-0027' | 'none' = 'as-before-0027'): TempDb {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-test-'))
   const dbFile = path.join(root, 'test.db')
   const mediaRoot = path.join(root, 'media')
@@ -35,6 +36,7 @@ export function makeTempDb(): TempDb {
 
   const db = openDb(dbFile)
   migrate(db)
+  if (definitions === 'as-before-0027') defineForEveryNewAccount(db)
 
   return {
     db,
@@ -47,6 +49,33 @@ export function makeTempDb(): TempDb {
       fs.rmSync(root, { recursive: true, force: true })
     },
   }
+}
+
+/**
+ * **Every account a test creates takes the two definitions every journal held before migration 0027** — XAUUSD at two
+ * decimals and US30 at one, as `shared/definitions-before-0027.ts` records them.
+ *
+ * Since 0027 a definition is one account's, written once from that account's own terminal, and a new account has
+ * none: a card naming a symbol on it is refused by the foreign key. Nearly every test here creates an account and
+ * then writes a priced card, about something else entirely — so the fixture database gives each new account what
+ * every account had when those tests were written, by a trigger, rather than three hundred call sites each learning
+ * to define an instrument first.
+ *
+ * **A trigger in the TEST database only.** No migration creates it and the server has no path that does, so a real
+ * journal's new account starts with nothing, which is the behaviour `makeTempDb('none')` exists to test. It is
+ * `INSERT OR IGNORE`, so a test that defines its own XAUUSD first keeps its own.
+ */
+export function defineForEveryNewAccount(db: Db): void {
+  const rows = DEFINITIONS_BEFORE_0027.map(
+    (row) => `(NEW.id, '${row.symbol}', ${String(row.price_scale)}, ${String(row.value_per_unit_minor)}, ${String(row.lot_step)}, ${String(row.min_lot)}, 'SEEDED', NEW.created_at, NEW.created_at)`,
+  )
+  db.exec(
+    `CREATE TRIGGER IF NOT EXISTS test_account_takes_the_definitions_before_0027 AFTER INSERT ON accounts
+     BEGIN
+       INSERT OR IGNORE INTO instruments (account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
+       VALUES ${rows.join(', ')};
+     END`,
+  )
 }
 
 /**

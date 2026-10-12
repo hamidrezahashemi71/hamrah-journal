@@ -3,6 +3,7 @@ import type { Deal } from './schemas/deal.ts'
 import { exitReasonOf, type ExitReason } from './schemas/exit-facts.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { Ticket } from './schemas/primitives.ts'
+import { definitionFor } from './instrument-definition.ts'
 import type { TradeRefusal } from './trade-fill.ts'
 
 /**
@@ -21,7 +22,7 @@ import type { TradeRefusal } from './trade-fill.ts'
  */
 
 /** Why a closing deal cannot become a `#result` — the `#trade` fill's own refusals, so the sentences are the same. */
-export type ResultRefusal = Extract<TradeRefusal, { reason: 'unknown-symbol' | 'fee-charged' | 'ticket-taken' }>
+export type ResultRefusal = Extract<TradeRefusal, { reason: 'unknown-symbol' | 'scale-mismatch' | 'fee-charged' | 'ticket-taken' }>
 
 export interface ResultFill {
   /** The journal's spelling of the deal's symbol — shown on the preview row; a `#result` has no symbol column. */
@@ -58,8 +59,18 @@ export function resultFillFor(deal: Deal, instruments: readonly Instrument[], ta
    * nobody could check. No pricing is involved — a net is already in the account's currency — so this is the
    * spec's rule, not a guard against a multiplier.
    */
-  const instrument = instruments.find((row) => row.symbol === deal.symbol)
-  if (instrument === undefined) return { ok: false, refusal: { reason: 'unknown-symbol', symbol: deal.symbol } }
+  const instrument = definitionFor(instruments, deal.symbol)
+  if (instrument === null) return { ok: false, refusal: { reason: 'unknown-symbol', symbol: deal.symbol } }
+
+  /**
+   * **The closing deal is refused at another scale, as its opening deal is** (INSTR-1, D-481 …). Until 0027 this was
+   * not checked: the trade was refused for its scale and the result was not, so an exit price in one scale could be
+   * written beside a trade the account prices in another. Now that two brokers may quote one symbol differently, the
+   * exit is held to the account's own definition like every other price of the position.
+   */
+  if (deal.price_scale !== instrument.price_scale) {
+    return { ok: false, refusal: { reason: 'scale-mismatch', symbol: deal.symbol, terminalScale: deal.price_scale, journalScale: instrument.price_scale } }
+  }
 
   /** No fee column, and a net that left one out would be money arriving from nowhere — refused, never dropped. */
   if (deal.fee_minor !== 0) return { ok: false, refusal: { reason: 'fee-charged', fee_minor: deal.fee_minor } }

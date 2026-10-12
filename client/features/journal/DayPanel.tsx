@@ -51,6 +51,7 @@ import styles from './MonthPage.module.css'
  */
 interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   accountId: string
+  accountName: string
   month: string
   /** The selected day, or null when the month is shown without one. */
   day: string | null
@@ -81,6 +82,7 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
 
 export function DayPanel({
   accountId,
+  accountName,
   month,
   day,
   today,
@@ -121,7 +123,7 @@ export function DayPanel({
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
-      {day !== null && <AlertStrip accountId={accountId} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
+      {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
         <p className={styles.error} role="alert">

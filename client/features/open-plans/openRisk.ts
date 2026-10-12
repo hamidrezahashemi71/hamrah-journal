@@ -1,3 +1,4 @@
+import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { riskForVolumeMinor, riskPctBpOf, type InstrumentSpec } from '../../../shared/risk.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 
@@ -49,8 +50,8 @@ export function openRiskOf(
   for (const plan of plans) {
     if (plan.id === excludeId) continue
     const { symbol, entry_price_scaled: entry, stop_price_scaled: stop, volume_lots_hundredths: volume } = plan
-    const instrument = instruments.find((row) => row.symbol === symbol)
-    if (instrument === undefined || entry === null || stop === null || volume === null) continue
+    const instrument = definitionFor(instruments, symbol)
+    if (instrument === null || entry === null || stop === null || volume === null) continue
     riskMinor += riskForVolumeMinor({ instrument, entryScaled: entry, stopScaled: stop, volumeLotsHundredths: volume })
     counted += 1
   }

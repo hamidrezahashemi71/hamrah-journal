@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { createAccount } from './accounts.ts'
+import { createAccount, deleteAccount } from './accounts.ts'
 import { createCard } from './cards.ts'
+import { defineInstrument } from './define-instrument.ts'
 import {
   confirmFromFill,
   confirmFromMt5,
@@ -13,7 +14,8 @@ import {
 import { fillComparisonFor } from '../../shared/fill-confirms-instrument.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { createApp } from '../http/app.ts'
-import { makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { NO_EVIDENCE, NO_READING } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -25,9 +27,16 @@ function wrote(confirmation: Confirmation): Instrument | null {
 }
 
 let temp: TempDb
+/**
+ * **The account every test below is about** (INSTR-1, migration 0027). A definition is one account's, so there is no
+ * read or write here without one. The fixture database gives it the two definitions every journal held before 0027
+ * (`temp-db.ts`), stamped with the account's own `created_at`.
+ */
+let account: string
 
 beforeEach(() => {
   temp = makeTempDb()
+  account = createAccount(temp.db, makeAccount({ name: 'Alpari' })).id
 })
 
 afterEach(() => {
@@ -50,68 +59,62 @@ describe('the instruments repository', () => {
    * 1.0, both give 100 cents per point per lot; 0.01 lot is 1 hundredth. Checked against his fill —
    * position 385787639, 0.01 lot, 51550.9 -> 51641.2, $0.90: `903 x 1 x 100 / (10 x 100)` rounds to `90`.
    * Read through the schema, so `SymbolSchema` and `PriceScaleSchema` are what accept `US30` and `10`.
+   *
+   * **Rewritten in INSTR-1.** These were the two GLOBAL rows migrations 0002 and 0013 seeded, with those migrations'
+   * timestamps. They are now ONE ACCOUNT'S rows — the same eight figures, owned, and with no reading of a terminal.
    */
-  it('reads the seeded US30 and XAUUSD rows back through the schema', () => {
-    expect(listInstruments(temp.db)).toEqual([
+  it('reads one account’s US30 and XAUUSD definitions back through the schema', () => {
+    expect(listInstruments(temp.db, account)).toEqual([
       {
+        account_id: account,
         symbol: 'US30',
         price_scale: 10,
         value_per_unit_minor: 100,
         lot_step: 1,
         min_lot: 1,
         value_source: 'SEEDED',
-        confirmed_login: null,
-        fill_login: null,
-        fill_ticket: null,
-        fill_open_price_scaled: null,
-        fill_close_price_scaled: null,
-        fill_volume_lots_hundredths: null,
-        fill_profit_minor: null,
-        created_at: '2026-10-08T00:00:00+03:30',
-        updated_at: '2026-10-08T00:00:00+03:30',
+        ...NO_EVIDENCE,
+        ...NO_READING,
+        created_at: INSTANT,
+        updated_at: INSTANT,
       },
       {
+        account_id: account,
         symbol: 'XAUUSD',
         price_scale: 100,
         value_per_unit_minor: 10_000,
         lot_step: 1,
         min_lot: 1,
         value_source: 'SEEDED',
-        confirmed_login: null,
-        fill_login: null,
-        fill_ticket: null,
-        fill_open_price_scaled: null,
-        fill_close_price_scaled: null,
-        fill_volume_lots_hundredths: null,
-        fill_profit_minor: null,
-        created_at: '2026-09-12T00:00:00+03:30',
-        updated_at: '2026-09-12T00:00:00+03:30',
+        ...NO_EVIDENCE,
+        ...NO_READING,
+        created_at: INSTANT,
+        updated_at: INSTANT,
       },
     ])
   })
 
   /**
-   * Migration 0010 adds `confirmed_login` to a table that already had a row. The seeded row is
-   * `SEEDED`, so a NULL login satisfies the new CHECK and no backfill was needed — and the row must
-   * come through the ALTER with every figure untouched.
+   * A `SEEDED` row names no login: nothing has confirmed it. (Until 0027 this was the one global row carried through
+   * 0010's ALTER; `migrate-instruments-per-account.integration.test.ts` now holds what a migration carries over.)
    */
-  it('carries the seeded row through 0010 with no login and no figure moved', () => {
-    const row = getInstrument(temp.db, 'XAUUSD')
+  it('holds a SEEDED definition with no login and its figure as written', () => {
+    const row = getInstrument(temp.db, account, 'XAUUSD')
     expect(row?.confirmed_login).toBeNull()
     expect(row?.value_per_unit_minor).toBe(10_000)
   })
 
   it('finds one by symbol', () => {
-    expect(getInstrument(temp.db, 'XAUUSD')?.price_scale).toBe(100)
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.price_scale).toBe(100)
   })
 
   /** Null, not a throw: "no such symbol" is an answer, and the caller decides what to say. */
   it('returns null for a symbol that is not there', () => {
-    expect(getInstrument(temp.db, 'BTCUSD')).toBeNull()
+    expect(getInstrument(temp.db, account, 'BTCUSD')).toBeNull()
   })
 
-  it('is case-sensitive, because the symbol is the primary key and the foreign key', () => {
-    expect(getInstrument(temp.db, 'xauusd')).toBeNull()
+  it('is case-sensitive, because the symbol is half the primary key and half the foreign key', () => {
+    expect(getInstrument(temp.db, account, 'xauusd')).toBeNull()
   })
 })
 
@@ -136,8 +139,8 @@ describe('confirmFromMt5', () => {
    * from the journal by `countCardsPricedBy` and never quoted from memory, because it moves.
    */
   it('moves the source label and not one figure', () => {
-    const before = getInstrument(temp.db, 'XAUUSD')
-    const after = wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))
+    const before = getInstrument(temp.db, account, 'XAUUSD')
+    const after = wrote(confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, AT))
 
     expect(after?.value_source).toBe('MT5')
     expect(after?.updated_at).toBe(AT)
@@ -158,12 +161,12 @@ describe('confirmFromMt5', () => {
 
   /** The point of migration 0010: a confirmation that cannot say whose terminal made it is not evidence. */
   it('records the login the figures were checked against', () => {
-    expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
+    expect(wrote(confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
   })
 
   it('names the new login when a different terminal confirms it later', () => {
-    confirmFromMt5(temp.db, 'XAUUSD', 53_080_421, AT)
-    expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
+    confirmFromMt5(temp.db, account, 'XAUUSD', 53_080_421, AT)
+    expect(wrote(confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, AT))?.confirmed_login).toBe(LOGIN)
   })
 
   /**
@@ -171,25 +174,25 @@ describe('confirmFromMt5', () => {
    * statement updating every row would also have passed. With US30 present it asserts the thing it names.
    */
   it('touches no other row', () => {
-    const us30Before = getInstrument(temp.db, 'US30')
-    confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)
-    expect(getInstrument(temp.db, 'US30')).toEqual(us30Before)
+    const us30Before = getInstrument(temp.db, account, 'US30')
+    confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, AT)
+    expect(getInstrument(temp.db, account, 'US30')).toEqual(us30Before)
     expect(us30Before?.value_source).toBe('SEEDED')
   })
 
   /** A named refusal rather than a silent no-op, so a caller cannot report success for a row it never wrote. */
   it('refuses a symbol that is not there, and writes nothing', () => {
-    expect(confirmFromMt5(temp.db, 'BTCUSD', LOGIN, AT)).toEqual({
+    expect(confirmFromMt5(temp.db, account, 'BTCUSD', LOGIN, AT)).toEqual({
       ok: false,
       reason: 'unknown-instrument',
       fill: null,
     })
-    expect(getInstrument(temp.db, 'XAUUSD')?.value_source).toBe('SEEDED')
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.value_source).toBe('SEEDED')
   })
 
   it('is idempotent — confirming an already-confirmed row is not an error', () => {
-    confirmFromMt5(temp.db, 'XAUUSD', LOGIN, AT)
-    expect(wrote(confirmFromMt5(temp.db, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30'))?.value_source).toBe('MT5')
+    confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, AT)
+    expect(wrote(confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30'))?.value_source).toBe('MT5')
   })
 
   /**
@@ -200,12 +203,12 @@ describe('confirmFromMt5', () => {
    * screen has to name the execution that stands in the way.
    */
   it('is refused while a real fill proves the row, and the fill is untouched', () => {
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT)
 
-    const refused = confirmFromMt5(temp.db, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30')
+    const refused = confirmFromMt5(temp.db, account, 'XAUUSD', LOGIN, '2026-10-07T09:00:00+03:30')
 
     expect(refused).toEqual({ ok: false, reason: 'already-proved-by-a-fill', fill: HIS_FILL })
-    const row = getInstrument(temp.db, 'XAUUSD')
+    const row = getInstrument(temp.db, account, 'XAUUSD')
     expect(row?.value_source).toBe('MANUAL')
     expect(row?.fill_ticket).toBe('POSITION:385735537')
     expect(row?.confirmed_login).toBeNull()
@@ -222,15 +225,16 @@ describe('confirmFromMt5', () => {
  * as a passing expectation.
  */
 describe('a confirmation and its login cannot come apart', () => {
-  const refuses = /CHECK constraint failed/
+  // **Strengthened in INSTR-1:** 0010's CHECK was unnamed, so these could only match "a CHECK failed". 0027 names it.
+  const refuses = /CHECK constraint failed: confirmed_login_iff_mt5/
 
   it('refuses MT5 with no login named', () => {
-    expect(() => temp.db.exec(`UPDATE instruments SET value_source = 'MT5' WHERE symbol = 'XAUUSD'`)).toThrow(refuses)
+    expect(() => temp.db.exec(`UPDATE instruments SET value_source = 'MT5' WHERE account_id = '${account}' AND symbol = 'XAUUSD'`)).toThrow(refuses)
   })
 
   it('refuses a login on a row MetaTrader never confirmed', () => {
     expect(() =>
-      temp.db.exec(`UPDATE instruments SET confirmed_login = 53196379 WHERE symbol = 'XAUUSD'`),
+      temp.db.exec(`UPDATE instruments SET confirmed_login = 53196379 WHERE account_id = '${account}' AND symbol = 'XAUUSD'`),
     ).toThrow(refuses)
   })
 
@@ -238,23 +242,23 @@ describe('a confirmation and its login cannot come apart', () => {
   it('refuses a login on a hand-corrected row', () => {
     expect(() =>
       temp.db.exec(
-        `UPDATE instruments SET value_source = 'MANUAL', confirmed_login = 53196379 WHERE symbol = 'XAUUSD'`,
+        `UPDATE instruments SET value_source = 'MANUAL', confirmed_login = 53196379 WHERE account_id = '${account}' AND symbol = 'XAUUSD'`,
       ),
     ).toThrow(refuses)
   })
 
   it('refuses a login that is not a real account number', () => {
     expect(() =>
-      temp.db.exec(`UPDATE instruments SET value_source = 'MT5', confirmed_login = 0 WHERE symbol = 'XAUUSD'`),
+      temp.db.exec(`UPDATE instruments SET value_source = 'MT5', confirmed_login = 0 WHERE account_id = '${account}' AND symbol = 'XAUUSD'`),
     ).toThrow(refuses)
   })
 
   it('allows the pair together, and allows it being cleared again', () => {
-    temp.db.exec(`UPDATE instruments SET value_source = 'MT5', confirmed_login = 53196379 WHERE symbol = 'XAUUSD'`)
-    expect(getInstrument(temp.db, 'XAUUSD')?.confirmed_login).toBe(53_196_379)
+    temp.db.exec(`UPDATE instruments SET value_source = 'MT5', confirmed_login = 53196379 WHERE account_id = '${account}' AND symbol = 'XAUUSD'`)
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.confirmed_login).toBe(53_196_379)
 
-    temp.db.exec(`UPDATE instruments SET value_source = 'SEEDED', confirmed_login = NULL WHERE symbol = 'XAUUSD'`)
-    expect(getInstrument(temp.db, 'XAUUSD')?.confirmed_login).toBeNull()
+    temp.db.exec(`UPDATE instruments SET value_source = 'SEEDED', confirmed_login = NULL WHERE account_id = '${account}' AND symbol = 'XAUUSD'`)
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.confirmed_login).toBeNull()
   })
 })
 
@@ -280,22 +284,22 @@ describe('confirmFromFill', () => {
       volume_lots_hundredths: 1,
       profit_minor: 90,
     }
-    const seeded = getInstrument(temp.db, 'US30')
+    const seeded = getInstrument(temp.db, account, 'US30')
     if (seeded === null) throw new Error('migration 0013 did not seed US30')
     expect(fillComparisonFor(seeded, us30Fill)).toEqual({ verdict: 'confirmable', predictedMinor: 90, reportedMinor: 90, refusals: [] })
 
-    const goldBefore = getInstrument(temp.db, 'XAUUSD')
-    const after = wrote(confirmFromFill(temp.db, 'US30', us30Fill, AT))
+    const goldBefore = getInstrument(temp.db, account, 'XAUUSD')
+    const after = wrote(confirmFromFill(temp.db, account, 'US30', us30Fill, AT))
 
     expect(after).toMatchObject({ value_source: 'MANUAL', fill_login: 53_196_379, confirmed_login: null, fill_ticket: 'POSITION:385787639' })
     expect(after?.value_per_unit_minor).toBe(100)
-    expect(getInstrument(temp.db, 'XAUUSD')).toEqual(goldBefore)
+    expect(getInstrument(temp.db, account, 'XAUUSD')).toEqual(goldBefore)
   })
 
   /** The same guarantee `confirmFromMt5` has, for the same reason: there is no parameter for a figure. */
   it('moves the source label and the evidence, and not one figure', () => {
-    const before = getInstrument(temp.db, 'XAUUSD')
-    const after = wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))
+    const before = getInstrument(temp.db, account, 'XAUUSD')
+    const after = wrote(confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT))
 
     expect(after?.value_source).toBe('MANUAL')
     expect(after?.updated_at).toBe(AT)
@@ -305,7 +309,7 @@ describe('confirmFromFill', () => {
   })
 
   it('stores every part of the fill, so the claim can be re-checked later', () => {
-    const after = wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))
+    const after = wrote(confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT))
 
     expect({
       fill_login: after?.fill_login,
@@ -326,13 +330,13 @@ describe('confirmFromFill', () => {
 
   /** `confirmed_login` means `symbol_info` agreed. A fill is not that, and must not borrow the column. */
   it('leaves confirmed_login null', () => {
-    expect(wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))?.confirmed_login).toBeNull()
+    expect(wrote(confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT))?.confirmed_login).toBeNull()
   })
 
   /** A row names its current evidence, so one kind replaces the other — in one statement, never half. */
   it('replaces a MetaTrader confirmation, clearing its login', () => {
-    confirmFromMt5(temp.db, 'XAUUSD', 53_196_379, AT)
-    const after = wrote(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT))
+    confirmFromMt5(temp.db, account, 'XAUUSD', 53_196_379, AT)
+    const after = wrote(confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT))
 
     expect(after?.value_source).toBe('MANUAL')
     expect(after?.confirmed_login).toBeNull()
@@ -342,26 +346,26 @@ describe('confirmFromFill', () => {
   /** D-307 (owner's ruling; 23B-5, D-359): the confirmation it replaced is kept — whose terminal agreed, and when. */
   it('…and keeps the replaced MetaTrader confirmation as history, in the same write', () => {
     const MT5_AT = '2026-10-06T10:00:00+03:30'
-    confirmFromMt5(temp.db, 'XAUUSD', 53_196_379, MT5_AT)
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    confirmFromMt5(temp.db, account, 'XAUUSD', 53_196_379, MT5_AT)
+    confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT)
     expect(temp.db.prepare('SELECT symbol, confirmed_login, confirmed_at, replaced_at, replaced_by_fill_ticket FROM instrument_confirmation_history').all()).toEqual([
       { symbol: 'XAUUSD', confirmed_login: 53_196_379, confirmed_at: MT5_AT, replaced_at: AT, replaced_by_fill_ticket: 'POSITION:385735537' },
     ])
   })
 
   it('keeps no history when there was no MetaTrader confirmation to replace, nor when the fill is refused', () => {
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT) // refused: already proved by a fill
+    confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT)
+    confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT) // refused: already proved by a fill
     expect(temp.db.prepare('SELECT COUNT(*) AS n FROM instrument_confirmation_history').get()).toEqual({ n: 0 })
   })
 
   it('refuses a symbol that is not there, and writes nothing', () => {
-    expect(confirmFromFill(temp.db, 'BTCUSD', HIS_FILL, AT)).toEqual({
+    expect(confirmFromFill(temp.db, account, 'BTCUSD', HIS_FILL, AT)).toEqual({
       ok: false,
       reason: 'unknown-instrument',
       fill: null,
     })
-    expect(getInstrument(temp.db, 'XAUUSD')?.value_source).toBe('SEEDED')
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.value_source).toBe('SEEDED')
   })
 
   /**
@@ -373,7 +377,7 @@ describe('confirmFromFill', () => {
    * screen can name it rather than just saying no.
    */
   it('refuses a second fill, keeps the first, and moves not even the timestamp', () => {
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT)
     const second = {
       ...HIS_FILL,
       ticket: 'POSITION:379255155',
@@ -383,10 +387,10 @@ describe('confirmFromFill', () => {
       profit_minor: -942,
     }
 
-    const refused = confirmFromFill(temp.db, 'XAUUSD', second, '2026-10-07T09:00:00+03:30')
+    const refused = confirmFromFill(temp.db, account, 'XAUUSD', second, '2026-10-07T09:00:00+03:30')
 
     expect(refused).toEqual({ ok: false, reason: 'already-proved-by-a-fill', fill: HIS_FILL })
-    const row = getInstrument(temp.db, 'XAUUSD')
+    const row = getInstrument(temp.db, account, 'XAUUSD')
     expect(row?.fill_ticket).toBe('POSITION:385735537')
     expect(row?.fill_profit_minor).toBe(526)
     expect(row?.updated_at).toBe(AT)
@@ -394,9 +398,9 @@ describe('confirmFromFill', () => {
 
   /** Including the identical fill: the screen already shows it, so a second press says so (D-272). */
   it('refuses even the very same fill a second time', () => {
-    confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, AT)
+    confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT)
 
-    expect(confirmFromFill(temp.db, 'XAUUSD', HIS_FILL, '2026-10-07T09:00:00+03:30')).toEqual({
+    expect(confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, '2026-10-07T09:00:00+03:30')).toEqual({
       ok: false,
       reason: 'already-proved-by-a-fill',
       fill: HIS_FILL,
@@ -405,7 +409,7 @@ describe('confirmFromFill', () => {
 
   it('accepts a losing fill, whose profit is negative', () => {
     const losing = { ...HIS_FILL, open_price_scaled: 415_200, close_price_scaled: 414_674, profit_minor: -526 }
-    expect(wrote(confirmFromFill(temp.db, 'XAUUSD', losing, AT))?.fill_profit_minor).toBe(-526)
+    expect(wrote(confirmFromFill(temp.db, account, 'XAUUSD', losing, AT))?.fill_profit_minor).toBe(-526)
   })
 })
 
@@ -424,7 +428,7 @@ describe('a fill confirmation and its evidence cannot come apart', () => {
                     fill_volume_lots_hundredths = 1, fill_profit_minor = 526`
 
   function set(assignments: string): () => void {
-    return () => temp.db.exec(`UPDATE instruments SET ${assignments} WHERE symbol = 'XAUUSD'`)
+    return () => temp.db.exec(`UPDATE instruments SET ${assignments} WHERE account_id = '${account}' AND symbol = 'XAUUSD'`)
   }
 
   function refusedBy(constraint: string): RegExp {
@@ -458,11 +462,9 @@ describe('a fill confirmation and its evidence cannot come apart', () => {
     expect(set(`value_source = 'MT5', confirmed_login = 53196379, ${EVIDENCE}`)).toThrow(/CHECK constraint failed/)
   })
 
-  /** 0010's CHECK is unnamed, so SQLite quotes its whole expression — the reason 0011's are named. */
+  /** 0010's CHECK was unnamed until 0027, so SQLite quoted its whole expression here; it is asserted by its name now. */
   it('refuses a MetaTrader login on a fill-confirmed row', () => {
-    expect(set(`value_source = 'MANUAL', confirmed_login = 53196379, ${EVIDENCE}`)).toThrow(
-      /CHECK constraint failed: \(\(value_source = 'MT5'\) = \(confirmed_login IS NOT NULL\)\)/,
-    )
+    expect(set(`value_source = 'MANUAL', confirmed_login = 53196379, ${EVIDENCE}`)).toThrow(refusedBy('confirmed_login_iff_mt5'))
   })
 
   it.each([
@@ -480,13 +482,13 @@ describe('a fill confirmation and its evidence cannot come apart', () => {
   })
 
   it('allows the whole fill together, and allows it being cleared again', () => {
-    temp.db.exec(`UPDATE instruments SET value_source = 'MANUAL', ${EVIDENCE} WHERE symbol = 'XAUUSD'`)
-    expect(getInstrument(temp.db, 'XAUUSD')?.fill_ticket).toBe('POSITION:385735537')
+    temp.db.exec(`UPDATE instruments SET value_source = 'MANUAL', ${EVIDENCE} WHERE account_id = '${account}' AND symbol = 'XAUUSD'`)
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.fill_ticket).toBe('POSITION:385735537')
 
     temp.db.exec(`UPDATE instruments SET value_source = 'SEEDED', fill_login = NULL, fill_ticket = NULL,
                     fill_open_price_scaled = NULL, fill_close_price_scaled = NULL,
-                    fill_volume_lots_hundredths = NULL, fill_profit_minor = NULL WHERE symbol = 'XAUUSD'`)
-    expect(getInstrument(temp.db, 'XAUUSD')?.fill_login).toBeNull()
+                    fill_volume_lots_hundredths = NULL, fill_profit_minor = NULL WHERE account_id = '${account}' AND symbol = 'XAUUSD'`)
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.fill_login).toBeNull()
   })
 })
 
@@ -505,16 +507,15 @@ describe('countCardsPricedBy', () => {
   }
 
   it('counts a live card whose risk is computed from the row', () => {
-    createCard(temp.db, makeCard(accountId('A'), { kind: 'PLAN', ...PRICED }))
-    expect(countCardsPricedBy(temp.db, 'XAUUSD')).toBe(1)
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
+    expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(1)
   })
 
   /** Deleted cards are on no screen; counting them would overstate the damage while looking precise. */
   it('excludes a deleted card', () => {
-    const account = accountId('A')
     createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
     createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, deleted_at: '2026-10-06T10:00:00+03:30' }))
-    expect(countCardsPricedBy(temp.db, 'XAUUSD')).toBe(1)
+    expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(1)
   })
 
   it.each([
@@ -522,8 +523,8 @@ describe('countCardsPricedBy', () => {
     ['stop', { stop_price_scaled: null }],
     ['volume', { volume_lots_hundredths: null }],
   ])('excludes a card with no %s, because no money figure is derived from it', (_what, missing) => {
-    createCard(temp.db, makeCard(accountId('A'), { kind: 'PLAN', ...PRICED, ...missing }))
-    expect(countCardsPricedBy(temp.db, 'XAUUSD')).toBe(0)
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, ...missing }))
+    expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(0)
   })
 
   /**
@@ -534,13 +535,13 @@ describe('countCardsPricedBy', () => {
    */
   it('cannot be reached by a zero volume: the repository refuses one', () => {
     expect(() =>
-      createCard(temp.db, makeCard(accountId('A'), { kind: 'PLAN', ...PRICED, volume_lots_hundredths: 0 })),
+      createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, volume_lots_hundredths: 0 })),
     ).toThrow(/volume_lots_hundredths/)
   })
 
   it('cannot be reached by a zero volume: the database refuses one too', () => {
-    const card = createCard(temp.db, makeCard(accountId('A'), { kind: 'PLAN', ...PRICED }))
-    expect(countCardsPricedBy(temp.db, 'XAUUSD')).toBe(1) // the row is really there to be zeroed
+    const card = createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
+    expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(1) // the row is really there to be zeroed
 
     expect(() =>
       temp.db.prepare('UPDATE cards SET volume_lots_hundredths = 0 WHERE id = ?').run(card.id),
@@ -548,37 +549,199 @@ describe('countCardsPricedBy', () => {
   })
 
   it('excludes a card on another symbol', () => {
-    createCard(temp.db, makeCard(accountId('A'), { kind: 'PLAN', ...PRICED }))
-    expect(countCardsPricedBy(temp.db, 'EURUSD')).toBe(0)
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
+    expect(countCardsPricedBy(temp.db, account, 'EURUSD')).toBe(0)
   })
 
   /**
-   * **The row is global, so the count is too.** On his journal today every one of the affected cards sits
-   * on a closed account, and the account he trades now has none — which is precisely the fact the sentence
-   * on screen has to be able to express.
+   * **Rewritten in INSTR-1.** The row was global, so the count ran across every account (two cards on two accounts
+   * counted 2). A definition is now one account's, and so is its blast radius: each account counts its own cards and
+   * never the other's — the closed account's cards are priced by the closed account's row.
    */
-  it('counts across every account, not just one', () => {
-    createCard(temp.db, makeCard(accountId('closed'), { kind: 'PLAN', ...PRICED }))
-    createCard(temp.db, makeCard(accountId('current'), { kind: 'TRADE', ...PRICED }))
-    expect(countCardsPricedBy(temp.db, 'XAUUSD')).toBe(2)
+  it('counts the cards of the definition’s own account, and never another account’s', () => {
+    const closed = accountId('closed')
+    const current = accountId('current')
+    createCard(temp.db, makeCard(closed, { kind: 'PLAN', ...PRICED }))
+    createCard(temp.db, makeCard(closed, { kind: 'TRADE', ...PRICED }))
+    createCard(temp.db, makeCard(current, { kind: 'TRADE', ...PRICED }))
+    expect(countCardsPricedBy(temp.db, closed, 'XAUUSD')).toBe(2)
+    expect(countCardsPricedBy(temp.db, current, 'XAUUSD')).toBe(1)
+    expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(0)
   })
 
   it('is zero for a symbol the journal has never priced', () => {
-    expect(countCardsPricedBy(temp.db, 'BTCUSD')).toBe(0)
+    expect(countCardsPricedBy(temp.db, account, 'BTCUSD')).toBe(0)
   })
 })
 
-describe('GET /api/instruments', () => {
-  it('serves the table the risk calculator cannot work without', async () => {
-    const app = createApp({
-      db: temp.db,
-      mediaRoot: temp.mediaRoot,
-      dataRoot: temp.dataRoot,
-      backupsRoot: temp.backupsRoot,
-    })
+/**
+ * **Rewritten in INSTR-1.** `GET /api/instruments` served the one global table; it is gone, and the list is one
+ * account's: `GET /api/accounts/:id/instruments`.
+ */
+describe('GET /api/accounts/:id/instruments', () => {
+  const app = () => createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
 
-    const response = await app.request('/api/instruments')
+  it('serves the definitions the risk calculator cannot work without — this account’s', async () => {
+    const response = await app().request(`/api/accounts/${account}/instruments`)
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual(listInstruments(temp.db))
+    const served = (await response.json()) as Instrument[]
+    expect(served).toEqual(listInstruments(temp.db, account))
+    expect(served.map((row) => [row.account_id, row.symbol])).toEqual([[account, 'US30'], [account, 'XAUUSD']])
+  })
+
+  it('serves nothing of another account’s, and an empty list for an account that defines nothing', async () => {
+    const other = createAccount(temp.db, makeAccount({ name: 'FeneFX' })).id
+    temp.db.prepare('DELETE FROM instruments WHERE account_id = ?').run(other)
+    const response = await app().request(`/api/accounts/${other}/instruments`)
+    expect(await response.json()).toEqual([])
+  })
+
+  it('no longer serves a list across accounts', async () => {
+    expect((await app().request('/api/instruments')).status).toBe(404)
+  })
+})
+
+/**
+ * **A definition is written once, by one statement, for one account** (INSTR-1, `define-instrument.ts`).
+ *
+ * The row below is synthetic: a broker shaped like the second one he met on 2026-10-12, quoting XAUUSD to three
+ * decimals. The login, the server and every figure are made up for the test; only the shape is his.
+ */
+describe('defineInstrument', () => {
+  const AT = '2026-10-12T10:00:00+03:30'
+
+  function threeDecimalGold(accountId: string, overrides: Partial<Instrument> = {}): Instrument {
+    return {
+      account_id: accountId,
+      symbol: 'XAUUSD',
+      price_scale: 1000,
+      value_per_unit_minor: 10_000,
+      lot_step: 1,
+      min_lot: 1,
+      value_source: 'MT5',
+      ...NO_EVIDENCE,
+      confirmed_login: 96_938,
+      spec_server: 'FeneFX-Server',
+      spec_login: 96_938,
+      spec_contract_value_per_unit_minor: 10_000,
+      spec_tick_value_per_unit_minor: 10_000,
+      max_lot: 10_000,
+      spec_read_at: AT,
+      created_at: AT,
+      updated_at: AT,
+      ...overrides,
+    }
+  }
+
+  /** An account as a real journal makes one: with no definition at all. */
+  function bareAccount(db: TempDb['db'], name: string): string {
+    return createAccount(db, makeAccount({ name })).id
+  }
+
+  it('gives a new account nothing: a real journal’s account defines no symbol until its terminal is read', () => {
+    const bare = makeTempDb('none')
+    try {
+      const fenefx = bareAccount(bare.db, 'FeneFX')
+      expect(listInstruments(bare.db, fenefx)).toEqual([])
+      expect(getInstrument(bare.db, fenefx, 'XAUUSD')).toBeNull()
+      // …so a card naming a symbol there is refused by the composite foreign key, not priced by someone else's row.
+      expect(() => createCard(bare.db, makeCard(fenefx, { kind: 'PLAN', symbol: 'XAUUSD' }))).toThrow(/FOREIGN KEY constraint failed/)
+    } finally {
+      bare.cleanup()
+    }
+  })
+
+  it('writes the row whole, and reads it back equal through the schema', () => {
+    const bare = makeTempDb('none')
+    try {
+      const fenefx = bareAccount(bare.db, 'FeneFX')
+      const row = threeDecimalGold(fenefx)
+      expect(defineInstrument(bare.db, row)).toEqual({ ok: true, instrument: row })
+      expect(getInstrument(bare.db, fenefx, 'XAUUSD')).toEqual(row)
+      expect(listInstruments(bare.db, fenefx)).toEqual([row])
+    } finally {
+      bare.cleanup()
+    }
+  })
+
+  /** The ruling: a figure never moves under the cards it prices, so a second definition is refused with the first. */
+  it('is write-once: a second definition is refused carrying the one that stands, and no figure moves', () => {
+    const bare = makeTempDb('none')
+    try {
+      const fenefx = bareAccount(bare.db, 'FeneFX')
+      const first = threeDecimalGold(fenefx)
+      defineInstrument(bare.db, first)
+
+      const later = '2026-10-13T09:00:00+03:30'
+      const second = threeDecimalGold(fenefx, { price_scale: 100, value_per_unit_minor: 1000, min_lot: 10, max_lot: 5000, created_at: later, updated_at: later, spec_read_at: later })
+      expect(defineInstrument(bare.db, second)).toEqual({ ok: false, reason: 'already-defined', instrument: first })
+      expect(getInstrument(bare.db, fenefx, 'XAUUSD')).toEqual(first)
+      expect(bare.db.prepare('SELECT COUNT(*) AS n FROM instruments').get()).toEqual({ n: 1 })
+    } finally {
+      bare.cleanup()
+    }
+  })
+
+  /** Under the read, the primary key: a caller that skipped `defineInstrument` still cannot write a second row. */
+  it('is write-once in the table too: a raw second INSERT for the same account and symbol is refused by the key', () => {
+    expect(() =>
+      temp.db.exec(`INSERT INTO instruments (account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
+                    VALUES ('${account}', 'XAUUSD', 1000, 10000, 1, 1, 'SEEDED', '${AT}', '${AT}')`),
+    ).toThrow(/UNIQUE constraint failed: instruments.account_id, instruments.symbol/)
+  })
+
+  it('refuses a row the schema would not read back — a reading with no evidence — before anything is written', () => {
+    const bare = makeTempDb('none')
+    try {
+      const fenefx = bareAccount(bare.db, 'FeneFX')
+      expect(() => defineInstrument(bare.db, threeDecimalGold(fenefx, { value_source: 'SEEDED', confirmed_login: null }))).toThrow(/says what vouches for it/)
+      expect(listInstruments(bare.db, fenefx)).toEqual([])
+    } finally {
+      bare.cleanup()
+    }
+  })
+
+  /**
+   * **The reason the migration exists, as one test.** Two brokers, one symbol, two scales: each account reads its own
+   * and never the other's, through every read this file has.
+   */
+  it('keeps two accounts’ definitions of one symbol apart, at their own scales', () => {
+    const fenefx = bareAccount(temp.db, 'FeneFX')
+    temp.db.prepare('DELETE FROM instruments WHERE account_id = ?').run(fenefx) // the fixture's two; this account defines its own
+    const three = threeDecimalGold(fenefx)
+    expect(defineInstrument(temp.db, three).ok).toBe(true)
+
+    expect(getInstrument(temp.db, fenefx, 'XAUUSD')?.price_scale).toBe(1000)
+    expect(getInstrument(temp.db, account, 'XAUUSD')?.price_scale).toBe(100)
+    expect(listInstruments(temp.db, fenefx)).toEqual([three])
+    expect(listInstruments(temp.db, account).map((row) => [row.account_id, row.symbol, row.price_scale])).toEqual([
+      [account, 'US30', 10],
+      [account, 'XAUUSD', 100],
+    ])
+    expect(getInstrument(temp.db, fenefx, 'US30')).toBeNull()
+  })
+
+  it('confirms one account’s definition and leaves the other account’s row of the same symbol untouched', () => {
+    const other = bareAccount(temp.db, 'second Alpari')
+    const before = getInstrument(temp.db, other, 'XAUUSD')
+    expect(wrote(confirmFromFill(temp.db, account, 'XAUUSD', HIS_FILL, AT))?.value_source).toBe('MANUAL')
+    expect(wrote(confirmFromMt5(temp.db, account, 'US30', 53_196_379, AT))?.value_source).toBe('MT5')
+    expect(getInstrument(temp.db, other, 'XAUUSD')).toEqual(before)
+    expect(getInstrument(temp.db, other, 'US30')?.value_source).toBe('SEEDED')
+  })
+
+  /** Rule 5: whatever removes an account removes what is its own. The history goes with its definition. */
+  it('goes with its account: deleting the account removes its definitions and their history, and no other account’s', () => {
+    const doomed = bareAccount(temp.db, 'doomed')
+    confirmFromMt5(temp.db, doomed, 'XAUUSD', 53_196_379, '2026-10-06T10:00:00+03:30')
+    confirmFromFill(temp.db, doomed, 'XAUUSD', HIS_FILL, AT) // leaves one history row behind the fill
+    const count = (table: string, id: string) => (temp.db.prepare(`SELECT COUNT(*) AS n FROM ${table} WHERE account_id = ?`).get(id) as { n: number }).n
+    expect([count('instruments', doomed), count('instrument_confirmation_history', doomed)]).toEqual([2, 1])
+
+    deleteAccount(temp.db, temp.mediaRoot, doomed)
+
+    expect([count('instruments', doomed), count('instrument_confirmation_history', doomed)]).toEqual([0, 0])
+    expect(count('instruments', account)).toBe(2)
+    expect(temp.db.pragma('foreign_key_check')).toEqual([])
   })
 })

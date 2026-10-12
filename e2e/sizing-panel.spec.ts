@@ -4,6 +4,7 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { SizingStatus } from '../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
+import type { Instrument } from '../shared/schemas/instrument.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { todayAndYesterday } from './journal-api.ts'
 
@@ -33,7 +34,7 @@ const FIRST_LEG = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
 
 const watching = (accountId: string, day: string, budget: BudgetStatus | null, sizing: SizingStatus | null): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null,
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null,
 })
 
 async function answerGuard(page: Page, guard: GuardStatus): Promise<void> {
@@ -175,6 +176,82 @@ test('is not drawn on a past day, nor while the guard is not watching this accou
   await openDayOf(page, accountId, today)
   await expect(page.locator('[data-guard="absent"]')).toBeVisible()
   await expect(page.locator('[data-sizing]')).toHaveCount(0)
+})
+
+/**
+ * **INSTR-1: sized with the watched account's own definition, and one line says which.** The definitions are answered
+ * in the browser here — the e2e server has no terminal to read one from — as the row FeneFX's terminal defines:
+ * XAUUSD to three decimals, read from its server, with the broker's largest order. Red-proofs, each against this file
+ * alone: the source line dropped from the panel; the example price left at two decimals; the largest order never
+ * compared with the size — each turned a line below red.
+ */
+const FENEFX_GOLD: Instrument = {
+  account_id: 'answered-in-the-browser', symbol: 'XAUUSD', price_scale: 1000, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1,
+  value_source: 'MT5', confirmed_login: 96_938,
+  fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null, fill_volume_lots_hundredths: null, fill_profit_minor: null,
+  spec_server: 'FeneFX-Server', spec_login: 96_938, spec_contract_value_per_unit_minor: 10_000, spec_tick_value_per_unit_minor: 10_000,
+  max_lot: 50, spec_read_at: '2026-10-12T10:00:00+03:30', created_at: '2026-10-12T10:00:00+03:30', updated_at: '2026-10-12T10:00:00+03:30',
+}
+
+async function answerDefinitions(page: Page, accountId: string, rows: Instrument[]): Promise<void> {
+  await page.route(`**/api/accounts/${accountId}/instruments`, (route: Route) => route.fulfill({ json: rows.map((row) => ({ ...row, account_id: accountId })) }))
+}
+
+test('names the definition it sized with — the account, its broker’s server and the figures — and says when the size is above the broker’s largest order', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'FeneFX 100k', NO_RULES)
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf()))
+  await answerDefinitions(page, accountId, [FENEFX_GOLD])
+  await openDayOf(page, accountId, today)
+
+  // One definition on this account, so the panel is on it without a pick — and says whose it is before anything is typed.
+  const panel = page.locator('[data-sizing]')
+  await panel.locator('summary').click()
+  await expect(panel.locator('[data-sizing-input="symbol"]')).toHaveValue('XAUUSD')
+  await expect(panel.locator('[data-sizing-source="XAUUSD"]')).toHaveText(
+    'Definition of “FeneFX 100k” · FeneFX-Server · contract 100.00 USD per price unit, per lot · step 0.01 · min 0.01 · max 0.50',
+  )
+
+  // Three decimals read on this account, and the example of a price that does not read is written at them.
+  const type = (box: 'entry' | 'stop', text: string) => panel.locator(`[data-sizing-input="${box}"]`).fill(text)
+  await type('entry', '4150.125')
+  await type('stop', '41x0')
+  await expect(panel.getByText('Enter a price like 4150.000.')).toBeVisible()
+  await type('stop', '4140.125')
+  // 1,000.00 at a 10.000 stop is 1.00 lot: sized all the same, with a plain line that the broker takes 0.50 — never a refusal.
+  await expect(panel.locator('[data-sizing-fact="lots"]')).toContainText('1.00 lot — risks 1,000.00 USD')
+  await expect(panel.locator('[data-sizing-max="above"]')).toHaveText('1.00 lot is above the 0.50 lot this broker takes in one order.')
+  await expect(panel.locator('[data-sizing-blocked]')).toHaveCount(0)
+})
+
+test('a definition carried over from before definitions were per account says so, and names no largest order', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Sizing carried', NO_RULES)
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf()))
+  await openDayOf(page, accountId, today)
+
+  // The real app's rows: the two every journal held before 0027, which this run's accounts take (`seed-definitions.ts`).
+  const { panel, type } = await openPanel(page)
+  await expect(panel.locator('[data-sizing-source="XAUUSD"]')).toHaveText(
+    'Definition of “Sizing carried” · carried over from before definitions were per account · contract 100.00 USD per price unit, per lot · step 0.01 · min 0.01',
+  )
+  await type('entry', '4150.00')
+  await type('stop', '4140.00')
+  await expect(panel.locator('[data-sizing-fact="lots"]')).toContainText('1.00 lot')
+  await expect(panel.locator('[data-sizing-max]')).toHaveCount(0)
+})
+
+test('an account that defines no symbol yet is told where to define one, in place of boxes that price nothing', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Sizing undefined', NO_RULES)
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf()))
+  await answerDefinitions(page, accountId, [])
+  await openDayOf(page, accountId, today)
+
+  const panel = page.locator('[data-sizing]')
+  await panel.locator('summary').click()
+  await expect(panel.locator('[data-sizing-empty]')).toHaveText('This account defines no symbol yet, so nothing can be sized. Define one on the MetaTrader page.')
+  await expect(panel.locator('[data-sizing-input]')).toHaveCount(0)
 })
 
 test.describe('in Farsi', () => {

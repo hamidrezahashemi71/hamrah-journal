@@ -20,8 +20,11 @@ import { SHOWN, screenVsRow } from './screen-vs-row.ts'
  * table of what records what is `screen-vs-row.ts`, by hand, exhaustive both ways.
  */
 
+/** The definitions of the account the page is on (0027: a definition is one account's). */
 async function instruments(page: Page): Promise<Instrument[]> {
-  return (await (await page.request.get('/api/instruments')).json()) as Instrument[]
+  const [, accountId] = /accounts\/([^/]+)\//.exec(page.url()) ?? []
+  expect(accountId, `account in ${page.url()}`).toBeTruthy()
+  return (await (await page.request.get(`/api/accounts/${String(accountId)}/instruments`)).json()) as Instrument[]
 }
 
 /** The rows of the day the page is on, from the server. */

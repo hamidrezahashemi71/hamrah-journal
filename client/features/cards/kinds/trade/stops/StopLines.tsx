@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { definitionFor } from '../../../../../../shared/instrument-definition.ts'
 import { formatScaled } from '../../../../../../shared/price.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
@@ -15,9 +16,9 @@ import styles from './StopLines.module.css'
  */
 export function StopLines({ card, instruments }: { card: Card; instruments: readonly Instrument[] }) {
   const words = useWords(STOP_WORDS)
-  const instrument = instruments.find((row) => row.symbol === card.symbol)
+  const instrument = definitionFor(instruments, card.symbol)
   const lines = stopLinesOf(card)
-  if (instrument === undefined || lines.length === 0) return null
+  if (instrument === null || lines.length === 0) return null
   const price = (scaled: number): ReactNode => <bdi dir="ltr">{formatScaled(scaled, instrument.price_scale)}</bdi>
 
   const pair = (line: Extract<StopLine, { line: 'startup' | 'close' }>): ReactNode => (

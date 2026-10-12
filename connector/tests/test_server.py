@@ -6,7 +6,7 @@ import urllib.request
 import pytest
 
 from hamrah_journal_connector.build_info import REPO_ROOT, read_git_commit
-from hamrah_journal_connector.mt5_client import Mt5Error, TerminalAbsent
+from hamrah_journal_connector.mt5_client import Mt5Client, Mt5Error, TerminalAbsent
 from hamrah_journal_connector.normalize import NormalizeError
 from hamrah_journal_connector.server import BIND_HOST, make_handler, make_server
 
@@ -70,6 +70,24 @@ def serve():
         server.server_close()
 
 
+@pytest.fixture
+def serve_real():
+    """The server with the real client behind it, reading the fake package - for
+    the tests that hold a route's whole answer to what the client really sends."""
+    servers = []
+
+    def start():
+        server = make_server(Mt5Client(is_terminal_running=lambda: True), 0)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        servers.append(server)
+        return f"http://{BIND_HOST}:{server.server_address[1]}"
+
+    yield start
+    for server in servers:
+        server.shutdown()
+        server.server_close()
+
+
 def request(url, method="GET"):
     try:
         with urllib.request.urlopen(urllib.request.Request(url, method=method), timeout=5) as response:
@@ -126,6 +144,27 @@ class TestSymbol:
     def test_answers_the_specification(self, serve):
         wire = {"symbol": "XAUUSD", "price_scale": 100}
         assert request(serve(wire) + "/symbol?name=XAUUSD") == (200, wire)
+
+    def test_answers_the_real_clients_specification_whole(self, serve_real, fresh_fake):
+        """The route with the real client behind it, so the keys the journal's
+        strict schema requires are the keys that leave this process - `max_lot`
+        and `server` among them since INSTR-1."""
+        status, body = request(serve_real() + "/symbol?name=XAUUSD")
+        assert status == 200
+        assert body == {
+            "symbol": "XAUUSD", "price_scale": 100,
+            "value_per_unit_minor": 1000, "contract_value_per_unit_minor": 10000,
+            "lot_step": 1, "min_lot": 1, "max_lot": 10000,
+            "currency_profit": "USD", "account_currency": "USD",
+            "account_login": 12345678, "server": "Alpari-MT5-Demo",
+            "tick_value_symmetric": True,
+        }
+
+    def test_an_empty_server_name_is_a_conversion_refusal(self, serve_real, fresh_fake):
+        fresh_fake.account_result = fresh_fake.account_result._replace(server="")
+        status, body = request(serve_real() + "/symbol?name=XAUUSD")
+        assert (status, body["reason"]) == (502, "conversion")
+        assert "server name" in body["error"]
 
     def test_passes_the_name_through(self, serve):
         url = serve({})

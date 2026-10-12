@@ -7,6 +7,7 @@ import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import { proposeDaySync, type DaySyncInput } from './propose.ts'
+import { NO_READING } from '../../server/test-support/instrument-row.ts'
 
 /**
  * **A plan the broker's own order state closes** (day 23B-5, HAMRAH_DAY_SYNC_SPEC §3 and §6, D-359). His Buy Stop
@@ -23,6 +24,7 @@ afterAll(() => {
 })
 
 const XAUUSD: Instrument = {
+  account_id: 'acct-his', ...NO_READING,
   symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
   confirmed_login: null, fill_login: null, fill_ticket: null, fill_open_price_scaled: null,

@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { accountBefore0016, cardBefore0017, makeAccount, makeCard, makeCardOfKind, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { withoutColumns } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { openDb, type Db } from './connection.ts'
@@ -326,8 +327,18 @@ describe('what 0015 lets a clock measurement carry, and what it refuses', () => 
 })
 
 describe('what 0015 lets a replaced confirmation carry (D-307)', () => {
+  /**
+   * **Since 0027 a kept confirmation is about ONE ACCOUNT'S definition** (INSTR-1): the row names the account as well
+   * as the symbol, and the reference is to both. The four rules 0015 named are unchanged, and are asserted here as
+   * they were — on a history row of an account that defines XAUUSD (the fixture database gives a test's account one).
+   */
+  const owner = makeAccount({ name: 'the definition’s account' })
+  beforeEach(() => {
+    insertInto(temp.db, 'accounts', owner)
+  })
+
   const kept = (overrides: Record<string, unknown> = {}): Record<string, unknown> => ({
-    id: 'history-1', symbol: 'XAUUSD', confirmed_login: 53_196_379, confirmed_at: '2026-10-07T10:00:00+03:30',
+    id: 'history-1', account_id: owner.id, symbol: 'XAUUSD', confirmed_login: 53_196_379, confirmed_at: '2026-10-07T10:00:00+03:30',
     replaced_at: AT, replaced_by_fill_ticket: 'POSITION:385735537', ...overrides,
   })
 
@@ -340,6 +351,22 @@ describe('what 0015 lets a replaced confirmation carry (D-307)', () => {
     expect(() => {
       insertInto(temp.db, 'instrument_confirmation_history', kept({ symbol: 'BTCUSD' }))
     }).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  /** 0027: the same symbol on another account is another definition — and an account with none of its own has no history. */
+  it('refuses a confirmation about an account that does not define the symbol', () => {
+    const undefining = makeAccount({ name: 'defines nothing' })
+    insertInto(temp.db, 'accounts', undefining)
+    temp.db.prepare('DELETE FROM instruments WHERE account_id = ?').run(undefining.id)
+    expect(() => {
+      insertInto(temp.db, 'instrument_confirmation_history', kept({ account_id: undefining.id }))
+    }).toThrow(/FOREIGN KEY constraint failed/)
+  })
+
+  it('refuses a confirmation that names no account', () => {
+    expect(() => {
+      insertInto(temp.db, 'instrument_confirmation_history', withoutColumns(kept(), 'account_id'))
+    }).toThrow(/NOT NULL constraint failed: instrument_confirmation_history.account_id/)
   })
 
   it.each([

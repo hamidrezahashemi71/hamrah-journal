@@ -69,10 +69,16 @@ describe('0026 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0025, and the last', () => {
+  /**
+   * **Rewritten in INSTR-1.** It asserted 0026 was the LAST migration, which stopped being so when 0027 was added;
+   * that claim is now 0027's own test's. What is 0026's is its place: straight after 0025, and straight before 0027 —
+   * the rebuild of `cards` that copies these four columns by name.
+   */
+  it('is the one after 0025, and the one 0027 follows', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0025_card_author_and_copy.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[BEFORE.length]).toBe(MIGRATION)
+    expect(all[BEFORE.length + 1]).toBe('0027_instruments_per_account.sql')
   })
 
   /** His journal at 0025: a synced trade with the result that settles it, a trade he typed, and a note. */

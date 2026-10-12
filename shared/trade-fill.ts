@@ -3,6 +3,7 @@ import type { ChosenOffset } from './clock-history.ts'
 import type { PositionColumns } from './card-kinds/position.ts'
 import type { Deal, DealEntry, DealType, OpeningOrder } from './schemas/deal.ts'
 import type { Direction, Ticket } from './schemas/primitives.ts'
+import { definitionFor } from './instrument-definition.ts'
 import type { Instrument } from './schemas/instrument.ts'
 
 /**
@@ -155,7 +156,7 @@ export type TradeFillOutcome = { ok: true; fill: TradeFill } | { ok: false; refu
  * profit, and a number got by subtracting two others is not a reading.
  */
 function instrumentFor(symbol: string, instruments: readonly Instrument[]): Instrument | undefined {
-  return instruments.find((instrument) => instrument.symbol === symbol)
+  return definitionFor(instruments, symbol) ?? undefined
 }
 
 /**

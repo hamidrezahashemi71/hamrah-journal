@@ -16,7 +16,9 @@ the read-only guard refuses one being added (R6).
                  function the snapshot does not already call; the same 503
                  and 502 as above
   GET /symbol?name=XAUUSD
-                 200 with that symbol's contract specification as integers;
+                 200 with that symbol's contract specification as integers -
+                 the broker's largest volume among them, to show and never to
+                 enforce - and the login and server it was read beside (INSTR-1);
                  400 without a name; the same 503 and 502 as above
   GET /deals?from=<unix>&to=<unix>
                  200 with the executed deals in that window, the account they

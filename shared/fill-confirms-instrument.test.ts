@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { fillComparisonFor, fillConfirmationOf, mayConfirmFromFill } from './fill-confirms-instrument.ts'
 import type { InstrumentFill } from './schemas/instrument-fill.ts'
 import { InstrumentSchema, type Instrument } from './schemas/instrument.ts'
+import { FIXTURE_ACCOUNT_ID, NO_READING } from '../server/test-support/instrument-row.ts'
 
 /**
  * **The arithmetic that settled D-259, checked against money he was actually paid.**
@@ -14,6 +15,8 @@ import { InstrumentSchema, type Instrument } from './schemas/instrument.ts'
 
 function row(overrides: Partial<Instrument> = {}): Instrument {
   return InstrumentSchema.parse({
+    account_id: FIXTURE_ACCOUNT_ID,
+    ...NO_READING,
     symbol: 'XAUUSD',
     price_scale: 100,
     value_per_unit_minor: 10_000,

@@ -30,18 +30,19 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   const planProposals = useResource((signal) => readPlanProposals(accountId, signal), [accountId])
 
   /**
-   * The instruments table, read once for the page and handed to every card form and view.
+   * This account's instruments (0027: a definition is one account's), read once for the page and handed to every card
+   * form and view.
    *
    * It belongs here rather than inside the forms for the reason the day's images do: a day renders
    * several cards, and fetching the same three-field table per card would be an N+1 the app has no
-   * cache to absorb (D-036). It is also genuinely page-level data — the table changes when a symbol
-   * is added, which is never, so re-reading it per keystroke would be absurd.
+   * cache to absorb (D-036). It is also genuinely page-level data — the list changes only when a symbol
+   * is defined for the account, which the day sync can do, so it is re-read with every other write below.
    *
    * A failure is not fatal. The risk fields say they cannot price a position and the rest of every
    * card still writes and saves — an instruments table that did not load must not cost him the
    * entry he was making (UX rule 4).
    */
-  const instruments = useResource(readInstruments, [])
+  const instruments = useResource((signal) => readInstruments(accountId, signal), [accountId])
 
   /**
    * **Does the balance equal MetaTrader's** (day 23B-2) — read on load and re-read after every write below, never on a
@@ -52,7 +53,7 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   const clockChanges = useResource((signal) => readClockChanges(accountId, signal), [accountId])
 
   /**
-   * Re-read after a write. **All four**, always: a new card changes the day's list and the count on
+   * Re-read after a write. **All of them**, always: a new card changes the day's list and the count on
    * its tab, a Result also moves the balance in the header, a recorded trade takes its plan out of
    * the open list, and the balance moving is exactly what the reconciliation badge re-checks (23B-2).
    *
@@ -68,6 +69,7 @@ export function useMonthData(accountId: string, month: string, day: string | nul
     planProposals.reload()
     reconciliation.reload()
     clockChanges.reload()
+    instruments.reload()
   }
 
   /**

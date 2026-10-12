@@ -1,6 +1,7 @@
 import type { PositionColumns } from './card-kinds/position.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import type { PlanSource } from './schemas/primitives.ts'
+import { definitionFor } from './instrument-definition.ts'
 import type { Ticket, TicketNamespace, TerminalOrder, TerminalPosition } from './schemas/terminal.ts'
 
 /**
@@ -106,7 +107,7 @@ export type PlanNamespace = keyof typeof PLAN_SOURCE_OF
  * is a v1.0 question (two friends, two brokers) and deliberately not this session's.
  */
 function instrumentFor(symbol: string, instruments: readonly Instrument[]): Instrument | undefined {
-  return instruments.find((instrument) => instrument.symbol === symbol)
+  return definitionFor(instruments, symbol) ?? undefined
 }
 
 /**

@@ -32,7 +32,9 @@ const en = {
     volume: 'Volume',
     volumeLots: 'Volume (lots)',
     notes: 'Notes',
-    noInstruments: 'No instruments are set up, so a position cannot be priced. The rest of the card still saves.',
+    /** INSTR-1, §52: a new account defines nothing until a symbol is read from its own terminal — and says where. */
+    noInstruments:
+      'This account defines no symbol yet, so a position cannot be priced. Define one on the MetaTrader page. The rest of the card still saves.',
     noBalance:
       'The account balance has not loaded, so a risk percentage and a size cannot be worked out yet. Everything else on this card still saves.',
     blankRisk: BLANK_RISK_REFUSAL,

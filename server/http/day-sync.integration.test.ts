@@ -3,15 +3,19 @@ import { createServer, type Server } from 'node:http'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
+import { DEFINITIONS_BEFORE_0027, definitionBefore0027 } from '../../shared/definitions-before-0027.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { applyDaySyncWrites } from '../repository/card-batch.ts'
 import { createCard, getCard, listCardsByDay, updateCard } from '../repository/cards.ts'
+import { defineInstrument } from '../repository/define-instrument.ts'
+import { getInstrument } from '../repository/instruments.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
-import { DEALS } from '../test-support/deals-snapshot.ts'
+import { DEALS, SYNTHETIC_THREE_DECIMAL_DEALS, SYNTHETIC_THREE_DECIMAL_LOGIN } from '../test-support/deals-snapshot.ts'
+import { fakeConnector, type FakeConnector } from '../test-support/fake-connector.ts'
 import { makeAccount, makeCardOfKind, makeTradeCard } from '../test-support/fixtures.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
@@ -741,5 +745,161 @@ describe('a pyramid’s legs (5L-B2)', () => {
     expect((await patch({ leg_index: null })).status).toBe(400)
     expect((await patch({ mt5_ticket: 'DEAL:1' })).status).toBe(400)
     expect(getCard(temp.db, add?.id ?? '')).toMatchObject({ pyramid_id: 'DEAL:900000002', leg_index: 1, mt5_ticket: 'DEAL:900000002' })
+  })
+})
+
+/**
+ * **The owner's case, 2026-10-12: a second broker quotes XAUUSD to three decimals** (INSTR-1, migration 0027, D-481 …).
+ *
+ * His journal held ONE row for XAUUSD — two decimals, Alpari's — shared by every account. The new account's deals
+ * arrived at a scale of 1000 and every one was refused `scale-mismatch` against a row that could not be changed
+ * without re-pricing every Alpari card. A definition is now the account's own, written once from its own terminal.
+ *
+ * **The deals are SYNTHETIC** (`SYNTHETIC_THREE_DECIMAL_DEALS`): the login 96938, the position 12497401 and the third
+ * decimal are his case's shape; every price and amount is made up, to be checkable by hand. The journal is the real
+ * shape too: an Alpari account defining XAUUSD at 100 beside the new account, which starts with nothing.
+ *
+ * Red-proof, run against this file alone: with `listInstruments` made to answer the Alpari account's rows whatever
+ * account is asked (a temporary `vi.mock` in this file — the pre-0027 behaviour, one row for everyone), the two
+ * "at three decimals" cases went red on `scale-mismatch` and the "nothing defines it" case on the same. The true
+ * red is the main session's: in `server/repository/sync-journal.ts`, `listInstruments(db, account.id)` read for any
+ * other account — and in `shared/result-fill.ts`, the `deal.price_scale !== instrument.price_scale` refusal removed
+ * (the last case's closing deal is then offered as a row).
+ */
+describe('a second broker quoting the same symbol to three decimals (INSTR-1)', () => {
+  const FENEFX_LOGIN = SYNTHETIC_THREE_DECIMAL_LOGIN
+  const OPENING = 'DEAL:900012497'
+  const CLOSING = 'DEAL:900012498'
+  /** What his terminal says of XAUUSD there: three decimals, both derivations of the multiplier agreeing. Synthetic. */
+  const SPEC = {
+    symbol: 'XAUUSD', price_scale: 1000, value_per_unit_minor: 10_000, contract_value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, max_lot: 10_000,
+    currency_profit: 'USD', account_currency: 'USD', account_login: FENEFX_LOGIN, server: 'FeneFX-Server', tick_value_symmetric: true,
+  }
+  let connector: FakeConnector | null = null
+
+  afterEach(async () => {
+    await connector?.close()
+    connector = null
+  })
+
+  /**
+   * His journal as it stood: `alpari` prices XAUUSD at two decimals; `fenefx` is linked to 96938 and defines whatever
+   * `definitions` says — nothing, as a real new account, or the two-decimal row every account used to share.
+   */
+  async function hisJournal(definitions: 'none' | 'as-before-0027') {
+    temp.cleanup()
+    temp = makeTempDb(definitions)
+    connector = await fakeConnector({ symbol: () => ({ body: SPEC }), deals: { body: SYNTHETIC_THREE_DECIMAL_DEALS } })
+    const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
+    mountTerminal(app, connector.source, temp.db)
+
+    const alpari = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN, opened_on: '2026-10-06', initial_balance_minor: 1_000_000 }))
+    if (definitions === 'none') defineInstrument(temp.db, definitionBefore0027(alpari.id, DEFINITIONS_BEFORE_0027[0], AT))
+    const fenefx = createAccount(temp.db, makeAccount({ name: 'FeneFX', broker: 'FeneFX', mt5_account_number: FENEFX_LOGIN, opened_on: '2026-10-06', initial_balance_minor: 1_000_000 }))
+
+    const preview = async (): Promise<DaySyncAnswer> => (await (await app.request(`/api/terminal/day-sync?day=${DAY}&account=${fenefx.id}`)).json()) as DaySyncAnswer
+    const apply = (fingerprint: string | null, ticked: string[]) =>
+      app.request('/api/terminal/day-sync', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ day: DAY, account: fenefx.id, fingerprint, ticked }) })
+    const define = () => app.request('/api/terminal/definitions/XAUUSD', { method: 'POST' })
+    const cards = (): Card[] => listCardsByDay(temp.db, fenefx.id, DAY)
+    const balance = async (): Promise<number> => ((await (await app.request(`/api/accounts/${fenefx.id}/months/2026-10`)).json()) as { balance_minor: number }).balance_minor
+    return { alpari, fenefx, preview, apply, define, cards, balance }
+  }
+
+  const proposalOf = (answer: DaySyncAnswer) => {
+    if (answer.proposal?.ok !== true) throw new Error(`expected a proposal, got ${JSON.stringify(answer.proposal)}`)
+    return answer.proposal
+  }
+
+  it('refuses both deals by name while the account defines nothing — never priced by the other account’s row — and writes nothing', async () => {
+    const { preview, apply, cards, alpari } = await hisJournal('none')
+
+    const seen = await preview()
+    expect(proposalOf(seen).refused).toEqual([
+      { ticket: OPENING, symbol: 'XAUUSD', refusal: { reason: 'unknown-symbol', symbol: 'XAUUSD' } },
+      { ticket: CLOSING, symbol: 'XAUUSD', refusal: { reason: 'unknown-symbol', symbol: 'XAUUSD' } },
+    ])
+    expect(proposalOf(seen).rows).toEqual([])
+
+    // A request naming the refused rows anyway is not a way round: nothing is written.
+    expect((await apply(seen.fingerprint, [OPENING, CLOSING])).status).not.toBe(201)
+    expect(cards()).toEqual([])
+    // The Alpari row the journal has always held is right there, and was not used.
+    expect(getInstrument(temp.db, alpari.id, 'XAUUSD')?.price_scale).toBe(100)
+  })
+
+  it('proposes the #trade and its #result at three decimals once the account’s own terminal has defined the symbol', async () => {
+    const { preview, define, fenefx, cards } = await hisJournal('none')
+    expect((await define()).status).toBe(201)
+    expect(getInstrument(temp.db, fenefx.id, 'XAUUSD')).toMatchObject({ price_scale: 1000, value_per_unit_minor: 10_000, value_source: 'MT5', spec_login: FENEFX_LOGIN })
+
+    const proposal = proposalOf(await preview())
+
+    expect(proposal.refused).toEqual([])
+    expect(proposal.rows.map((row) => [row.ticket, row.kind, row.symbol, row.scale])).toEqual([[OPENING, 'TRADE', 'XAUUSD', 1000], [CLOSING, 'RESULT', 'XAUUSD', 1000]])
+    // 4187.692, its order's stop 4182.982 and target 4197.112 — each ×1000, digit for digit.
+    expect(proposal.rows[0]?.columns).toMatchObject({ symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 4_187_692, stop_price_scaled: 4_182_982, target_price_scaled: 4_197_112, volume_lots_hundredths: 2 })
+    expect(proposal.rows[1]?.columns).toMatchObject({ exit_price_scaled: 4_192_402, exit_price_scale: 1000, exit_reason: 'TARGET', profit_minor: 928, loss_minor: 0 })
+    expect(proposal.rows[1]?.settles).toEqual({ row_ticket: OPENING })
+    expect(cards()).toEqual([]) // a preview writes nothing
+  })
+
+  it('writes them: prices stored at a scale of 1000, the result settling the trade, and the balance the broker’s', async () => {
+    const { preview, apply, define, cards, balance, alpari, fenefx } = await hisJournal('none')
+    await define()
+    const seen = await preview()
+
+    expect((await apply(seen.fingerprint, [OPENING, CLOSING])).status).toBe(201)
+
+    const [trade, result] = cards()
+    expect(cards()).toHaveLength(2)
+    expect(trade).toMatchObject({
+      kind: 'TRADE', account_id: fenefx.id, symbol: 'XAUUSD', direction: 'LONG', mt5_ticket: OPENING, mt5_position_ticket: 'POSITION:12497401',
+      entry_price_scaled: 4_187_692, stop_price_scaled: 4_182_982, target_price_scaled: 4_197_112, volume_lots_hundredths: 2, commission_minor: -14, swap_minor: 0,
+    })
+    expect(result).toMatchObject({
+      kind: 'RESULT', mt5_ticket: CLOSING, settles_card_id: trade?.id, profit_minor: 928, loss_minor: 0, commission_minor: -14,
+      exit_price_scaled: 4_192_402, exit_price_scale: 1000, exit_reason: 'TARGET',
+    })
+    // 10,000.00 + 9.28 (the close's net: 9.42 − 0.14) − 0.14 (the entry's own commission) = 10,009.14.
+    expect(await balance()).toBe(1_000_914)
+    // The integer means 4187.692 because the card's OWN account says 1000 — and the other account's row is untouched.
+    expect(getInstrument(temp.db, fenefx.id, 'XAUUSD')?.price_scale).toBe(1000)
+    expect(getInstrument(temp.db, alpari.id, 'XAUUSD')).toMatchObject({ price_scale: 100, value_source: 'SEEDED' })
+    expect(listCardsByDay(temp.db, alpari.id, DAY)).toEqual([])
+
+    // And the day is synced: a second preview offers neither again.
+    const again = proposalOf(await preview())
+    expect([again.rows, again.refused]).toEqual([[], []])
+    expect(again.synced.map((row) => row.ticket)).toEqual([OPENING, CLOSING])
+  })
+
+  /**
+   * The other half, and `result-fill.ts`'s new check: an account that DOES define XAUUSD, at two decimals, is offered
+   * neither deal — the opening as before, and now the closing too, so an exit price is never written in a scale its
+   * account does not price the symbol in.
+   */
+  it('refuses the trade AND the result as a scale mismatch on an account that defines the symbol at two decimals', async () => {
+    const { preview, apply, cards, fenefx } = await hisJournal('as-before-0027')
+    expect(getInstrument(temp.db, fenefx.id, 'XAUUSD')?.price_scale).toBe(100)
+
+    const seen = await preview()
+    const mismatch = { reason: 'scale-mismatch', symbol: 'XAUUSD', terminalScale: 1000, journalScale: 100 }
+    expect(proposalOf(seen).refused).toEqual([
+      { ticket: OPENING, symbol: 'XAUUSD', refusal: mismatch },
+      { ticket: CLOSING, symbol: 'XAUUSD', refusal: mismatch },
+    ])
+    expect(proposalOf(seen).rows).toEqual([])
+    expect((await apply(seen.fingerprint, [OPENING, CLOSING])).status).not.toBe(201)
+    expect(cards()).toEqual([])
+  })
+
+  /** A definition is not replaced, so that account stays refused: the route says so and the two-decimal row stands. */
+  it('does not let the terminal redefine a symbol the account already defines, so the mismatch stands', async () => {
+    const { preview, define, fenefx } = await hisJournal('as-before-0027')
+
+    expect((await define()).status).toBe(409)
+    expect(getInstrument(temp.db, fenefx.id, 'XAUUSD')).toMatchObject({ price_scale: 100, value_source: 'SEEDED' })
+    expect(proposalOf(await preview()).refused.map((row) => row.refusal.reason)).toEqual(['scale-mismatch', 'scale-mismatch'])
   })
 })

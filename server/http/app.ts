@@ -152,14 +152,14 @@ export function createApp({
     .route('/api/health', healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity }))
 
     /**
-     * The instruments a position can be taken in. Read-only: editing them is `§15`'s dialog, a
-     * separate feature with its own session.
+     * The instruments a position can be taken in ON THIS ACCOUNT (0027): a definition is the account's own. Read-only
+     * here; one is written once, from the account's own terminal (`instrument-define.ts`).
      *
      * The risk form needs `price_scale` to turn `4394.12` into an integer at all, and
      * `value_per_unit_minor`, `lot_step` and `min_lot` to size the position — so this is the one
      * piece of the table the calculator cannot work without.
      */
-    .get('/api/instruments', (c) => c.json(instruments.listInstruments(db)))
+    .get('/api/accounts/:id/instruments', (c) => c.json(instruments.listInstruments(db, c.req.param('id'))))
 
     .get('/api/accounts', (c) => c.json(listAccountsWithBalance(db)))
 

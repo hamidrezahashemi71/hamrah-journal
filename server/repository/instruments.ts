@@ -10,7 +10,10 @@ import { visible } from './card-visibility.ts'
  * `value_per_unit_minor` that came back `undefined` because a column was renamed would not fail,
  * it would size every position by `NaN`.
  *
- * **Two writes, neither changes a number, and neither destroys evidence** (day 19, day 20). The dialog
+ * **Every read is ONE ACCOUNT'S** (migration 0027, INSTR-1): a definition belongs to a journal account, and there is
+ * no function here that returns instruments across accounts to anything but a backup.
+ *
+ * **Two confirmations, neither changes a number, and neither destroys evidence** (day 19, day 20). The dialog
  * (`PHASE2_PLAN_CARD_SPEC.md` §15) is still a separate feature with its own session; `scope-warden`
  * ruled it out of 11b and it has not been built. Neither `confirmFromMt5` nor `confirmFromFill` below
  * is that dialog: they record *what evidence vouches for* the figures, and have no parameter that could
@@ -30,20 +33,23 @@ export type Confirmation =
   | { readonly ok: true; readonly instrument: Instrument }
   | { readonly ok: false; readonly reason: ConfirmRefusal; readonly fill: InstrumentFill | null }
 
-const COLUMNS = `symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, confirmed_login,
+export const INSTRUMENT_COLUMNS = `account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, confirmed_login,
     fill_login, fill_ticket, fill_open_price_scaled, fill_close_price_scaled, fill_volume_lots_hundredths,
-    fill_profit_minor, created_at, updated_at`
+    fill_profit_minor, spec_server, spec_login, spec_contract_value_per_unit_minor, spec_tick_value_per_unit_minor,
+    max_lot, spec_read_at, created_at, updated_at`
 
-/** Every instrument, alphabetically — one row today, and the order is what a picker would use. */
-export function listInstruments(db: Db): Instrument[] {
-  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM instruments ORDER BY symbol`).all()
+/** One account's definitions, alphabetically — the order a picker uses. */
+export function listInstruments(db: Db, accountId: string): Instrument[] {
+  const rows: unknown[] = db.prepare(`SELECT ${INSTRUMENT_COLUMNS} FROM instruments WHERE account_id = ? ORDER BY symbol`).all(accountId)
   return rows.map((row) => InstrumentSchema.parse(row))
 }
 
-export function getInstrument(db: Db, symbol: string): Instrument | null {
-  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM instruments WHERE symbol = ?`).get(symbol)
+export function getInstrument(db: Db, accountId: string, symbol: string): Instrument | null {
+  const row: unknown = db.prepare(`SELECT ${INSTRUMENT_COLUMNS} FROM instruments WHERE account_id = ? AND symbol = ?`).get(accountId, symbol)
   return row === undefined ? null : InstrumentSchema.parse(row)
 }
+
+const HISTORY_COLUMNS = 'id, account_id, symbol, confirmed_login, confirmed_at, replaced_at, replaced_by_fill_ticket'
 
 /**
  * **How many cards a change to this row would rewrite.**
@@ -57,17 +63,17 @@ export function getInstrument(db: Db, symbol: string): Instrument | null {
  * It queries `cards` from the instruments module on purpose. The question is *this instrument's blast
  * radius*, not *these cards* — and `cards.ts` is already at its length ceiling.
  */
-export function countCardsPricedBy(db: Db, symbol: string): number {
+export function countCardsPricedBy(db: Db, accountId: string, symbol: string): number {
   const row = db
     .prepare(
       `SELECT COUNT(*) AS count FROM cards
-        WHERE symbol = ?
+        WHERE account_id = ? AND symbol = ?
           AND ${visible('live')}
           AND entry_price_scaled IS NOT NULL
           AND stop_price_scaled IS NOT NULL
           AND volume_lots_hundredths IS NOT NULL`,
     )
-    .get(symbol) as { count: number }
+    .get(accountId, symbol) as { count: number }
 
   return row.count
 }
@@ -89,8 +95,8 @@ export function countCardsPricedBy(db: Db, symbol: string): number {
  * already moved twice this month. Whether such a change should ever happen, and how, is an open question
  * with the owner; it is not something a confirm button decides on the way past.
  *
- * **`login` is required, not optional.** `instruments` is global and a confirmation is not — it is one
- * reading from one terminal on one broker account (migration 0010). The schema holds `MT5` if and only
+ * **`login` is required, not optional.** A confirmation is one reading from one terminal on one broker account
+ * (migration 0010), and on a row carried over by 0027 that may be another account's. The schema holds `MT5` if and only
  * if a login is named, so a caller cannot record half of it.
  *
  * `updatedAt` is an argument: this layer has no clock (the note on `updateAccount`).
@@ -107,19 +113,19 @@ export function countCardsPricedBy(db: Db, symbol: string): number {
  * It is still unreachable on his broker (D-259), and that is *why* it had to be decided rather than left:
  * a rule nobody can currently trip is a rule nobody will notice is wrong.
  */
-export function confirmFromMt5(db: Db, symbol: string, login: number, updatedAt: string): Confirmation {
-  const refusal = refuseIfProvedByAFill(db, symbol)
+export function confirmFromMt5(db: Db, accountId: string, symbol: string, login: number, updatedAt: string): Confirmation {
+  const refusal = refuseIfProvedByAFill(db, accountId, symbol)
   if (refusal !== null) return refusal
 
   const changed = db
     .prepare(
       `UPDATE instruments
           SET value_source = 'MT5', confirmed_login = ?, updated_at = ?
-        WHERE symbol = ? AND value_source <> 'MANUAL'`,
+        WHERE account_id = ? AND symbol = ? AND value_source <> 'MANUAL'`,
     )
-    .run(login, updatedAt, symbol)
+    .run(login, updatedAt, accountId, symbol)
 
-  return written(db, symbol, changed.changes)
+  return written(db, accountId, symbol, changed.changes)
 }
 
 /**
@@ -145,13 +151,13 @@ export function confirmFromMt5(db: Db, symbol: string, login: number, updatedAt:
  *
  * `updatedAt` is an argument: this layer has no clock.
  */
-export function confirmFromFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
-  const refusal = refuseIfProvedByAFill(db, symbol)
+export function confirmFromFill(db: Db, accountId: string, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
+  const refusal = refuseIfProvedByAFill(db, accountId, symbol)
   if (refusal !== null) return refusal
   return db.transaction(() => {
     // Read before the fill clears it; kept only once the fill has landed (`data-integrity-reviewer`, 23B-5).
-    const replaced = getInstrument(db, symbol)
-    const outcome = writeFill(db, symbol, fill, updatedAt)
+    const replaced = getInstrument(db, accountId, symbol)
+    const outcome = writeFill(db, accountId, symbol, fill, updatedAt)
     if (outcome.ok) keepReplacedConfirmation(db, replaced, fill.ticket, updatedAt)
     return outcome
   })()
@@ -167,12 +173,12 @@ export function confirmFromFill(db: Db, symbol: string, fill: InstrumentFill, up
 function keepReplacedConfirmation(db: Db, existing: Instrument | null, ticket: string, replacedAt: string): void {
   if (existing === null || existing.confirmed_login === null) return
   db.prepare(
-    `INSERT INTO instrument_confirmation_history (id, symbol, confirmed_login, confirmed_at, replaced_at, replaced_by_fill_ticket)
-     VALUES (?, ?, ?, ?, ?, ?)`,
-  ).run(crypto.randomUUID(), existing.symbol, existing.confirmed_login, existing.updated_at, replacedAt, ticket)
+    `INSERT INTO instrument_confirmation_history (${HISTORY_COLUMNS})
+     VALUES (?, ?, ?, ?, ?, ?, ?)`,
+  ).run(crypto.randomUUID(), existing.account_id, existing.symbol, existing.confirmed_login, existing.updated_at, replacedAt, ticket)
 }
 
-function writeFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
+function writeFill(db: Db, accountId: string, symbol: string, fill: InstrumentFill, updatedAt: string): Confirmation {
   const changed = db
     .prepare(
       `UPDATE instruments
@@ -180,11 +186,11 @@ function writeFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: stri
               fill_login = @login, fill_ticket = @ticket,
               fill_open_price_scaled = @open_price_scaled, fill_close_price_scaled = @close_price_scaled,
               fill_volume_lots_hundredths = @volume_lots_hundredths, fill_profit_minor = @profit_minor
-        WHERE symbol = @symbol AND value_source <> 'MANUAL'`,
+        WHERE account_id = @account_id AND symbol = @symbol AND value_source <> 'MANUAL'`,
     )
-    .run({ ...fill, symbol, updated_at: updatedAt })
+    .run({ ...fill, account_id: accountId, symbol, updated_at: updatedAt })
 
-  return written(db, symbol, changed.changes)
+  return written(db, accountId, symbol, changed.changes)
 }
 
 /**
@@ -209,8 +215,8 @@ function writeFill(db: Db, symbol: string, fill: InstrumentFill, updatedAt: stri
  * and in that case the right outcome is migration 0011's CHECK throwing, loudly, rather than this function
  * tidying away the evidence on the way to a successful write.
  */
-function refuseIfProvedByAFill(db: Db, symbol: string): Confirmation | null {
-  const existing = getInstrument(db, symbol)
+function refuseIfProvedByAFill(db: Db, accountId: string, symbol: string): Confirmation | null {
+  const existing = getInstrument(db, accountId, symbol)
   if (existing === null) return { ok: false, reason: 'unknown-instrument', fill: null }
 
   const fill = fillConfirmationOf(existing)
@@ -218,10 +224,10 @@ function refuseIfProvedByAFill(db: Db, symbol: string): Confirmation | null {
 }
 
 /** The row as it now stands — or, if the UPDATE matched nothing after the guard passed, the guard again. */
-function written(db: Db, symbol: string, changes: number): Confirmation {
-  if (changes === 0) return refuseIfProvedByAFill(db, symbol) ?? { ok: false, reason: 'unknown-instrument', fill: null }
+function written(db: Db, accountId: string, symbol: string, changes: number): Confirmation {
+  if (changes === 0) return refuseIfProvedByAFill(db, accountId, symbol) ?? { ok: false, reason: 'unknown-instrument', fill: null }
 
-  const instrument = getInstrument(db, symbol)
+  const instrument = getInstrument(db, accountId, symbol)
   if (instrument === null) throw new Error(`wrote ${symbol} and could not read it back`)
   return { ok: true, instrument }
 }

@@ -5,8 +5,11 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { FillComparison } from '../../shared/fill-confirms-instrument.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
+import { createAccount } from '../repository/accounts.ts'
 import * as instruments from '../repository/instruments.ts'
 import { type TerminalSource } from '../terminal/connector.ts'
+import { makeAccount } from '../test-support/fixtures.ts'
+import { ALPARI_READING } from '../test-support/instrument-row.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -29,9 +32,15 @@ import { mountTerminal } from './terminal.ts'
 
 let temp: TempDb
 let fake: Server | null = null
+/**
+ * **The journal account linked to login 53196379** (INSTR-1, migration 0027): the definition a fill confirms is the
+ * one of the account the terminal is logged in to, found from the same `/snapshot` read that asserts the login.
+ */
+let account: string
 
 beforeEach(() => {
   temp = makeTempDb()
+  account = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: 53_196_379 })).id
 })
 
 afterEach(async () => {
@@ -81,9 +90,9 @@ async function fakeConnector(status: number, body: unknown): Promise<{ url: stri
   return { url: `http://127.0.0.1:${String(port)}`, paths }
 }
 
-function seeded(): Instrument {
-  const row = instruments.getInstrument(temp.db, 'XAUUSD')
-  if (row === null) throw new Error('the migrated database seeds XAUUSD')
+function seeded(of: string = account): Instrument {
+  const row = instruments.getInstrument(temp.db, of, 'XAUUSD')
+  if (row === null) throw new Error('the fixture database gives the account XAUUSD')
   return row
 }
 
@@ -96,11 +105,19 @@ async function post(url: string, body: unknown, symbol = 'XAUUSD') {
   })
 }
 
-/** A stand-in connector answering `/symbol` — what the MetaTrader confirm reads, unlike the fill route. */
+/**
+ * A stand-in connector answering `/symbol` — what the MetaTrader confirm reads, unlike the fill route — on his
+ * terminal: since 0027 that confirm asks `/snapshot` first, for the account whose definition it is.
+ */
 async function fakeSymbols(status: number, body: unknown): Promise<{ url: string }> {
   fake = createServer((request, response) => {
     const path = new URL(request.url ?? '/', 'http://127.0.0.1').pathname
     const serves = path === '/symbol'
+    if (path === '/snapshot') {
+      response.writeHead(200, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(HIS_TERMINAL))
+      return
+    }
     response.writeHead(serves ? status : 404, { 'Content-Type': 'application/json' })
     response.end(JSON.stringify(serves ? body : {}))
   })
@@ -235,20 +252,58 @@ describe('a fill that does not prove the figure', () => {
 /**
  * **The login is asserted, never believed** (§7's banner, and D-264's lesson one layer along).
  *
- * `instruments` is global and a fill is not: the row is about to say that account 53196379 proved these
- * figures. If the terminal answering is a different account, the journal would be recording a login that
- * never saw this fill — the precise failure `confirmed_login` was invented to prevent, repeated in the
- * column next to it.
+ * The row is about to say that account 53196379 proved these figures. If the terminal answering is a different
+ * account, the journal would be recording a login that never saw this fill — the precise failure `confirmed_login`
+ * was invented to prevent, repeated in the column next to it.
  */
 describe('the login the fill claims', () => {
-  it('is refused when the terminal is logged in to another account, and nothing is written', async () => {
+  /**
+   * **Rewritten in INSTR-1.** The terminal here is on 12345678, and the definition in question is now that login's
+   * account's — so the 409 naming both logins needs a journal account linked to 12345678. With one, the fill claiming
+   * 53196379 is refused exactly as before, and NEITHER account's row is written.
+   */
+  it('is refused when the terminal is logged in to another journal account, and nothing is written on either', async () => {
+    const other = createAccount(temp.db, makeAccount({ name: 'the terminal’s account', mt5_account_number: 12_345_678 })).id
     const { url } = await fakeConnector(200, SNAPSHOT) // account 12345678
 
     const response = await post(url, HIS_FILL)
 
     expect(response.status).toBe(409)
     expect(await response.json()).toMatchObject({ terminal_login: 12_345_678, claimed_login: LOGIN })
-    expect(seeded().value_source).toBe('SEEDED')
+    expect(seeded()).toMatchObject({ value_source: 'SEEDED', fill_ticket: null })
+    expect(seeded(other)).toMatchObject({ value_source: 'SEEDED', fill_ticket: null })
+  })
+
+  /**
+   * Whose fill it is, is asked before whose definition it is: a terminal on another login than the fill names is the
+   * 409 that says both logins, whether or not any journal account is linked to the terminal's.
+   */
+  it('is refused with both logins when the terminal is on a login no journal account is linked to', async () => {
+    const { url } = await fakeConnector(200, SNAPSHOT) // account 12345678
+
+    const response = await post(url, HIS_FILL)
+    expect(response.status).toBe(409)
+    expect(await response.json()).toMatchObject({ terminal_login: 12_345_678, claimed_login: LOGIN })
+    expect(seeded()).toMatchObject({ value_source: 'SEEDED', fill_ticket: null })
+  })
+
+  /** The fill names the terminal's own login, and nothing in the journal is linked to it: there is no definition to confirm. */
+  it('is a 404 when the fill is that login’s and no journal account is linked to it, and nothing is written', async () => {
+    const { url } = await fakeConnector(200, SNAPSHOT) // account 12345678
+
+    expect((await post(url, { ...HIS_FILL, login: 12_345_678 })).status).toBe(404)
+    expect(seeded()).toMatchObject({ value_source: 'SEEDED', fill_ticket: null })
+  })
+
+  /** The fill is written to the account the terminal is on — and to no other account holding the same symbol. */
+  it('confirms the terminal’s own account, and leaves another account’s XAUUSD as it was', async () => {
+    const other = createAccount(temp.db, makeAccount({ name: 'closed Alpari', mt5_account_number: 53_080_421 })).id
+    const before = seeded(other)
+    const { url } = await hisTerminal()
+
+    expect((await post(url, HIS_FILL)).status).toBe(200)
+    expect(seeded()).toMatchObject({ value_source: 'MANUAL', fill_login: LOGIN, fill_ticket: 'POSITION:385735537' })
+    expect(seeded(other)).toEqual(before)
   })
 
   it('is refused when there is no terminal to ask', async () => {
@@ -337,7 +392,7 @@ describe('an instrument a fill already proves', () => {
     await alreadyConfirmed()
     const agreeing = {
       symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, contract_value_per_unit_minor: 10000,
-      lot_step: 1, min_lot: 1, currency_profit: 'USD', account_currency: 'USD',
+      lot_step: 1, min_lot: 1, ...ALPARI_READING, currency_profit: 'USD', account_currency: 'USD',
       account_login: LOGIN, tick_value_symmetric: true,
     }
     await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
@@ -359,11 +414,18 @@ describe('an instrument a fill already proves', () => {
 })
 
 describe('a symbol the journal does not have', () => {
-  /** D-252's rule: never guessed, never matched by near-miss. The journal cannot confirm a row it lacks. */
-  it('is a 404, and the terminal is not even read', async () => {
+  /**
+   * D-252's rule: never guessed, never matched by near-miss. The journal cannot confirm a row it lacks.
+   *
+   * **Rewritten in INSTR-1.** This asserted `paths` was `[]` — the symbol was looked up in the global table before
+   * the terminal was read. Whether the symbol is defined is now a question about ONE account, and which account is
+   * what `/snapshot` answers: so the terminal is read exactly once, for that, and never for a specification.
+   */
+  it('is a 404, after one read of the terminal to learn whose definition it would be, and nothing is written', async () => {
     const { url, paths } = await hisTerminal()
 
     expect((await post(url, HIS_FILL, 'EURUSD')).status).toBe(404)
-    expect(paths).toEqual([])
+    expect(paths).toEqual(['/snapshot'])
+    expect(temp.db.prepare(`SELECT COUNT(*) AS n FROM instruments WHERE value_source <> 'SEEDED'`).get()).toEqual({ n: 0 })
   })
 })

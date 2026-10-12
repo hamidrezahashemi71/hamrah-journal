@@ -1,3 +1,4 @@
+import { definitionFor } from '../../../../shared/instrument-definition.ts'
 import { formatMinor } from '../../../../shared/money.ts'
 import { formatScaled } from '../../../../shared/price.ts'
 import { breakEvenBp } from '../../../../shared/break-even.ts'
@@ -71,7 +72,7 @@ export function PositionSummary({
   const position = useWords(RISK_WORDS).position
   const fields = useWords(RISK_WORDS).fields
   const readout = useWords(RISK_WORDS).readout
-  const instrument = instruments.find((row) => row.symbol === card.symbol) ?? null
+  const instrument = definitionFor(instruments, card.symbol)
   // No symbol is a card that is only words, which is a legitimate plan and a legitimate trade.
   if (card.symbol === null || instrument === null) return null
 

@@ -63,7 +63,7 @@ async function pass(deps: ExcursionPassDeps, { account, login, deals, closings, 
   if (trades.length === 0) return 0
 
   const inHand = await withOlderOpenings(deps, login, deals, trades.filter((card) => !openings.includes(card.mt5_ticket ?? '')).map((card) => card.mt5_broker_time), signal)
-  const outcomes = await readExcursions(deps.bars, { trades, deals: inHand, instruments: listInstruments(deps.db) }, signal)
+  const outcomes = await readExcursions(deps.bars, { trades, deals: inHand, instruments: listInstruments(deps.db, account.id) }, signal)
   // A reading that threw is that trade's alone, and is said: the others are still filled.
   for (const outcome of outcomes) if (outcome.facts === null && outcome.reason === 'reading-failed') (deps.report ?? console.error)(new Error(`excursion of ${outcome.card.mt5_ticket ?? outcome.card.id}: ${outcome.detail ?? ''}`))
   const fills: ExcursionFill[] = outcomes.flatMap((outcome) =>

@@ -2,6 +2,7 @@ import { excursionOf, excursionWindow, type NoExcursion } from '../../shared/exc
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Deal } from '../../shared/schemas/deal.ts'
 import type { ExcursionFacts } from '../../shared/schemas/excursion-facts.ts'
+import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { BarsSource } from './bars-source.ts'
 
 /**
@@ -53,8 +54,8 @@ async function readOne(bars: BarsSource, card: Card, input: ExcursionReadInput, 
   const none = (reason: ExcursionSkip, detail: string | null = null): ExcursionOutcome => ({ card, facts: null, reason, detail })
   const { direction, symbol } = card
   if (direction === null || symbol === null) return none('not-a-position')
-  const instrument = input.instruments.find((one) => one.symbol === symbol)
-  if (instrument === undefined) return none('unknown-symbol')
+  const instrument = definitionFor(input.instruments, symbol)
+  if (instrument === null) return none('unknown-symbol')
 
   const opening = input.deals.find((deal) => deal.ticket === card.mt5_ticket)
   if (opening === undefined) return none('no-opening-deal')

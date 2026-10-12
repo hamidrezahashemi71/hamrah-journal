@@ -2,6 +2,7 @@ import pytest
 
 from fake_mt5 import consistent, gold, TerminalInfo, TradeOrder, TradePosition
 from hamrah_journal_connector.mt5_client import Mt5Client, Mt5Error, TerminalAbsent
+from hamrah_journal_connector.normalize import NormalizeError
 from hamrah_journal_connector.terminal_process import ProcessCheckFailed
 
 
@@ -132,6 +133,35 @@ class TestSnapshot:
         lock as the symbol - so it cannot name a login other than the one these
         figures came from. He switches logins between sessions (D-256)."""
         assert running_client().specification("XAUUSD")["account_login"] == fresh_fake.account_result.login
+
+    def test_specification_names_the_server_that_answered(self, fresh_fake):
+        """The same call again (INSTR-1): a definition is per journal account,
+        and the server is half of which account that is."""
+        fresh_fake.account_result = fresh_fake.account_result._replace(server="Alpari-MT5")
+        assert running_client().specification("XAUUSD")["server"] == "Alpari-MT5"
+        assert fresh_fake.calls.count("account_info") == 1
+
+    def test_specification_refuses_an_empty_server_name(self, fresh_fake):
+        fresh_fake.account_result = fresh_fake.account_result._replace(server="")
+        with pytest.raises(NormalizeError, match="server name"):
+            running_client().specification("XAUUSD")
+
+    def test_specification_carries_the_brokers_largest_volume(self, fresh_fake):
+        """Read from the symbol since INSTR-1, in hundredths of a lot: shown by
+        the sizing panel, enforced by nothing."""
+        assert running_client().specification("XAUUSD")["max_lot"] == 10000
+        fresh_fake.symbols["XAUUSD"] = gold(volume_max=50.0)
+        assert running_client().specification("XAUUSD")["max_lot"] == 5000
+
+    def test_specification_refuses_a_largest_volume_off_the_grid(self, fresh_fake):
+        fresh_fake.symbols["XAUUSD"] = gold(volume_max=100.005)
+        with pytest.raises(NormalizeError, match="whole hundredth"):
+            running_client().specification("XAUUSD")
+
+    def test_specification_of_a_three_decimal_gold(self, fresh_fake):
+        fresh_fake.symbols["XAUUSD"] = gold(digits=3, trade_tick_size=0.001)
+        wire = running_client().specification("XAUUSD")
+        assert (wire["price_scale"], wire["max_lot"], wire["server"]) == (1000, 10000, "Alpari-MT5-Demo")
 
     def test_specification_agrees_when_the_broker_does(self, fresh_fake):
         fresh_fake.symbols["XAUUSD"] = consistent()

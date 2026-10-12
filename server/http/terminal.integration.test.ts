@@ -6,8 +6,11 @@ import type { SpecComparison } from '../../shared/instrument-spec.ts'
 import type { SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import type { TerminalReading } from '../../shared/schemas/terminal.ts'
+import { createAccount } from '../repository/accounts.ts'
 import * as instruments from '../repository/instruments.ts'
 import { type TerminalSource } from '../terminal/connector.ts'
+import { makeAccount } from '../test-support/fixtures.ts'
+import { ALPARI_READING } from '../test-support/instrument-row.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -22,9 +25,17 @@ import { mountTerminal } from './terminal.ts'
 
 let temp: TempDb
 let fake: Server | null = null
+/**
+ * **The journal account linked to the login the stand-in terminal is on** (INSTR-1, migration 0027). The instrument
+ * routes no longer read a global table: they read the definitions of the account bound to the terminal's login, so
+ * every test below about them needs that account — and a terminal on a login nothing is linked to shows nothing.
+ */
+let account: string
+const HIS_LOGIN = 53_196_379
 
 beforeEach(() => {
   temp = makeTempDb()
+  account = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN })).id
 })
 
 afterEach(async () => {
@@ -64,6 +75,7 @@ const HIS_BROKER = {
   contract_value_per_unit_minor: 10000,
   lot_step: 1,
   min_lot: 1,
+  ...ALPARI_READING,
   currency_profit: 'USD',
   account_currency: 'USD',
   account_login: 53_196_379,
@@ -73,11 +85,22 @@ const HIS_BROKER = {
 /** A broker that agrees with itself and with the seeded row — the only case a write is allowed. */
 const AGREEING = { ...HIS_BROKER, value_per_unit_minor: 10000 }
 
-/** A stand-in connector answering `/symbol`, counting what it was asked. */
-async function fakeSymbols(status: number, body: unknown): Promise<{ url: string; asked: string[] }> {
+/** The terminal logged in to his account: what `/snapshot` says, which is how a route learns whose definitions to read. */
+const LOGGED_IN = { status: 200, body: { ...SNAPSHOT, account: { ...SNAPSHOT.account, number: HIS_LOGIN } } }
+
+/**
+ * A stand-in connector answering `/symbol`, counting what it was asked — and `/snapshot`, since 0027, because the
+ * routes ask which login the terminal is on before they read a definition.
+ */
+async function fakeSymbols(status: number, body: unknown, snapshot: { status: number; body: unknown } = LOGGED_IN): Promise<{ url: string; asked: string[] }> {
   const asked: string[] = []
   fake = createServer((request, response) => {
     const url = new URL(request.url ?? '/', 'http://127.0.0.1')
+    if (url.pathname === '/snapshot') {
+      response.writeHead(snapshot.status, { 'Content-Type': 'application/json' })
+      response.end(JSON.stringify(snapshot.body))
+      return
+    }
     if (url.pathname !== '/symbol') {
       response.writeHead(404, { 'Content-Type': 'application/json' })
       response.end('{}')
@@ -135,10 +158,10 @@ describe('GET /api/terminal', () => {
   })
 })
 
-/** The seeded row, as migration 0002 wrote it and as every test below starts with. */
+/** His account's XAUUSD definition — the figures migration 0002 seeded, as every test below starts with. */
 function seeded() {
-  const row = instruments.getInstrument(temp.db, 'XAUUSD')
-  if (row === null) throw new Error('the migrated database seeds XAUUSD')
+  const row = instruments.getInstrument(temp.db, account, 'XAUUSD')
+  if (row === null) throw new Error('the fixture database gives the account XAUUSD')
   return row
 }
 
@@ -147,6 +170,7 @@ async function readInstruments(app: ReturnType<typeof appWith>) {
   expect(response.status).toBe(200)
   return (await response.json()) as {
     connector_url: string | null
+    account: { id: string; name: string } | null
     instruments: { instrument: Instrument; reading: SpecReading; comparison: SpecComparison | null }[]
   }
 }
@@ -166,6 +190,9 @@ describe('GET /api/terminal/instruments', () => {
 
     // One read per row, in the table's order — US30 joined on day 22 (migration 0013).
     expect(asked).toEqual(['US30', 'XAUUSD'])
+    // Whose definitions these are: the account linked to the login the terminal is on (0027).
+    expect(answer.account).toEqual({ id: account, name: 'Alpari_Demo_2' })
+    expect(answer.instruments.map((entry) => entry.instrument.account_id)).toEqual([account, account])
     const only = gold(answer)
     expect(only?.instrument.value_source).toBe('SEEDED')
     expect(only?.comparison?.verdict).toBe('refused')
@@ -213,13 +240,52 @@ describe('GET /api/terminal/instruments', () => {
     expect(gold(answer)?.comparison).toBeNull()
   })
 
-  it('reads a missing connector as absence, with nothing to compare', async () => {
+  /**
+   * **Rewritten in INSTR-1.** With no connector this route used to list the global rows, each reading
+   * `absent / connector` with a null comparison. Whose definitions to list is now learned FROM the terminal, so with
+   * no terminal there is no account and no row: the answer is empty, and `GET /api/terminal` is what says why.
+   */
+  it('reads a missing connector as no account and no definitions — there is nobody’s to show', async () => {
     const { url } = await fakeSymbols(200, AGREEING)
     await new Promise<void>((resolve) => { fake?.close(() => { resolve() }) })
     fake = null
+    expect(await readInstruments(appWith(sourceFor(url)))).toEqual({ connector_url: url, account: null, instruments: [] })
+  })
+
+  /** The specification read alone failing is still each row's own answer: the account is known, the rows are listed. */
+  it('reads a terminal that stops answering about symbols as absence on every row, beside the account', async () => {
+    const { url } = await fakeSymbols(503, { ok: false, reason: 'terminal', error: 'not running' })
     const answer = await readInstruments(appWith(sourceFor(url)))
-    expect(gold(answer)?.reading).toEqual({ state: 'absent', reason: 'connector' })
-    expect(gold(answer)?.comparison).toBeNull()
+    expect(answer.account?.id).toBe(account)
+    expect(answer.instruments.map((entry) => [entry.instrument.symbol, entry.reading, entry.comparison])).toEqual([
+      ['US30', { state: 'absent', reason: 'terminal' }, null],
+      ['XAUUSD', { state: 'absent', reason: 'terminal' }, null],
+    ])
+  })
+
+  /** A terminal on a login no journal account is linked to: nothing of any account's is shown, and nothing is asked. */
+  it('shows nothing for a terminal logged in to an account the journal does not know', async () => {
+    const stranger = { status: 200, body: { ...SNAPSHOT, account: { ...SNAPSHOT.account, number: 96_938 } } }
+    const { url, asked } = await fakeSymbols(200, AGREEING, stranger)
+    expect(await readInstruments(appWith(sourceFor(url)))).toEqual({ connector_url: url, account: null, instruments: [] })
+    expect(asked).toEqual([])
+  })
+
+  /**
+   * **One account's, never another's** (INSTR-1). A second account defines XAUUSD at three decimals — synthetic, the
+   * second broker's shape. The terminal is on his login, so only his two rows are read and compared.
+   */
+  it('lists the definitions of the terminal’s own account, and none of another account’s', async () => {
+    const other = createAccount(temp.db, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
+    temp.db.prepare(`UPDATE instruments SET price_scale = 1000 WHERE account_id = ? AND symbol = 'XAUUSD'`).run(other)
+    const { url } = await fakeSymbols(200, AGREEING)
+    const answer = await readInstruments(appWith(sourceFor(url)))
+
+    expect(answer.instruments.map((entry) => [entry.instrument.account_id, entry.instrument.symbol, entry.instrument.price_scale])).toEqual([
+      [account, 'US30', 10],
+      [account, 'XAUUSD', 100],
+    ])
+    expect(gold(answer)?.comparison?.verdict).toBe('confirmable')
   })
 })
 
@@ -304,8 +370,8 @@ describe('POST /api/terminal/instruments/:symbol/confirm', () => {
    */
   it('will not confirm one instrument from another instrument’s specification', async () => {
     temp.db.exec(
-      `INSERT INTO instruments (symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
-       VALUES ('EURUSD', 100, 10000, 1, 1, 'SEEDED', '2026-10-06T00:00:00+03:30', '2026-10-06T00:00:00+03:30')`,
+      `INSERT INTO instruments (account_id, symbol, price_scale, value_per_unit_minor, lot_step, min_lot, value_source, created_at, updated_at)
+       VALUES ('${account}', 'EURUSD', 100, 10000, 1, 1, 'SEEDED', '2026-10-06T00:00:00+03:30', '2026-10-06T00:00:00+03:30')`,
     )
     const { url } = await fakeSymbols(200, { ...AGREEING, symbol: 'EURUSD' })
     const response = await appWith(sourceFor(url)).request('/api/terminal/instruments/XAUUSD/confirm', { method: 'POST' })
@@ -314,7 +380,45 @@ describe('POST /api/terminal/instruments/:symbol/confirm', () => {
     expect(seeded().value_source).toBe('SEEDED')
     expect(seeded().confirmed_login).toBeNull()
     // And nothing landed on the row the connector actually named, either.
-    expect(instruments.getInstrument(temp.db, 'EURUSD')?.value_source).toBe('SEEDED')
+    expect(instruments.getInstrument(temp.db, account, 'EURUSD')?.value_source).toBe('SEEDED')
+  })
+
+  /**
+   * **The account is the terminal's, and a confirmation never lands on another's** (INSTR-1). Two accounts hold the
+   * same XAUUSD figures; the terminal is on his login. His row is confirmed and the other account's is untouched.
+   */
+  it('confirms the definition of the account the terminal is logged in to, and no other account’s', async () => {
+    const other = createAccount(temp.db, makeAccount({ name: 'second Alpari', mt5_account_number: 53_080_421 })).id
+    const { url } = await fakeSymbols(200, AGREEING)
+    const response = await appWith(sourceFor(url)).request('/api/terminal/instruments/XAUUSD/confirm', { method: 'POST' })
+
+    expect(response.status).toBe(200)
+    expect(seeded()).toMatchObject({ value_source: 'MT5', confirmed_login: HIS_LOGIN })
+    expect(instruments.getInstrument(temp.db, other, 'XAUUSD')).toMatchObject({ value_source: 'SEEDED', confirmed_login: null })
+  })
+
+  /** No account is linked to the login the terminal is on: there is no definition to confirm, and none is touched. */
+  it('is 404 on a terminal logged in to an account the journal does not know, and writes nothing', async () => {
+    const stranger = { status: 200, body: { ...SNAPSHOT, account: { ...SNAPSHOT.account, number: 96_938 } } }
+    const { url, asked } = await fakeSymbols(200, { ...AGREEING, account_login: 96_938 }, stranger)
+    const response = await appWith(sourceFor(url)).request('/api/terminal/instruments/XAUUSD/confirm', { method: 'POST' })
+
+    expect(response.status).toBe(404)
+    expect(asked).toEqual([])
+    expect(seeded()).toMatchObject({ value_source: 'SEEDED', confirmed_login: null })
+  })
+
+  /**
+   * The account comes from `/snapshot` and the figures from `/symbol` — two calls, and he switches logins between
+   * sessions. A specification that names another login than the account's is refused, agreeing figures or not.
+   */
+  it('refuses a specification read from another login than the one the account was found by', async () => {
+    const { url } = await fakeSymbols(200, { ...AGREEING, account_login: 53_080_421 })
+    const response = await appWith(sourceFor(url)).request('/api/terminal/instruments/XAUUSD/confirm', { method: 'POST' })
+
+    expect(response.status).toBe(409)
+    expect(((await response.json()) as { error: string }).error).toBe('the terminal changed login while it was being read')
+    expect(seeded()).toMatchObject({ value_source: 'SEEDED', confirmed_login: null })
   })
 
   it('is 404 for a symbol the journal does not hold', async () => {

@@ -4,8 +4,10 @@ import { DEALS } from '../server/test-support/deals-snapshot.ts'
 import type { Deal } from './schemas/deal.ts'
 import type { Instrument } from './schemas/instrument.ts'
 import { resultFillFor } from './result-fill.ts'
+import { NO_READING } from '../server/test-support/instrument-row.ts'
 
 const XAUUSD: Instrument = {
+  account_id: 'acct-his', ...NO_READING,
   symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10000, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30', confirmed_login: null,
   fill_login: null, fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null,
@@ -97,9 +99,30 @@ describe('resultFillFor — the exit price, its scale and the reason', () => {
     expect(exitOf(WIN).exit_reason).toBeNull()
   })
 
-  it('keeps the scale the deal came with, not the one the journal’s row holds', () => {
-    // A US30 deal at one decimal against a row that (wrongly) says two: the integer keeps the scale it was read at.
-    expect(exitOf({ ...WIN, price_scaled: 467_215, price_scale: 10 })).toMatchObject({ exit_price_scaled: 467_215, exit_price_scale: 10 })
+  /**
+   * **Rewritten in INSTR-1.** Until 0027 a closing deal at one decimal against a row that says two was WRITTEN, keeping
+   * the deal's scale; it is now refused like its opening deal (the case below). What is left of the old case is that
+   * the stored scale is the deal's own figure, on an account that defines the symbol at that scale — synthetic: a
+   * three-decimal XAUUSD, the second broker's shape.
+   */
+  it('keeps the scale the deal came with, on an account that defines the symbol at that scale', () => {
+    const threeDecimals: Instrument = { ...XAUUSD, price_scale: 1000 }
+    const outcome = resultFillFor({ ...WIN, price_scaled: 4_152_005, price_scale: 1000 }, [threeDecimals], [])
+    if (!outcome.ok) throw new Error('refused')
+    expect(outcome.fill).toMatchObject({ exit_price_scaled: 4_152_005, exit_price_scale: 1000 })
+  })
+
+  /** The new check (INSTR-1): an exit price is never written in a scale its account does not price the symbol in. */
+  it('refuses a closing deal at another scale than the account’s definition, naming both scales', () => {
+    expect(resultFillFor({ ...WIN, price_scaled: 4_152_005, price_scale: 1000 }, [XAUUSD], [])).toEqual({
+      ok: false,
+      refusal: { reason: 'scale-mismatch', symbol: 'XAUUSD', terminalScale: 1000, journalScale: 100 },
+    })
+  })
+
+  it('refuses the scale before the fee and before the ticket, as the #trade fill does', () => {
+    const outcome = resultFillFor({ ...WIN, price_scale: 1000, fee_minor: -3 }, [XAUUSD], ['DEAL:342001982'])
+    expect(outcome).toMatchObject({ ok: false, refusal: { reason: 'scale-mismatch' } })
   })
 
   it('never lets the price into the net', () => {

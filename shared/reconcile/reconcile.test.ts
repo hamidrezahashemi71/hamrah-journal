@@ -8,6 +8,7 @@ import type { Card } from '../schemas/card.ts'
 import type { DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import { compareBalances, reconcile, type History } from './reconcile.ts'
+import { NO_READING } from '../../server/test-support/instrument-row.ts'
 
 /**
  * **The reconciliation against his own 2026-10-06** (day 23B-2). `DEALS` holds three openings (commission -0.07,
@@ -24,6 +25,7 @@ afterAll(() => {
 })
 
 const instrument = (symbol: string, price_scale: number, value_per_unit_minor: number): Instrument => ({
+  account_id: 'acct-his', ...NO_READING,
   symbol, price_scale, value_per_unit_minor, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30',
   confirmed_login: null, fill_login: null, fill_ticket: null, fill_open_price_scaled: null,

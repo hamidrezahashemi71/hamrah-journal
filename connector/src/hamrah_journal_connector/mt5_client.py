@@ -11,7 +11,7 @@ Ported from HAMRAH's connector, with two of its rules deliberately dropped
   because with no arguments it would otherwise start one.
 
 Every call here is on the read-only allow-list (shared/connector-guard.ts).
-symbol_info returns every field of a symbol; this module reads the ten named in
+symbol_info returns every field of a symbol; this module reads the eleven named in
 `_read_specification` below and nothing else from it. That is a discipline of
 this file, not something the guard can see (D-237) - the guard allows calls,
 not fields.
@@ -28,7 +28,9 @@ this was written, as an attribute and as a wire key.
 already makes, because the journal records WHICH terminal confirmed a row
 (migration 0010). Note the wire key is `account_login`, not `login`: a bare
 string "login" names an MT5 function and R5 refuses it. Day 16 found that one
-the hard way.
+the hard way. `account.server` rides along from that same call since INSTR-1
+(2026-10-12), as the wire key `server`: an instrument's definition is per
+journal account, and the server is half of which account that is.
 
 This paragraph is itself the evidence: its first draft spelled those four
 fragments out, and the guard refused this file for the docstring alone. The
@@ -300,11 +302,18 @@ class Mt5Client:
             "trade_tick_value_loss": info.trade_tick_value_loss,
             "volume_min": info.volume_min,
             "volume_step": info.volume_step,
+            # Read since INSTR-1 (owner's ruling, 2026-10-12). Until then it was
+            # deliberately left out as a number with no consumer; the sizing panel
+            # now shows the broker's largest volume. It is shown, never enforced:
+            # nothing sizes a position above what he types, and nothing stops him.
+            "volume_max": info.volume_max,
             "currency_profit": info.currency_profit,
         }
-        # volume_max is deliberately not read: nothing sizes a position above
-        # what he types, so an upper bound would be a number with no consumer.
-        return normalize_specification(raw, str(account.currency), int(account.login))
+        # The server rides along from the SAME `account_info()` call as the currency
+        # and the login, so it cannot name a server other than the one these figures
+        # came from. Passed as it was read: whether it is usable is a conversion's
+        # question, and `normalize_specification` refuses a blank one.
+        return normalize_specification(raw, str(account.currency), int(account.login), account.server)
 
     def _read_deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
         account = mt5.account_info()

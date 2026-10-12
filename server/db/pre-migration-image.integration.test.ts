@@ -5,6 +5,8 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { openDb } from './connection.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { imageBeforeMigrations, versionLabel } from './pre-migration-image.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -96,6 +98,10 @@ describe('the pre-migration image', () => {
    * Asserted by reading the image, not by trusting that a file was written.
    */
   it('is a usable database at the schema from before the migration', () => {
+    // An account written before the migration, with the XAUUSD definition the fixture database gives it. Until 0027
+    // the data read back below was the one global row a migration seeded; there is no such row now (INSTR-1), so it
+    // is a row the journal itself held — which is the stronger form of "the data is really there".
+    const account = createAccount(temp.db, makeAccount({ name: 'held before the migration' }))
     writeMigration('0042_add_a_column.sql', 'ALTER TABLE instruments ADD COLUMN note TEXT;')
     const { images } = migrateWithImage()
 
@@ -109,7 +115,8 @@ describe('the pre-migration image', () => {
         image.prepare('SELECT COUNT(*) n FROM schema_migrations WHERE version = ?').get('0042_add_a_column.sql'),
       ).toEqual({ n: 0 })
       // And the data is really there, not just the shape.
-      expect(image.prepare('SELECT value_per_unit_minor FROM instruments WHERE symbol = ?').get('XAUUSD')).toEqual({
+      expect(image.prepare('SELECT name FROM accounts WHERE id = ?').get(account.id)).toEqual({ name: 'held before the migration' })
+      expect(image.prepare('SELECT value_per_unit_minor FROM instruments WHERE account_id = ? AND symbol = ?').get(account.id, 'XAUUSD')).toEqual({
         value_per_unit_minor: 10_000,
       })
     } finally {

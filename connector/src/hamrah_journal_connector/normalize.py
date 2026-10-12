@@ -152,8 +152,28 @@ def normalize_order(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
     }
 
 
+# The longest server name the journal accepts (its schema's own bound). A longer
+# one is refused here, by name, rather than sent to be refused there without one.
+SERVER_NAME_MAX = 64
+
+
+def server_name(value: Any) -> str:
+    """The broker's server name, or a refusal. **Never an empty string.**
+
+    The journal keeps an instrument's definition per account, and the server is
+    half of which account that is. A blank one would be stored as if it named
+    something, and nothing downstream could tell it from a real answer - the
+    same reason a rounded figure is refused rather than sent.
+    """
+    if not isinstance(value, str) or value.strip() == "":
+        raise NormalizeError(f"server name {value!r} is empty")
+    if len(value) > SERVER_NAME_MAX:
+        raise NormalizeError(f"server name {value!r} is longer than {SERVER_NAME_MAX} characters")
+    return value
+
+
 def normalize_specification(
-    raw: Mapping[str, Any], account_currency: str, account_login: int
+    raw: Mapping[str, Any], account_currency: str, account_login: int, account_server: Any
 ) -> dict[str, Any]:
     """A symbol's contract specification, as the journal's integers (day 19).
 
@@ -170,7 +190,8 @@ def normalize_specification(
     disagreement is the normal case here, not a hypothetical, and this function
     must keep returning both rather than growing an opinion.
 
-    What it DOES refuse is a value that cannot be represented exactly. It reports
+    What it DOES refuse is a value that cannot be represented exactly, and a
+    server name that is blank or longer than the journal can hold. It reports
     the currency and the profit/loss symmetry as facts; whether those disqualify
     the figure is the journal's decision (shared/instrument-spec.ts), because it
     is a comparison against the account, not a conversion.
@@ -191,6 +212,10 @@ def normalize_specification(
         ),
         "lot_step": volume_hundredths(raw["volume_step"]),
         "min_lot": volume_hundredths(raw["volume_min"]),
+        # The broker's largest volume, for the sizing panel to SHOW (INSTR-1, owner's
+        # ruling 2026-10-12). Reported as a fact like the two above; nothing here or in
+        # the journal enforces it, and a size above it is still his to type.
+        "max_lot": volume_hundredths(raw["volume_max"]),
         "currency_profit": str(raw["currency_profit"]),
         "account_currency": str(account_currency),
         # Which terminal said so. `instruments` is global and a confirmation is not, so the
@@ -198,6 +223,9 @@ def normalize_specification(
         # `account_info()` call as the currency, under the same lock as the symbol: it cannot
         # name a login other than the one these figures came from.
         "account_login": int(account_login),
+        # And which server that login is on (INSTR-1): a definition is per journal account,
+        # and a login alone does not say whose. Same call, same lock, same guarantee.
+        "server": server_name(account_server),
         # A tick worth more when it goes your way has no single value to store.
         "tick_value_symmetric": raw["trade_tick_value_profit"] == raw["trade_tick_value_loss"],
     }

@@ -49,7 +49,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
   it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
     const watching: GuardStatus = {
       state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
-      unavailable: ['R8'], unpriced: ['US500'], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null,
+      unavailable: ['R8'], unpriced: ['US500'], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null,
       budget: {
         budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 15_085 },
         lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },

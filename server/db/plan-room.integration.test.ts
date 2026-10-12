@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount } from '../repository/accounts.ts'
-import { makeAccount, makeCard, POSITION } from '../test-support/fixtures.ts'
+import { INSTANT, makeAccount, makeCard, POSITION } from '../test-support/fixtures.ts'
+import { NO_EVIDENCE, NO_READING } from '../test-support/instrument-row.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 /**
@@ -152,43 +153,62 @@ describe('a trade linked to the plan it came from', () => {
 
 describe('the instruments table', () => {
   /**
-   * The seeded figures, written by hand here and checked against a real fill of his: 0.02 lot
-   * XAUUSD, 4394.12 -> 4389.41, profit $9.42. In these integers,
-   * `471 x 2 x 10000 / (100 x 100)` = `942` minor units.
+   * The figures every journal held before 0027, written by hand here and checked against a real fill of his: 0.02
+   * lot XAUUSD, 4394.12 -> 4389.41, profit $9.42. In these integers, `471 x 2 x 10000 / (100 x 100)` = `942` minor units.
    *
    * Asserted rather than assumed because they are the multipliers every position size he ever
    * takes is computed from: a mis-seeded `value_per_unit_minor` would size every trade wrong, by a
    * constant factor, invisibly.
+   *
+   * **Rewritten in INSTR-1.** This read the ONE global row migration 0002 seeded, with 0002's timestamps. Since 0027
+   * there is no such row: a definition is an account's. What is asserted now is the row the fixture database gives a
+   * test's account (`temp-db.ts`, from `shared/definitions-before-0027.ts`) — the same four figures, by hand, so a
+   * wrong number in that record of the past goes red here. What 0027 itself carries over, from the rows 0002 and 0013
+   * really seeded, is `migrate-instruments-per-account.integration.test.ts`.
    */
-  it('is seeded with XAUUSD and the values the calculator is checked against', () => {
+  it('gives a test’s account XAUUSD with the values the calculator is checked against', () => {
+    const accountId = seedAccount()
     // Gold's row by name: US30 joined on day 22 (0013), and its own row is pinned by hand in
     // `instruments.integration.test.ts`. A whole-table read here would be asserting a table of one.
-    const row = temp.db.prepare("SELECT * FROM instruments WHERE symbol = 'XAUUSD'").all()
+    const row = temp.db.prepare("SELECT * FROM instruments WHERE account_id = ? AND symbol = 'XAUUSD'").all(accountId)
 
     expect(row).toEqual([
       {
+        account_id: accountId,
         symbol: 'XAUUSD',
         price_scale: 100,
         value_per_unit_minor: 10_000,
         lot_step: 1,
         min_lot: 1,
         value_source: 'SEEDED',
-        // Added by 0010, and NULL on the seeded row on purpose: no terminal has confirmed it, and
-        // recording a login here would be inventing evidence.
-        confirmed_login: null,
-        // Added by 0011, all six NULL for the same reason: the fill that proved these figures is
-        // recorded when he confirms it on the screen, with the terminal present and the login
-        // asserted — not stamped here by a migration that has seen no terminal.
-        fill_login: null,
-        fill_ticket: null,
-        fill_open_price_scaled: null,
-        fill_close_price_scaled: null,
-        fill_volume_lots_hundredths: null,
-        fill_profit_minor: null,
-        created_at: '2026-09-12T00:00:00+03:30',
-        updated_at: '2026-09-12T00:00:00+03:30',
+        // NULL on purpose: no terminal has confirmed it and no fill has proved it, and recording either here would
+        // be inventing evidence (0010, 0011) — and no terminal was read for it (0027's six).
+        ...NO_EVIDENCE,
+        ...NO_READING,
+        created_at: INSTANT,
+        updated_at: INSTANT,
       },
     ])
+  })
+
+  /**
+   * **New in INSTR-1, and the other half of the rewrite above.** Every migration run on an empty journal leaves NO
+   * definition: 0002 and 0013 seed two global rows and 0027 carries them to each account holding a priced card —
+   * of which an empty journal has none. A new account starts with nothing, and its symbols come from its terminal.
+   */
+  it('holds no definition at all after every migration has run on a journal with no account', () => {
+    expect(temp.db.prepare('SELECT COUNT(*) AS n FROM instruments').get()).toEqual({ n: 0 })
+  })
+
+  it('gives a real journal’s new account no definition — only the test database’s trigger does', () => {
+    const real = makeTempDb('none')
+    try {
+      const accountId = createAccount(real.db, makeAccount()).id
+      expect(real.db.prepare('SELECT COUNT(*) AS n FROM instruments WHERE account_id = ?').get(accountId)).toEqual({ n: 0 })
+      expect(real.db.prepare("SELECT name FROM sqlite_master WHERE type = 'trigger'").all()).toEqual([])
+    } finally {
+      real.cleanup()
+    }
   })
 
   it('refuses a card naming a symbol that is not in the table', () => {
@@ -197,6 +217,20 @@ describe('the instruments table', () => {
     expect(() => {
       insertCard({ account_id: accountId, kind: 'TRADE', ...POSITION, symbol: 'BTCUSD' })
     }).toThrow(/FOREIGN KEY/i)
+  })
+
+  /** 0027's composite reference: a symbol ANOTHER account defines is not one this account's card may name. */
+  it('refuses a card naming a symbol only another account defines', () => {
+    const defines = seedAccount()
+    const doesNot = seedAccount()
+    insertInstrument({ account_id: defines })
+
+    expect(() => {
+      insertCard({ account_id: doesNot, kind: 'TRADE', ...POSITION, symbol: 'EURUSD' })
+    }).toThrow(/FOREIGN KEY/i)
+    expect(() => {
+      insertCard({ account_id: defines, kind: 'TRADE', ...POSITION, symbol: 'EURUSD' })
+    }).not.toThrow()
   })
 
   it.each(['price_scale', 'value_per_unit_minor', 'lot_step', 'min_lot'])(
@@ -214,16 +248,20 @@ describe('the instruments table', () => {
     }).toThrow(/CHECK/)
   })
 
-  it('accepts a second instrument, which is the whole reason it is a table', () => {
+  it('accepts a further instrument on an account, which is the whole reason it is a table', () => {
     expect(() => {
       insertInstrument({})
     }).not.toThrow()
   })
 })
 
-/** A valid second row — EURUSD's figures from `PHASE2_PLAN_CARD_SPEC.md` §4 — with one field bent. */
+/**
+ * A valid further row — EURUSD's figures from `PHASE2_PLAN_CARD_SPEC.md` §4 — with one field bent. On an account of
+ * its own unless one is given: since 0027 a row with no account is refused before any CHECK is reached.
+ */
 function insertInstrument(values: Record<string, unknown>): void {
   const row: Record<string, unknown> = {
+    account_id: typeof values.account_id === 'string' ? values.account_id : seedAccount(),
     symbol: 'EURUSD',
     price_scale: 100_000,
     value_per_unit_minor: 10_000_000,

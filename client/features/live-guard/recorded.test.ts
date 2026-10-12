@@ -11,7 +11,7 @@ import { hasRecordedSince, recordedAtOf } from './recorded.ts'
  * the instant stands still; another account's writes taken for this one's — each turned a case below red.
  */
 const watching = (account_id: string, recorded_at: string | null): GuardStatus => ({
-  state: 'watching', account_id, login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12', unavailable: [], unpriced: [], no_recorder: [],
+  state: 'watching', account_id, login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12', unavailable: [], unpriced: [], scale_differs: [], no_recorder: [],
   budget: null, sizing: null, day_pnl_minor: 0, balance_at_day_start_minor: 1_000_000, reader: 'never', recorded_at,
 })
 const FIRST = '2026-10-12T12:31:00+03:30'

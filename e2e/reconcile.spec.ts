@@ -58,7 +58,7 @@ async function accountBoundTo(page: Page, login: number): Promise<string> {
 
 /** The two terminal calls, answered from the journal as its own routes read it — the way the server would. */
 async function serve(page: Page, accountId: string, login: number) {
-  const instruments = (await (await page.request.get('/api/instruments')).json()) as Instrument[]
+  const instruments = (await (await page.request.get(`/api/accounts/${accountId}/instruments`)).json()) as Instrument[]
   const snapshot = { ...DEALS, account: { ...DEALS.account, number: login, balance_minor: MT5_AFTER } }
 
   const read = async () => {

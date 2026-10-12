@@ -1,5 +1,6 @@
 import { getCardKind } from '../shared/card-kinds/index.ts'
 import type { CardKindId } from '../shared/card-kinds/types.ts'
+import { definitionFor } from '../shared/instrument-definition.ts'
 import { parseMoneyToMinor } from '../shared/money.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import { breakEvenBp } from '../shared/break-even.ts'
@@ -370,7 +371,7 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
 
 /** Every disagreement between the screen at save and the row, as sentences. Empty when they agree. */
 export function screenVsRow(screen: ScreenState, row: Card, instruments: readonly Instrument[]): string[] {
-  const instrument = instruments.find((entry) => entry.symbol === row.symbol) ?? instruments[0]
+  const instrument = definitionFor(instruments, row.symbol) ?? instruments[0]
   if (instrument === undefined) return ['no instruments to read a price against']
 
   const context: Context = { row, instrument }

@@ -1854,3 +1854,120 @@ As they were asked:
 1. MFE and MAE to how many decimals of R — two, `MFE +1.80R`, like the trade's own R on the same line, or one, `+1.8R`, as the brief wrote it?
 2. The exit efficiency in the Farsi interface — «بازدهی خروج 45%» with the Latin sign every other percentage uses, or «بازدهی خروج 45٪»?
 3. A trade with no stop when set has no R — show the price moves («MFE +8.48 · MAE −2.82»), a dash like R's «—», or hide both?
+
+## 52. A symbol is defined per account, from its own terminal (INSTR-1, migration 0027) — **PROPOSED, every row; seven of them change sentences that stood before**
+
+A definition — what a symbol's prices and money mean — now belongs to **one journal account**, is read from that
+account's own terminal and is written once: FeneFX quotes XAUUSD to three decimals where Alpari quotes two, and a card
+stores no scale. A new account defines nothing until a symbol is defined for it. **Nothing here was asked in a dialog,
+so every row is PROPOSED and his to correct** — and the seven rows marked *changed* or *replaces* take the place of a
+sentence that stood before (five in sections he approved: §4, §40, §42, §43; two in §47), because that sentence said
+the *journal* has (or lacks) an instrument, which is no longer what is true: the *account* defines it, or does not.
+The text that stood is under each table.
+
+The one new word: **«تعریف»** for a definition and **«تعریف کردن»** for defining a symbol. Reused from approved
+sections: «نماد» (D-267, never «ابزار»), «متاتریدر», «ترمینال», «حساب», «ژورنال», «ارزش تیک», «اندازهٔ قرارداد»,
+«با هم نمی‌خوانند», «ارزش هر واحد حرکت قیمت، هر لات», «گام لات», «کوچک‌ترین لات» (§23), «پوزیشن», «لات» (§24),
+«مقیاس», «همگام نمی‌شود» (§47), «فعلاً نه» (§30), «حجم ورود بعدی» (§43), «همگام‌سازی این روز» (§29), «خواندن دوباره»
+(§20). Symbols, servers, logins, tickets and every figure stay Latin and are isolated left to right; an account's name is
+his own word and is isolated in its own direction. The refusals the server writes for a symbol it cannot hold stay
+English (D-159).
+
+The words are in `client/features/terminal/locale/fa.ts` (`define`), `client/features/sizing/locale/fa.ts`,
+`client/features/live-guard/locale/fa.ts`, `client/features/day-sync/locale/fa.ts` and
+`client/features/cards/risk/locale/fa.ts`.
+
+### The question — asked in the day sync, and on the MetaTrader page
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| define `offer(symbol)` | the day sync: the button under the rows refused because the account does not define their symbol | Define XAUUSD for this account from MetaTrader | تعریف XAUUSD برای این حساب از متاتریدر |
+| define `reading` | in place of the figures, while the terminal is being read | Reading the symbol from MetaTrader… | در حال خواندن نماد از متاتریدر… |
+| define `question(symbol, account)` | over the figures that would be stored | Define XAUUSD for “FeneFX 100k” with these figures? A definition is written once and is not changed afterwards. | XAUUSD با این عددها برای «FeneFX 100k» تعریف شود؟ تعریف یک بار نوشته می‌شود و بعد از آن تغییر نمی‌کند. |
+| define `scale(decimals, scale)` | the figure beside «رقم اعشار قیمت» (§23's label) | 3 (scale 1000) | 3 (مقیاس 1000) |
+| define `agree` | after the value of one price unit, when the terminal's two figures are the same | tick value and contract size agree | ارزش تیک و اندازهٔ قرارداد یکی است |
+| define `fromTick` | a row's label, only when the two figures differ | From the tick value | از روی ارزش تیک |
+| define `fromContract` | the row under it | From the contract size | از روی اندازهٔ قرارداد |
+| define `provedByTick(ticket, value)` | under the figures, when a closed trade chose the tick value | Position 385735537 paid exactly what the tick value predicts, so 10.00 USD is stored. | پوزیشن 385735537 دقیقاً همان را پرداخت که ارزش تیک پیش‌بینی می‌کند، پس 10.00 USD ذخیره می‌شود. |
+| define `provedByContract(ticket, value)` | the same, when it chose the contract size | Position 385735537 paid exactly what the contract size predicts, so 100.00 USD is stored. | پوزیشن 385735537 دقیقاً همان را پرداخت که اندازهٔ قرارداد پیش‌بینی می‌کند، پس 100.00 USD ذخیره می‌شود. |
+| define `maxLot` | a row's label, after «گام لات» and «کوچک‌ترین لات» | Largest lot | بزرگ‌ترین لات |
+| define `broker` | the last row's label | Broker | بروکر |
+| define `brokerAccount(server, login)` | that row's figure | FeneFX-Server · account 96938 | FeneFX-Server · حساب 96938 |
+| define `confirm` | the confirming button | Define this symbol | تعریف این نماد |
+| define `cancel` | the other button (§30's word) | Not now | فعلاً نه |
+| define `done(symbol)` | the panel's status line once written | XAUUSD is now defined for this account. | XAUUSD برای این حساب تعریف شد. |
+| define `failed` | the write failed and the server said nothing more | The definition could not be written. | تعریف نوشته نشد. |
+| define `standing(symbol, account)` | the account already defines the symbol | “FeneFX 100k” already defines XAUUSD, and a definition is not replaced. Nothing was changed. | «FeneFX 100k» قبلاً XAUUSD را تعریف کرده است و تعریف جایگزین نمی‌شود. چیزی تغییر نکرد. |
+| define `unlinked(login)` | the terminal answered from a login no journal account is linked to | MetaTrader is on account 96938, which no journal account is linked to, so there is no account to define this symbol for. | متاتریدر روی حساب 96938 است که به هیچ حسابی در ژورنال وصل نیست، پس حسابی نیست که این نماد برایش تعریف شود. |
+| define `refusal.volumeBounds(min, max)` | a refusal: the terminal's largest lot is below its smallest | MetaTrader gives a largest lot of 0.01 below its smallest of 0.10, so nothing is stored. | متاتریدر بزرگ‌ترین لات را 0.01 می‌گوید که از کوچک‌ترین لات (0.10) کمتر است، پس چیزی ذخیره نمی‌شود. |
+| define `refusal.needsClosedDeal(fromTick, fromContract)` | a refusal: the two figures differ and no closed trade settles it | MetaTrader contradicts itself: its tick value works out to 10.00 USD and its contract size to 100.00 USD. Only a closed trade of this symbol on this account shows which is right — close one, then read again. Nothing is stored. | عددهای متاتریدر با هم نمی‌خوانند: از روی ارزش تیک 10.00 USD درمی‌آید و از روی اندازهٔ قرارداد 100.00 USD. فقط یک معاملهٔ بسته‌شدهٔ همین نماد در همین حساب نشان می‌دهد کدام درست است — یکی را ببندید و دوباره بخوانید. چیزی ذخیره نمی‌شود. |
+| define `refusal.dealsProveNothing(fromTick, fromContract, deals)` | a refusal: closed trades were read and do not settle it | MetaTrader’s tick value works out to 10.00 USD and its contract size to 100.00 USD, and the 3 closed trades that were read do not show which is right. Nothing is stored. | از روی ارزش تیکِ متاتریدر 10.00 USD درمی‌آید و از روی اندازهٔ قراردادش 100.00 USD، و 3 معاملهٔ بسته‌شده‌ای که خوانده شد نشان نمی‌دهد کدام درست است. چیزی ذخیره نمی‌شود. |
+
+The other two refusals — profit paid in another currency, a tick worth more one way than the other — are §23's approved
+`spec.refusal.profitCurrency` and `spec.refusal.asymmetricTickValue`, word for word; and a terminal that did not answer
+is §23's `spec.absent`, `spec.unreadable` and `spec.refused`.
+
+### The MetaTrader page
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| define `title` | the heading of the page's new section, shown while the terminal answers | Symbol definitions | تعریف نمادها |
+| define `account(name)` | under it: whose definitions the page lists | Definitions of “FeneFX 100k”, the journal account this terminal is logged in to. | تعریف‌های «FeneFX 100k»، حسابِ ژورنالی که این ترمینال وارد آن است. |
+| define `noAccount` | in its place, when the terminal's login is linked to no journal account | This terminal’s login is linked to no journal account, so there are no definitions to show. Link it from that account’s day sync, then read again. | حسابِ این ترمینال به هیچ حسابی در ژورنال وصل نیست، پس تعریفی برای نمایش نیست. آن را از «همگام‌سازی این روز» همان حساب وصل کنید و دوباره بخوانید. |
+| define `none` | when the account defines no symbol yet | This account defines no symbol yet. Define one here before the first trade: the sizing panel and the card form need it. | این حساب هنوز هیچ نمادی تعریف نکرده است. پیش از اولین معامله یکی را همین‌جا تعریف کنید: «حجم ورود بعدی» و فرم کارت به آن نیاز دارند. |
+| define `symbol` | over the box a symbol is typed into (held in capitals, left to right) | Symbol | نماد |
+| define `read` | the button beside it | Read from MetaTrader | خواندن از متاتریدر |
+| define `notASymbol` | under the box, when what was typed cannot be a symbol | A symbol is 3 to 12 capital letters and digits, as MetaTrader shows it. | نماد 3 تا 12 حرف بزرگ و رقم است، همان‌طور که متاتریدر نشان می‌دهد. |
+
+### The sizing panel
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| sizing `source.account(name)` | the one line under the boxes: which definition sized it — its first fact | Definition of “FeneFX 100k” | تعریفِ «FeneFX 100k» |
+| sizing `source.carriedOver` | its second fact, in place of the broker's server, for a definition that was the journal's before 0027 | carried over from before definitions were per account | مانده از پیش از تعریفِ جداگانه برای هر حساب |
+| sizing `source.contract(value)` | its third | contract 100.00 USD per price unit, per lot | اندازهٔ قرارداد 100.00 USD برای هر واحد حرکت قیمت، هر لات |
+| sizing `source.step(lots)` | its fourth | step 0.01 | گام لات 0.01 |
+| sizing `source.min(lots)` | its fifth | min 0.01 | کوچک‌ترین لات 0.01 |
+| sizing `source.max(lots)` | its sixth, only when the definition holds the broker's largest order | max 50.00 | بزرگ‌ترین لات 50.00 |
+| sizing `aboveMax(lots, max)` | a plain line under the size — said, never a refusal | 1.00 lot is above the 0.50 lot this broker takes in one order. | 1.00 لات از بزرگ‌ترین حجمی که این بروکر در یک سفارش می‌پذیرد (0.50 لات) بیشتر است. |
+| sizing `noInstruments` | in place of the boxes, on an account that defines no symbol | This account defines no symbol yet, so nothing can be sized. Define one on the MetaTrader page. | این حساب هنوز هیچ نمادی تعریف نکرده، پس حجمی محاسبه نمی‌شود. در صفحهٔ متاتریدر یکی تعریف کنید. |
+| sizing `unreadable(example)` — ***changed*, §43** | under a price box that does not read; the example now follows the symbol's own decimals | Enter a price like 4150.000. | قیمت را مثل 4150.000 وارد کنید. |
+| sizing `noInstrument` — ***changed*, §43** | under the boxes, when the chosen symbol has no definition | This account does not define this symbol, so nothing is sized. | این حساب این نماد را تعریف نکرده، پس حجمی محاسبه نمی‌شود. |
+
+Approved before (§43): `unreadable` «قیمت را مثل 4150.00 وارد کنید.» — the same sentence, its example fixed at two
+decimals; `noInstrument` «ژورنال برای این نماد ابزاری ندارد، پس حجمی محاسبه نمی‌شود.»
+
+### The guard's strip
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| guard `notDefined(symbols)` — ***replaces* §40's `unpriced`** | the guard's line, for open symbols this account does not define | Risk is not computed for BTCUSD: this account does not define it. Define it from MetaTrader, on the MetaTrader page. | ریسک BTCUSD حساب نمی‌شود: این حساب آن را تعریف نکرده است. در صفحهٔ متاتریدر آن را از متاتریدر تعریف کنید. |
+| guard `scaleDiffers(symbols)` — **new** | the same line, for open symbols this account defines at another scale than its terminal quotes | Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در تعریفِ این حساب با مقیاس ترمینال یکی نیست. |
+| guard `unknown.unpriced` — ***changed*, §42** | the budget line's reason, after «ریسک مصرف‌شده نامشخص است:» | this account has no usable definition of an open symbol. | این حساب برای یک نمادِ باز تعریفِ قابل‌استفاده‌ای ندارد. |
+
+Approved before: §40 `unpriced` «ریسک XAUUSD حساب نمی‌شود: ژورنال ابزاری برای آن ندارد.» (deleted — the two rows
+above say which of its two causes it is); §42 `unknown.unpriced` «ژورنال برای یک نمادِ باز ابزاری ندارد.»
+
+### The day sync's refusals, and the card form
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| sync `unknownSymbol` — ***changed*, §47** | a row's refusal; the button to define the symbol now sits under these rows | This account does not define XAUUSD, so its prices cannot be read and it is not synced. | این حساب XAUUSD را تعریف نکرده، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود. |
+| sync `scaleMismatch` — ***changed*, §47** | a row's refusal — now also a `#result` row's | The terminal prices XAUUSD to a scale of 1000 and this account’s definition uses 100. Syncing it would put every price out by that factor, so it is not synced. | ترمینال قیمت XAUUSD را با مقیاس 1000 می‌دهد و تعریفِ این حساب از 100 استفاده می‌کند. همگام‌کردنش همهٔ قیمت‌ها را به همان اندازه غلط می‌کند، پس همگام نمی‌شود. |
+| risk `fields.noInstruments` — ***changed*, §4** | a `#plan` or `#trade` form, and the calculator, on an account that defines no symbol | This account defines no symbol yet, so a position cannot be priced. Define one on the MetaTrader page. The rest of the card still saves. | این حساب هنوز هیچ نمادی تعریف نکرده، پس پوزیشن قیمت‌گذاری نمی‌شود. در صفحهٔ متاتریدر یکی تعریف کنید. بقیهٔ کارت ذخیره می‌شود. |
+
+As §47 has them (their ending «همگام نمی‌شود» is his ruling of 2026-10-11, and is kept): `unknownSymbol` «EURUSD در
+این ژورنال نمادی نیست، پس قیمت‌هایش خوانده نمی‌شود و همگام نمی‌شود.»; `scaleMismatch` «… و این ژورنال از 100 استفاده
+می‌کند. …». As §4 has it: `risk.noInstruments` «هیچ نمادی تعریف نشده، پس پوزیشن قیمت‌گذاری نمی‌شود. بقیهٔ کارت ذخیره
+می‌شود.»
+
+Questions for his ruling:
+1. «تعریف» / «تعریف کردن» for a symbol's *definition* and *defining* it («تعریف این نماد», «تعریف نمادها») — or
+   «مشخصات نماد», §23's heading for what the broker says, with «ثبت مشخصات» for the act?
+2. The sizing panel's source line: «مانده از پیش از تعریفِ جداگانه برای هر حساب» for a definition carried over from
+   before 0027 — or shorter, «تعریفِ قدیمیِ ژورنال»?
+3. «در صفحهٔ متاتریدر یکی تعریف کنید» as the next step in the three empty states — or naming the control,
+   «در صفحهٔ متاتریدر، از «تعریف نمادها»، یکی تعریف کنید»?
+4. The guard's second sentence: «مقیاس قیمت در تعریفِ این حساب با مقیاس ترمینال یکی نیست» — or with the consequence
+   spelled out, «… پس این نماد باید برای این حساب دوباره بررسی شود»? (A definition is never rewritten, so there is no
+   button to offer; the sentence only says why the risk is missing.)

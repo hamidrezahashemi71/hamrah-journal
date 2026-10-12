@@ -9,8 +9,11 @@ import { unwrap } from '../../../app/useResource.ts'
  * quoted to two decimals, and the lot size needs `value_per_unit_minor`, `lot_step` and `min_lot`
  * as well — all four live in the `instruments` row (§4).
  *
- * Read-only from here. Editing them is §15's dialog, a separate feature with its own session.
+ * **One account's** (migration 0027, INSTR-1): a definition is the account's own — two brokers may quote one symbol at
+ * two scales — so there is no list that is not an account's, and a new account's is empty until a symbol is defined.
+ *
+ * Read-only from here. A definition is written once, from the account's own terminal (`features/terminal/`).
  */
-export async function readInstruments(signal: AbortSignal): Promise<Instrument[]> {
-  return unwrap<Instrument[]>(await api.api.instruments.$get(undefined, { init: { signal } }))
+export async function readInstruments(accountId: string, signal: AbortSignal): Promise<Instrument[]> {
+  return unwrap<Instrument[]>(await api.api.accounts[':id'].instruments.$get({ param: { id: accountId } }, { init: { signal } }))
 }

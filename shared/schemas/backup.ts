@@ -10,6 +10,9 @@ import { guardIssues, pyramidFactIssues } from './backup-guard.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema } from './card-image.ts'
+import { definitionIssues } from '../definitions-before-0027.ts'
+import { ConfirmationHistorySchema } from './instrument-history.ts'
+import { InstrumentSchema } from './instrument.ts'
 import { GuardSettingsRowSchema } from './guard-settings.ts'
 import { PlanClosureSchema } from './plan-closure.ts'
 import { IsoInstantSchema } from './primitives.ts'
@@ -78,6 +81,12 @@ const BackupShapeSchema = z.strictObject({
   pyramid_legs: z.array(PyramidLegSchema).optional(),
   profit_lock_days: z.array(ProfitLockDaySchema).optional(),
   deleted_card_tickets: z.array(DeletedTicketSchema).optional(), // 0022 (5L-B): the tickets of the cards he destroyed
+  /**
+   * **Each account's own definitions, and the confirmations a fill replaced** (0027; D-261's gate). Optional likewise —
+   * and a file with no `instruments` is from before 0027: a restore gives its accounts `definitions-before-0027.ts`'s.
+   */
+  instruments: z.array(InstrumentSchema).optional(),
+  instrument_confirmation_history: z.array(ConfirmationHistorySchema).optional(),
 })
 
 /**
@@ -176,6 +185,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
 
   for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of definitionIssues(backup.instruments, backup.instrument_confirmation_history ?? [], backup.cards, accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 

@@ -2,8 +2,11 @@ import { describe, expect, it } from 'vitest'
 
 import { InstrumentSchema } from './instrument.ts'
 import type { InstrumentSpec } from '../risk.ts'
+import { FIXTURE_ACCOUNT_ID, NO_READING, withoutColumns } from '../../server/test-support/instrument-row.ts'
 
 const XAUUSD = {
+  account_id: FIXTURE_ACCOUNT_ID,
+  ...NO_READING,
   symbol: 'XAUUSD',
   price_scale: 100,
   value_per_unit_minor: 10_000,
@@ -79,6 +82,58 @@ describe('the instrument row', () => {
       const withoutOne: Record<string, unknown> = { ...XAUUSD }
       delete withoutOne.fill_login
       expect(InstrumentSchema.safeParse(withoutOne).success).toBe(false)
+    })
+  })
+
+  /**
+   * **Migration 0027's reading, said again in Zod** (INSTR-1): the six `spec_` columns together or not at all, on a
+   * row that says what vouches for it. `migrate-instruments-per-account.integration.test.ts` holds the same rows
+   * against the CHECKs, so neither can be loosened alone.
+   */
+  describe('what the terminal said when the definition was read', () => {
+    // A three-decimal XAUUSD whose two derivations agree — synthetic, a broker shaped like the second one he met.
+    const READING = {
+      price_scale: 1000,
+      value_source: 'MT5',
+      confirmed_login: 96_938,
+      spec_server: 'FeneFX-Server',
+      spec_login: 96_938,
+      spec_contract_value_per_unit_minor: 10_000,
+      spec_tick_value_per_unit_minor: 10_000,
+      max_lot: 10_000,
+      spec_read_at: '2026-10-12T10:00:00+03:30',
+    }
+
+    it('accepts a definition carrying its whole reading, and belonging to an account', () => {
+      expect(InstrumentSchema.parse({ ...XAUUSD, ...READING })).toEqual({ ...XAUUSD, ...READING })
+    })
+
+    it.each(Object.keys(NO_READING))('refuses a reading missing %s', (column) => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...READING, [column]: null }).success).toBe(false)
+    })
+
+    it.each(Object.keys(NO_READING).filter((column) => column !== 'spec_server'))('refuses %s alone on a row no terminal was read for', (column) => {
+      const value = READING[column as keyof typeof READING]
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, [column]: value }).success).toBe(false)
+    })
+
+    it('refuses a reading on a SEEDED row — a definition read from a terminal says what vouches for it', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...READING, value_source: 'SEEDED', confirmed_login: null }).success).toBe(false)
+    })
+
+    it('refuses a largest volume below the smallest, and accepts one equal to it', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...READING, min_lot: 10, max_lot: 9 }).success).toBe(false)
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...READING, min_lot: 10, max_lot: 10 }).success).toBe(true)
+    })
+
+    it('refuses a server with no name, and one longer than 64', () => {
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...READING, spec_server: '' }).success).toBe(false)
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, ...READING, spec_server: 'x'.repeat(65) }).success).toBe(false)
+    })
+
+    it('refuses a row with no account, and one whose account is not an id', () => {
+      expect(InstrumentSchema.safeParse(withoutColumns(XAUUSD, 'account_id')).success).toBe(false)
+      expect(InstrumentSchema.safeParse({ ...XAUUSD, account_id: 'alpari' }).success).toBe(false)
     })
   })
 

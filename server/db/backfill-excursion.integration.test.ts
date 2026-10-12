@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Deal, DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { TerminalReading } from '../../shared/schemas/terminal.ts'
+import { definitionFor } from '../../shared/instrument-definition.ts'
 import { tradeOutcome } from '../../shared/trade-outcome.ts'
 import { createApp } from '../http/app.ts'
 import { PortTaken } from '../http/listen.ts'
@@ -149,10 +150,11 @@ async function moneyAndR(accountId: string): Promise<string> {
   const day = (await (await app.request(`/api/accounts/${accountId}/days/${DAY}`)).json()) as {
     cards: Card[]; settlements: Record<string, Card[]>; balances: unknown; balance_minor: number; day_net_minor: number; balance_at_day_start_minor: number
   }
-  const instruments = listInstruments(temp.db)
+  // The account's own definitions (0027): the R below is priced by them, as every screen prices it.
+  const instruments = listInstruments(temp.db, accountId)
   const outcomes = day.cards
     .filter((card) => card.id in day.settlements)
-    .map((card) => [card.mt5_ticket, tradeOutcome(card, day.settlements[card.id] ?? [], instruments.find((row) => row.symbol === card.symbol))])
+    .map((card) => [card.mt5_ticket, tradeOutcome(card, day.settlements[card.id] ?? [], definitionFor(instruments, card.symbol) ?? undefined)])
   return JSON.stringify({
     month_balance: month.balance_minor, balances: day.balances, balance: day.balance_minor, day_net: day.day_net_minor,
     day_start: day.balance_at_day_start_minor, outcomes,

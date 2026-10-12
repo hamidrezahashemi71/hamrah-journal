@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { mayConfirm, specComparisonFor } from './instrument-spec.ts'
 import { BrokerSpecSchema, type BrokerSpec } from './schemas/instrument-spec.ts'
 import { InstrumentSchema, type Instrument } from './schemas/instrument.ts'
+import { ALPARI_READING, FIXTURE_ACCOUNT_ID, NO_READING } from '../server/test-support/instrument-row.ts'
 
 /**
  * **The decision that governs the multiplier on every money-at-risk figure in the journal.**
@@ -15,6 +16,8 @@ import { InstrumentSchema, type Instrument } from './schemas/instrument.ts'
 
 /** The seeded `instruments` row, verified against a real fill of his (migration 0002's comment). */
 const JOURNAL: Instrument = InstrumentSchema.parse({
+  account_id: FIXTURE_ACCOUNT_ID,
+  ...NO_READING,
   symbol: 'XAUUSD',
   price_scale: 100,
   value_per_unit_minor: 10000,
@@ -41,6 +44,7 @@ function hisBroker(overrides: Partial<BrokerSpec> = {}): BrokerSpec {
     contract_value_per_unit_minor: 10000,
     lot_step: 1,
     min_lot: 1,
+    ...ALPARI_READING,
     currency_profit: 'USD',
     account_currency: 'USD',
     account_login: 53196379,
@@ -153,7 +157,7 @@ describe('a broker that agrees', () => {
   })
 
   it('is still confirmable when the row was already read from MetaTrader', () => {
-    const already = InstrumentSchema.parse({ ...JOURNAL, value_source: 'MT5' })
+    const already = InstrumentSchema.parse({ ...JOURNAL, value_source: 'MT5', confirmed_login: 53_196_379 })
     expect(specComparisonFor(agreeing(), already).verdict).toBe('confirmable')
   })
 })

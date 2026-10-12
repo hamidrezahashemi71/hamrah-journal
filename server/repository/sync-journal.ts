@@ -32,7 +32,7 @@ export interface SyncJournalFacts {
 export function readSyncFacts(db: Db, account: Pick<Account, 'id'>, login: number): SyncJournalFacts {
   return {
     clockHistory: listOffsetsFor(db, account.id, login),
-    instruments: listInstruments(db),
+    instruments: listInstruments(db, account.id), // this account's own definitions, never another broker's (0027)
     ticketed: listTicketedCards(db, account.id),
     deletedTicketed: listRemovedTickets(db, account.id),
     openPlans: listOpenPlans(db, account.id),

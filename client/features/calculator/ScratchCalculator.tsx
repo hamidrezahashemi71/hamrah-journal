@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { formatMinorForInput } from '../../../shared/money.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -68,7 +69,7 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
    */
   const [chosen, setChosen] = useState<string | null | undefined>(undefined)
   const symbol = chosen === undefined ? soleSymbol(instruments) : chosen
-  const instrument = instruments.find((row) => row.symbol === symbol) ?? null
+  const instrument = definitionFor(instruments, symbol)
 
   const [accountText, setAccountText] = useState(() =>
     balanceMinor === null ? '' : formatMinorForInput(balanceMinor),

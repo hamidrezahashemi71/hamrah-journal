@@ -4,6 +4,7 @@ import { useResource } from '../../app/useResource.ts'
 import { Button, Skeleton, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { readInstrumentSpecs, readTerminal } from './api.ts'
+import { DefineSymbol } from './DefineSymbol.tsx'
 import { InstrumentSpec } from './InstrumentSpec.tsx'
 import { TERMINAL_WORDS } from './locale/index.ts'
 import { TerminalTable } from './TerminalTable.tsx'
@@ -26,7 +27,7 @@ export function TerminalPage() {
   const reading = answer.data?.reading ?? null
   /**
    * The specifications are read beside the snapshot rather than inside it: they are about the symbols the
-   * **journal** holds, which need no open order to be asked about. "Read again" re-reads both, so what is
+   * **account this terminal is logged in to** defines (0027), which need no open order to be asked about. "Read again" re-reads both, so what is
    * on screen came from one press (`PHASE2_MT5_FILL_SPEC.md` §10 — never a timer).
    */
   const specs = useResource(readInstrumentSpecs, [])
@@ -71,6 +72,11 @@ export function TerminalPage() {
             <Button variant="ghost" size="sm" onClick={reload}>{common.tryAgain}</Button>
           )}
         </section>
+
+        {/* Whose definitions follow, and the way to add one (INSTR-1) — only while the terminal answers: no login, no account. */}
+        {reading?.state === 'present' && specs.data !== null && (
+          <DefineSymbol account={specs.data.account} defined={specs.data.instruments.length} onDefined={specs.reload} />
+        )}
 
         {(specs.data?.instruments ?? []).map((one) => (
           <InstrumentSpec key={one.instrument.symbol} answer={one} onConfirmed={specs.reload} />

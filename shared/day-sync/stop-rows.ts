@@ -8,6 +8,7 @@ import { recorderSources } from '../stops/recorder-file.ts'
 import { secondsWithoutStop, stopsFor, type PositionStops, type StopSources } from '../stops/stop-evidence.ts'
 import { logModifies } from '../stops/terminal-log.ts'
 import type { StopFillColumn, StopRow } from './proposal.ts'
+import { definitionFor } from '../instrument-definition.ts'
 import type { StopReads } from './sync-input.ts'
 
 /**
@@ -118,7 +119,7 @@ export function stopRows(input: {
 }): StopRow[] {
   if (input.sources === null) return [] // nothing was read beyond the deals: the cards' order stops are already theirs
   return input.held.flatMap(({ deal, card }): StopRow[] => {
-    const scale = input.instruments.find((instrument) => instrument.symbol === card.symbol)?.price_scale
+    const scale = definitionFor(input.instruments, card.symbol)?.price_scale
     if (scale === undefined) return []
     const stops = stopsOfDeal(deal, input.openingOrders.get(deal.order), scale, card.day, input.login, input.sources)
     const { columns, dropped } = stopColumnsOf(stops, card)

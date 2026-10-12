@@ -111,6 +111,54 @@ const en = {
       notMoney: 'A profit is an amount like 5.26, and cannot be zero',
     },
   },
+
+  /**
+   * **A symbol defined for one account, from its own terminal, once** (INSTR-1, migration 0027) — `FARSI_COPY_REVIEW.md`
+   * §52. The question is asked in two places with the same words: on this page, before the first trade, and in the day
+   * sync, under a deal of a symbol the account does not define. Every figure arrives formatted, in Latin digits.
+   */
+  define: {
+    title: 'Symbol definitions',
+    account: (name: string): ReactNode => `Definitions of “${name}”, the journal account this terminal is logged in to.`,
+    noAccount:
+      'This terminal’s login is linked to no journal account, so there are no definitions to show. Link it from that account’s day sync, then read again.',
+    none: 'This account defines no symbol yet. Define one here before the first trade: the sizing panel and the card form need it.',
+    symbol: 'Symbol',
+    read: 'Read from MetaTrader',
+    notASymbol: 'A symbol is 3 to 12 capital letters and digits, as MetaTrader shows it.',
+    offer: (symbol: string): ReactNode => `Define ${symbol} for this account from MetaTrader`,
+    reading: 'Reading the symbol from MetaTrader…',
+    question: (symbol: string, account: string): ReactNode =>
+      `Define ${symbol} for “${account}” with these figures? A definition is written once and is not changed afterwards.`,
+    scale: (decimals: string, scale: string): ReactNode => `${decimals} (scale ${scale})`,
+    agree: 'tick value and contract size agree',
+    fromTick: 'From the tick value',
+    fromContract: 'From the contract size',
+    provedByTick: (ticket: string, value: string): ReactNode =>
+      `Position ${ticket} paid exactly what the tick value predicts, so ${value} is stored.`,
+    provedByContract: (ticket: string, value: string): ReactNode =>
+      `Position ${ticket} paid exactly what the contract size predicts, so ${value} is stored.`,
+    maxLot: 'Largest lot',
+    broker: 'Broker',
+    brokerAccount: (server: string, login: string): ReactNode => `${server} · account ${login}`,
+    confirm: 'Define this symbol',
+    cancel: 'Not now',
+    done: (symbol: string): ReactNode => `${symbol} is now defined for this account.`,
+    failed: 'The definition could not be written.',
+    standing: (symbol: string, account: string): ReactNode =>
+      `“${account}” already defines ${symbol}, and a definition is not replaced. Nothing was changed.`,
+    unlinked: (login: string): ReactNode =>
+      `MetaTrader is on account ${login}, which no journal account is linked to, so there is no account to define this symbol for.`,
+    /** Each names the two numbers that disagree. The currency and one-sided-tick refusals are `spec.refusal`'s. */
+    refusal: {
+      volumeBounds: (min: string, max: string): ReactNode =>
+        `MetaTrader gives a largest lot of ${max} below its smallest of ${min}, so nothing is stored.`,
+      needsClosedDeal: (fromTick: string, fromContract: string): ReactNode =>
+        `MetaTrader contradicts itself: its tick value works out to ${fromTick} and its contract size to ${fromContract}. Only a closed trade of this symbol on this account shows which is right — close one, then read again. Nothing is stored.`,
+      dealsProveNothing: (fromTick: string, fromContract: string, deals: string): ReactNode =>
+        `MetaTrader’s tick value works out to ${fromTick} and its contract size to ${fromContract}, and the ${deals} closed trades that were read do not show which is right. Nothing is stored.`,
+    },
+  },
 }
 
 export default en

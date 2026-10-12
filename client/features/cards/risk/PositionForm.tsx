@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { definitionFor } from '../../../../shared/instrument-definition.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
@@ -107,7 +108,7 @@ export function usePositionForm({
     chosen: chosenSymbol,
     instruments,
   })
-  const instrument = instruments.find((row) => row.symbol === workingSymbol) ?? null
+  const instrument = definitionFor(instruments, workingSymbol)
 
   /**
    * **The balance the percentage is measured against**, and the one place Part 3 §14's column earns
@@ -197,7 +198,7 @@ export function usePositionForm({
         values.direction === 'SHORT' ? 'SHORT' : 'LONG',
         // The restored symbol's scale, not this render's: `instrument` is still the one before the
         // restore, and with two rows it may be none at all (D-305). No row, no price parsed.
-        instruments.find((row) => row.symbol === restoredSymbol)?.price_scale ?? null,
+        definitionFor(instruments, restoredSymbol)?.price_scale ?? null,
       )
     },
   }

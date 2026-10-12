@@ -64,7 +64,7 @@ async function accountBoundTo(page: Page, mt5_account_number: number | null, nam
  * already holds — set by the test after a write, the way the route would read it from the store.
  */
 async function serve(page: Page, accountId: string, login: number, read: DealsSnapshot = DEALS) {
-  const instruments = (await (await page.request.get('/api/instruments')).json()) as Instrument[]
+  const instruments = (await (await page.request.get(`/api/accounts/${accountId}/instruments`)).json()) as Instrument[]
   const snapshot = { ...read, account: { ...read.account, number: login } }
   const sent: { fingerprint: string; ticked: string[]; linked: string[]; with_plan: string[]; not_adds?: string[] }[] = []
 
@@ -183,7 +183,7 @@ test('the preview lists his openings and closes, and one confirm writes the tick
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${DAY}`)).json()) as { cards: Card[] }
   const saved = day.cards.find((card) => card.mt5_ticket === 'DEAL:342001982')
   expect(saved?.commission_minor).toBe(-7)
-  const instruments = (await (await page.request.get('/api/instruments')).json()) as Instrument[]
+  const instruments = (await (await page.request.get(`/api/accounts/${accountId}/instruments`)).json()) as Instrument[]
   expect(screenVsRow(screen, saved as Card, instruments), 'what the result form showed, against its row').toEqual([])
 
   /** `#/accounts`: the balance now, and the starting balance under it (23B-1d). */

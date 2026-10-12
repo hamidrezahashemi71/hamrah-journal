@@ -33,7 +33,7 @@ export type SyncOver = { readonly over: 'day'; readonly day: string } | { readon
 interface SyncPanelProps {
   account: Account
   scope: SyncOver
-  /** Cards were written: whatever shows them re-reads. */
+  /** Cards were written — or a symbol defined: whatever shows them re-reads. */
   onSynced: () => void
   /** The account was linked to the terminal's login from this panel: whatever holds the account re-reads it. */
   onBound: () => void
@@ -102,6 +102,13 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
     onBound()
     reload()
     setMessage(words.bind.done(terminalNumber))
+  }
+
+  /** A symbol was just defined for this account (INSTR-1): whatever lists its definitions re-reads, and so does the preview. */
+  const defined = (symbol: string): void => {
+    onSynced()
+    reload()
+    setMessage(terminal.define.done(symbol))
   }
 
   /** A trade recorded from a plan row of this sync travels with it (`picks.ts`; the server refuses the pair too). */
@@ -186,7 +193,7 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
             </p>
           )}
           <SyncRows
-            proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan} notAdds={notAdds} onAdd={onAdd} closeAll={closeAll} onCloseAll={onCloseAll}
+            proposal={proposal} over={scope.over} picks={picks} onChoose={onChoose} withPlan={withPlan} onPlan={onPlan} notAdds={notAdds} onAdd={onAdd} closeAll={closeAll} onCloseAll={onCloseAll} onDefined={defined}
             currency={account.currency}
           />
           <SyncStops stops={proposal.stops} clockFrom={proposal.clock_from} checked={stopAll} onCheck={onStopAll} />

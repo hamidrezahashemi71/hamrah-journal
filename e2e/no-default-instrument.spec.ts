@@ -74,7 +74,7 @@ test('a draft restored before the instruments arrive keeps its prices, and refus
   // Hold the instruments table back on the next load, until this test lets it through.
   let release: () => void = () => {}
   const released = new Promise<void>((resolve) => { release = resolve })
-  await page.route('**/api/instruments', async (route) => {
+  await page.route('**/api/accounts/*/instruments', async (route) => {
     await released
     await route.continue()
   })

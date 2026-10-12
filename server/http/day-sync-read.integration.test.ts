@@ -134,9 +134,11 @@ describe('a row the journal cannot price', () => {
    * invented with a symbol nobody traded (the fixture's own rule).
    */
   it('refuses a symbol the journal has no row for, by the broker’s exact string, beside the rows it can write', async () => {
-    temp.db.prepare("DELETE FROM instruments WHERE symbol = 'US30'").run()
+    // The ACCOUNT'S row (0027): a definition is the account's own, so the absence is constructed on the account synced.
+    const { id } = account()
+    expect(temp.db.prepare("DELETE FROM instruments WHERE account_id = ? AND symbol = 'US30'").run(id).changes).toBe(1)
     const { url } = await fakeDeals(200, DEALS)
-    const { body } = await preview(connectorAt(url), account().id)
+    const { body } = await preview(connectorAt(url), id)
     if (body.proposal?.ok !== true) throw new Error(`expected a proposal, got ${JSON.stringify(body.proposal)}`)
     expect(body.proposal.refused).toEqual([{ ticket: 'DEAL:342046468', symbol: 'US30', refusal: { reason: 'unknown-symbol', symbol: 'US30' } }])
     expect(body.proposal.rows.map((row) => row.ticket)).toContain('DEAL:341997839')

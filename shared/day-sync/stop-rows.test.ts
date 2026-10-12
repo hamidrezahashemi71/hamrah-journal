@@ -8,6 +8,7 @@ import type { Instrument } from '../schemas/instrument.ts'
 import { LOG_20261006, RECORDER_20261006, RECORDER_20261008 } from '../stops/fixtures-53196379.ts'
 import { presentOf, stopColumnsOf, stopRows, stopsOfDeal, stopSourcesOf, type HeldDeal } from './stop-rows.ts'
 import type { StopReads } from './sync-input.ts'
+import { NO_READING } from '../../server/test-support/instrument-row.ts'
 
 /**
  * **The stop rows on his own files** (day 23C-2): the recorder's two files and the 10-06 log, copied verbatim in 23C-1,
@@ -20,6 +21,7 @@ const TEHRAN = 210
 /** His journal's one measurement: 10-09 at +03:00. Both 10-06 and 10-08 are before it, so a log time is "assumed". */
 const HISTORY: [Measurement] = [{ broker_day: '2026-10-09', offset_minutes: 180 }]
 const GOLD: Instrument = {
+  account_id: 'acct-his', ...NO_READING,
   symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, value_source: 'SEEDED',
   created_at: '2026-09-12T00:00:00+03:30', updated_at: '2026-09-12T00:00:00+03:30', confirmed_login: null, fill_login: null,
   fill_ticket: null, fill_open_price_scaled: null, fill_close_price_scaled: null, fill_volume_lots_hundredths: null, fill_profit_minor: null,

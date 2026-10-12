@@ -4,6 +4,7 @@ import { decimalsFor } from '../price.ts'
 import {
   BrokerAccountNumberSchema,
   FilledTicketSchema,
+  IdSchema,
   IsoInstantSchema,
   MinorAmountSchema,
   ScaledPriceSchema,
@@ -46,6 +47,12 @@ import {
 export const ValueSourceSchema = z.enum(['SEEDED', 'MANUAL', 'MT5'])
 
 /**
+ * The finest scale a table takes — eight decimal places, the list in 0024's `exit_price_scale_is_a_power_of_ten` and
+ * 0027's `price_scale_is_a_power_of_ten`. Held here so a scale the table would refuse is refused where it is read.
+ */
+const MAX_PRICE_SCALE = 100_000_000
+
+/**
  * What a price is multiplied by to become an integer: 100 for XAUUSD, 100000 for a 5-decimal pair.
  *
  * **Refused unless it is a power of ten**, and by the same function the parser and the formatter
@@ -54,7 +61,7 @@ export const ValueSourceSchema = z.enum(['SEEDED', 'MANUAL', 'MT5'])
  * number of decimal places for 256. A typo in a seeded row would otherwise store every price for
  * that symbol wrong, silently, for as long as the row existed.
  */
-export const PriceScaleSchema = z.int().positive().refine(
+export const PriceScaleSchema = z.int().positive().max(MAX_PRICE_SCALE, 'a price has at most eight decimal places').refine(
   (value) => {
     try {
       decimalsFor(value)
@@ -65,6 +72,23 @@ export const PriceScaleSchema = z.int().positive().refine(
   },
   { message: 'price_scale must be a power of ten, like 100 or 100000' },
 )
+
+/**
+ * **What the terminal's `symbol_info` said when a definition was read from it** (migration 0027, INSTR-1) — all six
+ * together, or all six null. A row carried over from before 0027 has none: its figures were seeded and proved on a
+ * fill, and no reading was kept.
+ *
+ * `spec_tick_value_per_unit_minor` and `spec_contract_value_per_unit_minor` are the broker's two derivations of the
+ * multiplier, kept as read. They need not agree (D-259); `value_per_unit_minor` is the one the row's evidence vouches for.
+ */
+export const SPEC_COLUMNS = [
+  'spec_server',
+  'spec_login',
+  'spec_contract_value_per_unit_minor',
+  'spec_tick_value_per_unit_minor',
+  'max_lot',
+  'spec_read_at',
+] as const
 
 /** The six columns that are the fill, in the order the table and the form read them. */
 export const FILL_COLUMNS = [
@@ -77,6 +101,11 @@ export const FILL_COLUMNS = [
 ] as const
 
 export const InstrumentSchema = z.strictObject({
+  /**
+   * **Whose definition this is** (migration 0027). The same symbol on two brokers is two rows, and they may differ in
+   * every figure: FeneFX quotes XAUUSD to three decimals where Alpari quotes two.
+   */
+  account_id: IdSchema,
   symbol: SymbolSchema,
   price_scale: PriceScaleSchema,
   /**
@@ -94,8 +123,8 @@ export const InstrumentSchema = z.strictObject({
    * The MetaTrader login the figures above were checked against, or null when no terminal has
    * confirmed them (migration 0010).
    *
-   * **`instruments` is global; a confirmation is not.** It is one reading, from one terminal,
-   * logged in to one broker account. Recording only `value_source = 'MT5'` would say *a* terminal
+   * **A confirmation is one reading, from one terminal, logged in to one broker account** — on a row 0027 carried
+   * over, possibly another account's. Recording only `value_source = 'MT5'` would say *a* terminal
    * agreed and leave out the part a later reader needs — whose. The schema holds `MT5` if and only
    * if a login is named, so the two cannot drift apart.
    */
@@ -121,6 +150,18 @@ export const InstrumentSchema = z.strictObject({
   fill_volume_lots_hundredths: VolumeLotsSchema.nullable(),
   /** Signed — a losing fill proves the multiplier as well as a winning one — and never zero. */
   fill_profit_minor: MinorAmountSchema.nullable(),
+
+  /** The broker's server as `account_info()` named it when the definition was read — which broker's definition this is. */
+  spec_server: z.string().min(1).max(64).nullable(),
+  /** The login whose terminal answered. */
+  spec_login: BrokerAccountNumberSchema.nullable(),
+  /** From `trade_contract_size × 100`, as read. */
+  spec_contract_value_per_unit_minor: z.int().positive().nullable(),
+  /** From `trade_tick_value ÷ trade_tick_size × 100`, as read. */
+  spec_tick_value_per_unit_minor: z.int().positive().nullable(),
+  /** In hundredths of a lot: the largest volume the broker takes in one order. Shown, never enforced. */
+  max_lot: z.int().positive().nullable(),
+  spec_read_at: IsoInstantSchema.nullable(),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })
@@ -134,6 +175,21 @@ export const InstrumentSchema = z.strictObject({
     (row) => FILL_COLUMNS.every((column) => (row[column] === null) === (row.value_source !== 'MANUAL')),
     'a MANUAL row carries all six fill columns, and any other row carries none of them',
   )
+  /** Migration 0027's six `…_goes_with_its_server` CHECKs, and `a_read_definition_has_its_evidence`, said again here. */
+  .refine(
+    (row) => SPEC_COLUMNS.every((column) => (row[column] === null) === (row.spec_server === null)),
+    'a definition read from a terminal carries all six of its reading, and any other row carries none of them',
+  )
+  .refine((row) => row.spec_server === null || row.value_source !== 'SEEDED', 'a definition read from a terminal says what vouches for it')
+  /**
+   * The rest of what the table refuses by name, so a row is refused HERE — before `defineInstrument` or a restore
+   * starts writing — and not as a `SqliteError` from inside the write: 0010's `confirmed_login_iff_mt5`, 0011's
+   * `fill_profit_is_not_zero`, and 0027's `spec_server_is_named` (`PriceScaleSchema` holds the scale's own bound).
+   */
+  .refine((row) => (row.value_source === 'MT5') === (row.confirmed_login !== null), 'an MT5 row names the login that confirmed it, and no other row names one')
+  .refine((row) => row.fill_profit_minor !== 0, 'a fill that paid nothing proves nothing')
+  .refine((row) => row.spec_server === null || !row.spec_server.includes(String.fromCharCode(0)), 'a server name holds no NUL')
+  .refine((row) => row.max_lot === null || row.max_lot >= row.min_lot, 'the largest volume is not below the smallest')
 
 export type Instrument = z.infer<typeof InstrumentSchema>
 export type ValueSource = z.infer<typeof ValueSourceSchema>

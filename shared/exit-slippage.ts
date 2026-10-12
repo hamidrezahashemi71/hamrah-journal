@@ -1,3 +1,4 @@
+import { definitionFor } from './instrument-definition.ts'
 import type { Card } from './schemas/card.ts'
 
 /**
@@ -59,7 +60,7 @@ export function exitSlippages(
   const found: Record<string, ExitSlippage> = {}
   for (const card of settling) {
     const trade = settled.find((one) => one.id === card.settles_card_id)
-    const scale = instruments.find((row) => row.symbol === trade?.symbol)?.price_scale
+    const scale = definitionFor(instruments, trade?.symbol)?.price_scale
     const slippage = exitSlippage(card, trade, scale)
     if (slippage !== null) found[card.id] = slippage
   }

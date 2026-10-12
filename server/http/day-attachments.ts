@@ -38,7 +38,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   // What the day's own cards settle and the day does not hold: read once, by id.
   const elsewhere = dayCards.flatMap((card) => (card.settles_card_id === null || ids.includes(card.settles_card_id) ? [] : [card.settles_card_id]))
   const settled = [...dayCards, ...listSettledCards(db, accountId, [...new Set(elsewhere)])]
-  const exit_slippage = exitSlippages([...dayCards, ...settling], settled, listInstruments(db))
+  const exit_slippage = exitSlippages([...dayCards, ...settling], settled, listInstruments(db, accountId))
 
   return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage }
 }

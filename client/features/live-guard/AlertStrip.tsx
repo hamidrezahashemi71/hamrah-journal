@@ -32,14 +32,16 @@ import styles from './AlertStrip.module.css'
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
  */
-export function AlertStrip({ accountId, day, today, currency, instruments, onRecorded }: {
+export function AlertStrip({ accountId, accountName, day, today, currency, instruments, onRecorded }: {
   accountId: string
+  /** Named in the sizing panel's source line: whose definition sized the entry. */
+  accountName: string
   day: string
   today: string
   currency: string
   /** The guard wrote a card by itself (5L-B): the page re-reads its cards and the reconciliation (`recorded.ts`). */
   onRecorded?: () => void
-  /** The journal's instruments, for the sizing panel's symbols and scales. */
+  /** This account's definitions (0027), for the sizing panel's symbols and scales. */
   instruments: readonly Instrument[]
 }) {
   const words = useWords(LIVE_GUARD_WORDS)
@@ -75,7 +77,7 @@ export function AlertStrip({ accountId, day, today, currency, instruments, onRec
       )}
       {/* The size of the next entry (5L-B2): today, while the guard is watching this account. It writes nothing. */}
       {live && data.guard.state === 'watching' && data.guard.account_id === accountId && (
-        <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} currency={currency} />
+        <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} accountName={accountName} currency={currency} />
       )}
       {data.alerts.length > 0 && (
         <ul className={styles.alerts} role={live ? 'log' : undefined}>
@@ -148,7 +150,22 @@ function guardLine(guard: GuardStatus, accountId: string, words: Words<typeof en
   if (guard.state === 'unbound') return words.guard.unbound(String(guard.login))
   if (guard.state !== 'watching') return words.guard[guard.state]
   if (guard.account_id !== accountId) return words.guard.otherAccount
-  if (guard.unpriced.length > 0) return words.guard.unpriced(guard.unpriced.join(', '))
+  if (guard.unpriced.length > 0) return unpricedLine(guard.unpriced, guard.scale_differs, words)
   if (guard.unavailable.length > 0) return words.guard.unavailable(guard.unavailable.join(', '))
   return words.guard.watching(clockTime(guard.at))
+}
+
+/**
+ * Why an open symbol's risk is not computed — two causes, each said truthfully (INSTR-1): the account does not define
+ * the symbol, or defines it at another scale than its terminal quotes (`scale_differs`, a subset of `unpriced`).
+ */
+function unpricedLine(unpriced: readonly string[], scaleDiffers: readonly string[], words: Words<typeof en>): ReactNode {
+  const notDefined = unpriced.filter((symbol) => !scaleDiffers.includes(symbol))
+  return (
+    <>
+      {notDefined.length > 0 && <span data-guard-unpriced="not-defined">{words.guard.notDefined(notDefined.join(', '))}</span>}
+      {notDefined.length > 0 && scaleDiffers.length > 0 && ' '}
+      {scaleDiffers.length > 0 && <span data-guard-unpriced="scale-differs">{words.guard.scaleDiffers(scaleDiffers.join(', '))}</span>}
+    </>
+  )
 }
