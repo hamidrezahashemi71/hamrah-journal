@@ -58,6 +58,10 @@ export const COLUMN_NAMES = [
   'exit_price_scaled',
   'exit_price_scale',
   'exit_reason',
+  'author',
+  'author_label',
+  'copied_from_account',
+  'copied_from_day',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

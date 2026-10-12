@@ -1,12 +1,17 @@
 import { z } from 'zod'
 
+import { AUTHORSHIP_PAYLOAD } from '../schemas/card-authorship.ts'
 import { TimeframeSchema } from '../schemas/primitives.ts'
 import type { CardKindDefinition } from './types.ts'
 
-/** Chart reading: what the market is doing, usually with screenshots. */
+/**
+ * Chart reading: what the market is doing, usually with screenshots — and, since 0025, who read it (his own, or an
+ * AI's) and where a pasted one was copied from (`card-authorship.ts`).
+ */
 export const AnalysisPayloadSchema = z.strictObject({
   body: z.string(),
   timeframe: TimeframeSchema.nullable(),
+  ...AUTHORSHIP_PAYLOAD,
 })
 
 export const analysisKind = {
@@ -17,6 +22,8 @@ export const analysisKind = {
   schema: AnalysisPayloadSchema,
   hasImages: true,
   entry: 'form',
+  /** Words and screenshots, and nothing a second card must not hold: the same read goes into every account's journal. */
+  copy: 'whole',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

@@ -137,6 +137,8 @@ export const tradeKind = {
   schema: TradePayloadSchema,
   hasImages: true,
   entry: 'form',
+  /** An execution is one execution: a second card would hold its ticket and count its costs twice. */
+  copy: 'never',
   /**
    * **Its own commission and swap move the balance** (R-b, owner's ruling, D-312). They are money that left the
    * account at the entry, and a `#result` carries only its exit deal's net, so without these the derived

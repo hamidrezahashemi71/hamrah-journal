@@ -1,15 +1,17 @@
 import { useState } from 'react'
 
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { AuthorField } from '../../author/AuthorField.tsx'
+import { useAuthor } from '../../author/useAuthor.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
 
 /**
- * Chart reading: what the market is doing. Its columns are `body` and `timeframe`, which is what
- * `AnalysisPayloadSchema` declares — and that schema is also what judges them below, so the
- * messages shown here are not a second copy of the rules (D-046).
+ * Chart reading: what the market is doing. Its columns are `body`, `timeframe` and — since UX-4 — who wrote it,
+ * which is what `AnalysisPayloadSchema` declares; that schema is also what judges them below, so the messages shown
+ * here are not a second copy of the rules (D-046). Where a pasted card was copied from is the server's, and is not sent.
  */
 export function AnalysisForm({
   card,
@@ -22,10 +24,11 @@ export function AnalysisForm({
 }: CardFormProps) {
   const [body, setBody] = useState(card?.body ?? '')
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
+  const author = useAuthor(card)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function buildPayload(): CardPayload | null {
-    const payload = { body, timeframe }
+    const payload = { body, timeframe, ...author.columns }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -45,11 +48,12 @@ export function AnalysisForm({
       // through `asTimeframe`, which refuses anything the schema does not declare — a draft is
       // untrusted input like any other (see `draft.ts`).
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '' }}
-      baselineValues={{ body: card?.body ?? '', timeframe: card?.timeframe ?? '' }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...author.draft }}
+      baselineValues={{ body: card?.body ?? '', timeframe: card?.timeframe ?? '', ...author.baseline }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
+        author.restore(values)
       }}
     >
       <BodyField
@@ -63,6 +67,7 @@ export function AnalysisForm({
         onChange={setTimeframe}
         {...(errors.timeframe !== undefined ? { error: errors.timeframe } : {})}
       />
+      <AuthorField state={author} {...(errors.author_label !== undefined ? { error: errors.author_label } : {})} />
     </CardFormFrame>
   )
 }

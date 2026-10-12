@@ -1,3 +1,4 @@
+import { isCopyable } from '../../../shared/card-kinds/copy.ts'
 import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
@@ -10,6 +11,7 @@ import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
+import { CopyCardButton } from './copy/CopyCardButton.tsx'
 import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
 import type { CardFolds } from './fold/useCardFolds.ts'
@@ -138,6 +140,8 @@ export function CardList({
                     {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
                     {/* A recorded trade one open plan of his fits: one click names it (5L-B-fix) — the actions stay on a folded card. */}
                     <LinkPlanButton card={card} />
+                    {/* Words and screenshots can go into another day or account whole; the registry says which kinds (UX-4). */}
+                    {isCopyable(card.kind) && <CopyCardButton card={card} />}
                     {/* A mistake the guard already measured on this card's position: one click tags it, never anything else (session 6). */}
                     <MistakeProposals card={card} />
                   </CardActions>

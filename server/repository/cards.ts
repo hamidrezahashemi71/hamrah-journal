@@ -1,4 +1,5 @@
 import { BALANCE_KIND_IDS } from '../../shared/card-kinds/balance.ts'
+import { COPY_ORIGIN_COLUMNS } from '../../shared/schemas/card-authorship.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import { SYNC_ONLY_STOP_COLUMNS, type UpdateCardInput } from '../../shared/schemas/card-input.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
@@ -36,13 +37,15 @@ import { visible } from './card-visibility.ts'
  *
  * `deleted_at` is out since 14e (D-218): only `deleted-cards.ts` marks and clears it, and a patch cannot do either.
  *
+ * `copied_from_account` and `copied_from_day` are out since 0025 (D-468): the paste writes them once.
+ *
  * `kind` is out as well, since 11c′ (D-112). It used to stay in "because the DDL allows it; nothing in
  * the app offers it" — which is exactly the caller-property argument above. `data-integrity-reviewer`
  * showed what it cost once links exist: a plan patched to TRADE or NOTE left its recorded trades
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)

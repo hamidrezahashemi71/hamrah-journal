@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard, listAllCards, updateCard } from '../repository/cards.ts'
-import { cardBefore0024, INSTANT, makeAccount, makeCard, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
+import { cardBefore0024, cardBefore0025, INSTANT, makeAccount, makeCard, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -60,10 +60,8 @@ describe('0024 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0023, and the last', () => {
-    const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
+  it('is the one after 0023', () => {
     expect(BEFORE.at(-1)).toBe('0023_trade_review.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
   })
 
   /** His journal at 0023: a trade, the synced result that settles it, a result he typed. */
@@ -86,8 +84,9 @@ describe('0024 on a journal that already exists', () => {
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect(rootPage()).toEqual(before)
-    // The fixtures hold null in all three, so equality is "every old value kept, every new column blank".
-    for (const card of cards) expect(getCard(journal, card.id)).toEqual(card)
+    // The fixtures hold null in all three, so equality is "every old value kept, every new column blank". Read raw,
+    // and without 0025's columns: this journal stops at 0024, and `getCard` names every column there is today.
+    for (const card of cards) expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual(cardBefore0025(card))
     for (const column of NEW) expect(journal.prepare(`SELECT COUNT(*) AS filled FROM cards WHERE ${column} IS NOT NULL`).get()).toEqual({ filled: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])

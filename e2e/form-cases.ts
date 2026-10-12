@@ -44,6 +44,18 @@ export const CASES: readonly FormCase[] = [
     ],
   },
   {
+    /** UX-4: an AI's reading, with its name. The name box exists only once the select says AI. */
+    kind: 'ANALYSIS',
+    name: 'written by an AI, with its name',
+    steps: [
+      { label: 'Entry', fill: 'Gold: higher low on H4, watching 4400' },
+      { label: 'Timeframe', select: 'H4' },
+      { label: 'Written by', select: 'AI' },
+      { label: 'AI name', fill: 'Claude' },
+      TIME,
+    ],
+  },
+  {
     kind: 'PLAN',
     name: 'every field, sized by risk and then by hand',
     steps: [
@@ -163,6 +175,12 @@ export const CASES: readonly FormCase[] = [
     kind: 'NOTE',
     name: 'every field',
     steps: [{ label: 'Note', fill: 'جلسه نیویورک آرام بود' }, TIME],
+  },
+  {
+    /** UX-4: marked as an AI's and the name left empty — the row holds AI and no label. */
+    kind: 'NOTE',
+    name: 'an AI’s, its name left empty',
+    steps: [{ label: 'Note', fill: 'Summary of the session' }, { label: 'Written by', select: 'AI' }, TIME],
   },
 ]
 

@@ -70,6 +70,16 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly entry: 'form' | 'sync-only'
   /**
+   * **Whether a card of this kind can be copied and pasted as a new one** (UX-4, D-469) — `whole`: its text, its own
+   * fields and every image, to any day of any account; `never`: it holds something a second card must not — money, a
+   * link, a MetaTrader ticket — so there is no copy button and the route refuses. A variant, not a flag (rule 12).
+   *
+   * `index.test.ts` holds what `whole` promises: such a kind moves no balance and no P/L, links to nothing, settles
+   * nothing, is filled from nothing, and is written by him. What a copy carries is the kind's own payload columns
+   * (`copy.ts`), so a new copyable kind touches no route.
+   */
+  readonly copy: 'whole' | 'never'
+  /**
    * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
    * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a
    * `#trade` its own commission and swap, which until then the journal stored and left out of the balance it

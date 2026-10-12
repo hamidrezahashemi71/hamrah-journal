@@ -26,7 +26,7 @@
 
 - **Hashtags**: `#analysis` `#plan` `#trade` `#result` `#note`.
 - **Symbols and codes**: `XAUUSD`, currency codes such as `USD`, `R:R`, `HH:MM`, and the keys `Ctrl`, `V`,
-  `N`, `C`.
+  `N`, `C`. **`AI`**, on the author badge and in the author select, by the owner's ruling of 2026-10-12 (§50).
 - **Gregorian month names and account types**: by R2 and R4.
 - **Anything the owner typed**: card notes, account and broker names.
 - **Refusals written by the server**: an image that is too large, a damaged backup, a stop on the wrong side
@@ -1751,7 +1751,7 @@ As the first three were asked:
 3. R17 as one list — «هنوز مانده: دلیل، ستاپ، پاسخ پلن» — for every case, or keep §44's «دلیل معاملهٔ … را بنویسید.» when only
    the reason is missing?
 
-## 49. A result's exit price and its slippage (EXIT-PRICE part 1, D-458 … D-462) — **PROPOSED**; «اسلیپیج» as he chose it (2026-10-12)
+## 49. A result's exit price and its slippage (EXIT-PRICE part 1, D-458 … D-462) — **APPROVED by the owner, 2026-10-12** (UX-4's brief); «اسلیپیج» as he chose it the same day
 
 Asked in the session's dialog and answered: the word for *slippage* is **«اسلیپیج»**, not «لغزش»; and the figure reads
 as a price difference with the level named. **Not asked, so PROPOSED and his to correct:** «قیمت خروج», and the two
@@ -1770,8 +1770,55 @@ The words are in `client/features/cards/broker-facts/locale/fa.ts`.
 | `stopSlippage` — **«اسلیپیج» is his choice** | beside the exit price, when MetaTrader says the exit was the stop | stop slippage −0.25 | اسلیپیج حد ضرر −0.25 |
 | `targetSlippage` — **«اسلیپیج» is his choice** | the same, when the exit was the target | target slippage +0.10 | اسلیپیج حد سود +0.10 |
 
-Questions for his ruling:
+**The three questions are answered (UX-4's brief, 2026-10-12), and the table above is as he ruled it — no row changed:**
+1. → «قیمت خروج», as proposed.
+2. → «اسلیپیج حد ضرر» / «اسلیپیج حد سود», as proposed.
+3. → one wording in both places, as now.
+
+As they were asked:
 1. «قیمت خروج» for *exit price* — or «قیمت بسته شدن», which sits closer to §39's «بسته شد»?
 2. «اسلیپیج حد ضرر» / «اسلیپیج حد سود» — or the level second, «اسلیپیج از حد ضرر»?
 3. On the card the two read as labels over figures; in the outcome line they run in a sentence after the time. One
    wording for both, as now — or a shorter one in the outcome line (e.g. «اسلیپیج −0.25», the level unnamed there)?
+
+## 50. Copying a card, and who wrote it (UX-4, D-467 … D-472) — **its four questions RULED by the owner, 2026-10-12 (applied in UX-4); the rows never asked about still PROPOSED**
+
+Asked and answered in the session's dialog: the word for *paste* is **«جای‌گذاری»**, not «چسباندن»; the badge is the
+Latin **`AI`** in both languages (added to "Stays English, on purpose" above, and to `parity.ts`'s `SAME_IN_BOTH`); the
+line on a pasted card reads «کپی از <حساب> · <تاریخ>»; and the field is «نویسنده» with «خودم» for *me*.
+**Not asked, so PROPOSED and his to correct:** every other row. An account's name is his own word and is isolated in
+its own direction; the day is a Gregorian date in Latin digits, isolated left to right; the AI's name is whatever he
+typed. The refusals the server writes for a paste — a kind that cannot be copied, an account no longer in the journal,
+an image missing from disk — stay English (D-159).
+
+The words are in `client/features/cards/copy/locale/fa.ts` and `client/features/cards/author/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| copy `copy` | the icon button on an `#analysis` or a `#note`, by name | Copy card | کپی کارت |
+| copy `copied` | the same button, while its card is the one waiting to be pasted | Copied — paste it on any day of any account | کپی شد — در هر روزِ هر حسابی جای‌گذاری کنید |
+| copy `paste` — **«جای‌گذاری» is his choice** | the control in the day's bar, shown while a card is waiting | Paste card | جای‌گذاری کارت |
+| copy `pasteTitle(firstLine)` | its tooltip: which card, by its first line | Paste card — “Gold holding the Asia low.” | جای‌گذاری کارت — «Gold holding the Asia low.» |
+| copy `pasting` | on the control while the paste is being written | Pasting… | در حال جای‌گذاری… |
+| copy `gone` | under the bar: the copied card was deleted before the paste | The copied card is no longer there, so nothing was pasted. | کارتِ کپی‌شده دیگر وجود ندارد، پس چیزی جای‌گذاری نشد. |
+| copy `error` | under the bar: the paste failed and the server said nothing more | Could not paste the card. | کارت جای‌گذاری نشد. |
+| copy `from(account, day)` — **his choice** | the quiet line under a pasted card's text | Copied from FTMO 100k · 2026-10-12 | کپی از FTMO 100k · 2026-10-12 |
+| author `field` — **his choice** | over the select in the `#analysis` and `#note` forms | Written by | نویسنده |
+| author `me` — **his choice** | the select's first choice, the default | Me | خودم |
+| author `ai` — **his choice** | the select's other choice, and the badge on the card (`AI`, or `AI · Claude`) | AI | AI |
+| author `label` | over the box that appears beside the select once it says AI | AI name | نام AI |
+| author `labelHint` | under that box | Optional — for example Claude. | اختیاری — مثلاً Claude. |
+
+**Answered in the dialog (2026-10-12):**
+1. → **«جای‌گذاری کارت»**, not «چسباندن کارت».
+2. → the Latin `AI`, as proposed.
+3. → «کپی از <حساب> · <تاریخ>», as proposed.
+4. → «نویسنده»: «خودم» / `AI`, as proposed.
+
+Still PROPOSED, never asked: copy `copied`, `pasteTitle`, `pasting`, `gone`, `error`; author `label`, `labelHint`.
+
+As they were asked:
+1. «چسباندن کارت» for *Paste card* — or «جای‌گذاری کارت», the more formal software term?
+2. The badge: the Latin `AI` (`AI · Claude` with a name) — or «هوش مصنوعی», spelled out?
+3. «کپی از <حساب> · <تاریخ>» on a pasted card — or «رونوشت از <حساب> · <تاریخ>»?
+4. The field: «نویسنده» with «خودم» / `AI` — or «منبع» with «خودم» / `AI`, or «نویسنده» with «من» / `AI`?

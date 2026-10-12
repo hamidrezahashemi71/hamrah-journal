@@ -38,9 +38,11 @@ interface DayControlsProps {
   sync?: ReactNode
   /** "Delete all" for the day (UX-1 item 2) — built by the panel, which holds the day's cards and the deletion. */
   deleteAll?: ReactNode
+  /** "Paste card" (UX-4) — beside the picker, since it too starts a card; shown only while a card is waiting. */
+  paste?: ReactNode
 }
 
-export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, deleteAll }: DayControlsProps) {
+export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, deleteAll, paste }: DayControlsProps) {
   const [panels, setPanels] = useState<HTMLDivElement | null>(null)
   return (
     <>
@@ -51,6 +53,7 @@ export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, 
         style={{ '--sticky-offset': `${String(stickyOffset)}px` } as CSSProperties}
       >
         <NewCardBar ref={pickerRef} variant="compact" disabled={disabled} onPick={onPick} />
+        <BarSlotProvider value={panels}>{paste}</BarSlotProvider>
         <FoldControls folds={folds} />
         {deleteAll}
         <BarSlotProvider value={panels}>{sync}</BarSlotProvider>

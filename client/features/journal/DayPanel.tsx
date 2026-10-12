@@ -9,6 +9,7 @@ import type { Resource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { CardList } from '../cards/CardList.tsx'
+import { PasteCardButton } from '../cards/copy/PasteCardButton.tsx'
 import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
@@ -72,7 +73,7 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   onPick: (kind: CardKindId) => void
   onEdit: (card: Card) => void
   onRecord: (source: Card) => void
-  /** Re-read after a plan is withdrawn or reopened (23B-5), or the guard wrote a card by itself (5L-B) — the page's `reloadAfterWrite`. */
+  /** Re-read after a plan is withdrawn or reopened (23B-5), the guard wrote a card by itself (5L-B), or a card was pasted (UX-4) — the page's `reloadAfterWrite`. */
   onClosureChange: () => void
   /** The day sync's control, handed to the day's bar (23A-2; the only one since SYNC-1). Absent when there is no day. */
   sync?: ReactNode
@@ -109,6 +110,8 @@ export function DayPanel({
       {day !== null && (
         <DayControls
           folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}
+          // Keyed by the place, so what one day's paste said is not still showing on the next (UX-4).
+          paste={<PasteCardButton key={`${accountId}/${day}`} accountId={accountId} day={day} onPasted={onClosureChange} />}
           deleteAll={
             dayView.data !== null && (
               <DeleteDayCards accountId={accountId} day={day} cards={dayView.data.cards} deletion={deletion} />

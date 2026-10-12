@@ -122,6 +122,38 @@ export function writeMediaFile(mediaRoot: string, relativePath: string, bytes: U
   }
 }
 
+/** A stored path whose file is not on disk — a copy's source that went missing (UX-4). */
+export class MediaFileMissing extends Error {
+  override readonly name = 'MediaFileMissing'
+}
+
+/**
+ * **Copy one stored file to a new stored path** (UX-4, D-470) — a pasted card's images are files of their own, never a
+ * second row pointing at the same one: an image's path is one row's (`backup/export.ts`), and the source card can be
+ * destroyed fifteen seconds after it is deleted, which would take a shared file with it.
+ *
+ * Both ends go through `resolveMediaPath`. Atomic as `writeMediaFile` is, and for its reason: the bytes land under a
+ * temp name in the destination directory and are renamed into place, so a row never points at half a copy. A path
+ * that already holds a file is refused — the name is a fresh id, so that would be two rows on one file.
+ */
+export function copyMediaFile(mediaRoot: string, fromRelativePath: string, toRelativePath: string): void {
+  const source = resolveMediaPath(mediaRoot, fromRelativePath)
+  const destination = resolveMediaPath(mediaRoot, toRelativePath)
+  if (!fs.existsSync(source)) throw new MediaFileMissing(`no stored file at ${fromRelativePath}`)
+  if (fs.existsSync(destination)) throw new Error(`a stored file already exists at ${toRelativePath}`)
+
+  const directory = path.dirname(destination)
+  fs.mkdirSync(directory, { recursive: true })
+  const temporary = path.join(directory, `.tmp-${crypto.randomUUID()}`)
+  try {
+    fs.copyFileSync(source, temporary)
+    fs.renameSync(temporary, destination)
+  } catch (cause: unknown) {
+    fs.rmSync(temporary, { force: true })
+    throw cause
+  }
+}
+
 /**
  * Unlink files that have already had their rows removed.
  *

@@ -153,8 +153,24 @@ const COMMON: readonly Shown[] = [
   { key: 'Happened on', columns: ['occurred_at'], screen: (text) => text, row: ({ row }) => row.occurred_at.slice(0, 10), optional: true },
 ]
 
+/**
+ * **Who wrote it (UX-4, 0025): a select whose blank is "Me" — null — and, beside AI only, a box for its name.** The
+ * name box is `optional` for the pyramid's reason: it is drawn only once the select says AI, and with the select on
+ * "Me" the form sends null for both (`author.ts`, and the DDL's `author_label_names_an_ai`).
+ */
+const AUTHOR: readonly Shown[] = [
+  asIs('Written by', 'author'),
+  { ...asIs('AI name', 'author_label'), optional: true },
+]
+
+/** Where a pasted card was copied from (0025): the paste writes it and no form can — shown as the card's quiet line. */
+const COPY_ORIGIN_NOT_SHOWN: Record<string, string> = {
+  copied_from_account: 'the account a pasted card was copied from; written by the paste only, never a field (D-468)',
+  copied_from_day: 'the day a pasted card was copied from; written by the paste only, never a field (D-468)',
+}
+
 export const SHOWN: Record<CardKindId, readonly Shown[]> = {
-  ANALYSIS: [asIs('Entry', 'body'), asIs('Timeframe', 'timeframe')],
+  ANALYSIS: [asIs('Entry', 'body'), asIs('Timeframe', 'timeframe'), ...AUTHOR],
   PLAN: [
     ...POSITION,
     // The win rate the plan needs, from the R:R as printed (14, D-203). A plan's read-out only; a trade has none.
@@ -247,7 +263,7 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
       row: ({ row }) => row.exit_price_scaled,
     },
   ],
-  NOTE: [asIs('Note', 'body')],
+  NOTE: [asIs('Note', 'body'), ...AUTHOR],
   /**
    * **Edited for his text only** (23B-5, D-360): a `#balance` card is written by a sync, and its form edits the body. The
    * broker's three facts are a read-out, never a box — compared here like a trade's, and **not `optional`**: a synced
@@ -273,6 +289,8 @@ const STRUCTURAL: Record<string, string> = {
 
 /** Declared columns that are deliberately not a field, per kind. */
 const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
+  ANALYSIS: COPY_ORIGIN_NOT_SHOWN,
+  NOTE: COPY_ORIGIN_NOT_SHOWN,
   PLAN: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through Risk amount and the Risk figure',
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',

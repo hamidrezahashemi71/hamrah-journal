@@ -292,7 +292,7 @@ export function createApp({
     })
 
     /** Deleting a card (and its counts), restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
-    .route('/api', deletedCardRoutes({ db, now, mediaRoot, backupsRoot }))
+    .route('/api', deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }))
     /** The one-time notice that the broker's clock moved — `clock-notice.ts` (23B-4). */
     .route('/api', clockNoticeRoutes({ db, now }))
     /** The open plans, and "I withdrew this plan" with its undo — `plans.ts` (23B-5, D-359). */

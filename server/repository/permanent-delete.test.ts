@@ -47,12 +47,14 @@ const MEDIA_UNLINKERS: Readonly<Record<string, { calls: number; why: string }>> 
   'server/repository/accounts.ts#deleteAccount': { calls: 1, why: 'an account and everything under it' },
   'server/backup/restore.ts#restoreStoredBackup': { calls: 2, why: 'the files the replaced journal used, or a failed restore copied' },
   'server/http/app.ts#createApp': { calls: 1, why: 'an upload whose row failed: the files it just wrote' },
+  'server/http/card-copy.ts#copyCard': { calls: 1, why: 'a paste that failed part-way: the copies it just wrote, never a source file (UX-4)' },
 }
 
 /** Every other direct removal from disk — none of them under `media/`. */
 const OTHER_REMOVERS: Readonly<Record<string, { calls: number; why: string }>> = {
   'server/media/storage.ts#writeMediaFile': { calls: 1, why: 'its own temp file, after a failed write' },
   'server/media/storage.ts#deleteMediaFiles': { calls: 1, why: 'the unlink the list above is about' },
+  'server/media/storage.ts#copyMediaFile': { calls: 1, why: 'its own temp file, after a failed copy' },
   'server/backup/store.ts#writeBackup': { calls: 2, why: 'a same-second backup folder, and its own temp folder' },
   'server/backup/store.ts#prune': { calls: 2, why: 'backups past BACKUPS_KEPT, and crashed temp folders' },
   'server/db/reset.ts#resetDataRoot': { calls: 2, why: 'db:reset, which refuses data/ unless its path is typed (D-202)' },

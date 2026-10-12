@@ -10,7 +10,7 @@ const words = {
   brokerClock: 'broker',
   /**
    * The price a closing deal was filled at, and how far that was from the stop or the target it was
-   * (EXIT-PRICE part 1) — `FARSI_COPY_REVIEW.md` §49, **PROPOSED**. `Exit price 4160.48 · stop slippage −0.25`.
+   * (EXIT-PRICE part 1) — `FARSI_COPY_REVIEW.md` §49, **approved 2026-10-12**. `Exit price 4160.48 · stop slippage −0.25`.
    */
   exitPrice: 'Exit price',
   stopSlippage: 'stop slippage',

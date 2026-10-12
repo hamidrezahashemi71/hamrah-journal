@@ -1,0 +1,22 @@
+/* The select and, beside it once it says AI, the name box: one line of the form, wrapping on a narrow dialog. */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+
+.row > * {
+  flex: 1 1 12rem;
+}
+
+/* A quiet outlined tag in the header's meta: it marks the card and does not compete with the hashtag's colour. */
+.badge {
+  display: inline-block;
+  padding-inline: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+}

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
+import { assertAuthorship, AUTHORSHIP_COLUMNS, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
 import { assertExitPriceHasItsScale, ExitPriceScaleSchema, ExitReasonSchema } from './exit-facts.ts'
 import {
@@ -166,6 +167,7 @@ export const CardRowSchema = z.strictObject({
   exit_price_scaled: ScaledPriceSchema.nullable().default(null),
   exit_price_scale: ExitPriceScaleSchema.nullable().default(null),
   exit_reason: ExitReasonSchema.nullable().default(null),
+  ...AUTHORSHIP_PAYLOAD, // who wrote an #analysis or a #note, and where a pasted one came from — 0025 (`card-authorship.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -208,7 +210,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'pyramid_id',
   'leg_index',
   'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
-  'exit_price_scaled', 'exit_price_scale', 'exit_reason',
+  'exit_price_scaled', 'exit_price_scale', 'exit_reason', ...AUTHORSHIP_COLUMNS,
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
@@ -242,7 +244,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertLegHasItsPyramid(row, ctx)
   assertAnswersBelongToSetup(row, ctx)
   assertExitPriceHasItsScale(row, ctx)
+  assertAuthorship(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>
-

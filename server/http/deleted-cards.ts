@@ -19,6 +19,7 @@ import {
   restoreCard,
 } from '../repository/deleted-cards.ts'
 import { countDayDeletion, deleteDayCards } from '../repository/day-deletion.ts'
+import { cardCopyRoutes } from './card-copy.ts'
 
 /**
  * Deleting a card and taking it back (14e, D-218), mounted at `/api` by `app.ts` — and, since 14g, destroying one that
@@ -32,6 +33,8 @@ import { countDayDeletion, deleteDayCards } from '../repository/day-deletion.ts'
 export interface DeletedCardRouteDeps {
   db: Db
   now: () => Date
+  /** For the paste mounted below, which makes new rows. */
+  newId: () => string
   mediaRoot: string
   backupsRoot: string
 }
@@ -41,8 +44,13 @@ const notFound = { error: 'not found' } as const
 /** The cards the confirmation counted: the only ones a "delete all" may mark. */
 const DayDeletionSchema = z.strictObject({ ids: z.array(IdSchema) })
 
-export function deletedCardRoutes({ db, now, mediaRoot, backupsRoot }: DeletedCardRouteDeps) {
+export function deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }: DeletedCardRouteDeps) {
   return new Hono()
+    /**
+     * Pasting a copied card as a new one — `card-copy.ts` (UX-4). Mounted here and not in `app.ts`, which is at its
+     * ceiling and could not take the line; this file is already where a card's routes beyond create and patch live.
+     */
+    .route('/', cardCopyRoutes({ db, now, newId, mediaRoot }))
     /**
      * The true child counts for a card, so its delete confirmation can state them (SPEC.md §5),
      * exactly as `/api/accounts/:id/counts` does one level up. Moved here from `app.ts` on 23B-4, beside the delete

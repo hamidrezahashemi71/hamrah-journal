@@ -13,6 +13,8 @@ import {
   kindSettledBy,
   WRITABLE_KIND_LIST,
 } from './index.ts'
+import { AUTHORSHIP_COLUMNS } from '../schemas/card-authorship.ts'
+import { copyPayloadOf, isCopyable } from './copy.ts'
 import { CARD_KIND_IDS } from './types.ts'
 
 /**
@@ -243,6 +245,55 @@ describe('the card-kind registry', () => {
     // 23B-1c: a closing deal is a `#result`'s.
     expect(kindFilledFrom('DEAL', 'closing')?.id).toBe('RESULT')
     expect(kindFilledFrom('ORDER', 'closing')).toBeNull()
+  })
+
+  /**
+   * **`copy: 'whole'` is a promise that a second card holds nothing a second card must not** (UX-4, D-469): no money
+   * in the balance or in P/L, no link in either direction, no MetaTrader ticket, and a kind he writes himself. A kind
+   * that broke one of these and stayed copyable would let a paste move the balance, or put one execution on two cards.
+   *
+   * Red first, against this file alone: `copy: 'whole'` on TRADE, then on RESULT, then on PLAN — each went red here.
+   */
+  it('lets a kind be copied only when a second card of it can hold no money, link or ticket', () => {
+    for (const kind of CARD_KIND_LIST.filter((one) => isCopyable(one.id))) {
+      expect(kind.entry, kind.id).toBe('form')
+      expect(kind.balanceTerms, kind.id).toEqual([])
+      expect(kind.pnlTerms, kind.id).toEqual([])
+      expect(kind.linkedFrom, kind.id).toBeNull()
+      expect(kind.settles, kind.id).toBeNull()
+      expect(kindRecordedFrom(kind.id), kind.id).toBeNull()
+      expect(kindSettledBy(kind.id), kind.id).toBeNull()
+      expect(kind.filledFromTerminal, kind.id).toEqual([])
+      for (const column of ['mt5_ticket', 'from_plan_card_id', 'settles_card_id', 'balance_at_plan_minor']) {
+        expect(Object.hasOwn(kind.schema.shape, column), `${kind.id} declares ${column}`).toBe(false)
+      }
+    }
+  })
+
+  it('lets exactly two kinds be copied: an ANALYSIS and a NOTE', () => {
+    expect(CARD_KIND_LIST.filter((kind) => isCopyable(kind.id)).map((kind) => kind.id)).toEqual(['ANALYSIS', 'NOTE'])
+  })
+
+  /**
+   * A copy carries the kind's own payload and never where the source was itself copied from — the paste writes that
+   * afresh, so a copy of a copy names the card it was copied from.
+   */
+  it('carries a copyable kind’s own columns, and never the two that say where a card came from', () => {
+    for (const kind of CARD_KIND_LIST.filter((one) => isCopyable(one.id))) {
+      const carried = Object.keys(copyPayloadOf({ kind: kind.id }))
+      expect(carried, kind.id).toEqual(expect.arrayContaining(['body', 'author', 'author_label']))
+      expect(carried, kind.id).not.toContain('copied_from_account')
+      expect(carried, kind.id).not.toContain('copied_from_day')
+    }
+  })
+
+  /** The author and the origin are a copyable kind's: a kind that cannot be copied declares none of the four. */
+  it('gives the author and the copy origin to exactly the kinds that can be copied', () => {
+    for (const kind of CARD_KIND_LIST) {
+      for (const column of AUTHORSHIP_COLUMNS) {
+        expect(Object.hasOwn(kind.schema.shape, column), `${kind.id}.${column}`).toBe(isCopyable(kind.id))
+      }
+    }
   })
 
   it('gives every kind a non-empty label', () => {

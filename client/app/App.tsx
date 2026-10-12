@@ -6,6 +6,7 @@ import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
 import { ArchivedPage } from '../features/accounts/ArchivedPage.tsx'
 import { BackupsPage } from '../features/backup/BackupsPage.tsx'
 import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
+import { CardClipboardContext, useCardClipboardState } from '../features/cards/copy/cardClipboard.ts'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
@@ -38,6 +39,8 @@ export function App() {
   const [sidebarShown, setSidebarShown] = useState(() => readSidebarShown(() => window.localStorage))
   /** Restores so far: a restore replaces every account, so the sidebar's switcher reads them again. */
   const [restores, setRestores] = useState(0)
+  /** The card waiting to be pasted (UX-4): held here, above the pages, so it survives a change of day, account or page. */
+  const cardClipboard = useCardClipboardState()
   const words = useWords(APP_WORDS)
   const common = useWords(COMMON_WORDS)
 
@@ -86,6 +89,7 @@ export function App() {
     // rather than a width on each page, so a fourth route cannot forget it.
     <ToolbarEndContext value={PREFERENCES}>
       <CalculatorRequests value={calculatorRequests}>
+      <CardClipboardContext value={cardClipboard}>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -121,6 +125,7 @@ export function App() {
         )}
       </div>
       </div>
+      </CardClipboardContext>
       </CalculatorRequests>
     </ToolbarEndContext>
   )

@@ -33,6 +33,8 @@ export const balanceOperationKind = {
   hasImages: true,
   /** Written by a sync only — never created from the form or the picker (23B-4); edited for his text only (23B-5, D-360). */
   entry: 'sync-only',
+  /** A deposit or a withdrawal is the broker's, and money. */
+  copy: 'never',
   /** The amount, with its own sign: it is what the broker's balance moved by. */
   balanceTerms: [{ column: 'amount_minor', sign: 1, whenAbsent: 'refuse' }],
   /** **Nothing** (D-340): a deposit is not a gain and a withdrawal is not a loss. */

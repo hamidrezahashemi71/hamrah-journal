@@ -1,10 +1,12 @@
 import { z } from 'zod'
 
+import { AUTHORSHIP_PAYLOAD } from '../schemas/card-authorship.ts'
 import type { CardKindDefinition } from './types.ts'
 
-/** Anything else worth keeping about the day. No chart, no money. */
+/** Anything else worth keeping about the day. No chart, no money — and, since 0025, who wrote it and where a pasted one came from. */
 export const NotePayloadSchema = z.strictObject({
   body: z.string(),
+  ...AUTHORSHIP_PAYLOAD,
 })
 
 export const noteKind = {
@@ -15,6 +17,7 @@ export const noteKind = {
   schema: NotePayloadSchema,
   hasImages: true,
   entry: 'form',
+  copy: 'whole',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

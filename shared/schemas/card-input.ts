@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { CARD_KINDS } from '../card-kinds/index.ts'
+import type { COPY_ORIGIN_COLUMNS } from './card-authorship.ts'
 import { CardRowSchema } from './card.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { patchOf } from './patch.ts'
@@ -27,13 +28,16 @@ export const SYNC_ONLY_STOP_COLUMNS = [
 
 /**
  * A card created by a request: none of the six, nor the position behind it (0023), nor a result's exit facts (0024) —
- * only the day sync writes them.
+ * only the day sync writes them — nor where a card was copied from (0025), which only the paste does.
  */
 export const NO_RECORDED_STOPS = {
   stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
   startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null, mt5_position_ticket: null,
   exit_price_scaled: null, exit_price_scale: null, exit_reason: null,
-} as const satisfies Record<(typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | (typeof EXIT_FACT_COLUMNS)[number], null>
+  copied_from_account: null, copied_from_day: null,
+} as const satisfies Record<
+  (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | (typeof EXIT_FACT_COLUMNS)[number] | (typeof COPY_ORIGIN_COLUMNS)[number], null
+>
 
 /**
  * **A `#result`'s exit facts are MetaTrader's alone** (0024, D-460) — absent from the create and the patch, and from
@@ -43,6 +47,14 @@ export const NO_RECORDED_STOPS = {
 const EXIT_FACTS = {
   exit_price_scaled: true, exit_price_scale: true, exit_reason: true,
 } as const satisfies Record<(typeof EXIT_FACT_COLUMNS)[number], true>
+
+/**
+ * **Where a pasted card was copied from is the paste's to write** (0025, D-468) — absent from the create and the
+ * patch, and from the repository's UPDATE. A request that could send it could say a card he typed was copied.
+ */
+const COPY_ORIGIN = {
+  copied_from_account: true, copied_from_day: true,
+} as const satisfies Record<(typeof COPY_ORIGIN_COLUMNS)[number], true>
 
 const SYNC_ONLY_STOPS = {
   stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true,
@@ -79,6 +91,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   mt5_position_ticket: true,
   ...SYNC_ONLY_STOPS,
   ...EXIT_FACTS,
+  ...COPY_ORIGIN,
 }).partial({
   day: true,
   occurred_at: true,
@@ -154,6 +167,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   mt5_position_ticket: true,
   ...SYNC_ONLY_STOPS,
   ...EXIT_FACTS,
+  ...COPY_ORIGIN,
 }))
 
 /**

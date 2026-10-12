@@ -65,6 +65,8 @@ export const planKind = {
   /** A plan is drawn on a chart before it is taken, so it carries screenshots like the rest. */
   hasImages: true,
   entry: 'form',
+  /** A plan may hold a pending order's ticket, and a trade is recorded from it: one intention, one card. */
+  copy: 'never',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

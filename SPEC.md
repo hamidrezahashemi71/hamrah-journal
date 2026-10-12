@@ -73,6 +73,20 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > blank is never read as "no". **Statistics over them stay OUT** (the next session's, behind its own ruling), as does a
 > setup on a `#plan`. Written here for D-183's reason: the fence `scope-warden` reads must be the fence that is true.
 
+> **Who wrote an `#analysis` or a `#note`, and copying one, are in, by the owner's brief of 2026-10-12** (UX-4, D-467 …
+> D-472). Two narrow things, and "tags beyond the four fixed hashtags" still stands for everything else:
+>
+> - **An author**: one structured field on `#analysis` and `#note` only — his own (blank), or `AI` with an optional
+>   short name. It **records** that the text came from an AI; the app calls no AI, and "cloud sync, sharing" stays OUT.
+>   Not a free tag, not on any other kind, and **statistics over it stay OUT** (the statistics session's, behind its
+>   own ruling) — the field exists so that session can tell the two apart.
+> - **Copy and paste of a whole card**, `#analysis` and `#note` only, to any day of any account: a new card with its
+>   own copies of the images, inside the app. Never a `#plan`, `#trade`, `#result` or `#balance`, which hold money, a
+>   link or a MetaTrader ticket; never the system clipboard; never a move, an export or a share.
+>
+> **Not built, and still his to ask for**: a filter on the day (all / mine / AI). He called it optional and
+> `scope-warden` cut it — it changes neither what is stored nor how fast a day is written (D-472).
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:
