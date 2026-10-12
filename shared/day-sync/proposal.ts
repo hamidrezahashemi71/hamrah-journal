@@ -2,7 +2,7 @@ import type { ClockRefusal } from '../broker-clock.ts'
 import type { Measurement } from '../clock-history.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import type { Card } from '../schemas/card.ts'
-import type { DayOrderRefusal } from '../schemas/day-order.ts'
+import type { ReadRefusal } from '../refused-deals.ts'
 import type { DeletedHolder } from '../schemas/deleted-ticket.ts'
 import type { ClosedOrderState } from '../schemas/plan-closure.ts'
 import type { Ticket } from '../schemas/primitives.ts'
@@ -209,7 +209,7 @@ export interface SyncedRow {
 export type RowRefusal =
   | { readonly ticket: Ticket; readonly symbol: string; readonly refusal: TradeRefusal | FillRefusal }
   | { readonly ticket: Ticket; readonly symbol: string; readonly refusal: { reason: 'no-entry' } }
-  | { readonly ticket: Ticket; readonly symbol: string; readonly refusal: { reason: DayOrderRefusal['reason']; detail: string } }
+  | ReadRefusal
 
 export type SyncRefusal =
   /** The terminal is not this account's login, or the account names none (D-244). */

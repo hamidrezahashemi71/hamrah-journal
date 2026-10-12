@@ -1,3 +1,5 @@
+import math
+
 import pytest
 
 from fake_mt5 import AccountInfo, consistent, gold
@@ -8,8 +10,10 @@ from hamrah_journal_connector.normalize import (
     normalize_order,
     normalize_position,
     normalize_specification,
+    optional_price_scaled,
     price_scale,
     price_scaled,
+    signed_minor,
     volume_hundredths,
 )
 
@@ -61,6 +65,84 @@ class TestVolume:
     def test_refused(self, lots):
         with pytest.raises(NormalizeError):
             volume_hundredths(lots)
+
+    @pytest.mark.parametrize("lots, expected", [
+        # FeneFX-96938, 2026-10-13: half of 3.68 lots, as the terminal reported it -
+        # the double one step below 1.84. It refused the whole day's read.
+        (1.8399999999999999, 184),
+        (1.8400000000000003, 184),
+        (3.68, 368),
+        # Half of 3.30, either side of 1.65, and 3.30 itself as 330 * 0.01 computes it.
+        (1.6499999999999997, 165),
+        (1.6500000000000001, 165),
+        (3.3000000000000003, 330),
+    ])
+    def test_a_binary_float_beside_a_whole_hundredth_is_that_hundredth(self, lots, expected):
+        assert volume_hundredths(lots) == expected
+
+    @pytest.mark.parametrize("hundredths", [1, 7, 15, 165, 184, 330, 368, 1234, 10000, 99999])
+    def test_every_neighbouring_double_lands_on_its_own_hundredth(self, hundredths):
+        lots = hundredths / 100
+        for _ in range(8):
+            lots = math.nextafter(lots, 0.0)
+            assert volume_hundredths(lots) == hundredths
+        lots = hundredths / 100
+        for _ in range(8):
+            lots = math.nextafter(lots, math.inf)
+            assert volume_hundredths(lots) == hundredths
+
+    @pytest.mark.parametrize("lots", [1.845, 1.841, 1.839, 1.84001, 1.83999, 0.0100001, math.nan, math.inf])
+    def test_a_volume_really_off_the_grid_is_still_refused_with_the_same_words(self, lots):
+        with pytest.raises(NormalizeError, match="is not a whole hundredth of a lot"):
+            volume_hundredths(lots)
+
+    def test_the_answer_is_an_integer_never_a_rounded_float(self):
+        assert type(volume_hundredths(1.8399999999999999)) is int
+
+
+class TestTolerance:
+    """The same rule for money and for prices, each against its own unit (owner's
+    ruling, 2026-10-13): within a millionth of a whole cent, or of a whole tick at
+    the symbol's digits, is that cent or that tick. It absorbs what a binary float
+    cannot hold and can never move a value by a cent or a tick."""
+
+    @pytest.mark.parametrize("value, expected", [
+        (259.04999999999998, 25905),
+        (math.nextafter(259.05, math.inf), 25905),
+        (math.nextafter(-0.07, 0.0), -7),
+        (math.nextafter(-188.25, -math.inf), -18825),
+        (math.nextafter(102605.22, 0.0), 10260522),
+        (0.0, 0),
+    ])
+    def test_money_beside_a_whole_cent_is_that_cent(self, value, expected):
+        assert signed_minor(value, "x") == expected
+
+    @pytest.mark.parametrize("value", [259.045, 259.051, 0.001, 259.0500001, math.nan])
+    def test_money_really_off_the_cent_is_still_refused(self, value):
+        with pytest.raises(NormalizeError, match="whole number of minor units"):
+            signed_minor(value, "profit")
+
+    @pytest.mark.parametrize("value, digits, expected", [
+        # XAUUSD at FeneFX's three digits, and at Alpari's two.
+        (math.nextafter(4161.205, 0.0), 3, 4161205),
+        (math.nextafter(4161.205, math.inf), 3, 4161205),
+        (math.nextafter(4161.2, 0.0), 2, 416120),
+        (math.nextafter(1.16752, math.inf), 5, 116752),
+    ])
+    def test_a_price_beside_a_whole_tick_is_that_tick(self, value, digits, expected):
+        assert price_scaled(value, digits) == expected
+
+    @pytest.mark.parametrize("value, digits", [(4161.2055, 3), (4161.205, 2), (4161.2050001, 3), (math.nan, 2)])
+    def test_a_price_really_off_the_tick_is_still_refused(self, value, digits):
+        with pytest.raises(NormalizeError, match="does not fit"):
+            price_scaled(value, digits)
+
+    def test_an_unset_stop_is_still_exactly_zero_and_nothing_near_it(self):
+        """0.0 is MetaTrader's "not set". A price a hair above zero is not that, and
+        is not a price either: it is refused, never read as absent."""
+        assert optional_price_scaled(0.0, 2) is None
+        with pytest.raises(NormalizeError):
+            optional_price_scaled(1e-9, 2)
 
 
 class TestOrder:

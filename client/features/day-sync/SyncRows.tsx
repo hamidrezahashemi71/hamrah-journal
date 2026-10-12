@@ -85,6 +85,8 @@ export function SyncRows({
         return words.orderUnreadable(ticket, row.symbol)
       case 'unconvertible':
         return words.orderUnconvertible(ticket, refusal.detail)
+      case 'deal-unconvertible':
+        return words.dealUnconvertible(ticket, refusal.detail)
     }
   }
 

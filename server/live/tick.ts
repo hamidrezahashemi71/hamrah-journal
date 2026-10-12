@@ -115,8 +115,11 @@ export function createGuard(deps: GuardDeps): Guard {
     const window = historyWindowFor(account.opened_on, now)
     const reading = await deps.terminal.readHistory(window.from, window.to)
     // The deals must be this login's: a terminal switched between the two reads answers for another account.
-    const usable = reading.state === 'present' && reading.snapshot.account.number === snapshot.account.number
-    if (usable) recordMeasuredClock(deps.db, account, reading.snapshot, now)
+    const mine = reading.state === 'present' && reading.snapshot.account.number === snapshot.account.number
+    if (mine) recordMeasuredClock(deps.db, account, reading.snapshot, now)
+    // And whole: with a deal the connector refused, the day's money cannot be added up, so nothing is judged from it —
+    // what a refused read meant before one deal stopped failing all of them (D-518).
+    const usable = mine && reading.snapshot.deals_refused.length === 0
     // Newer than the snapshot: nothing is judged from the pair, and nothing is cached, so the next tick reads again.
     if (usable && reading.snapshot.account.balance_minor !== snapshot.account.balance_minor) return null
     cache = { key, read: usable ? reading.snapshot : null, atMs: now.getTime() }

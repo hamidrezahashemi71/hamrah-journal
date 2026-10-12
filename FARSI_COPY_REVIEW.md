@@ -2154,3 +2154,13 @@ As they were asked:
 3. «نسخه» for a setup's *version*, with «شمارهٔ نسخه» for its *version label* («برای آن شمارهٔ نسخهٔ خودش را بنویسید») — or
    «ورژن», the loanword?
 4. «پیش‌فرض برنامه» for *built in*, beside «بدون ستاپ (به تشخیص خودم)» — or «ثابت»?
+
+## 55. A deal the connector refused, in the sync panel (2026-10-13, D-518) — **PROPOSED; one row, on §29's own «دقیق خوانده نشد», allowed in the approved plan and still his to correct**
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `dealUnconvertible` | the panel's refused list: a deal whose value would not convert, and so nothing of its position is among the rows | Deal … could not be read exactly, so nothing of its position is offered: … | معاملهٔ … دقیق خوانده نشد، پس از پوزیشن آن چیزی پیشنهاد نمی‌شود: … |
+
+The sentence after the colon is the connector's own and stays English (D-159), as for an order.
+
+To ask: «پوزیشن» here, as on the risk form and the terminal page — or another word?

@@ -330,6 +330,48 @@ class TestDealsRead:
             reading_client().deals(*DAY)
 
 
+class TestDealsRefused:
+    """One deal that will not convert is refused by its ticket, and the read
+    goes on (2026-10-13) - what `orders_refused` already does for an order."""
+
+    ODD_OUT = deal(342001982, 385739954, 1791286945, 1, 1, 385735537, 0.015, 4152.0, -0.07, 5.26, reason=5)
+
+    def test_his_half_close_is_read_whole(self, fresh_fake):
+        """FeneFX-96938: 3.68 lots in, half out, the half as the terminal sent it."""
+        fresh_fake.deals_result = (
+            deal(1, 10, 1791286533, 0, 0, 10, 3.68, 4146.74, -12.88, 0.0),
+            deal(2, 11, 1791286945, 1, 1, 10, 1.8399999999999999, 4152.0, -6.44, 259.04999999999998, reason=5),
+        )
+        answer = reading_client().deals(*DAY)
+        assert [(row["ticket"], row["volume_lots_hundredths"], row["profit_minor"]) for row in answer["deals"]] == [
+            ("DEAL:1", 368, 0), ("DEAL:2", 184, 25905),
+        ]
+        assert answer["deals_refused"] == []
+
+    def test_a_deal_off_the_grid_is_refused_alone_with_its_position(self, fresh_fake):
+        fresh_fake.deals_result = (GOLD_IN, self.ODD_OUT, BIG_IN, BIG_OUT)
+        answer = reading_client().deals(*DAY)
+        assert answer["deals_refused"] == [{
+            "ticket": "DEAL:342001982", "symbol": "XAUUSD", "position_id": 385735537,
+            "broker_time_unix": 1791286945,
+            "detail": "volume 0.015 lots is not a whole hundredth of a lot",
+        }]
+        assert [row["ticket"] for row in answer["deals"]] == ["DEAL:341997839", "DEAL:342074340", "DEAL:342133428"]
+
+    def test_an_unknown_entry_is_refused_the_same_way(self, fresh_fake):
+        fresh_fake.deals_result = (GOLD_IN, deal(7, 8, 1791286945, 0, 9, 8, 0.01, 4146.74, -0.07, 0.0))
+        answer = reading_client().deals(*DAY)
+        assert [(row["ticket"], row["detail"]) for row in answer["deals_refused"]] == [("DEAL:7", "deal 7: unknown entry 9")]
+        assert [row["ticket"] for row in answer["deals"]] == ["DEAL:341997839"]
+
+    def test_a_balance_row_that_will_not_convert_still_fails_the_read_by_ticket(self, fresh_fake):
+        """A deposit left out is a wrong balance, not a missing row."""
+        odd = deal(341932071, 0, 1791277700, 2, 0, 0, 0.0, 0.0, 0.0, 1000.005, symbol="", comment="Deposit")
+        fresh_fake.deals_result = (odd, GOLD_IN)
+        with pytest.raises(NormalizeError, match="balance deal 341932071 amount"):
+            reading_client().deals(*DAY)
+
+
 class TestOpeningOrdersRead:
     """One windowed `history_orders_get` beside the deals, in the same lock (21C)."""
 

@@ -93,6 +93,9 @@ const words = {
   noEntry: (ticket: string): ReactNode => `${ticket} names no entry price (a stop-limit's is not read), so no plan is written for it.`,
   orderUnreadable: (ticket: string, symbol: string): ReactNode => `${ticket}: the terminal cannot describe ${symbol}, so it is not priced.`,
   orderUnconvertible: (ticket: string, detail: string): ReactNode => `${ticket} could not be read exactly: ${detail}`,
+  /** 2026-10-13 (D-518): a deal the connector refused, and why nothing of its position is among the rows. */
+  dealUnconvertible: (ticket: string, detail: string): ReactNode =>
+    `Deal ${ticket} could not be read exactly, so nothing of its position is offered: ${detail}`,
 
   /** §33, APPROVED 2026-10-08 (23B-3): the same panel over every day since the account opened ("sync what's missing"). */
   missingTitle: 'Sync what’s missing',

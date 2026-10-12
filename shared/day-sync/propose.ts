@@ -6,7 +6,7 @@ import type { Card } from '../schemas/card.ts'
 import type { DayOrder } from '../schemas/day-order.ts'
 import { sideOfDeal, type Deal } from '../schemas/deal.ts'
 import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
-import { pyramidsOf } from '../pyramids.ts'
+import { pyramidsWhereReadable, readRefusalsOf } from '../refused-deals.ts'
 import { planFillFor } from '../terminal-fill.ts'
 import { tradeFillFor } from '../trade-fill.ts'
 import { linkFillFor } from './link-fill.ts'
@@ -145,7 +145,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
    * Which pyramid each position is a leg of, from every deal of the read — never only the day's, so a leg whose
    * pyramid began yesterday is still numbered (5L-B2). Unknown where the read does not hold the pyramid's first leg.
    */
-  const pyramids = pyramidsOf(snapshot.deals)
+  const pyramids = pyramidsWhereReadable(snapshot) // unknown beside a deal the connector refused (D-518)
   const openedAt = new Map(snapshot.deals.filter((one) => sideOfDeal(one.entry) === 'opening').map((one) => [one.ticket, one.broker_time_unix]))
 
   for (const deal of byStamp(snapshot.deals, (row) => row.broker_time_unix)) {
@@ -213,9 +213,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   rows.push(...operations.rows)
   synced.push(...operations.synced)
 
-  for (const order of [...snapshot.orders_refused].sort((a, b) => a.ticket.localeCompare(b.ticket))) {
-    refused.push({ ticket: order.ticket, symbol: order.symbol, refusal: { reason: order.reason, detail: order.detail } })
-  }
+  refused.push(...readRefusalsOf(snapshot)) // what the connector itself refused, by ticket: an order, or a deal with its position (D-518)
 
   const closed = closureRows({
     ended, plans, closedPlanIds: new Set(input.closedPlanIds), openPlanIds: new Set(input.openPlans.map((card) => card.id)),

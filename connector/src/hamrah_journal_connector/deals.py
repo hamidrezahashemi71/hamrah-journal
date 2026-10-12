@@ -129,6 +129,45 @@ def normalize_deal(raw: Mapping[str, Any], digits: int) -> dict[str, Any]:
     }
 
 
+def convert_deals(
+    kept: Sequence[Mapping[str, Any]], digits: Mapping[str, int]
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """The trading deals as the journal's integers, and the ones that would not
+    convert - each refused by its own ticket (2026-10-13).
+
+    **One deal that will not convert no longer fails the read.** On FeneFX-96938
+    a single volume refused every row of the day, and the journal fell 1,656.55
+    USD behind the broker with nothing on screen to say which deal it was. So a
+    deal is refused the way an order already is (`day_orders`): by ticket, with
+    the converter's own sentence, and the deals beside it untouched.
+
+    **The position rides along, as a bare number**, because the journal must
+    hold back everything else that position did: a position read without one of
+    its deals has the wrong closed volume, the wrong average exit and the wrong
+    place in a pyramid, and nothing downstream could tell. **So does its stamp**,
+    unconverted like every other: "before the account's first trade" is judged
+    from every trade's time, and a refused one is still a trade.
+
+    A balance row that will not convert is NOT refused here - `split_deals`
+    still raises, and the read still fails naming its ticket. A deposit left
+    out is a wrong balance, not a missing row.
+    """
+    deals: list[dict[str, Any]] = []
+    refused: list[dict[str, Any]] = []
+    for row in kept:
+        try:
+            deals.append(normalize_deal(row, digits[str(row["symbol"])]))
+        except NormalizeError as error:
+            refused.append({
+                "ticket": f"DEAL:{int(row['ticket'])}",
+                "symbol": str(row["symbol"]),
+                "position_id": int(row["position_id"]),
+                "broker_time_unix": int(row["time"]),
+                "detail": str(error),
+            })
+    return deals, refused
+
+
 def normalize_opening_order(
     raw: Mapping[str, Any], deal_symbol: str, digits: int
 ) -> dict[str, Any]:

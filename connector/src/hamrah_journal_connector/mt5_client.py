@@ -50,7 +50,7 @@ import MetaTrader5 as mt5
 
 from .bars import M1, normalize_bars
 from .day_orders import day_orders
-from .deals import normalize_clock, normalize_deal, normalize_opening_order, split_deals
+from .deals import convert_deals, normalize_clock, normalize_opening_order, split_deals
 from .live import live_account, live_position
 from .normalize import (
     normalize_account,
@@ -363,9 +363,11 @@ class Mt5Client:
         still_active = [item._asdict() for item in active if int(item.ticket) not in finished]
         orders, orders_refused = day_orders([*history_rows, *still_active], digits, self._digits_or_none)
 
+        deals, deals_refused = convert_deals(kept, digits)
         return {
             "account": normalize_account(account),
-            "deals": [normalize_deal(row, digits[str(row["symbol"])]) for row in kept],
+            "deals": deals,
+            "deals_refused": deals_refused,
             "opening_orders": self._opening_orders(history_rows, kept, digits),
             "orders": orders,
             "orders_refused": orders_refused,

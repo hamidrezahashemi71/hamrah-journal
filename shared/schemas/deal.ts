@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { DayOrderRefusalSchema, DayOrderSchema } from './day-order.ts'
+import { DealRefusalSchema } from './deal-refusal.ts'
 import { PriceScaleSchema } from './instrument.ts'
 import type { TerminalSide } from './terminal.ts'
 import {
@@ -185,6 +186,17 @@ export const DealsSnapshotSchema = z.strictObject({
     balance_minor: MinorAmountSchema,
   }),
   deals: z.array(DealSchema),
+  /**
+   * The deals that would not convert, by ticket. **Defaulted, and that is the point**: a connector from before
+   * 2026-10-13 does not send the key (it failed the whole read instead), and its reading must stay readable.
+   */
+  deals_refused: z.array(DealRefusalSchema).default([]),
+  /**
+   * **Written by the journal, never by the connector** (`withoutRefusedPositions`): the broker stamps of every deal held
+   * back — the refused ones and the rest of their positions. Reported rather than silently dropped, as the balance rows'
+   * stamps are below, because when the account first traded is asked of every trade (`tradeStampsOf`).
+   */
+  withheld_times: z.array(z.int().nonnegative()).default([]),
   /**
    * The opening orders of the deals above, for their stops and targets alone (21C).
    *

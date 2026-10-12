@@ -1,3 +1,4 @@
+import { withoutRefusedPositions } from '../../shared/refused-deals.ts'
 import { DealsSnapshotSchema, type DealsReading } from '../../shared/schemas/deal.ts'
 import { BrokerSpecSchema, type SpecReading } from '../../shared/schemas/instrument-spec.ts'
 import { TerminalSnapshotSchema, type TerminalReading } from '../../shared/schemas/terminal.ts'
@@ -183,7 +184,8 @@ export function createTerminalSource(
       const issue = parsed.error.issues[0]
       return { state: 'unreadable', detail: `${issue?.path.join('.') ?? ''}: ${issue?.message ?? 'not a deal history'}` }
     }
-    return { state: 'present', snapshot: parsed.data }
+    // A deal the connector refused takes its whole position out of the reading, here and once (D-518).
+    return { state: 'present', snapshot: withoutRefusedPositions(parsed.data) }
   }
 }
 

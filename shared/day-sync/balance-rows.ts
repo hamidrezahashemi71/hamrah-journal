@@ -4,6 +4,7 @@ import { cardsOfKind } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import type { Placement } from '../clock-history.ts'
 import { openingDeposits } from '../reconcile/opening-deposits.ts'
+import { tradeStampsOf } from '../refused-deals.ts'
 import type { Card } from '../schemas/card.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
 import type { RemovedTicket } from '../schemas/deleted-ticket.ts'
@@ -44,7 +45,7 @@ export function balanceRowsOf(input: SyncInput, placed: (stamp: number) => Place
   const balanceKind = kindFilledFrom('DEAL', 'balance')
   if (balanceKind === null || input.balanceFacts === null || input.openedOn === undefined) return { rows: [], synced: [] }
   return balanceRows({
-    balanceKind: balanceKind.id, balanceDeals: input.snapshot.balance_deals, deals: input.snapshot.deals, openedOn: input.openedOn,
+    balanceKind: balanceKind.id, balanceDeals: input.snapshot.balance_deals, deals: tradeStampsOf(input.snapshot), openedOn: input.openedOn,
     ...input.balanceFacts, ticketed: input.ticketed, deletedTicketed: input.deletedTicketed, inScope: input.inScope, placed,
   })
 }

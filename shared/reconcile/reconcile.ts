@@ -5,6 +5,7 @@ import { cardsOfKind } from '../card-kinds/link.ts'
 import type { CardKindId } from '../card-kinds/types.ts'
 import { clockBasis, placeBy, type Measurement } from '../clock-history.ts'
 import type { DaySyncProposal, SyncRow } from '../day-sync/proposal.ts'
+import { tradeStampsOf } from '../refused-deals.ts'
 import type { Card } from '../schemas/card.ts'
 import type { Deal, DealsSnapshot } from '../schemas/deal.ts'
 import type { Ticket } from '../schemas/primitives.ts'
@@ -113,7 +114,7 @@ function causesOf(read: History): { causes: ReconcileCause[]; causes_unknown: Ca
   const basis = clockBasis(read.clockHistory, measurementOf(snapshot.clock))
   const dayOf = basis === null ? null : (stamp: number): string => placeBy(basis, stamp).day
   const deposits = openingDeposits({
-    balanceDeals: snapshot.balance_deals, deals: snapshot.deals, openedOn: read.openedOn,
+    balanceDeals: snapshot.balance_deals, deals: tradeStampsOf(snapshot), openedOn: read.openedOn,
     initialBalanceMinor: read.initialBalanceMinor, dayOf, readsTheOpening: true,
   }).uncovered.filter((row) => !accountedFor.has(row.ticket)).map((row): ReconcileCause => ({
     cause: 'balance-operation', ticket: row.ticket, broker_time: brokerStampIso(row.broker_time_unix), effect_minor: row.amount_minor,

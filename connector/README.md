@@ -51,7 +51,7 @@ One symbol's contract specification, as integers, with the account it was read b
 | `account_currency`, `account_login`, `server` | one `account_info()` call | which account answered. `server` is 1–64 characters, never empty (INSTR-1) |
 | `tick_value_symmetric` | the profit and loss tick values | whether a tick is worth the same both ways |
 
-Every number is exact or the answer is refused — `502` with `reason: "conversion"` — never rounded. A `volume_max`
+Every number is on its grid or the answer is refused — `502` with `reason: "conversion"` — never rounded to it. "On its grid" means within a millionth of a whole unit (a hundredth of a lot, a cent, a tick at the symbol's digits): a double cannot hold most decimals, and the terminal's are not always the nearest one (D-517). On `/deals` a single deal that will not convert is listed in `deals_refused` by its ticket, with its position, and the read goes on (D-518); a balance row that will not convert still refuses the whole read. A `volume_max`
 that is not a whole hundredth of a lot, and a server name that is blank or longer than 64 characters, are refused the
 same way.
 

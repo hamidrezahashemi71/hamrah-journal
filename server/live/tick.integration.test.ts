@@ -71,7 +71,7 @@ const HISTORY: DealsSnapshot = {
   ...DEALS,
   // Read beside the deals, under one lock: the balance these deals add up to — the snapshot's own.
   account: { ...DEALS.account, balance_minor: 995_865 },
-  opening_orders: [], orders: [], orders_refused: [], balance_deals: [], balance_deal_times: [],
+  deals_refused: [], opening_orders: [], orders: [], orders_refused: [], balance_deals: [], balance_deal_times: [],
   deals: [
     deal(341_000_001, 384_000_001, 'OUT', MIDNIGHT - 3_600, { profit_minor: 5_000 }),
     deal(342_000_001, 385_000_001, 'IN', MIDNIGHT + 11 * 3_600, { commission_minor: -30 }),
@@ -645,6 +645,19 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     expect(readHistory).toHaveBeenCalledTimes(2)
     expect(guard.status()).toMatchObject({ unavailable: [] })
+  })
+
+  /** D-518: one deal the connector refused is a day whose money cannot be added up — the rules say so, as for no read. */
+  it('judges nothing from a history holding a deal the connector refused, and names the rules it could not judge', async () => {
+    await guardOn().tick()
+    temp.db.prepare('DELETE FROM alert_events').run()
+
+    const refusal = { ticket: 'DEAL:342000002', symbol: 'XAUUSD', position_id: 385_000_001, broker_time_unix: MIDNIGHT + 12 * 3_600, detail: 'volume 0.015 lots is not a whole hundredth of a lot' }
+    history = { state: 'present', snapshot: { ...HISTORY, deals: HISTORY.deals.filter((one) => one.position_id !== 385_000_001), deals_refused: [refusal] } }
+    const guard = guardOn()
+    await guard.tick()
+    expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
+    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15'], day_pnl_minor: null, budget: null })
   })
 
   it('never takes another login’s deals for this account’s', async () => {

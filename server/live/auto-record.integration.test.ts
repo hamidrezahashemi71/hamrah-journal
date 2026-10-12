@@ -104,7 +104,7 @@ let bars: BarsSource | undefined
 
 const historyOf = (): DealsSnapshot => ({
   ...DEALS, account: { ...DEALS.account, number: LOGIN, balance_minor: balanceOf(moment.deals) },
-  deals: [...moment.deals], opening_orders: [], orders: [...(moment.orders ?? [])], orders_refused: [], balance_deals: [], balance_deal_times: [],
+  deals: [...moment.deals], deals_refused: [], opening_orders: [], orders: [...(moment.orders ?? [])], orders_refused: [], balance_deals: [], balance_deal_times: [],
 })
 const liveOf = (): LiveSnapshot => {
   const balance_minor = balanceOf(moment.deals)

@@ -1,8 +1,11 @@
 """Pure conversion of MetaTrader values into the journal's integers.
 
-Ported from HAMRAH's connector (its exact-refusal method: every float goes through
-Decimal(repr(x)) and is refused if it does not land exactly on the target grid,
-never rounded). The shapes are new: the journal holds a price as an integer at
+Ported from HAMRAH's connector (its refusal method: a value that is not on the
+target grid is refused, never rounded to it). Since 2026-10-13 "on the grid" is
+`whole_units`' measure - within a millionth of the unit - because the terminal's
+doubles are not always the nearest one to the decimal they stand for. The
+specification's own derivation (`exact_minor`) is unchanged: it vouches for a
+money multiplier and stays exact. The shapes are new: the journal holds a price as an integer at
 the instrument's scale (price_scale = 10 ** digits) and a volume in hundredths
 of a lot (PHASE2_MT5_FILL_SPEC.md section 6).
 
@@ -15,7 +18,8 @@ values are mirrored as plain ints.
 
 from __future__ import annotations
 
-from decimal import Decimal
+import math
+from decimal import ROUND_HALF_EVEN, Decimal
 from typing import Any, Mapping
 
 
@@ -29,13 +33,40 @@ def price_scale(digits: int) -> int:
     return 10**digits
 
 
+# How far from a whole unit a float may sit and still be that unit: a millionth of
+# the unit itself - of a hundredth of a lot, of a cent, of a tick.
+UNIT_TOLERANCE = Decimal("0.000001")
+
+
+def whole_units(value: float, decimals: int) -> int | None:
+    """`value` as a whole number of its unit (10 ** -decimals), or None.
+
+    **The one place a float becomes an integer** (owner's ruling, 2026-10-13).
+    MetaTrader reports doubles, and a double cannot hold most decimals: on
+    FeneFX-96938 half of 3.68 lots arrived as 1.8399999999999999, and requiring
+    the float's own digits to land on the grid refused the whole day's read for
+    it. So the measure is the distance to the nearest whole unit, **relative to
+    the unit**: under a millionth of it is the float's representation and
+    nothing else, and it can never move a value by a hundredth, a cent or a
+    tick. Anything further off is not that unit, and the caller refuses it.
+
+    The float is taken at its exact binary value - `Decimal(float)`, not its
+    `repr` - so what is judged is the number the terminal sent.
+    """
+    if not math.isfinite(value):
+        return None
+    units = Decimal(value).scaleb(decimals)
+    nearest = units.to_integral_value(rounding=ROUND_HALF_EVEN)
+    return int(nearest) if abs(units - nearest) < UNIT_TOLERANCE else None
+
+
 def price_scaled(value: float, digits: int) -> int:
-    if value <= 0:
-        raise NormalizeError(f"price {value!r} is not positive")
-    scaled = Decimal(repr(value)).scaleb(digits)
-    if scaled != scaled.to_integral_value():
+    scaled = whole_units(value, digits)
+    if scaled is None:
         raise NormalizeError(f"price {value!r} does not fit in {digits} digits")
-    return int(scaled)
+    if scaled <= 0:
+        raise NormalizeError(f"price {value!r} is not positive")
+    return scaled
 
 
 def optional_price_scaled(value: float, digits: int) -> int | None:
@@ -44,12 +75,12 @@ def optional_price_scaled(value: float, digits: int) -> int | None:
 
 
 def volume_hundredths(lots: float) -> int:
-    hundredths = Decimal(repr(lots)).scaleb(2)
-    if hundredths != hundredths.to_integral_value():
+    hundredths = whole_units(lots, 2)
+    if hundredths is None:
         raise NormalizeError(f"volume {lots!r} lots is not a whole hundredth of a lot")
     if hundredths <= 0:
         raise NormalizeError(f"volume {lots!r} lots is not positive")
-    return int(hundredths)
+    return hundredths
 
 
 def signed_minor(value: float, what: str) -> int:
@@ -63,10 +94,10 @@ def signed_minor(value: float, what: str) -> int:
     reason: a figure that had to be rounded to become an integer is not what the
     broker charged, and nothing downstream could tell.
     """
-    minor = Decimal(repr(value)).scaleb(2)
-    if minor != minor.to_integral_value():
-        raise NormalizeError(f"{what} is not a whole number of minor units: {minor}")
-    return int(minor)
+    minor = whole_units(value, 2)
+    if minor is None:
+        raise NormalizeError(f"{what} is not a whole number of minor units: {value!r}")
+    return minor
 
 
 def exact_minor(value: Decimal, what: str) -> int:

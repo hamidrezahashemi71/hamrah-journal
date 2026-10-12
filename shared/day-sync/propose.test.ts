@@ -10,6 +10,7 @@ import type { Deal, DealsSnapshot } from '../schemas/deal.ts'
 import type { Instrument } from '../schemas/instrument.ts'
 import type { SyncRow } from './proposal.ts'
 import { proposeDaySync, type DaySyncInput } from './propose.ts'
+import { withoutRefusedPositions } from '../refused-deals.ts'
 import { NO_READING } from '../../server/test-support/instrument-row.ts'
 
 /**
@@ -58,6 +59,30 @@ const opening = (overrides: Partial<Deal>): Deal => ({
   ticket: 'DEAL:900000001', order: 900_000_001, position_id: 900_000_001, symbol: 'XAUUSD', deal_type: 'BUY',
   entry: 'IN', price_scale: 100, price_scaled: 414_000, volume_lots_hundredths: 1, commission_minor: -7,
   swap_minor: 0, profit_minor: 0, fee_minor: 0, broker_time_unix: BROKER_MIDNIGHT + 43_200, ...overrides,
+})
+
+/** D-518: a deal the connector refused, as the reading reaches the engine — its position already held back. */
+describe('a deal the connector refused', () => {
+  const REFUSAL = { ticket: 'DEAL:342001982', symbol: 'XAUUSD', position_id: 385_735_537, broker_time_unix: 1_791_286_945, detail: 'volume 0.015 lots is not a whole hundredth of a lot' }
+  const snapshot = withoutRefusedPositions({ ...DEALS, deals_refused: [REFUSAL] })
+
+  it('is named by its ticket with the connector’s own sentence, and nothing of its position is a row', () => {
+    const proposal = ok(proposeDaySync(input({ snapshot })))
+    expect(proposal.refused).toContainEqual({ ticket: 'DEAL:342001982', symbol: 'XAUUSD', refusal: { reason: 'deal-unconvertible', detail: REFUSAL.detail } })
+    // His other two positions of the day are offered whole: US30's opening, and gold 0.15 in and out.
+    expect(dealRows(proposal.rows).map((row) => [row.ticket, row.choice])).toEqual([
+      ['DEAL:342046468', 'write'], ['DEAL:342074340', 'write'], ['DEAL:342133428', 'write'],
+    ])
+  })
+
+  it('leaves the pyramid of every trade on its symbol unknown, and another symbol’s as it was', () => {
+    const add = opening({ ticket: 'DEAL:900000009', order: 900_000_009, position_id: 900_000_009, broker_time_unix: 1_791_297_973 + 60 })
+    const index = opening({ ticket: 'DEAL:900000010', order: 900_000_010, position_id: 900_000_010, symbol: 'US30', price_scale: 10, broker_time_unix: 1_791_294_662 + 60 })
+    const withAdds = { ...snapshot, deals: [...snapshot.deals, add, index] }
+    const legOf = (from: DealsSnapshot, ticket: string) => ok(proposeDaySync(input({ snapshot: from }))).rows.find((row) => row.ticket === ticket)?.columns.leg_index
+    expect([legOf(withAdds, 'DEAL:900000009'), legOf(withAdds, 'DEAL:900000010')]).toEqual([undefined, 2])
+    expect(legOf({ ...withAdds, deals_refused: [] }, 'DEAL:900000009')).toBe(2)
+  })
 })
 
 describe('his 2026-10-06', () => {

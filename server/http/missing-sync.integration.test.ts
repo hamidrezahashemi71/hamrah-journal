@@ -108,6 +108,32 @@ describe('sync what is missing', () => {
     expect(on('2026-10-05').map((card) => card.closed_volume_lots_hundredths)).toEqual([null])
   })
 
+  /**
+   * **One deal the connector refused holds back its own position and nothing else** (D-518; FeneFX-96938, 2026-10-13,
+   * where one volume refused every row). Through the real source, as the connector answers it: the refused deal is
+   * not among `deals`, its sibling still is, and the journal holds the sibling back too.
+   */
+  it('names a deal the connector refused, offers the other position whole, and writes nothing of the refused one', async () => {
+    const otherIn = deal({ ticket: 'DEAL:900000011', order: 900_000_011, position_id: 779, volume_lots_hundredths: 368, broker_time_unix: MIDNIGHT + 3_600 })
+    const otherOut = deal({ ticket: 'DEAL:900000012', order: 900_000_012, position_id: 779, deal_type: 'SELL', entry: 'OUT', volume_lots_hundredths: 184, profit_minor: 25_905, broker_time_unix: MIDNIGHT + 7_200 })
+    const detail = 'volume 0.015 lots is not a whole hundredth of a lot'
+    const { preview, apply, on } = await journal({
+      ...TWO_DAYS, deals: [OPEN, otherIn, otherOut],
+      deals_refused: [{ ticket: CLOSE.ticket, symbol: 'XAUUSD', position_id: CLOSE.position_id, broker_time_unix: CLOSE.broker_time_unix, detail }],
+    })
+    const seen = await preview()
+    expect(rowsOf(seen).map((row) => row.ticket)).toEqual(['DEAL:900000011', 'DEAL:900000012'])
+    expect(seen.proposal?.ok === true ? seen.proposal.refused : []).toEqual([
+      { ticket: CLOSE.ticket, symbol: 'XAUUSD', refusal: { reason: 'deal-unconvertible', detail } },
+    ])
+
+    expect((await apply(seen.fingerprint, rowsOf(seen).map((row) => row.ticket))).status).toBe(201)
+    expect(on('2026-10-05')).toEqual([])
+    expect(on('2026-10-06').map((card) => [card.kind, card.mt5_ticket, card.volume_lots_hundredths ?? card.closed_volume_lots_hundredths])).toEqual([
+      ['TRADE', 'DEAL:900000011', 368], ['RESULT', 'DEAL:900000012', 184],
+    ])
+  })
+
   it('reads from the broker midnight before the day the account opened', async () => {
     const { preview } = await journal()
     await preview()

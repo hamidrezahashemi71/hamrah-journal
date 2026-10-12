@@ -63,6 +63,8 @@ export const DEALS: DealsSnapshot = {
       commission_minor: -112, swap_minor: 0, profit_minor: -18_825, fee_minor: 0, broker_time_unix: 1_791_304_219,
     },
   ],
+  deals_refused: [],
+  withheld_times: [],
   opening_orders: [{ order: 385_735_537, stop_scaled: null, target_scaled: null }],
   /**
    * His three cancelled pending orders, exactly as spike 21D's CSV read them off his terminal (day 23A):
