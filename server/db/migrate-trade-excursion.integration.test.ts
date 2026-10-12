@@ -7,10 +7,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import type { ExcursionFacts } from '../../shared/schemas/excursion-facts.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { fillExcursions, listTradesWithoutExcursion } from '../repository/card-excursion.ts'
+import { fillExcursions } from '../repository/card-excursion.ts'
 import { createCard, getCard, listAllCards, updateCard } from '../repository/cards.ts'
-import { deleteCard } from '../repository/deleted-cards.ts'
-import { cardBefore0026 } from '../test-support/cards-before-0026.ts'
+import { deleteCard, getCardInAnyState } from '../repository/deleted-cards.ts'
+import { cardBefore0026, cardBefore0028 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCard, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -99,8 +99,9 @@ describe('0026 on a journal that already exists', () => {
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect(rootPage()).toEqual(before)
-    // The fixtures hold null in all four, so equality is "every old value kept, every new column blank".
-    for (const card of cards) expect(getCard(journal, card.id)).toEqual(card)
+    // The fixtures hold null in all four, so equality is "every old value kept, every new column blank". Read raw,
+    // and without 0028's column: this journal stops at 0026, and `getCard` names every column there is today.
+    for (const card of cards) expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual(cardBefore0028(card))
     for (const column of NEW) expect(journal.prepare(`SELECT COUNT(*) AS filled FROM cards WHERE ${column} IS NOT NULL`).get()).toEqual({ filled: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])
@@ -165,16 +166,13 @@ describe('the fill', () => {
     expect(getCard(temp.db, good.id)).toEqual(good)
   })
 
-  it('lists the trades still to read: MetaTrader’s, blank, of this account — a deleted one too', () => {
+  /** UX-5 (D-497): the backfill that filled deleted trades is gone. Red-proof: the fill without its `visible('live')`. */
+  it('does not write a trade he deleted', () => {
     const account = createAccount(temp.db, makeAccount())
-    const elsewhere = createAccount(temp.db, makeAccount({ name: 'Another' }))
-    const blank = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }))
     const deleted = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:3' }))
     deleteCard(temp.db, deleted.id, LATER)
-    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:4', ...READ }), 'as-recorded')
-    createCard(temp.db, makeTradeCard(account.id))
-    createCard(temp.db, makeTradeCard(elsewhere.id, { mt5_ticket: 'DEAL:5' }))
-    expect(listTradesWithoutExcursion(temp.db, account.id).map((card) => card.id).sort()).toEqual([blank.id, deleted.id].sort())
+    expect(fillExcursions(temp.db, [{ id: deleted.id, ticket: 'DEAL:3', facts: READ }], LATER)).toBe(0)
+    expect(getCardInAnyState(temp.db, deleted.id)).toMatchObject({ mfe_price_scaled: null, excursion_timeframe: null })
   })
 })
 

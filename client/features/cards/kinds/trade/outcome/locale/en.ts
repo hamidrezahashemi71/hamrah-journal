@@ -17,6 +17,11 @@ const words = {
   atClose: 'Stop at close',
   /** Realised move ÷ the most favourable move, beside MFE and MAE (EXIT-PRICE part 2). */
   exitEfficiency: 'exit efficiency',
+  /**
+   * A sell whose lowest Bid reached its take-profit and which no target fill closed (UX-5, D-500): bars are Bid, a
+   * sell's target fills on Ask. The Farsi is the owner's own sentence, from the session's brief (§53).
+   */
+  targetTouched: 'Target touched on Bid but not filled (spread)',
 }
 
 export default words

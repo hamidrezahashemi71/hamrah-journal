@@ -7,7 +7,8 @@ import { visible } from './card-visibility.ts'
 
 /**
  * **The one write that puts an excursion on a `#trade`** (EXIT-PRICE part 2, D-475) — after the position's last exit,
- * by the day sync, the automatic recording, or the owner's one-time backfill. All three come here and nowhere else.
+ * by the day sync or the automatic recording. Both come here and nowhere else. (The owner's one-time backfill came
+ * here too; it was run on both accounts on 2026-10-12 and deleted in UX-5, D-497.)
  *
  * **Empty → value, once, and all four in one statement** (`card-stops.ts`'s pattern; D-323's "guards twice"). The
  * UPDATE names the ticket the reading was made for and says `IS NULL`, so a card already holding its figures is never
@@ -15,9 +16,10 @@ import { visible } from './card-visibility.ts'
  * and a card that no longer holds that ticket is not written at all. 0026 holds the four null together, so one
  * statement is also the only shape the table would take.
  *
- * No `visible('live')`: the backfill fills a trade he deleted too, so that restoring it brings back a whole card
- * (D-218); the sync's pass only ever names live cards, because it finds them through the filtered reads.
- * `updated_at` moves, as it does for every other blank fill — the row did change.
+ * **A deleted trade is not written** (`visible('live')`, since UX-5): the sync's pass only ever names live cards,
+ * because it finds them through the filtered reads, and the backfill that filled deleted ones too is gone (D-497) —
+ * so the statement now says what its callers already did. `updated_at` moves, as it does for every other blank
+ * fill — the row did change.
  */
 /**
  * **Which kinds hold an excursion is the registry's to say**: the ones whose payload declares the column. Read off it
@@ -38,7 +40,8 @@ export function fillExcursions(db: Db, fills: readonly ExcursionFill[], updatedA
     `UPDATE cards SET mfe_price_scaled = @mfe_price_scaled, mae_price_scaled = @mae_price_scaled,
             avg_exit_price_scaled = @avg_exit_price_scaled, excursion_timeframe = @excursion_timeframe, updated_at = @updatedAt
       WHERE id = @id AND mt5_ticket = @ticket AND kind IN (${HOLDS_AN_EXCURSION}) AND symbol IS NOT NULL
-        AND mfe_price_scaled IS NULL AND mae_price_scaled IS NULL AND avg_exit_price_scaled IS NULL AND excursion_timeframe IS NULL`,
+        AND mfe_price_scaled IS NULL AND mae_price_scaled IS NULL AND avg_exit_price_scaled IS NULL AND excursion_timeframe IS NULL
+        AND ${visible('live')}`,
   )
   return db.transaction((): number => {
     let written = 0
@@ -48,19 +51,6 @@ export function fillExcursions(db: Db, fills: readonly ExcursionFill[], updatedA
     }
     return written
   })()
-}
-
-/**
- * **Every `#trade` the backfill could fill**: one MetaTrader reported, of this account, holding no excursion yet —
- * deleted ones too. The sync's pass does not read through here; it starts from the day's own cards.
- */
-export function listTradesWithoutExcursion(db: Db, accountId: string): Card[] {
-  const rows = db.prepare(
-    `SELECT ${COLUMNS} FROM cards
-      WHERE account_id = ? AND kind IN (${HOLDS_AN_EXCURSION}) AND mt5_ticket IS NOT NULL AND mfe_price_scaled IS NULL
-      ORDER BY day, occurred_at, id`,
-  ).all(accountId)
-  return rows.map(cardOfRow)
 }
 
 /**
@@ -78,16 +68,4 @@ export function listBlankTradesOfPositions(db: Db, accountId: string, openingTic
       ORDER BY day, occurred_at, id`,
   ).all(accountId, ...openingTickets, ...positionTickets)
   return rows.map(cardOfRow)
-}
-
-/** How many cards hold an excursion — what the pre-backfill image is checked against, beside the row counts. */
-export function countExcursions(db: Db): number {
-  const row = db.prepare('SELECT COUNT(*) AS filled FROM cards WHERE mfe_price_scaled IS NOT NULL').get() as { filled: number }
-  return row.filled
-}
-
-/** Whether migration 0026 has been applied to this journal: the backfill refuses, naming `pnpm db:migrate`, when not. */
-export function hasExcursionColumns(db: Db): boolean {
-  const names = (db.prepare("SELECT name FROM pragma_table_info('cards')").all() as { name: string }[]).map((row) => row.name)
-  return EXCURSION_COLUMNS.every((column) => names.includes(column))
 }

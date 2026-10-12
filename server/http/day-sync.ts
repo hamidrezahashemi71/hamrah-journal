@@ -17,6 +17,7 @@ import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import type { StopReads } from '../../shared/day-sync/sync-input.ts'
+import { fillClosedVolumesOf } from './closed-volume-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
@@ -85,12 +86,25 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
     return { account, read, answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal) } }
   }
 
+  /**
+   * **The broker's own facts still blank on cards already here, filled by the read itself** (UX-5, D-498): a result's
+   * closed volume, and a closed trade's excursion (D-477). Run on the preview as well as after a confirm, because a day
+   * with nothing to write has no confirm — and with the one-time backfills gone (D-497) that read is the only thing
+   * left that can fill them. Neither can fail the sync; neither is his to decide.
+   */
+  async function fillBlankFacts(account: Account, read: { readonly login: number; readonly deals: readonly Deal[] }, signal: AbortSignal): Promise<void> {
+    fillClosedVolumesOf(db, account, read, now())
+    await fillClosedExcursions({ db, bars, terminal: source }, { account, ...read, closings: read.deals, now: now(), signal })
+  }
+
   return new Hono()
     .get('/', async (c) => {
       const day = LocalDaySchema.safeParse(c.req.query('day'))
       if (!day.success) return c.json({ error: 'a day is needed, as YYYY-MM-DD' } as const, 400)
       const found = await answer(day.data, c.req.query('account') ?? '', c.req.raw.signal)
-      return found === null ? c.json({ error: 'not found' } as const, 404) : c.json(found.answer)
+      if (found === null) return c.json({ error: 'not found' } as const, 404)
+      if (found.read !== null) await fillBlankFacts(found.account, found.read, c.req.raw.signal)
+      return c.json(found.answer)
     })
 
     .post('/', zValidator('json', ApplySchema), async (c) => {
@@ -101,7 +115,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       if (outcome.status === 201) {
         // After the sync's own transaction, and never able to fail it: a position closed in this window takes how far
         // it went (EXIT-PRICE part 2, D-477). Awaited, so the day he then reads already shows it.
-        if (fresh.read !== null) await fillClosedExcursions({ db, bars, terminal: source }, { account: fresh.account, ...fresh.read, closings: fresh.read.deals, now: now(), signal: c.req.raw.signal })
+        if (fresh.read !== null) await fillBlankFacts(fresh.account, fresh.read, c.req.raw.signal)
         return c.json({ written: outcome.written }, 201)
       }
       if (outcome.status === 400) return c.json({ error: outcome.error } as const, 400)

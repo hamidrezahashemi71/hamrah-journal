@@ -115,23 +115,25 @@ const fa = {
   },
 
   /**
-   * `FARSI_COPY_REVIEW.md` §52 — **PROPOSED** (INSTR-1). «تعریف» for a definition and «تعریف کردن» for defining one;
+   * `FARSI_COPY_REVIEW.md` §52 — its four questions **RULED by the owner, 2026-10-12** (applied in UX-5): «مشخصات نماد»
+   * for a definition and «ثبت مشخصات» for defining one — never «تعریف». The rows he was not asked about are reworded
+   * to that word and are still PROPOSED;
    * from approved sections: «نماد» (D-267), «متاتریدر», «ترمینال», «حساب», «ارزش تیک», «اندازهٔ قرارداد»,
    * «با هم نمی‌خوانند» (§23), «پوزیشن», «لات» (§24), «مقیاس» (§47), «فعلاً نه» (§30). An account's name is his own word.
    */
   define: {
-    title: 'تعریف نمادها',
-    account: (name: string): ReactNode => sentence('تعریف‌های «', name, '»، حسابِ ژورنالی که این ترمینال وارد آن است.'),
+    title: 'ثبت مشخصات',
+    account: (name: string): ReactNode => sentence('مشخصات نمادهای «', name, '»، حسابِ ژورنالی که این ترمینال وارد آن است.'),
     noAccount:
-      'حسابِ این ترمینال به هیچ حسابی در ژورنال وصل نیست، پس تعریفی برای نمایش نیست. آن را از «همگام‌سازی این روز» همان حساب وصل کنید و دوباره بخوانید.',
-    none: 'این حساب هنوز هیچ نمادی تعریف نکرده است. پیش از اولین معامله یکی را همین‌جا تعریف کنید: «حجم ورود بعدی» و فرم کارت به آن نیاز دارند.',
+      'حسابِ این ترمینال به هیچ حسابی در ژورنال وصل نیست، پس مشخصاتی برای نمایش نیست. آن را از «همگام‌سازی این روز» همان حساب وصل کنید و دوباره بخوانید.',
+    none: 'این حساب هنوز مشخصات هیچ نمادی را ثبت نکرده است. پیش از اولین معامله مشخصات یکی را همین‌جا ثبت کنید: «حجم ورود بعدی» و فرم کارت به آن نیاز دارند.',
     symbol: 'نماد',
     read: 'خواندن از متاتریدر',
     notASymbol: 'نماد 3 تا 12 حرف بزرگ و رقم است، همان‌طور که متاتریدر نشان می‌دهد.',
-    offer: (symbol: string): ReactNode => sentence('تعریف ', ltr(symbol), ' برای این حساب از متاتریدر'),
+    offer: (symbol: string): ReactNode => sentence('ثبت مشخصات ', ltr(symbol), ' برای این حساب از متاتریدر'),
     reading: 'در حال خواندن نماد از متاتریدر…',
     question: (symbol: string, account: string): ReactNode =>
-      sentence(ltr(symbol), ' با این عددها برای «', account, '» تعریف شود؟ تعریف یک بار نوشته می‌شود و بعد از آن تغییر نمی‌کند.'),
+      sentence('مشخصات ', ltr(symbol), ' با این عددها برای «', account, '» ثبت شود؟ مشخصات یک بار نوشته می‌شود و بعد از آن تغییر نمی‌کند.'),
     scale: (decimals: string, scale: string): ReactNode => sentence(ltr(decimals), ' (مقیاس ', ltr(scale), ')'),
     agree: 'ارزش تیک و اندازهٔ قرارداد یکی است',
     fromTick: 'از روی ارزش تیک',
@@ -143,14 +145,14 @@ const fa = {
     maxLot: 'بزرگ‌ترین لات',
     broker: 'بروکر',
     brokerAccount: (server: string, login: string): ReactNode => sentence(ltr(server), ' · حساب ', ltr(login)),
-    confirm: 'تعریف این نماد',
+    confirm: 'ثبت مشخصات این نماد',
     cancel: 'فعلاً نه',
-    done: (symbol: string): ReactNode => sentence(ltr(symbol), ' برای این حساب تعریف شد.'),
-    failed: 'تعریف نوشته نشد.',
+    done: (symbol: string): ReactNode => sentence('مشخصات ', ltr(symbol), ' برای این حساب ثبت شد.'),
+    failed: 'مشخصات ثبت نشد.',
     standing: (symbol: string, account: string): ReactNode =>
-      sentence('«', account, '» قبلاً ', ltr(symbol), ' را تعریف کرده است و تعریف جایگزین نمی‌شود. چیزی تغییر نکرد.'),
+      sentence('«', account, '» قبلاً مشخصات ', ltr(symbol), ' را ثبت کرده است و مشخصات جایگزین نمی‌شود. چیزی تغییر نکرد.'),
     unlinked: (login: string): ReactNode =>
-      sentence('متاتریدر روی حساب ', ltr(login), ' است که به هیچ حسابی در ژورنال وصل نیست، پس حسابی نیست که این نماد برایش تعریف شود.'),
+      sentence('متاتریدر روی حساب ', ltr(login), ' است که به هیچ حسابی در ژورنال وصل نیست، پس حسابی نیست که مشخصات این نماد برایش ثبت شود.'),
     refusal: {
       volumeBounds: (min: string, max: string): ReactNode =>
         sentence('متاتریدر بزرگ‌ترین لات را ', ltr(max), ' می‌گوید که از کوچک‌ترین لات (', ltr(min), ') کمتر است، پس چیزی ذخیره نمی‌شود.'),

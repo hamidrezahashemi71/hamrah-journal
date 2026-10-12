@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 
+import type { ClosedPart, ClosedParts } from '../../../../shared/closed-part.ts'
 import type { ExitSlippage, ExitSlippages } from '../../../../shared/exit-slippage.ts'
 import { formatScaled } from '../../../../shared/price.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
@@ -23,6 +24,16 @@ export const ExitSlippagesContext = createContext<ExitSlippages>(NO_SLIPPAGE)
 /** This card's slippage, or null: not a stop or target fill, no stop at close seen, or the day not read. */
 export function useExitSlippage(cardId: string): ExitSlippage | null {
   return useContext(ExitSlippagesContext)[cardId] ?? null
+}
+
+/** The same, for the part of its trade a close closed (UX-5, D-498): derived by the day read, absent from an older server. */
+export const NO_PARTS: ClosedParts = {}
+
+export const ClosedPartsContext = createContext<ClosedParts>(NO_PARTS)
+
+/** The part this card closed, or null: it closed the whole trade, its volume was not read, or the day is not read. */
+export function useClosedPart(cardId: string): ClosedPart | null {
+  return useContext(ClosedPartsContext)[cardId] ?? null
 }
 
 /** `4160.98`, at the card's own scale. Null when the card holds no exit price — absent is absent, never a zero. */

@@ -4,6 +4,7 @@ import { clockBasis } from '../../shared/clock-history.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { Fired, GuardFacts, SizedLeg } from '../../shared/live-guard/facts.ts'
 import { positionIdOf, rowOf } from '../../shared/live-guard/pyramid-view.ts'
+import { stopsGivenHeartbeat } from '../../shared/live-guard/recorder-present.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
 import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
@@ -168,7 +169,8 @@ export function createGuard(deps: GuardDeps): Guard {
 
     const split = read === null ? null : splitDay(read, dayStartUnix, new Set(snapshot.positions.map((position) => position.ticket)))
     const settings = getGuardSettings(deps.db, account.id)
-    const stops = await stopMoves.read({ snapshot, deals: read, dayStartUnix, now })
+    // No event file yet, but a fresh heartbeat — as the last tick read it — is a recorder that is there (D-493).
+    const stops = stopsGivenHeartbeat(await stopMoves.read({ snapshot, deals: read, dayStartUnix, now }), reader)
     // 5L-B: the day's deals become cards before the day is judged, so R17 asks about a card that is already there.
     const files = stopMoves.files()
     const unrecorded = read === null || settings.auto_record !== 1 || account.archived_at !== null ? [] : recording.look({

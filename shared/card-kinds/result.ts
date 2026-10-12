@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { ExitPriceScaleSchema, ExitReasonSchema } from '../schemas/exit-facts.ts'
-import { BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, TicketSchema } from '../schemas/primitives.ts'
+import { BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema } from '../schemas/primitives.ts'
 import type { CardKindDefinition } from './types.ts'
 
 /**
@@ -43,6 +43,8 @@ export const ResultPayloadSchema = z.strictObject({
   exit_price_scaled: ScaledPriceSchema.nullable().default(null),
   exit_price_scale: ExitPriceScaleSchema.nullable().default(null),
   exit_reason: ExitReasonSchema.nullable().default(null),
+  /** **How much of the position that deal closed** — 0028, the deal's own volume, 1 = 0.01 lot. Not money either. */
+  closed_volume_lots_hundredths: VolumeLotsSchema.nullable().default(null),
 })
 
 export const resultKind = {

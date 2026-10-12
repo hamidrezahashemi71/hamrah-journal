@@ -17,6 +17,7 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import { loginOf, type DaySyncAnswer } from './day-sync.ts'
 import { historyWindowFor } from './deal-windows.ts'
 import { recordMeasuredClock } from './record-clock.ts'
+import { fillClosedVolumesOf } from './closed-volume-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 
@@ -72,7 +73,10 @@ export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Dat
   return new Hono()
     .get('/', async (c) => {
       const found = await answer(c.req.query('account') ?? '', c.req.raw.signal)
-      return found === null ? c.json({ error: 'not found' } as const, 404) : c.json(found.answer)
+      if (found === null) return c.json({ error: 'not found' } as const, 404)
+      // Every result since the account opened whose closed volume is still blank takes it from this read (UX-5, D-498).
+      if (found.reading.state === 'present') fillClosedVolumesOf(db, found.account, { login: found.reading.snapshot.account.number, deals: found.reading.snapshot.deals }, now())
+      return c.json(found.answer)
     })
 
     .post('/', zValidator('json', z.strictObject({ account: IdSchema, ...ChoicesShape })), async (c) => {

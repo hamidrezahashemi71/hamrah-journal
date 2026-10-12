@@ -248,6 +248,14 @@ class TestBars:
         request(url + "/bars?symbol=XAUUSD&from=1791286560&to=1791287040")
         assert serve.clients[-1].asked == [("XAUUSD", 1791286560, 1791287040)]
 
+    def test_one_minute_is_a_window(self, serve):
+        """`from == to` names one M1 bar, both bounds inclusive - what the journal asks for a position
+        with exactly one whole minute between its entry and its last exit (`shared/excursion.test.ts`,
+        "is one minute"). It was a 400 until UX-5 (D-496). Red-proof: `_bar_window` back to `>=`."""
+        url = serve({})
+        assert request(url + "/bars?symbol=XAUUSD&from=1791286620&to=1791286620")[0] == 200
+        assert serve.clients[-1].asked == [("XAUUSD", 1791286620, 1791286620)]
+
     @pytest.mark.parametrize(
         "query",
         [
@@ -257,7 +265,6 @@ class TestBars:
             "?symbol=XAUUSD",
             "?symbol=XAUUSD&from=1.5&to=2",  # not a whole second
             "?symbol=XAUUSD&from=2&to=1",  # backwards
-            "?symbol=XAUUSD&from=1&to=1",  # empty
         ],
     )
     def test_a_query_it_cannot_read_is_400_and_asks_nothing(self, serve, query):

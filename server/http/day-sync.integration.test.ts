@@ -621,8 +621,11 @@ describe('a #result from each closing deal (23B-1d)', () => {
       expect(JSON.stringify(first.cards())).toBe(before)
     })
 
-    /** **Existing blanks are the backfill's alone** (D-461): a sync does not fill a result it already wrote. */
-    it('does not fill a blank on a result already in the journal — that is the backfill’s', async () => {
+    /**
+     * **A sync does not fill a price or a reason on a result it already wrote** (D-461). The one-time backfill that
+     * did was run on both accounts and deleted in UX-5 (D-497); the closed volume alone has a blank fill here (D-498).
+     */
+    it('does not fill a blank exit price or reason on a result already in the journal', async () => {
       const { preview, apply, cards } = await journal(WITH_REASONS)
       expect((await apply((await preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
       temp.db.prepare("UPDATE cards SET exit_price_scaled = NULL, exit_price_scale = NULL, exit_reason = NULL WHERE kind = 'RESULT'").run()
@@ -633,6 +636,40 @@ describe('a #result from each closing deal (23B-1d)', () => {
       for (const ticket of CLOSES) {
         expect(exitOf(cards().find((card) => card.mt5_ticket === ticket))).toEqual({ exit_price_scaled: null, exit_price_scale: null, exit_reason: null })
       }
+    })
+  })
+
+  /**
+   * **How much of the position each closing deal closed** (UX-5, 0028, D-498): written with the result, and — unlike
+   * the three above — filled into a blank on a result already here by any read of its deal, confirm or no confirm.
+   *
+   * Red-proofs, each run against this file alone: the preview's `fillBlankFacts` call removed, and the fill's
+   * `IS NULL` removed — the second case, each time. (The volume left out of the row's `columns` is NOT caught here:
+   * this route's confirm runs the same fill after its write. `missing-sync.integration.test.ts` is where it goes red.)
+   */
+  describe('the volume a closing deal closed', () => {
+    const closedOf = (list: Card[], ticket: string): unknown => list.find((card) => card.mt5_ticket === ticket)?.closed_volume_lots_hundredths
+
+    it('is written with each result — the gold 0.01 and the gold 0.15 — and on no trade', async () => {
+      const { preview, apply, cards } = await journal()
+      expect((await apply((await preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+      expect(closedOf(cards(), 'DEAL:342001982')).toBe(1)
+      expect(closedOf(cards(), 'DEAL:342133428')).toBe(15)
+      for (const ticket of OPENINGS) expect(closedOf(cards(), ticket)).toBeNull()
+    })
+
+    it('is filled into a blank by the read that opens the panel, with nothing to confirm — and only into a blank', async () => {
+      const { preview, apply, cards } = await journal()
+      expect((await apply((await preview()).fingerprint, [...OPENINGS, ...CLOSES])).status).toBe(201)
+      // A result from before 0028, and one that already holds a volume the deal would not give it.
+      temp.db.prepare("UPDATE cards SET closed_volume_lots_hundredths = NULL WHERE mt5_ticket = 'DEAL:342133428'").run()
+      temp.db.prepare("UPDATE cards SET closed_volume_lots_hundredths = 7 WHERE mt5_ticket = 'DEAL:342001982'").run()
+
+      // Neither close is a row any more — there is nothing of theirs to tick — and the read alone filled the blank.
+      const seen = await preview()
+      expect(seen.proposal?.ok === true && seen.proposal.rows.filter((row) => CLOSES.includes(row.ticket))).toEqual([])
+      expect(closedOf(cards(), 'DEAL:342133428')).toBe(15)
+      expect(closedOf(cards(), 'DEAL:342001982')).toBe(7)
     })
   })
 

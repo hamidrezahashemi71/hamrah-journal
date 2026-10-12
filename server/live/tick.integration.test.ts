@@ -299,6 +299,33 @@ describe('the daily risk budget and the recorder’s stops (5L-B1)', () => {
     expect(stored().map((alert) => alert.rule)).toEqual(['R1', 'R15'])
   })
 
+  /**
+   * **A recorder that is answering and has written no event is there** (UX-5, D-493) — his FeneFX on 2026-10-12: the
+   * EA attached, no stop moved yet, so no event file, and the day view said «بدون ثبت‌کننده». The heartbeat is the last
+   * tick's, so the first tick still says it and the second does not.
+   *
+   * Red-proof, against this file alone: the tick's `stopsGivenHeartbeat` call removed — the first case went red.
+   */
+  it('stops saying R16 is unavailable once the heartbeat has been read as answering, with no event file at all', async () => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    const guard = guardOn()
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ no_recorder: ['R16'], reader: 'answering' })
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ no_recorder: [], unavailable: [], reader: 'answering' })
+    // Read, and nothing widened: no R16 alert was invented either.
+    expect(stored().filter((alert) => alert.rule === 'R16')).toEqual([])
+  })
+
+  it.each(['silent', 'never'] as const)('goes on saying it while the heartbeat is %s', async (state) => {
+    live = { state: 'present', snapshot: stopped(414_000) }
+    deliver.mockReturnValueOnce(state).mockReturnValueOnce(state)
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    expect(guard.status()).toMatchObject({ no_recorder: ['R16'], reader: state })
+  })
+
   /** The opening order carried 4145.00; the recorder then saw 4140.00 — further from price on a long. */
   it('fires R16 from the recorder’s own line, once — on the next tick and after a restart too', async () => {
     live = { state: 'present', snapshot: stopped(414_000) }

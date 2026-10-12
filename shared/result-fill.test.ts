@@ -33,6 +33,8 @@ describe('resultFillFor — one closing deal, its net', () => {
         commission_minor: -7, swap_minor: 0, broker_time: '2026-10-06T11:42:25', position_id: 385_735_537,
         // The fixture is a reading from before the connector sent `reason`: the price is kept, the reason is not read.
         exit_price_scaled: 415_200, exit_price_scale: 100, exit_reason: null,
+        // 0028 (UX-5): the gold 0.01 — the deal's own volume, in hundredths of a lot.
+        closed_volume_lots_hundredths: 1,
       },
     })
   })

@@ -45,6 +45,8 @@ export interface ResultFill {
   readonly exit_price_scaled: number
   readonly exit_price_scale: number
   readonly exit_reason: ExitReason | null
+  /** **How much of the position this deal closed** (0028, D-498) — the deal's own volume, 1 = 0.01 lot. */
+  readonly closed_volume_lots_hundredths: number
 }
 
 export type ResultFillOutcome = { ok: true; fill: ResultFill } | { ok: false; refusal: ResultRefusal }
@@ -93,6 +95,7 @@ export function resultFillFor(deal: Deal, instruments: readonly Instrument[], ta
       exit_price_scaled: deal.price_scaled,
       exit_price_scale: deal.price_scale,
       exit_reason: exitReasonOf(deal.reason),
+      closed_volume_lots_hundredths: deal.volume_lots_hundredths,
     },
   }
 }

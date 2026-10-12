@@ -42,7 +42,7 @@ export interface ExcursionBar {
 /** What of a deal the reading uses. Every `Deal` is one; the tests build these by hand. */
 export type ExcursionDeal = Pick<Deal, 'entry' | 'price_scale' | 'price_scaled' | 'volume_lots_hundredths' | 'broker_time_unix'>
 
-/** Why there is no reading. Each leaves the card blank, for a later sync or the backfill to try again. */
+/** Why there is no reading. Each leaves the card blank, for a later sync to try again. */
 export type NoExcursion =
   | 'no-opening-deal' // the history read did not reach back to the entry — or to every opening of the position
   | 'still-open' // the closing deals do not yet cover what was opened

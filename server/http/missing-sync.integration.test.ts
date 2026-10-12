@@ -92,6 +92,22 @@ async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date, bar
 const rowsOf = (answer: DaySyncAnswer) => (answer.proposal?.ok === true ? answer.proposal.rows : [])
 
 describe('sync what is missing', () => {
+  /**
+   * UX-5 (0028, D-498): the read that opens the panel fills the closed volume of every result already in the journal,
+   * on whichever day — there is nothing to confirm. Red-proof, against this file alone: the GET's fill removed.
+   */
+  it('fills a blank closed volume on a result already written, by the read alone', async () => {
+    const { preview, apply, on } = await journal()
+    const seen = await preview()
+    expect((await apply(seen.fingerprint, rowsOf(seen).map((row) => row.ticket))).status).toBe(201)
+    expect(on('2026-10-06').map((card) => card.closed_volume_lots_hundredths)).toEqual([CLOSE.volume_lots_hundredths])
+    temp.db.prepare('UPDATE cards SET closed_volume_lots_hundredths = NULL').run()
+
+    expect(rowsOf(await preview())).toEqual([])
+    expect(on('2026-10-06').map((card) => card.closed_volume_lots_hundredths)).toEqual([CLOSE.volume_lots_hundredths])
+    expect(on('2026-10-05').map((card) => card.closed_volume_lots_hundredths)).toEqual([null])
+  })
+
   it('reads from the broker midnight before the day the account opened', async () => {
     const { preview } = await journal()
     await preview()

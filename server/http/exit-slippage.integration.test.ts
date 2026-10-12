@@ -127,3 +127,31 @@ describe("a day's slippage", () => {
     expect(columns.filter((name) => name.includes('slippage'))).toEqual([])
   })
 })
+
+/**
+ * **And the part of its trade each close closed** (UX-5, 0028, D-498) — the same read, the same cards, the same
+ * parents. His FeneFX position 12497401: a 3.30-lot sell closed as 1.65 + 1.65.
+ *
+ * Red-proof, against this file alone: `closed_parts` derived from the day's own cards as parents, without the read of
+ * a trade filed on another day — the case below went red on the result's day.
+ */
+describe("a day's closed parts", () => {
+  it('says 1.65 of 3.30 for each half, on the trade’s day and on the results’ day, and nothing for a whole close', async () => {
+    const { account, trade, result } = journal()
+    const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, now: () => new Date(AT) })
+    const partsOn = async (day: string): Promise<unknown> =>
+      ((await (await app.request(`/api/accounts/${account.id}/days/${day}`)).json()) as { closed_parts: unknown }).closed_parts
+
+    const halved = trade({ volume_lots_hundredths: 330 })
+    const first = result(halved, { closed_volume_lots_hundredths: 165 })
+    const second = result(halved, { closed_volume_lots_hundredths: 165, occurred_at: '2026-10-08T13:10:10+03:30', mt5_broker_time: '2026-10-08T12:40:10' })
+    result(trade({ volume_lots_hundredths: 15 }), { closed_volume_lots_hundredths: 15 })
+    result(trade({ volume_lots_hundredths: 15 }), { closed_volume_lots_hundredths: null })
+
+    const expected = { [first.id]: { closed: 165, of: 330 }, [second.id]: { closed: 165, of: 330 } }
+    expect(await partsOn(OPENED)).toEqual(expected)
+    expect(await partsOn(CLOSED)).toEqual(expected)
+    // Derived, never stored: no card gained or lost a value by being read.
+    expect(listAllCards(temp.db).filter((card) => card.closed_volume_lots_hundredths !== null)).toHaveLength(3)
+  })
+})

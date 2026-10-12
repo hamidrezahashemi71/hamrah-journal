@@ -1,3 +1,4 @@
+import { closedParts } from '../../shared/closed-part.ts'
 import { exitSlippages } from '../../shared/exit-slippage.ts'
 import { mistakeProposals } from '../../shared/mistakes/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -22,6 +23,8 @@ import { listSettledCards, listSettlingCards } from '../repository/settling-card
  * - `exit_slippage`: the slippage of every card on screen that settles another and was a stop or a target fill
  *   (EXIT-PRICE part 1, D-462) — the day's own, and the ones in `settlements` — keyed by the settling card's id,
  *   derived here from stored facts and stored nowhere. The card it settles may be on another day: one more query.
+ * - `closed_parts`: "1.65 of 3.30" for every card on screen that closed only a part of the trade it settles (UX-5,
+ *   D-498) — the same cards and the same parents as the slippage, keyed the same way, and stored nowhere either.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -40,5 +43,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   const settled = [...dayCards, ...listSettledCards(db, accountId, [...new Set(elsewhere)])]
   const exit_slippage = exitSlippages([...dayCards, ...settling], settled, listInstruments(db, accountId))
 
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage }
+  const closed_parts = closedParts([...dayCards, ...settling], settled)
+
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts }
 }

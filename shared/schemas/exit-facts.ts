@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { PriceScaleSchema } from './instrument.ts'
-import { ScaledPriceSchema } from './primitives.ts'
+import { ScaledPriceSchema, VolumeLotsSchema } from './primitives.ts'
 
 /**
  * **A `#result`'s exit, as its closing deal said it** — migration 0024, session EXIT-PRICE part 1 (D-458 …).
@@ -10,6 +10,10 @@ import { ScaledPriceSchema } from './primitives.ts'
  * broker says the position closed. In a file of their own because `card.ts` sits nine lines under the ~250 rule.
  *
  * None of them is money, and none feeds the balance, P/L or R (`shown-only-stops.test.ts` holds that by name).
+ *
+ * **And, since 0028 (UX-5, D-498), a fourth: how much of the position that deal closed** — the deal's own volume, in
+ * hundredths of a lot. A position closed in parts is one result per closing deal, and this is what tells a half from
+ * the whole ("1.65 of 3.30"). The "of" is the trade's own volume, read on every read and stored nowhere.
  */
 
 /**
@@ -20,8 +24,8 @@ import { ScaledPriceSchema } from './primitives.ts'
 export const ExitReasonSchema = z.enum(['STOP', 'TARGET', 'OTHER'])
 export type ExitReason = z.infer<typeof ExitReasonSchema>
 
-/** The three, in DDL order — the list `NEVER_UPDATED` and both request schemas leave out (D-087's two places). */
-export const EXIT_FACT_COLUMNS = ['exit_price_scaled', 'exit_price_scale', 'exit_reason'] as const
+/** 0024's three and 0028's one — the list `NEVER_UPDATED` and both request schemas leave out (D-087's two places). */
+export const EXIT_FACT_COLUMNS = ['exit_price_scaled', 'exit_price_scale', 'exit_reason', 'closed_volume_lots_hundredths'] as const
 
 /**
  * `PriceScaleSchema`, so a scale `decimalsFor` would throw on is refused before it is stored — as for an instrument —
@@ -37,6 +41,7 @@ export const EXIT_FACT_PAYLOAD = {
   exit_price_scaled: ScaledPriceSchema.nullable().default(null),
   exit_price_scale: ExitPriceScaleSchema.nullable().default(null),
   exit_reason: ExitReasonSchema.nullable().default(null),
+  closed_volume_lots_hundredths: VolumeLotsSchema.nullable().default(null),
 }
 
 /**
@@ -64,15 +69,16 @@ export function exitReasonOf(reason: number | undefined): ExitReason | null {
  * carries the scale it was read at beside it (owner's ruling, D-458). One without the other is a number with no value.
  */
 export function assertExitPriceHasItsScale(
-  row: { exit_price_scaled: number | null; exit_price_scale: number | null; exit_reason: ExitReason | null; mt5_ticket: string | null },
+  row: { exit_price_scaled: number | null; exit_price_scale: number | null; exit_reason: ExitReason | null; closed_volume_lots_hundredths: number | null; mt5_ticket: string | null },
   ctx: z.RefinementCtx,
 ): void {
   if ((row.exit_price_scaled === null) !== (row.exit_price_scale === null)) {
     ctx.addIssue({ code: 'custom', path: ['exit_price_scale'], message: 'an exit price and its scale are set together, or neither' })
   }
-  // `exit_price_is_metatraders` and `exit_reason_is_metatraders` (0024): a card with no ticket was not read from a deal.
+  // `exit_price_is_metatraders`, `exit_reason_is_metatraders` (0024) and `closed_volume_is_metatraders` (0028): a card
+  // with no ticket was not read from a deal.
   if (row.mt5_ticket !== null) return
-  for (const column of ['exit_price_scaled', 'exit_reason'] as const) {
+  for (const column of ['exit_price_scaled', 'exit_reason', 'closed_volume_lots_hundredths'] as const) {
     if (row[column] !== null) ctx.addIssue({ code: 'custom', path: [column], message: 'an exit fact is MetaTrader\'s: it needs the deal\'s ticket' })
   }
 }

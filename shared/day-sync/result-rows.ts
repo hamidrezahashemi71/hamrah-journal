@@ -94,6 +94,7 @@ export function resultRows(input: ResultRowsInput): ResultRows {
         occurred_at: occurredAt,
         // 0024: what the deal was filled at and why it closed — written with the card, and never again by a sync.
         exit_price_scaled: fill.exit_price_scaled, exit_price_scale: fill.exit_price_scale, exit_reason: fill.exit_reason,
+        closed_volume_lots_hundredths: fill.closed_volume_lots_hundredths, // 0028: how much of the position it closed
       },
       plan: null,
       settles,

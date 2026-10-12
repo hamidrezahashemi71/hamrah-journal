@@ -92,18 +92,18 @@ const words: Words<typeof en> = {
     clock: 'نگهبان ریسک منتظر است: ساعت بروکر هنوز برای این حساب سنجیده نشده است.',
     unavailable: (rules: string): ReactNode =>
       sentence('الان بررسی نمی‌شود، چون معامله‌های متاتریدر خوانده نشد: ', ltr(rules), '.'),
-    // §52 — PROPOSED (INSTR-1): these two replace §40's approved `unpriced`, and `unknown.unpriced` below is reworded with them.
+    // §52 — RULED 2026-10-12 (applied in UX-5): both sentences end as he wrote them. These two replace §40's approved `unpriced`, and `unknown.unpriced` below is reworded with them.
     notDefined: (symbols: string): ReactNode =>
-      sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: این حساب آن را تعریف نکرده است. در صفحهٔ متاتریدر آن را از متاتریدر تعریف کنید.'),
+      sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: این حساب مشخصات آن را ثبت نکرده است. در صفحهٔ متاتریدر، از «ثبت مشخصات»، مشخصات این نماد را ثبت کنید.'),
     scaleDiffers: (symbols: string): ReactNode =>
-      sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: مقیاس قیمت در تعریفِ این حساب با مقیاس ترمینال یکی نیست.'),
+      sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست؛ پس مشخصات این نماد باید برای این حساب دوباره ثبت شود.'),
     budget: (budget: string, used: string, left: string): ReactNode =>
       sentence('سقف ریسک روزانه ', ltr(budget), ' · ریسک مصرف‌شده ', ltr(used), ' · باقی‌مانده ', ltr(left), '.'),
     budgetUnknown: (budget: string, reason: string): ReactNode =>
       sentence('سقف ریسک روزانه ', ltr(budget), ' · ریسک مصرف‌شده نامشخص است: ', reason),
     unknown: {
       'no-stop': 'یک معاملهٔ باز حد ضرر ندارد.',
-      unpriced: 'این حساب برای یک نمادِ باز تعریفِ قابل‌استفاده‌ای ندارد.',
+      unpriced: 'این حساب برای یک نمادِ باز مشخصاتِ قابل‌استفاده‌ای ندارد.',
       'exit-cost': 'معاملهٔ ورودِ یک معاملهٔ باز خوانده نشد.',
     },
     budgetHalved: 'امروز نصف شده: روز در دراودان شروع شد.',

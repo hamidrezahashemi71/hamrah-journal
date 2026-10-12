@@ -1,3 +1,6 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../../app/locale/isolate.ts'
 import type { Words } from '../../../../app/locale/words.ts'
 import type en from './en.ts'
 
@@ -14,6 +17,9 @@ const words: Words<typeof en> = {
   exitPrice: 'قیمت خروج',
   stopSlippage: 'اسلیپیج حد ضرر',
   targetSlippage: 'اسلیپیج حد سود',
+  // §53 (UX-5) — both RULED by the owner, 2026-10-12: «حجم بسته‌شده», and the figure with its unit. Figures stay Latin and isolated.
+  closedPart: 'حجم بسته‌شده',
+  partOf: (closed: string, whole: string): ReactNode => sentence(ltr(closed), ' از ', ltr(whole), ' لات'),
 }
 
 export default words

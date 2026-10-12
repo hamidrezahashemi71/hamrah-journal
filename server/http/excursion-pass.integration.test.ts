@@ -154,6 +154,24 @@ describe('the day sync’s confirm', () => {
     expect(await money()).toBe(before)
   })
 
+  /**
+   * UX-5 (D-499). A day with nothing to write has no confirm, and the one-time backfill is gone (D-497): the read that
+   * opens the panel is the only thing left that can fill a trade whose bars could not be had the first time —
+   * `DEAL:342038203`'s case, once the connector answers its one-minute window. Red-proof, against this file alone: the
+   * preview's `fillBlankFacts` call removed.
+   */
+  it('fills a closed trade from the preview alone, when the day has nothing left to confirm', async () => {
+    let answer: BarsReading | null = { state: 'absent', reason: 'route' }
+    const { app, account, sync, trade } = await journal(barsOf(HIS_BARS, () => answer))
+    expect((await sync()).status).toBe(201)
+    expect(figuresOf(trade(SMALL.ticket))).toEqual(BLANK)
+
+    answer = null
+    expect((await app.request(`/api/terminal/day-sync?day=${DAY}&account=${account.id}`)).status).toBe(200)
+    expect(figuresOf(trade(SMALL.ticket))).toEqual(SMALL_READ)
+    expect(figuresOf(trade(BIG.ticket))).toEqual(BIG_READ)
+  })
+
   it('never replaces a reading: a second confirm over different bars leaves the first', async () => {
     let list = HIS_BARS
     const bars: BarsSource = { readBars: (symbol, from, to) => barsOf(list).readBars(symbol, from, to) }

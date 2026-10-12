@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 
 import type { PlanProposal } from '../../../shared/card-kinds/plan-proposal.ts'
+import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import { PlanLinksContext } from '../plan-link/planLinks.ts'
-import { ExitSlippagesContext, NO_SLIPPAGE } from './broker-facts/exitFacts.ts'
+import { ClosedPartsContext, ExitSlippagesContext, NO_PARTS, NO_SLIPPAGE } from './broker-facts/exitFacts.ts'
 import { MistakeOffersContext } from './kinds/trade/review/MistakeProposals.tsx'
 import { DayCardsContext } from './dayCards.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
@@ -25,7 +26,7 @@ const NO_OFFERS: readonly MistakeProposal[] = []
 export function DayRead({ day, planLinks, children }: {
   day: {
     readonly cards: readonly Card[]; readonly settlements: Settlements; readonly mistake_proposals: readonly MistakeProposal[]
-    readonly exit_slippage?: ExitSlippages
+    readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   children: ReactNode
@@ -37,7 +38,10 @@ export function DayRead({ day, planLinks, children }: {
           {/* The mistakes the guard measured on the day's trades (session 6): read with the day, re-read by the same reload. */}
           <MistakeOffersContext value={{ proposals: day?.mistake_proposals ?? NO_OFFERS, onTagged: planLinks.onLinked }}>
             {/* Each stop or target fill's slippage (EXIT-PRICE part 1): derived by the day read, for the result and the outcome line. */}
-            <ExitSlippagesContext value={day?.exit_slippage ?? NO_SLIPPAGE}>{children}</ExitSlippagesContext>
+            <ExitSlippagesContext value={day?.exit_slippage ?? NO_SLIPPAGE}>
+              {/* And the part of its trade each close closed, when it was only a part (UX-5): derived by the same read. */}
+              <ClosedPartsContext value={day?.closed_parts ?? NO_PARTS}>{children}</ClosedPartsContext>
+            </ExitSlippagesContext>
           </MistakeOffersContext>
         </PlanLinksContext>
       </DayCardsContext>

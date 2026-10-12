@@ -18,7 +18,7 @@ import { readExcursions } from '../terminal/excursion-read.ts'
  *
  * **It never fails what called it.** A missing connector, a connector from before `/bars`, bars the broker no longer
  * keeps, a position still partly open: each leaves the card as it was, and the next sync of that close — or the
- * owner's backfill — reads it again. Nothing here is money, so nothing here is worth refusing a sync over.
+ * next close of that position — reads it again. Nothing here is money, so nothing here is worth refusing a sync over.
  */
 export interface ExcursionPassDeps {
   readonly db: Db

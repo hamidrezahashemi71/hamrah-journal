@@ -30,7 +30,8 @@ the read-only guard refuses one being added (R6).
                  200 with that symbol's M1 bars in the window - each bar's time,
                  high and low, at the symbol's scale (EXIT-PRICE part 2, D-474);
                  400 without a symbol or unless the bounds are whole seconds
-                 and from < to; the same 503 and 502 as above
+                 and from <= to - one minute is a window; the same 503 and 502
+                 as above
   GET /recorder-events?account=53196379
                  200 with the recorder's event files for that account, verbatim
                  (day 23C, D-371); no MetaTrader call, so no 503; 400 unless
@@ -81,6 +82,23 @@ def _window(query: dict[str, list[str]]) -> tuple[int, int] | None:
     except ValueError:
         return None
     return None if unix_from >= unix_to else (unix_from, unix_to)
+
+
+def _bar_window(query: dict[str, list[str]]) -> tuple[int, int] | None:
+    """The bars window, or None for a 400. **Whole seconds, and `from <= to`: one minute is a window.**
+
+    A bar is named by its opening minute and both bounds are inclusive, so the
+    journal asks for a single M1 bar as `from == to`. `_window`'s `from < to` is
+    the deals' rule - an instant-to-instant span, where equal bounds hold nothing -
+    and reusing it here answered 400 to every position with exactly one whole
+    minute between its entry minute and its last exit's (UX-5, D-496).
+    """
+    try:
+        unix_from = int((query.get("from") or [""])[0])
+        unix_to = int((query.get("to") or [""])[0])
+    except ValueError:
+        return None
+    return None if unix_from > unix_to else (unix_from, unix_to)
 
 
 def _account(query: dict[str, list[str]]) -> int | None:
@@ -136,11 +154,11 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                 elif path == "/bars":
                     query = parse_qs(parsed.query)
                     symbol = (query.get("symbol") or [""])[0].strip()
-                    window = _window(query)
+                    window = _bar_window(query)
                     if symbol == "" or window is None:
                         self._reply(
                             400,
-                            {"ok": False, "error": "GET /bars needs ?symbol=<symbol>&from=<unix>&to=<unix>, whole seconds, from < to"},
+                            {"ok": False, "error": "GET /bars needs ?symbol=<symbol>&from=<unix>&to=<unix>, whole seconds, from <= to"},
                         )
                     else:
                         self._reply(200, client.bars(symbol, *window))

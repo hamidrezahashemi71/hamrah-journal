@@ -1,4 +1,5 @@
 import { tradeExcursion } from '../../../../../../shared/excursion.ts'
+import { targetTouchedUnfilled } from '../../../../../../shared/exit-slippage.ts'
 import { definitionFor } from '../../../../../../shared/instrument-definition.ts'
 import { formatScaled } from '../../../../../../shared/price.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
@@ -110,6 +111,8 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
           <bdi dir="ltr">{formatScaled(card.close_stop_scaled, instrument.price_scale)}</bdi>
         </span>
       )}
+      {/* A sell whose Bid reached its target while Ask never did (UX-5, D-500) — derived here, from stored facts. */}
+      {targetTouchedUnfilled(card, settling) && <span className={styles.note} data-outcome-target-touched>{words.targetTouched}</span>}
     </p>
   )
 }

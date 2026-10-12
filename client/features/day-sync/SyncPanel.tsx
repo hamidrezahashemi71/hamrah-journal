@@ -9,6 +9,7 @@ import { Button, Skeleton } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { TERMINAL_WORDS } from '../terminal/locale/index.ts'
 import { applyDaySync, applyMissingSync, readDaySync, readMissingSync, type ApplyResult, type Choices } from './api.ts'
+import { offersNothing, useAutoClose } from './autoClose.ts'
 import { choose, defaultPicks, notAddsOf, picked, type Picks } from './picks.ts'
 import { DAY_SYNC_WORDS } from './locale/index.ts'
 import { SyncBinding } from './SyncBinding.tsx'
@@ -24,6 +25,8 @@ import styles from './SyncDay.module.css'
  * write it would make with a choice he can change — write, skip, or link to a card he typed (23B-1) — and one confirm
  * writes them in one transaction. The server re-reads and recomputes before writing, and refuses a confirm made
  * against a preview that is no longer true — answering with the new preview, which this panel then shows.
+ *
+ * A preview that offers nothing closes by itself after ten seconds, unless he touches the panel (UX-5, `autoClose.ts`).
  *
  * `over` is the explicit variant (rule 12): **`day`** acts on the tab alone (§2); **`every-day`** on every day since the
  * account opened, each row written on its own day, which is why each row then names its day.
@@ -90,6 +93,8 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
   const stopped = stopAll && proposal?.ok === true ? proposal.stops.map((row) => row.ticket) : []
   const count = ticked.length + linked.length + closed.length + stopped.length
   const title = scope.over === 'day' ? words.title : words.missingTitle
+  // Nothing to write, nothing to answer, nothing in flight: the panel goes by itself unless he touches it (UX-5, B1).
+  const touched = useAutoClose(!read.loading && read.error === null && !busy && offersNothing(answer), onClose)
 
   const reload = (): void => {
     setFresh(null)
@@ -154,7 +159,7 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
   }
 
   return (
-    <section className={styles.panel} aria-label={title} data-day-sync-panel={scope.over} onKeyDown={onKeyDown}>
+    <section className={styles.panel} aria-label={title} data-day-sync-panel={scope.over} onKeyDown={(event) => { touched(); onKeyDown(event) }} onPointerDown={touched} onPointerMove={touched} onWheel={touched}>
       <header className={styles.head}>
         <h3 className={styles.title}>{title}</h3>
         <Button variant="ghost" size="sm" onClick={reload} disabled={read.loading || busy}>{words.refresh}</Button>

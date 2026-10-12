@@ -35,7 +35,7 @@ export const SYNC_ONLY_STOP_COLUMNS = [
 export const NO_RECORDED_STOPS = {
   stop_source: null, stop_set_broker_time: null, startup_stop_scaled: null,
   startup_target_scaled: null, close_stop_scaled: null, close_target_scaled: null, mt5_position_ticket: null,
-  exit_price_scaled: null, exit_price_scale: null, exit_reason: null,
+  exit_price_scaled: null, exit_price_scale: null, exit_reason: null, closed_volume_lots_hundredths: null,
   copied_from_account: null, copied_from_day: null,
   mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null,
 } as const satisfies Record<
@@ -49,7 +49,7 @@ export const NO_RECORDED_STOPS = {
  * send them could put another deal's price beside this deal's ticket.
  */
 const EXIT_FACTS = {
-  exit_price_scaled: true, exit_price_scale: true, exit_reason: true,
+  exit_price_scaled: true, exit_price_scale: true, exit_reason: true, closed_volume_lots_hundredths: true,
 } as const satisfies Record<(typeof EXIT_FACT_COLUMNS)[number], true>
 
 /**

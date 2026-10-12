@@ -1,3 +1,7 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../../app/locale/isolate.ts'
+
 /**
  * The broker's own figures on a card (day 23A) — `FARSI_COPY_REVIEW.md` §28, **approved 2026-10-08**.
  */
@@ -15,6 +19,12 @@ const words = {
   exitPrice: 'Exit price',
   stopSlippage: 'stop slippage',
   targetSlippage: 'target slippage',
+  /**
+   * How much of the trade one closing deal closed, when it was only a part (UX-5) — `FARSI_COPY_REVIEW.md` §53.
+   * `Closed 1.65 of 3.30` on the result; ` · 1.65 of 3.30` after a close's time in the trade's outcome line.
+   */
+  closedPart: 'Closed',
+  partOf: (closed: string, whole: string): ReactNode => sentence(ltr(closed), ' of ', ltr(whole)),
 }
 
 export default words

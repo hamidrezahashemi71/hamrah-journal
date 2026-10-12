@@ -7,8 +7,8 @@ import type { BarsSource } from './bars-source.ts'
 
 /**
  * **One trade's excursion, read: its deals in hand, its bars asked for, the figures or the reason there are none**
- * (EXIT-PRICE part 2, D-477). The one place the bars are asked for — the sync's pass and the owner's backfill both
- * come through here, so both make the same reading.
+ * (EXIT-PRICE part 2, D-477). The one place the bars are asked for — every reading the sync's pass makes comes
+ * through here.
  *
  * It writes nothing and decides nothing about which trades to read; it is given them. The arithmetic is
  * `shared/excursion.ts`'s; this file only fetches what that asks for.

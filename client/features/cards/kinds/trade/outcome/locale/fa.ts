@@ -19,6 +19,8 @@ const words: Words<typeof en> = {
   rNote: 'بدون حد ضرر اولیه',
   atClose: 'حد ضرر هنگام بستن',
   exitEfficiency: 'بازدهی خروج',
+  // §53 (UX-5): the owner's own sentence, word for word from the session's brief. `Bid` stays Latin, as he wrote it.
+  targetTouched: 'حد سود روی Bid لمس شد ولی پر نشد (اسپرد)',
 }
 
 export default words

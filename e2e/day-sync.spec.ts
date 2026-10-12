@@ -476,3 +476,59 @@ test('"Not now" links nothing, a login another account holds is refused by name,
   await expect(panelOf(page).getByRole('button', { name: SYNC_EN.bind.confirm })).toHaveCount(0)
   await expect(panelOf(page).locator('[data-sync-row]')).toHaveCount(0)
 })
+
+/**
+ * **A preview with nothing in it closes by itself, ten seconds on — unless he touches it** (UX-5 item B1, D-501). The
+ * clock is Playwright's, so the ten seconds are exact and cost none. What "nothing" means is `autoClose.test.ts`'s.
+ *
+ * Red-proofs, each run against this spec alone: the hook's timer never set (the first case); `onPointerMove` and
+ * `onPointerDown` taken off the panel (the second); `offersNothing` answering true for a preview with rows (the third).
+ */
+const NOTHING: DealsSnapshot = { ...DEALS, deals: [], orders: [], balance_deals: [], balance_deal_times: [] }
+
+test('a preview with nothing to write closes by itself after ten seconds', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, login)
+  await serve(page, accountId, login, NOTHING)
+  await page.clock.install()
+  await openDayOf(page, accountId, DAY)
+
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const panel = panelOf(page)
+  await expect(panel).toContainText(SYNC_EN.nothingToWrite)
+  await page.clock.fastForward(9_000)
+  await expect(panel).toBeVisible()
+  await page.clock.fastForward(1_500)
+  await expect(panel).toHaveCount(0)
+  // Gone as Close leaves it: the button opens it again.
+  await expect(page.getByRole('button', { name: SYNC_EN.open })).toBeVisible()
+})
+
+test('the same preview stays once he has touched the panel', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, login)
+  await serve(page, accountId, login, NOTHING)
+  await page.clock.install()
+  await openDayOf(page, accountId, DAY)
+
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const panel = panelOf(page)
+  await expect(panel).toContainText(SYNC_EN.nothingToWrite)
+  await panel.hover()
+  await page.clock.fastForward(30_000)
+  await expect(panel).toBeVisible()
+})
+
+test('a preview with something in it never closes by itself', async ({ page }, info) => {
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, login)
+  await serve(page, accountId, login)
+  await page.clock.install()
+  await openDayOf(page, accountId, DAY)
+
+  await page.getByRole('button', { name: SYNC_EN.open }).click()
+  const panel = panelOf(page)
+  await expect(panel.locator('[data-sync-row]')).toHaveCount(8)
+  await page.clock.fastForward(30_000)
+  await expect(panel).toBeVisible()
+})

@@ -31,16 +31,17 @@ const words: Words<typeof en> = {
   },
   maxAdds: (max: string): ReactNode => sentence('افزایش حجم نکنید: این پیرامید هر ', ltr(max), ' افزایش حجمِ خود را دارد.'),
   waiting: 'برای محاسبهٔ حجم، قیمت ورود و حد ضرر را وارد کنید.',
-  // §52 — PROPOSED (INSTR-1): this line and the five below it. `noInstrument` and `unreadable` were §43's, approved, and changed.
-  noInstrument: 'این حساب این نماد را تعریف نکرده، پس حجمی محاسبه نمی‌شود.',
-  noInstruments: 'این حساب هنوز هیچ نمادی تعریف نکرده، پس حجمی محاسبه نمی‌شود. در صفحهٔ متاتریدر یکی تعریف کنید.',
+  // §52 — RULED 2026-10-12 (applied in UX-5): «مشخصات» / «ثبت مشخصات», `carriedOver` and the next step in `noInstruments`
+  // are his words; the rest are reworded to match and still PROPOSED. This line and the five below it. `noInstrument` and `unreadable` were §43's, approved, and changed.
+  noInstrument: 'این حساب مشخصات این نماد را ثبت نکرده، پس حجمی محاسبه نمی‌شود.',
+  noInstruments: 'این حساب هنوز مشخصات هیچ نمادی را ثبت نکرده، پس حجمی محاسبه نمی‌شود. در صفحهٔ متاتریدر، از «ثبت مشخصات»، مشخصات این نماد را ثبت کنید.',
   stopSide: 'حد ضرر باید در سمت ضررِ قیمت ورود باشد.',
   tooSmall: 'با این فاصلهٔ حد ضرر ممکن نیست: حجم از حداقل حجم کمتر می‌شود.',
   costUnknown: 'کمیسیون این نماد هنوز معلوم نیست، پس کمیسیون در این حجم حساب نشده است.',
   unreadable: (example: string): string => `قیمت را مثل ${example} وارد کنید.`,
   source: {
-    account: (name: string): ReactNode => sentence('تعریفِ «', name, '»'),
-    carriedOver: 'مانده از پیش از تعریفِ جداگانه برای هر حساب',
+    account: (name: string): ReactNode => sentence('مشخصاتِ «', name, '»'),
+    carriedOver: 'مشخصات قدیمی ژورنال',
     contract: (value: string): ReactNode => sentence('اندازهٔ قرارداد ', ltr(value), ' برای هر واحد حرکت قیمت، هر لات'),
     step: (lots: string): ReactNode => sentence('گام لات ', ltr(lots)),
     min: (lots: string): ReactNode => sentence('کوچک‌ترین لات ', ltr(lots)),

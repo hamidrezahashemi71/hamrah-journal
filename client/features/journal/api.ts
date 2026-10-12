@@ -1,6 +1,7 @@
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
@@ -57,6 +58,8 @@ export interface DayView {
    * the settling card's id (EXIT-PRICE part 1, D-462). Derived on the read, stored nowhere; absent from an older server.
    */
   exit_slippage?: ExitSlippages
+  /** "1.65 of 3.30" for each card on screen that closed only a part of its trade, keyed like the slippage (UX-5, D-498). */
+  closed_parts?: ClosedParts
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

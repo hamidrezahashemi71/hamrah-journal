@@ -85,3 +85,39 @@ export function exitSlippage(result: ExitOfResult, trade: LevelsOfTrade | undefi
   const scaled = trade.direction === 'LONG' ? exit - level : level - exit
   return { against: reason, scaled }
 }
+
+/** What the "touched, not filled" reading is made from: the trade's side, its target when set and at close, and how far it went. */
+export type TargetOfTrade = Pick<Card, 'direction' | 'target_price_scaled' | 'close_target_scaled' | 'mfe_price_scaled'>
+
+/**
+ * **"The target was touched on Bid but not filled (spread)"** (UX-5, D-500) — derived on every read, stored nowhere,
+ * and shown as one quiet line on the `#trade`. His FeneFX position 12497401: a sell whose most favourable level
+ * reached its take-profit of 4182.000 and which was never closed by it.
+ *
+ * It can only be true of a **sell**. The excursion is read from M1 bars, and bars are Bid; a sell's take-profit is a
+ * buy, filled on Ask. So Bid can trade at the target while Ask — a spread above it — never does: the bar says
+ * "reached", the broker says "not filled", and both are right. A buy's target fills on Bid, the very price the bar
+ * holds, so there is no such gap to explain and this says nothing about one (owner's ruling in the plan dialog).
+ *
+ * **And only when the target did not move** — the same ruling. The most favourable level is over the whole trade, the
+ * target here is the one at the last close (0017): a target pulled in after price had already been there would read
+ * as "touched" by a level that did not exist at the time. So when the target when set is known, it must be the one at
+ * close; when it is not known, the at-close target stands alone.
+ *
+ * **Every close's reason must have been read, and none may be the target.** A null reason is "not read" (0024), never
+ * "not the target" — one unread close leaves this silent. A real target fill is folded into the excursion's extremes
+ * (`shared/excursion.ts`), so it always reaches the level: the reason is what tells a fill from a touch.
+ *
+ * A comparison of two prices in the trade's own scale. Not money, not R, and no part of the outcome's figures.
+ *
+ * @param closes the cards that settle the trade — every one, from any day.
+ */
+export function targetTouchedUnfilled(trade: TargetOfTrade, closes: readonly Pick<Card, 'exit_reason'>[]): boolean {
+  if (trade.direction !== 'SHORT') return false
+  const { mfe_price_scaled: best, close_target_scaled: target, target_price_scaled: whenSet } = trade
+  if (best === null || target === null) return false
+  if (whenSet !== null && whenSet !== target) return false
+  if (closes.length === 0 || closes.some((close) => close.exit_reason === null || close.exit_reason === 'TARGET')) return false
+  // A sell's most favourable level is its lowest: at or below the target is "reached".
+  return best <= target
+}

@@ -8,8 +8,11 @@ import { ConfirmationHistorySchema } from '../../shared/schemas/instrument-histo
 import { InstrumentSchema, type Instrument } from '../../shared/schemas/instrument.ts'
 import { createApp } from '../http/app.ts'
 import { createAccount, deleteAccount } from '../repository/accounts.ts'
+import { CardSchema } from '../../shared/schemas/card.ts'
+import { rowOfCard } from '../repository/card-columns.ts'
 import { createCard } from '../repository/cards.ts'
 import { listInstruments } from '../repository/instruments.ts'
+import { cardBefore0028 } from '../test-support/cards-before-0026.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard, POSITION } from '../test-support/fixtures.ts'
 import { NO_EVIDENCE, NO_READING, withoutColumns } from '../test-support/instrument-row.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
@@ -185,9 +188,13 @@ let journal: Db
 /** What the journal said at 0026, read before 0027 ran. */
 let before: { cards: string; images: string; priced: string; cardsDdl: string; cardIndexes: { name: string; sql: string }[]; cardColumns: string }
 
+/**
+ * The cards go in as rows of the table as it was — `createCard` names every column there is today, and this journal
+ * stops at 0026 (UX-5: 0028 added one). Through the schema and `rowOfCard` first, so each row is one the app wrote.
+ */
 function seed(db: Db): void {
   for (const account of ACCOUNTS) createAccount(db, account)
-  for (const card of CARDS) createCard(db, card)
+  for (const card of CARDS) insert(db, 'cards', cardBefore0028(rowOfCard(CardSchema.parse(card))))
   for (const image of IMAGES) insert(db, 'card_images', image)
 }
 
@@ -216,10 +223,19 @@ function apply0027(): void {
   expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 }
 
+/** Every migration after 0027, for the cases that then read or write the journal through today's code. */
+function applyTheRest(): void {
+  const rest = ALL.filter((file) => file > MIGRATION)
+  for (const file of rest) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
+  expect(migrateDeliberately(journal, scratch)).toEqual(rest)
+}
+
 describe('0027 on a journal that already exists', () => {
-  it('is the one after 0026, and the last', () => {
+  /** **Reworded in UX-5**: it asserted 0027 was the LAST migration, which stopped being so when 0028 was added. */
+  it('is the one after 0026, and the one 0028 follows', () => {
     expect(BEFORE.at(-1)).toBe('0026_trade_excursion.sql')
-    expect(ALL.at(-1)).toBe(MIGRATION)
+    expect(ALL[BEFORE.length]).toBe(MIGRATION)
+    expect(ALL[BEFORE.length + 1]).toBe('0028_result_closed_volume.sql')
   })
 
   /** (a) The whole point. Two strings before, the same two after — and neither is a string of nothing. */
@@ -251,6 +267,7 @@ describe('0027 on a journal that already exists', () => {
    */
   it('serves every day, month and definition exactly as a journal born at 0027 with the same rows does', async () => {
     apply0027()
+    applyTheRest() // the app at this commit reads a journal at the newest migration; so does the one born beside it
     const born = makeTempDb('none')
     try {
       for (const account of ACCOUNTS) createAccount(born.db, account)
@@ -366,6 +383,7 @@ describe('0027 on a journal that already exists', () => {
   /** (f) What the two references then do. */
   it('refuses a card naming a symbol on an account that was given no definition, and takes one with none', () => {
     apply0027()
+    applyTheRest()
 
     expect(() => createCard(journal, makeTradeCard(NOTES_ONLY.id, on))).toThrow(/FOREIGN KEY constraint failed/)
     expect(() => { insert(journal, 'cards', { ...makeCard(EMPTY.id, { ...on, kind: 'PLAN' }), symbol: 'XAUUSD' }) }).toThrow(/FOREIGN KEY constraint failed/)

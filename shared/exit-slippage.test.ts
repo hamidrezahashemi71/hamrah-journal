@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { exitSlippage, type ExitOfResult, type LevelsOfTrade } from './exit-slippage.ts'
+import { exitSlippage, targetTouchedUnfilled, type ExitOfResult, type LevelsOfTrade, type TargetOfTrade } from './exit-slippage.ts'
 
 /**
  * **Slippage, case by case** (EXIT-PRICE part 1, D-462). Every expected figure is written by hand, never computed
@@ -97,5 +97,61 @@ describe('other instruments, at their own scale', () => {
   it('US30 at one decimal: a long taken 0.3 above its target', () => {
     const result: ExitOfResult = { exit_price_scaled: 467_218, exit_price_scale: 10, exit_reason: 'TARGET' }
     expect(exitSlippage(result, { direction: 'LONG', close_stop_scaled: null, close_target_scaled: 467_215 }, 10)).toEqual({ against: 'TARGET', scaled: 3 })
+  })
+})
+
+/**
+ * **"Target touched on Bid but not filled (spread)"** (UX-5, D-500). Built around his FeneFX position 12497401: a sell
+ * with a take-profit of 4182.000 whose most favourable level reached it, closed by hand in two halves.
+ *
+ * Red-proofs, each run against this file alone: the side check removed (the buy went red); `<=` made `<` (the exact
+ * touch); the moved-target check removed; a null reason read as "not the target"; the `TARGET` exclusion removed; the
+ * comparison turned round (`>=`) — six, each turning its own case red.
+ */
+describe('a target touched and not filled', () => {
+  const SELL: TargetOfTrade = { direction: 'SHORT', target_price_scaled: 4_182_000, close_target_scaled: 4_182_000, mfe_price_scaled: 4_182_000 }
+  const BY_HAND = [{ exit_reason: 'OTHER' as const }, { exit_reason: 'OTHER' as const }]
+
+  it('is said of his sell: the lowest Bid was exactly the target, and no close was the target', () => {
+    expect(targetTouchedUnfilled(SELL, BY_HAND)).toBe(true)
+  })
+
+  it('is said when Bid went through the target, and when the stop closed it afterwards', () => {
+    expect(targetTouchedUnfilled({ ...SELL, mfe_price_scaled: 4_181_640 }, [{ exit_reason: 'STOP' }])).toBe(true)
+  })
+
+  it('is said on the target at close alone when the target when set was never recorded', () => {
+    expect(targetTouchedUnfilled({ ...SELL, target_price_scaled: null }, BY_HAND)).toBe(true)
+  })
+
+  it('is not said one point short of the target', () => {
+    expect(targetTouchedUnfilled({ ...SELL, mfe_price_scaled: 4_182_001 }, BY_HAND)).toBe(false)
+  })
+
+  it('is never said of a buy — its target fills on Bid, the price the bar holds', () => {
+    const buy: TargetOfTrade = { direction: 'LONG', target_price_scaled: 4_182_000, close_target_scaled: 4_182_000, mfe_price_scaled: 4_182_400 }
+    expect(targetTouchedUnfilled(buy, BY_HAND)).toBe(false)
+    expect(targetTouchedUnfilled({ ...buy, mfe_price_scaled: 4_181_000 }, BY_HAND)).toBe(false)
+  })
+
+  it('is not said when the target was moved: the level at close was not the one price reached', () => {
+    expect(targetTouchedUnfilled({ ...SELL, target_price_scaled: 4_180_000 }, BY_HAND)).toBe(false)
+  })
+
+  it('is not said when a close WAS the target, even a partial one', () => {
+    expect(targetTouchedUnfilled(SELL, [{ exit_reason: 'TARGET' }, { exit_reason: 'OTHER' }])).toBe(false)
+  })
+
+  it('is not said while any close’s reason was not read — not read is never "not the target"', () => {
+    expect(targetTouchedUnfilled(SELL, [{ exit_reason: 'OTHER' }, { exit_reason: null }])).toBe(false)
+  })
+
+  it.each([
+    ['no excursion was read', { ...SELL, mfe_price_scaled: null }, BY_HAND],
+    ['the recorder saw no target at close', { ...SELL, close_target_scaled: null }, BY_HAND],
+    ['nothing settles the trade yet', SELL, []],
+    ['the trade has no side', { ...SELL, direction: null }, BY_HAND],
+  ])('is not said when %s', (_label, trade, closes) => {
+    expect(targetTouchedUnfilled(trade, closes)).toBe(false)
   })
 })

@@ -366,6 +366,8 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
      * and so is `exit-price.spec.ts`'s to hold, not this table's.
      */
     exit_reason: 'why MetaTrader says it closed; written by the sync, never a field (D-459) — shown as the slippage\'s name',
+    /** How much of the trade its deal closed (0028). Never a field; shown as "1.65 of 3.30", which is the trade's data too — `exit-price.spec.ts`'s. */
+    closed_volume_lots_hundredths: 'the closing deal\'s volume; written by the sync, never a field (D-498) — shown as a part of the trade\'s',
   },
 }
 
