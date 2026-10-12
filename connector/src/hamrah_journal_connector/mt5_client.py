@@ -46,6 +46,7 @@ from typing import Any, Callable, Mapping, Sequence
 
 import MetaTrader5 as mt5
 
+from .bars import M1, normalize_bars
 from .day_orders import day_orders
 from .deals import normalize_clock, normalize_deal, normalize_opening_order, split_deals
 from .live import live_account, live_position
@@ -67,6 +68,7 @@ from .terminal_process import ProcessCheckFailed, terminal_running
 MT5_CALLS: tuple[str, ...] = (
     "initialize", "shutdown", "terminal_info", "account_info", "last_error",
     "orders_get", "positions_get", "symbol_info", "history_deals_get", "history_orders_get",
+    "copy_rates_range",
 )
 
 
@@ -146,6 +148,25 @@ class Mt5Client:
             self._attach()
             try:
                 return self._read_deals(int(unix_from), int(unix_to))
+            except TerminalAbsent:
+                self._detach()
+                raise
+
+    def bars(self, symbol: str, unix_from: int, unix_to: int) -> dict[str, Any]:
+        """One symbol's M1 bars in a window (EXIT-PRICE part 2, D-474).
+
+        The journal reads them once, after a position's last exit, to find the
+        furthest price for and against it. Integer bounds on the broker's clock,
+        for `deals()`'s reason; **how this function reads an integer bound has
+        not been measured on his terminal**, so the journal refuses any answer
+        holding a bar outside the window it asked for rather than trusting it.
+
+        Same lock and same `_attach()` as every other read (D-239).
+        """
+        with self._lock:
+            self._attach()
+            try:
+                return self._read_bars(symbol, int(unix_from), int(unix_to))
             except TerminalAbsent:
                 self._detach()
                 raise
@@ -344,6 +365,15 @@ class Mt5Client:
             "balance_deal_times": [row["broker_time_unix"] for row in balance_deals],
             "clock": normalize_clock(samples, recheck),
         }
+
+    def _read_bars(self, symbol: str, unix_from: int, unix_to: int) -> dict[str, Any]:
+        if mt5.account_info() is None:
+            raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
+        digits = int(self._symbol(symbol).digits)
+        rows = mt5.copy_rates_range(symbol, M1, unix_from, unix_to)
+        if rows is None:
+            raise Mt5Error(f"the bars of {symbol!r} could not be read: {mt5.last_error()!r}")
+        return normalize_bars(symbol, rows, digits)
 
     def _digits_or_none(self, symbol: str) -> int | None:
         """A symbol's scale, or None when the terminal cannot describe it (23A)."""

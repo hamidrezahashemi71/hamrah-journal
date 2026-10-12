@@ -3,6 +3,7 @@ import { z } from 'zod'
 import {
   BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, StopSourceSchema, TicketSchema, TimeframeSchema,
 } from '../schemas/primitives.ts'
+import { EXCURSION_PAYLOAD } from '../schemas/excursion-facts.ts'
 import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
 import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from '../schemas/trade-review.ts'
 import { POSITION_COLUMNS } from './position.ts'
@@ -127,6 +128,13 @@ export const TradePayloadSchema = z.strictObject({
    * Written once by the sync, from the deal — at the insert, or into a blank. No form or patch may send it.
    */
   mt5_position_ticket: PositionTicketSchema.nullable().default(null),
+  /**
+   * **How far the closed position went for him and against him** — 0026, EXIT-PRICE part 2 (`schemas/excursion-facts.ts`).
+   * Two price levels read from M1 bars after the last exit, the average price it was closed at, and the timeframe.
+   * Written once by the sync or the recording, into blanks; no form or patch may send them, and nothing about money
+   * or R reads them.
+   */
+  ...EXCURSION_PAYLOAD,
 })
 
 export const tradeKind = {

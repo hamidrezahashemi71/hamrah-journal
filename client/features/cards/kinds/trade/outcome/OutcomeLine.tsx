@@ -1,3 +1,4 @@
+import { tradeExcursion } from '../../../../../../shared/excursion.ts'
 import { formatScaled } from '../../../../../../shared/price.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
@@ -8,18 +9,27 @@ import { brokerClockText } from '../../../broker-facts/brokerFacts.ts'
 import { ExitFigures } from '../../../broker-facts/ExitFacts.tsx'
 import { formatRr } from '../../../risk/format.ts'
 import { useSettlingCards } from '../../../settlements/settlements.ts'
+import { excursionTexts } from './excursionText.ts'
 import { OUTCOME_WORDS } from './locale/index.ts'
 import styles from './OutcomeLine.module.css'
 
 /** A symbol, not a word: the same in both languages, so it is no locale's (`parity.test.ts`). */
 const R = 'R'
 const NO_R = '—'
+/** The two excursions' names: what he calls them, the same in both languages (owner's brief, 2026-10-12). */
+const MFE = 'MFE'
+const MAE = 'MAE'
 
 /**
  * **How the trade ended, on the trade's own card** (UX-2, D-382): when it was closed on the broker's clock — and, since
  * EXIT-PRICE part 1, at what price and how far from its stop or target, one entry per close — the whole
  * trade's net, that net as a multiple of the initial risk, and the stop at close. Derived each time from the cards
  * that settle it (`tradeOutcome`); nothing here is stored, and a trade nothing settles says so.
+ *
+ * **And how far it went for him and against him** (EXIT-PRICE part 2, D-476): MFE and MAE in R — as price moves when
+ * the trade has no stop when set — and the share of the favourable move he kept. Read from the card's own four
+ * columns by `tradeExcursion`, which is not `tradeOutcome`: nothing of it enters the net or the R beside it. A trade
+ * that holds no reading shows none of the three.
  *
  * The stop at close is **shown** here and nowhere computed with: R is `tradeOutcome`'s, from the stop when set
  * alone, and reads "—" when there was none (D-378 — this file is on that guard's list for the one line that prints it).
@@ -44,6 +54,8 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
   }
 
   const { net_minor: net, r_hundredths: r } = outcome
+  const excursion = tradeExcursion(card)
+  const went = excursion === null || instrument === undefined ? null : excursionTexts(excursion, instrument.price_scale)
   return (
     <p className={styles.line} data-outcome="closed" dir="auto">
       <span className={styles.title}>{words.title}</span>
@@ -76,6 +88,21 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
           <bdi dir="ltr">{`${r < 0 ? '−' : r > 0 ? '+' : ''}${formatRr(Math.abs(r))}${R}`}</bdi>
         )}
       </span>
+      {went !== null && (
+        <>
+          <span data-outcome-mfe title={card.excursion_timeframe ?? undefined}>
+            <span className={styles.label}>{MFE}</span> <bdi dir="ltr">{went.mfe}</bdi>
+          </span>
+          <span data-outcome-mae title={card.excursion_timeframe ?? undefined}>
+            <span className={styles.label}>{MAE}</span> <bdi dir="ltr">{went.mae}</bdi>
+          </span>
+          {went.efficiency !== null && (
+            <span data-outcome-efficiency>
+              <span className={styles.label}>{words.exitEfficiency}</span> <bdi dir="ltr">{went.efficiency}</bdi>
+            </span>
+          )}
+        </>
+      )}
       {card.close_stop_scaled !== null && instrument !== undefined && (
         <span data-outcome-stop>
           <span className={styles.label}>{words.atClose}</span>{' '}

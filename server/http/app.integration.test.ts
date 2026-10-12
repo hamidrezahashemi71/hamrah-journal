@@ -7,6 +7,7 @@ import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { SYNC_ONLY_STOP_COLUMNS } from '../../shared/schemas/card-input.ts'
 import { COPY_ORIGIN_COLUMNS } from '../../shared/schemas/card-authorship.ts'
+import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import { createCard } from '../repository/cards.ts'
 import { makeCardOfKind, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
@@ -369,8 +370,8 @@ describe('cards', () => {
  * schema omits every one — so a body carrying one is refused rather than honoured.
  */
 // The six stop columns are the day sync's (0017, D-375): a create body may not carry them either. Nor a result's
-// three exit facts (0024, D-460), which are MetaTrader's.
-const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS]
+// three exit facts (0024, D-460) and a trade's four excursion figures (0026, D-475), which are MetaTrader's.
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {

@@ -6,6 +6,9 @@ import type en from './en.ts'
  * `جمع‌بندی معامله` (`نتیجه` is the `#result` kind's word), and the whole trade's net is `خالص کل معامله` — `نتیجهٔ خالص`
  * (§31) stays a single `#result`'s. Vocabulary: `ساعت بروکر` (§28), `حد ضرر هنگام بستن` and `حد ضرر اولیه` (§37).
  * Times, money and the R multiple stay Latin.
+ *
+ * `exitEfficiency` is §51's (EXIT-PRICE part 2): «بازدهی خروج» is the owner's own wording, from the session's brief.
+ * MFE and MAE are not words here — he writes them in Latin, in both languages.
  */
 const words: Words<typeof en> = {
   title: 'جمع‌بندی معامله',
@@ -15,6 +18,7 @@ const words: Words<typeof en> = {
   net: 'خالص کل معامله',
   rNote: 'بدون حد ضرر اولیه',
   atClose: 'حد ضرر هنگام بستن',
+  exitEfficiency: 'بازدهی خروج',
 }
 
 export default words

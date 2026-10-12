@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard, listAllCards } from '../repository/cards.ts'
+import { CARD_COLUMNS_OF_0026 } from '../test-support/cards-before-0026.ts'
 import { CARD_COLUMNS_OF_0024, makeAccount, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { exportJournal, takeBackup } from './export.ts'
@@ -80,6 +81,66 @@ describe('a result’s exit facts across a restore', () => {
     }
     expect(messagesOf(journal.cards.map((card) => ({ ...card, exit_price_scale: null })))).toContain('an exit price and its scale are set together, or neither')
     expect(messagesOf(journal.cards.map((card) => ({ ...card, mt5_ticket: null })))).toContain('an exit fact is MetaTrader\'s: it needs the deal\'s ticket')
+    expect(messagesOf(journal.cards)).toEqual([])
+  })
+})
+
+/**
+ * **A trade's excursion across a backup and a restore** (migration 0026, EXIT-PRICE part 2; the owner's item 6) — the
+ * same three guarantees, for the four columns a closed `#trade` holds. It matters more here than for any other broker
+ * fact: the bars these were read from are the broker's to drop, so a backup may be the only place they still are.
+ *
+ * Red-proofs, against this file alone: the four dropped from `COLUMN_NAMES` (the export had none — the first case);
+ * their `.default(null)` taken off (a backup from before 0026 refused — the second); `assertExcursionIsWhole` taken
+ * out of `CardSchema` (the damaged file accepted — the third).
+ */
+describe('a trade’s excursion across a restore', () => {
+  const READ = { mfe_price_scaled: 440_180, mae_price_scaled: 439_105, avg_exit_price_scaled: 439_836, excursion_timeframe: 'M1' } as const
+  const BLANK = { mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null }
+
+  it('is in the backup, and comes back exactly — what changed after the backup is gone', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const read = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340', ...READ }), 'as-recorded')
+    const open = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342046468', sort_index: 1 }))
+
+    const exported = exportJournal(temp.db, NOW).cards
+    expect(exported.find((card) => card.id === read.id)).toMatchObject(READ)
+    expect(exported.find((card) => card.id === open.id)).toMatchObject(BLANK)
+    const name = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup.name
+
+    // No route can do this; a hand on the table can. The restore must undo it — the bars may no longer exist to re-read.
+    temp.db.prepare('UPDATE cards SET mfe_price_scaled = NULL, mae_price_scaled = NULL, avg_exit_price_scaled = NULL, excursion_timeframe = NULL WHERE id = ?').run(read.id)
+    temp.db.prepare("UPDATE cards SET mfe_price_scaled = 1, mae_price_scaled = 1, avg_exit_price_scaled = 1, excursion_timeframe = 'M1' WHERE id = ?").run(open.id)
+
+    restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
+
+    expect(getCard(temp.db, read.id)).toEqual(read)
+    expect(getCard(temp.db, open.id)).toEqual(open)
+    expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('reads a backup from before 0026, whose cards have none of the four, and restores them blank', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340' }))
+    const journal = exportJournal(temp.db, NOW)
+    const before0026 = { ...journal, cards: journal.cards.map((card) => Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0026.includes(column)))) }
+    expect(Object.keys(before0026.cards[0] ?? {})).not.toContain('mfe_price_scaled')
+
+    const parsed = BackupSchema.parse(before0026)
+    expect(parsed.cards).toEqual([trade])
+    expect(parsed.cards[0]).toMatchObject(BLANK)
+  })
+
+  it('refuses a backup whose trade holds half a reading, or a reading with no ticket — damaged, said by name', () => {
+    const account = createAccount(temp.db, makeAccount())
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340', ...READ }), 'as-recorded')
+    const journal = exportJournal(temp.db, NOW)
+    const messagesOf = (cards: unknown[]): string[] => {
+      const parsed = BackupSchema.safeParse({ ...journal, cards })
+      return parsed.success ? [] : parsed.error.issues.map((issue) => issue.message)
+    }
+    expect(messagesOf(journal.cards.map((card) => ({ ...card, mae_price_scaled: null })))).toContain('a trade\'s two extremes, its average exit and their timeframe are set together, or none is')
+    expect(messagesOf(journal.cards.map((card) => ({ ...card, mt5_ticket: null })))).toContain('an excursion is MetaTrader\'s: it needs the deal\'s ticket')
     expect(messagesOf(journal.cards)).toEqual([])
   })
 })

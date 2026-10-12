@@ -342,6 +342,15 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     close_stop_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
     close_target_scaled: '"stop at close"; written by the day sync only, never a field (D-375)',
     mt5_position_ticket: 'the position its opening deal opened; written by the day sync only, never a field (0023)',
+    /**
+     * **0026's four (EXIT-PRICE part 2): read from MetaTrader's bars after the last exit, never by a form** — the create
+     * and the patch refuse them (D-475). The card shows what is *derived* from them — MFE and MAE in R, the exit
+     * efficiency — in its outcome line, which is other arithmetic than a figure of the form: `excursion.spec.ts` holds it.
+     */
+    mfe_price_scaled: 'the most favourable level; written after the last exit only, never a field (D-475)',
+    mae_price_scaled: 'the most adverse level; written after the last exit only, never a field (D-475)',
+    avg_exit_price_scaled: 'the average exit; written after the last exit only, never a field (D-475)',
+    excursion_timeframe: 'the bars the levels were read from; written after the last exit only, never a field (D-475)',
   },
   /**
    * **Provenance, not content** (0014; written by the day sync since 23B-1d) — exempt for the reason a `#trade`'s

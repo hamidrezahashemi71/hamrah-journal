@@ -31,7 +31,7 @@ import {
  */
 
 /** A symbol as the broker names it — not `SymbolSchema`, which is the journal's own, stricter spelling. */
-const BrokerSymbolSchema = z.string().min(1).max(32)
+export const BrokerSymbolSchema = z.string().min(1).max(32)
 
 /**
  * **`BALANCE` is absent on purpose.** The connector leaves his deposits out of the list and reports how

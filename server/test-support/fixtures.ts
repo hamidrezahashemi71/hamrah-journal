@@ -2,6 +2,7 @@ import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { CARD_COLUMNS_OF_0026, cardBefore0026 } from './cards-before-0026.ts'
 
 /**
  * Builders for integration tests. Every value is fixed and explicit — no randomness, no
@@ -78,13 +79,12 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     stop_set_broker_time: null,
     startup_stop_scaled: null,
     startup_target_scaled: null,
-    close_stop_scaled: null,
-    close_target_scaled: null,
-    pyramid_id: null,
-    leg_index: null,
+    close_stop_scaled: null, close_target_scaled: null,
+    pyramid_id: null, leg_index: null,
     setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null, mt5_position_ticket: null,
     exit_price_scaled: null, exit_price_scale: null, exit_reason: null,
     author: null, author_label: null, copied_from_account: null, copied_from_day: null,
+    mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null,
     sort_index: 0,
     created_at: INSTANT,
     updated_at: INSTANT,
@@ -222,7 +222,7 @@ export const CARD_COLUMNS_OF_0025: readonly string[] = ['author', 'author_label'
 
 /** A card as the table holds it **before migration 0025**, for the migration test that stops at 0024. */
 export function cardBefore0025(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0025.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0026(card)).filter(([column]) => !CARD_COLUMNS_OF_0025.includes(column)))
 }
 
 /** A card as the table holds it **before migration 0024**, for the migration test that stops at 0023. */
@@ -235,10 +235,10 @@ export function cardBefore0023(card: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(cardBefore0024(card)).filter(([column]) => !CARD_COLUMNS_OF_0023.includes(column)))
 }
 
-/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), 0021's two (5L-B2), 0023's five, 0024's three, 0025's four. */
+/** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), 0021's two (5L-B2), 0023's five, 0024's three, 0025's four, 0026's four. */
 export const CARD_COLUMNS_SINCE_0017: readonly string[] = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
-  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023, ...CARD_COLUMNS_OF_0024, ...CARD_COLUMNS_OF_0025,
+  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023, ...CARD_COLUMNS_OF_0024, ...CARD_COLUMNS_OF_0025, ...CARD_COLUMNS_OF_0026,
 ]
 
 /**

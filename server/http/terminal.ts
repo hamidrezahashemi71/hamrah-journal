@@ -9,6 +9,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import * as instruments from '../repository/instruments.ts'
 import type { Confirmation } from '../repository/instruments.ts'
+import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
@@ -99,15 +100,15 @@ function answer(c: Context, confirmation: Confirmation) {
 }
 
 /** `now` is injected for the same reason `createApp` injects it: a test pins the instant it writes. */
-export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES) {
+export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
     /** The day sync's preview and apply (23A-2) — its own file, on this sub-app for D-241's reason above. */
-    .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops))
+    .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops, bars))
 
     /** "Sync what's missing" (23B-2): the same apply over every day since the account opened. */
-    .route(MISSING_SYNC_PATH, missingSyncRoutes(source, db, now))
+    .route(MISSING_SYNC_PATH, missingSyncRoutes(source, db, now, bars))
 
     /** The reconciliation badge (23B-2): the journal's balance against MetaTrader's, and why they differ. */
     .route(RECONCILIATION_PATH, reconciliationRoutes(source, db, now))
@@ -211,8 +212,8 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 export const TERMINAL_PATH = '/api/terminal'
 
 /** How `main.ts` mounts it; the integration test mounts it the same way. */
-export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource): void {
-  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops))
+export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource): void {
+  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars))
 }
 
 export type TerminalAppType = ReturnType<typeof terminalRoutes>

@@ -45,10 +45,19 @@ import { tokenizePython, type PyToken } from './python-tokens.ts'
  * was written. Both calls came back R2 and only R2, and no field name of a deal or of an order trips R1
  * or R5 — `type`, `state`, `reason`, `comment`, `external_id` and `position_by_id` included (day 21,
  * day 21C).
+ *
+ * **`copy_rates_range` joined it by the owner's ruling of 2026-10-12** (EXIT-PRICE part 2, D-474): a closed
+ * trade's furthest price for and against it is read from M1 bars, and no allowed call returned a bar. It is
+ * the one bar function allowed — `copy_rates_from`, `copy_rates_from_pos`, both `copy_ticks_*` and
+ * `symbol_info_tick` stay refused, each with its own firing case, so this is "bars over a closed window",
+ * not "prices are allowed now". Measured first, as the two before it: the call came back R2 and only R2,
+ * and a bar's `time`, `high` and `low` trip nothing as string keys. **A bar's `open` is the exception, and
+ * it is never read**: R8 refuses the name `open` outside `stop_files.py`, with or without a dot before it.
  */
 export const MT5_ALLOWED: ReadonlySet<string> = new Set([
   'initialize', 'shutdown', 'terminal_info', 'account_info', 'last_error',
   'orders_get', 'positions_get', 'symbol_info', 'history_deals_get', 'history_orders_get',
+  'copy_rates_range',
 ])
 
 /** Every function the MetaTrader5 package documents — R5 refuses a string spelling any of the others. */

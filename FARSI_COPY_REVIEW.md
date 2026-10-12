@@ -1822,3 +1822,35 @@ As they were asked:
 2. The badge: the Latin `AI` (`AI · Claude` with a name) — or «هوش مصنوعی», spelled out?
 3. «کپی از <حساب> · <تاریخ>» on a pasted card — or «رونوشت از <حساب> · <تاریخ>»?
 4. The field: «نویسنده» with «خودم» / `AI` — or «منبع» with «خودم» / `AI`, or «نویسنده» with «من» / `AI`?
+
+## 51. A trade's MFE, MAE and exit efficiency (EXIT-PRICE part 2, D-474 … D-476) — **its three questions RULED by the owner, 2026-10-12 (applied in this session); «بازدهی خروج» is his own wording, from the session's brief**
+
+One Farsi word, and it is his: the brief wrote the line as «MFE +1.8R · MAE −0.6R · بازدهی خروج 45٪». **Asked in the
+session's dialog and answered:** the decimals of R, the percent sign, and what a trade with no stop when set shows.
+**Not asked, so PROPOSED and his to correct:** the English `exit efficiency`, and that `MFE` and `MAE` are written in
+Latin in both languages — as the brief wrote them — and so are symbols like `R`, not words (they are constants in
+`OutcomeLine.tsx`, not in a locale file).
+
+Rendered, in the `#trade`'s outcome line after the R: `MFE +1.80R` `MAE −0.60R` `بازدهی خروج 45%`; on a trade with no
+stop when set, `MFE +8.48` `MAE −2.82` `بازدهی خروج 45%`. Figures stay Latin and are isolated left to right; the minus
+is a real `−`; a move of exactly nothing is unsigned (`0.00R`); a trade that never went his way shows no efficiency at
+all, and a trade that holds no reading shows none of the three. Hovering MFE or MAE says the bars they were read from
+(`M1`), which is a code.
+
+The word is in `client/features/cards/kinds/trade/outcome/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `exitEfficiency` — **«بازدهی خروج» is his wording** | a closed `#trade`'s outcome line, after MFE and MAE | exit efficiency 45% | بازدهی خروج 45% |
+
+**Answered in the dialog (2026-10-12):**
+1. → two decimals, **`MFE +1.80R`** — as the R beside it, not the brief's `+1.8R`.
+2. → the Latin **`%`**, «بازدهی خروج 45%» — as every other percentage in the app, not «٪».
+3. → **the price moves**, «MFE +8.48 · MAE −2.82», on a trade with no stop when set.
+
+Still PROPOSED, never asked: the English `exit efficiency`; `MFE` / `MAE` Latin in both languages.
+
+As they were asked:
+1. MFE and MAE to how many decimals of R — two, `MFE +1.80R`, like the trade's own R on the same line, or one, `+1.8R`, as the brief wrote it?
+2. The exit efficiency in the Farsi interface — «بازدهی خروج 45%» with the Latin sign every other percentage uses, or «بازدهی خروج 45٪»?
+3. A trade with no stop when set has no R — show the price moves («MFE +8.48 · MAE −2.82»), a dash like R's «—», or hide both?

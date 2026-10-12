@@ -15,6 +15,7 @@ import type { LiveSnapshot } from '../../shared/schemas/live.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { historyWindowFor } from '../http/deal-windows.ts'
+import { createExcursionLook } from '../http/excursion-pass.ts'
 import { recordMeasuredClock } from '../http/record-clock.ts'
 import { accountBoundTo } from '../repository/accounts.ts'
 import { listAlertsOfBrokerDay, recordAlert } from '../repository/alert-events.ts'
@@ -22,6 +23,7 @@ import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listLegsOfBrokerDay, listLegsOfPositions, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
+import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
@@ -62,6 +64,8 @@ export interface GuardDeps {
   readonly db: Db
   readonly live: LiveSource
   readonly terminal: Pick<TerminalSource, 'readHistory'>
+  /** The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2); absent, nothing is read. */
+  readonly bars?: BarsSource
   /** The recorder's event files, for R16 alone. */
   readonly stops: Pick<StopFileSource, 'readRecorderFiles'>
   readonly now: () => Date
@@ -97,6 +101,7 @@ export function createGuard(deps: GuardDeps): Guard {
   let cache: DealsCache | null = null
   let reader: ReaderState = 'never'
   const stopMoves = createStopMoves(deps.stops)
+  const excursions = createExcursionLook({ db: deps.db, bars: deps.bars ?? NO_BARS, ...(deps.report === undefined ? {} : { report: deps.report }) })
   const recording = createRecording({
     db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
   })
@@ -225,6 +230,11 @@ export function createGuard(deps: GuardDeps): Guard {
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
       reader,
+    }
+    // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
+    // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).
+    if (read !== null && split !== null && settings.auto_record === 1 && account.archived_at === null) {
+      await excursions(`${account.id}|${cacheKey(snapshot)}`, { account, login, deals: read.deals, closings: split.today.deals, now })
     }
     return true
   }

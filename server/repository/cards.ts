@@ -2,6 +2,7 @@ import { BALANCE_KIND_IDS } from '../../shared/card-kinds/balance.ts'
 import { COPY_ORIGIN_COLUMNS } from '../../shared/schemas/card-authorship.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import { SYNC_ONLY_STOP_COLUMNS, type UpdateCardInput } from '../../shared/schemas/card-input.ts'
+import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
@@ -45,7 +46,7 @@ import { visible } from './card-visibility.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)

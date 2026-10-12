@@ -25,6 +25,7 @@ import { SNAPSHOT } from '../test-support/terminal-snapshot.ts'
 import { connectorAt } from '../test-support/terminal-source.ts'
 import type { Deliver } from './deliver.ts'
 import { createGuard, type Guard } from './tick.ts'
+import type { BarsSource } from '../terminal/bars-source.ts'
 
 /**
  * **Automatic recording, end to end** (5L-B; spec §3 L-B and the owner's rulings of 2026-10-11): the guard's real tick
@@ -98,6 +99,8 @@ const afterWrite = vi.fn()
 const deliver = vi.fn<Deliver>(() => 'never')
 /** The recorder's files as the connector lists them. None here: the account is recorded from the connector alone. */
 let recorderFiles: [] | null
+/** The M1 bars source, where a case has one (EXIT-PRICE part 2); none otherwise, and then nothing is read. */
+let bars: BarsSource | undefined
 
 const historyOf = (): DealsSnapshot => ({
   ...DEALS, account: { ...DEALS.account, number: LOGIN, balance_minor: balanceOf(moment.deals) },
@@ -111,7 +114,7 @@ const liveOf = (): LiveSnapshot => {
 const guardOn = (report?: (cause: unknown) => void): Guard => createGuard({
   db: temp.db, live: { readLive: () => Promise.resolve({ state: 'present', snapshot: liveOf() }) },
   terminal: { readHistory: () => Promise.resolve({ state: 'present', snapshot: historyOf() }) },
-  stops: { readRecorderFiles: () => Promise.resolve(recorderFiles) }, now: () => moment.now, newId: () => crypto.randomUUID(), deliver, afterWrite, ...(report === undefined ? {} : { report }),
+  stops: { readRecorderFiles: () => Promise.resolve(recorderFiles) }, now: () => moment.now, newId: () => crypto.randomUUID(), deliver, afterWrite, ...(report === undefined ? {} : { report }), ...(bars === undefined ? {} : { bars }),
 })
 
 /** One tick at a moment of the day. */
@@ -124,6 +127,7 @@ beforeEach(() => {
   temp = makeTempDb()
   moment = AT_ENTRY
   recorderFiles = []
+  bars = undefined
   afterWrite.mockClear()
   deliver.mockClear()
   accountId = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: LOGIN, opened_on: DAY, initial_balance_minor: INITIAL })).id
@@ -212,6 +216,40 @@ describe('the cards it writes', () => {
   })
 
   /** The journal was started after the position had come and gone: one look writes all three, the trade before its results. */
+  /**
+   * **The trade takes how far it went at its LAST exit, and not before** (EXIT-PRICE part 2, D-477). In 0.10 at
+   * 4140.00 at 11:00; 0.05 out at 4152.50 at 11:30, the rest stopped at 4129.75 at 12:00. Whole minutes between:
+   * 11:01 … 11:59. One bar in them reached 4156.00 and 4127.00 (bid; the made-up bars of a test).
+   * Average exit: (415250 × 5 + 412975 × 5) ÷ 10 = 414112.5 → 414113, half away from zero.
+   * Red first, against this file alone: with the look left out of the tick, all four stayed null.
+   */
+  it('fills the #trade’s excursion at the last exit — nothing at the entry or the partial close — and once', async () => {
+    const asked: [string, number, number][] = []
+    bars = {
+      readBars: (symbol, from, to) => (asked.push([symbol, from, to]), Promise.resolve({
+        state: 'present', snapshot: { symbol, timeframe: 'M1', price_scale: 100, bars: [{ time: at(11, 10), high_scaled: 415_600, low_scaled: 412_700 }] },
+      })),
+    }
+    const partial = { ...PARTIAL, price_scaled: 415_250 }
+    const stopped = { ...CLOSED, price_scaled: 412_975 }
+    const blank = { mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null }
+    const guard = guardOn()
+    await seen(guard, AT_ENTRY)
+    await seen(guard, { ...AT_PARTIAL, deals: [OPENED, partial] })
+    expect(cardOf(TRADE)).toMatchObject(blank)
+    expect(asked).toEqual([])
+
+    const closed = { ...AT_CLOSE, deals: [OPENED, partial, stopped] }
+    await seen(guard, closed)
+    expect(cardOf(TRADE)).toMatchObject({ mfe_price_scaled: 415_600, mae_price_scaled: 412_700, avg_exit_price_scaled: 414_113, excursion_timeframe: 'M1' })
+    expect(asked).toEqual([['XAUUSD', at(11, 1), at(11, 59)]])
+    // The results hold none of it, and a later tick — or a restart — reads nothing again.
+    for (const ticket of [FIRST, SECOND]) expect(cardOf(ticket)).toMatchObject(blank)
+    await seen(guard, closed)
+    await seen(guardOn(), closed)
+    expect(asked).toHaveLength(1)
+  })
+
   it('writes a position that opened and closed before it looked, whole', async () => {
     await seen(guardOn(), AT_CLOSE)
     expect(written()).toEqual([['TRADE', TRADE], ['RESULT', FIRST], ['RESULT', SECOND]])

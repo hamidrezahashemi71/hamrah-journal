@@ -81,3 +81,21 @@ describe('a result’s exit price, its scale and its reason', () => {
     expect(EXIT_FACTS.test(readFileSync(join(ROOT, 'shared/card-kinds/result.ts'), 'utf8'))).toBe(true)
   })
 })
+
+/**
+ * **A `#trade`'s excursion is not money either** (0026, EXIT-PRICE part 2 — the owner's item 5). The two levels, the
+ * average exit and the timeframe never enter the balance, P/L or R-result: the same files must never name them. MFE
+ * and MAE "in R" are `shared/excursion.ts`'s own arithmetic — a price move over the stop distance — and that file is
+ * not `shared/trade-outcome.ts`, which owns the R of what he made and stays off both lists.
+ */
+const EXCURSION = /\b(?:mfe_price_scaled|mae_price_scaled|avg_exit_price_scaled|excursion_timeframe)\b/
+
+describe('a trade’s most favourable and most adverse level, its average exit and their timeframe', () => {
+  it('are never named by the balance, the P/L, R or the risk arithmetic', () => {
+    for (const file of MONEY_AND_R) expect(EXCURSION.test(readFileSync(join(ROOT, file), 'utf8')), file).toBe(false)
+  })
+
+  it('are named somewhere — by the file that derives from them — so the pattern is not one that matches nothing', () => {
+    expect(EXCURSION.test(readFileSync(join(ROOT, 'shared/excursion.ts'), 'utf8'))).toBe(true)
+  })
+})

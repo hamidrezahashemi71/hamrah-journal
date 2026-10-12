@@ -10,7 +10,9 @@ on every `pnpm verify`, with the rules in `shared/connector-guard.ts` (D-234, D-
 
 - **R1** the order surface (`order_send`, `order_check`, `order_calc_*`, `TRADE_ACTION_*`) appears nowhere;
 - **R2** every `mt5.<name>` is one of `initialize`, `shutdown`, `terminal_info`, `account_info`,
-  `last_error`, `orders_get`, `positions_get`, `symbol_info`, `history_deals_get`, `history_orders_get`;
+  `last_error`, `orders_get`, `positions_get`, `symbol_info`, `history_deals_get`, `history_orders_get`,
+  `copy_rates_range` (M1 bars over a closed trade's window, owner's ruling 2026-10-12, D-474 — no other
+  bar or tick function);
 - **R3** `MetaTrader5` is imported once, as `import MetaTrader5 as mt5`, in `mt5_client.py`, and the alias
   never escapes;
 - **R4** nothing resolves a name at runtime (`getattr`, `__import__`, `importlib`, `eval`, `exec`, and the

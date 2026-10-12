@@ -238,7 +238,18 @@ def make() -> types.ModuleType:
             return None
         return tuple(row for row in fake.orders_history_result if unix_from <= row.time_done <= unix_to)
 
+    def copy_rates_range(symbol: Any, timeframe: Any, unix_from: Any, unix_to: Any) -> Any:
+        """The stored bars of that symbol whose opening minute is in the window,
+        inclusive at both ends, as rows read by key. What it was asked is kept, so
+        a test can hold the timeframe and the bounds to integers."""
+        fake.calls.append("copy_rates_range")
+        fake.rates_asked.append((symbol, timeframe, unix_from, unix_to))
+        if fake.rates_result is None:
+            return None
+        return [row for row in fake.rates_result.get(symbol, ()) if unix_from <= row["time"] <= unix_to]
+
     fake.symbol_info = symbol_info
+    fake.copy_rates_range = copy_rates_range
     fake.history_deals_get = history_deals_get
     fake.history_orders_get = history_orders_get
     reset(fake)
@@ -254,6 +265,8 @@ def reset(fake: Any) -> None:
     fake.positions_result = ()
     fake.deals_result = ()
     fake.orders_history_result = ()
+    fake.rates_result = {}
+    fake.rates_asked = []
     # A live market by default: each quote read moves on a second.
     fake.quote_step = 1
     fake.quote_bumps = 0

@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { PriceScaleSchema } from './instrument.ts'
+import { ScaledPriceSchema } from './primitives.ts'
 
 /**
  * **A `#result`'s exit, as its closing deal said it** — migration 0024, session EXIT-PRICE part 1 (D-458 …).
@@ -30,6 +31,13 @@ export const EXIT_FACT_COLUMNS = ['exit_price_scaled', 'exit_price_scale', 'exit
  */
 export const MAX_EXIT_PRICE_SCALE = 100_000_000
 export const ExitPriceScaleSchema = PriceScaleSchema.max(MAX_EXIT_PRICE_SCALE)
+
+/** **A `#result`'s exit, as its closing deal said it**, as the row declares it — 0024. MetaTrader's; never money. */
+export const EXIT_FACT_PAYLOAD = {
+  exit_price_scaled: ScaledPriceSchema.nullable().default(null),
+  exit_price_scale: ExitPriceScaleSchema.nullable().default(null),
+  exit_reason: ExitReasonSchema.nullable().default(null),
+}
 
 /**
  * **MetaTrader's `DEAL_REASON_SL` and `DEAL_REASON_TP`**, the only two of its reasons the journal tells apart.

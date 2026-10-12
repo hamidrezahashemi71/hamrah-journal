@@ -12,10 +12,12 @@ import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listLiveCardsFrom } from '../repository/card-batch.ts'
 import { readSyncFacts } from '../repository/sync-journal.ts'
+import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { loginOf, type DaySyncAnswer } from './day-sync.ts'
 import { historyWindowFor } from './deal-windows.ts'
 import { recordMeasuredClock } from './record-clock.ts'
+import { fillClosedExcursions } from './excursion-pass.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 
 /**
@@ -64,7 +66,7 @@ export async function readMissing(
  * Same rules as the day sync, because it is the same apply (`sync-apply.ts`): a preview, a fingerprint, one
  * transaction, tickets only from the client; an unmeasured clock or another login refuses it whole.
  */
-export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date()) {
+export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), bars: BarsSource = NO_BARS) {
   const answer = (accountId: string, signal: AbortSignal) => readMissing(source, db, accountId, now(), signal)
 
   return new Hono()
@@ -78,7 +80,15 @@ export function missingSyncRoutes(source: TerminalSource, db: Db, now: () => Dat
       const found = await answer(body.account, c.req.raw.signal)
       if (found === null) return c.json({ error: 'not found' } as const, 404)
       const outcome = applySync(db, found.account, found.answer, body, now())
-      if (outcome.status === 201) return c.json({ written: outcome.written }, 201)
+      if (outcome.status === 201) {
+        // The positions whose closes this confirm wrote take how far they went — the day sync's pass, after the write (D-477).
+        if (found.reading.state === 'present') {
+          const { deals, account: login } = found.reading.snapshot
+          const tickets = new Set(outcome.written.map((card) => card.mt5_ticket))
+          await fillClosedExcursions({ db, bars }, { account: found.account, login: login.number, deals, closings: deals.filter((deal) => tickets.has(deal.ticket)), now: now(), signal: c.req.raw.signal })
+        }
+        return c.json({ written: outcome.written }, 201)
+      }
       if (outcome.status === 400) return c.json({ error: outcome.error } as const, 400)
       return c.json({ error: outcome.error, answer: found.answer } as const, 409)
     })

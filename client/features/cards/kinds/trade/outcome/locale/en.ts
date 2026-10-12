@@ -1,5 +1,6 @@
 /**
  * A `#trade`'s outcome line (UX-2, D-382) — `FARSI_COPY_REVIEW.md` §39, **APPROVED by the owner, 2026-10-10**.
+ * `exitEfficiency` is §51's (EXIT-PRICE part 2).
  */
 const words = {
   title: 'Outcome',
@@ -14,6 +15,8 @@ const words = {
   /** Beside an R that cannot be given, when the trade has no stop when set. */
   rNote: 'no stop when set',
   atClose: 'Stop at close',
+  /** Realised move ÷ the most favourable move, beside MFE and MAE (EXIT-PRICE part 2). */
+  exitEfficiency: 'exit efficiency',
 }
 
 export default words

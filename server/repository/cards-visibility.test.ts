@@ -49,6 +49,10 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   // EXIT-PRICE part 1 (D-463): the one-time backfill, and only it. No page reads through either.
   'server/repository/card-exit.ts#fillExitFacts': 'the backfill fills a deleted result too: restoring it must bring back a whole card, and it stays deleted',
   'server/repository/card-exit.ts#countExitFacts': 'compares the journal with its pre-backfill image, row for row — the whole table on both sides',
+  // EXIT-PRICE part 2 (D-475): the excursion's fill and the backfill's two reads. No page reads through any of them.
+  'server/repository/card-excursion.ts#fillExcursions': 'names one card by id and ticket; the backfill fills a deleted trade too, so that restoring it brings back a whole card',
+  'server/repository/card-excursion.ts#listTradesWithoutExcursion': 'what the backfill reads: a deleted trade is filled too, and it stays deleted',
+  'server/repository/card-excursion.ts#countExcursions': 'compares the journal with its pre-backfill image — the whole table on both sides',
   'server/repository/card-exit.ts#journalShape': 'the same comparison: every card the journal holds, deleted ones too, against every card the image holds',
 }
 

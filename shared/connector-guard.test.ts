@@ -32,7 +32,17 @@ describe('R2 — the allow-list', () => {
   it.each([
     'mt5.symbol_select("X", True)',
     'mt5.login(1)',
-    'mt5.copy_rates_range()',
+    /**
+     * **Every other way to a price stays refused** (EXIT-PRICE part 2, D-474). `copy_rates_range` moved out of
+     * this list on 2026-10-12 by the owner's ruling, for M1 bars over a closed trade's window. These five are
+     * what keeps that one name from reading as "prices are allowed now": the two other bar functions take a
+     * count, and a tick is the live price the journal has never read (D-411).
+     */
+    'mt5.copy_rates_from("XAUUSD", 1, start, 10)',
+    'mt5.copy_rates_from_pos("XAUUSD", 1, 0, 10)',
+    'mt5.copy_ticks_from("XAUUSD", start, 10, 0)',
+    'mt5.copy_ticks_range("XAUUSD", unix_from, unix_to, 0)',
+    'mt5.symbol_info_tick("XAUUSD")',
     /**
      * **The history functions that stay refused** (day 21, narrowed again on 21C). `history_deals_get`
      * moved out of this list when the `#trade` fill came to read deals, and `history_orders_get`
@@ -53,8 +63,29 @@ describe('R2 — the allow-list', () => {
       'mt5.last_error()', 'mt5.orders_get()', 'mt5.positions_get()', 'mt5.symbol_info("XAUUSD")',
       'mt5.history_deals_get(unix_from, unix_to)',
       'mt5.history_orders_get(unix_from, unix_to)',
+      'mt5.copy_rates_range("XAUUSD", M1, unix_from, unix_to)',
     ].join('\n')
     expect(rulesIn(source)).toEqual([])
+  })
+
+  /**
+   * **A bar's fields, measured before `mt5_client.py` gained the call** (EXIT-PRICE part 2, guard first). A bar is a
+   * row of a numpy record, read by string key; `time`, `high` and `low` are the three the excursion needs, and the
+   * wire names them `time`, `high_scaled` and `low_scaled`.
+   *
+   * **`open` is the one that does not pass, and the second half holds that**: R8 refuses the name outside
+   * `stop_files.py` whether or not a dot precedes it, so `bar.open` is a violation and the read never takes a bar's
+   * open — nor its `spread`, which the owner ruled out of the arithmetic. The timeframe is the plain integer MetaTrader
+   * defines for M1, because `mt5.TIMEFRAME_M1` is an attribute of the module that is not on the list.
+   */
+  it('lets a bar’s time, high and low through as keys, and refuses its open by attribute', () => {
+    const keys = 'x = (bar["time"], bar["high"], bar["low"])'
+    const wireKeys = 'answer = {"symbol": 1, "timeframe": "M1", "bars": [{"time": 1, "high_scaled": 2, "low_scaled": 3}]}'
+
+    expect(rulesIn(keys)).toEqual([])
+    expect(rulesIn(wireKeys)).toEqual([])
+    expect(rulesIn('x = bar.open')).toEqual(['R8'])
+    expect(rulesIn('timeframe = mt5.TIMEFRAME_M1')).toEqual(['R2'])
   })
 
   /**

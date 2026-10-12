@@ -24,6 +24,11 @@ the read-only guard refuses one being added (R6).
                  samples the journal measures the broker clock from; 400 unless
                  both bounds are whole seconds and from < to; the same 503 and
                  502 as above
+  GET /bars?symbol=XAUUSD&from=<unix>&to=<unix>
+                 200 with that symbol's M1 bars in the window - each bar's time,
+                 high and low, at the symbol's scale (EXIT-PRICE part 2, D-474);
+                 400 without a symbol or unless the bounds are whole seconds
+                 and from < to; the same 503 and 502 as above
   GET /recorder-events?account=53196379
                  200 with the recorder's event files for that account, verbatim
                  (day 23C, D-371); no MetaTrader call, so no 503; 400 unless
@@ -126,6 +131,17 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                         )
                     else:
                         self._reply(200, client.deals(*window))
+                elif path == "/bars":
+                    query = parse_qs(parsed.query)
+                    symbol = (query.get("symbol") or [""])[0].strip()
+                    window = _window(query)
+                    if symbol == "" or window is None:
+                        self._reply(
+                            400,
+                            {"ok": False, "error": "GET /bars needs ?symbol=<symbol>&from=<unix>&to=<unix>, whole seconds, from < to"},
+                        )
+                    else:
+                        self._reply(200, client.bars(symbol, *window))
                 elif path == "/recorder-events":
                     account = _account(parse_qs(parsed.query))
                     if account is None:

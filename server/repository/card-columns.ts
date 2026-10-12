@@ -62,6 +62,10 @@ export const COLUMN_NAMES = [
   'author_label',
   'copied_from_account',
   'copied_from_day',
+  'mfe_price_scaled',
+  'mae_price_scaled',
+  'avg_exit_price_scaled',
+  'excursion_timeframe',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

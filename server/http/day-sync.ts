@@ -5,7 +5,7 @@ import { z } from 'zod'
 import { proposeDaySync } from '../../shared/day-sync/propose.ts'
 import type { DaySyncProposal } from '../../shared/day-sync/proposal.ts'
 import type { Account } from '../../shared/schemas/account.ts'
-import type { DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
+import type { Deal, DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
@@ -13,9 +13,11 @@ import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { readSyncFacts } from '../repository/sync-journal.ts'
+import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import type { StopReads } from '../../shared/day-sync/sync-input.ts'
+import { fillClosedExcursions } from './excursion-pass.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
 import { dealWindowFor, readsTheOpening } from './deal-windows.ts'
@@ -56,13 +58,14 @@ export interface DaySyncAnswer {
 
 const ApplySchema = z.strictObject({ day: LocalDaySchema, account: IdSchema, ...ChoicesShape })
 
-export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES) {
-  async function answer(day: string, accountId: string, signal: AbortSignal): Promise<{ readonly account: Account; readonly answer: DaySyncAnswer } | null> {
+export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS) {
+  /** `read` is what the excursion pass works from after a confirm: the login and the deals of this same reading. */
+  async function answer(day: string, accountId: string, signal: AbortSignal): Promise<{ readonly account: Account; readonly answer: DaySyncAnswer; readonly read: { readonly login: number; readonly deals: readonly Deal[] } | null } | null> {
     const account = getAccount(db, accountId)
     if (account === null) return null
     const window = dealWindowFor(day)
     const reading = await source.readDeals(window.from, window.to, signal)
-    if (reading.state !== 'present') return { account, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
+    if (reading.state !== 'present') return { account, read: null, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
     recordMeasuredClock(db, account, reading.snapshot, now()) // the clock's history, before 10-25 (23B-3)
     // Read before the journal's facts, not among them: nothing may be written between those facts and the proposal —
     // the live guard records on its own timer since 5L-B (`data-integrity-reviewer`).
@@ -78,7 +81,8 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       dayCards: listCardsByDay(db, account.id, day),
       stopReads,
     })
-    return { account, answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal) } }
+    const read = { login: reading.snapshot.account.number, deals: reading.snapshot.deals }
+    return { account, read, answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal) } }
   }
 
   return new Hono()
@@ -94,7 +98,12 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       const fresh = await answer(body.day, body.account, c.req.raw.signal)
       if (fresh === null) return c.json({ error: 'not found' } as const, 404)
       const outcome = applySync(db, fresh.account, fresh.answer, body, now())
-      if (outcome.status === 201) return c.json({ written: outcome.written }, 201)
+      if (outcome.status === 201) {
+        // After the sync's own transaction, and never able to fail it: a position closed in this window takes how far
+        // it went (EXIT-PRICE part 2, D-477). Awaited, so the day he then reads already shows it.
+        if (fresh.read !== null) await fillClosedExcursions({ db, bars, terminal: source }, { account: fresh.account, ...fresh.read, closings: fresh.read.deals, now: now(), signal: c.req.raw.signal })
+        return c.json({ written: outcome.written }, 201)
+      }
       if (outcome.status === 400) return c.json({ error: outcome.error } as const, 400)
       return c.json({ error: outcome.error, answer: fresh.answer } as const, 409)
     })

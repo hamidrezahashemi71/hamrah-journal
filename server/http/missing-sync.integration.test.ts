@@ -17,6 +17,7 @@ import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 import type { DaySyncAnswer } from './day-sync.ts'
 import { mountTerminal } from './terminal.ts'
+import type { BarsSource } from '../terminal/bars-source.ts'
 
 /**
  * **"Sync what's missing": every day since the account opened, one preview, one confirm** (day 23B-2). Written
@@ -65,7 +66,7 @@ const BEFORE = deal({ ticket: 'DEAL:900000003', order: 900_000_003, position_id:
 // be new money, ten `#balance` rows — `balance-rows.test.ts` and the reconciliation's acceptance hold that (23B-4).
 const TWO_DAYS: DealsSnapshot = { ...DEALS, deals: [BEFORE, OPEN, CLOSE], orders: [], balance_deals: [], balance_deal_times: [] }
 
-async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date) {
+async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date, bars?: BarsSource) {
   fake = createServer((request, response) => {
     asked.push(request.url ?? '')
     response.writeHead(200, { 'Content-Type': 'application/json' })
@@ -73,7 +74,7 @@ async function journal(snapshot: DealsSnapshot = TWO_DAYS, now?: () => Date) {
   })
   const source: TerminalSource = connectorAt(`http://127.0.0.1:${String(await listenFetchable(fake))}`)
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
-  mountTerminal(app, source, temp.db, now)
+  mountTerminal(app, source, temp.db, now, undefined, bars)
   const account = createAccount(temp.db, makeAccount({ name: 'Alpari_Demo_2', mt5_account_number: HIS_LOGIN, opened_on: '2026-10-05' }))
 
   const preview = async (): Promise<DaySyncAnswer> =>
@@ -118,6 +119,23 @@ describe('sync what is missing', () => {
       'RESULT', 'DEAL:900000002', trade?.id, 493,
     ])
     expect(rowsOf(await preview())).toEqual([])
+  })
+
+  /**
+   * **The trade a confirm closes takes how far it went** (EXIT-PRICE part 2, D-477) — the day sync's pass, here too.
+   * In at 4140.00 at noon on 10-05, out at 4140.00 at noon on 10-06: 1438 whole minutes between, 12:01 … 11:59.
+   */
+  it('fills the excursion of the trade whose close it wrote, across the two days', async () => {
+    const asked: [string, number, number][] = []
+    const bars: BarsSource = {
+      readBars: (symbol, from, to) => (asked.push([symbol, from, to]), Promise.resolve({
+        state: 'present', snapshot: { symbol, timeframe: 'M1', price_scale: 100, bars: [{ time: MIDNIGHT, high_scaled: 415_775, low_scaled: 413_210 }] },
+      })),
+    }
+    const { preview, apply, on } = await journal(TWO_DAYS, undefined, bars)
+    expect((await apply((await preview()).fingerprint, ['DEAL:900000001', 'DEAL:900000002'])).status).toBe(201)
+    expect(on('2026-10-05')[0]).toMatchObject({ mfe_price_scaled: 415_775, mae_price_scaled: 413_210, avg_exit_price_scaled: 414_000, excursion_timeframe: 'M1' })
+    expect(asked).toEqual([['XAUUSD', MIDNIGHT - 43_200 + 60, MIDNIGHT + 43_200 - 60]])
   })
 
   it('puts each card after the last one already on its own day', async () => {

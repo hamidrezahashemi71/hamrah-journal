@@ -22,6 +22,7 @@ import { guardEnabled, startGuardLoop } from './live/loop.ts'
 import { createNotifyFiles, notifyFolder } from './live/notify-files.ts'
 import { createGuard } from './live/tick.ts'
 import { createToast } from './live/toast.ts'
+import { createBarsSource } from './terminal/bars-source.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 import { createLiveSource } from './terminal/live-source.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
@@ -148,7 +149,9 @@ const app = createApp({
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
 const terminal = createTerminalSource(CONNECTOR_URL)
 const stopFiles = createStopFileSource(CONNECTOR_URL)
-mountTerminal(app, terminal, db, undefined, stopFiles)
+// The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2): asked for only after a sync or a recording wrote a close.
+const bars = createBarsSource(CONNECTOR_URL)
+mountTerminal(app, terminal, db, undefined, stopFiles, bars)
 
 /**
  * **The live risk guard** (5L-A, D-386): the one thing in this process that reads MetaTrader on a timer, by the owner's
@@ -160,7 +163,7 @@ const newId = (): string => crypto.randomUUID()
 // Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
 const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(process.env)), toast: createToast(), newId })
 // The cards the guard writes by itself take the day's first backup as a write through the app does (5L-B, D-212).
-const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, stops: stopFiles, now: () => new Date(), newId, deliver, afterWrite: () => { dailyBackup.afterWrite() } })
+const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, bars, stops: stopFiles, now: () => new Date(), newId, deliver, afterWrite: () => { dailyBackup.afterWrite() } })
 mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
 if (GUARD_ON) startGuardLoop(guard)
 

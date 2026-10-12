@@ -8,6 +8,7 @@ import { AUTHOR_LABEL_MAX } from '../../shared/schemas/card-authorship.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard, listAllCards, updateCard } from '../repository/cards.ts'
+import { cardBefore0026 } from '../test-support/cards-before-0026.ts'
 import { cardBefore0025, INSTANT, makeAccount, makeCard, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -64,10 +65,8 @@ describe('0025 on a journal that already exists', () => {
     fs.rmSync(scratch, { recursive: true, force: true })
   })
 
-  it('is the one after 0024, and the last', () => {
-    const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
+  it('is the one after 0024', () => {
     expect(BEFORE.at(-1)).toBe('0024_result_exit.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
   })
 
   /** His journal at 0024: an analysis, a note, and a trade with the result that settles it. */
@@ -88,8 +87,9 @@ describe('0025 on a journal that already exists', () => {
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect(rootPage()).toEqual(before)
-    // The fixtures hold null in all four, so equality is "every old value kept, every new column blank".
-    for (const card of cards) expect(getCard(journal, card.id)).toEqual(card)
+    // The fixtures hold null in all four, so equality is "every old value kept, every new column blank". Read raw,
+    // and without 0026's columns: this journal stops at 0025, and `getCard` names every column there is today.
+    for (const card of cards) expect(journal.prepare('SELECT * FROM cards WHERE id = ?').get(card.id)).toEqual(cardBefore0026(card))
     for (const column of NEW) expect(journal.prepare(`SELECT COUNT(*) AS filled FROM cards WHERE ${column} IS NOT NULL`).get()).toEqual({ filled: 0 })
     expect(journal.pragma('foreign_key_check')).toEqual([])
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])

@@ -35,6 +35,10 @@ class StubClient:
         self.asked.append((unix_from, unix_to))
         return self._answer()
 
+    def bars(self, symbol, unix_from, unix_to):
+        self.asked.append((symbol, unix_from, unix_to))
+        return self._answer()
+
     def recorder_events(self, account):
         self.asked.append(account)
         return self._answer()
@@ -94,6 +98,7 @@ def test_health_says_which_code_is_running(serve):
     assert body["allow_list"] == [
         "initialize", "shutdown", "terminal_info", "account_info", "last_error",
         "orders_get", "positions_get", "symbol_info", "history_deals_get", "history_orders_get",
+        "copy_rates_range",
     ]
 
 
@@ -188,6 +193,49 @@ class TestDeals:
 
     def test_an_mt5_fault_carries_no_conversion_reason(self, serve):
         status, body = request(serve(Mt5Error("the deal history could not be read")) + "/deals?from=1&to=2")
+        assert status == 502 and "reason" not in body
+
+
+class TestBars:
+    """EXIT-PRICE part 2 (D-474). What a bar holds is test_bars.py's; here, only
+    that the query is parsed strictly and the answer passed through."""
+
+    def test_answers_the_window(self, serve):
+        wire = {"symbol": "XAUUSD", "timeframe": "M1", "price_scale": 100, "bars": []}
+        assert request(serve(wire) + "/bars?symbol=XAUUSD&from=1791286560&to=1791287040") == (200, wire)
+
+    def test_passes_the_symbol_and_the_bounds_as_integers(self, serve):
+        url = serve({})
+        request(url + "/bars?symbol=XAUUSD&from=1791286560&to=1791287040")
+        assert serve.clients[-1].asked == [("XAUUSD", 1791286560, 1791287040)]
+
+    @pytest.mark.parametrize(
+        "query",
+        [
+            "",
+            "?from=1&to=2",  # no symbol
+            "?symbol=&from=1&to=2",
+            "?symbol=XAUUSD",
+            "?symbol=XAUUSD&from=1.5&to=2",  # not a whole second
+            "?symbol=XAUUSD&from=2&to=1",  # backwards
+            "?symbol=XAUUSD&from=1&to=1",  # empty
+        ],
+    )
+    def test_a_query_it_cannot_read_is_400_and_asks_nothing(self, serve, query):
+        url = serve({})
+        assert request(url + "/bars" + query)[0] == 400
+        assert serve.clients[-1].asked == []
+
+    def test_absent_terminal_is_503(self, serve):
+        status, body = request(serve(TerminalAbsent("not running")) + "/bars?symbol=XAUUSD&from=1&to=2")
+        assert (status, body["reason"]) == (503, "terminal")
+
+    def test_a_conversion_refusal_is_named_as_one(self, serve):
+        status, body = request(serve(NormalizeError("price does not fit")) + "/bars?symbol=XAUUSD&from=1&to=2")
+        assert (status, body["reason"]) == (502, "conversion")
+
+    def test_an_mt5_fault_carries_no_conversion_reason(self, serve):
+        status, body = request(serve(Mt5Error("the bars could not be read")) + "/bars?symbol=XAUUSD&from=1&to=2")
         assert status == 502 and "reason" not in body
 
 

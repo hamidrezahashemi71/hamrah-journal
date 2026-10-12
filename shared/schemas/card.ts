@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
 import { assertAuthorship, AUTHORSHIP_COLUMNS, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
-import { assertExitPriceHasItsScale, ExitPriceScaleSchema, ExitReasonSchema } from './exit-facts.ts'
+import { assertExcursionIsWhole, EXCURSION_COLUMNS, EXCURSION_PAYLOAD } from './excursion-facts.ts'
+import { assertExitPriceHasItsScale, EXIT_FACT_COLUMNS, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -163,10 +164,8 @@ export const CardRowSchema = z.strictObject({
   plan_adherence: PlanAdherenceSchema.nullable().default(null),
   mistake_tags: MistakeTagsSchema.nullable().default(null),
   mt5_position_ticket: PositionTicketSchema.nullable().default(null),
-  /** **A `#result`'s exit, as its closing deal said it** — 0024 (`exit-facts.ts`). MetaTrader's; never money. */
-  exit_price_scaled: ScaledPriceSchema.nullable().default(null),
-  exit_price_scale: ExitPriceScaleSchema.nullable().default(null),
-  exit_reason: ExitReasonSchema.nullable().default(null),
+  ...EXIT_FACT_PAYLOAD, // a #result's exit, as its closing deal said it — 0024 (`exit-facts.ts`)
+  ...EXCURSION_PAYLOAD, // how far a closed #trade went for and against him — 0026 (`excursion-facts.ts`)
   ...AUTHORSHIP_PAYLOAD, // who wrote an #analysis or a #note, and where a pasted one came from — 0025 (`card-authorship.ts`)
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
@@ -210,7 +209,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'pyramid_id',
   'leg_index',
   'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
-  'exit_price_scaled', 'exit_price_scale', 'exit_reason', ...AUTHORSHIP_COLUMNS,
+  ...EXIT_FACT_COLUMNS, ...AUTHORSHIP_COLUMNS, ...EXCURSION_COLUMNS,
 ] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
@@ -245,6 +244,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertAnswersBelongToSetup(row, ctx)
   assertExitPriceHasItsScale(row, ctx)
   assertAuthorship(row, ctx)
+  assertExcursionIsWhole(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>
