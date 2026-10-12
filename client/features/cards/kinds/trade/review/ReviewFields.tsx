@@ -3,9 +3,10 @@ import { useId } from 'react'
 import { MISTAKES } from '../../../../../../shared/mistakes/index.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import { PLAN_ADHERENCES } from '../../../../../../shared/schemas/trade-review.ts'
-import { checklistOf, SETUPS } from '../../../../../../shared/setups/index.ts'
+import { checklistOf, pickableSetups } from '../../../../../../shared/setups/index.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { Field, Select } from '../../../../../design/index.ts'
+import { useSettingsLists } from '../../../../settings/lists.ts'
 import { useDayCards } from '../../../dayCards.ts'
 import { REVIEW_WORDS } from './locale/index.ts'
 import { setupShown, withAnswer, withMistake, type ReviewState } from './reviewState.ts'
@@ -19,6 +20,9 @@ import styles from './Review.module.css'
  *
  * Plain selects and checkboxes, so the keyboard reaches every one in order. The checklist is drawn only for a setup
  * that has one. A leg whose own setup is blank says which setup it counts under — its pyramid's first leg's.
+ *
+ * The setups and their checklists are the Settings page's (SET-1): the select offers the ones he still trades, and
+ * the one this card already names even if he has retired it since — opening an old card never drops its setup.
  */
 export function ReviewFields({ card, pyramid, review, onChange }: {
   card: Pick<Card, 'id' | 'pyramid_id'> | undefined
@@ -30,18 +34,19 @@ export function ReviewFields({ card, pyramid, review, onChange }: {
   const words = useWords(REVIEW_WORDS)
   const ticks = useId()
   const inherited = setupShown(card, null, pyramid === '' ? null : pyramid, useDayCards())
-  const items = checklistOf(review.setup === '' ? null : review.setup)
+  const { setups } = useSettingsLists()
+  const items = checklistOf(setups, review.setup === '' ? null : review.setup)
 
   return (
     <>
       <Field
         label={words.setup.label}
-        {...(review.setup === '' && inherited !== null ? { hint: `${setupName(inherited.id, words)} — ${words.setup.inherited}` } : {})}
+        {...(review.setup === '' && inherited !== null ? { hint: `${setupName(inherited.id, words, setups)} — ${words.setup.inherited}` } : {})}
       >
         {({ id, describedBy, invalid }) => (
           <Select id={id} aria-describedby={describedBy} invalid={invalid} value={review.setup} data-review="setup" onChange={(event) => { onChange({ ...review, setup: event.target.value }) }}>
             <option value="">{words.setup.blank}</option>
-            {SETUPS.map((setup) => <option key={setup.id} value={setup.id}>{setupName(setup.id, words)}</option>)}
+            {pickableSetups(setups, review.setup === '' ? null : review.setup).map((setup) => <option key={setup.id} value={setup.id}>{setupName(setup.id, words, setups)}</option>)}
           </Select>
         )}
       </Field>
@@ -50,7 +55,7 @@ export function ReviewFields({ card, pyramid, review, onChange }: {
         <fieldset className={styles.group} data-review="checklist">
           <legend className={styles.legend}>{words.checklist.title}</legend>
           {items.map((item) => (
-            <Field key={item} label={itemLabel(review.setup, item, words)}>
+            <Field key={item} label={itemLabel(review.setup, item, setups)}>
               {({ id, describedBy, invalid }) => (
                 <Select id={id} aria-describedby={describedBy} invalid={invalid} value={review.answers[item] ?? ''} data-review-item={item} onChange={(event) => { onChange(withAnswer(review, item, event.target.value)) }}>
                   <option value="">{words.answer.blank}</option>

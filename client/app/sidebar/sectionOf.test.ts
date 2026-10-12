@@ -11,6 +11,7 @@ describe('sectionOf', () => {
     ['#/accounts', 'accounts'],
     ['#/accounts?backups', 'accounts'],
     ['#/backups', 'backups'],
+    ['#/settings', 'settings'],
     ['#/', 'accounts'],
     ['#/archived', 'archived'],
     ['#/terminal', 'terminal'],

@@ -1,18 +1,29 @@
 import { describe, expect, it } from 'vitest'
 
-import { checklistOf, effectiveSetup, getSetup, hasOwnExitPlan, NO_SETUP_ID, SETUP_IDS } from '../setups/index.ts'
+import { SETUPS_BEFORE_0029 } from '../settings-before-0029.ts'
+import { checklistOf, effectiveSetup, getSetup, hasOwnExitPlan, NO_SETUP_ID, pickableSetups, setupTitle } from '../setups/index.ts'
 import { CreateCardInputSchema, UpdateCardInputSchema } from './card-input.ts'
 import { CardSchema } from './card.ts'
-import { mistakeTagsOf } from './trade-review.ts'
+import { SetupSchema, type Setup } from './setup.ts'
+import { answersOutsideSetup, mistakeTagsOf } from './trade-review.ts'
 
 /**
- * **How a trade was taken, as the row and the request hold it** (migration 0023, session 6) — and the setup registry
- * the row reads.
+ * **How a trade was taken, as the row and the request hold it** (migration 0023, session 6) — and the setups the
+ * answers are read against.
  *
- * Red-proofs, each run against this file alone (five): an answer to an item the setup does not have accepted; an empty
- * answers object accepted (blank must be null, one way); `setup_id` allowed on a kind that is not a trade;
- * `mt5_position_ticket` accepted by the patch; an unknown setup id accepted — each turned a case below red.
+ * **Rewritten in SET-1 (0029), nothing weakened.** The setups were a code registry and are now rows, so every read
+ * here is given the list — the two rows 0029 seeds, which are the registry's two entries under the same ids. Two rules
+ * left `CardSchema` because a row schema may not read a table, and each is held where it went:
+ *   - "an answer belongs to its setup's checklist" is `answersOutsideSetup`, below, and is refused at the write by
+ *     `card-refusals.ts` (`settings.integration.test.ts`) and before a restore (`trade-review-restore…`);
+ *   - "the setup is one the list holds" is the table's foreign key (`migrate-settings-tables…`), and the same two.
+ *
+ * Red-proofs, each run against this file alone: `answersOutsideSetup` answering none for an item the setup lacks; an
+ * empty answers object accepted (blank must be null, one way); `setup_id` allowed on a kind that is not a trade;
+ * `mt5_position_ticket` accepted by the patch; `pickableSetups` dropping the card's own retired setup; "no setup"
+ * allowed a checklist by `SetupSchema` — each turned a case below red.
  */
+const SETUPS = SETUPS_BEFORE_0029
 const trade = {
   id: '0f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b', account_id: '11112f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b', day: '2026-10-11', kind: 'TRADE',
   occurred_at: '2026-10-11T17:30:00+03:30', timeframe: 'M5', body: '', profit_minor: null, loss_minor: null,
@@ -23,19 +34,53 @@ const issuesOf = (row: object): string[] => {
   return parsed.success ? [] : parsed.error.issues.map((issue) => `${issue.path.join('.')}: ${issue.message}`)
 }
 
-describe('the setup registry', () => {
-  it('begins with SP2L v1.0 and "no setup", and SP2L v1.0 carries the eight entry items and its own exit plan', () => {
-    expect(SETUP_IDS).toEqual(['SP2L@1.0', NO_SETUP_ID])
-    expect(getSetup('SP2L@1.0')).toMatchObject({ name: 'SP2L v1.0', ownExitPlan: true })
-    expect(checklistOf('SP2L@1.0')).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
-    expect(getSetup(NO_SETUP_ID)).toMatchObject({ name: null, ownExitPlan: false, checklist: [] })
+describe('the setups every journal begins with', () => {
+  it('are SP2L v1.0 and "no setup", under the registry’s own ids — and SP2L v1.0 carries the eight entry items and its own exit plan', () => {
+    expect(SETUPS.map((setup) => setup.id)).toEqual(['SP2L@1.0', NO_SETUP_ID])
+    expect(getSetup(SETUPS, 'SP2L@1.0')).toMatchObject({ name: 'SP2L', version: '1.0', own_exit_plan: 1 })
+    // Shown exactly as the registry named it: `SP2L v1.0`.
+    expect(setupTitle(getSetup(SETUPS, 'SP2L@1.0') as Setup)).toBe('SP2L v1.0')
+    expect(checklistOf(SETUPS, 'SP2L@1.0')).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
+    expect(getSetup(SETUPS, NO_SETUP_ID)).toMatchObject({ name: null, version: null, own_exit_plan: 0, checklist: [] })
+    expect(setupTitle(getSetup(SETUPS, NO_SETUP_ID) as Setup)).toBeNull()
+    // And each is a row the schema — and so the table — takes.
+    for (const setup of SETUPS) expect(SetupSchema.safeParse(setup).success, setup.id).toBe(true)
   })
 
   it('gives an untagged card no checklist and no exception — not tagged is not SP2L', () => {
-    expect(checklistOf(null)).toEqual([])
-    expect(hasOwnExitPlan(null)).toBe(false)
-    expect(hasOwnExitPlan(NO_SETUP_ID)).toBe(false)
-    expect(hasOwnExitPlan('SP2L@1.0')).toBe(true)
+    expect(checklistOf(SETUPS, null)).toEqual([])
+    expect(hasOwnExitPlan(SETUPS, null)).toBe(false)
+    expect(hasOwnExitPlan(SETUPS, NO_SETUP_ID)).toBe(false)
+    expect(hasOwnExitPlan(SETUPS, 'SP2L@1.0')).toBe(true)
+  })
+
+  it('gives a setup the list does not hold no checklist and no exception either — never a throw', () => {
+    expect(getSetup(SETUPS, 'SP2L@9.9')).toBeNull()
+    expect(checklistOf(SETUPS, 'SP2L@9.9')).toEqual([])
+    expect(hasOwnExitPlan(SETUPS, 'SP2L@9.9')).toBe(false)
+    expect(checklistOf([], 'SP2L@1.0')).toEqual([])
+  })
+
+  it('offers a picker every setup he still trades, and a retired one only to the card that already names it', () => {
+    const retired: Setup = { ...(getSetup(SETUPS, 'SP2L@1.0') as Setup), retired_at: '2026-10-12T18:00:00+03:30' }
+    const list = [retired, getSetup(SETUPS, NO_SETUP_ID) as Setup]
+    expect(pickableSetups(SETUPS, null).map((setup) => setup.id)).toEqual(['SP2L@1.0', NO_SETUP_ID])
+    expect(pickableSetups(list, null).map((setup) => setup.id)).toEqual([NO_SETUP_ID])
+    expect(pickableSetups(list, NO_SETUP_ID).map((setup) => setup.id)).toEqual([NO_SETUP_ID])
+    expect(pickableSetups(list, 'SP2L@1.0').map((setup) => setup.id)).toEqual(['SP2L@1.0', NO_SETUP_ID])
+  })
+
+  it('holds "no setup" to having no name, no version, no exit plan, no checklist and no retirement', () => {
+    const none = getSetup(SETUPS, NO_SETUP_ID) as Setup
+    expect(SetupSchema.safeParse({ ...none, name: 'None', version: '1' }).success).toBe(false)
+    expect(SetupSchema.safeParse({ ...none, own_exit_plan: 1 }).success).toBe(false)
+    expect(SetupSchema.safeParse({ ...none, retired_at: '2026-10-12T18:00:00+03:30' }).success).toBe(false)
+    expect(SetupSchema.safeParse({ ...none, checklist: [{ item_id: '1', wording: 'x' }] }).success).toBe(false)
+    // And every other setup to having both a name and a version, and each item id once.
+    const sp2l = getSetup(SETUPS, 'SP2L@1.0') as Setup
+    expect(SetupSchema.safeParse({ ...sp2l, name: null, version: null }).success).toBe(false)
+    expect(SetupSchema.safeParse({ ...sp2l, version: null }).success).toBe(false)
+    expect(SetupSchema.safeParse({ ...sp2l, checklist: [{ item_id: '1', wording: 'a' }, { item_id: '1', wording: 'b' }] }).success).toBe(false)
   })
 
   it('counts a leg under its first leg’s setup until it names its own', () => {
@@ -52,10 +97,24 @@ describe('a trade’s review on the row', () => {
     expect(CardSchema.parse(answered)).toMatchObject(answered)
   })
 
-  it('refuses an answer to an item the card’s setup does not have — and any answer on a card with no setup', () => {
-    expect(issuesOf({ ...trade, setup_id: NO_SETUP_ID, checklist_answers: { 1: 'YES' } })).toEqual(['checklist_answers.1: this setup has no such checklist item'])
-    expect(issuesOf({ ...trade, checklist_answers: { 1: 'YES' } })).toEqual(['checklist_answers.1: this setup has no such checklist item'])
-    expect(issuesOf({ ...trade, setup_id: 'SP2L@1.0', checklist_answers: { 9: 'YES' } })).toEqual(['checklist_answers.9: this setup has no such checklist item'])
+  /**
+   * The rule `CardSchema` held until 0029, as the pure function it now is — the same three cases, each naming the item
+   * that does not belong. What refuses a card for it is the repository, at every write (`settings.integration.test.ts`).
+   */
+  it('finds an answer to an item the card’s setup does not have — and any answer on a card with no setup', () => {
+    expect(answersOutsideSetup({ 1: 'YES' }, checklistOf(SETUPS, NO_SETUP_ID))).toEqual(['1'])
+    expect(answersOutsideSetup({ 1: 'YES' }, checklistOf(SETUPS, null))).toEqual(['1'])
+    expect(answersOutsideSetup({ 9: 'YES' }, checklistOf(SETUPS, 'SP2L@1.0'))).toEqual(['9'])
+    expect(answersOutsideSetup({ 1: 'YES', 9: 'NO', 8: 'NO' }, checklistOf(SETUPS, 'SP2L@1.0'))).toEqual(['9'])
+    // And finds nothing where there is nothing wrong: every item of the setup, and no answers at all.
+    expect(answersOutsideSetup({ 1: 'YES', 8: 'NO' }, checklistOf(SETUPS, 'SP2L@1.0'))).toEqual([])
+    expect(answersOutsideSetup(null, checklistOf(SETUPS, NO_SETUP_ID))).toEqual([])
+  })
+
+  /** Membership left the row schema with the registry: the shape is all it asks, so a setup he retires or one a backup predates still reads. */
+  it('still reads a card whose setup the list does not hold: a read never depends on the list', () => {
+    expect(issuesOf({ ...trade, setup_id: 'SP2L@9.9' })).toEqual([])
+    expect(issuesOf({ ...trade, setup_id: '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b', checklist_answers: { a1: 'YES' } })).toEqual([])
   })
 
   it('holds blank one way: null, never an empty object, an empty list, or the word "no" for not answered', () => {
@@ -64,8 +123,11 @@ describe('a trade’s review on the row', () => {
     expect(issuesOf({ ...trade, setup_id: 'SP2L@1.0', checklist_answers: { 1: 'BLANK' } })).not.toEqual([])
   })
 
-  it('refuses a setup, an answer or a tag the registries do not have, and a tag listed twice or out of order', () => {
-    expect(issuesOf({ ...trade, setup_id: 'SP2L@9.9' })).not.toEqual([])
+  it('refuses a setup id that is not an id, an answer or a tag the registry does not have, and a tag listed twice or out of order', () => {
+    expect(issuesOf({ ...trade, setup_id: '' })).not.toEqual([])
+    expect(issuesOf({ ...trade, setup_id: 'x'.repeat(41) })).not.toEqual([])
+    expect(issuesOf({ ...trade, setup_id: 7 })).not.toEqual([])
+    expect(issuesOf({ ...trade, setup_id: 'SP2L@1.0', checklist_answers: { 'Item 1': 'YES' } })).not.toEqual([])
     expect(issuesOf({ ...trade, plan_adherence: 'MOSTLY' })).not.toEqual([])
     expect(issuesOf({ ...trade, mistake_tags: ['SLEEPY'] })).not.toEqual([])
     expect(issuesOf({ ...trade, mistake_tags: ['CHASED', 'CHASED'] })).not.toEqual([])

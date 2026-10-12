@@ -1,13 +1,16 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { planLinkRefusal, settlesLinkRefusal } from '../../shared/card-kinds/link.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { answersOutsideSetup, NO_SUCH_CHECKLIST_ITEM } from '../../shared/schemas/trade-review.ts'
 import type { LinkTargets } from './cards.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 import { getCard } from './cards.ts'
 import { getCardInAnyState } from './deleted-cards.ts'
+import { hasAiSource } from './ai-sources.ts'
 import { WriteRefused } from './refusals.ts'
+import { checklistItemIds } from './setups.ts'
 
 /**
  * **The rules a card write must pass that a CHECK constraint cannot express**, and the types that carry
@@ -155,4 +158,30 @@ export function refuseRecordedStopEdit(card: Card | null, patch: Readonly<Record
   if (card === null || card.stop_source === null || !('stop_price_scaled' in patch)) return card
   if (patch.stop_price_scaled === card.stop_price_scaled) return card
   throw new CardNotEditable(`this stop was recorded from ${STOP_SOURCE_WORDS[card.stop_source]} when it was set — risk is computed from it, so it is not edited`)
+}
+
+/** A card naming a setup or an AI source the Settings lists do not hold, or answering an item its setup does not have. */
+export class CardSettingRefused extends WriteRefused {
+  override name = 'CardSettingRefused'
+}
+
+/**
+ * **A card's setup and its AI source are rows of the two Settings lists, and its checklist answers are its setup's**
+ * (0029, SET-1). The first two are the table's foreign keys; they are said here first so the refusal is a sentence and
+ * not `FOREIGN KEY constraint failed`. The third was `CardSchema`'s until the setups became rows — a row schema may
+ * not read a table — and is the repository's now, for D-087's reason: a guarantee that lives in the caller is a
+ * property of who calls, and a restore calls `createCard` directly.
+ *
+ * On create and on every update: all three are his to change. A retired setup or a hidden source is still a row, and a
+ * card may go on naming it — retiring is about the pickers, not about what was true of a trade.
+ */
+export function assertSettingsKnown(db: Db, row: Card): void {
+  if (row.setup_id !== null) {
+    const items = checklistItemIds(db, row.setup_id)
+    if (items === null) throw new CardSettingRefused('this card names a setup that is not in the Settings list')
+    if (answersOutsideSetup(row.checklist_answers, items).length > 0) throw new CardSettingRefused(NO_SUCH_CHECKLIST_ITEM)
+  }
+  if (row.author_source_id !== null && !hasAiSource(db, row.author_source_id)) {
+    throw new CardSettingRefused('this card names an AI source that is not in the Settings list')
+  }
 }

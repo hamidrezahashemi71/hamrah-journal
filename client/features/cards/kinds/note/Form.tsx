@@ -63,7 +63,7 @@ export function NoteForm({
         autoFocus
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />
-      <AuthorField state={author} {...(errors.author_label !== undefined ? { error: errors.author_label } : {})} />
+      <AuthorField state={author} {...(errors.author_source_id !== undefined ? { error: errors.author_source_id } : {})} />
     </CardFormFrame>
   )
 }

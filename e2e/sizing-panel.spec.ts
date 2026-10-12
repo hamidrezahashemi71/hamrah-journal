@@ -279,3 +279,27 @@ test.describe('in Farsi', () => {
     await expect(page.locator('[data-budget]')).not.toContainText('فقط از رابط')
   })
 })
+
+/**
+ * **The account's one definition is the panel's symbol whenever it arrives** (SET-1, D-516). The definitions are read
+ * by the page, the guard's status by its own timer: the panel can be drawn before its definitions are there. It used to
+ * seed its symbol once, at that moment — so a late list left the state blank under a select showing its only option,
+ * and the panel sized nothing while looking chosen. Here the definitions are held back a full second on purpose.
+ *
+ * Red-proof, against this spec alone: the symbol seeded into `useState` again — this case went red, on the source line.
+ */
+test('takes the account’s one definition as its symbol even when the definitions arrive after the panel is drawn', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'FeneFX late', NO_RULES)
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf()))
+  await page.route(`**/api/accounts/${accountId}/instruments`, async (route: Route) => {
+    await new Promise((resolve) => setTimeout(resolve, 1_000))
+    await route.fulfill({ json: [{ ...FENEFX_GOLD, account_id: accountId }] })
+  })
+  await openDayOf(page, accountId, today)
+
+  const panel = page.locator('[data-sizing]')
+  await panel.locator('summary').click()
+  await expect(panel.locator('[data-sizing-input="symbol"]')).toHaveValue('XAUUSD')
+  await expect(panel.locator('[data-sizing-source="XAUUSD"]')).toContainText('Definition of “FeneFX late”')
+})

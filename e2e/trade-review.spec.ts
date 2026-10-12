@@ -57,8 +57,8 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   await expect(dialog(page).locator('[data-review-item]')).toHaveCount(8)
   for (const item of await dialog(page).locator('[data-review-item]').all()) await expect(item).toHaveValue('')
 
-  await box(page, 'M15 trend is with the trade').selectOption({ label: 'Yes' })
-  await box(page, 'Inside the time window (09:30–12:00 New York)').selectOption({ label: 'No' })
+  await box(page, 'روند M15 هم‌جهت است').selectOption({ label: 'Yes' })
+  await box(page, 'داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک)').selectOption({ label: 'No' })
   await box(page, 'Did I follow my plan?').selectOption({ label: 'Partly' })
   await box(page, 'Moved stop away').check()
   await box(page, 'Chased / entered late').check()
@@ -76,9 +76,9 @@ test('a trade is tagged in its form, its folded row says setup · plan · mistak
   // --- Reopened, the form shows what the row holds — and an item he did not answer is still "not answered".
   await page.locator('ol > li').filter({ hasText: '#trade' }).getByRole('button', { name: 'Edit' }).click()
   await expect(box(page, 'Setup')).toHaveValue('SP2L@1.0')
-  await expect(box(page, 'M15 trend is with the trade')).toHaveValue('YES')
-  await expect(box(page, 'Inside the time window (09:30–12:00 New York)')).toHaveValue('NO')
-  await expect(box(page, 'Not an EGAP')).toHaveValue('')
+  await expect(box(page, 'روند M15 هم‌جهت است')).toHaveValue('YES')
+  await expect(box(page, 'داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک)')).toHaveValue('NO')
+  await expect(box(page, 'EGAP نیست')).toHaveValue('')
   await expect(box(page, 'Did I follow my plan?')).toHaveValue('PARTLY')
   await expect(box(page, 'Moved stop away')).toBeChecked()
   await expect(box(page, 'Oversized')).not.toBeChecked()

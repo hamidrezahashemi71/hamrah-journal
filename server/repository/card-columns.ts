@@ -59,7 +59,7 @@ export const COLUMN_NAMES = [
   'exit_price_scale',
   'exit_reason',
   'author',
-  'author_label',
+  'author_source_id',
   'copied_from_account',
   'copied_from_day',
   'mfe_price_scaled',

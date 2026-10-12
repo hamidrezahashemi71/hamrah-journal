@@ -6,7 +6,7 @@ import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
-import { assertLinkAllowed, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
+import { assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -75,6 +75,7 @@ export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Car
   const row = CardSchema.parse(card)
   assertLinkAllowed(db, row, links)
   assertTicketFree(db, row)
+  assertSettingsKnown(db, row)
   db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(rowOfCard(row))
   return row
 }
@@ -210,6 +211,7 @@ export function updateCard(
     Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
   )
   const next = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
+  assertSettingsKnown(db, next)
 
   db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
 

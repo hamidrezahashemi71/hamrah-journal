@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 import { MISTAKE_IDS } from '../mistakes/index.ts'
-import { checklistOf, SETUP_IDS } from '../setups/index.ts'
+import { ChecklistItemIdSchema, SetupIdSchema } from './setup.ts'
 
 /**
  * **How a `#trade` was taken: its setup, the setup's entry checklist, whether he followed his plan, and his mistakes**
@@ -11,15 +11,21 @@ import { checklistOf, SETUP_IDS } from '../setups/index.ts'
  * Structured, never parsed from his note: the statistics will group by each.
  */
 
-/** A setup with its version, from `shared/setups` — the list is the registry's, so a new one needs no migration. */
-export const SetupIdSchema = z.enum(SETUP_IDS)
+/**
+ * **Which setup, by its id** — a shape, not a list. Until 0029 this was `z.enum` over a code registry; the setups are
+ * now rows he edits (`schemas/setup.ts`, SET-1), and **a card must read whatever the list holds**: a row schema that
+ * asked the list would make every read of the journal depend on it. That the id names a real setup is the table's
+ * foreign key (`setup_is_one_of_the_setups`), said in words by `card-refusals.ts` before the write and by
+ * `settings-before-0029.ts` before a restore.
+ */
+export { SetupIdSchema }
 
 export const ChecklistAnswerSchema = z.enum(['YES', 'NO'])
 export type ChecklistAnswer = z.infer<typeof ChecklistAnswerSchema>
 
 /** Item id → answer. An item he has not answered has no key. Which ids are legal is the card's setup's to say. */
 export const ChecklistAnswersSchema = z
-  .record(z.string().regex(/^[0-9a-z]{1,8}$/), ChecklistAnswerSchema)
+  .record(ChecklistItemIdSchema, ChecklistAnswerSchema)
   .refine((answers) => Object.keys(answers).length > 0, 'no answers is null, not an empty object')
 export type ChecklistAnswers = z.infer<typeof ChecklistAnswersSchema>
 
@@ -45,15 +51,19 @@ export function mistakeTagsOf(tags: readonly string[]): MistakeTags | null {
   return ordered.length === 0 ? null : ordered
 }
 
+/** What an answer that belongs to no item of its setup is refused with — one sentence, wherever it is said. */
+export const NO_SUCH_CHECKLIST_ITEM = 'this setup has no such checklist item'
+
 /**
  * **A checklist answer belongs to the card's setup** — an answer to an item the setup does not have is refused, so a
- * card can never carry SP2L's answers under another setup's name. Skipped while there are no answers.
+ * card can never carry SP2L's answers under another setup's name. Empty while there are no answers.
+ *
+ * Pure, and given the setup's items: since 0029 they are rows, so this is no longer part of `CardSchema` (a row schema
+ * may not read a table). It is asked at every write, by the repository (`card-refusals.ts`), and of every card of a
+ * backup before a restore (`settings-before-0029.ts`) — the two places a card can come from.
+ *
+ * @returns the answered item ids the setup does not have.
  */
-export function assertAnswersBelongToSetup(row: { setup_id: string | null; checklist_answers: ChecklistAnswers | null }, ctx: z.RefinementCtx): void {
-  if (row.checklist_answers === null) return
-  const items = checklistOf(row.setup_id)
-  for (const item of Object.keys(row.checklist_answers)) {
-    if (items.includes(item)) continue
-    ctx.addIssue({ code: 'custom', path: ['checklist_answers', item], message: 'this setup has no such checklist item' })
-  }
+export function answersOutsideSetup(answers: ChecklistAnswers | null, items: readonly string[]): string[] {
+  return answers === null ? [] : Object.keys(answers).filter((item) => !items.includes(item))
 }

@@ -2,6 +2,7 @@ import { localDay } from '../../../shared/time.ts'
 import { listAccounts } from '../../features/accounts/api.ts'
 import { ACCOUNTS_WORDS } from '../../features/accounts/locale/index.ts'
 import { BACKUP_WORDS } from '../../features/backup/locale/index.ts'
+import { SETTINGS_WORDS } from '../../features/settings/locale/index.ts'
 import { CALCULATOR_WORDS } from '../../features/calculator/locale/index.ts'
 import { monthOf } from '../../features/journal/month.ts'
 import { TERMINAL_WORDS } from '../../features/terminal/locale/index.ts'
@@ -47,6 +48,7 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: Si
   const terminal = useWords(TERMINAL_WORDS)
   const calculator = useWords(CALCULATOR_WORDS)
   const backup = useWords(BACKUP_WORDS)
+  const settings = useWords(SETTINGS_WORDS)
   // Re-read on every move: an archive or a new account changes the switcher, and nothing else would tell it.
   const hash = routeToHash(route)
   const accounts = useResource(listAccounts, [hash, journal])
@@ -101,6 +103,7 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: Si
           </button>
         </li>
         <Item section="backups" current={section} href="#/backups" label={backup.title} />
+        <Item section="settings" current={section} href="#/settings" label={settings.title} />
       </ul>
     </nav>
       </div>

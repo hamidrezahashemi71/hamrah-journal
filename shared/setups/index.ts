@@ -1,51 +1,41 @@
+import { NO_SETUP_ID, type Setup } from '../schemas/setup.ts'
+
 /**
- * **The setup registry — the only place that knows which setups there are** (session 6, D-449; owner's ruling,
- * 2026-10-11: a code registry, no table and no settings screen).
+ * **What a setup means to the rest of the app** — pure reads over the list he keeps on the Settings page (migration
+ * 0029, SET-1). Until 0029 this file WAS the list: a code registry of two entries (D-450). The owner reversed that for
+ * setups (2026-10-12, D-505), so the list is now rows and every function here is given it.
  *
- * A setup is named with its version, because a checklist belongs to a version: `SP2L@1.0`'s eight entry items are not
- * `SP2L@1.1`'s. **Adding a setup or a version is one entry here plus its words** (`trade/review/locale`) — never a
- * migration: `cards.setup_id` carries no list in its CHECK, and `SetupIdSchema` reads this one.
- *
- * An id is never reused or renamed once a card may hold it: the statistics group by it. A setup he stops trading stays
- * here so its cards still read.
+ * A setup is named with its version, because a checklist belongs to a version: `SP2L v1.0`'s eight entry items are not
+ * `SP2L v1.1`'s. **An id is never reused or renamed once written**: the statistics group by it (D-450's rule, kept —
+ * and held by the table since 0029). A setup he stops trading is retired, never removed, so its cards still read.
  */
-export interface SetupDefinition {
-  readonly id: string
-  /** The name as he writes it — Latin, the same in both languages. Null for the one entry that is not a setup. */
-  readonly name: string | null
-  /**
-   * **The setup fixes its own exits**, so a first leg under the account's minimum R:R is information, never a warning
-   * (D-418's ruling, now read from here by the sizing panel and the trade's form).
-   */
-  readonly ownExitPlan: boolean
-  /** The entry checklist's item ids, in order. Each is answered yes / no, or left unanswered — never read as "no". */
-  readonly checklist: readonly string[]
+export { NO_SETUP_ID }
+
+export function getSetup(setups: readonly Setup[], id: string | null): Setup | null {
+  return setups.find((setup) => setup.id === id) ?? null
 }
 
-/** "No setup (discretionary)": a decision he made, as against a card he has not tagged yet, which holds null. */
-export const NO_SETUP_ID = 'NONE'
-
-export const SETUPS = [
-  /** `SP2L_CHECKLIST_v1.md`, locked 2026-10-06: items 1–8 are the entry checklist; 9–17 are execution and exit. */
-  { id: 'SP2L@1.0', name: 'SP2L v1.0', ownExitPlan: true, checklist: ['1', '2', '3', '4', '5', '6', '7', '8'] },
-  { id: NO_SETUP_ID, name: null, ownExitPlan: false, checklist: [] },
-] as const satisfies readonly SetupDefinition[]
-
-export type SetupId = (typeof SETUPS)[number]['id']
-
-export const SETUP_IDS = SETUPS.map((setup) => setup.id) as [SetupId, ...SetupId[]]
-
-export function getSetup(id: string | null): SetupDefinition | null {
-  return SETUPS.find((setup) => setup.id === id) ?? null
+/** The checklist item ids a card with this setup may answer; none for an untagged card, or a setup not in the list. */
+export function checklistOf(setups: readonly Setup[], id: string | null): readonly string[] {
+  return getSetup(setups, id)?.checklist.map((item) => item.item_id) ?? []
 }
 
-/** The checklist items a card with this setup may answer; none for an untagged card. */
-export function checklistOf(id: string | null): readonly string[] {
-  return getSetup(id)?.checklist ?? []
+/** Whether the setup fixes its own exits (D-454). False for no setup at all, and for one the list does not hold. */
+export function hasOwnExitPlan(setups: readonly Setup[], id: string | null): boolean {
+  return getSetup(setups, id)?.own_exit_plan === 1
 }
 
-export function hasOwnExitPlan(id: string | null): boolean {
-  return getSetup(id)?.ownExitPlan ?? false
+/** `SP2L v1.0` — the name as he writes it, Latin or not, the same in both languages. Null for "no setup". */
+export function setupTitle(setup: Pick<Setup, 'name' | 'version'>): string | null {
+  return setup.name === null || setup.version === null ? null : `${setup.name} v${setup.version}`
+}
+
+/**
+ * **The setups a picker offers**: every one he still trades, "no setup" among them, in the list's order — and the one
+ * the card already names even when it is retired, so opening an old card never drops its setup.
+ */
+export function pickableSetups(setups: readonly Setup[], current: string | null): readonly Setup[] {
+  return setups.filter((setup) => setup.retired_at === null || setup.id === current)
 }
 
 /**

@@ -54,7 +54,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // Day 23B-5: the open-plans read moved to `plans.ts`, beside the withdrawal that changes what it answers.
   // UX-1: the archive's routes would have grown it, so they went to `account-routes.ts` with the account counts route.
   // UX-2: the day read's settling cards would have grown it, so what rides along with a day went to `day-attachments.ts`.
-  'server/http/app.ts': 418,
+  // SET-1: mounting the Settings routes would have grown it, so the month read went to `account-routes.ts`, beside
+  // the account's other reads. Ten lines paid off.
+  'server/http/app.ts': 408,
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.

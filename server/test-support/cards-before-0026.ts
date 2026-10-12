@@ -6,12 +6,24 @@
  */
 export const CARD_COLUMNS_OF_0026: readonly string[] = ['mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled', 'excursion_timeframe']
 
+/** 0029's one (SET-1): the id of the AI source a card names — where `author_label` was. */
+export const CARD_COLUMNS_OF_0029: readonly string[] = ['author_source_id']
+
 /** 0028's one (UX-5): how much of the position a result's closing deal closed. */
 export const CARD_COLUMNS_OF_0028: readonly string[] = ['closed_volume_lots_hundredths']
 
+/**
+ * A card as the table holds it **before migration 0029** (SET-1), for the migration tests that stop at 0028 or earlier:
+ * the AI's name was a column of the card, `author_label`, where `author_source_id` now is. Null unless `label` is
+ * given — a fixture names its source by id, and which name that id had is the test's to say.
+ */
+export function cardBefore0029(card: object, label: string | null = null): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).map(([column, value]) => (column === 'author_source_id' ? ['author_label', label] : [column, value])))
+}
+
 /** A card as the table holds it **before migration 0028**, for the migration tests that stop at 0026 or 0027. */
-export function cardBefore0028(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0028.includes(column)))
+export function cardBefore0028(card: object, label: string | null = null): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(cardBefore0029(card, label)).filter(([column]) => !CARD_COLUMNS_OF_0028.includes(column)))
 }
 
 /** A card as the table holds it **before migration 0026**, for the migration test that stops at 0025. */

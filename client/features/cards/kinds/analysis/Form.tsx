@@ -67,7 +67,7 @@ export function AnalysisForm({
         onChange={setTimeframe}
         {...(errors.timeframe !== undefined ? { error: errors.timeframe } : {})}
       />
-      <AuthorField state={author} {...(errors.author_label !== undefined ? { error: errors.author_label } : {})} />
+      <AuthorField state={author} {...(errors.author_source_id !== undefined ? { error: errors.author_source_id } : {})} />
     </CardFormFrame>
   )
 }

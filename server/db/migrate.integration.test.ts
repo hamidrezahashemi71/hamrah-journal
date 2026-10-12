@@ -44,6 +44,7 @@ describe('migrations', () => {
     expect(tables).toEqual([
       'account_guard_settings', // 0018
       'accounts',
+      'ai_sources', // 0029
       'alert_events', // 0018
       'alert_pushes', // 0019
       'broker_clock_offsets', // 0015
@@ -56,6 +57,8 @@ describe('migrations', () => {
       'profit_lock_days', // 0021
       'pyramid_legs', // 0021
       'schema_migrations',
+      'setup_checklist_items', // 0029
+      'setups', // 0029
     ])
   })
 
@@ -79,17 +82,22 @@ describe('migrations', () => {
     // `idx_cards_settles` arrived with 0014 (23B-1c), the rebuild that also recreated the three before it.
     // 0027 (INSTR-1) rebuilt `cards` once more — the four above it recreated by hand — and added two of its own: the
     // child side of the composite reference to an account's definition, and the history's lookup by its definition.
+    // 0029 (SET-1) rebuilt `cards` again — the five recreated — and added the child side of its two new references,
+    // and the one name-and-version a setup may hold.
     expect(indexes).toEqual([
       'idx_accounts_mt5',
       'idx_alert_events_day', // 0018
       'idx_cards_account_day',
+      'idx_cards_author_source', // 0029
       'idx_cards_definition', // 0027
       'idx_cards_from_plan',
       'idx_cards_settles',
+      'idx_cards_setup', // 0029
       'idx_cards_ticket',
       'idx_confirmation_history_definition', // 0027
       'idx_images_card',
       'idx_pyramid_legs_day', // 0021
+      'idx_setups_name_version', // 0029
     ])
   })
 

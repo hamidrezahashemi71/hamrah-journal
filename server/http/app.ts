@@ -21,13 +21,14 @@ import { dayAttachments } from './day-attachments.ts'
 import { openingBalanceCards } from '../../shared/reconcile/opening-balance-cards.ts'
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
-import { accountBalanceMinor, listAccountsWithBalance } from './account-balance.ts'
+import { listAccountsWithBalance } from './account-balance.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
 import { clockNoticeRoutes } from './clock-notice.ts'
 import { accountRoutes } from './account-routes.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
 import { planRoutes } from './plans.ts'
+import { settingsRoutes } from './settings-routes.ts'
 import { healthRoutes } from './health.ts'
 import {
   ImageOrderSchema,
@@ -194,19 +195,6 @@ export function createApp({
       return removed === null ? c.json(notFound, 404) : c.json(removed)
     })
 
-    /** The month page: a tab per day with its card count, plus the account balance. */
-    .get('/api/accounts/:id/months/:month', (c) => {
-      const account = accounts.getAccount(db, c.req.param('id'))
-      if (account === null) return c.json(notFound, 404)
-
-      const month = c.req.param('month')
-      return c.json({
-        month,
-        days: cards.countCardsByDayInMonth(db, account.id, month),
-        balance_minor: accountBalanceMinor(db, account),
-      })
-    })
-
     /**
      * A day: its cards, and the running balance after each card that moves it.
      *
@@ -297,8 +285,10 @@ export function createApp({
     .route('/api', clockNoticeRoutes({ db, now }))
     /** The open plans, and "I withdrew this plan" with its undo — `plans.ts` (23B-5, D-359). */
     .route('/api', planRoutes({ db, now, newId }))
-    /** An account's counts, archiving it and putting it back — `account-routes.ts` (UX-1 item 4, D-366). */
+    /** An account's counts and its month, archiving it and putting it back — `account-routes.ts` (UX-1 item 4, D-366). */
     .route('/api', accountRoutes({ db, now }))
+    /** The Settings page's two lists, setups and AI sources — `settings-routes.ts` (SET-1, 0029). */
+    .route('/api', settingsRoutes({ db, now, newId }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

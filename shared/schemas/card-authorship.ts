@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { LocalDaySchema } from './primitives.ts'
+import { IdSchema, LocalDaySchema } from './primitives.ts'
 
 /**
  * **Who wrote an `#analysis` or a `#note`, and where a pasted one was copied from** — migration 0025, session UX-4
@@ -17,23 +17,15 @@ import { LocalDaySchema } from './primitives.ts'
 export const AuthorSchema = z.enum(['AI'])
 export type Author = z.infer<typeof AuthorSchema>
 
-export const AUTHOR_LABEL_MAX = 24
-
 /**
- * Which AI, in his words — `Claude`. Counted in characters as SQLite's `length()` counts them, and refused a space at
- * either end, so this and 0025's `author_label_is_short` take exactly the same strings (the D-466 N1 rule).
+ * **Which AI — the id of a row of `ai_sources`** (0029, SET-1). Until then the name was typed on each card
+ * (`author_label`, 0025); the name is now held once, in `schemas/ai-source.ts`, and a card holds its id — so a rename
+ * is one row's, and the statistics group by the id. Optional as the label was: `AI` with no source named is a card.
  */
-export const AuthorLabelSchema = z.string().refine(
-  (label) => {
-    const characters = Array.from(label).length
-    // No NUL: SQLite's `length()` stops counting at one, so the table could not measure such a label (reviewer's N1).
-    return characters >= 1 && characters <= AUTHOR_LABEL_MAX && !label.startsWith(' ') && !label.endsWith(' ') && !label.includes('\u0000')
-  },
-  `expected 1 to ${String(AUTHOR_LABEL_MAX)} characters, with no space at either end`,
-)
+export const AuthorSourceIdSchema = IdSchema
 
 /** His two, which a form sends and a copy carries. */
-export const AUTHOR_COLUMNS = ['author', 'author_label'] as const
+export const AUTHOR_COLUMNS = ['author', 'author_source_id'] as const
 
 /**
  * **Where a pasted card was copied from — the server's two**, written once by the paste and by nothing else: absent
@@ -51,22 +43,22 @@ export const AUTHORSHIP_COLUMNS = [...AUTHOR_COLUMNS, ...COPY_ORIGIN_COLUMNS] as
 /** The four as a kind's payload declares them (`card-kinds/analysis.ts`, `note.ts`). */
 export const AUTHORSHIP_PAYLOAD = {
   author: AuthorSchema.nullable().default(null),
-  author_label: AuthorLabelSchema.nullable().default(null),
+  author_source_id: AuthorSourceIdSchema.nullable().default(null),
   copied_from_account: z.string().min(1).nullable().default(null),
   copied_from_day: LocalDaySchema.nullable().default(null),
 }
 
 /**
- * **A label names an AI, and a copy names both halves of where it came from** — `author_label_names_an_ai` and
- * `copied_from_names_both` (0025), as sentences. Neither names a kind: which kinds carry the columns is the
+ * **A source names an AI, and a copy names both halves of where it came from** — `author_source_names_an_ai` (0029,
+ * 0025's `author_label_names_an_ai` under its new column) and `copied_from_names_both` (0025), as sentences. Neither names a kind: which kinds carry the columns is the
  * registry's to say, and `CardSchema` reads it there.
  */
 export function assertAuthorship(
-  row: { author: Author | null; author_label: string | null; copied_from_account: string | null; copied_from_day: string | null },
+  row: { author: Author | null; author_source_id: string | null; copied_from_account: string | null; copied_from_day: string | null },
   ctx: z.RefinementCtx,
 ): void {
-  if (row.author_label !== null && row.author === null) {
-    ctx.addIssue({ code: 'custom', path: ['author_label'], message: 'a label names an AI: it needs the author set to AI' })
+  if (row.author_source_id !== null && row.author === null) {
+    ctx.addIssue({ code: 'custom', path: ['author_source_id'], message: 'a source names an AI: it needs the author set to AI' })
   }
   if ((row.copied_from_account === null) !== (row.copied_from_day === null)) {
     ctx.addIssue({ code: 'custom', path: ['copied_from_day'], message: 'a copy names the account and the day it came from, or neither' })

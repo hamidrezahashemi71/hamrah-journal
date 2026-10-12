@@ -46,6 +46,9 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/accounts.ts#countAccountChildren': 'deleting the account destroys deleted cards too; the true count includes them',
   'server/repository/accounts.ts#countJournal': 'a restore replaces deleted cards too, and the backup side of the dialog counts them',
   'server/repository/accounts.ts#deleteAccount': "a deleted card's image files go with its account",
+  // SET-1 (0029): "is this in use?" counts what the foreign key counts — a deleted card is restored whole, so it still names both.
+  'server/repository/setups.ts#IN_USE': 'a deleted card still names its setup: the version it names must not be edited, and the count says so',
+  'server/repository/ai-sources.ts#IN_USE': 'a deleted card still names its AI source: the table refuses the delete, and the count agrees with it',
 }
 
 interface CardsQuery {

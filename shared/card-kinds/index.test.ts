@@ -281,7 +281,7 @@ describe('the card-kind registry', () => {
   it('carries a copyable kind’s own columns, and never the two that say where a card came from', () => {
     for (const kind of CARD_KIND_LIST.filter((one) => isCopyable(one.id))) {
       const carried = Object.keys(copyPayloadOf({ kind: kind.id }))
-      expect(carried, kind.id).toEqual(expect.arrayContaining(['body', 'author', 'author_label']))
+      expect(carried, kind.id).toEqual(expect.arrayContaining(['body', 'author', 'author_source_id']))
       expect(carried, kind.id).not.toContain('copied_from_account')
       expect(carried, kind.id).not.toContain('copied_from_day')
     }

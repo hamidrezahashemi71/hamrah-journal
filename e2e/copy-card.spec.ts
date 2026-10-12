@@ -49,11 +49,14 @@ async function twoAccounts(page: Page, label: string) {
   const { today } = todayAndYesterday()
   const from = await accountByApi(page, `${label} — from`, NO_RULES)
   const to = await accountByApi(page, `${label} — to`, NO_RULES)
-  const source = await postCard(page, { account_id: from, kind: 'ANALYSIS', day: today, timeframe: 'H4', body: 'Gold holding the Asia low.', author: 'AI', author_label: 'Claude' })
+  const source = await postCard(page, { account_id: from, kind: 'ANALYSIS', day: today, timeframe: 'H4', body: 'Gold holding the Asia low.', author: 'AI', author_source_id: CLAUDE })
   await uploadImage(page, source.id, 'h4.png')
   await uploadImage(page, source.id, 'm15.png')
   return { today, from, to, source, fromName: `${label} — from` }
 }
+
+/** The source 0029 seeds as `Claude`: a card names its AI by this id, and the badge reads the name off the Settings list. */
+const CLAUDE = 'a15c0000-0000-4000-8000-000000000001'
 
 test('an analysis is copied from one account and pasted into another, with its images, its badge and where it came from', async ({ page }) => {
   const { today, from, to, source, fromName } = await twoAccounts(page, 'Copy')
@@ -97,7 +100,7 @@ test('an analysis is copied from one account and pasted into another, with its i
   // What the server holds: a second card, in the other account, and the first untouched.
   const there = await dayOf(page, to, today)
   expect(there.cards).toHaveLength(1)
-  expect(there.cards[0]).toMatchObject({ kind: 'ANALYSIS', author: 'AI', author_label: 'Claude', copied_from_account: fromName, copied_from_day: today })
+  expect(there.cards[0]).toMatchObject({ kind: 'ANALYSIS', author: 'AI', author_source_id: CLAUDE, copied_from_account: fromName, copied_from_day: today })
   expect(there.cards[0]?.id).not.toBe(source.id)
   expect(there.images[there.cards[0]?.id ?? '']).toHaveLength(2)
   expect((await dayOf(page, from, today)).cards.map((card) => card.id)).toEqual([source.id])

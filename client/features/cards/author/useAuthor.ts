@@ -2,17 +2,20 @@ import { useState } from 'react'
 
 import type { Author } from '../../../../shared/schemas/card-authorship.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
-import { asAuthor, authorColumns, clampLabel, type AuthorColumns } from './author.ts'
+import { asAuthor, authorColumns, type AuthorColumns } from './author.ts'
 
 /**
- * **A form's author, as state** (UX-4) — the two boxes, what they send, and what a draft keeps of them. One hook so
+ * **A form's author, as state** (UX-4) — the two selects, what they send, and what a draft keeps of them. One hook so
  * the two forms that carry an author hold the same four lines each and neither restates the rule in `author.ts`.
+ *
+ * `source` is the id of a row of the Settings list (SET-1), or `''` for none. It is held as picked: a draft restored
+ * after the source was deleted still holds its id, and the card's save then says so in words (`card-refusals.ts`).
  */
 export interface AuthorState {
   author: Author | null
-  label: string
+  source: string
   setAuthor: (author: Author | null) => void
-  setLabel: (label: string) => void
+  setSource: (source: string) => void
   /** The two columns for the payload. */
   columns: AuthorColumns
   /** The boxes as typed, for the draft — and what they were when the form opened, so an untouched form keeps none. */
@@ -23,19 +26,19 @@ export interface AuthorState {
 
 export function useAuthor(card: Card | undefined): AuthorState {
   const [author, setAuthor] = useState<Author | null>(card?.author ?? null)
-  const [label, setLabel] = useState(card?.author_label ?? '')
+  const [source, setSource] = useState(card?.author_source_id ?? '')
 
   return {
     author,
-    label,
+    source,
     setAuthor,
-    setLabel: (next) => { setLabel(clampLabel(next)) },
-    columns: authorColumns(author, label),
-    draft: { author: author ?? '', author_label: label },
-    baseline: { author: card?.author ?? '', author_label: card?.author_label ?? '' },
+    setSource,
+    columns: authorColumns(author, source),
+    draft: { author: author ?? '', author_source_id: source },
+    baseline: { author: card?.author ?? '', author_source_id: card?.author_source_id ?? '' },
     restore: (values) => {
       setAuthor(asAuthor(values.author))
-      setLabel(clampLabel(values.author_label ?? ''))
+      setSource(values.author_source_id ?? '')
     },
   }
 }

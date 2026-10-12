@@ -71,6 +71,8 @@ const CARRIED_TO = [ALPARI_1, ALPARI_2, US30_ONLY, PLAN_AND_TRADE, DELETED_ONLY]
 const GIVEN_NOTHING = [NOTES_ONLY, EMPTY]
 
 const DAY = '2026-10-06'
+/** The source 0029 seeds as `Claude` — what a card that held the label `Claude` names once the journal is brought up to date. */
+const CLAUDE = 'a15c0000-0000-4000-8000-000000000001'
 const on = { day: DAY, occurred_at: '2026-10-06T12:05:33+03:30' }
 const REVIEW = { setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 3: 'NO' }, plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'] } as const
 const US30_POSITION = { ...POSITION, symbol: 'US30', entry_price_scaled: 515_509, stop_price_scaled: 515_000, target_price_scaled: 516_412, volume_lots_hundredths: 1 }
@@ -95,7 +97,7 @@ function alpariCards(accountId: string, ticket: number) {
     commission_minor: -7, swap_minor: 0, mt5_broker_time: '2026-10-06T11:42:25', exit_price_scaled: 415_200, exit_price_scale: 100, exit_reason: 'TARGET',
   })
   const deleted = makeTradeCard(accountId, { ...on, body: 'Taken by mistake.', deleted_at: '2026-10-07T09:00:00+03:30' })
-  const note = makeCard(accountId, { ...on, kind: 'NOTE', timeframe: null, body: 'تمرکز پایین بود.', author: 'AI', author_label: 'Claude', copied_from_account: 'Alpari demo', copied_from_day: '2026-10-05' })
+  const note = makeCard(accountId, { ...on, kind: 'NOTE', timeframe: null, body: 'تمرکز پایین بود.', author: 'AI', author_source_id: CLAUDE, copied_from_account: 'Alpari demo', copied_from_day: '2026-10-05' })
   return { plan, trade, result, deleted, note }
 }
 
@@ -190,11 +192,12 @@ let before: { cards: string; images: string; priced: string; cardsDdl: string; c
 
 /**
  * The cards go in as rows of the table as it was — `createCard` names every column there is today, and this journal
- * stops at 0026 (UX-5: 0028 added one). Through the schema and `rowOfCard` first, so each row is one the app wrote.
+ * stops at 0026 (UX-5: 0028 added one; SET-1: 0029 replaced `author_label`, which a card naming Claude held then as
+ * the word). Through the schema and `rowOfCard` first, so each row is one the app wrote.
  */
 function seed(db: Db): void {
   for (const account of ACCOUNTS) createAccount(db, account)
-  for (const card of CARDS) insert(db, 'cards', cardBefore0028(rowOfCard(CardSchema.parse(card))))
+  for (const card of CARDS) insert(db, 'cards', cardBefore0028(rowOfCard(CardSchema.parse(card)), card.author_source_id === null ? null : 'Claude'))
   for (const image of IMAGES) insert(db, 'card_images', image)
 }
 

@@ -21,6 +21,7 @@ import { OutcomeLine } from './outcome/OutcomeLine.tsx'
 import { PyramidFields } from './pyramid/PyramidFields.tsx'
 import { PYRAMID_WORDS } from './pyramid/locale/index.ts'
 import { pyramidColumns } from './pyramid/pyramidChoice.ts'
+import { useSettingsLists } from '../../../settings/lists.ts'
 import { ReviewFields } from './review/ReviewFields.tsx'
 import { openingReview, reviewColumns, reviewDraft, reviewFromDraft } from './review/reviewState.ts'
 
@@ -71,6 +72,7 @@ export function TradeForm({
   // How it was taken (session 6): his setup, its checklist, the plan answer, his mistakes — advisory, never needed for a save.
   const openingOfReview = openingReview(card)
   const [review, setReview] = useState(openingOfReview)
+  const { setups } = useSettingsLists()
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
   // A trade is a fact, so the rules leave a mark rather than advice (D-140). Nothing that saves reads it.
@@ -99,7 +101,7 @@ export function TradeForm({
 
     // No volume, no risk: a trade's percentage is what the size it sent came to (D-083), and the
     // draft's 1.00% seed is not that. See `riskOfTheSizeSent`.
-    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)), ...legs, ...reviewColumns(review) }
+    const payload = { body, timeframe, ...riskOfTheSizeSent(positionPayload(position)), ...legs, ...reviewColumns(review, setups) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -180,7 +182,7 @@ export function TradeForm({
             currency={currency}
             riskNote={<RiskTradeNote checks={checks} />}
             // A setup that fixes its own exits (SP2L): the same fact, as information and not a mark (D-418, session 6).
-            rrNote={<RrTradeNote checks={checks} tone={hasOwnExitPlan(reviewColumns(review).setup_id) ? 'information' : 'mark'} />}
+            rrNote={<RrTradeNote checks={checks} tone={hasOwnExitPlan(setups, reviewColumns(review, setups).setup_id) ? 'information' : 'mark'} />}
           />
         </RiskGroup>
       )}

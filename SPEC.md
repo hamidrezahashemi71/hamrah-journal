@@ -87,6 +87,24 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > **Not built, and still his to ask for**: a filter on the day (all / mine / AI). He called it optional and
 > `scope-warden` cut it — it changes neither what is stored nor how fast a day is written (D-472).
 
+> **A Settings page for setups and AI sources is in, by the owner's brief of 2026-10-12** (SET-1, D-505 … ). It
+> **reverses, for these two lists only,** the sentence two paragraphs up — "chosen from two code registries … not a tag
+> editor" — and D-450's "no table, no settings screen":
+>
+> - **Setups** are rows he defines on the page (`#/settings`): a name, a version, a description, an ordered entry
+>   checklist in his own words, and whether the setup has its own exit plan. One row is one **version**; a version a
+>   card names is never edited — a change to its checklist or its exit plan is saved as a new version — and a version
+>   he stops trading is retired, never deleted. "No setup" is built in.
+> - **AI sources** are rows too: the name an `#analysis` or a `#note` gives its AI is chosen from the list (with a way
+>   to add one from the card's form), a rename is a rename on every card, and a source in use is hidden, never deleted.
+>
+> **What did not move.** Mistake tags stay a code registry (`shared/mistakes`). The four fields are still on a `#trade`
+> only and the author on `#analysis` and `#note` only; every one is still advisory and a blank is still never "no".
+> **Statistics stay OUT** — the ids of a setup version and of an AI source are kept stable precisely so that the
+> statistics session, behind its own ruling, can group by them. The app still calls no AI. No setup was created for
+> him (BLSH is his to define). Not free tags, and not a general settings screen: two lists, and nothing else lives
+> on that page. Written here for D-183's reason.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

@@ -2025,3 +2025,132 @@ As they were asked:
 1. «بسته‌شده» as the label before the part on a `#result` («بسته‌شده 1.65 از 3.30») — or «حجم بسته‌شده», naming what the
    figures are?
 2. «1.65 از 3.30» with no unit, as the brief wrote it — or «1.65 از 3.30 لات»?
+
+## 54. The Settings page — setups and AI sources (SET-1, migration 0029) — **its four questions RULED by the owner, 2026-10-12 (applied in SET-1); the rows never asked about still PROPOSED**
+
+A new page, `#/settings`, with two lists he keeps himself: the setups a `#trade` may name, and the AIs an `#analysis` or a
+`#note` may name. **«تنظیمات» is his own word, from the session's brief.** Everything else here is proposed and his to
+correct.
+
+**What is no longer a word of the app at all.** A setup's name, each line of its checklist and a source's name are now
+*his* text — typed on this page, stored once, shown as typed in either language. So §48's eight `item.1` … `item.8`
+rows (SP2L v1.0's checklist, approved 2026-10-11) left the locale: by his ruling in this session's plan dialog the row
+holds **the approved Farsi**, and the English interface shows those same eight lines. The Farsi interface reads exactly
+as it did. §50's `labelHint` («اختیاری — مثلاً Claude.») is gone with the box it sat under: the name is picked from a
+list.
+
+Reused from approved sections: «ستاپ» (§43), «چک‌لیست ورود» (§48), «کارت», «حذف» (§9), «لِگ» (§43), «برنامهٔ خروج» (§43's
+«این ستاپ برنامهٔ خروج خودش را دارد»), «ذخیره», «نام AI» (§50, itself still PROPOSED). `#analysis`, `#note`, `R:R` and
+every count stay Latin and isolated left to right; a setup's or a source's own name runs in its own direction.
+
+The words are in `client/features/settings/locale/fa.ts` and `client/features/cards/author/locale/fa.ts`.
+
+### The page, and the setups list
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` — **his word** | the page's heading, and its item in the sidebar | Settings | تنظیمات |
+| setups `title` | the first section's heading | Setups | ستاپ‌ها |
+| setups `intro` | under it | A setup is one version of how you take a trade: its entry checklist, and whether it has its own exit plan. A version a card already names is never changed — a change to it is saved as a new version. | هر ستاپ یک ورژن از روش ورود شماست: چک‌لیست ورودش، و اینکه برنامهٔ خروج خودش را دارد یا نه. ورژنی که کارتی آن را نام برده هرگز عوض نمی‌شود — تغییرِ آن به‌صورت ورژن تازه ذخیره می‌شود. |
+| setups `loadError` | in place of the list | The setups could not be read. | ستاپ‌ها خوانده نشد. |
+| setups `add` | the section's button | New setup | ستاپ تازه |
+| setups `edit` | a row's button | Edit | ویرایش |
+| setups `retire` | a row's other button | Retire | کنار گذاشتن |
+| setups `builtIn` | beside «بدون ستاپ (به تشخیص خودم)» (§48), the app's own row | built in | پیش‌فرض برنامه |
+| setups `retired` | beside a version he no longer trades | retired | کنارگذاشته |
+| setups `ownExit` | beside a version that fixes its own exits | own exit plan | برنامهٔ خروج خودش |
+| setups `items(count)` | how long its checklist is | 8 checklist items | 8 مورد در چک‌لیست |
+| setups `noItems` | the same, for none | no checklist | بدون چک‌لیست |
+
+### The setup's form
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| form `newTitle` | the dialog's heading for a new setup | New setup | ستاپ تازه |
+| form `editTitle(name)` | the same, for one that exists | Edit SP2L v1.0 | ویرایش SP2L v1.0 |
+| form `name` | a box's label | Name | نام |
+| form `nameError` | under it | 1 to 24 characters. | 1 تا 24 نویسه. |
+| form `version` | a box's label | Version | ورژن |
+| form `versionHint` | under it | For example 1.0 | مثلاً 1.0 |
+| form `versionError` | in its place | 1 to 12 characters. | 1 تا 12 نویسه. |
+| form `description` | a box's label | Description | توضیح |
+| form `descriptionHint` | under it | Optional. | اختیاری. |
+| form `descriptionError` | in its place | At most 280 characters. | حداکثر 280 نویسه. |
+| form `ownExit` | the one tick | It has its own exit plan | برنامهٔ خروج خودش را دارد |
+| form `ownExitHint` | beside it | A first leg under the account’s minimum R:R is then shown as information, not as a warning. | در این صورت لِگ اولی که زیر حداقل R:R حساب باشد فقط به‌عنوان اطلاع نشان داده می‌شود، نه هشدار. |
+| form `checklist` | the group's heading (§48's word) | Entry checklist | چک‌لیست ورود |
+| form `checklistHint` | under it | One line each, worded so it reads for a long and a short alike. Each is answered yes or no on the trade. | هر خط یک مورد؛ طوری بنویسید که هم برای خرید خوانده شود هم برای فروش. روی معامله به هر کدام بله یا نه جواب می‌دهید. |
+| form `checklistError` | under the lines | A line is at most 120 characters. | هر خط حداکثر 120 نویسه است. |
+| form `item(place)` | a line's accessible name | Item 3 | مورد 3 |
+| form `addItem` | the button under the lines | Add a line | افزودن خط |
+| form `moveUp` / `moveDown` / `remove` | a line's three buttons (↑ ↓ ×), as their names | Move up / Move down / Remove | بالا بردن / پایین بردن / برداشتن |
+| form `save` | the dialog's button | Save | ذخیره |
+| form `saveNewVersion` | the same button, once the change makes a new version | Save as a new version | ذخیره به‌صورت ورژن تازه |
+| form `saving` | while it is sent | Saving… | در حال ذخیره… |
+| form `saveError` | the save failed and the server said nothing more | The setup was not saved. | ستاپ ذخیره نشد. |
+| form `newVersion(title, cards)` | over the form of a version a card names, once its checklist or its exit plan is changed | 3 card(s) name SP2L v1.0, so it stays as it is. Your change is saved as a new version: give it its own version label. | 3 کارت SP2L v1.0 را نام برده‌اند، پس همان‌طور که هست می‌ماند. تغییر شما به‌صورت ورژن تازه ذخیره می‌شود: برای آن ورژنِ خودش را بنویسید. |
+| form `needsNewLabel` | under the version box, when that change still holds the old label | Give the new version a label of its own, and keep the name. | برای ورژن تازه، ورژنِ جدا بنویسید و نام را نگه دارید. |
+| form `renamesInUse` | under the name box, when only the name or the label of a version in use was changed | A card names this version, so its name and its version label cannot be changed. Its description can. | کارتی این ورژن را نام برده، پس نام و ورژنش عوض نمی‌شود. توضیحش را می‌توان عوض کرد. |
+
+### Retiring a version
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| retire `title(name)` | the confirmation's heading | Retire SP2L v1.0? | SP2L v1.0 کنار گذاشته شود؟ |
+| retire `body(cards)` | its one sentence, with the true count | It leaves the setup lists and stays on the 3 card(s) that name it. A retired version is not brought back: to trade it again, save a new version. | از فهرست ستاپ‌ها بیرون می‌رود و روی 3 کارتی که آن را نام برده‌اند می‌ماند. ورژنِ کنارگذاشته برنمی‌گردد: برای معامله با آن، ورژن تازه ذخیره کنید. |
+| retire `confirm` | its button | Retire | کنار گذاشتن |
+| retire `retiring` | while it is sent | Retiring… | در حال کنار گذاشتن… |
+| retire `error` | it failed | The setup was not retired. | ستاپ کنار گذاشته نشد. |
+
+### The AI sources list
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| sources `title` | the second section's heading | AI sources | نام‌های AI |
+| sources `intro()` | under it | The AIs an #analysis or a #note may name as its writer. Renaming one renames it on every card that names it. | AIهایی که یک #analysis یا #note می‌تواند به‌عنوان نویسنده نام ببرد. تغییر نام هر کدام، آن را روی همهٔ کارت‌هایی که نامش را برده‌اند عوض می‌کند. |
+| sources `loadError` | in place of the list | The AI sources could not be read. | نام‌های AI خوانده نشد. |
+| sources `none` | when there is none | No source yet. Add one below, or from a card’s form. | هنوز نامی نیست. همین پایین، یا از فرم یک کارت، یکی اضافه کنید. |
+| sources `newName` | the label of the box that adds one | New AI name | نام AI تازه |
+| sources `add` | its button | Add | افزودن |
+| sources `rename` / `save` | a row's button, and the one that ends the rename | Rename / Save | تغییر نام / ذخیره |
+| sources `hide` / `show` | a row's toggle | Hide / Show | پنهان کردن / نمایش |
+| sources `hidden` | beside a hidden source | hidden | پنهان |
+| sources `delete` | a row's last button — disabled while a card names the source | Delete | حذف |
+| sources `inUse(cards)` | beside that disabled button | Named on 3 card(s): it can be hidden, not deleted. | روی 3 کارت نام برده شده: می‌توان پنهانش کرد، نه حذف. |
+| sources `error` | beside the row, a change failed and the server said nothing more | The change was not saved. | تغییر ذخیره نشد. |
+| sources `deleteTitle(name)` | the confirmation's heading | Delete Gemini? | Gemini حذف شود؟ |
+| sources `deleteBody` | its sentence — only ever shown for a source no card names | No card names it, so nothing else changes. | هیچ کارتی آن را نام نبرده، پس چیز دیگری عوض نمی‌شود. |
+| sources `deleteConfirm` | its button | Delete source | حذف نام |
+
+### On the `#analysis` and `#note` form (replaces §50's name box)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| author `label` — unchanged from §50, still PROPOSED | over the second select, beside «نویسنده» once it says AI | AI name | نام AI |
+| author `unnamed` | that select's first choice: an AI wrote it, which one is not said | Not named | بدون نام |
+| author `addNew` | its last choice, which opens the box below | Add new… | افزودن نام تازه… |
+| author `newName` | over that box | New AI name | نام AI تازه |
+| author `add` | its button | Add | افزودن |
+| author `addError` | under the box, the name was not added and the server said nothing more | The name was not added. | نام اضافه نشد. |
+
+The refusals the server writes stay English (D-159) and are shown as they are: a name already taken ("There is already
+a source named Claude …"), a setup's name and version already there, a card naming a setup or a source that is not in
+the list.
+
+**Answered in the dialog (2026-10-12) — three changed, and every row above that used the old word is rewritten with his:**
+1. → **«نام‌های AI»**, not «منابع AI». (So `loadError`, `none` and `deleteConfirm` say «نام» too.)
+2. → **«کنار گذاشتن» / «کنارگذاشته»**, not «بازنشسته کردن» / «بازنشسته».
+3. → **«ورژن»**, for a setup's version and for its label alike — no «نسخه», no «شمارهٔ نسخه».
+4. → «پیش‌فرض برنامه», as proposed.
+
+Still PROPOSED, never asked: every other row — setups `title`, `intro`, `loadError`, `add`, `edit`, `ownExit`, `items`,
+`noItems`; all of `form` but the word for a version; retire `body` and its three status lines; sources `intro`,
+`newName`, `add`, `rename`, `save`, `hide`, `show`, `hidden`, `delete`, `inUse`, `error`, `deleteTitle`, `deleteBody`;
+author `unnamed`, `addNew`, `newName`, `add`, `addError`.
+
+As they were asked:
+1. «منابع AI» for *AI sources* (the section's heading) — or «نام‌های AI», following «نام AI» on the form?
+2. «بازنشسته کردن» / «بازنشسته» for *retire* / *retired* — or «کنار گذاشتن» / «کنارگذاشته»?
+3. «نسخه» for a setup's *version*, with «شمارهٔ نسخه» for its *version label* («برای آن شمارهٔ نسخهٔ خودش را بنویسید») — or
+   «ورژن», the loanword?
+4. «پیش‌فرض برنامه» for *built in*, beside «بدون ستاپ (به تشخیص خودم)» — or «ثابت»?

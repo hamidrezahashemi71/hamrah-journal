@@ -2,6 +2,7 @@ import { Fragment, type ReactNode } from 'react'
 
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
+import { useSettingsLists } from '../../../../settings/lists.ts'
 import { useDayCards } from '../../../dayCards.ts'
 import { REVIEW_WORDS } from './locale/index.ts'
 import { setupShown } from './reviewState.ts'
@@ -16,12 +17,13 @@ import styles from './Review.module.css'
 export function ReviewLine({ card }: { card: Pick<Card, 'id' | 'pyramid_id' | 'setup_id' | 'plan_adherence' | 'mistake_tags'> }) {
   const words = useWords(REVIEW_WORDS)
   const setup = setupShown(card, card.setup_id, card.pyramid_id, useDayCards())
+  const { setups } = useSettingsLists()
   const mistakes = card.mistake_tags?.length ?? 0
 
   const parts: ReactNode[] = [
     setup === null
       ? words.line.noSetup
-      : setup.inherited ? words.line.setupInherited(setupName(setup.id, words), words.setup.inherited) : words.line.setup(setupName(setup.id, words)),
+      : setup.inherited ? words.line.setupInherited(setupName(setup.id, words, setups), words.setup.inherited) : words.line.setup(setupName(setup.id, words, setups)),
     card.plan_adherence === null ? words.line.noAdherence : words.line.adherence(words.answer[card.plan_adherence]),
     ...(mistakes === 0 ? [] : [words.line.mistakes(String(mistakes))]),
   ]

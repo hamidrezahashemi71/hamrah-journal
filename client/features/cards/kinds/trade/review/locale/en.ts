@@ -2,10 +2,12 @@ import type { ReactNode } from 'react'
 
 /**
  * How a `#trade` was taken (session 6) — `FARSI_COPY_REVIEW.md` §48. An option of a select is plain text, so the
- * answers and the setup's own choices are strings. A setup's name (`SP2L v1.0`) is the registry's, not a word here.
+ * answers and the setup's own choices are strings.
  *
- * `items` is keyed by the setup's id and then the item's: a checklist belongs to a version. `registry.test.ts` holds
- * that every item and every mistake of the two registries has its words in both languages.
+ * **A setup's name and its checklist's wording are not words here** (SET-1, 0029): they are his own, rows of the
+ * Settings list, one wording in whichever language he typed it. Until then `items` held SP2L v1.0's eight lines in
+ * both languages; they are that row's now, in the Farsi he approved (§48, D-507). `reviewState.test.ts` holds that
+ * every mistake of the registry has its words in both languages.
  */
 const words = {
   setup: {
@@ -16,18 +18,6 @@ const words = {
   },
   checklist: { title: 'Entry checklist' },
   answer: { YES: 'Yes', NO: 'No', PARTLY: 'Partly', blank: 'Not answered' },
-  items: {
-    'SP2L@1.0': {
-      '1': 'M15 trend is with the trade',
-      '2': 'Not an EGAP',
-      '3': 'Inside the time window (09:30–12:00 New York)',
-      '4': 'A base before the spike',
-      '5': 'Spike of 3 candles or fewer',
-      '6': 'Breakout candle closed outside the base',
-      '7': 'Follow-through body fully outside the base',
-      '8': 'FVG is there',
-    },
-  },
   adherence: { label: 'Did I follow my plan?' },
   mistakes: { label: 'Mistakes' },
   mistake: {

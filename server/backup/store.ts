@@ -2,6 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { BackupSchema, type Backup } from '../../shared/schemas/backup.ts'
+import { asCardsAreNow } from './older-backup.ts'
 import { resolveMediaPath } from '../media/storage.ts'
 import { BackupRefused } from './refusal.ts'
 
@@ -210,7 +211,8 @@ export function readBackupJournal(backup: StoredBackup): Backup {
     throw new BackupRefused(`${backup.name}'s ${JOURNAL_FILE} is not valid JSON — it is damaged`)
   }
 
-  return BackupSchema.parse(parsed)
+  // A file from before 0029 carries each AI's name on its cards; they become sources first, then the file is judged.
+  return BackupSchema.parse(asCardsAreNow(parsed))
 }
 
 /**

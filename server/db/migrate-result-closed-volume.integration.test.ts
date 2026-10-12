@@ -102,8 +102,6 @@ describe('0028 on a journal that already exists', () => {
     expect(JSON.stringify(after.map((row) => cardBefore0028(row)))).toBe(before.rows)
     expect(after).toHaveLength(cards.length)
     expect(after.map((row) => row[COLUMN])).toEqual([null, null, null])
-    // And today's code reads each one back as the card it was.
-    for (const card of cards) expect(getCard(journal, card.id)).toEqual(card)
     expect(journal.pragma('foreign_key_check')).toEqual([])
     expect(journal.pragma('integrity_check')).toEqual([{ integrity_check: 'ok' }])
   })

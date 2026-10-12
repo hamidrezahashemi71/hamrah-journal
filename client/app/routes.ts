@@ -18,6 +18,8 @@ export type Route =
   | { name: 'accounts' }
   /** Backup and restore, on a page of their own since UX-3 (item 4, D-437) — they were a panel under the accounts. */
   | { name: 'backups' }
+  /** The two lists he keeps himself — setups and AI sources (SET-1, D-505). */
+  | { name: 'settings' }
   /** The accounts he archived, and the way back for each (UX-1 item 4, D-366). */
   | { name: 'archived' }
   | { name: 'month'; accountId: string; month: string; day: string | null }
@@ -27,7 +29,7 @@ export type Route =
 
 /**
  * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal` · `#/archived` ·
- * `#/backups`
+ * `#/backups` · `#/settings`
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -41,6 +43,7 @@ export function parseRoute(hash: string): Route {
   if (segments[0] === 'terminal') return segments.length === 1 ? { name: 'terminal' } : { name: 'unknown' }
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
   if (segments[0] === 'backups') return segments.length === 1 ? { name: 'backups' } : { name: 'unknown' }
+  if (segments[0] === 'settings') return segments.length === 1 ? { name: 'settings' } : { name: 'unknown' }
   if (segments[0] !== 'accounts') return { name: 'unknown' }
   if (segments.length === 1) return { name: 'accounts' }
 
@@ -75,5 +78,6 @@ export function routeToHash(route: Route): string {
   if (route.name === 'terminal') return '#/terminal'
   if (route.name === 'archived') return '#/archived'
   if (route.name === 'backups') return '#/backups'
+  if (route.name === 'settings') return '#/settings'
   return '#/accounts'
 }

@@ -79,6 +79,13 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_profit_lock_days_1: 'one lock day per (account, broker day) — the pyramid-facts loop',
   // 0022 (5L-B). In `journal.json`, pre-flighted by the same `pyramidFactIssues`.
   sqlite_autoindex_deleted_card_tickets_1: 'one destroyed ticket per (account, kind, ticket) — the pyramid-facts loop',
+  // 0029 (SET-1). Both lists are in `journal.json`, pre-flighted by `settingsIssues` (settings-before-0029.ts).
+  sqlite_autoindex_setups_1: 'setups.id — the settings loop, one id once',
+  idx_setups_name_version: 'one setup per (name, version), whatever its capitals — the settings loop',
+  sqlite_autoindex_setup_checklist_items_1: 'one item id per setup — `SetupSchema` itself: a checklist is an array on its setup, each id once',
+  sqlite_autoindex_setup_checklist_items_2: 'one item per place in a setup — a place is an index of that array, so two items cannot share one',
+  sqlite_autoindex_ai_sources_1: 'ai_sources.id — the settings loop, one id once',
+  sqlite_autoindex_ai_sources_2: 'one source per name, whatever its capitals — the settings loop',
 }
 
 function uniqueIndexes(): string[] {

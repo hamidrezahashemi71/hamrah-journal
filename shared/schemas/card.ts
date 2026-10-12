@@ -23,9 +23,7 @@ import {
 } from './primitives.ts'
 import { LegIndexSchema, PyramidIdSchema } from './pyramid-facts.ts'
 import { TicketSchema } from './terminal.ts'
-import {
-  assertAnswersBelongToSetup, ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema,
-} from './trade-review.ts'
+import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from './trade-review.ts'
 
 /**
  * The `cards` row, field for field with SPEC.md §3.
@@ -241,7 +239,6 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertStopOnLosingSide(row, ctx)
   assertPriceHasItsInstrument(row, ctx)
   assertLegHasItsPyramid(row, ctx)
-  assertAnswersBelongToSetup(row, ctx)
   assertExitPriceHasItsScale(row, ctx)
   assertAuthorship(row, ctx)
   assertExcursionIsWhole(row, ctx)

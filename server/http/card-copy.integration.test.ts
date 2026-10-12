@@ -58,6 +58,9 @@ afterEach(() => {
   temp.cleanup()
 })
 
+/** The source 0029 seeds as `Claude`: since SET-1 a card names its AI by this id, and the copy carries the id. */
+const CLAUDE = 'a15c0000-0000-4000-8000-000000000001'
+
 const PNG_BYTES = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
   'base64',
@@ -113,7 +116,7 @@ const pathsOf = (images: readonly CardImage[]): string[] => images.flatMap((one)
 async function sourceWithTwoImages() {
   const from = await account('Alpari demo')
   const to = await account('FTMO 100k')
-  const source = await card(from.id, { author: 'AI', author_label: 'Claude' })
+  const source = await card(from.id, { author: 'AI', author_source_id: CLAUDE })
   const images = [await image(source.id, 'h4'), await image(source.id, 'm15')]
   return { from, to, source, images }
 }
@@ -138,7 +141,7 @@ describe('POST /api/cards/:id/copy — a copy is a card of its own', () => {
       updated_at: AT,
     })
     expect(copy.id).not.toBe(source.id)
-    expect(copy).toMatchObject({ body: 'Gold holding the Asia low.', timeframe: 'M15', author: 'AI', author_label: 'Claude' })
+    expect(copy).toMatchObject({ body: 'Gold holding the Asia low.', timeframe: 'M15', author: 'AI', author_source_id: CLAUDE })
     expect(copy).toMatchObject({ mt5_ticket: null, from_plan_card_id: null, settles_card_id: null, deleted_at: null, balance_at_plan_minor: null })
     expect(listAllCards(temp.db).map((one) => one.id).sort()).toEqual([source.id, copy.id].sort())
   })
@@ -218,7 +221,7 @@ describe('POST /api/cards/:id/copy — a copy is a card of its own', () => {
     const { card: copy, images } = await pasted(note.id, from.id, '2026-10-10')
 
     expect(images).toEqual([])
-    expect(copy).toMatchObject({ kind: 'NOTE', body: 'تمرکز پایین بود.', timeframe: null, author: null, author_label: null, day: '2026-10-10' })
+    expect(copy).toMatchObject({ kind: 'NOTE', body: 'تمرکز پایین بود.', timeframe: null, author: null, author_source_id: null, day: '2026-10-10' })
     expect(files()).toEqual([])
   })
 
@@ -238,7 +241,7 @@ describe('POST /api/cards/:id/copy — a copy is a card of its own', () => {
 
     const { card: second } = await pasted(first.id, third.id, '2026-10-13')
 
-    expect(second).toMatchObject({ copied_from_account: to.name, copied_from_day: '2026-10-12', author: 'AI', author_label: 'Claude' })
+    expect(second).toMatchObject({ copied_from_account: to.name, copied_from_day: '2026-10-12', author: 'AI', author_source_id: CLAUDE })
     expect(files()).toHaveLength(12)
   })
 })
@@ -368,9 +371,9 @@ describe('what a copy can and cannot be told afterwards', () => {
     const half = await app.request(`/api/cards/${copy.id}`, json('PATCH', { author: null }))
     expect(half.status).toBe(400)
 
-    const mine = await app.request(`/api/cards/${copy.id}`, json('PATCH', { author: null, author_label: null, body: 'Rewritten.' }))
+    const mine = await app.request(`/api/cards/${copy.id}`, json('PATCH', { author: null, author_source_id: null, body: 'Rewritten.' }))
     expect(mine.status).toBe(200)
-    expect(await mine.json()).toMatchObject({ author: null, author_label: null, body: 'Rewritten.', copied_from_account: from.name, copied_from_day: '2026-10-09' })
+    expect(await mine.json()).toMatchObject({ author: null, author_source_id: null, body: 'Rewritten.', copied_from_account: from.name, copied_from_day: '2026-10-09' })
     // The source is another card: nothing done to the copy reaches it.
     expect(listAllCards(temp.db).find((one) => one.id === source.id)).toEqual(source)
   })
@@ -434,6 +437,6 @@ describe('a copy across a backup and a restore', () => {
     const parsed = BackupSchema.parse(before0025)
 
     expect(parsed.cards).toEqual([written])
-    expect(parsed.cards[0]).toMatchObject({ author: null, author_label: null, copied_from_account: null, copied_from_day: null })
+    expect(parsed.cards[0]).toMatchObject({ author: null, author_source_id: null, copied_from_account: null, copied_from_day: null })
   })
 })

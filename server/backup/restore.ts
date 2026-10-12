@@ -210,9 +210,9 @@ function restoreStoredBackup(
     // ── 4. One transaction: out with the old rows, in with the backup's ─────────────────────
     db.transaction(() => {
       deleteAllAccounts(db)
-      putBackAccounts(db, journal, now) // each with its own definitions, before any card names one (0027)
+      const cards = putBackAccounts(db, journal, now) // with its definitions (0027), and the setups and AI sources (0029)
       // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
-      for (const card of linkedCardsLast(journal.cards)) createCard(db, card, 'as-recorded')
+      for (const card of linkedCardsLast(cards)) createCard(db, card, 'as-recorded')
       for (const image of journal.card_images) createCardImage(db, image)
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)

@@ -1,0 +1,40 @@
+import { useEffect } from 'react'
+
+import { useWords } from '../../app/locale/useWords.ts'
+import { Toolbar } from '../../design/index.ts'
+import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
+import { useSettingsLists } from './lists.ts'
+import { SETTINGS_WORDS } from './locale/index.ts'
+import { SetupsSection } from './setups/SetupsSection.tsx'
+import styles from './Settings.module.css'
+
+/**
+ * **The Settings page** (SET-1, migration 0029) — `#/settings`, the sidebar's item «تنظیمات». Two lists he keeps
+ * himself, both the journal's and not any one account's: the setups a `#trade` may name, and the AIs an `#analysis` or
+ * a `#note` may name.
+ *
+ * This reverses D-450's "a code registry, no table and no settings screen" for those two lists only (owner's ruling,
+ * 2026-10-12, D-505). Mistake tags stay in code, and nothing here is a statistic.
+ *
+ * The page holds no list of its own: both sections read the lists the shell already read for every other screen
+ * (`lists.ts`) and ask for them again after each change, so a card's select never disagrees with this page.
+ *
+ * **And once on arriving**, because each row's count of the cards that name it is what the page decides by — whether
+ * an edit is a new version, whether a source may be deleted — and a card saved since the shell first read the lists
+ * would not be in it. The server decides again on every save; this is so the page says the same before he presses.
+ */
+export function SettingsPage() {
+  const words = useWords(SETTINGS_WORDS)
+  const { reload } = useSettingsLists()
+  useEffect(() => { reload() }, [reload])
+
+  return (
+    <div className={styles.page}>
+      <Toolbar title={words.title} />
+      <div className={styles.body}>
+        <SetupsSection />
+        <AiSourcesSection />
+      </div>
+    </div>
+  )
+}

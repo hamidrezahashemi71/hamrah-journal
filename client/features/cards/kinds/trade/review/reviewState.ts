@@ -1,5 +1,6 @@
 import { MISTAKE_IDS } from '../../../../../../shared/mistakes/index.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
+import type { Setup } from '../../../../../../shared/schemas/setup.ts'
 import {
   ChecklistAnswerSchema, mistakeTagsOf, PlanAdherenceSchema, SetupIdSchema, type ChecklistAnswers,
 } from '../../../../../../shared/schemas/trade-review.ts'
@@ -33,12 +34,15 @@ export function openingReview(card: Partial<ReviewColumns> | undefined): ReviewS
   }
 }
 
-/** The four columns as the card stores them: nothing answered is null, and only the chosen setup's items are kept. */
-export function reviewColumns(state: ReviewState): ReviewColumns {
+/**
+ * The four columns as the card stores them: nothing answered is null, and only the chosen setup's items are kept.
+ * `setups` is the Settings list (0029): which items a setup has is a row's to say, no longer a constant's.
+ */
+export function reviewColumns(state: ReviewState, setups: readonly Setup[]): ReviewColumns {
   const setup = SetupIdSchema.safeParse(state.setup)
   const setup_id = setup.success ? setup.data : null
   const answers: ChecklistAnswers = {}
-  for (const item of checklistOf(setup_id)) {
+  for (const item of checklistOf(setups, setup_id)) {
     const answer = ChecklistAnswerSchema.safeParse(state.answers[item])
     if (answer.success) answers[item] = answer.data
   }

@@ -4,7 +4,6 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { AUTHOR_LABEL_MAX } from '../../shared/schemas/card-authorship.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard, listAllCards, updateCard } from '../repository/cards.ts'
@@ -27,12 +26,23 @@ import { MIGRATIONS_DIR } from './migrate.ts'
  * out; `author_is_known` widened by `'ME'`; the two origin columns taken out of `NEVER_UPDATED` (the forged patch
  * renamed the origin); `assertAuthorship` left out of `CardSchema` (the schema took a label the table refuses); the
  * NUL clause left out of `author_label_is_short` (its two cases, alone).
+ *
+ * **Reworked in SET-1 (0029).** `author_label` is no longer a column: the name is a row of `ai_sources` and a card
+ * holds its id. So the cases here that wrote a label now name the seeded source `Claude` by id;
+ * `author_label_names_an_ai` is `author_source_names_an_ai` (the same rule under its new column); and the six cases of
+ * `author_label_is_short` moved, word for word, to `migrate-settings-tables.integration.test.ts`, where the rule now
+ * lives as `ai_source_name_is_short`. The first block still runs 0025 itself against a journal stopped at 0024.
  */
 const MIGRATION = '0025_card_author_and_copy.sql'
 const BEFORE = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql') && file < MIGRATION).sort()
 const NEW = ['author', 'author_label', 'copied_from_account', 'copied_from_day'] as const
 
-const BY_AI = { author: 'AI', author_label: 'Claude' } as const
+/** As the table is today: the author's own two, and 0025's two origin columns. */
+const NOW = ['author', 'author_source_id', 'copied_from_account', 'copied_from_day'] as const
+
+/** The source 0029 seeds as `Claude`. */
+const CLAUDE = 'a15c0000-0000-4000-8000-000000000001'
+const BY_AI = { author: 'AI', author_source_id: CLAUDE } as const
 const COPIED = { copied_from_account: 'Alpari demo', copied_from_day: '2026-10-09' } as const
 
 let temp: TempDb
@@ -102,23 +112,23 @@ describe('an author and an origin, at the table', () => {
     const card = createCard(temp.db, makeCard(account.id, { ...BY_AI, ...COPIED }))
     expect(getCard(temp.db, card.id)).toEqual(card)
     expect(listAllCards(temp.db)).toEqual([card])
-    expect(temp.db.prepare(`SELECT ${NEW.join(', ')} FROM cards WHERE id = ?`).get(card.id)).toEqual({ ...BY_AI, ...COPIED })
+    expect(temp.db.prepare(`SELECT ${NOW.join(', ')} FROM cards WHERE id = ?`).get(card.id)).toEqual({ ...BY_AI, ...COPIED })
   })
 
-  it('lets a patch change the author and its label, and never where the card was copied from', () => {
+  it('lets a patch change the author and its source, and never where the card was copied from', () => {
     const account = createAccount(temp.db, makeAccount())
     const card = createCard(temp.db, makeCard(account.id, { ...BY_AI, ...COPIED }))
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
-    const forged = { author: null, author_label: null, copied_from_account: 'Somewhere else', copied_from_day: '2026-01-01' } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ author: null, author_label: null, ...COPIED })
-    expect(getCard(temp.db, card.id)).toMatchObject({ author: null, author_label: null, ...COPIED })
+    const forged = { author: null, author_source_id: null, copied_from_account: 'Somewhere else', copied_from_day: '2026-01-01' } as Parameters<typeof updateCard>[2]
+    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ author: null, author_source_id: null, ...COPIED })
+    expect(getCard(temp.db, card.id)).toMatchObject({ author: null, author_source_id: null, ...COPIED })
   })
 
-  /** AI → mine with the label left behind is refused in words, by the schema, before the table's CHECK is met. */
-  it('refuses a patch that clears the author and leaves its label', () => {
+  /** AI → mine with the source left behind is refused in words, by the schema, before the table's CHECK is met. */
+  it('refuses a patch that clears the author and leaves its source', () => {
     const account = createAccount(temp.db, makeAccount())
     const card = createCard(temp.db, makeCard(account.id, BY_AI))
-    expect(() => updateCard(temp.db, card.id, { author: null }, INSTANT)).toThrow(/a label names an AI/)
+    expect(() => updateCard(temp.db, card.id, { author: null }, INSTANT)).toThrow(/a source names an AI/)
     expect(getCard(temp.db, card.id)).toMatchObject(BY_AI)
   })
 })
@@ -138,14 +148,7 @@ describe('0025’s CHECKs, by name', () => {
     ['author_is_known', { author: 'ME' }],
     ['author_is_known', { author: 'ai' }],
     ['author_is_known', { author: '' }],
-    ['author_label_names_an_ai', { author: null, author_label: 'Claude' }],
-    ['author_label_is_short', { author: 'AI', author_label: '' }],
-    ['author_label_is_short', { author: 'AI', author_label: 'x'.repeat(AUTHOR_LABEL_MAX + 1) }],
-    ['author_label_is_short', { author: 'AI', author_label: ' Claude' }],
-    ['author_label_is_short', { author: 'AI', author_label: 'Claude ' }],
-    // A NUL hides what follows it from SQLite's `length()`: refused whatever its length (`data-integrity-reviewer`, N1).
-    ['author_label_is_short', { author: 'AI', author_label: 'Cl\u0000aude' }],
-    ['author_label_is_short', { author: 'AI', author_label: `Claude\u0000${'x'.repeat(30)}` }],
+    ['author_source_names_an_ai', { author: null, author_source_id: CLAUDE }],
     ['copied_from_names_both', { copied_from_account: 'Alpari demo', copied_from_day: null }],
     ['copied_from_names_both', { copied_from_account: null, copied_from_day: '2026-10-09' }],
     ['copied_from_account_is_named', { copied_from_account: '', copied_from_day: '2026-10-09' }],
@@ -159,14 +162,12 @@ describe('0025’s CHECKs, by name', () => {
     expect(CardSchema.safeParse(row).success, JSON.stringify(more)).toBe(false)
   })
 
-  it('takes, in the schema and at the table alike: all four blank, an AI with and without a label, a Farsi label, a copy', () => {
+  it('takes, in the schema and at the table alike: all four blank, an AI with and without a source, a copy', () => {
     const account = createAccount(temp.db, makeAccount())
     const rows = [
       {},
       { author: 'AI' },
       BY_AI,
-      { author: 'AI', author_label: 'هوش مصنوعی' },
-      { author: 'AI', author_label: 'x'.repeat(AUTHOR_LABEL_MAX) },
       COPIED,
       { ...BY_AI, ...COPIED },
     ]

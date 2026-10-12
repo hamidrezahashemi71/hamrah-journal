@@ -7,11 +7,12 @@ import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled, parseDecimalToScaled } from '../../../shared/price.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
-import { hasOwnExitPlan, SETUPS } from '../../../shared/setups/index.ts'
+import { hasOwnExitPlan, pickableSetups } from '../../../shared/setups/index.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Field, Select, TextInput } from '../../design/index.ts'
 import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { setupName } from '../cards/kinds/trade/review/setupName.ts'
+import { useSettingsLists } from '../settings/lists.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { SIZING_WORDS } from './locale/index.ts'
@@ -48,13 +49,19 @@ export function SizingPanel({ budget, sizing, instruments, accountName, currency
 }) {
   const words = useWords(SIZING_WORDS)
   const risk = useWords(RISK_WORDS)
-  const [symbol, setSymbol] = useState<string>(instruments.length === 1 ? (instruments[0]?.symbol ?? '') : '')
+  // What he picked — and, until he picks, the account's one definition when it has exactly one. Derived on every
+  // render, never seeded into the state: the definitions may arrive after the panel is drawn, and a select showing
+  // its only option over a state still blank sized nothing while looking chosen (found by `sizing-panel.spec.ts`, SET-1).
+  const [picked, setSymbol] = useState('')
+  const symbol = picked !== '' ? picked : instruments.length === 1 ? (instruments[0]?.symbol ?? '') : ''
   const [direction, setDirection] = useState<'LONG' | 'SHORT'>('LONG')
   const [texts, setTexts] = useState({ entry: '', stop: '', target: '' })
-  // The setup he is about to take (session 6): the registry's list, in place of the SP2L tick. The panel's own, unstored.
+  // The setup he is about to take (session 6): the Settings page's list (SET-1) — the ones he still trades — in place
+  // of the SP2L tick. Read from context, never fetched here (`read-only.test.ts`). The panel's own, unstored.
+  const { setups } = useSettingsLists()
   const review = useWords(REVIEW_WORDS)
   const [setup, setSetup] = useState('')
-  const fixedExitPlan = hasOwnExitPlan(setup === '' ? null : setup)
+  const fixedExitPlan = hasOwnExitPlan(setups, setup === '' ? null : setup)
 
   const instrument = definitionFor(instruments, symbol)
   /** `null` for an empty box, `undefined` for one that does not read as a price of this symbol. */
@@ -119,7 +126,7 @@ export function SizingPanel({ budget, sizing, instruments, accountName, currency
         {({ id, describedBy, invalid }) => (
           <Select id={id} aria-describedby={describedBy} invalid={invalid} value={setup} data-sizing-input="setup" onChange={(event) => { setSetup(event.target.value) }}>
             <option value="">—</option>
-            {SETUPS.map((one) => <option key={one.id} value={one.id}>{setupName(one.id, review)}</option>)}
+            {pickableSetups(setups, null).map((one) => <option key={one.id} value={one.id}>{setupName(one.id, review, setups)}</option>)}
           </Select>
         )}
       </Field>

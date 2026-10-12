@@ -51,7 +51,8 @@ export const CASES: readonly FormCase[] = [
       { label: 'Entry', fill: 'Gold: higher low on H4, watching 4400' },
       { label: 'Timeframe', select: 'H4' },
       { label: 'Written by', select: 'AI' },
-      { label: 'AI name', fill: 'Claude' },
+      // Since SET-1 the name is picked from the Settings list: the option's value is the source's id — the seeded `Claude`.
+      { label: 'AI name', select: 'a15c0000-0000-4000-8000-000000000001' },
       TIME,
     ],
   },

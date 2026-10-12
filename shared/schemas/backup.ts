@@ -2,10 +2,12 @@ import { z } from 'zod'
 
 import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
+import { AiSourceSchema } from './ai-source.ts'
 import { AlertEventSchema } from './alert-event.ts'
 import { AlertPushSchema } from './alert-push.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
+import { uniquenessIssues } from './backup-unique.ts'
 import { guardIssues, pyramidFactIssues } from './backup-guard.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
@@ -16,6 +18,8 @@ import { InstrumentSchema } from './instrument.ts'
 import { GuardSettingsRowSchema } from './guard-settings.ts'
 import { PlanClosureSchema } from './plan-closure.ts'
 import { IsoInstantSchema } from './primitives.ts'
+import { settingsIssues } from '../settings-before-0029.ts'
+import { SetupSchema } from './setup.ts'
 import { DeletedTicketSchema } from './deleted-ticket.ts'
 import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
 
@@ -87,6 +91,13 @@ const BackupShapeSchema = z.strictObject({
    */
   instruments: z.array(InstrumentSchema).optional(),
   instrument_confirmation_history: z.array(ConfirmationHistorySchema).optional(),
+  /**
+   * **The setups he defined, each with its checklist, and the AIs a card may name** (0029, SET-1). Optional likewise.
+   * A file with no `setups` is from before 0029: its cards name only the two setups every journal then had, and a
+   * restore leaves the journal's own lists standing (`settings-before-0029.ts`, `restore-accounts.ts`).
+   */
+  setups: z.array(SetupSchema).optional(),
+  ai_sources: z.array(AiSourceSchema).optional(),
 })
 
 /**
@@ -103,79 +114,7 @@ const BackupShapeSchema = z.strictObject({
  * touched is the difference between "that backup is damaged" and "something went wrong".
  */
 export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
-  /**
-   * Duplicate ids, checked **here** rather than left to the primary key.
-   *
-   * SQLite would refuse them — but only at step 4, inside the transaction, by which point the
-   * restore has already copied image files onto the disk. The rows roll back and the copies are
-   * swept, so nothing is lost; what breaks is the promise this file's own header makes, that
-   * nothing is touched until validation passes. And the person gets a raw
-   * `SQLITE_CONSTRAINT_PRIMARYKEY` string rather than a sentence saying their backup is damaged.
-   *
-   * `data-integrity-reviewer` found this: the referential checks below were written and the
-   * uniqueness ones were not, which made "validate everything first" true of three relationships
-   * and false of three others.
-   */
-  for (const [table, rows] of [
-    ['accounts', backup.accounts],
-    ['cards', backup.cards],
-    ['card_images', backup.card_images],
-  ] as const) {
-    const seen = new Set<string>()
-    rows.forEach((row: { id: string }, index: number) => {
-      if (seen.has(row.id)) {
-        ctx.addIssue({
-          code: 'custom',
-          path: [table, index, 'id'],
-          message: `${table} contains ${row.id} twice — this backup is damaged`,
-        })
-      }
-      seen.add(row.id)
-    })
-  }
-
-  /**
-   * **The second uniqueness rule, added day 18 with `idx_cards_ticket`** (`data-integrity-reviewer`).
-   *
-   * Exactly the duplicate-id argument above, one index along: SQLite would refuse two live cards on one
-   * `(account_id, kind, mt5_ticket)` — but at step 4, after the image files are on disk, as
-   * `UNIQUE constraint failed: cards.account_id, cards.kind, cards.mt5_ticket`.
-   *
-   * **Live cards only**, because the index is partial on `deleted_at IS NULL`. A deleted card and a live
-   * card on one ticket is a legal journal (D-229) and must restore — refusing it here is the exact
-   * defect that made a valid backup unrestorable earlier the same day.
-   */
-  const heldTickets = new Map<string, string>()
-  backup.cards.forEach((card, index) => {
-    if (card.mt5_ticket === null || card.deleted_at !== null) return
-
-    const key = `${card.account_id}/${card.kind}/${card.mt5_ticket}`
-    const first = heldTickets.get(key)
-    if (first !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['cards', index, 'mt5_ticket'],
-        message: `${card.mt5_ticket} is on two live ${card.kind} cards in one account (${first} and ${card.id}) — this backup is damaged`,
-      })
-    }
-    heldTickets.set(key, card.id)
-  })
-
-  /** The same rule for `idx_accounts_mt5` (D-244, migration 0009): one journal account per broker login. */
-  const boundLogins = new Map<number, string>()
-  backup.accounts.forEach((account, index) => {
-    if (account.mt5_account_number === null) return
-
-    const first = boundLogins.get(account.mt5_account_number)
-    if (first !== undefined) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['accounts', index, 'mt5_account_number'],
-        message: `MetaTrader account ${String(account.mt5_account_number)} is on two journal accounts (${first} and ${account.id}) — this backup is damaged`,
-      })
-    }
-    boundLogins.set(account.mt5_account_number, account.id)
-  })
+  for (const issue of uniquenessIssues(backup)) ctx.addIssue({ code: 'custom', ...issue })
 
   const accountIds = new Set(backup.accounts.map((account) => account.id))
 
@@ -186,6 +125,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of guardIssues(backup.account_guard_settings ?? [], backup.alert_events ?? [], accountIds, backup.alert_pushes ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of definitionIssues(backup.instruments, backup.instrument_confirmation_history ?? [], backup.cards, accountIds)) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
 

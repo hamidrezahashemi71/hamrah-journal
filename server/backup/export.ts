@@ -8,6 +8,7 @@ import {
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
+import { listAllAiSources } from '../repository/ai-sources.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listAllPushes } from '../repository/alert-pushes.ts'
 import { listAllDeletedTickets } from '../repository/deleted-tickets.ts'
@@ -18,6 +19,7 @@ import { listAllCardImages } from '../repository/card-images.ts'
 import { listAllCards } from '../repository/cards.ts'
 import { listAllGuardSettings } from '../repository/guard-settings.ts'
 import { listConfirmationHistory, listEveryInstrument } from '../repository/instrument-records.ts'
+import { listAllSetups } from '../repository/setups.ts'
 import { newestBackup, readBackupJournal, writeBackup, type StoredBackup } from './store.ts'
 
 /**
@@ -67,6 +69,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     deleted_card_tickets: listAllDeletedTickets(db),
     instruments: listEveryInstrument(db),
     instrument_confirmation_history: listConfirmationHistory(db),
+    setups: listAllSetups(db),
+    ai_sources: listAllAiSources(db),
   })
 }
 

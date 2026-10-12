@@ -8,6 +8,8 @@ import { BackupsPage } from '../features/backup/BackupsPage.tsx'
 import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
 import { CardClipboardContext, useCardClipboardState } from '../features/cards/copy/cardClipboard.ts'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
+import { SettingsListsProvider } from '../features/settings/SettingsListsProvider.tsx'
+import { SettingsPage } from '../features/settings/SettingsPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
@@ -28,7 +30,7 @@ import styles from './App.module.css'
 const PREFERENCES = <Preferences />
 
 /**
- * The whole app is a handful of routes (`#/terminal` since day 16, `#/backups` since UX-3). Rendering is a plain match on the parsed route — no route
+ * The whole app is a handful of routes (`#/terminal` since day 16, `#/backups` since UX-3, `#/settings` since SET-1). Rendering is a plain match on the parsed route — no route
  * table, no nested layouts, because there is nothing here that needs them.
  */
 export function App() {
@@ -90,6 +92,8 @@ export function App() {
     <ToolbarEndContext value={PREFERENCES}>
       <CalculatorRequests value={calculatorRequests}>
       <CardClipboardContext value={cardClipboard}>
+      {/* The setups and AI sources, read once for every page that names one (SET-1) — and again after a restore. */}
+      <SettingsListsProvider journal={restores}>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -110,6 +114,8 @@ export function App() {
           <ArchivedPage />
         ) : route.name === 'backups' ? (
           <BackupsPage onRestored={() => { setRestores((count) => count + 1) }} />
+        ) : route.name === 'settings' ? (
+          <SettingsPage />
         ) : route.name === 'unknown' ? (
           <div className={styles.page}>
             <Toolbar title={words.notFound.title} />
@@ -125,6 +131,7 @@ export function App() {
         )}
       </div>
       </div>
+      </SettingsListsProvider>
       </CardClipboardContext>
       </CalculatorRequests>
     </ToolbarEndContext>

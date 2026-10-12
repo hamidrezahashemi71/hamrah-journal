@@ -20,3 +20,15 @@
   font-size: var(--text-xs);
   line-height: 1.4;
 }
+
+/* The box for a new source's name with its button: one unit of the row, the box taking what room there is. */
+.adding {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.adding > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}

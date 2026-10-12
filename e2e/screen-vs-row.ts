@@ -155,13 +155,14 @@ const COMMON: readonly Shown[] = [
 ]
 
 /**
- * **Who wrote it (UX-4, 0025): a select whose blank is "Me" — null — and, beside AI only, a box for its name.** The
- * name box is `optional` for the pyramid's reason: it is drawn only once the select says AI, and with the select on
- * "Me" the form sends null for both (`author.ts`, and the DDL's `author_label_names_an_ai`).
+ * **Who wrote it (UX-4, 0025): a select whose blank is "Me" — null — and, beside AI only, a second select naming which
+ * AI** — since SET-1 (0029) a source from the Settings list, whose option's value is the id the row holds; its blank
+ * is "not named". `optional` for the pyramid's reason: it is drawn only once the first select says AI, and with that
+ * one on "Me" the form sends null for both (`author.ts`, and the DDL's `author_source_names_an_ai`).
  */
 const AUTHOR: readonly Shown[] = [
   asIs('Written by', 'author'),
-  { ...asIs('AI name', 'author_label'), optional: true },
+  { ...asIs('AI name', 'author_source_id'), optional: true },
 ]
 
 /** Where a pasted card was copied from (0025): the paste writes it and no form can — shown as the card's quiet line. */
@@ -216,17 +217,20 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
      * **How the trade was taken (session 6, 0023): two selects, a checklist and eleven ticks — every one his, every one
      * blank until he answers.** The setup and the plan answer are always drawn; the checklist only for the setup that
      * has one, so its lines are `optional`. Written out by hand like the rest: a label changed in the locale is red here.
+     *
+     * **Since SET-1 (0029) the eight lines are SP2L v1.0's own rows**, one wording each — the Farsi he approved (D-507)
+     * — so they read the same in the English interface these specs run in. A wording changed in the seed is red here.
      */
     asIs('Setup', 'setup_id'),
     asIs('Did I follow my plan?', 'plan_adherence'),
-    checklistItem('M15 trend is with the trade', '1'),
-    checklistItem('Not an EGAP', '2'),
-    checklistItem('Inside the time window (09:30–12:00 New York)', '3'),
-    checklistItem('A base before the spike', '4'),
-    checklistItem('Spike of 3 candles or fewer', '5'),
-    checklistItem('Breakout candle closed outside the base', '6'),
-    checklistItem('Follow-through body fully outside the base', '7'),
-    checklistItem('FVG is there', '8'),
+    checklistItem('روند M15 هم‌جهت است', '1'),
+    checklistItem('EGAP نیست', '2'),
+    checklistItem('داخل پنجرهٔ زمانی (09:30 تا 12:00 نیویورک)', '3'),
+    checklistItem('بیس وجود دارد', '4'),
+    checklistItem('اسپایک حداکثر 3 کندل', '5'),
+    checklistItem('کندل بریک‌اوت بیرون از بیس بسته شد', '6'),
+    checklistItem('بدنهٔ کندل Follow-through کاملاً بیرون از بیس است', '7'),
+    checklistItem('FVG وجود دارد', '8'),
     mistakeTick('Entered early', 'ENTERED_EARLY'),
     mistakeTick('Chased / entered late', 'CHASED'),
     mistakeTick('No stop, or stop set late', 'NO_STOP'),
