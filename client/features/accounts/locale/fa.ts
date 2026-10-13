@@ -86,6 +86,8 @@ const fa = {
         ' را، همراه با فایل تصویرها روی دیسک، حذف می‌کند.',
       )
     },
+    // PROPOSED (FARSI_COPY_REVIEW §59).
+    reviews: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} مرور روز`), ' را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

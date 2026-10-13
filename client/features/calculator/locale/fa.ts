@@ -23,7 +23,7 @@ const fa = {
   quoteAbove: (difference: string, side: string): ReactNode => sentence('ورود شما ', ltr(difference), ' بالاتر از ', ltr(side), ' است.'),
   quoteBelow: (difference: string, side: string): ReactNode => sentence('ورود شما ', ltr(difference), ' پایین‌تر از ', ltr(side), ' است.'),
   quoteEqual: (side: string): ReactNode => sentence('ورود شما برابر ', ltr(side), ' است.'),
-  // §58 — «از متاتریدر» is his own wording (brief of 2026-10-13). The buttons' accessible name is PROPOSED.
+  // §58, APPROVED 2026-10-13 — «از متاتریدر» is his own wording; the buttons' accessible name approved as proposed.
   entryFromMetaTrader: 'از متاتریدر',
   entryFrom: (side: string): string => `گذاشتن ${side} در ورود`,
 } satisfies Words<typeof en>

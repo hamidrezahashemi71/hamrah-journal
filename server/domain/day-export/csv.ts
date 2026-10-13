@@ -1,0 +1,79 @@
+import { formatMinorForInput } from '../../../shared/money.ts'
+import { formatScaled } from '../../../shared/price.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { AnalysisSource, TradeFact } from '../../../shared/schemas/day-review.ts'
+import type { Setup } from '../../../shared/schemas/setup.ts'
+import { getSetup, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
+
+const HUNDREDTHS = 100
+/** Excel reads a UTF-8 file as UTF-8 only when it starts with this; without it his Farsi tags arrive as mojibake. */
+export const BOM = '﻿'
+
+export const CSV_COLUMNS = [
+  'opened_at', 'closed_at', 'symbol', 'side', 'lots', 'entry', 'stop', 'target', 'avg_exit', 'state', 'net', 'currency', 'r', 'mfe_r', 'mae_r',
+  'exit_efficiency_pct', 'setup', 'setup_from_leg_1', 'from_plan', 'followed_plan', 'mistakes', 'analysis_source', 'pyramid', 'leg',
+] as const
+
+/** One position of the day, with everything the row is written from. */
+export interface CsvTrade {
+  readonly fact: TradeFact
+  readonly card: Card
+  /** The symbol's price scale on this account, or null when the account does not define it: no price is then written. */
+  readonly priceScale: number | null
+  /** When the last card settling it was filed — null while it is open. */
+  readonly closedAt: string | null
+}
+
+/**
+ * **`trades.csv` — one row per position** (AI export, D-542): UTF-8 with a BOM, Latin numerals, `\r\n` rows.
+ *
+ * Every figure is the one the review's facts hold (`TradeFact`), so the file cannot disagree with `day.md` or with the
+ * card. **A figure that does not exist is an empty cell — never a zero**: an open trade has no net, a trade with no
+ * stop when set has no R. Money has no thousands separator and no currency in the cell; the currency has its own
+ * column. Nothing here is a float: each cell is an integer printed at its scale.
+ */
+export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups: readonly Setup[]): string {
+  const rows = trades.map((trade) => rowOf(trade, currency, setups))
+  return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
+}
+
+function rowOf({ fact, card, priceScale, closedAt }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
+  const price = (scaled: number | null): string => (scaled === null || priceScale === null ? '' : formatScaled(scaled, priceScale))
+  const hundredths = (value: number | null): string => (value === null ? '' : formatScaled(value, HUNDREDTHS))
+  return [
+    fact.occurred_at, closedAt ?? '', fact.symbol ?? '', fact.direction ?? '', hundredths(card.volume_lots_hundredths),
+    price(card.entry_price_scaled), price(card.stop_price_scaled), price(card.target_price_scaled), price(card.avg_exit_price_scaled),
+    fact.state, fact.net_minor === null ? '' : formatMinorForInput(fact.net_minor), currency,
+    hundredths(fact.r_hundredths), hundredths(fact.mfe_r_hundredths), hundredths(fact.mae_r_hundredths), hundredths(fact.exit_efficiency_bp),
+    setupName(setups, fact.setup_id), fact.setup_id === null ? '' : yesNo(fact.setup_inherited), yesNo(fact.from_plan), fact.adherence ?? '',
+    fact.mistake_tags.join(' '), sourceText(fact.analysis_source), fact.pyramid_id ?? '', fact.leg_index === null ? '' : String(fact.leg_index),
+  ]
+}
+
+const yesNo = (value: boolean): string => (value ? 'Y' : 'N')
+
+/** `SP2L v1.0`; `none` for his decision "no setup"; empty when the trade names none at all. */
+export function setupName(setups: readonly Setup[], id: string | null): string {
+  if (id === null) return ''
+  if (id === NO_SETUP_ID) return 'none'
+  const setup = getSetup(setups, id)
+  return (setup === null ? null : setupTitle(setup)) ?? id
+}
+
+/** `own`, `AI: Claude`, or empty when the trade's plan was drawn from no analysis (or it has no plan). */
+export function sourceText(source: AnalysisSource): string {
+  if (source.how === 'none') return ''
+  return source.how === 'own' ? 'own' : `AI: ${source.name ?? 'unnamed'}`
+}
+
+/**
+ * RFC 4180: a cell holding a comma, a quote or a line break is quoted, and its quotes doubled.
+ *
+ * **And a cell is never a formula** (`data-integrity-reviewer`): a setup he named `=SP2L` or `@breakout` would be run
+ * by Excel as one. Text starting with `=`, `+` or `@` is written after an apostrophe, which Excel shows as text. A
+ * leading `-` is left alone: it is how every negative figure here starts, and no figure starts with the other three.
+ */
+function cell(text: string): string {
+  const plain = /^[=+@]/.test(text) ? `'${text}` : text
+  return /[",\r\n]/.test(plain) ? `"${plain.replaceAll('"', '""')}"` : plain
+}

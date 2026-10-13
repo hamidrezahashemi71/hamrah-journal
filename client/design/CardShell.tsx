@@ -19,7 +19,11 @@ import styles from './CardShell.module.css'
  * derived-never-stored model (D-003) visible on the page.
  */
 interface CardShellProps {
-  kind: CardKindDefinition
+  /**
+   * What the shell reads of a kind: its hashtag and its accent, nothing else. Narrowed (D-541) so a row that is not a
+   * card — the day's `#review`, which has tables of its own and is no card kind — can wear the same shell.
+   */
+  kind: Pick<CardKindDefinition, 'hashtag' | 'accent'>
   /** The clock time as the user wrote it, e.g. '23:30'. */
   time: string
   /** The full instant behind it, so `<time>` is machine-readable and not just a string. */

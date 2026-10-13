@@ -3,12 +3,8 @@ import { useState } from 'react'
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
-import {
-  HUNDREDTHS_SCALE,
-  parsePositiveScaled,
-  parseRiskMoneyMinor,
-  parseRiskPctBp,
-} from './format.ts'
+import { parsePositiveScaled, parseRiskMoneyMinor } from './format.ts'
+import { editFor } from './editFor.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
 import { draftFromTexts, openingDraft, pricesFromTexts } from './draftFrom.ts'
 import { shownTextsOf, textsFor, type TextOwnership } from './texts.ts'
@@ -56,6 +52,12 @@ export interface RiskForm {
   readonly derived: RiskDerived | null
   readonly setText: (field: RiskFieldName, text: string) => void
   readonly setDirection: (direction: Direction) => void
+  /**
+   * **An entry that is not his — MetaTrader's quote — goes in alone** (owner's ruling, 2026-10-13, D-540). While there
+   * is no stop it seeds none: no stop, no target, no size, because a size worked out from a stop he never chose is a
+   * risk figure he may trust by mistake. With a stop of his already there it is the ordinary entry edit (`setText`).
+   */
+  readonly placeEntry: (text: string) => void
   /**
    * Put a saved draft's raw text back, without replaying it through the recomputation. `scale` is the
    * **restored symbol's** — the caller's to look up, because the instrument this hook was rendered with
@@ -171,6 +173,12 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
     pricesAwaitingScale: pendingPrices !== null,
     derived: context === null ? null : derive(draft, context),
     setText: apply,
+    placeEntry: (text) => {
+      if (context === null || draft.stopScaled !== null) return apply('entry', text)
+      own('ALL')
+      setDraft({ ...draft, entryScaled: parsePositiveScaled(text, context.instrument.price_scale, 'price') })
+      setTexts({ ...shownTexts, entry: text })
+    },
     setDirection: (direction) => {
       // §11's table does not list `direction`, so it recomputes nothing — silently mirroring two
       // prices he typed because he corrected a dropdown is the form fighting him (D-082). A stop
@@ -221,29 +229,5 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       setDraft(rebased)
       setTexts(textsFor(rebased, instrument.price_scale, next))
     },
-  }
-}
-
-/** One box's text, as the edit `applyEdit` understands. With no scale a price is no number at all (D-305). */
-function editFor(field: RiskFieldName, text: string, scale: number | null): RiskEdit {
-  const price = (): number | null => (scale === null ? null : parsePositiveScaled(text, scale, 'price'))
-  switch (field) {
-    case 'entry':
-      return { field: 'ENTRY', entryScaled: price() }
-    case 'stop':
-      return { field: 'STOP', stopScaled: price() }
-    case 'target':
-      return { field: 'TARGET', targetScaled: price() }
-    case 'volume':
-      return {
-        field: 'VOLUME',
-        volumeLotsHundredths: parsePositiveScaled(text, HUNDREDTHS_SCALE, 'volume'),
-      }
-    // An empty risk box reads as zero, which is a real answer: risk nothing, size nothing. It is
-    // also what he sees for the one keystroke it takes to retype the number.
-    case 'riskPct':
-      return { field: 'RISK_PCT', riskPctBp: parseRiskPctBp(text) ?? 0 }
-    case 'riskMoney':
-      return { field: 'RISK_MONEY', riskMinor: parseRiskMoneyMinor(text) ?? 0 }
   }
 }

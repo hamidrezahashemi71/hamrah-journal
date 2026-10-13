@@ -1,4 +1,4 @@
-import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
+import type { ScenarioMember } from '../schemas/scenario.ts'
 
 /**
  * **Where one plan stands among its either/or alternatives** (PLAN-1) — pure, derived on every render from the

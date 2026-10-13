@@ -1,7 +1,7 @@
 import type { Card } from '../../../../../shared/schemas/card.ts'
 import type { ScenarioMember } from '../../../../../shared/schemas/scenario.ts'
 import { SetupIdSchema } from '../../../../../shared/schemas/setup.ts'
-import { alternativeShown } from '../../../scenarios/standing.ts'
+import { alternativeShown } from '../../../../../shared/scenarios/standing.ts'
 import { clockTime } from '../../time.ts'
 import { shortDayLabel } from '../../../journal/month.ts'
 import type { CardSeed } from '../types.ts'

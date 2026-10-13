@@ -51,8 +51,28 @@ export function dataPathsOf(root: string): { dbFile: string; mediaRoot: string; 
   }
 }
 
+/** Beside the repository, not inside it and not inside `data/`: `C:\Forex Trading\journal-exports` on his machine. */
+export const DEFAULT_EXPORT_ROOT = fileURLToPath(new URL('../../../journal-exports', import.meta.url))
+
+/**
+ * **Where the AI packages are written** (owner's item 9, D-542) — a folder he opens with Claude, outside the journal.
+ *
+ * - **A journal that is not his — any run with `HAMRAH_DATA_ROOT` set, which is every test, every e2e shard and every
+ *   scratch copy — exports inside its own data root**, under `exports/`, whatever else is set. Those runs inherit his
+ *   environment, so a folder he names for himself must not be one they can write into (`data-integrity-reviewer`).
+ * - The journal at the default data root — his — exports to `HAMRAH_EXPORT_ROOT` when he sets it, and otherwise to the
+ *   default beside the repository.
+ */
+export function resolveExportRoot(env: NodeJS.ProcessEnv, fallback: string = DEFAULT_EXPORT_ROOT): string {
+  const dataRoot = env.HAMRAH_DATA_ROOT?.trim() ?? ''
+  if (dataRoot !== '') return path.join(path.resolve(dataRoot), 'exports')
+  const configured = env.HAMRAH_EXPORT_ROOT?.trim() ?? ''
+  return configured === '' ? fallback : path.resolve(configured)
+}
+
 export const DATA_ROOT = resolveDataRoot(process.env)
 const LAYOUT = dataPathsOf(DATA_ROOT)
 export const DB_FILE = LAYOUT.dbFile
 export const MEDIA_ROOT = LAYOUT.mediaRoot
 export const BACKUPS_ROOT = LAYOUT.backupsRoot
+export const EXPORT_ROOT = resolveExportRoot(process.env)

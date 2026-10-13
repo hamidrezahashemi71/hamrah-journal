@@ -1,0 +1,197 @@
+import path from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { DayReview, DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
+import type { Setup } from '../../../shared/schemas/setup.ts'
+import { DEFAULT_EXPORT_ROOT, resolveExportRoot } from '../../db/paths.ts'
+import { INSTANT, makeCard, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../../test-support/fixtures.ts'
+import { dayFacts } from '../day-review/facts.ts'
+import type { DayReviewInput } from '../day-review/input.ts'
+import { BOM, CSV_COLUMNS, tradesCsv, type CsvTrade } from './csv.ts'
+import { dayMarkdown, type DayExport } from './markdown.ts'
+import { aliasOf, daysBetween, folderOf, maskLogin, nameWithoutLogin } from './names.ts'
+
+const ACCOUNT = testId('account')
+const DAY = '2026-10-12'
+const SETUP: Setup = { id: 'SP2L@1.0', name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, retired_at: null, created_at: INSTANT, updated_at: INSTANT, checklist: [] }
+const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
+
+const input = (over: Partial<DayReviewInput>): DayReviewInput => ({
+  day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
+  setups: [SETUP], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [], alerts: [], lock: null,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, ...over,
+})
+
+describe('the names an export is filed by', () => {
+  it('shows an account number by its last four digits only', () => {
+    expect(maskLogin(96_938)).toBe('…6938')
+    expect(maskLogin(53_196_379)).toBe('…6379')
+    expect(maskLogin(null)).toBeNull()
+  })
+
+  it('makes one safe folder name of an account’s name — Farsi kept, separators and dots gone', () => {
+    expect(aliasOf('FeneFX')).toBe('FeneFX')
+    expect(aliasOf('Alpari-MT5-Demo 53080421')).toBe('Alpari-MT5-Demo-53080421')
+    expect(aliasOf('حساب اصلی')).toBe('حساب-اصلی')
+    expect(aliasOf('..\\..\\Windows/system32')).toBe('Windows-system32')
+    expect(aliasOf('../..')).toBe('account')
+    expect(aliasOf('CON')).toBe('account')
+  })
+
+  it('masks the account’s own number inside its name, and gives a shared folder name the start of the account’s id', () => {
+    const fene = { id: 'aaaaaaaa-0000-4000-8000-000000000001', name: 'FeneFX-96938', mt5_account_number: 96_938 }
+    const demo = { id: 'bbbbbbbb-0000-4000-8000-000000000002', name: 'Alpari Demo', mt5_account_number: null }
+    const twin = { id: 'cccccccc-0000-4000-8000-000000000003', name: 'alpari-demo', mt5_account_number: null }
+    expect(nameWithoutLogin('FeneFX-96938', 96_938)).toBe('FeneFX-6938')
+    expect(nameWithoutLogin('FeneFX', 96_938)).toBe('FeneFX')
+    expect(folderOf(fene, [fene, demo, twin])).toBe('FeneFX-6938')
+    // Punctuation folds and Windows folds case: the two are one folder, so each takes its own id.
+    expect(folderOf(demo, [fene, demo, twin])).toBe('Alpari-Demo-bbbbbbbb')
+    expect(folderOf(twin, [fene, demo, twin])).toBe('alpari-demo-cccccccc')
+    expect(folderOf(demo, [fene, demo])).toBe('Alpari-Demo')
+  })
+
+  it('lists a range day by day, across a month’s end, and refuses a backwards or year-long slip', () => {
+    expect(daysBetween('2026-10-12', '2026-10-12')).toEqual(['2026-10-12'])
+    expect(daysBetween('2026-10-30', '2026-11-02')).toEqual(['2026-10-30', '2026-10-31', '2026-11-01', '2026-11-02'])
+    expect(daysBetween('2026-10-13', '2026-10-12')).toBeNull()
+    expect(daysBetween('2025-01-01', '2026-10-12')).toBeNull()
+  })
+})
+
+/**
+ * **A journal that is not his can never export into his real folder.** Every test, e2e shard and scratch copy runs with
+ * `HAMRAH_DATA_ROOT` set, and then the export root is inside that data root — reaching `journal-exports` takes the
+ * real journal, or naming the folder on purpose.
+ */
+describe('where an export is written', () => {
+  it('is the real folder only for the journal at the default data root', () => {
+    expect(resolveExportRoot({})).toBe(DEFAULT_EXPORT_ROOT)
+    expect(path.basename(DEFAULT_EXPORT_ROOT)).toBe('journal-exports')
+    expect(resolveExportRoot({ HAMRAH_DATA_ROOT: '  ' })).toBe(DEFAULT_EXPORT_ROOT)
+  })
+
+  it('is inside the data root for any journal that names its own', () => {
+    const scratch = path.resolve('data-e2e/s1')
+    expect(resolveExportRoot({ HAMRAH_DATA_ROOT: scratch })).toBe(path.join(scratch, 'exports'))
+  })
+
+  it('is the folder he names — for his own journal only: a run with its own data root ignores it', () => {
+    const named = path.resolve('somewhere/else')
+    const scratch = path.resolve('data-e2e/s1')
+    expect(resolveExportRoot({ HAMRAH_EXPORT_ROOT: named })).toBe(named)
+    expect(resolveExportRoot({ HAMRAH_EXPORT_ROOT: named, HAMRAH_DATA_ROOT: scratch })).toBe(path.join(scratch, 'exports'))
+  })
+})
+
+describe('trades.csv', () => {
+  const closed = makeTradeCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:05:00+03:30`, setup_id: 'SP2L@1.0', plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'], avg_exit_price_scaled: 438_941 })
+  const open = makeTradeCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T11:00:00+03:30`, stop_price_scaled: null, target_price_scaled: null })
+  const result = makeResultCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: closed.id, loss_minor: 942 })
+  const facts = dayFacts(input({ cards: [closed, open], settling: [result] }))
+  const rows: CsvTrade[] = [
+    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at },
+    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null },
+  ]
+  const csv = tradesCsv(rows, 'USD', [SETUP])
+  const lines = csv.slice(BOM.length).trimEnd().split('\r\n')
+
+  it('starts with a BOM, has one header and one row per position, and ends each row with CRLF', () => {
+    expect(csv.startsWith('﻿')).toBe(true)
+    expect(lines[0]).toBe(CSV_COLUMNS.join(','))
+    expect(lines).toHaveLength(3)
+    expect(csv.endsWith('\r\n')).toBe(true)
+  })
+
+  it('writes a closed position’s figures at their own scales, in Latin digits', () => {
+    expect(lines[1]).toBe(
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,`,
+    )
+    expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
+  })
+
+  it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,`)
+  })
+
+  it('never writes a cell Excel would run as a formula — and leaves a negative figure as it is', () => {
+    const formula: Setup = { ...SETUP, id: 'EVIL@1.0', name: '=1+1' }
+    const named = tradesCsv([{ ...rows[0] as CsvTrade, fact: { ...(rows[0] as CsvTrade).fact, setup_id: 'EVIL@1.0' } }], 'USD', [formula])
+    expect(named).toContain(",'=1+1 v1.0,")
+    expect(named).toContain(',-9.42,USD,-1.00,')
+  })
+
+  it('quotes a cell that holds a comma or a quote', () => {
+    const named = tradesCsv([{ ...rows[0] as CsvTrade, fact: { ...(rows[0] as CsvTrade).fact, analysis_source: { how: 'ai', source_id: null, name: 'Claude, "Opus"' } } }], 'USD', [SETUP])
+    expect(named).toContain('"AI: Claude, ""Opus"""')
+  })
+})
+
+describe('day.md', () => {
+  const plan = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { day: DAY, occurred_at: `${DAY}T09:50:00+03:30`, body: 'پلن خرید از کف آسیا', scenario_label: 'breakout' })
+  const trade = makeTradeCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:05:00+03:30`, from_plan_card_id: plan.id, entry_price_scaled: 439_480, body: 'ورود با شکست' })
+  const result = makeResultCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: trade.id, loss_minor: 942, exit_price_scaled: 438_941, exit_price_scale: 100, exit_reason: 'STOP', body: '' })
+  const note = makeCard(ACCOUNT, { kind: 'NOTE', day: DAY, occurred_at: `${DAY}T11:00:00+03:30`, timeframe: null, body: 'خسته بودم.' })
+  const cards: Card[] = [plan, trade, result, note]
+  const facts = dayFacts(input({ cards, settling: [result], recorded: [trade], recordedSettling: [result], linkedPlans: [plan] }))
+  const review: DayReview = { id: testId('review'), account_id: ACCOUNT, day: DAY, best: 'منتظر ستاپ ماندم', mistake: '', tomorrow: 'فقط SP2L', discipline: 4, tomorrow_seen_at: null, created_at: INSTANT, updated_at: INSTANT }
+  const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
+  const base: DayExport = {
+    day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], review, snapshot, changedAfterReview: false,
+  }
+  const text = dayMarkdown(base)
+
+  it('opens with the day, the account by name and its number masked, and the fixed instructions', () => {
+    expect(text.startsWith('# Trading day 2026-10-12 — FeneFX (MetaTrader account …6938)\n')).toBe(true)
+    expect(text).toContain('> - Give observations, not advice.')
+    expect(text).toContain('> - One day is not a pattern')
+    expect(text).not.toContain('96938')
+  })
+
+  it('carries his answers verbatim and the frozen facts, each figure with its n', () => {
+    expect(text).toContain('- Best thing today: منتظر ستاپ ماندم')
+    expect(text).toContain('- Biggest mistake: (no answer)')
+    expect(text).toContain('- Discipline (1–5, his own rating): 4')
+    expect(text).toContain(`Reviewed. Snapshot \`${snapshot.id}\`, taken 2026-10-13T09:30:00+03:30, app \`${'a'.repeat(40)}\`.`)
+    // Entered at 4394.80 against a stop of 4389.41: 5.39 × 0.02 lot × 100.00 = 10.78 USD at risk, so −9.42 is −0.87 R.
+    expect(text).toContain('- Trades: n=1, closed 1; net -9.42 USD; sum -0.87 R (n=1).')
+    expect(text).toContain('- Profit lock: not measured.')
+    expect(text).toContain('- Daily budget: not measured; most of it used: not measured; most open risk: not measured; balance at day start: not measured.')
+    expect(text).toContain('- Analysis accuracy — no analysis: plans 1, filled 1, reached target 0, hit stop 1, undecided 0.')
+  })
+
+  it('lists every card in time order with its own text, prices at the instrument’s scale, and plan against execution', () => {
+    const at = ['### 09:50 #plan', '### 10:05 #trade', '### 10:40 #result', '### 11:00 #note'].map((heading) => text.indexOf(heading))
+    expect(at.every((index) => index > 0)).toBe(true)
+    expect([...at].sort((a, b) => a - b)).toEqual(at)
+    expect(text).toContain('پلن خرید از کف آسیا')
+    expect(text).toContain('- Scenario: breakout')
+    expect(text).toContain('- Position: XAUUSD LONG, entry 4394.80, stop 4389.41, target 4403.54, lots 0.02')
+    expect(text).toContain('- Plan against execution: entry planned 4394.12 / executed 4394.80 (difference 0.68 higher); stop planned 4389.41 / executed 4389.41 (difference 0.00); target planned 4403.54 / executed 4403.54 (difference 0.00)')
+    expect(text).toContain('- Net: -9.42 USD')
+    expect(text).toContain('- Exit price: 4389.41 (STOP)')
+    expect(text).toContain('خسته بودم.')
+  })
+
+  it('names an image by its file inside the package, and holds no path outside it', () => {
+    expect(text).toContain('![](images/chart-1.png)')
+    expect(/[A-Za-z]:\\|\/media\/|\.\.\//.test(text)).toBe(false)
+  })
+
+  it('says a day was changed after its review, and that the figures are the snapshot’s', () => {
+    expect(dayMarkdown({ ...base, changedAfterReview: true })).toContain('**Changed after review**')
+    expect(text).not.toContain('Changed after review')
+  })
+
+  it('says "not reviewed" for a day with no saved review — no computed block, no answers, the cards all the same', () => {
+    const bare = dayMarkdown({ ...base, review: null, snapshot: null })
+    expect(bare).toContain('Not reviewed: no review of this day has been saved')
+    expect(bare).not.toContain('Computed facts')
+    expect(bare).not.toContain('Best thing today')
+    expect(bare).toContain('### 10:05 #trade')
+  })
+})

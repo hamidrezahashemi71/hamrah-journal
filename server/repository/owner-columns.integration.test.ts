@@ -12,6 +12,7 @@ import { INSTANT, makeAccount, makeCardOfKind, makeTradeCard, testId } from '../
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createAccount } from './accounts.ts'
 import { listAlertsNaming, recordAlert } from './alert-events.ts'
+import { applyDaySyncWrites } from './card-batch.ts'
 import { fillBlanks } from './card-link.ts'
 import { fillStops, STOP_FILL_COLUMNS } from './card-stops.ts'
 import { createCard, getCard } from './cards.ts'
@@ -102,6 +103,35 @@ describe('the setup a plan link carries', () => {
     const linked = createCard(temp.db, makeTradeCard(account.id, { from_plan_card_id: plan.id }))
     fillBlanks(temp.db, { card_id: linked.id, values: { mt5_ticket: 'DEAL:70', from_plan_card_id: plan.id } }, AT)
     expect(getCard(temp.db, linked.id)).toMatchObject({ mt5_ticket: 'DEAL:70', setup_id: null })
+  })
+
+  /**
+   * **A leg follows leg 1's setup, also when the leg is linked to a plan** (owner's ruling, 2026-10-13, D-540, reversing
+   * D-536's "a leg linked to a plan holds the plan's setup as its own"). Red first, against this file alone: without
+   * the leg condition in `inheritPlanSetup`, leg 2 held the plan's setup as its own, and so stopped following leg 1's.
+   */
+  it('is not taken by a pyramid’s later leg, which goes on following leg 1 — leg 1 itself takes it', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const plan = planWith(account.id, 'SP2L@1.0')
+    const first = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1 }))
+    const second = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2 }))
+
+    fillBlanks(temp.db, { card_id: second.id, values: { from_plan_card_id: plan.id } }, AT)
+    expect(getCard(temp.db, second.id)).toMatchObject({ from_plan_card_id: plan.id, setup_id: null })
+
+    fillBlanks(temp.db, { card_id: first.id, values: { from_plan_card_id: plan.id } }, AT)
+    expect(getCard(temp.db, first.id)).toMatchObject({ from_plan_card_id: plan.id, setup_id: 'SP2L@1.0' })
+    // And what R17 reads for the leg is leg 1's, through the leg's own empty column.
+    expect(listNotesByTicket(temp.db, account.id, 'TRADE', ['DEAL:71']).get('DEAL:71')?.has_setup).toBe(true)
+  })
+
+  /** His main flow — a pending order's fill, written by the sync already linked — through the same one statement. */
+  it('is not taken by a later leg the sync creates already linked, and is by a first leg created the same way', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const plan = planWith(account.id, 'SP2L@1.0')
+    const linked = (ticket: string, leg_index: number) => makeTradeCard(account.id, { mt5_ticket: ticket, pyramid_id: 'DEAL:80', leg_index, from_plan_card_id: plan.id })
+    const [first, second] = applyDaySyncWrites(temp.db, [{ create: linked('DEAL:80', 1) }, { create: linked('DEAL:81', 2) }], AT)
+    expect([first?.setup_id, second?.setup_id]).toEqual(['SP2L@1.0', null])
   })
 
   it('has one writer outside his form: no other statement in the server sets the column', () => {

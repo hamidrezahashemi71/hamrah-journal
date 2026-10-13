@@ -13,6 +13,8 @@ import type { Card } from '../../../shared/schemas/card.ts'
 export interface AccountChildCounts {
   cards: number
   images: number
+  /** His saved daily reviews (0031): they go with the account, and the confirmation says how many. */
+  reviews: number
 }
 
 export interface AccountInput {

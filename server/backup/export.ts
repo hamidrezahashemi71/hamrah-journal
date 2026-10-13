@@ -9,6 +9,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listAllAiSources } from '../repository/ai-sources.ts'
+import { listAllDayReviews, listAllSnapshots } from '../repository/day-reviews.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listAllPushes } from '../repository/alert-pushes.ts'
 import { listAllDeletedTickets } from '../repository/deleted-tickets.ts'
@@ -71,6 +72,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     instrument_confirmation_history: listConfirmationHistory(db),
     setups: listAllSetups(db),
     ai_sources: listAllAiSources(db),
+    day_reviews: listAllDayReviews(db),
+    day_review_snapshots: listAllSnapshots(db),
   })
 }
 

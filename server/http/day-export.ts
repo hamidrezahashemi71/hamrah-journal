@@ -1,0 +1,100 @@
+import path from 'node:path'
+
+import { definitionFor } from '../../shared/instrument-definition.ts'
+import type { Account } from '../../shared/schemas/account.ts'
+import type { ExportAnswer } from '../../shared/schemas/day-review.ts'
+import type { Db } from '../db/connection.ts'
+import { tradesCsv, type CsvTrade } from '../domain/day-export/csv.ts'
+import { dayMarkdown } from '../domain/day-export/markdown.ts'
+import { daysBetween, folderOf, maskLogin, nameWithoutLogin } from '../domain/day-export/names.ts'
+import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
+import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
+import { listAccounts } from '../repository/accounts.ts'
+import { listImagesByCards } from '../repository/card-images.ts'
+import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
+import { readDayReviewInput } from './day-review-input.ts'
+
+export interface ExportDeps {
+  readonly db: Db
+  readonly mediaRoot: string
+  /** Where packages are written. **Null: nothing is exported at all** — what every test that names no folder gets. */
+  readonly exportRoot: string | null
+  readonly newId: () => string
+}
+
+/**
+ * **One day, read and written as its AI package** (owner's item 9, D-542). Null when the day holds no card: there is
+ * nothing to hand an AI, and an empty folder would say otherwise.
+ *
+ * - The computed block is the review's **frozen snapshot**, never recomputed; a day with no saved review is exported
+ *   with "not reviewed" in its place (his answer, 2026-10-13: every day with cards).
+ * - `trades.csv` is one row per position, each figure the one the card shows (`dayFacts`' own rows) — so an unreviewed
+ *   day still has its trades, and nothing about it is stored.
+ * - Images are copied under the name of their own file; the journal's media folder is only read.
+ */
+export function exportDay({ db, mediaRoot, exportRoot, newId }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
+  const input = readDayReviewInput(db, account.id, day)
+  if (input.cards.length === 0) return null
+
+  const facts = dayFacts(input)
+  const review = getDayReview(db, account.id, day)
+  const snapshot = review === null ? null : (listSnapshots(db, review.id).at(-1) ?? null)
+  const priceScaleOf = (symbol: string | null): number | null => definitionFor(input.instruments, symbol)?.price_scale ?? null
+
+  const stored = listImagesByCards(db, input.cards.map((card) => card.id))
+  const images: PackageImage[] = []
+  const named: Record<string, string[]> = {}
+  for (const card of input.cards) {
+    for (const image of stored[card.id] ?? []) {
+      const file = path.posix.basename(image.file_path)
+      images.push({ mediaPath: image.file_path, file })
+      ;(named[card.id] ??= []).push(file)
+    }
+  }
+
+  const trades: CsvTrade[] = facts.trades.rows.flatMap((fact) => {
+    const card = input.cards.find((one) => one.id === fact.card_id)
+    if (card === undefined) return []
+    const closedAt = input.settling.filter((one) => one.settles_card_id === card.id).at(-1)?.occurred_at ?? null
+    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt }]
+  })
+
+  return writeDayPackage(exportRoot, mediaRoot, {
+    alias: folderOf(account, listAccounts(db)),
+    day,
+    markdown: dayMarkdown({
+      day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
+      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups,
+      review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
+    }),
+    csv: tradesCsv(trades, account.currency, input.setups),
+    images,
+  }, newId())
+}
+
+/**
+ * **A day or a range, exported** — each day with cards written, each without one named as skipped. A failure is
+ * answered, never thrown: an export is a copy made for a reader, and it must not fail the save it follows.
+ */
+export function exportDays(deps: ExportDeps, account: Account, from: string, to: string): ExportAnswer {
+  const { exportRoot } = deps
+  if (exportRoot === null) return { ok: false, error: 'no export folder is configured for this journal' }
+  const days = daysBetween(from, to)
+  if (days === null) return { ok: false, error: 'the range runs from an earlier day to a later one, and covers at most a year' }
+
+  const written: string[] = []
+  const skipped: string[] = []
+  for (const day of days) {
+    try {
+      const folder = exportDay({ ...deps, exportRoot }, account, day)
+      if (folder === null) skipped.push(day)
+      else written.push(folder)
+    } catch (cause: unknown) {
+      // The system's own message names full paths — the media folder's among them — so only its code is passed on.
+      const code: unknown = (cause as { code?: unknown }).code
+      const why = typeof code === 'string' ? code : 'not written'
+      return { ok: false, error: `${day} could not be exported (${why}); ${String(written.length)} day(s) before it were written` }
+    }
+  }
+  return { ok: true, written, skipped }
+}

@@ -103,15 +103,15 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
   const seed = planSeedOf({ symbol, draft: risk.draft, derived: risk.derived })
   const needsId = useId()
 
-  // MetaTrader's quote, read once for both the line and the entry: it starts the entry, until he types in it (D-537).
+  // MetaTrader's quote, read once for both the line and the entry: it starts the entry, until he types in it (D-537) —
+  // and only the entry: no stop, target or size comes of a price he did not choose (D-540).
   const fresh = useQuote(accountId, instrument === null ? null : symbol)
   const entry = useEntryFromQuote({
     symbol: instrument === null ? null : symbol,
     direction: risk.draft.direction,
     entryText: risk.texts.entry,
     quote: fresh?.quote ?? null,
-    setEntry: (text) => { risk.setText('entry', text) },
-    emptyPrices: () => { risk.restore({ riskPct: risk.texts.riskPct }, risk.draft.direction, instrument?.price_scale ?? null) },
+    setEntry: risk.placeEntry,
   })
   /** A box of the position, typed in by him: from here on the quote fills nothing, and Esc closes nothing (D-538). */
   const typeIn: typeof risk.setText = (field, text) => {
@@ -144,7 +144,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
       open
       title={words.title}
       // A click beside it never closes it, and Esc only while he has typed no price or size (D-538) — what the quote
-      // and the form's own starting values put there is not his. It saves nothing, but half a calculation is work.
+      // put there is not his. It saves nothing, but half a calculation is work.
       dismiss="explicit"
       escapeWhen={() => entry.untouched}
       onClose={onClose}

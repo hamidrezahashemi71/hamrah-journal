@@ -10,11 +10,12 @@ import { openDb } from './db/connection.ts'
 import { migrate, MIGRATIONS_DIR } from './db/migrate.ts'
 import { MigrationRefused } from './db/migrate-policy.ts'
 import { imageBeforeMigrations } from './db/pre-migration-image.ts'
-import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, MEDIA_ROOT } from './db/paths.ts'
+import { BACKUPS_ROOT, DATA_ROOT, DB_FILE, DEFAULT_DATA_ROOT, EXPORT_ROOT, MEDIA_ROOT } from './db/paths.ts'
 import { readClientBuild, readGitCommit } from './build-id.ts'
 import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
+import { mountDayReview } from './http/day-review-routes.ts'
 import { mountLive } from './http/live-routes.ts'
 import { mountTerminal } from './http/terminal.ts'
 import { createDelivery } from './live/deliver.ts'
@@ -132,6 +133,7 @@ if (applied.length > 0) {
 // The first successful write of each day backs the journal up (D-212). No timer: nothing runs until something is written.
 const dailyBackup = createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() })
 
+const IDENTITY = { commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) }
 const app = createApp({
   db,
   mediaRoot: MEDIA_ROOT,
@@ -139,7 +141,7 @@ const app = createApp({
   backupsRoot: BACKUPS_ROOT,
   dailyBackup,
   // Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
-  identity: { commit: readGitCommit(REPO_ROOT), build: readClientBuild(CLIENT_ROOT) },
+  identity: IDENTITY,
 })
 
 /**
@@ -168,6 +170,9 @@ const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(proce
 const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, bars, stops: stopFiles, now: () => new Date(), newId, deliver, afterWrite: () => { dailyBackup.afterWrite() } })
 mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
 if (GUARD_ON) startGuardLoop(guard)
+
+// The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
+mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT })
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

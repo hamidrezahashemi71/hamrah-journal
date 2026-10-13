@@ -14,6 +14,8 @@ import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import { CarryOver } from '../day-review/CarryOver.tsx'
+import { DayReview } from '../day-review/DayReview.tsx'
 import type { DayView, MonthView } from './api.ts'
 import { DayCaption } from './DayCaption.tsx'
 import { DayControls } from './DayControls.tsx'
@@ -123,6 +125,8 @@ export function DayPanel({
       )}
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
+      {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
+      {day !== null && <CarryOver key={`${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
@@ -172,6 +176,11 @@ export function DayPanel({
           screen below, so it says it in one line rather than repeating them. */}
       {day !== null && dayView.data !== null && dayView.data.cards.length === 0 && (
         <p className={styles.muted}>{words.page.emptyDay}</p>
+      )}
+      {/* The day's #review (DAY-REVIEW-1): after the cards and outside their list — it is not one of them. Asked again
+          whenever a card of the day changes, which is how «تغییر بعد از مرور» appears after an edit. */}
+      {day !== null && dayView.data !== null && (
+        <DayReview key={`${accountId}/${day}`} accountId={accountId} day={day} today={today} currency={currency} cardsStamp={dayView.data.cards.map((card) => card.updated_at).join('|')} />
       )}
       {day !== null && (
         <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />

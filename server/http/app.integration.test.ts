@@ -152,6 +152,7 @@ describe('accounts', () => {
     expect(await (await app.request(`/api/accounts/${accountId}/counts`)).json()).toEqual({
       cards: 2,
       images: 0,
+      reviews: 0,
     })
   })
 
@@ -161,7 +162,7 @@ describe('accounts', () => {
 
     const response = await app.request(`/api/accounts/${accountId}`, { method: 'DELETE' })
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ cards: 1, images: 0 })
+    expect(await response.json()).toEqual({ cards: 1, images: 0, reviews: 0 })
 
     expect((await app.request(`/api/accounts/${accountId}`)).status).toBe(404)
     expect(await (await app.request('/api/accounts')).json()).toEqual([])

@@ -21,7 +21,7 @@ const fa = {
   account: (number: string, company: string, server: string, currency: string): ReactNode =>
     sentence('حساب ترمینال ', ltr(number), ' · ', ltr(company), ' · ', ltr(server), ' · ', ltr(currency)),
   mode: { DEMO: 'دمو', CONTEST: 'مسابقه', REAL: 'واقعی' },
-  orders: { title: 'سفارش‌های در انتظار', empty: 'سفارش در انتظاری در ترمینال نیست.' },
+  orders: { title: 'سفارش‌های معلق', empty: 'سفارش معلقی در ترمینال نیست.' },
   positions: { title: 'پوزیشن‌های باز', empty: 'پوزیشن بازی در ترمینال نیست.' },
   ticket: 'تیکت',
 

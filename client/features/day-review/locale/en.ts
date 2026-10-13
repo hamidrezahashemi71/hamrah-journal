@@ -1,0 +1,94 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+
+/**
+ * The day's `#review` (DAY-REVIEW-1, D-541) — `FARSI_COPY_REVIEW.md` §59. The answers are his own words, in whichever
+ * language he types them; `#review`, rule ids, setup names and every figure stay Latin.
+ */
+const en = {
+  offer: 'Review the day',
+  /** Why the review is not offered. Nothing is written while one of these stands. */
+  refused: {
+    'day-not-ended': 'The review opens when the broker’s day has ended.',
+    'clock-unknown': 'No review yet: the broker’s clock has not been measured for this account. Sync a day with MetaTrader first.',
+    'not-reconciled': (difference: ReactNode): ReactNode => sentence('No review yet: the journal and MetaTrader differ by ', difference, '. Reconcile first.'),
+    'cannot-reconcile': 'No review yet: MetaTrader cannot be read now, so the day cannot be reconciled.',
+  },
+  form: {
+    legend: 'Review of the day',
+    best: 'Best thing today',
+    mistake: 'Biggest mistake',
+    tomorrow: 'One thing for tomorrow',
+    discipline: 'Discipline, 1 to 5',
+    noRating: 'No rating',
+    left: (count: number): ReactNode => sentence(ltr(String(count)), ' left'),
+    save: 'Save review',
+    saveAnswers: 'Save answers',
+    edit: 'Edit answers',
+    /** What the review before this one set, read beside this one: did he do it? */
+    previous: (day: string, text: ReactNode): ReactNode => sentence('Set on ', ltr(day), ' for the next day: ', text),
+  },
+  saved: {
+    rating: (rating: number): ReactNode => sentence('Discipline ', ltr(`${String(rating)}/5`)),
+    changed: 'Changed after review',
+    again: 'Take the snapshot again',
+    snapshots: (count: number): ReactNode => sentence(ltr(String(count)), ' snapshots kept'),
+    facts: 'The day’s facts',
+  },
+  carryOver: {
+    line: (day: string, text: ReactNode): ReactNode => sentence('One thing for today, from the review of ', ltr(day), ': ', text),
+    dismiss: 'Got it',
+  },
+  facts: {
+    notMeasured: 'not measured',
+    of: (count: number, total: number): ReactNode => ltr(`${String(count)}/${String(total)}`),
+    trades: 'Trades',
+    tradesLine: (count: number, closed: number): ReactNode => sentence(ltr(String(count)), ' · closed ', ltr(String(closed))),
+    net: 'Net',
+    sumR: (r: string, count: number): ReactNode => sentence('Sum ', ltr(`${r} R`), ' (n=', ltr(String(count)), ')'),
+    noR: 'No R: no trade has a stop when set',
+    process: 'Process',
+    setupNamed: 'Setup named',
+    checklist: 'Checklist',
+    complete: 'complete',
+    incomplete: 'not complete',
+    unanswered: 'not answered',
+    followedPlan: 'Followed the plan',
+    mistakes: 'Mistakes',
+    noMistakes: 'none tagged',
+    withoutReason: 'Without a reason',
+    risk: 'Risk',
+    profitLock: 'Profit lock',
+    lockReached: (trigger: ReactNode, peak: ReactNode, last: ReactNode): ReactNode => sentence('reached at ', trigger, ' · peak ', peak, ' · last ', last),
+    alerts: 'Alerts',
+    noAlerts: 'none logged',
+    budget: 'Daily budget',
+    budgetUsed: 'Most of it used',
+    openRisk: 'Most open risk',
+    plans: 'Plans',
+    plansLine: (written: number, filled: number, notTaken: number, closed: number, open: number): ReactNode =>
+      sentence('written ', ltr(String(written)), ' · filled ', ltr(String(filled)), ' · not taken ', ltr(String(notTaken)), ' · not filled ', ltr(String(closed)), ' · open ', ltr(String(open))),
+    accuracy: 'Analysis accuracy',
+    source: { own: 'My own analysis', ai: 'AI', none: 'No analysis' },
+    accuracyLine: (plans: number, filled: number, target: number, stop: number, undecided: number): ReactNode =>
+      sentence('plans ', ltr(String(plans)), ' · filled ', ltr(String(filled)), ' · target ', ltr(String(target)), ' · stop ', ltr(String(stop)), ' · undecided ', ltr(String(undecided))),
+    time: 'Entries',
+    timeLine: (inside: number, outside: number): ReactNode => sentence('inside allowed hours ', ltr(String(inside)), ' · outside ', ltr(String(outside))),
+    noHours: 'no allowed hours set',
+  },
+  failed: 'The review was not saved. Your answers are still here.',
+  /** The AI package of a day or a range (D-542): written to the export folder, for him to open with an AI. */
+  export: {
+    button: 'Export for AI',
+    range: 'A range…',
+    from: 'From',
+    to: 'To',
+    run: 'Export the range',
+    done: (written: number, skipped: number, folder: ReactNode): ReactNode =>
+      sentence('Exported: ', ltr(String(written)), written === 1 ? ' day written' : ' days written', folder === null ? '' : sentence(' (', folder, ')'), ', ', ltr(String(skipped)), ' with no cards.'),
+    failed: (error: string): ReactNode => sentence('The export was not written. ', error),
+  },
+}
+
+export default en

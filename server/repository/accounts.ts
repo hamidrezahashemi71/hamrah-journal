@@ -35,10 +35,7 @@ const COLUMNS =
   'id, name, account_type, broker, currency, opened_on, initial_balance_minor, ' +
   'risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, mt5_account_number, archived_at, created_at, updated_at'
 
-export interface AccountChildCounts {
-  cards: number
-  images: number
-}
+export interface AccountChildCounts { cards: number; images: number; reviews: number }
 
 /**
  * **Another journal account is already this broker account** (D-244, migration 0009).
@@ -160,8 +157,8 @@ export function setAccountArchived(db: Db, id: string, archivedAt: string | null
  *
  * **Not counted, on purpose** (D-351; D-390 for 0018's two): the clock's measurements, a plan's closure, the live guard's
  * thresholds and its fired alerts go with the account by cascade too — and, since 0027, its instrument definitions and their
- * history (D-491, D-494). None is something he wrote: each is a reading of
- * the broker, part of a card already counted, or a setting of the account itself. Rule 6 counts what he would lose of his own.
+ * history (D-491, D-494). None is something he wrote: each is a reading of the broker, part of a card already counted,
+ * or a setting of the account itself. Rule 6 counts what he would lose of his own — so his daily reviews are counted (0031).
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -169,7 +166,8 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
       `SELECT (SELECT COUNT(*) FROM cards WHERE account_id = @id) AS cards,
               (SELECT COUNT(*) FROM card_images i
                  JOIN cards c ON c.id = i.card_id
-                WHERE c.account_id = @id) AS images`,
+                WHERE c.account_id = @id) AS images,
+              (SELECT COUNT(*) FROM day_reviews WHERE account_id = @id) AS reviews`,
     )
     .get({ id })
   return counts as AccountChildCounts

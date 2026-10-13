@@ -1,0 +1,153 @@
+import { pnlEffectMinor } from '../../../shared/card-kinds/balance.ts'
+import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import { hasPosition } from '../../../shared/card-kinds/position.ts'
+import { formatMinorForInput } from '../../../shared/money.ts'
+import { formatScaled } from '../../../shared/price.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { DayFacts, DayReview, DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
+import type { Setup } from '../../../shared/schemas/setup.ts'
+import { setupName, sourceText } from './csv.ts'
+
+const HUNDREDTHS = 100
+const NOT_MEASURED = 'not measured'
+
+/** Everything `day.md` is written from. Read by the caller; this file reads nothing. */
+export interface DayExport {
+  readonly day: string
+  readonly accountName: string
+  /** The login, already masked to its last four digits; null for an account bound to none. */
+  readonly maskedLogin: string | null
+  readonly currency: string
+  /** The day's cards, in the order the day reads. */
+  readonly cards: readonly Card[]
+  /** The plans the day's trades were recorded from — for the plan-against-execution lines. */
+  readonly plans: readonly Card[]
+  /** Each card's image file names inside the package's `images/` folder. */
+  readonly images: Readonly<Record<string, readonly string[]>>
+  readonly priceScaleOf: (symbol: string | null) => number | null
+  readonly setups: readonly Setup[]
+  readonly review: DayReview | null
+  readonly snapshot: DayReviewSnapshot | null
+  readonly changedAfterReview: boolean
+}
+
+/**
+ * **`day.md` — one trading day, written to be read by an AI** (owner's item 9, D-542). English headings; every card's
+ * text verbatim, in whatever language he wrote it. Pure: the same input is the same file, byte for byte.
+ *
+ * - It opens with a short, fixed instruction block — the rules the AI layer is to be held to later (observations, not
+ *   advice; `n` beside every figure; one day is not a pattern).
+ * - **The computed facts are the frozen snapshot's, never recomputed here.** A day with no saved review says so, and has
+ *   no computed block and no answers: nothing is invented for it.
+ * - Prices are printed at the instrument's own scale; a figure that does not exist is said in words, never as a zero.
+ * - **No account number** (its last four digits only), no password, and no path outside the package: an image is named
+ *   by its file inside `images/`.
+ */
+export function dayMarkdown(input: DayExport): string {
+  const lines = [
+    `# Trading day ${input.day} — ${input.accountName}${input.maskedLogin === null ? '' : ` (MetaTrader account ${input.maskedLogin})`}`,
+    '',
+    '> **How to read this file.** It is one day of a trading journal, exported for review.',
+    '> - Give observations, not advice.',
+    '> - Quote the `n` beside every figure you use; a figure marked "not measured" was not recorded and is not zero.',
+    '> - One day is not a pattern: draw no rate and no trend from this file alone.',
+    '> - Every number you state must match a number written here.',
+    '',
+    ...reviewSection(input),
+    '## Cards, in time order',
+    '',
+    ...(input.cards.length === 0 ? ['No cards.', ''] : input.cards.flatMap((card) => cardSection(card, input))),
+    '## Files',
+    '',
+    '- `trades.csv` — one row per position of the day.',
+    '- `images/` — the cards\' chart images, named above.',
+    '',
+  ]
+  return lines.join('\n')
+}
+
+function reviewSection({ review, snapshot, changedAfterReview, currency }: DayExport): string[] {
+  if (review === null || snapshot === null) return ['## Review', '', 'Not reviewed: no review of this day has been saved, so there is no computed block and there are no answers.', '']
+  const answer = (text: string): string => (text === '' ? '(no answer)' : text)
+  return [
+    '## Review',
+    '',
+    `Reviewed. Snapshot \`${snapshot.id}\`, taken ${snapshot.taken_at}${snapshot.app_commit === null ? '' : `, app \`${snapshot.app_commit}\``}.`,
+    ...(changedAfterReview ? ['**Changed after review**: a card of this day was edited after this snapshot was taken. The figures below are the snapshot\'s; the cards are as they are now.'] : []),
+    '',
+    '### His answers',
+    '',
+    `- Best thing today: ${answer(review.best)}`,
+    `- Biggest mistake: ${answer(review.mistake)}`,
+    `- One thing for tomorrow: ${answer(review.tomorrow)}`,
+    `- Discipline (1–5, his own rating): ${review.discipline === null ? 'not rated' : String(review.discipline)}`,
+    '',
+    '### Computed facts (frozen)',
+    '',
+    ...factLines(snapshot.facts, currency),
+    '',
+  ]
+}
+
+const money = (minor: number | null, currency: string): string => (minor === null ? NOT_MEASURED : `${formatMinorForInput(minor)} ${currency}`)
+const inR = (hundredths: number): string => `${formatScaled(hundredths, HUNDREDTHS)} R`
+
+export function factLines(facts: DayFacts, currency: string): string[] {
+  const { trades, process, risk, plans, time } = facts
+  const n = process.n
+  return [
+    `- Trades: n=${String(trades.n)}, closed ${String(trades.closed_n)}; net ${trades.net_minor === null ? 'none closed' : money(trades.net_minor, currency)}; sum ${trades.r_sum_hundredths === null ? 'no R (no trade has a stop when set)' : `${inR(trades.r_sum_hundredths)} (n=${String(trades.r_n)})`}.`,
+    `- Setup named: ${String(process.setup_named_n)}/${String(n)}.`,
+    `- Checklist: complete ${String(process.checklist.complete)}/${String(n)}, not complete ${String(process.checklist.incomplete)}/${String(n)}, not answered ${String(process.checklist.unanswered)}/${String(n)}, no checklist ${String(process.checklist.none)}/${String(n)}.`,
+    `- Followed the plan: yes ${String(process.adherence.yes)}/${String(n)}, partly ${String(process.adherence.partly)}/${String(n)}, no ${String(process.adherence.no)}/${String(n)}, not answered ${String(process.adherence.unanswered)}/${String(n)}.`,
+    `- Mistake tags: ${process.mistakes.length === 0 ? 'none tagged' : process.mistakes.map((one) => `${one.tag} ×${String(one.n)}`).join(', ')}.`,
+    `- Trades without a written reason: ${String(process.without_reason_n)}/${String(n)}.`,
+    `- Profit lock: ${risk.profit_lock === null ? NOT_MEASURED : `reached at ${money(risk.profit_lock.trigger_day_pnl_minor, currency)}, peak ${money(risk.profit_lock.peak_day_pnl_minor, currency)}, last ${money(risk.profit_lock.last_day_pnl_minor, currency)}`}.`,
+    `- Alerts (n=${String(risk.alerts_n)}): ${risk.alerts.length === 0 ? 'none logged' : risk.alerts.map((alert) => `${alert.rule} ×${String(alert.n)} (level ${String(alert.level)}, broker time ${alert.first_broker_time.slice(11)}–${alert.last_broker_time.slice(11)})`).join('; ')}.`,
+    `- Daily budget: ${money(risk.daily_budget_minor, currency)}; most of it used: ${money(risk.budget_used_max_minor, currency)}; most open risk: ${money(risk.open_risk_max_minor, currency)}; balance at day start: ${money(risk.balance_at_day_start_minor, currency)}.`,
+    `- Plans: written ${String(plans.n)}, filled ${String(plans.filled_n)}, not taken ${String(plans.not_taken_n)}, not filled ${String(plans.closed_n)}, open ${String(plans.open_n)}.`,
+    ...plans.by_source.map((row) => `- Analysis accuracy — ${row.source.how === 'none' ? 'no analysis' : sourceText(row.source)}: plans ${String(row.plans_n)}, filled ${String(row.filled_n)}, reached target ${String(row.target_n)}, hit stop ${String(row.stop_n)}, undecided ${String(row.undecided_n)}.`),
+    `- Entries: ${time.window === null ? 'no allowed hours set' : `inside allowed hours ${String(time.inside_n)}, outside ${String(time.outside_n)}`}.`,
+  ]
+}
+
+/** One card: its hashtag and time, the facts its columns hold, its text verbatim, then its images. No kind is named here. */
+function cardSection(card: Card, input: DayExport): string[] {
+  const facts = cardFacts(card, input)
+  return [
+    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}`,
+    '',
+    ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
+    ...(card.body.trim() === '' ? [] : [card.body.trim(), '']),
+    ...(input.images[card.id] ?? []).flatMap((file) => [`![](images/${file})`, '']),
+  ]
+}
+
+/** What a card's columns say, asked column by column — so a kind that gains a column gains a line, and none is named. */
+function cardFacts(card: Card, input: DayExport): string[] {
+  const scale = input.priceScaleOf(card.symbol)
+  const price = (scaled: number | null): string => (scaled === null ? '—' : scale === null ? 'unpriced' : formatScaled(scaled, scale))
+  const net = pnlEffectMinor(card)
+  const plan = card.from_plan_card_id === null ? null : (input.plans.find((one) => one.id === card.from_plan_card_id) ?? null)
+  const settles = card.settles_card_id !== null
+  return [
+    ...(card.timeframe === null ? [] : [`Timeframe: ${card.timeframe}`]),
+    ...(card.author === null ? [] : ['Written with an AI']),
+    ...(hasPosition(card) ? [`Position: ${card.symbol ?? '?'} ${card.direction ?? '?'}, entry ${price(card.entry_price_scaled)}, stop ${price(card.stop_price_scaled)}, target ${price(card.target_price_scaled)}, lots ${card.volume_lots_hundredths === null ? '—' : formatScaled(card.volume_lots_hundredths, HUNDREDTHS)}`] : []),
+    ...(card.scenario_label === null ? [] : [`Scenario: ${card.scenario_label}`]),
+    ...(card.setup_id === null ? [] : [`Setup: ${setupName(input.setups, card.setup_id)}`]),
+    ...(card.pyramid_id === null ? [] : [`Pyramid ${card.pyramid_id}, leg ${String(card.leg_index)}`]),
+    ...(plan === null ? [] : [`Plan against execution: ${planAgainst(plan, card, price)}`]),
+    ...(card.plan_adherence === null ? [] : [`Followed the plan: ${card.plan_adherence}`]),
+    ...(card.mistake_tags === null ? [] : [`Mistake tags: ${card.mistake_tags.join(', ')}`]),
+    ...(settles && net !== null ? [`Net: ${formatMinorForInput(net)} ${input.currency}`] : []),
+    ...(card.exit_price_scaled === null || card.exit_price_scale === null ? [] : [`Exit price: ${formatScaled(card.exit_price_scaled, card.exit_price_scale)}${card.exit_reason === null ? '' : ` (${card.exit_reason})`}`]),
+  ]
+}
+
+/** Each price as planned and as executed, with the difference where both exist — same symbol, so the same scale. */
+function planAgainst(plan: Card, trade: Card, price: (scaled: number | null) => string): string {
+  const pair = (label: string, planned: number | null, executed: number | null): string =>
+    `${label} planned ${price(planned)} / executed ${price(executed)}${planned === null || executed === null ? '' : ` (difference ${price(Math.abs(executed - planned))}${executed === planned ? '' : executed > planned ? ' higher' : ' lower'})`}`
+  return [pair('entry', plan.entry_price_scaled, trade.entry_price_scaled), pair('stop', plan.stop_price_scaled, trade.stop_price_scaled), pair('target', plan.target_price_scaled, trade.target_price_scaled)].join('; ')
+}

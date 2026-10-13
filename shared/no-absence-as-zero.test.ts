@@ -119,7 +119,7 @@ function parse(path: string, text: string): ts.SourceFile {
  */
 const SANCTIONED: readonly { path: string; code: string; why: string }[] = [
   {
-    path: 'client/features/cards/risk/useRiskDraft.ts',
+    path: 'client/features/cards/risk/editFor.ts',
     code: 'parseRiskPctBp(text) ?? 0',
     why:
       'the recomputation reducer needs a number while the Risk % box is being retyped, and the box ' +
@@ -127,7 +127,7 @@ const SANCTIONED: readonly { path: string; code: string; why: string }[] = [
       'meaning of that empty box is refused by blankRiskError in PlanForm, so the zero never persists.',
   },
   {
-    path: 'client/features/cards/risk/useRiskDraft.ts',
+    path: 'client/features/cards/risk/editFor.ts',
     code: 'parseRiskMoneyMinor(text) ?? 0',
     why:
       'the same reducer, the money box. The money figure itself is never stored, but the zero it ' +

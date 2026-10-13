@@ -143,8 +143,9 @@ test('the calculator shows the terminal’s Bid and Ask against his entry, and t
  *
  * Stubbed as the test above stubs it: the quote read is answered in the browser. The e2e account defines gold at two
  * decimals and US30 at one; three decimals are `entryFromQuote.test.ts`'s. Red first, against this spec alone: with
- * the fill switched off the entry stayed empty; with the "typed" record dropped a change of side emptied the stop
- * he had typed, and Esc closed a calculator holding it.
+ * the fill switched off the entry stayed empty; with the "typed" record dropped Esc closed a calculator holding a
+ * stop he had typed; and with the fill sent through the form's own entry edit again (`setText`), the stop, the target
+ * and the size it must not produce were there (D-540).
  */
 test('the calculator’s entry is filled from the quote until he types, and never over what he typed', async ({ page }) => {
   const quotes: Record<string, { price_scale: number; bid_scaled: number; ask_scaled: number } | null> = {
@@ -177,18 +178,21 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   await expect(dialog.getByRole('alert')).toHaveCount(0)
 
   // --- Gold, a buy: the Ask, at two decimals, and marked as MetaTrader's. The quote gives the entry and nothing
-  // else: the stop and target beside it are the form's own starting values for any first entry (1.00 away, 2R).
+  // else (owner's ruling, 2026-10-13, D-540): no stop, no target, no size — a size worked out from a stop he never
+  // chose is a risk figure he may trust by mistake. (An entry he TYPES still starts them: the first test above.)
   await pick(page, 'Symbol', 'XAUUSD')
   await expect(box('Entry')).toHaveValue('4394.80')
   await expect(mark).toHaveText('From MetaTrader')
-  await expect(box('Stop')).toHaveValue('4393.80')
-  await expect(box('Target')).toHaveValue('4396.80')
+  await expect(box('Stop')).toHaveValue('')
+  await expect(box('Target')).toHaveValue('')
+  await expect(box('Volume (lots)')).toHaveValue('')
 
-  // --- Still the quote's and nothing typed, so a sell starts again from the Bid — its stop above it, not below.
+  // --- Still the quote's and nothing typed, so a sell is the Bid — and still nothing beside it.
   await pick(page, 'Direction', 'SHORT')
   await expect(box('Entry')).toHaveValue('4394.50')
-  await expect(box('Stop')).toHaveValue('4395.50')
-  await expect(box('Target')).toHaveValue('4392.50')
+  await expect(box('Stop')).toHaveValue('')
+  await expect(box('Target')).toHaveValue('')
+  await expect(box('Volume (lots)')).toHaveValue('')
   await expect(mark).toBeVisible()
 
   // --- He types: it is his, the mark goes, and the next reads — at another price — leave it alone.
@@ -231,7 +235,24 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   await blur(page)
   await page.keyboard.press('c')
   await expect(box('Entry')).toHaveValue('4396.30')
+  // A button is his own press, and — like the fill — it puts a price in and no stop, target or size with it.
+  await put('BID').click()
+  await expect(box('Entry')).toHaveValue('4396.00')
+  await expect(box('Stop')).toHaveValue('')
+  await expect(box('Target')).toHaveValue('')
+  await expect(box('Volume (lots)')).toHaveValue('')
+  await put('ASK').click()
+  await expect(box('Entry')).toHaveValue('4396.30')
+  // The risk he asks for in money, before any stop: the fill left the risk his — it is not back at 1.00%.
+  await box('Risk amount').fill('33.33')
+  await expect(box('Volume (lots)')).toHaveValue('')
+  // The stop he types is what the target and the size wait for: 6.30 away, so 2R is 12.60 above the entry,
+  // and 33.33 USD over 630.00 USD a lot is 0.05 lot (0.06 would risk 37.80).
   await box('Stop').fill('4390.00')
+  await expect(box('Target')).toHaveValue('4408.90')
+  await expect(box('Volume (lots)')).toHaveValue('0.05')
+  // The boxes settle, as they always have, on the request a card can record: 0.33% of 10,000.00 (`settleMoneyRequest`).
+  await expect(box('Risk %')).toHaveValue('0.33')
   await pick(page, 'Direction', 'SHORT')
   await expect(line).toContainText('above Bid')
   await expect(box('Entry')).toHaveValue('4396.30')

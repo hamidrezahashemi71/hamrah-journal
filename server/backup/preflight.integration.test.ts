@@ -86,6 +86,10 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_setup_checklist_items_2: 'one item per place in a setup — a place is an index of that array, so two items cannot share one',
   sqlite_autoindex_ai_sources_1: 'ai_sources.id — the settings loop, one id once',
   sqlite_autoindex_ai_sources_2: 'one source per name, whatever its capitals — the settings loop',
+  // 0031 (DAY-REVIEW-1). Both tables are in `journal.json`, pre-flighted by `reviewIssues` (backup-reviews.ts).
+  sqlite_autoindex_day_reviews_1: 'day_reviews.id — the review loop, one id once',
+  sqlite_autoindex_day_reviews_2: 'one review per (account, day) — the review loop',
+  sqlite_autoindex_day_review_snapshots_1: 'day_review_snapshots.id — the review loop, one id once',
 }
 
 function uniqueIndexes(): string[] {

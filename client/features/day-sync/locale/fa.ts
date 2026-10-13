@@ -62,13 +62,13 @@ const fa: Words<typeof en> = {
     ),
 
   synced: (count: number) => `از قبل در ژورنال: ${String(count)}.`,
-  // PROPOSED (FARSI_COPY_REVIEW §34, 23B-5).
+  // FARSI_COPY_REVIEW §34, approved 2026-10-09; «سفارش معلق» wherever a pending order is meant by §56 question 3 (2026-10-13, D-540).
   ended: { CANCELED: 'لغو شد', EXPIRED: 'منقضی شد', REJECTED: 'رد شد' },
   endedOrder: (state: string, brokerTime: string): ReactNode =>
-    sentence('این سفارش در ساعت بروکر ', ltr(brokerTime), ' ', state, '، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود.'),
-  closeAll: (count: number) => (count === 1 ? 'بستن پلنی که سفارشش در متاتریدر تمام شد' : `بستن ${String(count)} پلنی که سفارششان در متاتریدر تمام شد`),
+    sentence('این سفارش معلق در ساعت بروکر ', ltr(brokerTime), ' ', state, '، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود.'),
+  closeAll: (count: number) => (count === 1 ? 'بستن پلنی که سفارش معلقش در متاتریدر تمام شد' : `بستن ${String(count)} پلنی که سفارش معلقشان در متاتریدر تمام شد`),
   closureLine: (hashtag: string, time: string, ticket: string, state: string, brokerTime: string): ReactNode =>
-    sentence(ltr(hashtag), ' ', ltr(time), ' — سفارش ', ltr(ticket), ' در ساعت بروکر ', ltr(brokerTime), ' ', state),
+    sentence(ltr(hashtag), ' ', ltr(time), ' — سفارش معلق ', ltr(ticket), ' در ساعت بروکر ', ltr(brokerTime), ' ', state),
   closeOnly: (count: number) => `بستن ${String(count)} پلن`,
   closed: (count: number) => `${String(count)} پلن بسته شد.`,
 
@@ -87,7 +87,7 @@ const fa: Words<typeof en> = {
     sentence(ltr(ticket), ' یک معاملهٔ برگشتی (INOUT) است و ژورنال برایش ', ltr(hashtag), ' نمی‌نویسد.'),
 
   noEntry: (ticket: string): ReactNode =>
-    sentence(ltr(ticket), ' قیمت ورود ندارد (قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود.'),
+    sentence(ltr(ticket), ' قیمت ورود ندارد (قیمت سفارش معلق استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود.'),
   orderUnreadable: (ticket: string, symbol: string): ReactNode =>
     sentence(ltr(ticket), ': ترمینال نماد ', ltr(symbol), ' را توصیف نمی‌کند، پس قیمت‌گذاری نمی‌شود.'),
   orderUnconvertible: (ticket: string, detail: string): ReactNode =>

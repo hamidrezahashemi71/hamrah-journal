@@ -1,0 +1,60 @@
+import type { Card } from '../../shared/schemas/card.ts'
+import type { Db } from '../db/connection.ts'
+import { isPlan, isTrade, type DayReviewInput } from '../domain/day-review/input.ts'
+import { listAllAiSources } from '../repository/ai-sources.ts'
+import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
+import { listTicketedCards } from '../repository/card-batch.ts'
+import { listCardsByDay } from '../repository/cards.ts'
+import { getGuardSettings } from '../repository/guard-settings.ts'
+import { listInstruments } from '../repository/instruments.ts'
+import { listClosuresByCards } from '../repository/plan-closures.ts'
+import { getLockDay } from '../repository/pyramid-facts.ts'
+import { listRecordedFrom } from '../repository/recorded-cards.ts'
+import { listScenarioMembers } from '../repository/scenario-groups.ts'
+import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
+import { listAllSetups } from '../repository/setups.ts'
+
+const ids = (cards: readonly Card[]): string[] => cards.map((card) => card.id)
+const named = (values: readonly (string | null)[]): string[] => [...new Set(values.flatMap((value) => (value === null ? [] : [value])))]
+
+/**
+ * **Everything a day's facts are computed from, read once** (DAY-REVIEW-1, D-541) — the day's own cards, and the cards
+ * on the other end of each of their links, wherever those are filed; then what the guard logged for the day.
+ *
+ * `day` is his journal day (the tab), and the review is of the broker's day of that date — the day the gate waits for.
+ * **What the guard logged is read by the BROKER's day, alerts and lock row alike** (`data-integrity-reviewer`): an alert
+ * carries both days, and one that fires just after his midnight still belongs to the broker's day before — its
+ * day-start balance and its budget are that day's. Read by his local day, as the day's strip shows them, it would
+ * freeze yesterday's budget into today's review.
+ *
+ * Reads only, composed here as `day-attachments.ts` composes the day's own read: the repository holds each query, the
+ * domain holds `dayFacts`, and neither imports the other.
+ */
+export function readDayReviewInput(db: Db, accountId: string, day: string): DayReviewInput {
+  const cards = listCardsByDay(db, accountId, day)
+  const trades = cards.filter(isTrade)
+  const plans = cards.filter(isPlan)
+
+  const recorded = listRecordedFrom(db, accountId, ids(plans))
+  const linkedPlans = listSettledCards(db, accountId, named(trades.map((trade) => trade.from_plan_card_id)))
+  const pyramids = new Set(named(trades.map((trade) => trade.pyramid_id)))
+
+  return {
+    day,
+    cards,
+    settling: listSettlingCards(db, accountId, ids(trades)),
+    recorded,
+    recordedSettling: listSettlingCards(db, accountId, ids(recorded)),
+    firstLegs: pyramids.size === 0 ? [] : listTicketedCards(db, accountId).filter((card) => card.mt5_ticket !== null && pyramids.has(card.mt5_ticket)),
+    linkedPlans,
+    analyses: listSettledCards(db, accountId, named([...plans, ...linkedPlans].map((plan) => plan.analysis_card_id))),
+    members: listScenarioMembers(db, accountId),
+    closedPlanIds: listClosuresByCards(db, ids(plans)).map((closure) => closure.card_id),
+    setups: listAllSetups(db),
+    instruments: listInstruments(db, accountId),
+    aiSources: listAllAiSources(db),
+    alerts: listAlertsOfBrokerDay(db, accountId, day),
+    lock: getLockDay(db, accountId, day),
+    settings: getGuardSettings(db, accountId),
+  }
+}

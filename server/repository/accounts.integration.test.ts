@@ -330,13 +330,13 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard)
     createCardImage(temp.db, makeImage(otherCard.id))
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0 })
   })
 
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0 })
   })
 })
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
+import type { ScenarioMember } from '../schemas/scenario.ts'
 import { alternativeShown, alternativesOf, isNotTaken } from './standing.ts'
 
 /**

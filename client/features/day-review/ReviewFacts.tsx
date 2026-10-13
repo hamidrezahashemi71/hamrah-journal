@@ -1,0 +1,110 @@
+import type { ReactNode } from 'react'
+
+import type { AnalysisSource, DayFacts } from '../../../shared/schemas/day-review.ts'
+import { ltr } from '../../app/locale/isolate.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { Money } from '../../design/index.ts'
+import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
+import { formatRr } from '../cards/risk/format.ts'
+import { clockTimeSeconds } from '../cards/time.ts'
+import { DAY_REVIEW_WORDS } from './locale/index.ts'
+import styles from './DayReview.module.css'
+
+/**
+ * **The day's computed facts, to scan** (DAY-REVIEW-1, D-541) — the same block for the preview he reads before saving
+ * and the frozen snapshot of a saved review. It prints what it is handed and computes nothing: every figure was
+ * worked out by `dayFacts` on the server, once.
+ *
+ * - **Counts beside the `n` they are out of**, never a rate: one day is not a pattern.
+ * - **A figure that was not logged reads «اندازه‌گیری نشده»** — never a zero, never a dash that could be read as one.
+ * - Colour is profit's and loss's alone (D-031): the net takes it, nothing else here does.
+ */
+export function ReviewFacts({ facts, currency }: { facts: DayFacts; currency: string }) {
+  const words = useWords(DAY_REVIEW_WORDS).facts
+  const tags = useWords(REVIEW_WORDS)
+  const { trades, process, risk, plans, time } = facts
+  const money = (minor: number | null): ReactNode => (minor === null ? words.notMeasured : <Money minor={minor} currency={currency} />)
+  const of = (count: number): ReactNode => words.of(count, process.n)
+
+  return (
+    <dl className={styles.facts} data-review-facts>
+      <Row label={words.trades}>{words.tradesLine(trades.n, trades.closed_n)}</Row>
+      {trades.net_minor !== null && (
+        <Row label={words.net}>
+          <Money minor={Math.abs(trades.net_minor)} currency={currency} signed={trades.net_minor !== 0} tone={trades.net_minor < 0 ? 'loss' : trades.net_minor > 0 ? 'profit' : 'plain'} />
+          {' · '}
+          {trades.r_sum_hundredths === null ? words.noR : words.sumR(signedR(trades.r_sum_hundredths), trades.r_n)}
+        </Row>
+      )}
+
+      {process.n > 0 && (
+        <>
+          <Row label={words.setupNamed}>{of(process.setup_named_n)}</Row>
+          <Row label={words.checklist}>
+            {words.complete} {of(process.checklist.complete)} · {words.incomplete} {of(process.checklist.incomplete)} · {words.unanswered} {of(process.checklist.unanswered)}
+          </Row>
+          <Row label={words.followedPlan}>
+            {tags.answer.YES} {of(process.adherence.yes)} · {tags.answer.PARTLY} {of(process.adherence.partly)} · {tags.answer.NO} {of(process.adherence.no)} · {words.unanswered} {of(process.adherence.unanswered)}
+          </Row>
+          <Row label={words.mistakes}>
+            {process.mistakes.length === 0
+              ? words.noMistakes
+              : process.mistakes.map((one, index) => <span key={one.tag}>{index > 0 && ' · '}{tags.mistake[one.tag]} {ltr(`×${String(one.n)}`)}</span>)}
+          </Row>
+          <Row label={words.withoutReason}>{of(process.without_reason_n)}</Row>
+        </>
+      )}
+
+      <Row label={words.profitLock}>
+        {risk.profit_lock === null
+          ? words.notMeasured
+          : words.lockReached(money(risk.profit_lock.trigger_day_pnl_minor), money(risk.profit_lock.peak_day_pnl_minor), money(risk.profit_lock.last_day_pnl_minor))}
+      </Row>
+      <Row label={words.alerts}>
+        {risk.alerts.length === 0
+          ? words.noAlerts
+          : risk.alerts.map((alert, index) => (
+              <span key={`${alert.rule}/${String(alert.level)}`}>
+                {index > 0 && ' · '}
+                {ltr(alert.n === 1 ? `${alert.rule} ${clockTimeSeconds(alert.first_broker_time)}` : `${alert.rule} ×${String(alert.n)} ${clockTimeSeconds(alert.first_broker_time)}–${clockTimeSeconds(alert.last_broker_time)}`)}
+              </span>
+            ))}
+      </Row>
+      <Row label={words.budget}>{money(risk.daily_budget_minor)}</Row>
+      <Row label={words.budgetUsed}>{money(risk.budget_used_max_minor)}</Row>
+      <Row label={words.openRisk}>{money(risk.open_risk_max_minor)}</Row>
+
+      {plans.n > 0 && <Row label={words.plans}>{words.plansLine(plans.n, plans.filled_n, plans.not_taken_n, plans.closed_n, plans.open_n)}</Row>}
+      {plans.by_source.map((row) => (
+        <Row key={sourceKey(row.source)} label={<>{words.accuracy} — {sourceName(row.source, words.source)}</>}>
+          {words.accuracyLine(row.plans_n, row.filled_n, row.target_n, row.stop_n, row.undecided_n)}
+        </Row>
+      ))}
+
+      {trades.n > 0 && <Row label={words.time}>{time.window === null ? words.noHours : words.timeLine(time.inside_n, time.outside_n)}</Row>}
+    </dl>
+  )
+}
+
+function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
+  return (
+    <div className={styles.fact}>
+      <dt>{label}</dt>
+      <dd className="tabular">{children}</dd>
+    </div>
+  )
+}
+
+/** `+2.00` / `−1.00` / `0.00` — the sign written out, with the real minus the cards use. */
+function signedR(hundredths: number): string {
+  const text = formatRr(Math.abs(hundredths))
+  return hundredths < 0 ? `−${text}` : hundredths > 0 ? `+${text}` : text
+}
+
+const sourceKey = (source: AnalysisSource): string => (source.how === 'ai' ? `ai/${source.source_id ?? ''}` : source.how)
+
+/** An AI is named by the name he gave it in Settings — Latin or not, the same in both languages. */
+function sourceName(source: AnalysisSource, words: { own: string; ai: string; none: string }): ReactNode {
+  if (source.how !== 'ai') return words[source.how]
+  return source.name === null ? words.ai : <bdi>{source.name}</bdi>
+}

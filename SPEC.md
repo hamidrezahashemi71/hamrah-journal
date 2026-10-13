@@ -140,18 +140,29 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   as no" still holds, and so does "the checklist, the plan answer and the mistakes stay on a `#trade` only" — but
 >   the setup is no longer written by his form alone: the write that links a trade to a plan (the day sync, the
 >   automatic recording, his one press on the proposal) carries the plan's setup into a trade that has none, once,
->   and never over one he set, "no setup" included (D-536).
+>   and never over one he set, "no setup" included (D-536). A pyramid's later leg takes none: it follows leg 1's (D-540).
 > - **The calculator's entry may start from MetaTrader's quote.** "Never an input to any figure … not a fill from
 >   quote button" above is reversed for the scratch calculator's entry box only: filled once while empty, two
->   buttons to put Bid or Ask in, and nothing he typed ever replaced. The quote is still stored nowhere, still gone
+>   buttons to put Bid or Ask in, and nothing he typed ever replaced. **It gives the entry and nothing else** — no stop,
+>   target or size is worked out from a price he did not choose; they wait for the stop he types (D-540). The quote is still stored nowhere, still gone
 >   past ten seconds, and still no part of a card's form, the toolbar or any live figure. The calculator also opens
 >   on the symbol he used in it last (D-537).
 > - **A form is closed only on purpose.** A click beside a modal that has boxes never closes it, and `Esc` closes it
 >   only while nothing is in it (D-538) — UX rule 2's "`Esc` cancel", narrowed.
 >
-> **Not built in that session, and its own ruling still to come into this fence**: the daily `#review`, its stored
-> snapshot and the AI export — the brief's other half, split off by the owner the same day. Statistics stay OUT until
-> that session edits this list.
+> **The daily `#review`, its stored snapshot and the AI export came IN on 2026-10-13**, by the owner's brief and his
+> rulings of the same day (DAY-REVIEW-1 session 2, migration 0031; D-541, D-542) — the brief's other half:
+> - **One stored review per account per day**: his three answers (≤120 characters each) and an optional 1–5 rating,
+>   beside the day's computed facts, frozen. Offered only for a closed broker day that is reconciled with MetaTrader
+>   to the cent; otherwise the reason is shown and nothing is written. A draft is no row.
+> - **The facts are one day's, each with its `n`** — trades, process, what the guard logged, plans and their outcome
+>   by the analysis's source, entries against his hours. No rate, no trend, nothing across days.
+> - **«خروجی برای AI»** writes `day.md`, `trades.csv` and `images\` for a day or a range to a folder outside the
+>   journal. This is the one export the list above now allows: plain files for a reader, **never a call to an AI**,
+>   never a PDF or an HTML page, never a share.
+>
+> **Still OUT, unchanged**: statistics, analytics, charts, equity curves and win rates — anything computed ACROSS
+> days. The weekly review (§7) that will read these snapshots is its own session and its own ruling.
 
 ### The advisory-only rule — the one home of this rule
 

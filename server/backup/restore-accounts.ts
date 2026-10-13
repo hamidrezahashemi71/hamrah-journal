@@ -6,6 +6,7 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { deleteEveryAiSource, listAllAiSources, putBackAiSource } from '../repository/ai-sources.ts'
+import { putBackDayReview, putBackSnapshot } from '../repository/day-reviews.ts'
 import { defineInstrument } from '../repository/define-instrument.ts'
 import { deleteEveryInstrument, putBackConfirmationHistory } from '../repository/instrument-records.ts'
 import { deleteEverySetup, putBackSetup } from '../repository/setups.ts'
@@ -34,6 +35,10 @@ export function putBackAccounts(db: Db, journal: Backup, now: Date): readonly Ca
     if (!written.ok) throw new Error(`the backup defines ${row.symbol} twice on one account`)
   }
   for (const row of journal.instrument_confirmation_history ?? []) putBackConfirmationHistory(db, row)
+  // His daily reviews (0031): the file's own only. The journal's went with its accounts a moment ago, and a file from
+  // before 0031 holds none — the journal is replaced as that file was (owner's ruling, 2026-10-13, D-541).
+  for (const review of journal.day_reviews ?? []) putBackDayReview(db, review)
+  for (const snapshot of journal.day_review_snapshots ?? []) putBackSnapshot(db, snapshot)
   return putBackSettings(db, journal)
 }
 

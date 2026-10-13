@@ -113,9 +113,10 @@ function apply0030(): void {
 }
 
 describe('0030 on a journal that already exists', () => {
-  it('is the one after 0029, and the last', () => {
+  // It was the last until 0031 (DAY-REVIEW-1); `migrate-day-reviews` now holds which is last.
+  it('is the one after 0029, and the one before 0031', () => {
     expect(BEFORE.at(-1)).toBe('0029_setups_and_ai_sources.sql')
-    expect(ALL.at(-1)).toBe(MIGRATION)
+    expect(ALL[ALL.indexOf(MIGRATION) + 1]).toBe('0031_day_reviews.sql')
   })
 
   /** The whole point. One string before, the same string after — and it is not a string of nothing. */

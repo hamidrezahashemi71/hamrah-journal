@@ -68,6 +68,8 @@ export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
  *   which is a decision and not a blank — is never replaced, whatever the caller asked;
  * - only `setup_id`: his checklist, plan answer and mistakes are about the trade he took, and no plan knows them;
  * - a plan that names no setup gives none, and the trade stays untagged — R17 still asks him;
+ * - **a pyramid's later leg takes none** (owner's ruling, 2026-10-13, D-540): a leg follows leg 1's setup, also when
+ *   the leg itself is linked to a plan. Its own column stays empty, which is what `effectiveSetup` reads leg 1 through;
  * - called by the two writes that set the link (`fillBlanks` above, and a card the sync creates already linked), in
  *   their transaction. `setup_id` is NOT in `BLANK_FILL_COLUMNS`: it is in no preview, no fill list and no fingerprint.
  *
@@ -80,6 +82,7 @@ export function inheritPlanSetup(db: Db, tradeId: string, updatedAt: string): bo
          FROM cards AS plan
         WHERE trade.id = ? AND trade.setup_id IS NULL AND plan.id = trade.from_plan_card_id
           AND plan.account_id = trade.account_id AND plan.setup_id IS NOT NULL
+          AND (trade.leg_index IS NULL OR trade.leg_index = 1)
           AND ${visible('live', 'trade')} AND ${visible('live', 'plan')}`,
     )
     .run(updatedAt, tradeId)

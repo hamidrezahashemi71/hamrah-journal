@@ -485,7 +485,7 @@ Proposed with the day-16 plan and **approved by the owner with that plan on 2026
 | `terminal.unreadable` | a malformed answer | The connector answered in a form this app cannot read, so nothing is shown. | رابط به شکلی پاسخ داد که این برنامه نمی‌تواند بخواند؛ برای همین چیزی نمایش داده نمی‌شود. |
 | `terminal.account` | above the tables | Terminal account 12345678 · Alpari · Alpari-MT5-Demo · USD | حساب ترمینال 12345678 · Alpari · Alpari-MT5-Demo · USD |
 | `terminal.mode` | badge beside it | Demo / Contest / Real | دمو / مسابقه / واقعی |
-| `terminal.orders.title` / `.empty` | first table | Pending orders / No pending orders in the terminal. | سفارش‌های در انتظار / سفارش در انتظاری در ترمینال نیست. |
+| `terminal.orders.title` / `.empty` — ***changed*, §56 question 3 (2026-10-13, D-540)** | first table | Pending orders / No pending orders in the terminal. | سفارش‌های معلق / سفارش معلقی در ترمینال نیست. — approved before: «سفارش‌های در انتظار / سفارش در انتظاری در ترمینال نیست.» |
 | `terminal.positions.title` / `.empty` | second table | Open positions / No open positions in the terminal. | پوزیشن‌های باز / پوزیشن بازی در ترمینال نیست. |
 | `terminal.ticket` | column | Ticket | تیکت |
 
@@ -942,7 +942,7 @@ it opens. A row's own refusals (unknown symbol, scale, fee) reuse the fill's sen
 | `twin(time)` | under a row a typed card may already be | *Replaced in 23B-1 by §30's `twin(hashtag, time)`, which names the row's own kind.* | — |
 | `synced(n)` | below the rows | Already in the journal: 2. | از قبل در ژورنال: 2. |
 | `notYet(o, c)` | below the rows | Not synced yet: 3 cancelled or expired orders, 2 closing deals. | هنوز همگام نشده: 3 سفارش لغوشده یا منقضی، 2 معاملهٔ خروج. |
-| `noEntry` | a stop-limit order | … names no entry price (a stop-limit's is not read), so no plan is written for it. | … قیمت ورود ندارد (قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود. |
+| `noEntry` — ***changed*, §56 question 3 (2026-10-13, D-540)** | a stop-limit order | … names no entry price (a stop-limit's is not read), so no plan is written for it. | … قیمت ورود ندارد (قیمت سفارش معلق استاپ‌لیمیت خوانده نمی‌شود)، پس پلنی برایش نوشته نمی‌شود. — approved before: «(قیمت سفارش استاپ‌لیمیت خوانده نمی‌شود)» |
 | `orderUnreadable` | an order whose symbol the terminal cannot describe | …: the terminal cannot describe GBPJPY, so it is not priced. | …: ترمینال نماد GBPJPY را توصیف نمی‌کند، پس قیمت‌گذاری نمی‌شود. |
 | `orderUnconvertible` | an order that will not convert exactly | … could not be read exactly: … | … دقیق خوانده نشد: … |
 | `clockRefused` | the whole sync refused | The broker's clock could not be measured, so which day each deal belongs to is unknown and nothing is synced. Read again when the market is open; a single deal can still be filled from the panel beside this one. | ساعت بروکر سنجیده نشد، پس معلوم نیست هر معامله مال کدام روز است و چیزی همگام نمی‌شود. وقتی بازار باز است دوباره بخوانید؛ یک معامله را هنوز می‌توان از پنل کناری پر کرد. |
@@ -1170,13 +1170,13 @@ times stay Latin and isolated.
 |---|---|---|---|
 | `deals.clockAssumed` (fill) | under a row of the fill panel placed with an offset measured on another date | The broker's clock was not measured for this date, so this trade opens with the offset measured on another date — check its time. | ساعت بروکر برای این تاریخ سنجیده نشده، پس این معامله با اختلاف ساعتِ تاریخ دیگری باز می‌شود — زمانش را بررسی کنید. |
 | `ended.*` (day-sync, plan-closure) | how an order ended | cancelled / expired / rejected | لغو شد / منقضی شد / رد شد |
-| `endedOrder(state, time)` (day-sync) | under a `#plan` row for an order already ended, unticked | This order was cancelled at broker 16:33:56, so it is not ticked. If you tick it, the plan is written already closed. | این سفارش در ساعت بروکر 16:33:56 لغو شد، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود. |
-| `closeAll(n)` (day-sync) | the one tick for the plans the broker's order state closes | Close the 2 plans MetaTrader ended | بستن 2 پلنی که سفارششان در متاتریدر تمام شد |
-| `closureLine(...)` (day-sync) | one closure in the preview | #plan 15:48 — order 385836186 cancelled at broker 16:33:56 | #plan 15:48 — سفارش 385836186 در ساعت بروکر 16:33:56 لغو شد |
+| `endedOrder(state, time)` (day-sync) — ***changed*, §56 question 3 (2026-10-13, D-540)** | under a `#plan` row for an order already ended, unticked | This order was cancelled at broker 16:33:56, so it is not ticked. If you tick it, the plan is written already closed. | این سفارش معلق در ساعت بروکر 16:33:56 لغو شد، پس تیک نخورده. اگر تیکش بزنید، پلن از همان اول بسته نوشته می‌شود. — approved before: «این سفارش در ساعت بروکر …» |
+| `closeAll(n)` (day-sync) — ***changed*, §56 question 3 (2026-10-13, D-540)** | the one tick for the plans the broker's order state closes | Close the 2 plans MetaTrader ended | بستن 2 پلنی که سفارش معلقشان در متاتریدر تمام شد — approved before: «… که سفارششان در متاتریدر تمام شد» |
+| `closureLine(...)` (day-sync) — ***changed*, §56 question 3 (2026-10-13, D-540)** | one closure in the preview | #plan 15:48 — order 385836186 cancelled at broker 16:33:56 | #plan 15:48 — سفارش معلق 385836186 در ساعت بروکر 16:33:56 لغو شد — approved before: «— سفارش 385836186 …» |
 | `closeOnly(n)` / `closed(n)` (day-sync) | the confirm when only closures are chosen / after it | Close 2 plans / 2 plans closed. | بستن 2 پلن / 2 پلن بسته شد. |
 | `withdraw` (plan-closure) | the button on an open plan holding no order | I withdrew this plan | این پلن را کنار گذاشتم |
 | `withdrawn(time)` + `reopen` (plan-closure) | the line on a withdrawn plan, and its undo | Withdrawn at 17:02. · Reopen | ساعت 17:02 کنار گذاشته شد. · باز کردن دوباره |
-| `byBroker(ticket, state, time)` (plan-closure) — **re-worded by his ruling** | the line on a plan the broker's order state closed | Closed by MetaTrader: order 385836186 cancelled at broker 16:33:56. | cancelled: با لغو سفارش 385836186 در متاتریدر بسته شد (ساعت بروکر 16:33:56). · expired: با منقضی شدن سفارش 385836186 بسته شد (ساعت بروکر …). · rejected: با رد شدن سفارش 385836186 بسته شد (ساعت بروکر …). |
+| `byBroker(ticket, state, time)` (plan-closure) — **re-worded by his ruling**; ***changed*, §56 question 3 (2026-10-13, D-540)** | the line on a plan the broker's order state closed | Closed by MetaTrader: order 385836186 cancelled at broker 16:33:56. | cancelled: با لغو سفارش معلق 385836186 در متاتریدر بسته شد (ساعت بروکر 16:33:56). · expired: با منقضی شدن سفارش معلق 385836186 بسته شد (ساعت بروکر …). · rejected: با رد شدن سفارش معلق 385836186 بسته شد (ساعت بروکر …). — his own wording of 2026-10-09 said «سفارش» alone; «معلق» added by his answer in session B's plan dialog |
 | `note`, `amount`, `ticket`, `locked` (`#balance` form) | the edit form of a deposit — his text only | Note · Amount · Ticket · Amount, ticket and time are MetaTrader's and stay as it wrote them. | یادداشت · مبلغ · تیکت · مبلغ، تیکت و زمان از متاتریدر است و همان‌طور که نوشته مانده. |
 | `title`, `cards`, `sum`, `twice`, `save`, `back` (opening-balance warning) | before a changed initial balance is saved, when `#balance` cards precede the first trade (D-357 (1)) | Before you change the initial balance · These #balance cards are before your first trade: · Together they are 500.00 USD; the new initial balance is 500.00 USD. · They add up to the new initial balance exactly — so that money would count twice … · Save anyway · Back to the form | پیش از تغییر موجودی اولیه · این کارت‌های #balance پیش از نخستین معاملهٔ شما هستند: · روی هم 500.00 USD می‌شوند؛ موجودی اولیهٔ تازه 500.00 USD است. · دقیقاً با موجودی اولیهٔ تازه برابرند — پس این پول دو بار شمرده می‌شود … · با این حال ذخیره کن · بازگشت به فرم |
 
@@ -2247,16 +2247,21 @@ The plan's setup is shown with §48's own `line.setup` — «ستاپ SP2L v1.0�
 | deletion `permanent.drawn(count, hashtag, from)` — **new, his answer to question 6** | the permanent-delete dialog of an `#analysis`, in place of §19's `linked` («… ثبت شده‌اند»), which stays for a `#trade` recorded from a `#plan` | 2 #plan were drawn from this #analysis. Their link to it will be lost, and cannot be put back. | 2 #plan از این #analysis ساخته شده‌اند. پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد. |
 
 For one plan the sentence follows §19's own singular: «1 #plan از این #analysis ساخته شده است. پیوندش با آن از بین می‌رود و
-دیگر برنمی‌گردد.» — **not asked; his sentence put in the singular, and his to correct.** The day's «حذف همه» still counts
+دیگر برنمی‌گردد.» — not asked at the time; **the singular APPROVED by the owner, 2026-10-13** (his ruling on session 1). The day's «حذف همه» still counts
 such a plan in its «… کارت در روزهای دیگر به این‌ها وصل است» line, whose two examples (a trade from a plan, a result of a
 trade) do not name it; that line is §36's and was not part of his answer.
 
 **Answered in REVIEW-1's brief (2026-10-13):**
 1. → **«جایگزین»**, not «یا این یا آن». The rows stand.
 2. → **«پر شد»** wherever a plan's order filled — «گرفته نشد — سناریوی دیگر پر شد.» — consistent with §53's «پر نشد».
-3. → **«سفارش معلق»** for a pending order. Applied to `deleteOrderReminder`, the one row asked about. **Not touched:**
-   the day sync's approved sentences that say «سفارش» alone (§29, §30, §44, §47) — they name an order row of the
-   panel and were ruled on their own; whether they change too is his to say.
+3. → **«سفارش معلق»** for a pending order. Applied to `deleteOrderReminder`, the one row asked about — and then,
+   **by his ruling on session 1 (2026-10-13, D-540), everywhere a pending order is meant.** His ruling named §29, §30,
+   §44 and §47; §30, §44 and §47 hold no «سفارش» at all. The sentences that do are in §20 (the terminal page's table),
+   §29 (`noEntry`) and §34 (`endedOrder`, `closeAll`, `closureLine`, and `byBroker`'s three causes, his own wording of
+   2026-10-09) — put to him in session 2's plan dialog, and his answer was **all of them**. Each row is marked
+   "*changed*, §56 question 3" where it stands, with what was approved before. **Not changed**, because no pending
+   order is meant: the sizing panel's «هیچ سفارشی نمی‌گذارد» (§43) and «در یک سفارش می‌پذیرد» (§52), the stop's
+   «همراه سفارش ورود» (§37), and this section's own «این برنامه به سفارش‌ها دست نمی‌زند».
 4. → **«هیچ‌کدام»**.
 5. → **«از تحلیل ساعت 14:20»**, keeping «ساعت».
 6. → **a sentence of its own**: «2 #plan از این #analysis ساخته شده‌اند. پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد.»
@@ -2299,7 +2304,7 @@ As it was asked:
 2. Whichever he chooses is applied to `guard.scaleDiffers` in the session that follows his ruling, and §52's row is then
    marked *changed, §57*. Until then the app says what §52 says.
 
-## 58. The calculator's entry, started from MetaTrader's quote (REVIEW-1 session 1, D-537) — **the first row is the owner's own wording (his brief of 2026-10-13); the second is PROPOSED**
+## 58. The calculator's entry, started from MetaTrader's quote (REVIEW-1 session 1, D-537) — **APPROVED by the owner, 2026-10-13: both rows** (his ruling on REVIEW-1 session 1; the first was his own wording)
 
 In «محاسبهٔ حجم», an empty entry box is filled once from the terminal's quote — Ask for a buy, Bid for a sell — and
 two small buttons under the prices put the current Bid or Ask in on his press. The buttons show `Bid` and `Ask`,
@@ -2309,7 +2314,95 @@ The words are in `client/features/calculator/locale/fa.ts`.
 | key | where | English | Farsi |
 |---|---|---|---|
 | calculator `entryFromMetaTrader` — **his own wording** | a quiet mark under the prices, only while the entry box still holds what the quote put there; gone at his first keystroke | From MetaTrader | از متاتریدر |
-| calculator `entryFrom(side)` — **PROPOSED** | the accessible name of each of the two buttons (what a screen reader says; the button itself shows `Bid` or `Ask`) | Put Ask in Entry | گذاشتن Ask در ورود |
+| calculator `entryFrom(side)` — **approved as proposed** | the accessible name of each of the two buttons (what a screen reader says; the button itself shows `Bid` or `Ask`) | Put Ask in Entry | گذاشتن Ask در ورود |
 
-To ask:
+**Answered (2026-10-13):** approved as written — «گذاشتن Ask در ورود».
+
+As it was asked:
 1. The buttons' name for a screen reader: «گذاشتن Ask در ورود» — or «Ask را در ورود بگذار»?
+
+**What the fill gives, by his ruling the same day (D-540):** the entry and nothing else. A quote-filled entry — the
+fill or either button — produces no stop, no target and no size; they wait for the stop he types. No sentence changed.
+
+## 59. The day's #review, «یک کار برای فردا», and the AI export (DAY-REVIEW-1 session 2, migration 0031, D-541, D-542) — **PROPOSED, awaiting the owner's ruling**
+
+After a day's cards, a block in the card's own shell: before a review exists, the button «مرور روز» or one line saying
+why it is not offered; then a form — the day's computed facts, three one-line answers, a 1–5 rating; then the saved
+`#review`. Under it, «خروجی برای AI». The words are in `client/features/day-review/locale/fa.ts`, and one sentence in
+`client/features/accounts/locale/fa.ts`.
+
+**His own words, from the brief of 2026-10-13, used as written:** «مرور روز», «بهترین کار امروز», «بزرگ‌ترین اشتباه»,
+«یک کار برای فردا», «تغییر بعد از مرور», «اندازه‌گیری نشده», «خروجی برای AI». **Reused as already approved:** «پر شد»,
+«پر نشد», «گرفته نشد» (§53, §56), «ستاپ», «چک‌لیست», «پلن», «اشتباه‌ها», «بله / تا حدی / نه», «پاسخ داده نشده» (§48),
+«همگام» (§29), and the live guard's own «حفظ سود», «سقف ریسک روزانه», «ریسک مصرف‌شده» and «ساعت بروکر … سنجیده نشده». `#review`, rule ids, `R`, `n=`, `AI`, setup names, dates and every figure
+stay Latin. The mistake tags and the three plan answers are §48's own strings, read from that catalog — not repeated here.
+
+### Before a review exists
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `offer` — **his words** | the button, on a closed and reconciled day | Review the day | مرور روز |
+| `refused.day-not-ended` — **PROPOSED** | instead of the button, on today's tab | The review opens when the broker's day has ended. | مرور روز بعد از تمام شدن روز بروکر باز می‌شود. |
+| `refused.clock-unknown` — **PROPOSED** | an account the journal has never measured the broker's clock for | No review yet: the broker's clock has not been measured for this account. Sync a day with MetaTrader first. | هنوز مروری نیست: ساعت بروکر هنوز برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید. |
+| `refused.not-reconciled(x)` — **PROPOSED** | journal ≠ MetaTrader | No review yet: the journal and MetaTrader differ by 12.40 USD. Reconcile first. | هنوز مروری نیست: ژورنال و متاتریدر 12.40 USD اختلاف دارند. اول تطبیق دهید. |
+| `refused.cannot-reconcile` — **PROPOSED** | no terminal, or one on another account | No review yet: MetaTrader cannot be read now, so the day cannot be reconciled. | هنوز مروری نیست: الان نمی‌شود متاتریدر را خواند، پس تطبیق ممکن نیست. |
+
+### The form, and the saved review
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `form.legend` — **his words** | the form's title | Review of the day | مرور روز |
+| `form.best` / `.mistake` / `.tomorrow` — **his words** | the three boxes, and the same three labels on the saved review | Best thing today / Biggest mistake / One thing for tomorrow | بهترین کار امروز / بزرگ‌ترین اشتباه / یک کار برای فردا |
+| `form.discipline` — **PROPOSED** | the rating's label | Discipline, 1 to 5 | انضباط، از 1 تا 5 |
+| `form.noRating` — **PROPOSED** | the rating's blank choice | No rating | بدون نمره |
+| `form.left(n)` — **PROPOSED** | under each box, counting down from 120 | 37 left | 37 مانده |
+| `form.save` / `.saveAnswers` / `.edit` — **PROPOSED** | the buttons | Save review / Save answers / Edit answers | ذخیرهٔ مرور / ذخیرهٔ پاسخ‌ها / ویرایش پاسخ‌ها |
+| `form.previous(day, text)` — **PROPOSED** | in the form, read-only: what the review before set — "did I do it?" | Set on 2026-10-11 for the next day: … | در مرور 2026-10-11 برای روز بعد گذاشته بودید: … |
+| `failed` — **PROPOSED** | a save that did not go through; the text stays | The review was not saved. Your answers are still here. | مرور ذخیره نشد. پاسخ‌هایتان همین‌جاست. |
+| `saved.rating(n)` — **PROPOSED** | beside `#review` | Discipline 4/5 | انضباط 4/5 |
+| `saved.changed` — **his words** | a card of the day was edited after the snapshot | Changed after review | تغییر بعد از مرور |
+| `saved.again` — **PROPOSED** | the one press beside it | Take the snapshot again | ثبت دوبارهٔ مرور |
+| `saved.snapshots(n)` — **PROPOSED** | once there is more than one | 2 snapshots kept | 2 نسخه نگه داشته شده |
+| `saved.facts` — **PROPOSED** | the line that opens the frozen facts | The day's facts | واقعیت‌های روز |
+| `carryOver.line(day, text)` — **PROPOSED** | above a later day, once | One thing for today, from the review of 2026-10-12: … | یک کار برای امروز، از مرور 2026-10-12: … |
+| `carryOver.dismiss` — **PROPOSED** | its button | Got it | دیدم |
+
+### The computed facts (the same rows in the form and on the saved review)
+
+| key | English | Farsi |
+|---|---|---|
+| `facts.notMeasured` — **his words** | not measured | اندازه‌گیری نشده |
+| `facts.trades` · `tradesLine(n, closed)` | Trades · 3 · closed 2 | معامله‌ها · 3 · بسته‌شده 2 |
+| `facts.net` · `sumR(r, n)` · `noR` | Net · Sum +1.00 R (n=2) · No R: no trade has a stop when set | خالص · جمع +1.00 R (n=2) · بدون R: هیچ معامله‌ای حد ضرر اولیه ندارد |
+| `facts.setupNamed` | Setup named | ستاپ نام برده شده |
+| `facts.checklist` · `complete` · `incomplete` · `unanswered` | Checklist · complete · not complete · not answered | چک‌لیست · کامل · ناقص · پاسخ داده نشده |
+| `facts.followedPlan` | Followed the plan | طبق پلن |
+| `facts.mistakes` · `noMistakes` | Mistakes · none tagged | اشتباه‌ها · برچسبی نخورده |
+| `facts.withoutReason` | Without a reason | بدون دلیل |
+| `facts.profitLock` · `lockReached(…)` | Profit lock · reached at … · peak … · last … | حفظ سود · در … فعال شد · اوج … · آخر … |
+| `facts.alerts` · `noAlerts` | Alerts · none logged | هشدارها · ثبت نشده |
+| `facts.budget` · `budgetUsed` · `openRisk` | Daily budget · Most of it used · Most open risk | سقف ریسک روزانه · بیشترین ریسک مصرف‌شده · بیشترین ریسک باز |
+| `facts.plans` · `plansLine(…)` | Plans · written 4 · filled 2 · not taken 1 · not filled 1 · open 0 | پلن‌ها · نوشته 4 · پر شد 2 · گرفته نشد 1 · پر نشد 1 · باز 0 |
+| `facts.accuracy` · `source.own` / `.ai` / `.none` | Analysis accuracy · My own analysis / AI / No analysis | دقت تحلیل · تحلیل خودم / AI / بدون تحلیل |
+| `facts.accuracyLine(…)` | plans 2 · filled 1 · target 1 · stop 0 · undecided 0 | پلن 2 · پر شد 1 · تارگت 1 · استاپ 0 · نامشخص 0 |
+| `facts.time` · `timeLine(in, out)` · `noHours` | Entries · inside allowed hours 2 · outside 1 · no allowed hours set | ورودها · داخل ساعت مجاز 2 · بیرون 1 · ساعت مجازی تنظیم نشده |
+
+### «خروجی برای AI», and the account's delete
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `export.button` — **his words** | under the review: the day shown, in one press | Export for AI | خروجی برای AI |
+| `export.range` / `.from` / `.to` / `.run` — **PROPOSED** | opens two date boxes | A range… / From / To / Export the range | چند روز… / از / تا / خروجی این بازه |
+| `export.done(n, m, folder)` — **PROPOSED** | the answer, one line | Exported: 1 day written (FeneFX\2026-10-12), 0 with no cards. | خروجی گرفته شد: 1 روز نوشته شد (FeneFX\2026-10-12)، 0 روز کارتی نداشت. |
+| `export.failed(why)` — **PROPOSED** | a folder that could not be written | The export was not written. … | خروجی نوشته نشد. … |
+| accounts `delete.reviews(n)` — **PROPOSED** | the delete confirmation, only when the account has reviews | It also deletes 3 daily reviews. | این کار 3 مرور روز را هم حذف می‌کند. |
+
+**The questions:**
+1. The rating's name: «انضباط» — or «نظم»، «پایبندی»?
+2. The button beside «تغییر بعد از مرور»: «ثبت دوبارهٔ مرور» — or «به‌روزرسانی مرور»? (It keeps the old snapshot and adds a new one.)
+3. «واقعیت‌های روز» for the computed facts — or «آمار روز»، «داده‌های روز»?
+4. A plan closed without filling reads «پر نشد» (§53) beside «گرفته نشد» for "not taken": are the two clear side by side in one row?
+5. «دقت تحلیل» for the analysis-accuracy rows, and «نامشخص» for a filled plan that ended at neither its target nor its stop (closed by hand, mixed, still open, or not read).
+6. A day's alerts with none logged read «ثبت نشده», the other unlogged figures «اندازه‌گیری نشده». One word for both?
+7. «دیدم» to close «یک کار برای امروز» — or «باشه»?
+8. `day.md` and `trades.csv` are written with English headings and column names, your own text verbatim. Is that right for the file you hand to Claude, or do you want Farsi headings?

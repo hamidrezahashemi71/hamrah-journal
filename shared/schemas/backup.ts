@@ -23,6 +23,8 @@ import { settingsIssues } from '../settings-before-0029.ts'
 import { SetupSchema } from './setup.ts'
 import { DeletedTicketSchema } from './deleted-ticket.ts'
 import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
+import { reviewIssues } from './backup-reviews.ts'
+import { DayReviewSchema, DayReviewSnapshotSchema } from './day-review.ts'
 
 /**
  * The backup file: `journal.json`, the whole journal as rows.
@@ -99,6 +101,13 @@ const BackupShapeSchema = z.strictObject({
    */
   setups: z.array(SetupSchema).optional(),
   ai_sources: z.array(AiSourceSchema).optional(),
+  /**
+   * **His daily reviews and their frozen snapshots** (0031, DAY-REVIEW-1). Optional likewise, and cascading with the
+   * account. A file with neither is from before 0031: a restore replaces the journal with what the file holds, so the
+   * journal's own reviews go with it (owner's ruling, 2026-10-13) — the pre-restore snapshot keeps them.
+   */
+  day_reviews: z.array(DayReviewSchema).optional(),
+  day_review_snapshots: z.array(DayReviewSnapshotSchema).optional(),
 })
 
 /**
@@ -127,6 +136,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of pyramidFactIssues(backup.pyramid_legs ?? [], backup.profit_lock_days ?? [], accountIds, backup.deleted_card_tickets ?? [])) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of definitionIssues(backup.instruments, backup.instrument_confirmation_history ?? [], backup.cards, accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of reviewIssues(backup.day_reviews ?? [], backup.day_review_snapshots ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)

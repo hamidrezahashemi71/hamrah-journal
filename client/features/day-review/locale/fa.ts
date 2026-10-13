@@ -1,0 +1,96 @@
+import type { ReactNode } from 'react'
+
+import { ltr, sentence } from '../../../app/locale/isolate.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * `FARSI_COPY_REVIEW.md` §59 — **PROPOSED, awaiting the owner's ruling.** His own words, from the brief of 2026-10-13:
+ * «مرور روز», «بهترین کار امروز», «بزرگ‌ترین اشتباه», «یک کار برای فردا», «تغییر بعد از مرور», «اندازه‌گیری نشده».
+ * Reused as approved: «پر شد» / «پر نشد» / «گرفته نشد» (§53, §56), «چک‌لیست», «ستاپ», «پلن» (§48), «همگام» (§29), and the
+ * live guard's own «حفظ سود», «سقف ریسک روزانه», «ریسک مصرف‌شده», «سنجیده نشده».
+ * `#review`, rule ids, `R`, setup names and figures stay Latin.
+ */
+const words: Words<typeof en> = {
+  offer: 'مرور روز',
+  refused: {
+    'day-not-ended': 'مرور روز بعد از تمام شدن روز بروکر باز می‌شود.',
+    'clock-unknown': 'هنوز مروری نیست: ساعت بروکر هنوز برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید.',
+    'not-reconciled': (difference: ReactNode): ReactNode => sentence('هنوز مروری نیست: ژورنال و متاتریدر ', difference, ' اختلاف دارند. اول تطبیق دهید.'),
+    'cannot-reconcile': 'هنوز مروری نیست: الان نمی‌شود متاتریدر را خواند، پس تطبیق ممکن نیست.',
+  },
+  form: {
+    legend: 'مرور روز',
+    best: 'بهترین کار امروز',
+    mistake: 'بزرگ‌ترین اشتباه',
+    tomorrow: 'یک کار برای فردا',
+    discipline: 'انضباط، از 1 تا 5',
+    noRating: 'بدون نمره',
+    left: (count: number): ReactNode => sentence(ltr(String(count)), ' مانده'),
+    save: 'ذخیرهٔ مرور',
+    saveAnswers: 'ذخیرهٔ پاسخ‌ها',
+    edit: 'ویرایش پاسخ‌ها',
+    previous: (day: string, text: ReactNode): ReactNode => sentence('در مرور ', ltr(day), ' برای روز بعد گذاشته بودید: ', text),
+  },
+  saved: {
+    rating: (rating: number): ReactNode => sentence('انضباط ', ltr(`${String(rating)}/5`)),
+    changed: 'تغییر بعد از مرور',
+    again: 'ثبت دوبارهٔ مرور',
+    snapshots: (count: number): ReactNode => sentence(ltr(String(count)), ' نسخه نگه داشته شده'),
+    facts: 'واقعیت‌های روز',
+  },
+  carryOver: {
+    line: (day: string, text: ReactNode): ReactNode => sentence('یک کار برای امروز، از مرور ', ltr(day), ': ', text),
+    dismiss: 'دیدم',
+  },
+  facts: {
+    notMeasured: 'اندازه‌گیری نشده',
+    of: (count: number, total: number): ReactNode => ltr(`${String(count)}/${String(total)}`),
+    trades: 'معامله‌ها',
+    tradesLine: (count: number, closed: number): ReactNode => sentence(ltr(String(count)), ' · بسته‌شده ', ltr(String(closed))),
+    net: 'خالص',
+    sumR: (r: string, count: number): ReactNode => sentence('جمع ', ltr(`${r} R`), ' (n=', ltr(String(count)), ')'),
+    noR: 'بدون R: هیچ معامله‌ای حد ضرر اولیه ندارد',
+    process: 'فرایند',
+    setupNamed: 'ستاپ نام برده شده',
+    checklist: 'چک‌لیست',
+    complete: 'کامل',
+    incomplete: 'ناقص',
+    unanswered: 'پاسخ داده نشده',
+    followedPlan: 'طبق پلن',
+    mistakes: 'اشتباه‌ها',
+    noMistakes: 'برچسبی نخورده',
+    withoutReason: 'بدون دلیل',
+    risk: 'ریسک',
+    profitLock: 'حفظ سود',
+    lockReached: (trigger: ReactNode, peak: ReactNode, last: ReactNode): ReactNode => sentence('در ', trigger, ' فعال شد · اوج ', peak, ' · آخر ', last),
+    alerts: 'هشدارها',
+    noAlerts: 'ثبت نشده',
+    budget: 'سقف ریسک روزانه',
+    budgetUsed: 'بیشترین ریسک مصرف‌شده',
+    openRisk: 'بیشترین ریسک باز',
+    plans: 'پلن‌ها',
+    plansLine: (written: number, filled: number, notTaken: number, closed: number, open: number): ReactNode =>
+      sentence('نوشته ', ltr(String(written)), ' · پر شد ', ltr(String(filled)), ' · گرفته نشد ', ltr(String(notTaken)), ' · پر نشد ', ltr(String(closed)), ' · باز ', ltr(String(open))),
+    accuracy: 'دقت تحلیل',
+    source: { own: 'تحلیل خودم', ai: 'AI', none: 'بدون تحلیل' },
+    accuracyLine: (plans: number, filled: number, target: number, stop: number, undecided: number): ReactNode =>
+      sentence('پلن ', ltr(String(plans)), ' · پر شد ', ltr(String(filled)), ' · تارگت ', ltr(String(target)), ' · استاپ ', ltr(String(stop)), ' · نامشخص ', ltr(String(undecided))),
+    time: 'ورودها',
+    timeLine: (inside: number, outside: number): ReactNode => sentence('داخل ساعت مجاز ', ltr(String(inside)), ' · بیرون ', ltr(String(outside))),
+    noHours: 'ساعت مجازی تنظیم نشده',
+  },
+  failed: 'مرور ذخیره نشد. پاسخ‌هایتان همین‌جاست.',
+  export: {
+    button: 'خروجی برای AI',
+    range: 'چند روز…',
+    from: 'از',
+    to: 'تا',
+    run: 'خروجی این بازه',
+    done: (written: number, skipped: number, folder: ReactNode): ReactNode =>
+      sentence('خروجی گرفته شد: ', ltr(String(written)), ' روز نوشته شد', folder === null ? '' : sentence(' (', folder, ')'), '، ', ltr(String(skipped)), ' روز کارتی نداشت.'),
+    failed: (error: string): ReactNode => sentence('خروجی نوشته نشد. ', error),
+  },
+}
+
+export default words

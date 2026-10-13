@@ -1,0 +1,132 @@
+import { expect, test } from '@playwright/test'
+
+import { dayFacts } from '../server/domain/day-review/facts.ts'
+import type { CarryOver, DayReview, DayReviewAnswers, DayReviewView } from '../shared/schemas/day-review.ts'
+import { openADay } from './helpers.ts'
+import { accountOnPage, todayAndYesterday } from './journal-api.ts'
+
+/**
+ * **The day's `#review`, pressed through the browser** (DAY-REVIEW-1, D-541).
+ *
+ * The first half is the real answer of a journal with no terminal — the e2e run has none (D-241): the review is not
+ * offered, **the reason is on screen, and nothing is written**. That is the gate, end to end, on the one side an e2e
+ * run can reach; the other side — a reconciled, closed day saved and frozen — is `day-review.integration.test.ts`'s,
+ * against a stand-in connector.
+ *
+ * The second half answers the review's routes in the browser, as `reconcile.spec.ts` answers the badge's, because what
+ * is under test there is the screen: the form opens on the computed facts, **a draft survives a reload, a failed save
+ * keeps the text**, the saved block shows his answers, «changed after review» offers the snapshot again, and «one
+ * thing for tomorrow» is shown once.
+ */
+const FACTS = dayFacts({
+  day: '2026-10-12', cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null },
+})
+
+test('a day with no terminal is not offered a review: the reason is shown and nothing is written', async ({ page }) => {
+  await openADay(page, 'Review gate')
+  const { today } = todayAndYesterday()
+
+  await expect(page.locator('[data-review-refused="clock-unknown"]')).toContainText('No review yet: the broker’s clock has not been measured for this account.')
+  await expect(page.locator('[data-review-offer]')).toHaveCount(0)
+  await expect(page.locator('[data-day-review]')).toHaveCount(0)
+
+  const stored = (await (await page.request.get(`/api/day-review/accounts/${accountOnPage(page)}/days/${today}`)).json()) as DayReviewView
+  expect(stored).toMatchObject({ review: null, snapshot: null, snapshots_n: 0, ended: null })
+  // And the server refuses the write itself, whatever a screen might send.
+  const forced = await page.request.post(`/api/day-review/accounts/${accountOnPage(page)}/days/${today}`, { data: { best: '', mistake: '', tomorrow: '', discipline: null } })
+  expect(forced.status()).toBe(409)
+
+  // --- «Export for AI» is one press, and says what it did: this day holds no card, so nothing is written for it.
+  // (The e2e journal exports inside its own data folder — `resolveExportRoot` — never into his.)
+  await page.locator('[data-export-day]').click()
+  await expect(page.locator('[data-export-answer="written"]')).toContainText('Exported: 0 days written, 1 with no cards.')
+})
+
+test('a review is written from a draft that survives a reload and a failed save, then shows its answers', async ({ page }) => {
+  await openADay(page, 'Review form')
+  const { today } = todayAndYesterday()
+  const accountId = accountOnPage(page)
+
+  let view: DayReviewView = { review: null, snapshot: null, snapshots_n: 0, changed_after_review: false, ended: true, previous_tomorrow: { day: '2026-10-11', text: 'فقط SP2L' } }
+  let carry: CarryOver | null = { review_id: '00000000-0000-4000-8000-000000000001', day: '2026-10-11', text: 'فقط SP2L' }
+  let saves = 0
+  const reviewOf = (answers: DayReviewAnswers): DayReview => ({
+    id: '00000000-0000-4000-8000-000000000002', account_id: accountId, day: today, ...answers, tomorrow_seen_at: null,
+    created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30',
+  })
+  await page.route('**/api/day-review/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+    const method = route.request().method()
+    if (pathname.endsWith('/carry-over')) return route.fulfill({ json: { carry_over: carry } })
+    if (pathname.endsWith('/seen')) { carry = null; return route.fulfill({ json: { seen: true } }) }
+    if (pathname.endsWith('/preview')) return route.fulfill({ json: { offered: true, facts: FACTS } })
+    if (pathname.endsWith('/export')) return route.fulfill({ json: { ok: true, written: [], skipped: [] } })
+    if (pathname.endsWith('/snapshots')) { view = { ...view, changed_after_review: false, snapshots_n: 2 }; return route.fulfill({ status: 201, json: view }) }
+    if (method === 'POST') {
+      // The first save fails, as a full disk would; the second is taken.
+      if ((saves += 1) === 1) return route.fulfill({ status: 500, json: { error: 'internal error' } })
+      const review = reviewOf(route.request().postDataJSON() as DayReviewAnswers)
+      view = { ...view, review, snapshots_n: 1, snapshot: { id: '00000000-0000-4000-8000-000000000003', review_id: review.id, taken_at: review.created_at, app_commit: null, journal_minor: 1_000_000, mt5_minor: 1_000_000, facts: FACTS } }
+      return route.fulfill({ status: 201, json: view })
+    }
+    return route.fulfill({ json: view })
+  })
+  await page.reload()
+
+  // --- «One thing for tomorrow», from the review before: shown until he closes it, and then never again.
+  const carried = page.locator('[data-carry-over]')
+  await expect(carried).toContainText('One thing for today, from the review of 2026-10-11: فقط SP2L')
+  await carried.getByRole('button', { name: 'Got it' }).click()
+  await expect(carried).toHaveCount(0)
+
+  // --- Offered: the form opens on the day's computed facts, and on what he set himself the day before.
+  await page.locator('[data-review-offer]').click()
+  const form = page.locator('[data-review-form]')
+  await expect(form.locator('[data-review-facts]')).toContainText('not measured')
+  await expect(form.locator('[data-review-previous]')).toContainText('Set on 2026-10-11 for the next day: فقط SP2L')
+  await form.getByLabel('Best thing today').fill('منتظر ستاپ ماندم')
+  await form.getByLabel('Discipline, 1 to 5').selectOption('4')
+
+  // --- Nothing is lost: a reload, and the draft is back in the boxes. Nothing has been saved.
+  await page.reload()
+  await expect(page.locator('[data-carry-over]')).toHaveCount(0)
+  await page.locator('[data-review-offer]').click()
+  await expect(form.getByLabel('Best thing today')).toHaveValue('منتظر ستاپ ماندم')
+  await expect(form.getByLabel('Discipline, 1 to 5')).toHaveValue('4')
+  expect(saves).toBe(0)
+
+  // --- 120 characters, counted as he types; one over and the save is not offered.
+  await form.getByLabel('Biggest mistake').fill('x'.repeat(121))
+  await expect(form.getByRole('button', { name: 'Save review' })).toBeDisabled()
+  await form.getByLabel('Biggest mistake').fill('استاپ را جابه‌جا کردم')
+  await form.getByLabel('One thing for tomorrow').fill('فقط SP2L')
+
+  // --- A failed save keeps the text on screen and says so; the next one is taken (Ctrl+Enter, as on a card).
+  await form.getByLabel('One thing for tomorrow').press('Control+Enter')
+  await expect(form.getByRole('alert')).toContainText('The review was not saved. Your answers are still here.')
+  await expect(form.getByLabel('Best thing today')).toHaveValue('منتظر ستاپ ماندم')
+  await form.getByRole('button', { name: 'Save review' }).click()
+
+  const review = page.locator(`[data-day-review="${today}"]`)
+  await expect(review).toContainText('#review')
+  await expect(review.locator('[data-review-answer="best"]')).toHaveText('منتظر ستاپ ماندم')
+  await expect(review.locator('[data-review-answer="mistake"]')).toHaveText('استاپ را جابه‌جا کردم')
+  await expect(review.locator('[data-review-answer="tomorrow"]')).toHaveText('فقط SP2L')
+  await expect(review).toContainText('Discipline 4/5')
+  await expect(form).toHaveCount(0)
+  // It is not a card: the day's list of cards does not hold it.
+  await expect(page.locator('ol > li')).toHaveCount(0)
+
+  // --- The draft went with the save: opened again after a reload, the block is the saved one.
+  await page.reload()
+  await expect(review.locator('[data-review-answer="best"]')).toHaveText('منتظر ستاپ ماندم')
+
+  // --- A card of the day edited afterwards: said, with one press to take the snapshot again. The old one is kept.
+  view = { ...view, changed_after_review: true }
+  await page.reload()
+  await expect(review.locator('[data-review-changed]')).toContainText('Changed after review')
+  await review.locator('[data-review-again]').click()
+  await expect(review.locator('[data-review-changed]')).toHaveCount(0)
+  await expect(review).toContainText('2 snapshots kept')
+})

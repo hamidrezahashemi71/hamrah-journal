@@ -98,6 +98,8 @@ const en = {
         createElement('strong', null, describe(images, 'image')),
         ', including the image files on disk.',
       ),
+    /** His saved daily reviews go with the account too (0031) — said only when there are any (`FARSI_COPY_REVIEW.md` §59). */
+    reviews: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'daily review')), '.'),
     error: 'Could not delete the account.',
   },
 }

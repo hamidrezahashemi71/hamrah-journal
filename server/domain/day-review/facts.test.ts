@@ -1,0 +1,207 @@
+import { describe, expect, it } from 'vitest'
+
+import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
+import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import { DayFactsSchema } from '../../../shared/schemas/day-review.ts'
+import type { Setup } from '../../../shared/schemas/setup.ts'
+import { INSTANT, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../../test-support/fixtures.ts'
+import { dayFacts, factsDiffer } from './facts.ts'
+import type { DayReviewInput } from './input.ts'
+import { planOutcome } from './plans.ts'
+import { checklistState } from './trades.ts'
+
+const ACCOUNT = testId('account')
+const DAY = '2026-10-12'
+const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
+
+const setup = (id: string, items: readonly string[]): Setup => ({
+  id, name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, retired_at: null, created_at: INSTANT, updated_at: INSTANT,
+  checklist: items.map((item_id) => ({ item_id, wording: `item ${item_id}` })),
+})
+
+/** A day with nothing in it and nothing logged: every list empty, no hours set. */
+const input = (over: Partial<DayReviewInput> = {}): DayReviewInput => ({
+  day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
+  closedPlanIds: [], setups: [setup('SP2L@1.0', ['1', '2'])], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [],
+  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, ...over,
+})
+
+const trade = (over: Partial<Card> = {}): Card => makeTradeCard(ACCOUNT, { day: DAY, ...over })
+const plan = (over: Partial<Card> = {}): Card => makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { day: DAY, ...over })
+const analysis = (over: Partial<Card> = {}): Card => makeCardOfKind(ACCOUNT, CARD_KINDS.ANALYSIS, { day: DAY, ...over })
+const closing = (settles: Card, over: Partial<Card> = {}): Card => makeResultCard(ACCOUNT, { day: DAY, settles_card_id: settles.id, ...over })
+
+const alert = (rule: string, brokerTime: string, measured: AlertEvent['measured'] = {}, level: AlertEvent['level'] = 2): AlertEvent => ({
+  id: testId('alert'), account_id: ACCOUNT, rule, level, subject: '', step: 0, broker_day: DAY, broker_time: brokerTime, day: DAY,
+  occurred_at: INSTANT, measured,
+})
+
+describe('a day’s facts', () => {
+  it('are a legal snapshot for a day with nothing in it — and say nothing was measured, never zero', () => {
+    const facts = dayFacts(input())
+    expect(DayFactsSchema.parse(facts)).toEqual(facts)
+    expect(facts.trades).toEqual({ n: 0, closed_n: 0, net_minor: null, r_sum_hundredths: null, r_n: 0, rows: [] })
+    expect(facts.risk).toEqual({
+      profit_lock: null, alerts_n: 0, alerts: [], balance_at_day_start_minor: null, daily_budget_minor: null,
+      budget_used_max_minor: null, open_risk_max_minor: null,
+    })
+    expect(facts.time).toEqual({ window: null, inside_n: 0, outside_n: 0 })
+  })
+
+  /**
+   * The fixture's position is a real fill: long 4394.12, stop 4389.41, 0.02 lot of gold at 100.00 USD a lot per 1.00 —
+   * 4.71 × 0.02 × 100.00 = 9.42 USD at risk. A loss of 9.42 is −1.00 R; a profit of 18.84 is +2.00 R.
+   */
+  it('give each position the net and R its card shows, and sum only what exists — an open trade adds no zero', () => {
+    const lost = trade()
+    const won = trade()
+    const open = trade()
+    const noStop = trade({ stop_price_scaled: null, target_price_scaled: null })
+    const { trades } = dayFacts(input({
+      cards: [lost, won, open, noStop],
+      settling: [closing(lost, { loss_minor: 942 }), closing(won, { profit_minor: 1884 }), closing(noStop, { profit_minor: 500 })],
+    }))
+
+    expect(trades.rows.map((row) => [row.state, row.net_minor, row.r_hundredths])).toEqual([
+      ['closed', -942, -100], ['closed', 1884, 200], ['open', null, null], ['closed', 500, null],
+    ])
+    expect(trades).toMatchObject({ n: 4, closed_n: 3, net_minor: 1442, r_sum_hundredths: 100, r_n: 2 })
+  })
+
+  it('count the process over the trades, with "not answered" its own count and a leg under leg 1’s setup', () => {
+    const first = trade({ mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1, setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 2: 'YES' }, plan_adherence: 'YES' })
+    const leg = trade({ mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2, plan_adherence: 'PARTLY', mistake_tags: ['CHASED'], body: '  ' })
+    const untagged = trade({ plan_adherence: null })
+    const { trades, process } = dayFacts(input({ cards: [first, leg, untagged], firstLegs: [first] }))
+
+    expect(trades.rows.map((row) => [row.setup_id, row.setup_inherited, row.checklist])).toEqual([
+      ['SP2L@1.0', false, 'complete'], ['SP2L@1.0', true, 'unanswered'], [null, false, 'none'],
+    ])
+    expect(process).toEqual({
+      n: 3, setup_named_n: 2,
+      checklist: { complete: 1, incomplete: 0, unanswered: 1, none: 1 },
+      adherence: { yes: 1, partly: 1, no: 0, unanswered: 1 },
+      mistakes: [{ tag: 'CHASED', n: 1 }],
+      without_reason_n: 1,
+    })
+  })
+
+  it('read a checklist as complete only when every item is yes; one no is incomplete; a blank is not a no', () => {
+    expect(checklistState(['1', '2'], { 1: 'YES', 2: 'YES' })).toBe('complete')
+    expect(checklistState(['1', '2'], { 1: 'NO' })).toBe('incomplete')
+    expect(checklistState(['1', '2'], { 1: 'YES' })).toBe('unanswered')
+    expect(checklistState(['1', '2'], null)).toBe('unanswered')
+    expect(checklistState([], null)).toBe('none')
+  })
+
+  it('take the risk block from what the guard logged, and nothing else', () => {
+    const { risk } = dayFacts(input({
+      lock: { account_id: ACCOUNT, broker_day: DAY, trigger_day_pnl_minor: 150_000, peak_day_pnl_minor: 210_000, peak_broker_time: `${DAY}T15:00:00`, last_day_pnl_minor: 180_000, last_broker_time: `${DAY}T23:59:00` },
+      alerts: [
+        alert('R15', `${DAY}T00:00:05`, { budget_minor: 200_000, balance_at_day_start_minor: 10_000_000 }, 1),
+        alert('R9', `${DAY}T14:00:00`, { budget_minor: 200_000, used_minor: 160_000, open_risk_minor: 90_000 }),
+        alert('R13a', `${DAY}T22:21:00`, { secured_minor: 1 }),
+        alert('R13a', `${DAY}T22:22:00`, { secured_minor: 1 }),
+        alert('R9', `${DAY}T23:00:00`, { budget_minor: 200_000, used_minor: 210_000, open_risk_minor: 40_000 }),
+      ],
+    }))
+
+    expect(risk.profit_lock).toEqual({ trigger_day_pnl_minor: 150_000, peak_day_pnl_minor: 210_000, last_day_pnl_minor: 180_000 })
+    expect(risk.alerts_n).toBe(5)
+    expect(risk.alerts).toEqual([
+      { rule: 'R15', level: 1, n: 1, first_broker_time: `${DAY}T00:00:05`, last_broker_time: `${DAY}T00:00:05` },
+      { rule: 'R9', level: 2, n: 2, first_broker_time: `${DAY}T14:00:00`, last_broker_time: `${DAY}T23:00:00` },
+      { rule: 'R13a', level: 2, n: 2, first_broker_time: `${DAY}T22:21:00`, last_broker_time: `${DAY}T22:22:00` },
+    ])
+    expect(risk).toMatchObject({ balance_at_day_start_minor: 10_000_000, daily_budget_minor: 200_000, budget_used_max_minor: 210_000, open_risk_max_minor: 90_000 })
+  })
+
+  /**
+   * **The scenario-accuracy row, from a PLAN-1 group** (the brief's item 8). Two alternatives drawn from an AI's
+   * analysis: the long filled and was closed at its target, so the short was not taken. A third plan, from his own
+   * analysis, filled and was stopped; a fourth, with no analysis, was cancelled.
+   */
+  it('say which scenario of an either/or group filled and what it came to, split by the analysis’s source', () => {
+    const SOURCE = testId('source')
+    const GROUP = testId('group')
+    const byAi = analysis({ author: 'AI', author_source_id: SOURCE })
+    const mine = analysis()
+    const long = plan({ scenario_group_id: GROUP, scenario_label: 'breakout', analysis_card_id: byAi.id })
+    const short = plan({ scenario_group_id: GROUP, scenario_label: 'rejection', analysis_card_id: byAi.id, direction: 'SHORT', stop_price_scaled: 440_000, target_price_scaled: 438_000 })
+    const own = plan({ analysis_card_id: mine.id })
+    const cancelled = plan()
+    const fromLong = trade({ from_plan_card_id: long.id })
+    const fromOwn = trade({ from_plan_card_id: own.id })
+    const member = (card: Card, state: 'open' | 'filled') => ({ id: card.id, group_id: GROUP, label: card.scenario_label, day: DAY, occurred_at: card.occurred_at, state, ticketed: false })
+
+    const { plans, trades } = dayFacts(input({
+      cards: [byAi, mine, long, short, own, cancelled, fromLong, fromOwn],
+      recorded: [fromLong, fromOwn], linkedPlans: [long, own], analyses: [byAi, mine],
+      recordedSettling: [closing(fromLong, { profit_minor: 1884, exit_reason: 'TARGET' }), closing(fromOwn, { loss_minor: 942, exit_reason: 'STOP' })],
+      members: [member(long, 'filled'), member(short, 'open')], closedPlanIds: [cancelled.id],
+      aiSources: [{ id: SOURCE, name: 'Claude', hidden: 0, created_at: INSTANT, updated_at: INSTANT }],
+    }))
+
+    expect(plans).toMatchObject({ n: 4, filled_n: 2, not_taken_n: 1, closed_n: 1, open_n: 0 })
+    expect(plans.rows.map((row) => [row.label, row.state, row.outcome])).toEqual([
+      ['breakout', 'filled', 'target'], ['rejection', 'not_taken', null], [null, 'filled', 'stop'], [null, 'closed', null],
+    ])
+    const ai = { how: 'ai', source_id: SOURCE, name: 'Claude' }
+    expect(plans.by_source).toEqual([
+      { source: ai, plans_n: 2, filled_n: 1, target_n: 1, stop_n: 0, undecided_n: 0 },
+      { source: { how: 'own' }, plans_n: 1, filled_n: 1, target_n: 0, stop_n: 1, undecided_n: 0 },
+      { source: { how: 'none' }, plans_n: 1, filled_n: 0, target_n: 0, stop_n: 0, undecided_n: 0 },
+    ])
+    // The trade's own row names the same source, by the same function — the CSV's column cannot disagree with this.
+    expect(trades.rows.map((row) => row.analysis_source)).toEqual([ai, { how: 'own' }])
+  })
+
+  it('never guess a plan’s outcome: no close is open, an unread reason is not read, closes that disagree are mixed', () => {
+    const one = [{ id: 'a', volume_lots_hundredths: 200 }]
+    const close = (exit_reason: Card['exit_reason'], closed_volume_lots_hundredths: number | null = null) => ({ settles_card_id: 'a', exit_reason, closed_volume_lots_hundredths })
+    expect(planOutcome(one, [])).toBe('open')
+    expect(planOutcome(one, [close('TARGET'), close(null)])).toBe('not_read')
+    expect(planOutcome(one, [close('TARGET'), close('STOP')])).toBe('mixed')
+    expect(planOutcome(one, [close('OTHER')])).toBe('other')
+    expect(planOutcome(one, [close('STOP'), close('STOP')])).toBe('stop')
+    // A first target taken on half, the rest still running: not "reached its target" yet. Once all of it is closed, it is.
+    expect(planOutcome(one, [close('TARGET', 100)])).toBe('open')
+    expect(planOutcome(one, [close('TARGET', 100), close('TARGET', 100)])).toBe('target')
+  })
+
+  it('place each entry inside or outside his allowed hours by the minute on the card', () => {
+    const settings = { allowed_from_minute: 10 * 60, allowed_to_minute: 19 * 60 }
+    const { time, trades } = dayFacts(input({
+      settings,
+      cards: [trade({ occurred_at: `${DAY}T10:00:00+03:30` }), trade({ occurred_at: `${DAY}T18:59:59+03:30` }), trade({ occurred_at: `${DAY}T19:00:00+03:30` })],
+    }))
+    expect(trades.rows.map((row) => row.in_window)).toEqual([true, true, false])
+    expect(time).toEqual({ window: { from_minute: 600, to_minute: 1140 }, inside_n: 2, outside_n: 1 })
+  })
+})
+
+describe('whether a day has changed since its snapshot', () => {
+  const one = trade({ plan_adherence: 'YES' })
+  const frozen = dayFacts(input({ cards: [one] }))
+
+  it('is no for the same day computed again, whatever order its keys come in', () => {
+    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, facts_version: frozen.facts_version })) as typeof frozen
+    expect(factsDiffer(frozen, dayFacts(input({ cards: [one] })))).toBe(false)
+    expect(factsDiffer(frozen, reordered)).toBe(false)
+  })
+
+  /** `data-integrity-reviewer`: his allowed hours are a setting of today, and an AI's name is one he may change. */
+  it('is no when only his allowed hours, or the name of an AI, have changed since', () => {
+    const SOURCE = testId('source')
+    const byAi = analysis({ author: 'AI', author_source_id: SOURCE })
+    const drawn = plan({ analysis_card_id: byAi.id })
+    const named = (name: string) => input({ cards: [byAi, drawn, one], analyses: [byAi], aiSources: [{ id: SOURCE, name, hidden: 0, created_at: INSTANT, updated_at: INSTANT }] })
+    expect(factsDiffer(dayFacts(named('Claude')), dayFacts(named('Claude 5')))).toBe(false)
+    expect(factsDiffer(frozen, dayFacts(input({ cards: [one], settings: { allowed_from_minute: 0, allowed_to_minute: 60 } })))).toBe(false)
+  })
+
+  it('is yes once a trade card of the day is edited', () => {
+    expect(factsDiffer(frozen, dayFacts(input({ cards: [{ ...one, plan_adherence: 'NO' }] })))).toBe(true)
+  })
+})

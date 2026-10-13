@@ -9,7 +9,7 @@ import { clockTime } from '../cards/time.ts'
 import { shortDayLabel } from '../journal/month.ts'
 import { SCENARIO_WORDS } from './locale/index.ts'
 import { useScenarios } from './scenarios.ts'
-import { alternativesOf, isNotTaken } from './standing.ts'
+import { alternativesOf, isNotTaken } from '../../../shared/scenarios/standing.ts'
 import styles from './Scenario.module.css'
 
 /**

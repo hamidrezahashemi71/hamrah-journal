@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { ConfirmationHistorySchema } from '../../shared/schemas/instrument-history.ts'
 import { InstrumentSchema, type Instrument } from '../../shared/schemas/instrument.ts'
 import { createApp } from '../http/app.ts'
-import { createAccount, deleteAccount } from '../repository/accounts.ts'
+import { createAccount } from '../repository/accounts.ts'
 import { CardSchema } from '../../shared/schemas/card.ts'
 import { rowOfCard } from '../repository/card-columns.ts'
 import { createCard } from '../repository/cards.ts'
@@ -404,7 +404,12 @@ describe('0027 on a journal that already exists', () => {
     expect([count('instruments', ALPARI_1.id), count('instrument_confirmation_history', ALPARI_1.id), count('cards', ALPARI_1.id)]).toEqual([2, 2, 5])
     const others = dump(journal, 'SELECT * FROM instruments WHERE account_id <> ? ORDER BY account_id, symbol', ALPARI_1.id)
 
-    expect(deleteAccount(journal, temp.mediaRoot, ALPARI_1.id)).toEqual({ cards: 5, images: 3 })
+    // The row's own delete, in SQL: the cascade is the table's, and it is what is held here. Today's `deleteAccount` also
+    // counts the account's daily reviews — a table of 0031, which a journal standing at 0027 does not have yet.
+    const images = (): number => (journal.prepare('SELECT COUNT(*) AS n FROM card_images i JOIN cards c ON c.id = i.card_id WHERE c.account_id = ?').get(ALPARI_1.id) as { n: number }).n
+    expect(images()).toBe(3)
+    expect(journal.prepare('DELETE FROM accounts WHERE id = ?').run(ALPARI_1.id).changes).toBe(1)
+    expect(images()).toBe(0)
 
     expect([count('instruments', ALPARI_1.id), count('instrument_confirmation_history', ALPARI_1.id), count('cards', ALPARI_1.id)]).toEqual([0, 0, 0])
     expect(dump(journal, 'SELECT * FROM instruments WHERE account_id <> ? ORDER BY account_id, symbol', ALPARI_1.id)).toBe(others)
