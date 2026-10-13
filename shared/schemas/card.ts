@@ -22,6 +22,7 @@ import {
   VolumeLotsSchema,
 } from './primitives.ts'
 import { LegIndexSchema, PyramidIdSchema } from './pyramid-facts.ts'
+import { SCENARIO_COLUMNS, SCENARIO_PAYLOAD } from './scenario.ts'
 import { TicketSchema } from './terminal.ts'
 import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from './trade-review.ts'
 
@@ -162,6 +163,7 @@ export const CardRowSchema = z.strictObject({
   plan_adherence: PlanAdherenceSchema.nullable().default(null),
   mistake_tags: MistakeTagsSchema.nullable().default(null),
   mt5_position_ticket: PositionTicketSchema.nullable().default(null),
+  ...SCENARIO_PAYLOAD, // a #plan's either/or group, its label, the #analysis it was drawn from — 0030 (`scenario.ts`)
   ...EXIT_FACT_PAYLOAD, // a #result's exit, as its closing deal said it — 0024 (`exit-facts.ts`)
   ...EXCURSION_PAYLOAD, // how far a closed #trade went for and against him — 0026 (`excursion-facts.ts`)
   ...AUTHORSHIP_PAYLOAD, // who wrote an #analysis or a #note, and where a pasted one came from — 0025 (`card-authorship.ts`)
@@ -207,6 +209,7 @@ const KIND_CONDITIONAL_COLUMNS = [
   'pyramid_id',
   'leg_index',
   'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
+  ...SCENARIO_COLUMNS,
   ...EXIT_FACT_COLUMNS, ...AUTHORSHIP_COLUMNS, ...EXCURSION_COLUMNS,
 ] as const
 

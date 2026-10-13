@@ -140,15 +140,19 @@ describe('#plan and #trade carry the same position', () => {
    * So: five exceptions, every one of them named, and both directions asserted for each.
    */
   it('gives the two kinds identical field lists, but for the link, the source and the costs', () => {
-    const PLAN_ONLY = ['plan_source']
+    // 0030's three (PLAN-1): which either/or group an intention is an alternative in, his name for it, and the
+    // analysis it was drawn from. An execution is not an alternative to anything — it happened.
+    const PLAN_ONLY = ['plan_source', 'scenario_group_id', 'scenario_label', 'analysis_card_id']
     // 0017's six (23C-2): where a trade's stop came from, and the two stops it is never risked on — what MetaTrader saw.
     const TRADE_ONLY = [
       'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'stop_source', 'stop_set_broker_time',
       'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
       // 0021's two (5L-B2): the pyramid an execution is a leg of — a fact about what he did, never about what he meant to.
       'pyramid_id', 'leg_index',
-      // 0023's five (session 6): how the trade was taken — his decisions about an execution — and the position it opened.
-      'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
+      // 0023's (session 6): how the trade was taken — his answers about an execution — and the position it opened.
+      // `setup_id` left this list with 0030 (PLAN-1, owner's ruling): the setup he means to take is the plan's too,
+      // and both declaring it is what carries it into the trade recorded from the plan (`seedFrom`).
+      'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
       // 0026's four (EXIT-PRICE part 2): how far a closed position went for and against him — a plan was never open.
       'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled', 'excursion_timeframe',
     ]

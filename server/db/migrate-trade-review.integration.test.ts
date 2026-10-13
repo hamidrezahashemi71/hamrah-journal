@@ -129,7 +129,7 @@ describe('0023’s CHECKs, by name', () => {
   const noteRow = (accountId: string, more: Record<string, unknown>) => ({ ...cardBefore0023(makeCard(accountId, { kind: 'NOTE', timeframe: null })), ...more })
 
   it.each([
-    ['setup_only_on_a_trade', { setup_id: 'NONE' }],
+    ['setup_on_a_trade_or_a_plan', { setup_id: 'NONE' }], // `setup_only_on_a_trade` until 0030 let a #plan name one; a note still may not
     ['checklist_only_on_a_trade', { setup_id: null, checklist_answers: '{"1":"YES"}' }],
     ['adherence_only_on_a_trade', { plan_adherence: 'YES' }],
     ['mistakes_only_on_a_trade', { mistake_tags: '["CHASED"]' }],

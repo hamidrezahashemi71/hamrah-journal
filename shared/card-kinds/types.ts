@@ -119,6 +119,14 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly settles: CardKindId | null
   /**
+   * **The kind whose card a card of this kind was drawn from**, through `analysis_card_id` — ANALYSIS on PLAN, today —
+   * or null (PLAN-1, 0030). A plan is the commitment made from a chart read, and one read may yield two alternative
+   * plans. The third link column, with `linkedFrom`'s promise about it (`index.test.ts`): declared exactly when this
+   * names a kind. Unlike the other two it is **his to set and to change** — it says where an intention came from,
+   * not which execution answers it — so it rides the form's ordinary patch.
+   */
+  readonly drawnFrom: CardKindId | null
+  /**
    * **The MetaTrader objects a card of this kind may be filled from** — `['ORDER', 'POSITION']` on
    * `#plan`, empty everywhere else today (day 18, D-233/D-235). `#trade` and `#result` take `DEAL` in
    * their own sessions; a deal is a finished thing, and a plan is never filled from one.

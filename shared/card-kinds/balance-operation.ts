@@ -41,6 +41,7 @@ export const balanceOperationKind = {
   pnlTerms: [],
   linkedFrom: null,
   settles: null,
+  drawnFrom: null,
   /** **A balance row** (deal type BALANCE) — `DEAL`, on neither side of any position. */
   filledFromTerminal: [{ namespace: 'DEAL', side: 'balance' }],
 } as const satisfies CardKindDefinition

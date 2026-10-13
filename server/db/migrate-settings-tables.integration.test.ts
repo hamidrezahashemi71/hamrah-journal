@@ -126,10 +126,20 @@ function apply0029(): void {
   expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 }
 
+/**
+ * The migrations after 0029, for the one case that reads cards through the repository: its column list is today's, and
+ * a journal stopped at 0029 has not got 0030's three yet. What 0029 did to each card is not touched by a later file.
+ */
+function applyTheRest(): void {
+  for (const file of ALL.filter((one) => one > MIGRATION)) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
+  migrateDeliberately(journal, scratch)
+}
+
 describe('0029 on a journal that already exists', () => {
-  it('is the one after 0028, and the last', () => {
+  /** "And the last" until 0030 (PLAN-1) followed it; `migrate-plan-scenarios` holds that it is the next. */
+  it('is the one after 0028', () => {
     expect(BEFORE.at(-1)).toBe('0028_result_closed_volume.sql')
-    expect(ALL.at(-1)).toBe(MIGRATION)
+    expect(ALL.filter((file) => file > MIGRATION).at(0)).toBe('0030_plan_scenarios.sql')
   })
 
   /** The whole point. One string before, the same string after — and it is not a string of nothing. */
@@ -153,6 +163,7 @@ describe('0029 on a journal that already exists', () => {
 
   it('gives every card that named an AI the source of that name, whatever its capitals — and no source to a card that named none', () => {
     apply0029()
+    applyTheRest()
     const sources = listAllAiSources(journal)
     const nameOf = (id: string | null): string | null => (id === null ? null : (sources.find((source) => source.id === id)?.name ?? '?'))
     const named = Object.fromEntries(listAllCards(journal).map((card) => [card.id, nameOf(card.author_source_id)]))

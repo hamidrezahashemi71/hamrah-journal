@@ -11,11 +11,12 @@ import {
   kindLinkDepth,
   kindRecordedFrom,
   kindSettledBy,
+  linkTargetsOf,
   WRITABLE_KIND_LIST,
 } from './index.ts'
 import { AUTHORSHIP_COLUMNS } from '../schemas/card-authorship.ts'
 import { copyPayloadOf, isCopyable } from './copy.ts'
-import { CARD_KIND_IDS } from './types.ts'
+import { CARD_KIND_IDS, type CardKindId } from './types.ts'
 
 /**
  * These are the invariants that keep the registry a registry. If one of them breaks, the
@@ -195,17 +196,59 @@ describe('the card-kind registry', () => {
    */
   it('lets every link point at a strictly shallower kind', () => {
     for (const kind of CARD_KIND_LIST) {
-      for (const target of [kind.linkedFrom, kind.settles]) {
-        if (target === null) continue
+      // All three link columns, read through the one function the depth itself is computed from (0030).
+      expect(linkTargetsOf(kind.id), kind.id).toEqual([kind.linkedFrom, kind.settles, kind.drawnFrom].filter((target) => target !== null))
+      for (const target of linkTargetsOf(kind.id)) {
         expect(kindLinkDepth(target), `${kind.id} → ${target}`).toBeLessThan(kindLinkDepth(kind.id))
       }
     }
   })
 
-  it('places a plan, its trade and the result settling it at depths 0, 1 and 2', () => {
-    expect([kindLinkDepth('PLAN'), kindLinkDepth('TRADE'), kindLinkDepth('RESULT')]).toEqual([0, 1, 2])
+  /**
+   * **No kind can reach itself by following links** — said directly, not only through the depth (PLAN-1, 0030, when a
+   * plan that is linked *from* began to link). A cycle would make `kindLinkDepth` recurse for ever rather than fail a
+   * comparison, so this walks the graph with its own visited set and would name the kind.
+   *
+   * Red-proofs for 0030's link, each against this file alone, each red: `drawnFrom` left out of `linkTargetsOf`; a plan
+   * no longer drawn from an analysis; an analysis drawn from a plan — the cycle, which this case named.
+   */
+  it('lets no kind reach itself through the three link columns', () => {
+    const reaches = (from: CardKindId, seen: readonly CardKindId[]): CardKindId[] =>
+      linkTargetsOf(from).flatMap((target) => (seen.includes(target) ? [target] : [target, ...reaches(target, [...seen, target])]))
+    for (const id of CARD_KIND_IDS) {
+      expect(reaches(id, [id]), `${id} links back to itself`).not.toContain(id)
+    }
+  })
+
+  /** An analysis, the plan drawn from it, the trade recorded from that plan, the result settling that trade (0030). */
+  it('places an analysis, its plan, the plan’s trade and the result settling it at depths 0, 1, 2 and 3', () => {
+    expect([kindLinkDepth('ANALYSIS'), kindLinkDepth('PLAN'), kindLinkDepth('TRADE'), kindLinkDepth('RESULT')]).toEqual([0, 1, 2, 3])
+    expect([kindLinkDepth('NOTE'), kindLinkDepth('BALANCE')]).toEqual([0, 0])
     expect(kindSettledBy('TRADE')?.id).toBe('RESULT')
     expect(kindSettledBy('PLAN')).toBeNull()
+  })
+
+  it('lets exactly one kind be drawn from another: a PLAN, from an ANALYSIS', () => {
+    const links = CARD_KIND_LIST.filter((kind) => kind.drawnFrom !== null).map((kind) => [kind.id, kind.drawnFrom])
+    expect(links).toEqual([['PLAN', 'ANALYSIS']])
+  })
+
+  /** **`drawnFrom` is a promise about a column**, as `linkedFrom` and `settles` are about theirs (0030). */
+  it('makes a kind declare analysis_card_id exactly when it names a kind it is drawn from', () => {
+    for (const kind of CARD_KIND_LIST) {
+      expect(Object.hasOwn(kind.schema.shape, 'analysis_card_id'), `${kind.id}: drawnFrom is ${String(kind.drawnFrom)}`).toBe(
+        kind.drawnFrom !== null,
+      )
+    }
+  })
+
+  /** The group and its label go with the kind that can be an alternative: the one a card is recorded from (0030). */
+  it('gives the either/or group to exactly the kinds a card is recorded from', () => {
+    for (const kind of CARD_KIND_LIST) {
+      for (const column of ['scenario_group_id', 'scenario_label']) {
+        expect(Object.hasOwn(kind.schema.shape, column), `${kind.id}.${column}`).toBe(kindRecordedFrom(kind.id) !== null)
+      }
+    }
   })
 
   /**
@@ -261,6 +304,8 @@ describe('the card-kind registry', () => {
       expect(kind.pnlTerms, kind.id).toEqual([])
       expect(kind.linkedFrom, kind.id).toBeNull()
       expect(kind.settles, kind.id).toBeNull()
+      // It may be pointed AT — a plan is drawn from an analysis (0030) — and a copy of it is simply another analysis.
+      expect(kind.drawnFrom, kind.id).toBeNull()
       expect(kindRecordedFrom(kind.id), kind.id).toBeNull()
       expect(kindSettledBy(kind.id), kind.id).toBeNull()
       expect(kind.filledFromTerminal, kind.id).toEqual([])

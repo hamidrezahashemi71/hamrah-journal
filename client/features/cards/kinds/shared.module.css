@@ -3,6 +3,13 @@
 /* Every body carries `data-prose`: a click inside the words selects text and does not open the card
    (D-136). `cursor: auto` overrides the card's inherited pointer, so the text shows an I-beam and
    the pointer never promises a click that will not happen. */
+/* One small fact under a card's position — a plan's setup — as quiet as the review line a trade prints. */
+.fact {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
 .body {
   cursor: auto;
   margin: 0;

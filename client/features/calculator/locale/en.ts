@@ -9,6 +9,10 @@ const en = {
   accountSize: 'Account size',
   ofAccount: 'Of the account',
   accountSizeError: 'Enter the account size as an amount above zero, e.g. 10000.00.',
+  /** PLAN-1 (`FARSI_COPY_REVIEW.md` §56): the one thing here that leads to a save — and the save is the plan form's. */
+  toPlan: 'Create #plan from this calculation',
+  toPlanNeeds: 'Enter the symbol, entry, stop and size first.',
+  planSaved: 'Plan saved. You can compute another scenario.',
 }
 
 export default en

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { blur, dialogClosed, openADay } from './helpers.ts'
+import { blur, dialogClosed, openADay, unfoldAll } from './helpers.ts'
 
 /**
  * **The scratch calculator answers "what size?" and saves nothing.** Part 4 §18.
@@ -65,4 +65,119 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   await blur(page)
   await page.keyboard.press('c')
   await expect(page.getByRole('dialog').getByLabel('Entry', { exact: true })).toHaveValue('')
+})
+
+/**
+ * **A calculation becomes a `#plan` in one press, and a second scenario becomes its either/or** (PLAN-1, owner's
+ * instruction 2026-10-13). Pressed through the browser, start to finish, because every part of the claim is about what
+ * is on screen: the form opens with the calculator's own numbers, **nothing is written until he saves**, the
+ * calculator is still there afterwards, and the two plans then name each other and count once as risk.
+ *
+ * Two dialogs are open at once here — the plan form over the calculator — so each is found by what only it holds,
+ * never by `getByRole('dialog')`, which would be either.
+ */
+test('a calculation becomes a plan only when he saves it, and a second one its either/or alternative', async ({ page }) => {
+  await openADay(page, 'Calculator to plan')
+  await blur(page)
+  await page.keyboard.press('c')
+
+  const calculator = page.locator('dialog').filter({ has: page.locator('[data-calculator="to-plan"]') })
+  const form = page.locator('dialog').filter({ has: page.locator('[data-scenario-fields]') })
+  const toPlan = calculator.locator('[data-calculator="to-plan"]')
+  const inCalculator = (label: string) => calculator.getByLabel(label, { exact: true })
+  const inForm = (label: string) => form.getByLabel(label, { exact: true })
+  const cards = page.locator('ol > li')
+  const strip = page.locator('section').filter({ has: page.getByRole('heading', { name: /^Open plans/, includeHidden: true }) })
+
+  // --- Half a calculation is not a plan: the button waits, and says for what.
+  await expect(toPlan).toBeDisabled()
+  await expect(calculator.getByText('Enter the symbol, entry, stop and size first.')).toBeVisible()
+
+  await pick(page, 'Symbol', 'XAUUSD')
+  await inCalculator('Entry').fill('4394.12')
+  await inCalculator('Stop').fill('4389.12')
+  await inCalculator('Target').fill('4404.12')
+  await inCalculator('Target').press('Tab')
+  await expect(inCalculator('Volume (lots)')).not.toHaveValue('')
+  const lots = await inCalculator('Volume (lots)').inputValue()
+  await expect(toPlan).toBeEnabled()
+
+  // --- One press: the ordinary plan form, with the calculation in its boxes.
+  await toPlan.click()
+  await expect(form.getByRole('heading', { name: 'New plan' })).toBeVisible()
+  await expect(inForm('Symbol')).toHaveAttribute('data-value', 'XAUUSD')
+  await expect(inForm('Direction')).toHaveAttribute('data-value', 'LONG')
+  await expect(inForm('Entry')).toHaveValue('4394.12')
+  await expect(inForm('Stop')).toHaveValue('4389.12')
+  await expect(inForm('Target')).toHaveValue('4404.12')
+  await expect(inForm('Volume (lots)')).toHaveValue(lots)
+  // The account size was the journal's own balance, so the percentage the form works out is the calculator's.
+  await expect(inForm('Risk %')).toHaveValue(await inCalculator('Risk %').inputValue())
+
+  // --- Nothing was written by the press. Cancelled, nothing exists — and the calculator kept its numbers.
+  await expect(cards).toHaveCount(0)
+  await page.keyboard.press('Escape')
+  await expect(form).toHaveCount(0)
+  await expect(cards).toHaveCount(0)
+  await expect(strip.getByText(/^Nothing open/)).toBeVisible()
+  await expect(inCalculator('Entry')).toHaveValue('4394.12')
+
+  // --- Again, and this time he saves it: one plan, and the calculator is still open and says so.
+  await toPlan.click()
+  await inForm('Scenario name').fill('Buy pullback')
+  await inForm('Setup').selectOption({ label: 'SP2L v1.0' })
+  await expect(inForm('Either/or with')).toHaveValue('')
+  await form.getByRole('button', { name: 'Add Plan' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(cards).toHaveCount(1)
+  await expect(calculator.locator('[data-calculator="plan-saved"]')).toBeVisible()
+
+  // --- The second scenario, from the same sitting: a sell above. The form offers the first plan as its alternative.
+  await pick(page, 'Direction', 'SHORT')
+  await inCalculator('Entry').fill('4410.00')
+  await inCalculator('Stop').fill('4416.00')
+  await inCalculator('Target').fill('4398.00')
+  await inCalculator('Target').press('Tab')
+  await expect(toPlan).toBeEnabled()
+  await toPlan.click()
+  await expect(inForm('Direction')).toHaveAttribute('data-value', 'SHORT')
+  await expect(inForm('Entry')).toHaveValue('4410.00')
+  await expect(inForm('Either/or with')).not.toHaveValue('')
+  await expect(inForm('Either/or with').locator('option:checked')).toContainText('Buy pullback')
+  await inForm('Scenario name').fill('Sell high')
+  await form.getByRole('button', { name: 'Add Plan' }).click()
+  await expect(form).toHaveCount(0)
+  await expect(cards).toHaveCount(2)
+
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
+  await unfoldAll(page)
+
+  // --- Each plan names the other, and the first names its setup.
+  const buy = cards.filter({ hasText: 'Buy pullback' }).filter({ has: page.locator('[data-scenario-label]', { hasText: 'Buy pullback' }) })
+  const sell = cards.filter({ has: page.locator('[data-scenario-label]', { hasText: 'Sell high' }) })
+  await expect(buy.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Sell high')
+  await expect(sell.locator('[data-scenario-siblings]')).toHaveText('Either/or with: Buy pullback')
+  await expect(buy.locator('[data-plan-setup]')).toHaveText('Setup SP2L v1.0')
+  await expect(sell.locator('[data-plan-setup]')).toHaveCount(0)
+  // Neither was taken, so neither says the other was.
+  await expect(page.locator('[data-scenario-not-taken]')).toHaveCount(0)
+
+  // --- And together they are one risk: the strip lists both and counts the larger, saying so.
+  await expect(strip.getByRole('listitem')).toHaveCount(2)
+  await expect(strip.locator('[data-open-risk-grouped]')).toHaveText('Either/or plans are counted once, at the largest.')
+
+  // --- The row is what the screen said: two plans in one group, each as it was calculated.
+  const accountId = /#\/accounts\/([^/]+)/.exec(page.url())?.[1] ?? ''
+  const plans = (await (await page.request.get(`/api/accounts/${accountId}/open-plans`)).json()) as {
+    scenario_label: string; scenario_group_id: string | null; setup_id: string | null; direction: string
+    entry_price_scaled: number; stop_price_scaled: number; target_price_scaled: number; volume_lots_hundredths: number; mt5_ticket: string | null
+  }[]
+  expect(plans.map((plan) => [plan.scenario_label, plan.direction, plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled, plan.setup_id, plan.mt5_ticket])).toEqual([
+    ['Buy pullback', 'LONG', 439_412, 438_912, 440_412, 'SP2L@1.0', null],
+    ['Sell high', 'SHORT', 441_000, 441_600, 439_800, null, null],
+  ])
+  expect(plans[0]?.volume_lots_hundredths).toBe(Math.round(Number(lots) * 100))
+  expect(plans[0]?.scenario_group_id).not.toBeNull()
+  expect(plans[1]?.scenario_group_id).toBe(plans[0]?.scenario_group_id)
 })

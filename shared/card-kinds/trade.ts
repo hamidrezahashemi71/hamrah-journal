@@ -168,6 +168,7 @@ export const tradeKind = {
   /** A trade is recorded from a plan — the one link in the lifecycle that is a column (Part 2 §9). */
   linkedFrom: 'PLAN',
   settles: null,
+  drawnFrom: null,
   /**
    * **The opening deal, since day 21.** `history_deals_get` joined the connector's allow-list in the
    * same session, so `DEAL:` finally has something behind it (D-237 deferred it to exactly here).

@@ -157,7 +157,7 @@ function lessTypedTwin(row: SyncRow, effect: number, cards: readonly Card[]): nu
 
 /** Why the preview starts this row on skip — each a choice only he may make. Null: it is offered ticked. */
 function heldBack(row: SyncRow, rows: readonly SyncRow[]): HeldBack | null {
-  if (row.choice === 'write') return null
+  if (row.choice !== 'skip') return null // written, or linked to the plan it exactly is (PLAN-1)
   if (row.twin !== null) return 'twin'
   if (row.deleted !== null) return 'deleted'
   if (row.opening_sum !== null) return 'opening-sum'

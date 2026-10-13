@@ -1,0 +1,118 @@
+import type { Card } from '../../../../../shared/schemas/card.ts'
+import type { ScenarioMember } from '../../../../../shared/schemas/scenario.ts'
+import { SetupIdSchema } from '../../../../../shared/schemas/setup.ts'
+import { alternativeShown } from '../../../scenarios/standing.ts'
+import { clockTime } from '../../time.ts'
+import { shortDayLabel } from '../../../journal/month.ts'
+import type { CardSeed } from '../types.ts'
+
+/**
+ * **What a plan holds beyond its position, as the form holds it** (PLAN-1, 0030): the setup he means to take it with,
+ * his name for the scenario, the plan it is an alternative to, and the analysis it was drawn from. Pure.
+ *
+ * Held as what he picked — `''` is "none" — so a draft keeps it (UX rule 4). Three of the four are columns of the
+ * card and ride its save; **the alternative is not a column**: which group a plan is in is the scenario route's to
+ * write, after the card exists, because joining one may write the other plan too (`scenario-group.ts`).
+ */
+export interface PlanExtras {
+  readonly setup: string
+  readonly label: string
+  /** The id of a plan this one is an alternative to, or `''` for a plan that stands alone. */
+  readonly alternativeTo: string
+  readonly analysis: string
+}
+
+type ExtraColumns = Pick<Card, 'setup_id' | 'scenario_label' | 'analysis_card_id'>
+
+/**
+ * What the boxes open with: the saved card, else a seed, else nothing. A NEW plan made from the calculator is offered
+ * the plan the calculation before it was saved as (`suggested`) — a starting value he can clear, never a write.
+ */
+export function openingExtras(
+  card: Card | undefined,
+  seed: CardSeed | undefined,
+  members: readonly ScenarioMember[],
+  suggested: string | null,
+): PlanExtras {
+  const opening = card ?? seed
+  return {
+    setup: opening?.setup_id ?? '',
+    label: opening?.scenario_label ?? '',
+    alternativeTo: card === undefined ? (suggested ?? '') : alternativeShown(members, card.id),
+    analysis: opening?.analysis_card_id ?? '',
+  }
+}
+
+/** The three columns as the card stores them: nothing picked is null, and a name of only spaces is no name. */
+export function extraColumns(state: PlanExtras): ExtraColumns {
+  const setup = SetupIdSchema.safeParse(state.setup)
+  const label = state.label.trim()
+  return {
+    setup_id: setup.success ? setup.data : null,
+    scenario_label: label === '' ? null : label,
+    analysis_card_id: state.analysis === '' ? null : state.analysis,
+  }
+}
+
+/**
+ * **Whether the save must also tell the scenario route** — only when what the box says differs from what is stored:
+ * a new plan with an alternative chosen, or an existing one whose alternative he changed or cleared. `null` is "stand
+ * alone again"; `undefined` is "nothing to say", so an ordinary edit of a grouped plan makes no second request.
+ */
+export function alternativeToSend(state: PlanExtras, stored: string): string | null | undefined {
+  if (state.alternativeTo === stored) return undefined
+  return state.alternativeTo === '' ? null : state.alternativeTo
+}
+
+const DRAFT_KEYS = { setup: 'planSetup', label: 'scenarioLabel', alternativeTo: 'alternativeTo', analysis: 'analysis' } as const
+
+/** The four as a draft's strings — under keys of their own, so they cannot collide with a position's or a review's. */
+export function extrasDraft(state: PlanExtras): Record<string, string> {
+  return { [DRAFT_KEYS.setup]: state.setup, [DRAFT_KEYS.label]: state.label, [DRAFT_KEYS.alternativeTo]: state.alternativeTo, [DRAFT_KEYS.analysis]: state.analysis }
+}
+
+/** A draft's strings back as the four. A draft from before 0030 holds none of them, and gives the blanks. */
+export function extrasFromDraft(values: Readonly<Record<string, string | undefined>>): PlanExtras {
+  return {
+    setup: values[DRAFT_KEYS.setup] ?? '',
+    label: values[DRAFT_KEYS.label] ?? '',
+    alternativeTo: values[DRAFT_KEYS.alternativeTo] ?? '',
+    analysis: values[DRAFT_KEYS.analysis] ?? '',
+  }
+}
+
+/** A choice of the two selects: a card's id, and how he reads it. */
+export interface CardChoice {
+  readonly id: string
+  readonly name: string
+}
+
+type Named = Pick<Card, 'id' | 'day' | 'occurred_at'> & { readonly label: string | null; readonly symbol?: string | null }
+
+/**
+ * A plan or an analysis as an option reads: his own name for it when it has one, then its symbol, then when — the day
+ * only when it is not the day the form is on. `#plan` and the figures stay Latin in both languages (D-159).
+ */
+export function choiceName(card: Named, hashtag: string, day: string): string {
+  const when = card.day === day ? clockTime(card.occurred_at) : `${shortDayLabel(card.day)} ${clockTime(card.occurred_at)}`
+  return [card.label ?? hashtag, card.symbol ?? null, when].filter((part) => part !== null && part !== '').join(' · ')
+}
+
+/**
+ * **The plans this one may be an alternative to**: the account's open plans, and the plans already in its group even
+ * when they are no longer open — so opening the form of a plan whose alternative was filled still shows that
+ * alternative, and saving does not drop the group. Never itself.
+ */
+export function alternativeChoices(
+  self: string | undefined,
+  openPlans: readonly Card[],
+  members: readonly ScenarioMember[],
+  hashtag: string,
+  day: string,
+): CardChoice[] {
+  const own = self === undefined ? undefined : members.find((member) => member.id === self)
+  const siblings = own === undefined ? [] : members.filter((member) => member.group_id === own.group_id && member.id !== self)
+  const open = openPlans.filter((plan) => plan.id !== self).map((plan) => ({ id: plan.id, name: choiceName({ ...plan, label: plan.scenario_label }, hashtag, day) }))
+  const closed = siblings.filter((member) => !open.some((one) => one.id === member.id)).map((member) => ({ id: member.id, name: choiceName(member, hashtag, day) }))
+  return [...open, ...closed]
+}

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { formatMinorForInput } from '../../../shared/money.ts'
@@ -7,8 +7,10 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { MoneyField } from '../cards/CardFields.tsx'
+import type { CardSeed } from '../cards/kinds/types.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { CALCULATOR_WORDS } from './locale/index.ts'
+import { planSeedOf } from './planSeed.ts'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
 import { BreakEvenFigure, RiskReadout } from '../cards/risk/RiskReadout.tsx'
@@ -42,6 +44,13 @@ export { useCalculatorOpen } from './calculatorRequests.ts'
  *
  * No draft either: a draft protects work, and nothing here is work — it is a question, and closing
  * the dialog is how he says he has his answer.
+ *
+ * ## The one way out that leads to a card (PLAN-1)
+ *
+ * "Create #plan from this calculation" hands the page the calculation as a new plan's starting values
+ * (`planSeedOf`) and nothing more. **This component still writes nothing and makes no request**: the page opens the
+ * ordinary plan form over it, and the save is that form's. The calculator stays open behind it, so a second
+ * scenario can be worked out and saved in the same sitting.
  */
 interface ScratchCalculatorProps {
   instruments: readonly Instrument[]
@@ -50,13 +59,17 @@ interface ScratchCalculatorProps {
   currency: string
   /** The account's rules — a what-if is still advice before the fact, so it gets the plan's notes (D-140). */
   thresholds: Thresholds
+  /** Open a new plan with this calculation in its boxes. Absent: no button. */
+  onPlan?: ((seed: CardSeed) => void) | undefined
+  /** A plan was saved from this calculator since it opened: say so, and that another may follow. */
+  planSaved?: boolean
   onClose: () => void
 }
 
 /** Hoisted: nothing here is ever refused, so there are never field errors to place. */
 const NO_ERRORS: Record<string, string> = {}
 
-export function ScratchCalculator({ instruments, balanceMinor, currency, thresholds, onClose }: ScratchCalculatorProps) {
+export function ScratchCalculator({ instruments, balanceMinor, currency, thresholds, onPlan, planSaved = false, onClose }: ScratchCalculatorProps) {
   // The boxes and hints a plan card also has are the risk form's words; only the calculator's own are its own.
   const words = useWords(CALCULATOR_WORDS)
   const riskWords = useWords(RISK_WORDS)
@@ -78,6 +91,9 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
 
   const risk = useRiskDraft({ instrument, balanceMinor: accountMinor, card: undefined })
   const checks = checksOf({ instrument, draft: risk.draft, derived: risk.derived, balanceMinor: accountMinor }, thresholds)
+  // What a plan would open with — null until there is a symbol, an entry, a stop on its losing side, and a size.
+  const seed = planSeedOf({ symbol, draft: risk.draft, derived: risk.derived })
+  const needsId = useId()
 
   const position: PositionFieldsSource = {
     instruments,
@@ -105,9 +121,16 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
       // Nothing to lose, so a click beside it may close it — unlike the card form (D-033's `explicit`).
       onClose={onClose}
       footer={
-        <Button variant="secondary" onClick={onClose}>
-          {common.close}
-        </Button>
+        <>
+          {onPlan !== undefined && (
+            <Button variant="primary" disabled={seed === null} data-calculator="to-plan" {...(seed === null ? { 'aria-describedby': needsId } : {})} onClick={() => { if (seed !== null) onPlan(seed) }}>
+              {words.toPlan}
+            </Button>
+          )}
+          <Button variant="secondary" onClick={onClose}>
+            {common.close}
+          </Button>
+        </>
       }
     >
       <p className={styles.note}>{words.note}</p>
@@ -164,6 +187,9 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
           />
         </RiskGroup>
       )}
+      {/* One line, and only one of the two: a plan saved from here outranks what the next one still needs. */}
+      {onPlan !== undefined && planSaved && <p className={styles.status} role="status" data-calculator="plan-saved">{words.planSaved}</p>}
+      {onPlan !== undefined && !planSaved && seed === null && <p className={styles.status} id={needsId}>{words.toPlanNeeds}</p>}
     </Dialog>
   )
 }

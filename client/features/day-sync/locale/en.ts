@@ -32,6 +32,8 @@ const words = {
   /** A row a card he typed may already be (D-311). `hashtag` is the row's own kind. */
   twin: (hashtag: string, time: string): ReactNode =>
     `A ${hashtag} you wrote at ${time} may already be this — so it is not ticked.`,
+  /** §56 (PLAN-1): a pending order that is exactly a `#plan` he wrote — linked to it by default, never written beside it. */
+  matchesPlan: (time: string): ReactNode => `Same as the plan you wrote at ${time}: it will be linked, not written again.`,
   choice: {
     skip: 'Skip',
     write: 'Write a new card',

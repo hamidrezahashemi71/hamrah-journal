@@ -70,7 +70,8 @@ export function TradeForm({
   const [pyramid, setPyramid] = useState(openingPyramid)
   const pyramidWords = useWords(PYRAMID_WORDS)
   // How it was taken (session 6): his setup, its checklist, the plan answer, his mistakes — advisory, never needed for a save.
-  const openingOfReview = openingReview(card)
+  // A trade recorded from a plan opens with the setup the plan named (0030): the seed carries it, and it is his to change.
+  const openingOfReview = openingReview(card ?? (seed?.setup_id === undefined ? undefined : { setup_id: seed.setup_id }))
   const [review, setReview] = useState(openingOfReview)
   const { setups } = useSettingsLists()
 

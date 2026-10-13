@@ -1,10 +1,11 @@
 import { formatMinor } from '../../../shared/money.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { formatPct } from '../cards/risk/format.ts'
 import { OPEN_PLANS_WORDS } from './locale/index.ts'
-import { openRiskOf, openRiskPctBp } from './openRisk.ts'
+import { openRiskOf, openRiskPctBp, openRiskWith } from './openRisk.ts'
 import styles from './OpenRisk.module.css'
 
 /**
@@ -19,17 +20,20 @@ import styles from './OpenRisk.module.css'
 export function OpenRiskLine({
   plans,
   instruments,
+  scenarios,
   currency,
   balanceMinor,
 }: {
   plans: readonly Card[]
   instruments: readonly Instrument[]
+  /** The account's either/or groups: alternatives count once, at the largest, until one is filled (PLAN-1). */
+  scenarios: readonly ScenarioMember[]
   currency: string
   /** The balance now. `null` while it loads: the money shows, the percentage waits. */
   balanceMinor: number | null
 }) {
   const words = useWords(OPEN_PLANS_WORDS).risk
-  const { riskMinor, counted } = openRiskOf(plans, instruments)
+  const { riskMinor, counted, groupedOnce } = openRiskOf(plans, instruments, undefined, scenarios)
   const pct = openRiskPctBp(riskMinor, balanceMinor)
 
   return (
@@ -43,6 +47,7 @@ export function OpenRiskLine({
         </span>
       </p>
       <p className={styles.boundary}>{words.boundary}</p>
+      {groupedOnce > 0 && <p className={styles.boundary} data-open-risk-grouped>{words.groupedOnce}</p>}
     </div>
   )
 }
@@ -60,6 +65,7 @@ export function OpenRiskAdvice({
   thisRiskMinor,
   openPlans,
   instruments,
+  scenarios,
   balanceMinor,
 }: {
   /** The card being edited, or `undefined` for a new one. */
@@ -68,6 +74,7 @@ export function OpenRiskAdvice({
   thisRiskMinor: number | null
   openPlans: readonly Card[] | null
   instruments: readonly Instrument[]
+  scenarios: readonly ScenarioMember[]
   /** The balance **now** — not the card's frozen one: the total is a fact about today's account. */
   balanceMinor: number | null
 }) {
@@ -75,13 +82,14 @@ export function OpenRiskAdvice({
   if (openPlans === null || thisRiskMinor === null) return null
   if (editingId !== undefined && !openPlans.some((plan) => plan.id === editingId)) return null
 
-  const others = openRiskOf(openPlans, instruments, editingId)
-  const pct = openRiskPctBp(others.riskMinor + thisRiskMinor, balanceMinor)
-  if (others.counted === 0 || pct === null) return null
+  // With the plan on screen in its own group: beside an alternative it is the larger of the two, not their sum.
+  const total = openRiskWith(openPlans, instruments, { id: editingId, riskMinor: thisRiskMinor }, scenarios)
+  const pct = openRiskPctBp(total.riskMinor, balanceMinor)
+  if (total.others === 0 || pct === null) return null
 
   return (
     <p className={styles.advice} role="status">
-      {words.withThisPlan(others.counted, formatPct(pct))}
+      {words.withThisPlan(total.others, formatPct(pct))}
     </p>
   )
 }

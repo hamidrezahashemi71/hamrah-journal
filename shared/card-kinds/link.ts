@@ -109,6 +109,46 @@ export function settlesLinkRefusal(card: SettlingCard, target: LinkTarget | null
   return null
 }
 
+/** Just enough of a card to judge the card it says it was drawn from. */
+export interface DrawnCard {
+  readonly id: string
+  readonly kind: CardKindId
+  readonly account_id: string
+  readonly analysis_card_id: string | null
+}
+
+/**
+ * **Which card a card may be drawn from** (0030, PLAN-1) — `planLinkRefusal`'s rule for the third link column, read
+ * off `drawnFrom`. The DDL holds that only a PLAN carries one and that it points at a real card; what it cannot see
+ * is that card's **kind** and its **account**. The repository asks before a write, and the backup validator before a
+ * restore.
+ */
+export function drawnLinkRefusal(card: DrawnCard, target: LinkTarget | null): string | null {
+  const linkedId = card.analysis_card_id
+  if (linkedId === null) return null
+
+  const definition = getCardKind(card.kind)
+  const label = definition.label.toLowerCase()
+  const source = definition.drawnFrom
+  if (source === null) return `a ${label} is not drawn from another card`
+
+  const sourceLabel = getCardKind(source).label.toLowerCase()
+  if (linkedId === card.id) return `a ${label} cannot be drawn from itself`
+  if (target === null) return `the ${sourceLabel} this ${label} was drawn from (${linkedId}) does not exist`
+  if (target.kind !== source) {
+    return `a ${label} can only be drawn from an ${sourceLabel}, and ${linkedId} is a ${getCardKind(target.kind).label.toLowerCase()}`
+  }
+  if (target.account_id !== card.account_id) return `the ${sourceLabel} ${linkedId} belongs to a different account`
+
+  return null
+}
+
+/** **The cards a `kind` may be drawn from** — the candidates its `analysis_card_id` may point at; none for a kind that names none. */
+export function drawnCandidates<T extends { readonly kind: CardKindId }>(cards: readonly T[], kind: CardKindId): T[] {
+  const source = getCardKind(kind).drawnFrom
+  return source === null ? [] : cards.filter((card) => card.kind === source)
+}
+
 /**
  * **The cards a `kind` may be recorded from** — the candidates its link may point at.
  *
@@ -138,6 +178,18 @@ export function linkCandidates<T extends { readonly kind: CardKindId }>(
 export function cardsOfKind<T extends { readonly kind: CardKindId }>(cards: readonly T[], kind: CardKindId): T[] {
   return cards.filter((card) => card.kind === kind)
 }
+
+/**
+ * **Whether a card of this kind can be one of several either/or alternatives** (0030, PLAN-1) — a `#plan`, today: the
+ * kinds that declare the group's column. Asked of the registry rather than compared outside it (rule 7), so the
+ * scenario rules, the repository and the guard's reader name no kind.
+ */
+export function holdsScenario(kind: CardKindId): boolean {
+  return Object.hasOwn(getCardKind(kind).schema.shape, 'scenario_group_id')
+}
+
+/** The kinds that can be alternatives — for a query's `kind IN (…)`, read off the registry like `BALANCE_KIND_IDS`. */
+export const SCENARIO_KIND_IDS: readonly CardKindId[] = CARD_KIND_LIST.filter((one) => holdsScenario(one.id)).map((one) => one.id)
 
 /**
  * **Whether a card of this kind can be closed** — withdrawn by him, or ended by the broker's order state (day 23B-5,

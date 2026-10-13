@@ -24,6 +24,7 @@ import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthOf, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
+import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
 import { useStickyOffset } from './useStickyOffset.ts'
 import styles from './MonthPage.module.css'
 
@@ -50,6 +51,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const folds = useCardFolds()
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [calculating, setCalculating] = useCalculatorOpen()
+  // "Create #plan from this calculation" (PLAN-1): the form opens over the calculator, which stays for a second scenario.
+  const planFrom = usePlanFromCalculator({ accountId, day: day ?? localDay(), composing, compose: setComposing })
   // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
@@ -100,7 +103,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
   return (
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
-    <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }}>
+    <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
     <div className={styles.page}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
@@ -126,6 +129,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       <OpenPlans
         plans={openPlans}
         instruments={instrumentRows}
+        scenarios={data.scenarios.data}
         currency={currency}
         balanceMinor={view.data?.balance_minor ?? null}
         canRecord={canRecord}
@@ -192,7 +196,8 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           thresholds={thresholds}
           exposure={data.exposure}
           onCancel={() => { setComposing(null) }}
-          onSaved={() => {
+          onSaved={(cardId) => {
+            planFrom.onSaved(cardId)
             setComposing(null)
             reloadAfterWrite()
             // Land where the new card went, so the trade he just recorded is on screen.
@@ -209,7 +214,10 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           balanceMinor={view.data?.balance_minor ?? null}
           currency={currency}
           thresholds={thresholds}
-          onClose={() => { setCalculating(false) }}
+          // Needs the balance a new plan is sized against, as "Record the trade" does (`canRecord`).
+          onPlan={canRecord ? planFrom.start : undefined}
+          planSaved={planFrom.saved}
+          onClose={() => { planFrom.forget(); setCalculating(false) }}
         />
       )}
     </div>

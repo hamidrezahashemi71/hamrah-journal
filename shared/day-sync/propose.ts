@@ -9,12 +9,13 @@ import { PendingTypeSchema, type TerminalOrder } from '../schemas/terminal.ts'
 import { pyramidsWhereReadable, readRefusalsOf } from '../refused-deals.ts'
 import { planFillFor } from '../terminal-fill.ts'
 import { tradeFillFor } from '../trade-fill.ts'
-import { linkFillFor } from './link-fill.ts'
 import { planLinksOf } from './plan-links.ts'
 import { byStamp, planOf } from './propose-helpers.ts'
 import { presentOf, stopColumnsOf, stopRows, stopsOfDeal, stopSourcesOf, type HeldDeal } from './stop-rows.ts'
-import { deletedHolding, twinFacts, twinOf } from './look-alikes.ts'
-import type { DaySyncProposal, DeletedHolder, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
+import { deletedHolding, twinOf } from './look-alikes.ts'
+import { planMatchOf } from './plan-match.ts'
+import type { DaySyncProposal, RowRefusal, SyncedRow, SyncRow } from './proposal.ts'
+import { withChoice } from './row-choice.ts'
 import { balanceRowsOf } from './balance-rows.ts'
 import { closureFactsOf, closureRows } from './closure-rows.ts'
 import { resultRows } from './result-rows.ts'
@@ -82,6 +83,9 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   const planTickets = new Set(plans.map((card) => card.mt5_ticket))
   const handPlans = planKind === null ? [] : cardsOfKind(input.scopeCards, planKind.id).filter((card) => card.mt5_ticket === null)
   const deletedPlans = planKind === null ? [] : cardsOfKind(input.deletedTicketed, planKind.id)
+  // His open plans holding no ticket, of any day: an order that is exactly one of them is that plan (`plan-match.ts`).
+  const unplaced = planKind === null ? [] : cardsOfKind(input.openPlans, planKind.id).filter((card) => card.mt5_ticket === null)
+  const matched = new Set<string>() // one plan is one order's: a second identical order is not offered it again
 
   const rows: SyncRow[] = []
   const planOrders = new Map<string, DayOrder>()
@@ -122,6 +126,8 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
     planOrders.set(order.ticket, order)
     const occurredAt = instantOf(order.setup_unix)
     const day = dayOf(order.setup_unix)
+    const own = planMatchOf(fill.seed, unplaced.filter((card) => !matched.has(card.id)))
+    if (own !== null) matched.add(own.id)
     rows.push(withChoice(
       {
         ticket: order.ticket, kind: planKind.id, day, symbol: order.symbol, broker_time: brokerStampIso(order.setup_unix), scale: fill.scale,
@@ -130,7 +136,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
         plan: null, closure: closure === null ? null : { state: closure.state, broker_time: closure.broker_time, closed_at: closure.closed_at },
         add: null,
       },
-      twinOf(fill.seed, occurredAt, onDay(handPlans, day)),
+      own !== null ? { twin: own, exact: true } : { twin: twinOf(fill.seed, occurredAt, onDay(handPlans, day)), exact: false },
       deletedHolding(deletedPlans, [order.ticket, ...(position === null ? [] : [position])]),
       null,
     ))
@@ -191,7 +197,7 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
         plan: planOf(fill, plans, planOrders), closure: null,
         add: leg?.state === 'leg' && began !== undefined ? { leg_index: leg.leg_index, began_broker_time: brokerStampIso(began) } : null,
       },
-      twinOf(fill.seed, occurredAt, onDay(handTrades, day)),
+      { twin: twinOf(fill.seed, occurredAt, onDay(handTrades, day)), exact: false },
       deletedHolding(deletedTrades, [fill.mt5_ticket]),
       twinOf(fill.seed, occurredAt, onDay(typedOpenPlans, day)),
     ))
@@ -224,25 +230,3 @@ export function proposeSync(input: SyncInput): DaySyncProposal {
   return { ok: true, rows, synced, refused, closures: closed.closures, stops, plan_links: planLinksOf(held, plans, planOrders), clock_from: basis.storedFrom }
 }
 
-type RowCore = Omit<SyncRow, 'settles' | 'twin' | 'link' | 'deleted' | 'plan_twin' | 'opening_sum' | 'choice'>
-
-/**
- * **The row as the preview offers it.** A twin, or a card he deleted holding this ticket, makes the default
- * `skip` — never `write`, which would put a second card beside his own or bring back one he removed, and never
- * `link`, which is his choice alone (R-a). Both are named on the row, so the reason is on screen.
- */
-function withChoice(core: RowCore, twin: Card | null, deleted: DeletedHolder | null, typedPlan: Card | null): SyncRow {
-  return {
-    ...core,
-    settles: null,
-    twin: twin === null ? null : twinFacts(twin),
-    link: twin === null ? null : linkFillFor(core, twin),
-    deleted,
-    // A ticket's plan outranks a typed one: only a deal no ticket links to is offered his own plan (D-326) — and not
-    // beside a twin that already names its plan, where linking could never land it (`data-integrity-reviewer`, 23B-1).
-    plan_twin: typedPlan === null || core.plan !== null || (twin !== null && twin.from_plan_card_id !== null) ? null : twinFacts(typedPlan),
-    opening_sum: null,
-    // A plan for an order already ended is written only if he asks (spec §3's last row): a dead plan, unticked.
-    choice: twin === null && deleted === null && core.closure === null ? 'write' : 'skip',
-  }
-}

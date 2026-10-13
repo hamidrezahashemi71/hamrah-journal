@@ -84,13 +84,16 @@ describe('migrations', () => {
     // child side of the composite reference to an account's definition, and the history's lookup by its definition.
     // 0029 (SET-1) rebuilt `cards` again — the five recreated — and added the child side of its two new references,
     // and the one name-and-version a setup may hold.
+    // 0030 (PLAN-1) rebuilt `cards` a fifth time — the seven recreated — and added a plan's group and its analysis.
     expect(indexes).toEqual([
       'idx_accounts_mt5',
       'idx_alert_events_day', // 0018
       'idx_cards_account_day',
+      'idx_cards_analysis', // 0030
       'idx_cards_author_source', // 0029
       'idx_cards_definition', // 0027
       'idx_cards_from_plan',
+      'idx_cards_scenario_group', // 0030
       'idx_cards_settles',
       'idx_cards_setup', // 0029
       'idx_cards_ticket',

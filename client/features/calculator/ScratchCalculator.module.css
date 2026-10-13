@@ -4,3 +4,10 @@
   font-size: var(--text-xs);
   color: var(--text-secondary);
 }
+
+/* What the button needs, or that a plan was saved: one quiet line above the footer's buttons, never a colour. */
+.status {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

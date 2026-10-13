@@ -73,6 +73,7 @@ export const resultKind = {
   linkedFrom: null,
   /** The kind whose cards a result closes, and since 0014 the kind `settles_card_id` must point at. */
   settles: 'TRADE',
+  drawnFrom: null,
   /** **The closing deal** (23B-1c) — `DEAL` on the side `#trade` does not claim. */
   filledFromTerminal: [{ namespace: 'DEAL', side: 'closing' }],
 } as const satisfies CardKindDefinition

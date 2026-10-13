@@ -5,6 +5,9 @@ import { localDay } from '../../../../../shared/time.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { DayLimitNote } from '../../../journal/DayLimitNote.tsx'
 import { OpenRiskAdvice } from '../../../open-plans/OpenRisk.tsx'
+import { setScenario } from '../../../scenarios/api.ts'
+import { useScenarios } from '../../../scenarios/scenarios.ts'
+import { alternativeShown } from '../../../scenarios/standing.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
@@ -23,6 +26,8 @@ import { NoBalance } from '../../risk/RiskNotices.tsx'
 import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
+import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingExtras } from './planExtras.ts'
+import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 
 /**
  * The commitment: what he intends to do, written before he does it.
@@ -69,6 +74,11 @@ export function PlanForm({
   const words = useWords(RISK_WORDS)
 
   const position = usePositionForm({ card, seed, instruments, balanceMinor })
+  // The setup and the scenario (PLAN-1, 0030). Captured once, like every opening value: the draft's fingerprint is
+  // measured against it, and the account's groups re-read behind an open form must not move it.
+  const scenarios = useScenarios()
+  const [openingOfExtras] = useState(() => openingExtras(card, seed, scenarios.members, scenarios.suggested))
+  const [extras, setExtras] = useState(openingOfExtras)
   // A plan is advice, before the fact (D-140). Read by the read-out below and by nothing that saves.
   const checks = checksOf(position, thresholds)
 
@@ -91,7 +101,7 @@ export function PlanForm({
       return null
     }
 
-    const payload = { body, timeframe, ...positionPayload(position) }
+    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -105,19 +115,30 @@ export function PlanForm({
       {...(images !== undefined ? { images } : {})}
       {...(errors[FORM_LEVEL] !== undefined ? { formError: errors[FORM_LEVEL] } : {})}
       buildPayload={buildPayload}
-      onSubmit={onSubmit}
+      /*
+       * **The alternative is told after the card exists** — it is not a column: joining a group may write the other
+       * plan too (`scenario-group.ts`). It rides the same step the screenshots do, so a refusal keeps the dialog open
+       * with everything on screen, and the retry is an update of the card already written (UX rule 4).
+       */
+      onSubmit={(input, attachImages) => onSubmit(input, async (cardId) => {
+        await attachImages(cardId)
+        const alternative = alternativeToSend(extras, alternativeShown(scenarios.members, card?.id))
+        if (alternative !== undefined) await setScenario(cardId, alternative)
+      })}
       onCancel={onCancel}
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras) }}
       baselineValues={{
         body: card?.body ?? '',
         timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
+        ...extrasDraft(openingOfExtras),
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         position.restoreFromDraft(values)
+        setExtras(extrasFromDraft(values))
       }}
     >
       {/* "Notes" rather than `BodyField`'s default "Entry" — this form has a price field by that
@@ -181,11 +202,13 @@ export function PlanForm({
             editingId={card?.id}
             thisRiskMinor={position.derived?.riskActualMinor ?? null}
             openPlans={exposure?.openPlans ?? null}
+            scenarios={scenarios.members}
             instruments={position.instruments}
             balanceMinor={balanceMinor}
           />
         </RiskGroup>
       )}
+      <PlanExtrasFields cardId={card?.id} day={day} definition={definition} extras={extras} errors={errors} onChange={setExtras} />
       {/* Today's loss so far, before the next trade is planned (D-205) — on a new plan only, and only for today. */}
       {card === undefined && <DayLimitNote check={exposure?.todayLimit ?? null} day={day} today={localDay()} />}
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}

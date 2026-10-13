@@ -6,7 +6,7 @@ import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
-import { assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
+import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -40,13 +40,15 @@ import { visible } from './card-visibility.ts'
  *
  * `copied_from_account` and `copied_from_day` are out since 0025 (D-468): the paste writes them once.
  *
+ * `scenario_group_id` is out since 0030 (PLAN-1): only `scenario-groups.ts` writes it, with the sibling's in one transaction.
+ *
  * `kind` is out as well, since 11c′ (D-112). It used to stay in "because the DDL allows it; nothing in
  * the app offers it" — which is exactly the caller-property argument above. `data-integrity-reviewer`
  * showed what it cost once links exist: a plan patched to TRADE or NOTE left its recorded trades
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -74,6 +76,7 @@ export type LinkTargets = 'live' | 'as-recorded'
 export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Card {
   const row = CardSchema.parse(card)
   assertLinkAllowed(db, row, links)
+  assertDrawnAllowed(db, row, links)
   assertTicketFree(db, row)
   assertSettingsKnown(db, row)
   db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(rowOfCard(row))
@@ -212,6 +215,8 @@ export function updateCard(
   )
   const next = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
   assertSettingsKnown(db, next)
+  // The one link a patch may move (0030): judged when it moves, against a live card. One left as it was is not re-judged.
+  if (next.analysis_card_id !== current.analysis_card_id) assertDrawnAllowed(db, next, 'live')
 
   db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
 

@@ -2164,3 +2164,76 @@ As they were asked:
 The sentence after the colon is the connector's own and stays English (D-159), as for an order.
 
 To ask: «پوزیشن» here, as on the risk form and the terminal page — or another word?
+
+## 56. A plan from the calculator, and either/or scenarios (PLAN-1, migration 0030, D-519 …) — **PROPOSED, 2026-10-13: twelve rows as the plan he approved that day wrote them, allowed in that plan and still his to correct; four rows never asked about; six questions**
+
+He sizes a position in «محاسبهٔ حجم» and turns it into a `#plan` with one button; the plan form then opens with the
+calculation in its boxes, and nothing is saved until he saves it. A plan may name the setup he means to take it with,
+his own name for the scenario, the plan it is an **either/or alternative** to, and the `#analysis` it was drawn from.
+On the card the alternatives name each other; when one of them is filled and the other is still open, the other says
+it was not taken and reminds him to delete its pending order in MetaTrader — the journal never does. The open-plans
+total counts a group once, at its largest, until one is filled. And a pending order that is exactly a plan he already
+wrote is linked to that plan by the day sync instead of being written beside it.
+
+Reused from approved sections: «پلن» and «تحلیل» (the kind names), «محاسبهٔ حجم» (§7), «نماد», «ورود», «حد ضرر», «حجم»
+(§4), «ستاپ» and every word of the setup select (§48 — the plan's form shows the trade's own select, unchanged),
+«متاتریدر» (§20), «ریسک» (§14), and «وصل» for a link (§30). `#plan`, a scenario's own name, times and figures stay as
+they are and are isolated left to right; a scenario's name is his own words in whichever language he typed it.
+
+The words are in `client/features/calculator/locale/fa.ts`, `client/features/scenarios/locale/fa.ts`,
+`client/features/open-plans/locale/fa.ts` and `client/features/day-sync/locale/fa.ts`, each marked PROPOSED.
+
+### In «محاسبهٔ حجم»
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| calculator `toPlan` | the button in the calculator's footer, beside «بستن» | Create #plan from this calculation | ساخت پلن از این محاسبه |
+| calculator `toPlanNeeds` | one quiet line while the button is disabled | Enter the symbol, entry, stop and size first. | اول نماد، ورود، حد ضرر و حجم را وارد کنید. |
+| calculator `planSaved` | the same line, after a plan was saved from the calculator, which stays open | Plan saved. You can compute another scenario. | پلن ذخیره شد. می‌توانید سناریوی دیگری حساب کنید. |
+
+§7's note «چیزی اینجا ذخیره نمی‌شود. با بستن پاک می‌شود.» is unchanged and still true: the calculator writes nothing; the
+plan form does, when he saves.
+
+### On a `#plan`'s form
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| scenario `legend` | the group's heading, under the risk group | Scenario | سناریو |
+| scenario `label` | the box for his own name of the alternative ("Sell high") | Scenario name | نام سناریو |
+| scenario `alternativeTo` | the select of the plan this one is an either/or with | Either/or with | جایگزینِ پلن |
+| scenario `analysis` | the select of the `#analysis` it was drawn from | From analysis | از تحلیل |
+| scenario `none` — **never asked** | the blank choice of both selects | None | هیچ‌کدام |
+| scenario `analysisKept` — **never asked** | the choice shown for an analysis the plan already names that is on another day, so saving never drops it | The analysis already linked | تحلیلی که قبلاً وصل شده |
+
+### On a `#plan`'s card
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| scenario `siblings(names)` | a quiet line under the position: the other plans of its group, each by his name for it, or `#plan 14:20` | Either/or with: … | جایگزین‌ها: … |
+| scenario `notTaken` | on a plan still open whose alternative was filled | Not taken — the other scenario was filled. | گرفته نشد — سناریوی دیگر اجرا شد. |
+| scenario `deleteOrderReminder` | after it, on the same line | If its pending order is still in MetaTrader, delete it there. The journal never touches orders. | اگر سفارش آن هنوز در متاتریدر هست، همان‌جا حذفش کنید. این برنامه به سفارش‌ها دست نمی‌زند. |
+| scenario `drawnFrom(time)` — **never asked** | a quiet line: the analysis it was drawn from, when that card is on the day shown | From the analysis of 14:20 | از تحلیل ساعت 14:20 |
+| scenario `drawnFromAnother` — **never asked** | the same line when that analysis is on another day | From an analysis of another day | از تحلیل یک روز دیگر |
+
+The plan's setup is shown with §48's own `line.setup` — «ستاپ SP2L v1.0» — exactly as on a `#trade`.
+
+### In «پلن‌های باز» and in the sync panel
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| open plans `groupedOnce` | a second quiet line under «ریسک پلن‌های باز», only when a group was counted once | Either/or plans are counted once, at the largest. | پلن‌های جایگزین یک بار و با بزرگ‌ترین ریسک حساب می‌شوند. |
+| sync `matchesPlan(time)` | on a pending order's row that is exactly a plan he wrote, in place of §29's `twin` sentence; the row's own choice is then «وصل به …» (§30), chosen by default | Same as the plan you wrote at 22:10: it will be linked, not written again. | با پلنی که ساعت 22:10 نوشتید یکی است: به همان وصل می‌شود و دوباره نوشته نمی‌شود. |
+
+**Reused, not new, and his to confirm:** destroying an `#analysis` that plans were drawn from now shows §19's own
+permanent-delete sentence with the plan's hashtag — «2 #plan از این #analysis ثبت شده‌اند. پیوندشان با آن از بین می‌رود و
+دیگر برنمی‌گردد.» — and the day's «حذف همه» counts such a plan in its «… کارت در روزهای دیگر به این‌ها وصل است» line, whose
+two examples (a trade from a plan, a result of a trade) do not name it. Both counts are true (rule 6); no word was
+written or changed for them.
+
+To ask:
+1. Either/or alternatives: «جایگزین» («جایگزینِ پلن», «جایگزین‌ها: …», «پلن‌های جایگزین») — or «یا این یا آن»?
+2. A plan whose order filled: «اجرا شد» («سناریوی دیگر اجرا شد») — or «پر شد»?
+3. A pending order: «سفارش» alone, as written — or «سفارش معلق»?
+4. Never asked, PROPOSED: «هیچ‌کدام» for the blank choice of the two selects — or «—» alone?
+5. Never asked, PROPOSED: «از تحلیل ساعت 14:20» on the card — or without «ساعت»?
+6. «ثبت شده‌اند» for plans *drawn from* an analysis, in the reused delete sentence above — or a sentence of its own?

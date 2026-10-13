@@ -1,0 +1,57 @@
+/*
+ * A plan among its either/or alternatives (PLAN-1): quiet lines under its position, in secondary ink like a closure —
+ * facts to scan. "Not taken" is the one line that asks something of him, so it takes the primary ink and a rule on its
+ * leading edge; still no colour, which is profit's and loss's alone (D-031).
+ */
+.block {
+  display: grid;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 var(--space-2);
+}
+
+.name {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.line {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.dot {
+  margin-inline: var(--space-2);
+}
+
+.notTaken {
+  margin: 0;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-control-hover);
+  font-size: var(--text-xs);
+  color: var(--text-primary);
+}
+
+/* The plan form's group: a legend and its three boxes, the shape of the risk group beside it. */
+.group {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.legend {
+  padding: 0;
+  margin-block-end: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--space-2) var(--space-3);
+}

@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
@@ -6,6 +7,7 @@ import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { BACKUP_FORMAT_VERSION, BackupSchema } from '../../shared/schemas/backup.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard, listAllCards } from '../repository/cards.ts'
+import { cardBefore0030 } from '../test-support/cards-before-0026.ts'
 import { makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { takeBackup } from './export.ts'
@@ -59,6 +61,61 @@ describe('restoring a trade and the plan it was recorded from', () => {
   })
 })
 
+/**
+ * **The chain is four cards deep since 0030** (PLAN-1): an analysis, the plan drawn from it, the trade recorded from that
+ * plan, the result settling that trade. Each filed on an EARLIER day than the card it points at, so the file lists them
+ * exactly backwards — and the two plans are either/or alternatives, which a restore must put back as it found them.
+ */
+describe('restoring an analysis, the plans drawn from it, a trade and its result', () => {
+  it('restores every link and the group when the file lists each card before the one it points at', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const group = '5c3e0000-0000-4000-8000-000000000001'
+    const analysis = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.ANALYSIS, { day: '2026-09-12' }))
+    const sell = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11', analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Sell high', setup_id: 'SP2L@1.0' }))
+    const buy = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11', analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Buy pullback' }))
+    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10', from_plan_card_id: sell.id }))
+    const result = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id }))
+
+    // The precondition, asserted: listed in file order, every card comes before the card it points at.
+    const listed = listAllCards(temp.db).map((card) => card.id)
+    expect(listed.indexOf(result.id)).toBeLessThan(listed.indexOf(trade.id))
+    expect(listed.indexOf(trade.id)).toBeLessThan(listed.indexOf(sell.id))
+    expect(listed.indexOf(sell.id)).toBeLessThan(listed.indexOf(analysis.id))
+
+    takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    for (const card of [analysis, sell, buy, trade, result]) expect(getCard(temp.db, card.id), card.kind).toEqual(card)
+    expect(getCard(temp.db, buy.id)).toMatchObject({ analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Buy pullback' })
+  })
+})
+
+/**
+ * **A backup taken before 0030 still restores** (`data-integrity-reviewer`, PLAN-1): its cards hold none of the three
+ * columns, and each must read as null — the reason every later column of the row carries `.default(null)` (D-074).
+ * The file is today's with the three keys cut from every card, which is exactly what an older file is.
+ */
+describe('a backup from before 0030', () => {
+  it('restores a plan and the trade recorded from it, each with no scenario and no analysis', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-10' }))
+    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-11', from_plan_card_id: plan.id }))
+    const taken = takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
+
+    const file = path.join(taken.backup.directory, 'journal.json')
+    const journal = JSON.parse(fs.readFileSync(file, 'utf8')) as { cards: Record<string, unknown>[] }
+    const older = { ...journal, cards: journal.cards.map((card) => cardBefore0030(card)) }
+    expect(Object.keys(older.cards[0] ?? {})).not.toContain('scenario_group_id')
+    fs.writeFileSync(file, JSON.stringify(older))
+
+    restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
+
+    expect(getCard(temp.db, plan.id)).toEqual(plan)
+    expect(getCard(temp.db, plan.id)).toMatchObject({ scenario_group_id: null, scenario_label: null, analysis_card_id: null })
+    expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
+  })
+})
+
 describe('a backup whose link breaks D-091 is refused before anything is touched', () => {
   function backupOf(cards: unknown[], accounts: unknown[]) {
     return BackupSchema.safeParse({
@@ -69,6 +126,21 @@ describe('a backup whose link breaks D-091 is refused before anything is touched
       card_images: [],
     })
   }
+
+  it('refuses a plan drawn from a note, and an either/or group that holds plans of two accounts', () => {
+    const [account, other] = [makeAccount(), makeAccount()]
+    const note = makeCardOfKind(account.id, CARD_KINDS.NOTE)
+    const drawn = makeCardOfKind(account.id, CARD_KINDS.PLAN, { analysis_card_id: note.id })
+    expect(backupOf([note, drawn], [account]).error?.issues.map((issue) => issue.message)).toEqual([
+      `card ${drawn.id}: a plan can only be drawn from an analysis, and ${note.id} is a note — this backup is damaged`,
+    ])
+
+    const group = '5c3e0000-0000-4000-8000-000000000001'
+    const [mine, theirs] = [makeCardOfKind(account.id, CARD_KINDS.PLAN, { scenario_group_id: group }), makeCardOfKind(other.id, CARD_KINDS.PLAN, { scenario_group_id: group })]
+    expect(backupOf([mine, theirs], [account, other]).error?.issues.map((issue) => issue.message)).toEqual([
+      `card ${theirs.id}: its either/or group ${group} holds plans of two accounts — this backup is damaged`,
+    ])
+  })
 
   it('refuses a trade recorded from a note', () => {
     const account = makeAccount()

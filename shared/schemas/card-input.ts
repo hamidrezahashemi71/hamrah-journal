@@ -38,8 +38,9 @@ export const NO_RECORDED_STOPS = {
   exit_price_scaled: null, exit_price_scale: null, exit_reason: null, closed_volume_lots_hundredths: null,
   copied_from_account: null, copied_from_day: null,
   mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null,
+  scenario_group_id: null, // a plan joins a group through the scenario route, after it exists (0030)
 } as const satisfies Record<
-  | (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | (typeof EXIT_FACT_COLUMNS)[number]
+  | (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | 'scenario_group_id' | (typeof EXIT_FACT_COLUMNS)[number]
   | (typeof COPY_ORIGIN_COLUMNS)[number] | (typeof EXCURSION_COLUMNS)[number], null
 >
 
@@ -68,6 +69,14 @@ const COPY_ORIGIN = {
 const EXCURSION = {
   mfe_price_scaled: true, mae_price_scaled: true, avg_exit_price_scaled: true, excursion_timeframe: true,
 } as const satisfies Record<(typeof EXCURSION_COLUMNS)[number], true>
+
+/**
+ * **Which either/or group a `#plan` is in is the scenario route's to write** (0030, PLAN-1) — absent from the create
+ * and the patch, and from the repository's UPDATE. Joining a group may have to write the sibling as well, in the same
+ * transaction (`scenario-group.ts`); a request that could send the id could name a group of another account's plans.
+ * The label and the analysis it was drawn from are his, and ride the ordinary create and patch.
+ */
+const SCENARIO_GROUP = { scenario_group_id: true } as const
 
 const SYNC_ONLY_STOPS = {
   stop_source: true, stop_set_broker_time: true, startup_stop_scaled: true,
@@ -102,6 +111,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   settles_card_id: true,
   /** The position behind a `#trade` is the broker's fact, written by the sync alone (0023) — as the stops are. */
   mt5_position_ticket: true,
+  ...SCENARIO_GROUP,
   ...SYNC_ONLY_STOPS,
   ...EXIT_FACTS,
   ...COPY_ORIGIN,
@@ -179,6 +189,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   mt5_broker_time: true,
   /** Write-once with the ticket it belongs to (0023): which position this card's deal opened is never his to edit. */
   mt5_position_ticket: true,
+  ...SCENARIO_GROUP,
   ...SYNC_ONLY_STOPS,
   ...EXIT_FACTS,
   ...COPY_ORIGIN,

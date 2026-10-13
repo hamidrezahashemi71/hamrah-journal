@@ -55,6 +55,15 @@ function removeItem(key: string): void {
 }
 
 /**
+ * Throw away whatever a slot holds, **before** its form opens — for a form whose opening values are not the slot's to
+ * override: a plan made from the calculator opens with that calculation, never with the draft the one before left
+ * (`usePlanFromCalculator`, and `draft.ts` on why a seeded form needs this).
+ */
+export function forgetDraft(key: string): void {
+  removeItem(key)
+}
+
+/**
  * What the form should tell the user about the draft it found.
  *
  * The discriminant is `state`, not `kind` — in this codebase `kind` means *card kind*, and the

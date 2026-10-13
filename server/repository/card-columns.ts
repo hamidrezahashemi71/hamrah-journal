@@ -67,6 +67,9 @@ export const COLUMN_NAMES = [
   'avg_exit_price_scaled',
   'excursion_timeframe',
   'closed_volume_lots_hundredths',
+  'scenario_group_id',
+  'scenario_label',
+  'analysis_card_id',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

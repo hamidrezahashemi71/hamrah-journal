@@ -4,8 +4,10 @@ import type { PlanProposal } from '../../../shared/card-kinds/plan-proposal.ts'
 import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import { PlanLinksContext } from '../plan-link/planLinks.ts'
+import { ScenariosContext } from '../scenarios/scenarios.ts'
 import { ClosedPartsContext, ExitSlippagesContext, NO_PARTS, NO_SLIPPAGE } from './broker-facts/exitFacts.ts'
 import { MistakeOffersContext } from './kinds/trade/review/MistakeProposals.tsx'
 import { DayCardsContext } from './dayCards.ts'
@@ -14,6 +16,7 @@ import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settleme
 const NO_CARDS: readonly Card[] = []
 const NO_PROPOSALS: readonly PlanProposal[] = []
 const NO_OFFERS: readonly MistakeProposal[] = []
+const NO_GROUPS: readonly ScenarioMember[] = []
 
 /**
  * **What the day on screen holds, for the views in the list and for the edit form alike**: what settles its cards
@@ -22,16 +25,22 @@ const NO_OFFERS: readonly MistakeProposal[] = []
  *
  * One provider for the page that holds the day's read, so that page — at its length ceiling — names one thing.
  * Before the day is read there are no cards and nothing settles anything.
+ *
+ * And the account's either/or groups (PLAN-1), for a plan's card and its form — outermost, since nothing in a day's
+ * read changes them.
  */
-export function DayRead({ day, planLinks, children }: {
+export function DayRead({ day, planLinks, scenarios, children }: {
   day: {
     readonly cards: readonly Card[]; readonly settlements: Settlements; readonly mistake_proposals: readonly MistakeProposal[]
     readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
+  /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
+  scenarios: { readonly members: readonly ScenarioMember[] | null; readonly suggested: string | null }
   children: ReactNode
 }) {
   return (
+    <ScenariosContext value={{ members: scenarios.members ?? NO_GROUPS, suggested: scenarios.suggested }}>
     <SettlementsContext value={day?.settlements ?? NO_SETTLEMENTS}>
       <DayCardsContext value={day?.cards ?? NO_CARDS}>
         <PlanLinksContext value={{ proposals: planLinks.proposals ?? NO_PROPOSALS, openPlans: planLinks.openPlans ?? NO_CARDS, onLinked: planLinks.onLinked }}>
@@ -46,5 +55,6 @@ export function DayRead({ day, planLinks, children }: {
         </PlanLinksContext>
       </DayCardsContext>
     </SettlementsContext>
+    </ScenariosContext>
   )
 }

@@ -71,6 +71,9 @@ export const CASES: readonly FormCase[] = [
       { label: 'Risk amount', fill: '30.00' },
       // Last, so D-083 is in the loop: a typed volume writes back the percentage it really risks.
       { label: 'Volume (lots)', fill: '0.08' },
+      // 0030 (PLAN-1): the setup he means to take it with, and his own name for the scenario — Farsi, as he would type it.
+      { label: 'Setup', select: 'SP2L@1.0' },
+      { label: 'Scenario name', fill: 'فروش از سقف' },
       TIME,
     ],
   },

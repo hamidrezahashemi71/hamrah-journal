@@ -18,7 +18,15 @@ export const CARD_COLUMNS_OF_0028: readonly string[] = ['closed_volume_lots_hund
  * given — a fixture names its source by id, and which name that id had is the test's to say.
  */
 export function cardBefore0029(card: object, label: string | null = null): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).map(([column, value]) => (column === 'author_source_id' ? ['author_label', label] : [column, value])))
+  return Object.fromEntries(Object.entries(cardBefore0030(card)).map(([column, value]) => (column === 'author_source_id' ? ['author_label', label] : [column, value])))
+}
+
+/** 0030's three (PLAN-1): a plan's either/or group, its label, and the analysis it was drawn from. */
+export const CARD_COLUMNS_OF_0030: readonly string[] = ['scenario_group_id', 'scenario_label', 'analysis_card_id']
+
+/** A card as the table holds it **before migration 0030**, for the migration tests that stop at 0029 or earlier. */
+export function cardBefore0030(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0030.includes(column)))
 }
 
 /** A card as the table holds it **before migration 0028**, for the migration tests that stop at 0026 or 0027. */

@@ -7,6 +7,7 @@ import { AlertEventSchema } from './alert-event.ts'
 import { AlertPushSchema } from './alert-push.ts'
 import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
+import { scenarioIssues } from './backup-scenarios.ts'
 import { uniquenessIssues } from './backup-unique.ts'
 import { guardIssues, pyramidFactIssues } from './backup-guard.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
@@ -128,6 +129,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)
 
   backup.cards.forEach((card, index) => {
     if (!accountIds.has(card.account_id)) {

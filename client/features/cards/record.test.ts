@@ -33,10 +33,14 @@ function card(over: Record<string, unknown>): Card {
 }
 
 describe('seedFrom — the plan as a starting point', () => {
-  it('carries the prices, side, size, instrument and timeframe of a full plan', () => {
+  /** And, since 0030 (PLAN-1), the setup he meant to take it with: both kinds declare it, so it is carried with no edit here. */
+  it('carries the prices, side, size, instrument, timeframe and setup of a full plan', () => {
     const plan = card({
       body: 'فروش در مقاومت لندن',
       timeframe: 'M15',
+      setup_id: 'SP2L@1.0',
+      scenario_group_id: '5c3e0000-0000-4000-8000-000000000001',
+      scenario_label: 'Sell high',
       symbol: 'XAUUSD',
       direction: 'SHORT',
       entry_price_scaled: 439_412,
@@ -56,7 +60,10 @@ describe('seedFrom — the plan as a starting point', () => {
       stop_price_scaled: 439_912,
       target_price_scaled: 438_000,
       volume_lots_hundredths: 8,
+      setup_id: 'SP2L@1.0',
     })
+    // The group, its label and the analysis are the plan's alone: an execution is not an alternative to anything.
+    expect(Object.keys(seedFrom(plan, CARD_KINDS.TRADE)).filter((column) => column.startsWith('scenario') || column === 'analysis_card_id')).toEqual([])
   })
 
   /**
@@ -111,6 +118,7 @@ describe('seedFrom — the plan as a starting point', () => {
       stop_price_scaled: null,
       target_price_scaled: null,
       volume_lots_hundredths: null,
+      setup_id: null,
     })
   })
 })

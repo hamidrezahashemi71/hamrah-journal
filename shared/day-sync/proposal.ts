@@ -77,7 +77,7 @@ export type SettlesTarget =
    */
   | { readonly opening: 'before-opened'; readonly day: string }
 
-/** What a row will do when he confirms. `link` is never a default (R-a: matched only on his choice). */
+/** What a row will do when he confirms. `link` is a default for one row only: an order that is exactly his plan (`row-choice.ts`). */
 export type SyncChoice = 'write' | 'link' | 'skip'
 
 export interface SyncRow {
@@ -145,9 +145,10 @@ export interface SyncRow {
    * The preview's default: `write`, unless a hand-written twin may already be this deal (D-311: never a second
    * card unasked), he deleted the card that held it (D-324), or — on a `#result` — the `#trade` row it settles is
    * itself on skip, since the two travel together (23B-1d), or no `#trade` holds its opening deal although it was read
-   * (`unrecorded`: written now, the link could never be made, D-335; owner's ruling, 23B-2) — then `skip`.
+   * (`unrecorded`: written now, the link could never be made, D-335; owner's ruling, 23B-2) — then `skip`. `link`
+   * only on a pending order that is exactly a plan he wrote (PLAN-1): linked to it rather than written beside it.
    */
-  readonly choice: Exclude<SyncChoice, 'link'>
+  readonly choice: SyncChoice
 }
 
 /** How a pending order ended without filling, as the broker records it — the evidence a closure keeps. */

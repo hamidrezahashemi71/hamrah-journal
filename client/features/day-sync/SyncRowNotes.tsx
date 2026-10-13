@@ -51,7 +51,10 @@ export function RowNotes({ row, currency, clockFrom }: { row: SyncRow; currency:
           {words.openingSum(`${formatMinor(row.opening_sum.sum_minor)} ${currency}`, `${formatMinor(row.opening_sum.initial_minor)} ${currency}`)}
         </p>
       )}
-      {row.twin !== null && <p className={styles.note}>{words.twin(hashtag, clockTime(row.twin.occurred_at))}</p>}
+      {/* A look-alike is named and left unticked; an order that IS his plan says so, and is linked by default (PLAN-1). */}
+      {row.twin !== null && (row.choice === 'link'
+        ? <p className={styles.note} data-sync-plan-match>{words.matchesPlan(clockTime(row.twin.occurred_at))}</p>
+        : <p className={styles.note}>{words.twin(hashtag, clockTime(row.twin.occurred_at))}</p>)}
       {fills.length > 0 && <p className={styles.note}>{words.fills(fills.join(', '))}</p>}
       {kept.length > 0 && <p className={styles.note}>{words.keeps(kept.join(', '))}</p>}
       {row.settles !== null && 'opening' in row.settles && (

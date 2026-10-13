@@ -193,6 +193,28 @@ describe('the plan link', () => {
     expect(countLinkedCards(temp.db, plan.id)).toEqual({ live: 0, deleted: 0 })
   })
 
+  /**
+   * **The same count holds the plans drawn from an analysis** (0030, PLAN-1; `data-integrity-reviewer`, rule 6): destroying
+   * the analysis clears `analysis_card_id` on each, live or deleted, and the dialog must have said so. Red first, against
+   * this file alone: counted by `from_plan_card_id` only, the count was 0 and 0 while two plans lost their link.
+   */
+  it('counts the live and the deleted plans drawn from an analysis, and clears both links when it is destroyed', () => {
+    const analysis = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS))
+    const live = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { analysis_card_id: analysis.id }))
+    const shelved = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { analysis_card_id: analysis.id }))
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN))
+    deleteCard(temp.db, shelved.id, DELETED_AT)
+    deleteCard(temp.db, analysis.id, DELETED_AT)
+
+    expect(countLinkedCards(temp.db, analysis.id)).toEqual({ live: 1, deleted: 1 })
+    deleteCardPermanently(temp.db, temp.mediaRoot, analysis.id)
+
+    // The plans stand on their own: everything else about each is as it was.
+    expect(getCardInAnyState(temp.db, live.id)).toEqual({ ...live, analysis_card_id: null })
+    expect(restoreCard(temp.db, shelved.id)?.analysis_card_id).toBeNull()
+    expect(countLinkedCards(temp.db, analysis.id)).toEqual({ live: 0, deleted: 0 })
+  })
+
   it('counts nothing for a card nothing was recorded from', () => {
     const note = createCard(temp.db, makeCard(accountId))
     expect(countLinkedCards(temp.db, note.id)).toEqual({ live: 0, deleted: 0 })

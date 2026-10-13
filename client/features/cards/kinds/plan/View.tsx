@@ -1,7 +1,12 @@
+import { useWords } from '../../../../app/locale/useWords.ts'
 import { CardShell } from '../../../../design/index.ts'
+import { ScenarioLine } from '../../../scenarios/ScenarioLine.tsx'
+import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
+import { REVIEW_WORDS } from '../trade/review/locale/index.ts'
+import { setupName } from '../trade/review/setupName.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
 
@@ -12,8 +17,13 @@ import styles from '../shared.module.css'
  * a plan is read to answer "what was I going to do, and at what size?", and the prose is the
  * reasoning behind it. On a Trade the same component sits in the same place, so the two can be
  * compared by eye down a day.
+ *
+ * Under it, since 0030 (PLAN-1): the setup he means to take it with, in the words a trade's line uses, and where the
+ * plan stands among its either/or alternatives (`ScenarioLine`). Both are absent on a plan that names neither.
  */
 export function PlanView({ card, definition, actions, dateNote, media, fold, instruments, currency, closure }: CardViewProps) {
+  const review = useWords(REVIEW_WORDS)
+  const { setups } = useSettingsLists()
   return (
     <CardShell
       kind={definition}
@@ -33,6 +43,8 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, ins
         // Into MetaTrader's ticket (14b, D-207). `TradeView` passes the same slot since 14e (D-217).
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {card.setup_id !== null && <p className={styles.fact} dir="auto" data-plan-setup={card.setup_id}>{review.line.setup(setupName(card.setup_id, review, setups))}</p>}
+      <ScenarioLine card={card} />
       {closure}
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>

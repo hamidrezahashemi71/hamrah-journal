@@ -5,6 +5,7 @@ import { z } from 'zod'
 import { planProposals } from '../../shared/card-kinds/plan-proposal.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
+import { ScenarioInputSchema } from '../../shared/schemas/scenario.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import * as accounts from '../repository/accounts.ts'
@@ -13,6 +14,7 @@ import { listTicketedCards } from '../repository/card-batch.ts'
 import { linkTradeToPlan } from '../repository/card-link.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
+import { listScenarioMembers, setScenario } from '../repository/scenario-groups.ts'
 
 /**
  * **The plans still working, and the plans he withdrew** (day 23B-5, D-359). The open-plans read moved here from
@@ -69,5 +71,24 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
     .delete('/cards/:id/withdrawal', (c) => {
       reopenPlan(db, c.req.param('id'))
       return c.body(null, 204)
+    })
+
+    /**
+     * The either/or groups of the account (PLAN-1, 0030): every alternative, with what has become of it — derived on
+     * the read, like the open plans. Account-wide for their reason: an alternative written yesterday is still one today.
+     */
+    .get('/accounts/:id/scenarios', (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      return c.json(listScenarioMembers(db, account.id))
+    })
+
+    /**
+     * "Either/or with this plan", or null to stand alone again. Not a PATCH: joining a group may write the other plan
+     * too, in the same transaction (`scenario-group.ts`). A refusal is its sentence, as a 400.
+     */
+    .put('/cards/:id/scenario', zValidator('json', ScenarioInputSchema), (c) => {
+      const members = setScenario(db, c.req.param('id'), c.req.valid('json').alternative_to, { newId, at: nowIsoWithOffset(now()) })
+      return members === null ? c.json(notFound, 404) : c.json(members)
     })
 }

@@ -2,7 +2,7 @@ import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { CardImage } from '../../shared/schemas/card-image.ts'
 import type { Card } from '../../shared/schemas/card.ts'
-import { CARD_COLUMNS_OF_0026, CARD_COLUMNS_OF_0028, CARD_COLUMNS_OF_0029, cardBefore0026 } from './cards-before-0026.ts'
+import { CARD_COLUMNS_OF_0026, CARD_COLUMNS_OF_0028, CARD_COLUMNS_OF_0029, CARD_COLUMNS_OF_0030, cardBefore0026 } from './cards-before-0026.ts'
 
 /**
  * Builders for integration tests. Every value is fixed and explicit — no randomness, no
@@ -80,7 +80,7 @@ export function makeCard(accountId: string, overrides: Partial<Card> = {}): Card
     startup_stop_scaled: null,
     startup_target_scaled: null,
     close_stop_scaled: null, close_target_scaled: null,
-    pyramid_id: null, leg_index: null,
+    pyramid_id: null, leg_index: null, scenario_group_id: null, scenario_label: null, analysis_card_id: null,
     setup_id: null, checklist_answers: null, plan_adherence: null, mistake_tags: null, mt5_position_ticket: null,
     exit_price_scaled: null, exit_price_scale: null, exit_reason: null, closed_volume_lots_hundredths: null,
     author: null, author_source_id: null, copied_from_account: null, copied_from_day: null,
@@ -238,7 +238,7 @@ export function cardBefore0023(card: object): Record<string, unknown> {
 /** The columns `cards` has gained since 0017: its own six (day 23C-2, D-375), 0021's two (5L-B2), 0023's five, 0024's three, 0025's four, 0026's four. */
 export const CARD_COLUMNS_SINCE_0017: readonly string[] = [
   'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled', 'close_target_scaled',
-  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023, ...CARD_COLUMNS_OF_0024, ...CARD_COLUMNS_OF_0025, ...CARD_COLUMNS_OF_0026, ...CARD_COLUMNS_OF_0028, ...CARD_COLUMNS_OF_0029,
+  'pyramid_id', 'leg_index', ...CARD_COLUMNS_OF_0023, ...CARD_COLUMNS_OF_0024, ...CARD_COLUMNS_OF_0025, ...CARD_COLUMNS_OF_0026, ...CARD_COLUMNS_OF_0028, ...CARD_COLUMNS_OF_0029, ...CARD_COLUMNS_OF_0030,
 ]
 
 /**

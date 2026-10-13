@@ -12,7 +12,7 @@ import { createCard, updateCard } from './api.ts'
 import { draftKey, draftSlot } from './draft.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { formOf, getCardKindUi } from './kinds/index.ts'
-import type { AttachImages, CardWriteInput, Exposure } from './kinds/types.ts'
+import type { AttachImages, CardSeed, CardWriteInput, Exposure } from './kinds/types.ts'
 import { CARDS_WORDS } from './locale/index.ts'
 import { seedFrom, type RecordTarget } from './record.ts'
 
@@ -35,6 +35,11 @@ export type CardFormTarget =
   | { mode: 'edit'; card: Card }
   /** A new card recorded from another — "Record the trade" (`record.ts`). */
   | RecordTarget
+  /**
+   * A new card that opens with values handed to it — a plan made from the calculator (PLAN-1). `slot` is where its
+   * draft lives: never the bare new-card slot, whose stale draft would overwrite the seed (`draft.ts`).
+   */
+  | { mode: 'seeded'; kind: CardKindId; seed: CardSeed; slot: string }
 
 interface CardFormDialogProps {
   target: CardFormTarget
@@ -49,7 +54,8 @@ interface CardFormDialogProps {
   currency: string
   thresholds: Thresholds
   exposure: Exposure
-  onSaved: () => void
+  /** With the id of the card written — the page may want to know which (a plan made from the calculator). */
+  onSaved: (cardId: string) => void
   onCancel: () => void
 }
 
@@ -88,7 +94,7 @@ export function CardFormDialog({
    * The plan's numbers, captured once: the form reads them only when it opens, and the plan itself is never
    * written to by anything in this dialog.
    */
-  const [seed] = useState(() => (source !== undefined ? seedFrom(source, definition) : undefined))
+  const [seed] = useState(() => (target.mode === 'seeded' ? target.seed : source !== undefined ? seedFrom(source, definition) : undefined))
 
   /**
    * The id of a card this dialog has already written, on a **create** whose images then failed.
@@ -140,7 +146,7 @@ export function CardFormDialog({
     setWritten(saved.id)
 
     await attachImages(saved.id)
-    onSaved()
+    onSaved(saved.id)
   }
 
   /**
@@ -157,7 +163,7 @@ export function CardFormDialog({
       onCancel()
       return
     }
-    onSaved()
+    onSaved(written)
   }
 
   return (
@@ -192,7 +198,7 @@ export function CardFormDialog({
            * carries the card id. `day` is the tab the dialog opened on, never the editable field:
            * the key has to be stable for the life of the form.
            */
-          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id))}
+          draftKey={draftKey(accountId, day, draftSlot(card?.id, kindId, source?.id ?? (target.mode === 'seeded' ? target.slot : undefined)))}
           onSubmit={handleSubmit}
           onCancel={handleClose}
         />

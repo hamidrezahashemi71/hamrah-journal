@@ -1,6 +1,8 @@
 import { z } from 'zod'
 
 import { PlanSourceSchema, TimeframeSchema } from '../schemas/primitives.ts'
+import { SCENARIO_PAYLOAD } from '../schemas/scenario.ts'
+import { SetupIdSchema } from '../schemas/setup.ts'
 import { TicketSchema } from '../schemas/terminal.ts'
 import { POSITION_COLUMNS } from './position.ts'
 import type { CardKindDefinition } from './types.ts'
@@ -39,11 +41,22 @@ import type { CardKindDefinition } from './types.ts'
  * a `DEAL:` — a deal is a finished thing, and a plan filled from a known outcome is prophecy written
  * after the fact (`PHASE2_MT5_FILL_SPEC.md` §11).
  *
+ * ## What PLAN-1 added (0030)
+ *
+ * - `setup_id` — the setup he means to take it with, from the same list a `#trade` names. Until 0030 a setup was a
+ *   trade's alone; the owner asked for it on the plan (2026-10-13), and `seedFrom` then carries it into the trade
+ *   recorded from the plan with no edit there. The checklist, the adherence and the mistakes stay a trade's: they
+ *   are answers about an execution.
+ * - `scenario_group_id`, `scenario_label` — one read of the chart may yield two alternative plans of which only one
+ *   will be taken ("sell high" / "buy pullback"). The group is the shared value, and there is no table behind it;
+ *   the label is his own words. **Which group a plan is in is the server's to write** (`scenario-group.ts`): joining
+ *   one may have to write the sibling too, so no form sends the id.
+ * - `analysis_card_id` — the `#analysis` it was drawn from (`drawnFrom` below).
+ *
  * ## What is still deliberately absent
  *
  * `from_plan_card_id` is absent, and permanently rather than for now: the link points from a
- * trade *to* a plan, so a plan never carries one. `index.test.ts` holds that as a registry rule —
- * a kind that is linked from never links — because a restore relies on it (see `linkedFrom`).
+ * trade *to* a plan, so a plan never carries one.
  */
 export const PlanPayloadSchema = z.strictObject({
   body: z.string(),
@@ -53,6 +66,10 @@ export const PlanPayloadSchema = z.strictObject({
   plan_source: PlanSourceSchema.nullable().default(null),
   /** The order or position they were read off, with its namespace (D-233). `null` when hand-written. */
   mt5_ticket: TicketSchema.nullable().default(null),
+  /** The setup he means to take it with — a row of `setups`, or null for a plan he has not tagged (0030). */
+  setup_id: SetupIdSchema.nullable().default(null),
+  /** The either/or group, his name for this alternative, and the `#analysis` it was drawn from (0030). */
+  ...SCENARIO_PAYLOAD,
   ...POSITION_COLUMNS,
 })
 
@@ -71,6 +88,8 @@ export const planKind = {
   pnlTerms: [],
   linkedFrom: null,
   settles: null,
+  /** A plan is the commitment made from a chart read; two alternatives may come from one (PLAN-1). */
+  drawnFrom: 'ANALYSIS',
   /**
    * **A pending order and an open position, and those two only** (`PHASE2_MT5_FILL_SPEC.md` §11).
    *

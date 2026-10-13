@@ -136,7 +136,7 @@ export function deleteCardPermanently(
   return { images: paths.length }
 }
 
-/** The cards recorded from this one — each loses its link, for good, if this card is destroyed. */
+/** The cards recorded from this one, or drawn from it — each loses its link, for good, if this card is destroyed. */
 export interface LinkedCardCounts {
   live: number
   /** Deleted, but restorable — and a restore would bring it back without the link. */
@@ -146,12 +146,17 @@ export interface LinkedCardCounts {
 /**
  * Counted in both states, in one statement with a predicate per mention, so the visibility guard sees each choice.
  * Not by kind: which kind points at this one is the registry's answer (`linkedFrom`), and the dialog asks it.
+ *
+ * **Both columns that point at a card as where another came from** (0030, PLAN-1; `data-integrity-reviewer`): a trade's
+ * plan, and a plan's analysis. Destroying an analysis clears `analysis_card_id` on every plan drawn from it
+ * (`ON DELETE SET NULL`), and a dialog that counted the first column alone said 0 while two plans lost a link — rule 6.
+ * One card is pointed at through one of the two: a plan by trades, an analysis by plans.
  */
 export function countLinkedCards(db: Db, id: string): LinkedCardCounts {
   return db
     .prepare(
-      `SELECT (SELECT COUNT(*) FROM cards WHERE from_plan_card_id = @id AND ${visible('live')})    AS live,
-              (SELECT COUNT(*) FROM cards WHERE from_plan_card_id = @id AND ${visible('deleted')}) AS deleted`,
+      `SELECT (SELECT COUNT(*) FROM cards WHERE (from_plan_card_id = @id OR analysis_card_id = @id) AND ${visible('live')})    AS live,
+              (SELECT COUNT(*) FROM cards WHERE (from_plan_card_id = @id OR analysis_card_id = @id) AND ${visible('deleted')}) AS deleted`,
     )
     .get({ id }) as LinkedCardCounts
 }

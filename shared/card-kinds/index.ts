@@ -56,6 +56,15 @@ export function kindRecordedFrom(sourceId: CardKindId): CardKindDefinition | nul
 }
 
 /**
+ * **The kind drawn from a card of this kind** — a plan, from an analysis — or null (0030, PLAN-1). `drawnFrom` read
+ * backwards, the way `kindRecordedFrom` reads `linkedFrom`: it is what lets the permanent-delete dialog name the cards
+ * that would lose their link without spelling a kind.
+ */
+export function kindDrawnFrom(sourceId: CardKindId): CardKindDefinition | null {
+  return CARD_KIND_LIST.find((definition) => definition.drawnFrom === sourceId) ?? null
+}
+
+/**
  * **The kind whose cards settle a card of this kind** — a result settles a trade — or null. `settles` read
  * backwards, the way `kindRecordedFrom` reads `linkedFrom`.
  */
@@ -65,17 +74,22 @@ export function kindSettledBy(targetId: CardKindId): CardKindDefinition | null {
 
 /**
  * **How far down the chain of links a kind sits** (23B-1c): 0 for a kind that points at nothing, otherwise one
- * more than the deepest kind it may point at — through `linkedFrom` (`from_plan_card_id`) or `settles`
- * (`settles_card_id`), the registry's two link columns and nothing else. A plan is 0, a trade recorded from
- * it 1, a result settling that trade 2.
+ * more than the deepest kind it may point at — through `linkedFrom` (`from_plan_card_id`), `settles`
+ * (`settles_card_id`) or `drawnFrom` (`analysis_card_id`, 0030), the registry's three link columns and nothing else.
+ * An analysis is 0, a plan drawn from it 1, a trade recorded from that plan 2, a result settling that trade 3.
  *
  * Read by restore, which inserts cards in this order so every link meets a card already there, and by the
  * registry's test that the links form no cycle — which is also what keeps this recursion finite.
  */
 export function kindLinkDepth(id: CardKindId): number {
-  const { linkedFrom, settles } = CARD_KINDS[id]
-  const targets = [linkedFrom, settles].filter((target) => target !== null)
+  const targets = linkTargetsOf(id)
   return targets.length === 0 ? 0 : 1 + Math.max(...targets.map(kindLinkDepth))
+}
+
+/** The kinds a card of this kind may point at, through any of the three link columns. */
+export function linkTargetsOf(id: CardKindId): CardKindId[] {
+  const { linkedFrom, settles, drawnFrom } = CARD_KINDS[id]
+  return [linkedFrom, settles, drawnFrom].filter((target) => target !== null)
 }
 
 /**

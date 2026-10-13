@@ -12,6 +12,7 @@ import { createCard, getCard, listCardsByDay, updateCard } from '../repository/c
 import { defineInstrument } from '../repository/define-instrument.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
+import { listScenarioMembers } from '../repository/scenario-groups.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { DEALS, SYNTHETIC_THREE_DECIMAL_DEALS, SYNTHETIC_THREE_DECIMAL_LOGIN } from '../test-support/deals-snapshot.ts'
@@ -188,6 +189,79 @@ describe('preview, then one confirm', () => {
     const seen = await preview()
     expect((await apply(seen.fingerprint, ['DEAL:900000011'])).status).toBe(400)
     expect(cards()).toEqual([])
+  })
+})
+
+/**
+ * **The order of a plan he wrote in the calculator, and the fill that decides between two alternatives** (PLAN-1).
+ * Two plans written the evening before as either/or: "Buy pullback" is exactly the Buy Limit he then placed; "Sell
+ * high" is the other. One confirm of the day's defaults must write NO second plan, put the order's ticket on his own
+ * card, record the trade from it — and leave the alternative open, with its sibling filled.
+ *
+ * Red first, against this file alone: with the match not asked for, the confirm wrote a second `#plan`.
+ */
+describe('an order that is a plan he already wrote, in an either/or group', () => {
+  const GROUP = '5c3e0000-0000-4000-8000-000000000001'
+  const EVENING = { day: '2026-10-05', occurred_at: '2026-10-05T22:10:00+03:30' }
+
+  async function twoAlternatives() {
+    const sync = await journal(PLAN_AND_TRADE)
+    const buy = createCard(temp.db, makeCardOfKind(sync.account.id, CARD_KINDS.PLAN, {
+      ...EVENING, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_000, stop_price_scaled: 413_500, target_price_scaled: 415_000,
+      volume_lots_hundredths: 10, scenario_group_id: GROUP, scenario_label: 'Buy pullback', setup_id: 'SP2L@1.0',
+    }))
+    const sell = createCard(temp.db, makeCardOfKind(sync.account.id, CARD_KINDS.PLAN, {
+      ...EVENING, symbol: 'XAUUSD', direction: 'SHORT', entry_price_scaled: 416_000, stop_price_scaled: 416_500, target_price_scaled: 415_000,
+      volume_lots_hundredths: 10, scenario_group_id: GROUP, scenario_label: 'Sell high',
+    }))
+    return { ...sync, buy, sell }
+  }
+
+  it('links the order to his plan and writes no second plan — the trade is recorded from his own card', async () => {
+    const { preview, send, cards, buy, sell } = await twoAlternatives()
+    const seen = await preview()
+    const rows = seen.proposal?.ok === true ? seen.proposal.rows : []
+    expect(rows.map((row) => [row.ticket, row.choice, row.twin?.card_id ?? null])).toEqual([
+      ['ORDER:900000010', 'link', buy.id],
+      ['DEAL:900000011', 'write', null],
+    ])
+
+    // The preview's own defaults, sent back as they are.
+    expect((await send(seen.fingerprint, { ticked: ['DEAL:900000011'], linked: ['ORDER:900000010'], with_plan: [] })).status).toBe(201)
+
+    // The day holds one new card, the trade. No plan was written on it.
+    expect(cards().map((card) => [card.kind, card.mt5_ticket, card.from_plan_card_id])).toEqual([['TRADE', 'DEAL:900000011', buy.id]])
+    // His plan took the ticket, and kept everything he wrote — `plan_source` still says he typed it (D-323).
+    expect(getCard(temp.db, buy.id)).toMatchObject({
+      mt5_ticket: 'ORDER:900000010', plan_source: null, scenario_group_id: GROUP, scenario_label: 'Buy pullback', setup_id: 'SP2L@1.0',
+      entry_price_scaled: 414_000, occurred_at: EVENING.occurred_at, day: EVENING.day,
+    })
+    expect(getCard(temp.db, sell.id)).toEqual(sell)
+  })
+
+  it('leaves the alternative open beside a sibling that is now filled — what "not taken" is derived from', async () => {
+    const { account, preview, send, buy, sell } = await twoAlternatives()
+    expect(listScenarioMembers(temp.db, account.id).map((member) => [member.id, member.state])).toEqual([[buy.id, 'open'], [sell.id, 'open']])
+
+    const seen = await preview()
+    expect((await send(seen.fingerprint, { ticked: ['DEAL:900000011'], linked: ['ORDER:900000010'], with_plan: [] })).status).toBe(201)
+
+    expect(listScenarioMembers(temp.db, account.id).map((member) => [member.id, member.state, member.ticketed])).toEqual([
+      [buy.id, 'filled', true],
+      [sell.id, 'open', false],
+    ])
+    // And the alternative is still an open plan: its order, if he placed one, may still be working.
+    expect(listOpenPlans(temp.db, account.id).map((card) => card.id)).toEqual([sell.id])
+  })
+
+  it('is synced and offered nothing a second time', async () => {
+    const { preview, send, cards } = await twoAlternatives()
+    const seen = await preview()
+    await send(seen.fingerprint, { ticked: ['DEAL:900000011'], linked: ['ORDER:900000010'], with_plan: [] })
+    const again = await preview()
+    expect(again.proposal?.ok === true && again.proposal.rows).toEqual([])
+    expect(again.proposal?.ok === true && again.proposal.synced.map((row) => row.ticket)).toEqual(['ORDER:900000010', 'DEAL:900000011'])
+    expect(cards()).toHaveLength(1)
   })
 })
 

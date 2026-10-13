@@ -30,6 +30,8 @@ const fa: Words<typeof en> = {
   fromPlan: 'از پلن خودش',
   twin: (hashtag: string, time: string): ReactNode =>
     sentence('یک ', ltr(hashtag), ' که ساعت ', ltr(time), ' نوشته‌اید شاید همین باشد — برای همین تیک نخورده.'),
+  // §56, PROPOSED 2026-10-13 (PLAN-1): as the plan he approved that day wrote it, and still his to correct.
+  matchesPlan: (time: string): ReactNode => sentence('با پلنی که ساعت ', ltr(time), ' نوشتید یکی است: به همان وصل می‌شود و دوباره نوشته نمی‌شود.'),
   choice: {
     skip: 'فعلاً نه',
     write: 'یک کارت تازه بنویس',

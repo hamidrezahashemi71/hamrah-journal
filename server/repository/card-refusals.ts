@@ -1,5 +1,5 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
-import { planLinkRefusal, settlesLinkRefusal } from '../../shared/card-kinds/link.ts'
+import { drawnLinkRefusal, planLinkRefusal, settlesLinkRefusal } from '../../shared/card-kinds/link.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { answersOutsideSetup, NO_SUCH_CHECKLIST_ITEM } from '../../shared/schemas/trade-review.ts'
 import type { LinkTargets } from './cards.ts'
@@ -113,6 +113,18 @@ export function assertLinkAllowed(db: Db, row: Card, links: LinkTargets): void {
   const refusal =
     (row.from_plan_card_id === null ? null : planLinkRefusal(row, find(db, row.from_plan_card_id))) ??
     (row.settles_card_id === null ? null : settlesLinkRefusal(row, find(db, row.settles_card_id)))
+  if (refusal !== null) throw new CardLinkRefused(refusal)
+}
+
+/**
+ * **The third link, a plan's analysis, by the same rule** (0030, PLAN-1; `drawnLinkRefusal`). Apart from the two above
+ * because it is the one link a patch may move: `updateCard` asks when it changes, and only then — so an edit of a plan
+ * whose analysis he has since deleted is not refused for a link it did not touch.
+ */
+export function assertDrawnAllowed(db: Db, row: Card, links: LinkTargets): void {
+  if (row.analysis_card_id === null) return
+  const find = links === 'live' ? getCard : getCardInAnyState
+  const refusal = drawnLinkRefusal(row, find(db, row.analysis_card_id))
   if (refusal !== null) throw new CardLinkRefused(refusal)
 }
 

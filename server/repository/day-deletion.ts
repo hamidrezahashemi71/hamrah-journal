@@ -17,7 +17,7 @@ export interface DayDeletionCounts {
   images: number
   /**
    * Cards **outside** this day's live set, in any state, linked to one of them — a trade recorded from one of its plans,
-   * a result settling one of its trades. Neither is deleted; each loses that link for good when the window runs out
+   * a result settling one of its trades, a plan drawn from one of its analyses (0030). None is deleted; each loses that link for good when the window runs out
    * (`ON DELETE SET NULL`, write-once columns) — `data-integrity-reviewer`, UX-1.
    */
   linked_elsewhere: number
@@ -37,7 +37,8 @@ export function countDayDeletion(db: Db, accountId: string, day: string): DayDel
     .prepare(
       `SELECT COUNT(*) AS linked FROM cards o
         WHERE (o.from_plan_card_id IN (SELECT id FROM cards WHERE account_id = @accountId AND day = @day AND ${visible('live')})
-            OR o.settles_card_id IN (SELECT id FROM cards WHERE account_id = @accountId AND day = @day AND ${visible('live')}))
+            OR o.settles_card_id IN (SELECT id FROM cards WHERE account_id = @accountId AND day = @day AND ${visible('live')})
+            OR o.analysis_card_id IN (SELECT id FROM cards WHERE account_id = @accountId AND day = @day AND ${visible('live')}))
           AND NOT (o.account_id = @accountId AND o.day = @day AND ${visible('live', 'o')})`,
     )
     .get({ accountId, day }) as { linked: number }

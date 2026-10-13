@@ -105,6 +105,25 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > him (BLSH is his to define). Not free tags, and not a general settings screen: two lists, and nothing else lives
 > on that page. Written here for D-183's reason.
 
+> **A `#plan` made from the calculator, a plan's setup, and either/or alternatives are in, by the owner's brief of
+> 2026-10-13** (PLAN-1, D-519 … ). Three narrow things:
+>
+> - **A button in the scratch calculator** that opens the ordinary `#plan` form with the calculation in its boxes.
+>   The calculator still saves nothing; the save is the form's, on his confirm.
+> - **A setup on a `#plan`** — which **reverses** "as does a setup on a `#plan`" three paragraphs up. One field, the
+>   same list a `#trade` names, so the trade recorded from the plan opens with it. The checklist, the plan answer and
+>   the mistakes stay on a `#trade` only; statistics over any of it stay OUT.
+> - **Either/or alternatives**: a `#plan` may be grouped with other plans of the same account as alternatives of which
+>   one will be taken, may carry his own name for the scenario, and may name the `#analysis` it was drawn from. The
+>   cards name each other; the open-plans total counts a group once, at its largest, until one is filled; and a plan
+>   left open beside a filled alternative says it was not taken and reminds him to delete its pending order.
+>
+> **What did not move.** The journal still never places, modifies or cancels an order — the reminder is a sentence
+> (the rule below). A plan still has no stored status: "not taken" is derived. The live guard's budget is still
+> MetaTrader's own figures (D-388). Not free tags, not a scenario planner, and no statistic across scenarios.
+> **Asked for and not built**: re-reading an instrument's definition from MetaTrader (parked by the owner, 2026-10-13).
+> Written here for D-183's reason.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

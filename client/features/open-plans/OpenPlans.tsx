@@ -2,6 +2,7 @@ import { useId } from 'react'
 
 import { kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
@@ -38,6 +39,8 @@ import styles from './OpenPlans.module.css'
 interface OpenPlansProps {
   plans: Resource<Card[]>
   instruments: readonly Instrument[]
+  /** The account's either/or groups, for the total: `null` while they load, when every plan counts in full. */
+  scenarios: readonly ScenarioMember[] | null
   currency: string
   /**
    * False until the balance has loaded: a recorded trade's risk percentage is worked out against it
@@ -50,7 +53,9 @@ interface OpenPlansProps {
   onOpenDay: (day: string) => void
 }
 
-export function OpenPlans({ plans, instruments, currency, canRecord, balanceMinor, onRecord, onOpenDay }: OpenPlansProps) {
+const NO_GROUPS: readonly ScenarioMember[] = []
+
+export function OpenPlans({ plans, instruments, scenarios, currency, canRecord, balanceMinor, onRecord, onOpenDay }: OpenPlansProps) {
   const headingId = useId()
   const words = useWords(OPEN_PLANS_WORDS)
   const common = useWords(COMMON_WORDS)
@@ -77,7 +82,7 @@ export function OpenPlans({ plans, instruments, currency, canRecord, balanceMino
         <p className={styles.muted}>{words.empty}</p>
       ) : (
         <>
-          <OpenRiskLine plans={list} instruments={instruments} currency={currency} balanceMinor={balanceMinor} />
+          <OpenRiskLine plans={list} instruments={instruments} scenarios={scenarios ?? NO_GROUPS} currency={currency} balanceMinor={balanceMinor} />
           <ul className={styles.list}>
             {list.map((plan) => {
               const recordsAs = kindRecordedFrom(plan.kind)

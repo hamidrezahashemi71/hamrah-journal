@@ -188,6 +188,23 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
           ? null
           : riskBudgetMinor(row.risk_pct_bp, row.balance_at_plan_minor),
     },
+    /**
+     * **The setup and the scenario (PLAN-1, 0030): two boxes and two selects, every one his and every one blank until
+     * he answers.** The setup is the trade's own select; the scenario's name is his words as typed; the analysis is a
+     * select whose option's value is the id the row holds.
+     *
+     * **"Either/or with" is the one box here that is not its column**, and this says so rather than hiding it. The box
+     * holds the id of ONE alternative; the row holds the id of the GROUP the alternatives share, which only the
+     * scenario route writes (D-523). What the two must agree on is the fact both state — *this plan has an
+     * alternative, or it stands alone* — so that is what is compared. Which plan the box names is held where the
+     * names are: `scenarios.integration.test.ts` and `scenarios.spec.ts`. **Not covered, and named:** a plan left
+     * alone in a group nobody else shares shows a blank box over a non-null column; no case here makes one, and
+     * every reader of the group treats it as standing alone (`standing.ts`, `openRisk.ts`).
+     */
+    asIs('Setup', 'setup_id'),
+    asIs('Scenario name', 'scenario_label'),
+    asIs('From analysis', 'analysis_card_id'),
+    { key: 'Either/or with', columns: ['scenario_group_id'], screen: (text) => String(!blank(text)), row: ({ row }) => String(row.scenario_group_id !== null) },
   ],
   TRADE: [
     ...POSITION,

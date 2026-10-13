@@ -3,13 +3,14 @@ import { useId } from 'react'
 import { MISTAKES } from '../../../../../../shared/mistakes/index.ts'
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import { PLAN_ADHERENCES } from '../../../../../../shared/schemas/trade-review.ts'
-import { checklistOf, pickableSetups } from '../../../../../../shared/setups/index.ts'
+import { checklistOf } from '../../../../../../shared/setups/index.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { Field, Select } from '../../../../../design/index.ts'
 import { useSettingsLists } from '../../../../settings/lists.ts'
 import { useDayCards } from '../../../dayCards.ts'
 import { REVIEW_WORDS } from './locale/index.ts'
 import { setupShown, withAnswer, withMistake, type ReviewState } from './reviewState.ts'
+import { SetupSelect } from './SetupSelect.tsx'
 import { itemLabel, setupName } from './setupName.ts'
 import styles from './Review.module.css'
 
@@ -39,17 +40,12 @@ export function ReviewFields({ card, pyramid, review, onChange }: {
 
   return (
     <>
-      <Field
-        label={words.setup.label}
+      {/* The one setup select, shared with the plan's form since 0030 (PLAN-1). */}
+      <SetupSelect
+        value={review.setup}
+        onChange={(setup) => { onChange({ ...review, setup }) }}
         {...(review.setup === '' && inherited !== null ? { hint: `${setupName(inherited.id, words, setups)} — ${words.setup.inherited}` } : {})}
-      >
-        {({ id, describedBy, invalid }) => (
-          <Select id={id} aria-describedby={describedBy} invalid={invalid} value={review.setup} data-review="setup" onChange={(event) => { onChange({ ...review, setup: event.target.value }) }}>
-            <option value="">{words.setup.blank}</option>
-            {pickableSetups(setups, review.setup === '' ? null : review.setup).map((setup) => <option key={setup.id} value={setup.id}>{setupName(setup.id, words, setups)}</option>)}
-          </Select>
-        )}
-      </Field>
+      />
 
       {items.length > 0 && (
         <fieldset className={styles.group} data-review="checklist">

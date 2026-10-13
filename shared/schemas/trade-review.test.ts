@@ -136,10 +136,24 @@ describe('a trade’s review on the row', () => {
     expect(mistakeTagsOf([])).toBeNull()
   })
 
-  it.each(['setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket'] as const)('keeps %s off every kind but a trade', (column) => {
-    const value = { setup_id: NO_SETUP_ID, checklist_answers: { 1: 'YES' }, plan_adherence: 'YES', mistake_tags: ['CHASED'], mt5_position_ticket: 'POSITION:7' }[column]
-    expect(issuesOf({ ...trade, kind: 'PLAN', [column]: value })).toContain(`${column}: a PLAN card carries no ${column}`)
+  it.each(['checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket'] as const)('keeps %s off every kind but a trade', (column) => {
+    const value = { checklist_answers: { 1: 'YES' }, plan_adherence: 'YES', mistake_tags: ['CHASED'], mt5_position_ticket: 'POSITION:7' }[column]
+    // The plan names a setup here so that the only thing refused is the column itself (0030).
+    expect(issuesOf({ ...trade, kind: 'PLAN', setup_id: 'SP2L@1.0', [column]: value })).toContain(`${column}: a PLAN card carries no ${column}`)
     expect(issuesOf({ ...trade, kind: 'NOTE', timeframe: null, [column]: value })).toContain(`${column}: a NOTE card carries no ${column}`)
+  })
+
+  /**
+   * **The setup is a trade's and, since 0030, a plan's** (PLAN-1, owner's ruling 2026-10-13): the setup he means to
+   * take it with, carried into the trade recorded from it. Still off every other kind — and the answers about an
+   * execution (above) stay a trade's alone.
+   */
+  it('lets a plan name its setup, and keeps a setup off every kind that is neither a trade nor a plan', () => {
+    expect(issuesOf({ ...trade, kind: 'PLAN', setup_id: 'SP2L@1.0' })).toEqual([])
+    expect(issuesOf({ ...trade, kind: 'PLAN', setup_id: NO_SETUP_ID })).toEqual([])
+    for (const kind of ['NOTE', 'ANALYSIS'] as const) {
+      expect(issuesOf({ ...trade, kind, timeframe: null, setup_id: NO_SETUP_ID })).toContain(`setup_id: a ${kind} card carries no setup_id`)
+    }
   })
 })
 

@@ -22,6 +22,7 @@ export const noteKind = {
   pnlTerms: [],
   linkedFrom: null,
   settles: null,
+  drawnFrom: null,
   /** The catch-all. Nothing in MetaTrader is this card. */
   filledFromTerminal: [],
 } as const satisfies CardKindDefinition

@@ -17,6 +17,8 @@ import { listAllAlerts } from '../repository/alert-events.ts'
 import { createCard, listCardsByDay, updateCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
+import { listOpenPlans } from '../repository/open-plans.ts'
+import { listScenarioMembers } from '../repository/scenario-groups.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { INSTANT, makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
@@ -483,6 +485,27 @@ describe('a #plan beside the entry', () => {
     await seen(guardOn(), AT_ENTRY)
     expect(tradeCard().from_plan_card_id).toBe(plan.id)
     expect(alertsOf('R19')).toEqual([])
+  })
+
+  /**
+   * **The recording's own link decides between two alternatives** (PLAN-1): the plan whose order filled is one of an
+   * either/or pair. Nothing is written to the other plan — it is still an open plan, with a sibling that is now filled,
+   * which is all "not taken — the other scenario was filled" is derived from. Red-proof, against this file alone: with
+   * the trade recorded from a plan not read as filling it (`listScenarioMembers`), the sibling's state did not move.
+   */
+  it('leaves the other alternative open beside a sibling the recording has just filled', async () => {
+    const group = '5c3e0000-0000-4000-8000-000000000001'
+    const taken = planned({ mt5_ticket: PENDING.ticket, plan_source: 'PENDING_ORDER', scenario_group_id: group, scenario_label: 'Buy pullback' })
+    const other = planned({ direction: 'SHORT', entry_price_scaled: 416_000, stop_price_scaled: 416_500, scenario_group_id: group, scenario_label: 'Sell high', occurred_at: '2026-10-06T11:21:00+03:30' })
+    expect(listScenarioMembers(temp.db, accountId).map((member) => member.state)).toEqual(['open', 'open'])
+
+    await seen(guardOn(), AT_ENTRY)
+
+    expect(tradeCard().from_plan_card_id).toBe(taken.id)
+    expect(listScenarioMembers(temp.db, accountId).map((member) => [member.id, member.state])).toEqual([[taken.id, 'filled'], [other.id, 'open']])
+    // The other plan is untouched, and still counts as an open plan: its order, if he placed one, may still be working.
+    expect(cards().find((card) => card.id === other.id)).toEqual(other)
+    expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([other.id])
   })
 
   it('writes the #trade unlinked beside a #plan he typed that looks like it, says no R19, and the badge is ✅', async () => {

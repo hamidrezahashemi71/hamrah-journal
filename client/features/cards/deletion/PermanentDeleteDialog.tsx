@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { balanceEffectMinor } from '../../../../shared/card-kinds/balance.ts'
-import { getCardKind, kindRecordedFrom, kindSettledBy } from '../../../../shared/card-kinds/index.ts'
+import { getCardKind, kindDrawnFrom, kindRecordedFrom, kindSettledBy } from '../../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
@@ -156,8 +156,9 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
   const card = cards[0] as Card
   const many = cards.length > 1
   const from = getCardKind(card.kind).hashtag
-  // The kind recorded *from* this one — the registry's answer, never named here (ARCHITECTURE.md §3).
-  const linked = kindRecordedFrom(card.kind)?.hashtag ?? null
+  // The kind recorded *from* this one, or drawn from it (0030: a plan, from an analysis) — the registry's answer, never
+  // named here (ARCHITECTURE.md §3). One card is pointed at through one of the two, and the count holds both.
+  const linked = (kindRecordedFrom(card.kind) ?? kindDrawnFrom(card.kind))?.hashtag ?? null
   // The kind that settles this one — a trade's results (23B-1d) — the registry's answer too.
   const settling = kindSettledBy(card.kind)?.hashtag ?? null
   const { holding, kept, oldest } = loss.backups

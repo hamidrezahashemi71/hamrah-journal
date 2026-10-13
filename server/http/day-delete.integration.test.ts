@@ -203,6 +203,22 @@ describe('what the confirmation counts', () => {
     expect(counts.images).toBe(1)
     expect(counts.linked_elsewhere).toBe(1)
   })
+
+  /**
+   * A plan on another day, drawn from an analysis of this one (0030, PLAN-1; `data-integrity-reviewer`): it stays and
+   * loses that link when the window runs out, so it is counted. One drawn from it on the SAME day is among the cards
+   * being deleted, and is not counted as elsewhere. Red first, against this file alone: the count was 0.
+   */
+  it('counts a plan on another day drawn from one of the day’s analyses', async () => {
+    const accountId = await anAccount('Prop challenge')
+    const analysis = await aCard({ account_id: accountId, kind: 'ANALYSIS', body: 'Gold under the Asia high.' })
+    await aCard({ account_id: accountId, kind: 'PLAN', day: DAY_BEFORE, direction: 'SHORT', analysis_card_id: analysis.id })
+    await aCard({ account_id: accountId, kind: 'PLAN', day: DAY, direction: 'LONG', analysis_card_id: analysis.id })
+
+    const counts = await countsOf(accountId, DAY)
+    expect(counts.ids).toHaveLength(2)
+    expect(counts.linked_elsewhere).toBe(1)
+  })
 })
 
 describe('what a delete keeps', () => {

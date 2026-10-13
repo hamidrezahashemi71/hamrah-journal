@@ -321,6 +321,76 @@ describe('a pending order', () => {
   })
 })
 
+/**
+ * **A pending order that is exactly a `#plan` he already wrote** (PLAN-1, owner's instruction 2026-10-13: "link it
+ * instead of creating a duplicate"). The plan here is written the evening BEFORE, on another tab — a look-alike
+ * (`twinOf`) is a card of the row's own day within fifteen minutes, so it would never have found it.
+ *
+ * Red-proofs, each a mutation of `propose.ts` or `row-choice.ts` run against this file alone, each red: the match not
+ * asked for (the row was a second plan, ticked); the default left on `skip`; the order's own plan offered to a second
+ * identical order (two rows linking one card, which the apply refuses); a matched order that had already ended
+ * linked by default.
+ */
+describe('a pending order that is a plan he already wrote (PLAN-1)', () => {
+  const limit: DayOrder = {
+    ticket: 'ORDER:900000030', symbol: 'XAUUSD', placed_type: 'SELL_LIMIT', direction: 'SHORT', state: 'PLACED',
+    setup_unix: BROKER_MIDNIGHT + 43_200, done_unix: null, position_id: null,
+    volume_lots_hundredths: 184, price_scale: 100, entry_scaled: 415_000, stop_scaled: 415_600, target_scaled: 413_800,
+  }
+  const his = (more: Partial<Card> = {}): Card => makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, {
+    id: 'from-the-calculator', day: '2026-10-05', occurred_at: '2026-10-05T22:10:00+03:30', symbol: 'XAUUSD', direction: 'SHORT',
+    entry_price_scaled: 415_000, stop_price_scaled: 415_600, target_price_scaled: 413_800, volume_lots_hundredths: 184, ...more,
+  })
+  const rowsWith = (openPlans: Card[], orders: DayOrder[] = [limit]) => ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [], orders }, openPlans }))).rows
+
+  it('is offered LINKED to that plan by default, filling its ticket and nothing he typed', () => {
+    const [row] = rowsWith([his()])
+    expect(row).toMatchObject({ ticket: 'ORDER:900000030', kind: 'PLAN', choice: 'link', twin: { card_id: 'from-the-calculator' }, link: { fills: ['mt5_ticket'], keeps: [] } })
+  })
+
+  it('is still that plan one unit of the last decimal away, and a new plan two units away', () => {
+    expect(rowsWith([his({ entry_price_scaled: 415_001, stop_price_scaled: 415_599 })])[0]).toMatchObject({ choice: 'link', twin: { card_id: 'from-the-calculator' } })
+    expect(rowsWith([his({ entry_price_scaled: 415_002 })])[0]).toMatchObject({ choice: 'write', twin: null, link: null })
+  })
+
+  it('is a new plan, ticked, when two of his plans both fit — and beside a plan of another size', () => {
+    expect(rowsWith([his(), his({ id: 'another' })])[0]).toMatchObject({ choice: 'write', twin: null })
+    expect(rowsWith([his({ volume_lots_hundredths: 100 })])[0]).toMatchObject({ choice: 'write', twin: null })
+  })
+
+  it('gives one plan to one order: a second identical order is a plan of its own', () => {
+    const second: DayOrder = { ...limit, ticket: 'ORDER:900000031', setup_unix: BROKER_MIDNIGHT + 43_260 }
+    expect(rowsWith([his()], [limit, second]).map((row) => [row.ticket, row.choice, row.twin?.card_id ?? null])).toEqual([
+      ['ORDER:900000030', 'link', 'from-the-calculator'],
+      ['ORDER:900000031', 'write', null],
+    ])
+  })
+
+  it('stays unticked when the order already ended: a dead plan is his to record, linked or not', () => {
+    const cancelled: DayOrder = { ...limit, state: 'CANCELED', done_unix: BROKER_MIDNIGHT + 44_000 }
+    expect(rowsWith([his()], [cancelled])[0]).toMatchObject({ choice: 'skip', twin: { card_id: 'from-the-calculator' }, closure: { state: 'CANCELED' } })
+  })
+
+  it('leaves a look-alike of the row’s own day exactly as it was: named, unticked, never linked by itself', () => {
+    const lookAlike = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, {
+      id: 'typed-plan', day: DAY, occurred_at: '2026-10-06T12:35:00+03:30', symbol: 'XAUUSD', direction: 'SHORT', volume_lots_hundredths: 184,
+      entry_price_scaled: 415_050, stop_price_scaled: 415_600,
+    })
+    const [row] = ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [], orders: [limit] }, dayCards: [lookAlike], openPlans: [lookAlike] }))).rows
+    expect(row).toMatchObject({ choice: 'skip', twin: { card_id: 'typed-plan' } })
+  })
+
+  it('carries its fill with it: the deal’s #trade row is recorded from the plan row, linked or written', () => {
+    const filledOrder: DayOrder = { ...limit, state: 'FILLED', done_unix: BROKER_MIDNIGHT + 43_800, position_id: 900_000_030 }
+    const deal = opening({ ticket: 'DEAL:900000032', order: 900_000_030, position_id: 900_000_030, deal_type: 'SELL', price_scaled: 415_000, broker_time_unix: BROKER_MIDNIGHT + 43_800, volume_lots_hundredths: 184 })
+    const rows = ok(proposeDaySync(input({ snapshot: { ...DEALS, deals: [deal], orders: [filledOrder] }, openPlans: [his()] }))).rows
+    expect(rows.map((row) => [row.ticket, row.choice, row.plan])).toEqual([
+      ['ORDER:900000030', 'link', null],
+      ['DEAL:900000032', 'write', { row_ticket: 'ORDER:900000030' }],
+    ])
+  })
+})
+
 describe('a #trade he wrote by hand (§4, D-311)', () => {
   /**
    * **His own pair**: the 0.15-lot deal is 15:16:13 on his clock, and he typed a `#trade` at 15:22 with no
