@@ -88,7 +88,7 @@ test('a trade copies each of the four as the number in its row, and the card sta
   // The precondition that makes "opened nothing" mean something: the same card, clicked on a figure, does open.
   await tradeRow(page).getByText('4403.54', { exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 })
 

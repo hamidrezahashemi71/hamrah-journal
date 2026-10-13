@@ -51,7 +51,15 @@ test('a setup is defined, used on a trade, changed into a new version without to
 
   // --- A new setup: a name, a version, two lines — the second moved above the first with its button.
   await page.locator('[data-setup-add]').click()
+  // Empty, Esc closes it; with a name typed neither Esc nor a click beside it does (D-538).
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
+  await page.locator('[data-setup-add]').click()
   await box(page, 'Name').fill(name)
+  await page.mouse.click(5, 5)
+  await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(box(page, 'Name')).toHaveValue(name)
   await box(page, 'Version').fill('1')
   await dialog(page).locator('[data-setup-item-add]').click()
   await box(page, 'Item 1').fill('Price is at the range low')
@@ -119,7 +127,7 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await expect(box(page, 'Setup')).toHaveValue(first?.id ?? '')
   await expect(box(page, 'حجم طبق پلن است')).toHaveValue('YES')
   await expect(box(page, 'Setup').locator('option').filter({ hasText: name })).toHaveText([`${name} v1`, `${name} v2`])
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   const day = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: { id: string; setup_id: string | null; checklist_answers: unknown }[] }
@@ -164,7 +172,7 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await dialog(page).locator('[data-author-add]').click()
   await expect(dialog(page)).toContainText('There is already a source named Claude')
   await expect(box(page, 'New AI name')).toHaveValue('claude')
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   // --- Settings: renaming the source renames it on the card, with no card written.
@@ -190,12 +198,12 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await expect(rowOf(page, '#note').locator('[data-author-badge]')).toHaveText(`AI · ${name} Pro`)
   await rowOf(page, '#note').getByRole('button', { name: 'Edit' }).click()
   await expect(box(page, 'AI name')).toHaveValue(added?.id ?? 'not added')
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
   await page.getByRole('button', { name: '#note, shortcut 5' }).click()
   await box(page, 'Written by').selectOption({ label: 'AI' })
   await expect(box(page, 'AI name').locator('option').filter({ hasText: name })).toHaveCount(0)
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   // --- A source no card names is added on the page, and deleted after one confirmation.

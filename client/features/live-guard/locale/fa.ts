@@ -63,7 +63,7 @@ const words: Words<typeof en> = {
     R19: (symbol: string, position: string): ReactNode =>
       sentence(ltr(symbol), ' ', ltr(position), ' خودکار ثبت نشد — برای دیدن دلیل، «همگام‌سازی این روز» را باز کنید.'),
     R19failed: 'ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.',
-    // §56, PROPOSED 2026-10-13 (PLAN-1): as the plan he approved that day wrote it, and still his to correct.
+    // §56, APPROVED by the owner 2026-10-13: «جایگزین» and «هج» are his answers.
     R20: (symbols: string): ReactNode => sentence('دو سناریوی جایگزین هم‌زمان باز هستند (', ltr(symbols), '): احتمال هج یا ریسک دوبرابر.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
@@ -94,11 +94,12 @@ const words: Words<typeof en> = {
     clock: 'نگهبان ریسک منتظر است: ساعت بروکر هنوز برای این حساب سنجیده نشده است.',
     unavailable: (rules: string): ReactNode =>
       sentence('الان بررسی نمی‌شود، چون معامله‌های متاتریدر خوانده نشد: ', ltr(rules), '.'),
-    // §52 — RULED 2026-10-12 (applied in UX-5): both sentences end as he wrote them. These two replace §40's approved `unpriced`, and `unknown.unpriced` below is reworded with them.
+    // §52 — RULED 2026-10-12 (applied in UX-5). These two replace §40's approved `unpriced`, and `unknown.unpriced` below is reworded with them.
+    // `scaleDiffers` ends as §57's C, his ruling of 2026-10-13: the app cannot register a specification again, so it no longer says to.
     notDefined: (symbols: string): ReactNode =>
       sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: این حساب مشخصات آن را ثبت نکرده است. در صفحهٔ متاتریدر، از «ثبت مشخصات»، مشخصات این نماد را ثبت کنید.'),
     scaleDiffers: (symbols: string): ReactNode =>
-      sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست؛ پس مشخصات این نماد باید برای این حساب دوباره ثبت شود.'),
+      sentence('ریسک ', ltr(symbols), ' حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. بقیهٔ قاعده‌های نگهبان کار می‌کنند.'),
     budget: (budget: string, used: string, left: string): ReactNode =>
       sentence('سقف ریسک روزانه ', ltr(budget), ' · ریسک مصرف‌شده ', ltr(used), ' · باقی‌مانده ', ltr(left), '.'),
     budgetUnknown: (budget: string, reason: string): ReactNode =>

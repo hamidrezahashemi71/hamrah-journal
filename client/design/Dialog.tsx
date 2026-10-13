@@ -10,7 +10,8 @@ import styles from './Dialog.module.css'
  * of which are invisible until someone tries to use the app by keyboard. Zero dependencies.
  *
  * The only wiring needed is to keep React's `open` prop and the element's own state in step,
- * and to report the `Esc` key back up as a close.
+ * to report the `Esc` key back up as a close — and, for a modal with boxes, to hold `Esc` while
+ * any of them has something in it (`escapeWhen`).
  */
 interface DialogProps {
   open: boolean
@@ -38,12 +39,19 @@ interface DialogProps {
    *
    * - `backdrop` — a click outside closes it. Right for a confirmation, where the whole content
    *   is a question and clicking away is plainly "no".
-   * - `explicit` — only `Esc` or a control inside. Right for anything holding work: a stray click
-   *   beside the card form used to throw away the note he had typed *and* the screenshots he had
-   *   pasted, which are the expensive half. `Esc` stays, because UX rule 2 makes it a cancel he
-   *   meant; a mis-aimed click is not a decision.
+   * - `explicit` — only a control inside, or `Esc` when `escapeWhen` allows it. Right for anything
+   *   holding work: a stray click beside the card form used to throw away the note he had typed
+   *   *and* the screenshots he had pasted, which are the expensive half.
    */
   dismiss?: 'backdrop' | 'explicit'
+  /**
+   * **Whether `Esc` may close it right now** (owner's ruling, 2026-10-13, D-538 — replacing "Esc is a
+   * cancel he meant"). Every modal with boxes passes it: `Esc` closes only while every box is empty, and
+   * otherwise does nothing at all — no prompt, no half-close. A reflexive `Esc` — to leave a menu, to
+   * dismiss a tooltip — threw away a calculation as surely as the stray click did. Asked at the keypress,
+   * so it reads the boxes as they are. Absent: `Esc` closes, as a confirmation's should.
+   */
+  escapeWhen?: () => boolean
   /**
    * How wide, as an explicit variant (11d).
    *
@@ -64,11 +72,13 @@ export function Dialog({
   label,
   onClose,
   dismiss = 'backdrop',
+  escapeWhen,
   size = 'standard',
   onKeyDown,
   children,
   footer,
 }: DialogProps) {
+  const escapeHeld = (): boolean => escapeWhen !== undefined && !escapeWhen()
   const ref = useRef<HTMLDialogElement>(null)
   const headingId = useId()
 
@@ -107,7 +117,15 @@ export function Dialog({
     <dialog
       ref={ref}
       className={`${styles.dialog} ${size === 'viewer' ? styles.viewer : ''}`}
-      onKeyDown={onKeyDown}
+      onKeyDown={(event) => {
+        // Held at the key as well as at `cancel` below: Chromium lets a second `Esc` in a row close a dialog whose
+        // first `cancel` was refused, and a key that never becomes a close request cannot be counted.
+        if (event.key === 'Escape' && escapeHeld()) event.preventDefault()
+        onKeyDown?.(event)
+      }}
+      onCancel={(event) => {
+        if (escapeHeld()) event.preventDefault()
+      }}
       // Pointing at the heading rather than repeating it: `aria-label` duplicating a visible `<h2>`
       // is announced twice. `label` is the fallback for a title whose nodes have no readable text
       // of their own — no caller needs it today, and having it keeps the escape hatch honest.

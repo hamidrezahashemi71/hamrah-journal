@@ -1,13 +1,10 @@
 import { formatScaled } from '../../../shared/price.ts'
-import { entryAgainstQuote } from '../../../shared/quote.ts'
+import { entryAgainstQuote, type PresentQuote } from '../../../shared/quote.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Direction } from '../cards/risk/types.ts'
+import { SIDE_NAME } from './entryFromQuote.ts'
 import { CALCULATOR_WORDS } from './locale/index.ts'
-import { useQuote } from './useQuote.ts'
 import styles from './ScratchCalculator.module.css'
-
-/** MetaTrader's own names for the two sides — Latin in both languages, like a symbol or a rule's id (D-159). */
-const SIDE_NAME = { BID: 'Bid', ASK: 'Ask' } as const
 
 /**
  * **MetaTrader's Bid and Ask, and how far his entry is from the side that fills it** (PLAN-1 item 5).
@@ -18,16 +15,16 @@ const SIDE_NAME = { BID: 'Bid', ASK: 'Ask' } as const
  *
  * **Shown only while the quote is fresh, and gone otherwise** — no connector, a closed market, another account's
  * terminal, a symbol at another scale: each is simply no line (`shared/quote.ts`). Never a greyed price, and never a
- * figure of the journal: nothing here is in the plan the calculation becomes.
+ * figure of the journal. The line itself puts nothing in the plan; the entry box may start from the same quote
+ * (`useEntryFromQuote`, D-537), and then it is a number in a box he sees, like any he typed.
  */
-export function QuoteLine({ accountId, symbol, direction, entryScaled }: {
-  accountId: string | undefined
-  symbol: string | null
+export function QuoteLine({ fresh, direction, entryScaled }: {
+  /** The calculator's one read of the quote (`useQuote`), which also fills the entry — null is no line. */
+  fresh: { quote: PresentQuote; ageSeconds: number } | null
   direction: Direction
   entryScaled: number | null
 }) {
   const words = useWords(CALCULATOR_WORDS)
-  const fresh = useQuote(accountId, symbol)
   if (fresh === null) return null
 
   const { quote, ageSeconds } = fresh

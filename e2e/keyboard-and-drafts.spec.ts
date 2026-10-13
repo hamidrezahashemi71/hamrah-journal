@@ -230,6 +230,50 @@ test.describe('drafts survive a reload', () => {
     await expect(page.getByText(/Restored what you had unsaved/)).toHaveCount(0)
   })
 
+  /**
+   * **A form with something in it is closed only on purpose** (owner's ruling, 2026-10-13, D-538). An empty one still
+   * closes on Esc (the tests above); once he has typed, Esc does nothing — pressed twice, because a browser lets the
+   * second through when only the first is refused — and a click beside the form never closes it, typed in or not.
+   * Cancel closes it, and what he typed is still his draft. Red first, against this spec alone: with the form's
+   * `escapeWhen` taken out, the first Esc closed it.
+   */
+  test('Esc and a click beside it do nothing once he has typed, and Cancel keeps the draft', async ({ page }) => {
+    await openADay(page, 'Dismiss on purpose')
+    const form = page.getByRole('dialog')
+    const note = page.getByLabel('Note', { exact: true })
+
+    await blur(page)
+    await page.keyboard.press('5')
+    // Nothing typed yet: a click beside it is still not a way out.
+    await page.mouse.click(5, 5)
+    await expect(form).toBeVisible()
+
+    await note.fill('بازار رنج است')
+    await page.mouse.click(5, 5)
+    await page.keyboard.press('Escape')
+    await page.keyboard.press('Escape')
+    await expect(form).toBeVisible()
+    await expect(note).toHaveValue('بازار رنج است')
+
+    // Emptied again, it is an empty form again — and Esc is the cancel it always was.
+    await note.fill('')
+    await page.keyboard.press('Escape')
+    await dialogClosed(page)
+
+    await blur(page)
+    await page.keyboard.press('5')
+    await note.fill('بازار رنج است')
+    await page.waitForTimeout(700)
+    await form.getByRole('button', { name: 'Cancel' }).click()
+    await dialogClosed(page)
+    await expect(page.locator('ol > li')).toHaveCount(0)
+
+    await blur(page)
+    await page.keyboard.press('5')
+    await expect(note).toHaveValue('بازار رنج است')
+    await expect(page.getByText(/Restored what you had unsaved/)).toBeVisible()
+  })
+
   /** A draft for one kind must not be restored into a new card of another. */
   test('a draft does not leak between kinds', async ({ page }) => {
     await openADay(page, 'Draft per kind')

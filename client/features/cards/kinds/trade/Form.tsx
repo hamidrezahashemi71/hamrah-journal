@@ -199,7 +199,11 @@ export function TradeForm({
       />
       <ReviewFields card={card} pyramid={pyramid.pyramid} review={review} onChange={setReview} />
       {/* The plan it came from: set once, by its own button — never part of this form's save (5L-B-fix). */}
-      <PlanLinkField card={card} />
+      <PlanLinkField
+        card={card}
+        // The link gave an untagged trade its plan's setup (D-536): show it, so this form's save keeps it. One he chose stays.
+        onLinkedCard={(linked) => { setReview((current) => (current.setup === '' && linked.setup_id !== null ? { ...current, setup: linked.setup_id } : current)) }}
+      />
       {/* The broker's commission, swap and stamp, when a deal supplied them — shown, never a box (23A). */}
       <BrokerFactsReadout facts={card ?? seed} currency={currency} />
       {/* How the trade ended, read-only — the card's own line (UX-2). A card not yet written has no outcome. */}

@@ -122,7 +122,7 @@ test('the result’s edit form reads the exit price out, and offers no box for i
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('[aria-live="polite"]').filter({ hasText: 'Exit price' })).toContainText('Exit price4390.75')
   await expect(dialog.getByLabel('Exit price')).toHaveCount(0)
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 })
 

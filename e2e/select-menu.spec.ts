@@ -99,7 +99,7 @@ test('Escape closes the menu and leaves the card form open', async ({ page }) =>
   await expect(page.getByRole('option', { name: 'Short', exact: true }), 'the list closed').toHaveCount(0)
   await expect(dialog(page), 'and the card form did not close with it').toBeVisible()
 
-  // The second press is the one that belongs to the form, and it still does.
+  // The second press is the one that belongs to the form — and, nothing being typed in it, closes it (D-538).
   await page.keyboard.press('Escape')
   await dialogClosed(page)
 })

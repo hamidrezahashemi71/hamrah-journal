@@ -66,6 +66,12 @@ const en = {
         ltr(String(count)), ' ', ltr(hashtag), count === 1 ? ' was' : ' were', ' recorded from this ', ltr(from), '. ',
         count === 1 ? 'Its' : 'Their', ' link to it will be lost, and cannot be put back.',
       ),
+    /** The same loss for cards *drawn from* this one — a plan, from an analysis (0030) — in its own words (§56, question 6). */
+    drawn: (count: number, hashtag: string, from: string): ReactNode =>
+      sentence(
+        ltr(String(count)), ' ', ltr(hashtag), count === 1 ? ' was' : ' were', ' drawn from this ', ltr(from), '. ',
+        count === 1 ? 'Its' : 'Their', ' link to it will be lost, and cannot be put back.',
+      ),
     linkedDeleted: (count: number, hashtag: string): ReactNode =>
       sentence(
         ltr(String(count)), ' deleted ', ltr(hashtag), count === 1 ? ' points' : ' point',

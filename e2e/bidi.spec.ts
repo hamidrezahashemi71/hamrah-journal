@@ -91,7 +91,7 @@ test('every box that holds a number, a date or a time is left-to-right, and -440
   await box('Entry').pressSequentially('-4400.00')
   await expect(box('Entry')).toHaveValue('-4400.00')
   await isLeftToRightBox(box('Entry'), 'Entry holding -4400.00')
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   await page.getByRole('button', { name: '#result' }).click()

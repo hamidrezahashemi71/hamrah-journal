@@ -133,6 +133,26 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > **Asked for and not built**: re-reading an instrument's definition from MetaTrader (parked by the owner, 2026-10-13).
 > Written here for D-183's reason.
 
+> **Three sentences above are changed by the owner's brief of 2026-10-13** (REVIEW-1, session 1; D-536 … D-538).
+> Written here, and not edited in place, so the fence shows what moved:
+>
+> - **A linked `#trade` takes its plan's setup when it names none.** "Every one is advisory … a blank is never read
+>   as no" still holds, and so does "the checklist, the plan answer and the mistakes stay on a `#trade` only" — but
+>   the setup is no longer written by his form alone: the write that links a trade to a plan (the day sync, the
+>   automatic recording, his one press on the proposal) carries the plan's setup into a trade that has none, once,
+>   and never over one he set, "no setup" included (D-536).
+> - **The calculator's entry may start from MetaTrader's quote.** "Never an input to any figure … not a fill from
+>   quote button" above is reversed for the scratch calculator's entry box only: filled once while empty, two
+>   buttons to put Bid or Ask in, and nothing he typed ever replaced. The quote is still stored nowhere, still gone
+>   past ten seconds, and still no part of a card's form, the toolbar or any live figure. The calculator also opens
+>   on the symbol he used in it last (D-537).
+> - **A form is closed only on purpose.** A click beside a modal that has boxes never closes it, and `Esc` closes it
+>   only while nothing is in it (D-538) — UX rule 2's "`Esc` cancel", narrowed.
+>
+> **Not built in that session, and its own ruling still to come into this fence**: the daily `#review`, its stored
+> snapshot and the AI export — the brief's other half, split off by the owner the same day. Statistics stay OUT until
+> that session edits this list.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

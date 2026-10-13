@@ -158,3 +158,39 @@ test('a recorded trade is linked to the plan that fits by one click, once, and t
     await expect(dialog(page).locator('[data-plan-link]')).toHaveCount(0)
   })
 })
+
+/**
+ * **The link made from inside the trade's form, then the form saved** (D-536; `data-integrity-reviewer`'s M1). The
+ * link gives an untagged trade its plan's setup on the server, while the form on screen still holds the card as it
+ * opened — and its save would write that blank back over it. So the form takes the setup from the card the link
+ * returns. Red first, against this spec alone: with `onLinkedCard` not passed, the Setup box stayed blank and the
+ * saved row's setup was null.
+ */
+test('a plan linked from the trade’s own form gives it the plan’s setup, and saving the form keeps it', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Plan link setup', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  const plan = await postCard(page, { ...goldPlan(accountId, today, 439_500, 10), setup_id: 'SP2L@1.0' })
+  const trade = await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, body: 'Recorded at the entry', timeframe: null })
+  const setupOf = async (): Promise<string | null | undefined> => {
+    const { cards } = (await (await page.request.get(`/api/accounts/${accountId}/days/${today}`)).json()) as { cards: { id: string; setup_id: string | null; from_plan_card_id: string | null; body: string }[] }
+    return cards.find((card) => card.id === trade.id && card.from_plan_card_id === plan.id)?.setup_id
+  }
+
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  await page.locator('ol > li').filter({ hasText: 'Recorded at the entry' }).getByRole('button', { name: 'Edit' }).click()
+  const setup = dialog(page).getByLabel('Setup', { exact: true })
+  await expect(setup).toHaveValue('')
+
+  await dialog(page).locator('[data-plan-link]').selectOption(plan.id)
+  await dialog(page).locator('[data-plan-link-confirm]').click()
+  await expect(dialog(page).locator('[data-plan-linked]')).toBeVisible()
+  // The row has it, and so does the box he is looking at.
+  expect(await setupOf()).toBe('SP2L@1.0')
+  await expect(setup).toHaveValue('SP2L@1.0')
+
+  await dialog(page).getByRole('button', { name: 'Save changes' }).click()
+  await dialogClosed(page)
+  expect(await setupOf()).toBe('SP2L@1.0')
+  await expect(page.locator('ol > li').filter({ hasText: 'Recorded at the entry' }).locator('[data-review-line]')).toContainText('Setup SP2L v1.0')
+})

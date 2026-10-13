@@ -86,6 +86,8 @@ describe('restoring an analysis, the plans drawn from it, a trade and its result
     restoreNewestBackup(temp.db, backupsRoot, temp.mediaRoot, LATER)
 
     for (const card of [analysis, sell, buy, trade, result]) expect(getCard(temp.db, card.id), card.kind).toEqual(card)
+    // A restore writes rows as recorded: the untagged trade does not take its plan's setup on the way back in (D-536).
+    expect([getCard(temp.db, sell.id)?.setup_id, getCard(temp.db, trade.id)?.setup_id]).toEqual(['SP2L@1.0', null])
     expect(getCard(temp.db, buy.id)).toMatchObject({ analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Buy pullback' })
   })
 })

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
@@ -10,6 +10,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Dialog } from '../../design/index.ts'
 import { createCard, updateCard } from './api.ts'
 import { draftKey, draftSlot } from './draft.ts'
+import { FormUntouchedContext } from './formUntouched.ts'
 import { KindLabelContext } from './kindLabel.ts'
 import { formOf, getCardKindUi } from './kinds/index.ts'
 import type { AttachImages, CardSeed, CardWriteInput, Exposure } from './kinds/types.ts'
@@ -166,17 +167,28 @@ export function CardFormDialog({
     onSaved(written)
   }
 
+  /** Whether the form still holds only what it opened with — reported by its draft (`formUntouched.ts`). */
+  const untouched = useRef(true)
+  /**
+   * **`Esc` closes only a new card's form with nothing in it yet** (owner's ruling, 2026-10-13, D-538: "Esc closes
+   * only when every box is empty, otherwise it does nothing"). A form opened with values — a card being edited, a
+   * trade recorded from a plan, a plan made from the calculator — is never empty, so there Cancel is the way out.
+   * The time a new card opens with is the clock's, not his, and does not count.
+   */
+  const mayEscape = (): boolean => card === undefined && seed === undefined && written === null && untouched.current
+
   return (
     <Dialog
       open
       title={title}
       // This dialog holds work. A click beside it must not discard the entry and the screenshots
-      // pasted into it — and the draft cannot rescue the screenshots, only the words. `Esc` and
-      // Cancel still close it, because those are decisions.
+      // pasted into it — and the draft cannot rescue the screenshots, only the words.
       dismiss="explicit"
+      escapeWhen={mayEscape}
       onClose={handleClose}
     >
       {/* The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`. */}
+      <FormUntouchedContext value={untouched}>
       <KindLabelContext value={kindLabel}>
         <Form
           card={card}
@@ -203,6 +215,7 @@ export function CardFormDialog({
           onCancel={handleClose}
         />
       </KindLabelContext>
+      </FormUntouchedContext>
     </Dialog>
   )
 }

@@ -109,7 +109,7 @@ test('the edit form carries the same outcome, read-only', async ({ page }) => {
   await expect(outcome.locator('[data-outcome-net]')).toHaveText('Net +4.71 USD')
   await expect(outcome.locator('[data-outcome-r]')).toHaveText('+0.50R')
   await expect(outcome.locator('input, textarea, button, select')).toHaveCount(0)
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 
   await rowOf(page, 'Trade Bravo').getByRole('button', { name: 'Edit' }).click()

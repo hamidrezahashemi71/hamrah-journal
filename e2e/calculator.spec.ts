@@ -54,7 +54,15 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   await expect(volume).toHaveValue('0.19')
   await expect(dialog.getByText('190.00 USD · 0.95%')).toBeVisible()
 
+  // --- A calculation in the boxes is closed only on purpose (D-538): not by a click beside it, not by Esc — twice.
+  await page.mouse.click(5, 5)
   await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await expect(box('Entry')).toHaveValue('4394.12')
+  await expect(box('Stop')).toHaveValue('4384.12')
+  await expect(volume).toHaveValue('0.19')
+  await dialog.getByRole('button', { name: 'Close' }).click()
   await dialogClosed(page)
 
   // Nothing was written: no card on the day, no plan in the strip.
@@ -65,6 +73,14 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   await blur(page)
   await page.keyboard.press('c')
   await expect(page.getByRole('dialog').getByLabel('Entry', { exact: true })).toHaveValue('')
+  // On the symbol he used here last — gold, of the two — where it opened on none the first time (D-537).
+  await expect(page.getByRole('dialog').getByLabel('Symbol', { exact: true })).toHaveAttribute('data-value', 'XAUUSD')
+
+  // --- With nothing typed, a click beside it still does nothing — and Esc closes it.
+  await page.mouse.click(5, 5)
+  await expect(page.getByRole('dialog')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
 })
 
 /**
@@ -121,6 +137,112 @@ test('the calculator shows the terminal’s Bid and Ask against his entry, and t
 })
 
 /**
+ * **The entry starts from MetaTrader's quote, and is his from the first key he presses** (owner's instruction,
+ * 2026-10-13, D-537). Ask for a buy, Bid for a sell, marked while it is still the quote's; a value he typed is never
+ * replaced by a later read; the two buttons put the quote in on his press; and with no quote the box is simply empty.
+ *
+ * Stubbed as the test above stubs it: the quote read is answered in the browser. The e2e account defines gold at two
+ * decimals and US30 at one; three decimals are `entryFromQuote.test.ts`'s. Red first, against this spec alone: with
+ * the fill switched off the entry stayed empty; with the "typed" record dropped a change of side emptied the stop
+ * he had typed, and Esc closed a calculator holding it.
+ */
+test('the calculator’s entry is filled from the quote until he types, and never over what he typed', async ({ page }) => {
+  const quotes: Record<string, { price_scale: number; bid_scaled: number; ask_scaled: number } | null> = {
+    XAUUSD: { price_scale: 100, bid_scaled: 439_450, ask_scaled: 439_480 },
+    US30: null,
+  }
+  await page.route('**/api/terminal/quote/**', async (route) => {
+    const symbol = new URL(route.request().url()).pathname.split('/').at(-1) ?? ''
+    const quote = quotes[symbol]
+    await route.fulfill({ json: quote === null || quote === undefined
+      ? { state: 'absent', reason: 'stale' }
+      : { state: 'present', symbol, ...quote, age_seconds: 1, read_at: new Date().toISOString() } })
+  })
+  await openADay(page, 'Calculator prefill')
+  await blur(page)
+  await page.keyboard.press('c')
+
+  const dialog = page.getByRole('dialog')
+  const box = (label: string) => dialog.getByLabel(label, { exact: true })
+  const line = dialog.locator('[data-calculator="quote"]')
+  const mark = dialog.locator('[data-calculator="entry-source"]')
+  const put = (side: 'BID' | 'ASK') => dialog.locator(`[data-calculator-put="${side}"]`)
+
+  // --- A closed market, or no terminal: no quote, so nothing is filled, nothing is offered and nothing is said.
+  await pick(page, 'Symbol', 'US30')
+  await expect(box('Entry')).toBeEnabled()
+  await expect(box('Entry')).toHaveValue('')
+  await expect(mark).toHaveCount(0)
+  await expect(put('ASK')).toHaveCount(0)
+  await expect(dialog.getByRole('alert')).toHaveCount(0)
+
+  // --- Gold, a buy: the Ask, at two decimals, and marked as MetaTrader's. The quote gives the entry and nothing
+  // else: the stop and target beside it are the form's own starting values for any first entry (1.00 away, 2R).
+  await pick(page, 'Symbol', 'XAUUSD')
+  await expect(box('Entry')).toHaveValue('4394.80')
+  await expect(mark).toHaveText('From MetaTrader')
+  await expect(box('Stop')).toHaveValue('4393.80')
+  await expect(box('Target')).toHaveValue('4396.80')
+
+  // --- Still the quote's and nothing typed, so a sell starts again from the Bid — its stop above it, not below.
+  await pick(page, 'Direction', 'SHORT')
+  await expect(box('Entry')).toHaveValue('4394.50')
+  await expect(box('Stop')).toHaveValue('4395.50')
+  await expect(box('Target')).toHaveValue('4392.50')
+  await expect(mark).toBeVisible()
+
+  // --- He types: it is his, the mark goes, and the next reads — at another price — leave it alone.
+  await box('Entry').fill('4390.00')
+  await expect(mark).toHaveCount(0)
+  quotes.XAUUSD = { price_scale: 100, bid_scaled: 439_500, ask_scaled: 439_530 }
+  await expect(line).toContainText('Bid 4395.00', { timeout: 12_000 })
+  await expect(box('Entry')).toHaveValue('4390.00')
+  // Emptied by him is not "empty": nothing is written back into it.
+  await box('Entry').fill('')
+  quotes.XAUUSD = { price_scale: 100, bid_scaled: 439_600, ask_scaled: 439_630 }
+  await expect(line).toContainText('Bid 4396.00', { timeout: 12_000 })
+  await expect(box('Entry')).toHaveValue('')
+
+  // --- The two buttons are his own press: each puts its side of the quote in, as it is now.
+  await put('ASK').click()
+  await expect(box('Entry')).toHaveValue('4396.30')
+  await expect(mark).toBeVisible()
+  await put('BID').click()
+  await expect(box('Entry')).toHaveValue('4396.00')
+  await expect(put('ASK')).toHaveAccessibleName('Put Ask in Entry')
+
+  // --- He has typed here, so Esc does nothing; «Close» closes. Nothing was written anywhere.
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialogClosed(page)
+  await expect(page.locator('ol > li')).toHaveCount(0)
+
+  // --- Opened again: on gold, the symbol used last, filled from the quote — and with nothing of his in it, Esc closes it.
+  await blur(page)
+  await page.keyboard.press('c')
+  await expect(box('Symbol')).toHaveAttribute('data-value', 'XAUUSD')
+  await expect(box('Entry')).toHaveValue('4396.30')
+  await expect(mark).toBeVisible()
+  await page.keyboard.press('Escape')
+  await dialogClosed(page)
+
+  // --- And once more: a stop of his own beside the quote's entry. Now a change of side replaces nothing at all.
+  await blur(page)
+  await page.keyboard.press('c')
+  await expect(box('Entry')).toHaveValue('4396.30')
+  await box('Stop').fill('4390.00')
+  await pick(page, 'Direction', 'SHORT')
+  await expect(line).toContainText('above Bid')
+  await expect(box('Entry')).toHaveValue('4396.30')
+  await expect(box('Stop')).toHaveValue('4390.00')
+  await page.keyboard.press('Escape')
+  await expect(dialog).toBeVisible()
+  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialogClosed(page)
+})
+
+/**
  * **A calculation becomes a `#plan` in one press, and a second scenario becomes its either/or** (PLAN-1, owner's
  * instruction 2026-10-13). Pressed through the browser, start to finish, because every part of the claim is about what
  * is on screen: the form opens with the calculator's own numbers, **nothing is written until he saves**, the
@@ -169,7 +291,14 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
 
   // --- Nothing was written by the press. Cancelled, nothing exists — and the calculator kept its numbers.
   await expect(cards).toHaveCount(0)
+  // The form holds the calculation, so neither a click beside it nor Esc closes it (D-538) — nor the calculator under it.
+  await page.mouse.click(5, 5)
   await page.keyboard.press('Escape')
+  await page.keyboard.press('Escape')
+  await expect(form).toHaveCount(1)
+  await expect(inForm('Entry')).toHaveValue('4394.12')
+  await expect(calculator).toHaveCount(1)
+  await form.getByRole('button', { name: 'Cancel' }).click()
   await expect(form).toHaveCount(0)
   await expect(cards).toHaveCount(0)
   await expect(strip.getByText(/^Nothing open/)).toBeVisible()
@@ -202,7 +331,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await expect(form).toHaveCount(0)
   await expect(cards).toHaveCount(2)
 
-  await page.keyboard.press('Escape')
+  await calculator.getByRole('button', { name: 'Close' }).click()
   await dialogClosed(page)
   await unfoldAll(page)
 

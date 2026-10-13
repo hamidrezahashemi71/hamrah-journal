@@ -78,6 +78,8 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
       title={title}
       onClose={onClose}
       dismiss="explicit"
+      // Esc closes only a new setup with nothing typed yet (D-538); a version being edited is never empty.
+      escapeWhen={() => setup === null && form.name === '' && form.version === '' && form.description === '' && form.items.every((item) => item.wording === '')}
       onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void save() }}
       footer={
         <>

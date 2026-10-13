@@ -24,16 +24,17 @@ function useLinking(onLinked: () => void) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const link = async (cardId: string, planId: string): Promise<boolean> => {
+  /** The card as the link left it — or null, with the refusal on screen. */
+  const link = async (cardId: string, planId: string): Promise<Card | null> => {
     setBusy(true)
     setError(null)
     try {
-      await linkToPlan(cardId, planId)
+      const card = await linkToPlan(cardId, planId)
       onLinked()
-      return true
+      return card
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : String(cause))
-      return false
+      return null
     } finally {
       setBusy(false)
     }
@@ -64,8 +65,11 @@ export function LinkPlanButton({ card }: { card: Pick<Card, 'id' | 'kind'> }) {
  * **The plan it came from, in the trade's form** — a select of his open plans and one button while the card names
  * none; the plan's own line once it does. Only on a card that exists: a new trade takes its plan from "Record the
  * trade". A plan filed on another day than the one on screen is not named here — the link holds, the line is silent.
+ *
+ * `onLinkedCard` hands the form the card as the link left it: the link may have given it the plan's setup (D-536), and
+ * a form still holding the card as it opened would save that setup away again.
  */
-export function PlanLinkField({ card }: { card: Card | undefined }) {
+export function PlanLinkField({ card, onLinkedCard }: { card: Card | undefined; onLinkedCard?: (linked: Card) => void }) {
   const words = useWords(PLAN_LINK_WORDS)
   const { openPlans, onLinked } = usePlanLinks()
   const dayCards = useDayCards()
@@ -84,7 +88,10 @@ export function PlanLinkField({ card }: { card: Card | undefined }) {
 
   const linkChosen = async (): Promise<void> => {
     const target = options.find((one) => one.id === chosen)
-    if (target !== undefined && await link(card.id, target.id)) setLinked(target)
+    const after = target === undefined ? null : await link(card.id, target.id)
+    if (target === undefined || after === null) return
+    setLinked(target)
+    onLinkedCard?.(after)
   }
   return (
     <Field label={words.label} hint={words.hint} {...(error !== null ? { error } : {})}>

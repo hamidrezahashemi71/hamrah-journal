@@ -563,6 +563,41 @@ describe('a #plan beside the entry', () => {
     expect(written().filter(([, ticket]) => ticket === TRADE)).toHaveLength(1)
   })
 
+  /**
+   * **The trade takes the setup its plan names, on each way the two are linked** (owner's ruling, 2026-10-13, D-536):
+   * written already linked, linked by the ticket on a later look (rule 1), and linked by his one press on the proposal.
+   * Red-proofs, each against this file alone: the INSERT path with `createdWithItsPlanSetup` reduced to `createCard`
+   * (the first case red); the two fills with `fillBlanks` not calling `inheritPlanSetup` (the second and third red).
+   */
+  describe('whose plan names a setup', () => {
+    const ITS_SETUP = { setup_id: 'SP2L@1.0', checklist_answers: null, plan_adherence: null, mistake_tags: null }
+
+    it('writes the #trade with it when the plan holds the order’s ticket at the entry', async () => {
+      planned({ mt5_ticket: PENDING.ticket, plan_source: 'PENDING_ORDER', setup_id: 'SP2L@1.0' })
+      await seen(guardOn(), AT_ENTRY)
+      expect(tradeCard()).toMatchObject(ITS_SETUP)
+    })
+
+    it('gives it to a #trade linked by the ticket on a later look', async () => {
+      const guard = guardOn()
+      await seen(guard, { ...AT_ENTRY, orders: [PENDING] })
+      expect(tradeCard().setup_id).toBeNull()
+
+      const plan = planned({ mt5_ticket: PENDING.ticket, plan_source: 'PENDING_ORDER', setup_id: 'SP2L@1.0' })
+      await seen(guard, { ...AT_ENTRY, orders: [PENDING], positions: [open(10, { stop_scaled: 413_500 })], now: nowAt(at(11, 5)) })
+      expect(tradeCard()).toMatchObject({ ...ITS_SETUP, from_plan_card_id: plan.id })
+    })
+
+    it('gives it to a #trade he links with the proposal’s one press', async () => {
+      const plan = planned({ setup_id: 'SP2L@1.0' })
+      const { link } = await app()
+      await seen(guardOn(), AT_ENTRY)
+      expect(tradeCard().setup_id).toBeNull()
+      expect((await link(tradeCard().id, plan.id)).status).toBe(201)
+      expect(tradeCard()).toMatchObject({ ...ITS_SETUP, from_plan_card_id: plan.id })
+    })
+  })
+
   it('writes the results of such a trade as it writes any other', async () => {
     planned({})
     await seen(guardOn(), { ...AT_CLOSE, orders: [PENDING] })

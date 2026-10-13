@@ -110,3 +110,11 @@ derived value — and §5 — it carries its age, measured from the quote's own 
 with the test that proves the price vanishes when the reads stop. It is read from `symbol_info`, which the
 connector already called; `symbol_info_tick`, which §1 names, is still refused by the read-only guard.
 C — one click putting the quote into the entry box — is still not built, and B still needs its written case.
+
+**2026-10-13 (REVIEW-1 session 1, D-537): C is built, in the scratch calculator only.** By the owner's instruction
+the calculator's empty entry box is filled once from the quote — Ask for a buy, Bid for a sell — and two small
+buttons, «Bid» and «Ask», put the current quote in on his press. This is §3's first sentence and no more: the quote
+is an input to a form. It becomes text in a box he sees and can change, marked «از متاتریدر» until he does; nothing he
+typed is ever replaced; and the quote itself is still stored nowhere and feeds no figure the journal derives on its
+own. §5 holds unchanged — only a quote at most ten seconds old is used, and with none the box is simply empty.
+Not built: a fill on a card's own form, a price in the toolbar (A), live P/L (B).

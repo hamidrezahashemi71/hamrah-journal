@@ -53,7 +53,37 @@ export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
       throw new CardLinkRefused(`the card ${fill.card_id} could not take ${String(value)}`)
     }
   }
+  // Only the write that sets the link carries the plan's setup with it: a card linked before keeps what it had.
+  if (blanks.some(([column]) => column === 'from_plan_card_id')) inheritPlanSetup(db, fill.card_id, updatedAt)
   return getCard(db, fill.card_id) ?? next
+}
+
+/**
+ * **A trade just linked to a plan takes the plan's setup — when it names none** (owner's ruling, 2026-10-13, D-536,
+ * reversing D-522's "not done"). His main flow is plan → pending order → automatic `#trade`, and that trade arrived
+ * untagged, so the plan's own setup was lost between the two cards.
+ *
+ * The one write of an owner's column that is not the form's PATCH, and it is narrow on purpose:
+ * - **empty → value, once**: `setup_id IS NULL` is in the statement, so a setup he set — "no setup" (`NONE`) included,
+ *   which is a decision and not a blank — is never replaced, whatever the caller asked;
+ * - only `setup_id`: his checklist, plan answer and mistakes are about the trade he took, and no plan knows them;
+ * - a plan that names no setup gives none, and the trade stays untagged — R17 still asks him;
+ * - called by the two writes that set the link (`fillBlanks` above, and a card the sync creates already linked), in
+ *   their transaction. `setup_id` is NOT in `BLANK_FILL_COLUMNS`: it is in no preview, no fill list and no fingerprint.
+ *
+ * Returns whether the trade took one.
+ */
+export function inheritPlanSetup(db: Db, tradeId: string, updatedAt: string): boolean {
+  const info = db
+    .prepare(
+      `UPDATE cards AS trade SET setup_id = plan.setup_id, updated_at = ?
+         FROM cards AS plan
+        WHERE trade.id = ? AND trade.setup_id IS NULL AND plan.id = trade.from_plan_card_id
+          AND plan.account_id = trade.account_id AND plan.setup_id IS NOT NULL
+          AND ${visible('live', 'trade')} AND ${visible('live', 'plan')}`,
+    )
+    .run(updatedAt, tradeId)
+  return info.changes === 1
 }
 
 /**

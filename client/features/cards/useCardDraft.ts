@@ -1,6 +1,7 @@
-import { useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
 
 import { nowIsoWithOffset } from '../../../shared/time.ts'
+import { FormUntouchedContext } from './formUntouched.ts'
 import {
   decideDraft,
   draftFingerprint,
@@ -159,6 +160,12 @@ export function useCardDraft({
    */
   const fingerprint = draftFingerprint(content)
   const baselineFingerprint = draftFingerprint(baseline)
+
+  // The same comparison answers the dialog's question — may `Esc` close this form? (`formUntouched.ts`, D-538).
+  const untouched = useContext(FormUntouchedContext)
+  useEffect(() => {
+    if (untouched !== null) untouched.current = fingerprint === baselineFingerprint
+  }, [untouched, fingerprint, baselineFingerprint])
 
   const persist = useEffectEvent(() => {
     if (saved.current) return

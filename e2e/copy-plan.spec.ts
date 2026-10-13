@@ -92,7 +92,7 @@ test('each of the four copies the number in the row, as a plain number, and the 
   // The precondition that makes "opened nothing" mean something: the same card, clicked on a figure, does open.
   await planRow(page).getByText('3371.30', { exact: true }).click()
   await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 })
 

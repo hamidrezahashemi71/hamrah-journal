@@ -1945,11 +1945,12 @@ decimals; `noInstrument` «ژورنال برای این نماد ابزاری ن
 | key | where | English | Farsi |
 |---|---|---|---|
 | guard `notDefined(symbols)` — ***replaces* §40's `unpriced`** | the guard's line, for open symbols this account does not define | Risk is not computed for BTCUSD: this account does not define it. Define it from MetaTrader, on the MetaTrader page. | ریسک BTCUSD حساب نمی‌شود: این حساب مشخصات آن را ثبت نکرده است. در صفحهٔ متاتریدر، از «ثبت مشخصات»، مشخصات این نماد را ثبت کنید. — **the next step is his answer to question 3** |
-| guard `scaleDiffers(symbols)` — **new** | the same line, for open symbols this account defines at another scale than its terminal quotes | Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست؛ پس مشخصات این نماد باید برای این حساب دوباره ثبت شود. — **his answer to question 4** |
+| guard `scaleDiffers(symbols)` — ***changed*, §57** | the same line, for open symbols this account defines at another scale than its terminal quotes | Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. The guard’s other rules still run. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. بقیهٔ قاعده‌های نگهبان کار می‌کنند. — **the first half is his answer to question 4; the second is §57's C, his ruling of 2026-10-13** |
 | guard `unknown.unpriced` — ***changed*, §42** | the budget line's reason, after «ریسک مصرف‌شده نامشخص است:» | this account has no usable definition of an open symbol. | این حساب برای یک نمادِ باز مشخصاتِ قابل‌استفاده‌ای ندارد. |
 
 Approved before: §40 `unpriced` «ریسک XAUUSD حساب نمی‌شود: ژورنال ابزاری برای آن ندارد.» (deleted — the two rows
-above say which of its two causes it is); §42 `unknown.unpriced` «ژورنال برای یک نمادِ باز ابزاری ندارد.»
+above say which of its two causes it is); §42 `unknown.unpriced` «ژورنال برای یک نمادِ باز ابزاری ندارد.»; `scaleDiffers`,
+as ruled here on 2026-10-12 and replaced by §57: «… یکی نیست؛ پس مشخصات این نماد باید برای این حساب دوباره ثبت شود.»
 
 ### The day sync's refusals, and the card form
 
@@ -2167,7 +2168,7 @@ The sentence after the colon is the connector's own and stays English (D-159), a
 
 As it was asked: «پوزیشن» here, as on the risk form and the terminal page — or another word?
 
-## 56. A plan from the calculator, and either/or scenarios (PLAN-1, migration 0030, D-519 …) — **PROPOSED, 2026-10-13: seventeen rows as the plan he approved that day wrote them, allowed in that plan and still his to correct; four rows never asked about; seven questions**
+## 56. A plan from the calculator, and either/or scenarios (PLAN-1, migration 0030, D-519 …) — **APPROVED by the owner, 2026-10-13: every row, with his seven answers below (applied in REVIEW-1, session 1); two rows changed by them and one sentence added**
 
 He sizes a position in «محاسبهٔ حجم» and turns it into a `#plan` with one button; the plan form then opens with the
 calculation in its boxes, and nothing is saved until he saves it. A plan may name the setup he means to take it with,
@@ -2184,7 +2185,7 @@ they are and are isolated left to right; a scenario's name is his own words in w
 
 The words are in `client/features/calculator/locale/fa.ts`, `client/features/scenarios/locale/fa.ts`,
 `client/features/open-plans/locale/fa.ts`, `client/features/day-sync/locale/fa.ts` and
-`client/features/live-guard/locale/fa.ts`, each marked PROPOSED. The phone's line for R20 is English, as every push
+`client/features/live-guard/locale/fa.ts`, and question 6's sentence in `client/features/cards/deletion/locale/fa.ts`. The phone's line for R20 is English, as every push
 is (D-159). **A run of repeated alerts has no words**: it reads `22:21–22:25 · R13a ×5` and the alert's own sentence.
 
 ### In «محاسبهٔ حجم»
@@ -2216,7 +2217,7 @@ connector, a closed market, another account's terminal: no line at all. `Bid` an
 | scenario `label` | the box for his own name of the alternative ("Sell high") | Scenario name | نام سناریو |
 | scenario `alternativeTo` | the select of the plan this one is an either/or with | Either/or with | جایگزینِ پلن |
 | scenario `analysis` | the select of the `#analysis` it was drawn from | From analysis | از تحلیل |
-| scenario `none` — **never asked** | the blank choice of both selects | None | هیچ‌کدام |
+| scenario `none` — **his answer to question 4** | the blank choice of both selects | None | هیچ‌کدام |
 | scenario `analysisKept` — **never asked** | the choice shown for an analysis the plan already names that is on another day, so saving never drops it | The analysis already linked | تحلیلی که قبلاً وصل شده |
 
 ### On a `#plan`'s card
@@ -2224,9 +2225,9 @@ connector, a closed market, another account's terminal: no line at all. `Bid` an
 | key | where | English | Farsi |
 |---|---|---|---|
 | scenario `siblings(names)` | a quiet line under the position: the other plans of its group, each by his name for it, or `#plan 14:20` | Either/or with: … | جایگزین‌ها: … |
-| scenario `notTaken` | on a plan still open whose alternative was filled | Not taken — the other scenario was filled. | گرفته نشد — سناریوی دیگر اجرا شد. |
-| scenario `deleteOrderReminder` | after it, on the same line | If its pending order is still in MetaTrader, delete it there. The journal never touches orders. | اگر سفارش آن هنوز در متاتریدر هست، همان‌جا حذفش کنید. این برنامه به سفارش‌ها دست نمی‌زند. |
-| scenario `drawnFrom(time)` — **never asked** | a quiet line: the analysis it was drawn from, when that card is on the day shown | From the analysis of 14:20 | از تحلیل ساعت 14:20 |
+| scenario `notTaken` — ***changed*, question 2** | on a plan still open whose alternative was filled | Not taken — the other scenario was filled. | گرفته نشد — سناریوی دیگر پر شد. |
+| scenario `deleteOrderReminder` — ***changed*, question 3** | after it, on the same line | If its pending order is still in MetaTrader, delete it there. The journal never touches orders. | اگر سفارش معلق آن هنوز در متاتریدر هست، همان‌جا حذفش کنید. این برنامه به سفارش‌ها دست نمی‌زند. |
+| scenario `drawnFrom(time)` — **his answer to question 5** | a quiet line: the analysis it was drawn from, when that card is on the day shown | From the analysis of 14:20 | از تحلیل ساعت 14:20 |
 | scenario `drawnFromAnother` — **never asked** | the same line when that analysis is on another day | From an analysis of another day | از تحلیل یک روز دیگر |
 
 The plan's setup is shown with §48's own `line.setup` — «ستاپ SP2L v1.0» — exactly as on a `#trade`.
@@ -2239,13 +2240,31 @@ The plan's setup is shown with §48's own `line.setup` — «ستاپ SP2L v1.0�
 | guard `rule.R20(symbols)` | the live guard's strip and his phone: two either/or plans each with an open position (level 2) | Two alternatives of one scenario are open at once (XAUUSD): possible hedge or double risk. | دو سناریوی جایگزین هم‌زمان باز هستند (XAUUSD): احتمال هج یا ریسک دوبرابر. |
 | sync `matchesPlan(time)` | on a pending order's row that is exactly a plan he wrote, in place of §29's `twin` sentence; the row's own choice is then «وصل به …» (§30), chosen by default | Same as the plan you wrote at 22:10: it will be linked, not written again. | با پلنی که ساعت 22:10 نوشتید یکی است: به همان وصل می‌شود و دوباره نوشته نمی‌شود. |
 
-**Reused, not new, and his to confirm:** destroying an `#analysis` that plans were drawn from now shows §19's own
-permanent-delete sentence with the plan's hashtag — «2 #plan از این #analysis ثبت شده‌اند. پیوندشان با آن از بین می‌رود و
-دیگر برنمی‌گردد.» — and the day's «حذف همه» counts such a plan in its «… کارت در روزهای دیگر به این‌ها وصل است» line, whose
-two examples (a trade from a plan, a result of a trade) do not name it. Both counts are true (rule 6); no word was
-written or changed for them.
+### Destroying an `#analysis` that plans were drawn from
 
-To ask:
+| key | where | English | Farsi |
+|---|---|---|---|
+| deletion `permanent.drawn(count, hashtag, from)` — **new, his answer to question 6** | the permanent-delete dialog of an `#analysis`, in place of §19's `linked` («… ثبت شده‌اند»), which stays for a `#trade` recorded from a `#plan` | 2 #plan were drawn from this #analysis. Their link to it will be lost, and cannot be put back. | 2 #plan از این #analysis ساخته شده‌اند. پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد. |
+
+For one plan the sentence follows §19's own singular: «1 #plan از این #analysis ساخته شده است. پیوندش با آن از بین می‌رود و
+دیگر برنمی‌گردد.» — **not asked; his sentence put in the singular, and his to correct.** The day's «حذف همه» still counts
+such a plan in its «… کارت در روزهای دیگر به این‌ها وصل است» line, whose two examples (a trade from a plan, a result of a
+trade) do not name it; that line is §36's and was not part of his answer.
+
+**Answered in REVIEW-1's brief (2026-10-13):**
+1. → **«جایگزین»**, not «یا این یا آن». The rows stand.
+2. → **«پر شد»** wherever a plan's order filled — «گرفته نشد — سناریوی دیگر پر شد.» — consistent with §53's «پر نشد».
+3. → **«سفارش معلق»** for a pending order. Applied to `deleteOrderReminder`, the one row asked about. **Not touched:**
+   the day sync's approved sentences that say «سفارش» alone (§29, §30, §44, §47) — they name an order row of the
+   panel and were ruled on their own; whether they change too is his to say.
+4. → **«هیچ‌کدام»**.
+5. → **«از تحلیل ساعت 14:20»**, keeping «ساعت».
+6. → **a sentence of its own**: «2 #plan از این #analysis ساخته شده‌اند. پیوندشان با آن از بین می‌رود و دیگر برنمی‌گردد.»
+7. → **«(2 ثانیه پیش)»** and **«هج»**.
+
+`analysisKept` and `drawnFromAnother` were never asked about by number; they are approved with "all rows".
+
+As they were asked:
 1. Either/or alternatives: «جایگزین» («جایگزینِ پلن», «جایگزین‌ها: …», «پلن‌های جایگزین») — or «یا این یا آن»?
 2. A plan whose order filled: «اجرا شد» («سناریوی دیگر اجرا شد») — or «پر شد»?
 3. A pending order: «سفارش» alone, as written — or «سفارش معلق»?
@@ -2254,7 +2273,7 @@ To ask:
 6. «ثبت شده‌اند» for plans *drawn from* an analysis, in the reused delete sentence above — or a sentence of its own?
 7. The quote's age: «(2 ثانیه پیش)» — or «(2 ثانیه قبل)»? And «هج» for a hedge in R20 — or «پوشش»?
 
-## 57. §52's fourth sentence, reworded so it no longer names a step the app cannot take (PLAN-1, D-534) — **PROPOSED, 2026-10-13, for his ruling in the next session; NOT applied: `guard.scaleDiffers` in `client/features/live-guard/locale/fa.ts` still holds §52's text, word for word**
+## 57. §52's fourth sentence, reworded so it no longer names a step the app cannot take (PLAN-1, D-534) — **RULED by the owner, 2026-10-13: C (applied in REVIEW-1, session 1, to `guard.scaleDiffers` and its English twin; §52's row marked *changed, §57*)**
 
 §52's fourth answer ends «… پس مشخصات این نماد باید برای این حساب دوباره ثبت شود.» — "so this symbol's specification must
 be registered again for this account". The app writes a definition once and has no way to write it again (D-481, D-483),
@@ -2263,16 +2282,34 @@ asked for that step to be built; in the session's dialog he parked it ("Item 8 i
 tells me to register the specification again — propose the Farsi, I approve it in the next session").
 
 So the sentence is the thing that changes. Three proposals — each keeps §52's first half, his own, untouched, and
-replaces only the consequence. None is in the code.
+replaces only the consequence. C is in the code; A and B are kept here as they were proposed.
 
 | | English | Farsi |
 |---|---|---|
 | as §52 has it today | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales; so this symbol's specification must be registered again for this account. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست؛ پس مشخصات این نماد باید برای این حساب دوباره ثبت شود. |
 | **A — says why, and that there is no step (proposed)** | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. A specification is registered once, and this app cannot register it again yet. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. مشخصات یک بار ثبت می‌شود و این برنامه هنوز راهی برای ثبت دوباره ندارد. |
 | B — says why, and stops | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. |
-| C — says why, and what still works | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. The guard's other rules still run. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. بقیهٔ قاعده‌های نگهبان کار می‌کنند. |
+| **C — says why, and what still works (his ruling)** | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. The guard's other rules still run. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. بقیهٔ قاعده‌های نگهبان کار می‌کنند. |
 
-To ask:
+**Answered in REVIEW-1's brief (2026-10-13):** → **C**, word for word: «ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این
+حساب با مقیاس ترمینال یکی نیست. بقیهٔ قاعده‌های نگهبان کار می‌کنند.»
+
+As it was asked:
 1. A, B or C — or his own sentence?
 2. Whichever he chooses is applied to `guard.scaleDiffers` in the session that follows his ruling, and §52's row is then
    marked *changed, §57*. Until then the app says what §52 says.
+
+## 58. The calculator's entry, started from MetaTrader's quote (REVIEW-1 session 1, D-537) — **the first row is the owner's own wording (his brief of 2026-10-13); the second is PROPOSED**
+
+In «محاسبهٔ حجم», an empty entry box is filled once from the terminal's quote — Ask for a buy, Bid for a sell — and
+two small buttons under the prices put the current Bid or Ask in on his press. The buttons show `Bid` and `Ask`,
+MetaTrader's own names, Latin in both languages as §53 and §56 have them; only their accessible name is a sentence.
+The words are in `client/features/calculator/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| calculator `entryFromMetaTrader` — **his own wording** | a quiet mark under the prices, only while the entry box still holds what the quote put there; gone at his first keystroke | From MetaTrader | از متاتریدر |
+| calculator `entryFrom(side)` — **PROPOSED** | the accessible name of each of the two buttons (what a screen reader says; the button itself shows `Bid` or `Ask`) | Put Ask in Entry | گذاشتن Ask در ورود |
+
+To ask:
+1. The buttons' name for a screen reader: «گذاشتن Ask در ورود» — or «Ask را در ورود بگذار»?

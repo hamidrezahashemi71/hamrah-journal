@@ -221,7 +221,7 @@ test('an open symbol the account does not define, and one it defines at another 
   const status = page.locator('[data-guard="watching"]')
   await expect(status.locator('[data-guard-unpriced]')).toHaveText([
     'Risk is not computed for BTCUSD: this account does not define it. Define it from MetaTrader, on the MetaTrader page.',
-    'Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales.',
+    'Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. The guard’s other rules still run.',
   ])
   await expect(page.locator('[data-budget]')).toHaveText('Daily risk budget 1,000.00 USD · risk used is unknown: this account has no usable definition of an open symbol.')
 
@@ -229,7 +229,7 @@ test('an open symbol the account does not define, and one it defines at another 
   await page.unroute('**/api/live/accounts/*/alerts*')
   await answerAlerts(page, [], guard.state === 'watching' ? { ...guard, unpriced: ['XAUUSD'], scale_differs: ['XAUUSD'] } : guard)
   await page.reload()
-  await expect(status.locator('[data-guard-unpriced]')).toHaveText(['Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales.'])
+  await expect(status.locator('[data-guard-unpriced]')).toHaveText(['Risk is not computed for XAUUSD: this account’s definition and the terminal quote it at different scales. The guard’s other rules still run.'])
 })
 
 test('today’s alerts are read again on the guard’s beat, and a new one appears without a reload', async ({ page }) => {

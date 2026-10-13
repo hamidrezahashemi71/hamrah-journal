@@ -1,9 +1,14 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { BLANK_FILL_COLUMNS } from '../../shared/day-sync/proposal.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
+import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
 import { dayAttachments } from '../http/day-attachments.ts'
-import { INSTANT, makeAccount, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import { INSTANT, makeAccount, makeCardOfKind, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createAccount } from './accounts.ts'
 import { listAlertsNaming, recordAlert } from './alert-events.ts'
@@ -23,6 +28,10 @@ import { listNotesByTicket } from './trade-reasons.ts'
  * Red-proofs, each run against this file alone (five): `setup_id` added to `BLANK_FILL_COLUMNS`; `mistake_tags` added
  * to the stop fill's list; a leg not given its first leg's setup; a deleted first leg's setup still counted; an alert
  * of another account read — each turned a case below red.
+ *
+ * And three for the plan link's setup (D-536): `trade.setup_id IS NULL` taken out of `inheritPlanSetup` (his "no setup"
+ * was replaced); the call made for every fill rather than the one that sets the link (the form-linked card was tagged);
+ * a second `SET setup_id` written in another repository file (the one-writer case named it).
  */
 const OWNER_COLUMNS = ['setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags'] as const
 const his = { setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 3: 'NO' }, plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'] } as const
@@ -61,6 +70,46 @@ describe('the columns a sync may fill', () => {
     const stopped = fillStops(temp.db, { card_id: card.id, ticket: 'DEAL:70', values: { stop_price_scaled: 438_941, stop_source: 'ORDER', stop_set_broker_time: '2026-10-12T11:00:00', target_price_scaled: 440_354 } }, AT)
     expect(stopped).toMatchObject({ ...his, stop_price_scaled: 438_941, stop_source: 'ORDER', target_price_scaled: 440_354 })
     expect(fillBlanks(temp.db, { card_id: card.id, values: { mt5_position_ticket: 'POSITION:8' } }, AT).mt5_position_ticket).toBe('POSITION:7')
+  })
+})
+
+/**
+ * **The one exception, and how narrow it is** (owner's ruling, 2026-10-13, D-536): the write that sets a trade's plan
+ * link carries the plan's setup into a trade that names none. `setup_id` is still in neither fill list (the first case
+ * above), and the other three columns are still written by nothing but his form.
+ */
+describe('the setup a plan link carries', () => {
+  const planWith = (accountId: string, setupId: string | null) =>
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { direction: 'LONG', setup_id: setupId }))
+
+  it('is the only one of his four the link writes, and only into a blank', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const plan = planWith(account.id, 'SP2L@1.0')
+    const blank = createCard(temp.db, makeTradeCard(account.id))
+    expect(fillBlanks(temp.db, { card_id: blank.id, values: { from_plan_card_id: plan.id } }, AT)).toEqual({
+      ...blank, from_plan_card_id: plan.id, setup_id: 'SP2L@1.0', updated_at: AT,
+    })
+
+    const decided = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), setup_id: 'NONE', checklist_answers: null }))
+    fillBlanks(temp.db, { card_id: decided.id, values: { from_plan_card_id: plan.id } }, AT)
+    expect(getCard(temp.db, decided.id)).toMatchObject({ setup_id: 'NONE', plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'] })
+  })
+
+  it('is not carried by a fill that sets no link, nor called again for a card already linked', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const plan = planWith(account.id, 'SP2L@1.0')
+    // Linked by the form, his setup left blank: a later fill of the ticket is not the link, and tags nothing.
+    const linked = createCard(temp.db, makeTradeCard(account.id, { from_plan_card_id: plan.id }))
+    fillBlanks(temp.db, { card_id: linked.id, values: { mt5_ticket: 'DEAL:70', from_plan_card_id: plan.id } }, AT)
+    expect(getCard(temp.db, linked.id)).toMatchObject({ mt5_ticket: 'DEAL:70', setup_id: null })
+  })
+
+  it('has one writer outside his form: no other statement in the server sets the column', () => {
+    const writers = sourceFilesUnder('server')
+      .filter((path) => !path.endsWith('.test.ts') && !path.startsWith('server/test-support/'))
+      // Anywhere in the SET list of an UPDATE of cards, within one literal: `SET updated_at = ?, setup_id = ?` is a writer too.
+      .filter((path) => /UPDATE\s+cards\b[^`'"]*\bSET\b[^`'"]*\bsetup_id\s*=/.test(readFileSync(join(ROOT, path), 'utf8')))
+    expect(writers).toEqual(['server/repository/card-link.ts'])
   })
 })
 

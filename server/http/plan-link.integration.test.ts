@@ -178,6 +178,25 @@ describe('POST /api/cards/:id/plan-link', () => {
     expect(await openPlanIds(accountId)).toEqual([])
   })
 
+  /**
+   * **The link carries the plan's setup into a trade that names none** (owner's ruling, 2026-10-13, D-536) — and only
+   * that: the case above still holds for a plan with no setup. Red first, against this file alone: with `fillBlanks`
+   * not calling `inheritPlanSetup`, the first trade's setup stayed null.
+   */
+  it('gives the trade the setup its plan names when it names none, and never replaces one he set', async () => {
+    const accountId = await anAccount()
+    const plan = await created('/api/cards', { account_id: accountId, kind: 'PLAN', body: '', timeframe: null, ...A_POSITION, setup_id: 'SP2L@1.0' })
+    const untagged = await aTrade(accountId)
+    const before = getCard(temp.db, untagged.id)
+    expect((await link(untagged.id, { plan_id: plan.id })).status).toBe(201)
+    expect(getCard(temp.db, untagged.id)).toEqual({ ...before, from_plan_card_id: plan.id, setup_id: 'SP2L@1.0', updated_at: AT })
+
+    // "No setup (discretionary)" is his decision; a blank is not. Only the blank is filled.
+    const decided = await created('/api/cards', { account_id: accountId, kind: 'TRADE', body: '', timeframe: null, setup_id: 'NONE' })
+    expect((await link(decided.id, { plan_id: plan.id })).status).toBe(201)
+    expect(getCard(temp.db, decided.id)).toMatchObject({ from_plan_card_id: plan.id, setup_id: 'NONE' })
+  })
+
   it('refuses a second plan with a 400 that says why, and the link is unchanged — once set, it stays', async () => {
     const accountId = await anAccount()
     const plan = await aPlan(accountId)

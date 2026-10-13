@@ -3,9 +3,9 @@ import type { RemovedTicket } from '../../shared/schemas/deleted-ticket.ts'
 import type { BrokerClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS } from './card-columns.ts'
-import { fillBlanks, type BlankFill } from './card-link.ts'
+import { fillBlanks, inheritPlanSetup, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
-import { createCard } from './cards.ts'
+import { createCard, getCard } from './cards.ts'
 import { listDestroyedTickets } from './deleted-tickets.ts'
 import { insertBrokerClosure } from './plan-closures.ts'
 import { visible } from './card-visibility.ts'
@@ -38,7 +38,7 @@ export type SyncWrite =
 export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updatedAt: string): Card[] {
   const write = db.transaction((all: readonly SyncWrite[]) =>
     all.flatMap((one): Card[] => {
-      if ('create' in one) return [createCard(db, one.create)]
+      if ('create' in one) return [createdWithItsPlanSetup(db, one.create)]
       if ('fill' in one) return [fillBlanks(db, one.fill, updatedAt)]
       if ('stops' in one) return [fillStops(db, one.stops, updatedAt)]
       insertBrokerClosure(db, { ...one.close, created_at: updatedAt })
@@ -48,6 +48,15 @@ export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updated
   return write(writes)
 }
 
+/**
+ * A card the sync writes already linked to a plan — the fill of a pending order — takes that plan's setup in the same
+ * transaction (D-536): the link is set by the INSERT, so `fillBlanks` never sees it.
+ */
+function createdWithItsPlanSetup(db: Db, card: Card): Card {
+  const created = createCard(db, card)
+  if (created.from_plan_card_id === null || !inheritPlanSetup(db, created.id, created.updated_at)) return created
+  return getCard(db, created.id) ?? created
+}
 
 /**
  * **Every live card in the account that holds a MetaTrader ticket, of any kind** — what the day sync counts as

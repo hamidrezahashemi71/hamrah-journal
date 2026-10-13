@@ -10,8 +10,12 @@ import { MoneyField } from '../cards/CardFields.tsx'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { CALCULATOR_WORDS } from './locale/index.ts'
+import { EntryFromQuote } from './EntryFromQuote.tsx'
+import { openingSymbol, readLastSymbol, writeLastSymbol } from './entryFromQuote.ts'
 import { planSeedOf } from './planSeed.ts'
 import { QuoteLine } from './QuoteLine.tsx'
+import { useEntryFromQuote } from './useEntryFromQuote.ts'
+import { useQuote } from './useQuote.ts'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
 import { BreakEvenFigure, RiskReadout } from '../cards/risk/RiskReadout.tsx'
@@ -19,7 +23,6 @@ import { checksOf, RiskPlanNote, RrPlanNote } from '../cards/risk/PositionNotes.
 import type { Thresholds } from '../../../shared/position-checks.ts'
 import { parseRiskMoneyMinor } from '../cards/risk/format.ts'
 import { useRiskDraft } from '../cards/risk/useRiskDraft.ts'
-import { soleSymbol } from '../cards/risk/symbol.ts'
 import styles from './ScratchCalculator.module.css'
 
 /** Whether it is open — and the sidebar's press that opens it (D-367). */
@@ -43,8 +46,8 @@ export { useCalculatorOpen } from './calculatorRequests.ts'
  * The one thing that had to move to make that true was `PositionFields`' prop type, which asked for a
  * whole card form it never read (see `PositionFieldsSource`).
  *
- * No draft either: a draft protects work, and nothing here is work — it is a question, and closing
- * the dialog is how he says he has his answer.
+ * No draft either: nothing here is a record — it is a question, and closing the dialog is how he says he
+ * has his answer. It is still closed only on purpose: «بستن», ×, or Esc while the boxes are empty (D-538).
  *
  * ## The one way out that leads to a card (PLAN-1)
  *
@@ -79,12 +82,14 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
   const common = useWords(COMMON_WORDS)
 
   /**
-   * `undefined` until he picks, so the single instrument is offered — **only when it is the only one**
-   * (`soleSymbol`, D-273, D-305); with two the box starts empty and the prices wait. `null` once he picks
-   * "—", which is then what the box shows rather than snapping back to the default he just moved away from.
+   * `undefined` until he picks, so the single instrument is offered — when it is the only one (D-273) — or, with
+   * several, the one he used here last (`openingSymbol`); never used here, the box starts empty and the prices wait.
+   * `null` once he picks "—", which is then what the box shows rather than snapping back to what he moved away from.
    */
   const [chosen, setChosen] = useState<string | null | undefined>(undefined)
-  const symbol = chosen === undefined ? soleSymbol(instruments) : chosen
+  // With several symbols, the one he used here last (D-537) — read once, when the calculator opens.
+  const [lastUsed] = useState(() => readLastSymbol(() => window.localStorage, accountId))
+  const symbol = chosen === undefined ? openingSymbol(instruments, lastUsed) : chosen
   const instrument = definitionFor(instruments, symbol)
 
   const [accountText, setAccountText] = useState(() =>
@@ -98,6 +103,22 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
   const seed = planSeedOf({ symbol, draft: risk.draft, derived: risk.derived })
   const needsId = useId()
 
+  // MetaTrader's quote, read once for both the line and the entry: it starts the entry, until he types in it (D-537).
+  const fresh = useQuote(accountId, instrument === null ? null : symbol)
+  const entry = useEntryFromQuote({
+    symbol: instrument === null ? null : symbol,
+    direction: risk.draft.direction,
+    entryText: risk.texts.entry,
+    quote: fresh?.quote ?? null,
+    setEntry: (text) => { risk.setText('entry', text) },
+    emptyPrices: () => { risk.restore({ riskPct: risk.texts.riskPct }, risk.draft.direction, instrument?.price_scale ?? null) },
+  })
+  /** A box of the position, typed in by him: from here on the quote fills nothing, and Esc closes nothing (D-538). */
+  const typeIn: typeof risk.setText = (field, text) => {
+    entry.typed()
+    risk.setText(field, text)
+  }
+
   const position: PositionFieldsSource = {
     instruments,
     instrument,
@@ -106,6 +127,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
       // Same reason as on a card: one integer is a different price at a different scale.
       // From no symbol at all there is no price to reinterpret, so the risk he typed stays (D-305).
       if (next !== symbol && symbol !== null) risk.reset()
+      if (next !== null) writeLastSymbol(() => window.localStorage, accountId, next)
       setChosen(next)
     },
     // A question always has a position — there is nothing else to ask — so the defaults are shown.
@@ -113,7 +135,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
     direction: risk.draft.direction,
     draft: risk.draft,
     texts: risk.texts,
-    setText: risk.setText,
+    setText: typeIn,
     setDirection: risk.setDirection,
   }
 
@@ -121,7 +143,10 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
     <Dialog
       open
       title={words.title}
-      // Nothing to lose, so a click beside it may close it — unlike the card form (D-033's `explicit`).
+      // A click beside it never closes it, and Esc only while he has typed no price or size (D-538) — what the quote
+      // and the form's own starting values put there is not his. It saves nothing, but half a calculation is work.
+      dismiss="explicit"
+      escapeWhen={() => entry.untouched}
       onClose={onClose}
       footer={
         <>
@@ -139,8 +164,9 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
       <p className={styles.note}>{words.note}</p>
 
       <PositionFields position={position} errors={NO_ERRORS} />
-      {/* MetaTrader's own Bid and Ask beside the entry he typed — while fresh, and never part of the plan (PLAN-1). */}
-      <QuoteLine accountId={accountId} symbol={instrument === null ? null : symbol} direction={risk.draft.direction} entryScaled={risk.draft.entryScaled} />
+      <EntryFromQuote marked={entry.fromMetaTrader} onPut={fresh === null ? null : entry.put} />
+      {/* MetaTrader's own Bid and Ask beside the entry — while fresh (PLAN-1); stored nowhere, like the box's start. */}
+      <QuoteLine fresh={fresh} direction={risk.draft.direction} entryScaled={risk.draft.entryScaled} />
 
       {instruments.length > 0 && (
         <RiskGroup legend={riskWords.groups.plan}>
@@ -178,7 +204,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
             <VolumeField
               label={riskWords.fields.volumeLots}
               value={risk.texts.volume}
-              onChange={(text) => { risk.setText('volume', text) }}
+              onChange={(text) => { typeIn('volume', text) }}
               hint={riskWords.hints.computed}
             />
           </RiskPair>

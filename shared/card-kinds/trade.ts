@@ -115,8 +115,10 @@ export const TradePayloadSchema = z.strictObject({
   /**
    * **How the trade was taken — his decisions, every one advisory** (0023, session 6; `schemas/trade-review.ts`). The
    * setup with its version, that setup's entry checklist, "did I follow my plan?", and his mistakes. Null is "not
-   * answered", never "no": a trade the recorder writes holds none. They ride the form's ordinary PATCH, and **no sync
-   * and no recorder ever writes one** — none is in `BLANK_FILL_COLUMNS` or the stop fill, held by a guard test.
+   * answered", never "no". They ride the form's ordinary PATCH, and none is in `BLANK_FILL_COLUMNS` or the stop fill,
+   * held by a guard test. **One exception, his ruling of 2026-10-13 (D-536):** the write that links a trade to a plan
+   * gives it the plan's `setup_id` when it names none (`inheritPlanSetup`) — so a trade the recorder writes from his
+   * plan's order holds the plan's setup, and still none of the other three.
    */
   setup_id: SetupIdSchema.nullable().default(null),
   checklist_answers: ChecklistAnswersSchema.nullable().default(null),

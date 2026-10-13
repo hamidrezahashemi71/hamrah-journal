@@ -239,6 +239,23 @@ describe('an order that is a plan he already wrote, in an either/or group', () =
     expect(getCard(temp.db, sell.id)).toEqual(sell)
   })
 
+  /**
+   * **The trade written from his plan's order opens with his plan's setup** (owner's ruling, 2026-10-13, D-536). The
+   * link is set by the INSERT here, so this is the path `fillBlanks` never sees. Only the setup: the other three are
+   * about the trade he took. Red first, against this file alone: with `createdWithItsPlanSetup` reduced to
+   * `createCard`, the trade's setup was null.
+   */
+  it('gives the trade it writes the setup his plan names — and nothing else of his, and none of it in the preview', async () => {
+    const { preview, send, cards } = await twoAlternatives()
+    const seen = await preview()
+    // The setup is in no row, no fill and so no fingerprint: the preview does not know the column exists.
+    expect(JSON.stringify(seen)).not.toMatch(/setup_id|SP2L/)
+
+    expect((await send(seen.fingerprint, { ticked: ['DEAL:900000011'], linked: ['ORDER:900000010'], with_plan: [] })).status).toBe(201)
+    expect(cards()).toHaveLength(1)
+    expect(cards()[0]).toMatchObject({ kind: 'TRADE', setup_id: 'SP2L@1.0', checklist_answers: null, plan_adherence: null, mistake_tags: null })
+  })
+
   it('leaves the alternative open beside a sibling that is now filled — what "not taken" is derived from', async () => {
     const { account, preview, send, buy, sell } = await twoAlternatives()
     expect(listScenarioMembers(temp.db, account.id).map((member) => [member.id, member.state])).toEqual([[buy.id, 'open'], [sell.id, 'open']])
@@ -338,6 +355,42 @@ describe('a #plan written after the #trade recorded from its order', () => {
 
     const after = await preview()
     expect(after.proposal?.ok === true && after.proposal.plan_links).toEqual([])
+  })
+
+  /**
+   * **The late link carries the plan's setup too — into a blank, once** (D-536). The plan is in the journal holding the
+   * order's ticket and naming a setup; the trade was recorded at the entry. Red first, against this file alone: with
+   * `fillBlanks` not calling `inheritPlanSetup`, the first case's setup stayed null.
+   */
+  describe('and the plan names a setup', () => {
+    const linkedTo = async (planSetup: string | null, tradeSetup: string | null): Promise<Card | null> => {
+      const { account, preview, apply } = await journal(PLAN_AND_TRADE)
+      createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
+        day: DAY, occurred_at: '2026-10-06T11:30:00+03:30', mt5_ticket: 'ORDER:900000010', plan_source: 'PENDING_ORDER', setup_id: planSetup,
+      }))
+      const trade = recorded(account.id, { setup_id: tradeSetup })
+      const seen = await preview()
+      expect((await apply(seen.fingerprint, [])).status).toBe(201)
+      const after = getCard(temp.db, trade.id)
+      expect(after?.from_plan_card_id).not.toBeNull()
+      return after
+    }
+
+    it('gives it to a trade that names none', async () => {
+      expect(await linkedTo('SP2L@1.0', null)).toMatchObject({ setup_id: 'SP2L@1.0', checklist_answers: null, plan_adherence: null, mistake_tags: null })
+    })
+
+    it('never replaces the setup he set — "no setup" is a decision, not a blank', async () => {
+      expect((await linkedTo('SP2L@1.0', 'NONE'))?.setup_id).toBe('NONE')
+    })
+
+    it('takes the plan’s own "no setup" as the plan’s decision', async () => {
+      expect((await linkedTo('NONE', null))?.setup_id).toBe('NONE')
+    })
+
+    it('leaves the trade untagged when the plan names none', async () => {
+      expect((await linkedTo(null, null))?.setup_id).toBeNull()
+    })
   })
 
   /** His edit of the trade between the preview and the confirm changes what was shown: a 409, as for any other row. */

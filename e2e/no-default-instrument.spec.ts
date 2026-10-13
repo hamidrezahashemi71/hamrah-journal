@@ -39,7 +39,7 @@ test('a new plan starts on no instrument, with the price boxes inert and saying 
     await expect(box(page, label)).toHaveAttribute('placeholder', '0.0')
   }
 
-  await page.keyboard.press('Escape')
+  await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click()
   await dialogClosed(page)
 })
 

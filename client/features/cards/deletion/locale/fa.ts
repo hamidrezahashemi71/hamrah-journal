@@ -70,6 +70,13 @@ const fa = {
         count === 1 ? ' ثبت شده است. پیوندش' : ' ثبت شده‌اند. پیوندشان',
         ' با آن از بین می‌رود و دیگر برنمی‌گردد.',
       ),
+    // §56, his answer to question 6 (2026-10-13): a sentence of its own for plans drawn from an analysis — «ساخته», not «ثبت».
+    drawn: (count: number, hashtag: string, from: string): ReactNode =>
+      sentence(
+        ltr(String(count)), ' ', ltr(hashtag), ' از این ', ltr(from),
+        count === 1 ? ' ساخته شده است. پیوندش' : ' ساخته شده‌اند. پیوندشان',
+        ' با آن از بین می‌رود و دیگر برنمی‌گردد.',
+      ),
     linkedDeleted: (count: number, hashtag: string): ReactNode =>
       sentence(ltr(String(count)), ' ', ltr(hashtag), ' حذف‌شده هم به آن پیوند دارد و اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     // §31, re-ruled by the owner 2026-10-08 (23B-2), word for word — and the singular approved as written, 23B-3:

@@ -90,6 +90,25 @@ test('a plan a trade was recorded from says the link will be lost — and Keep i
   expect((await page.request.get(`/api/cards/${plan.id}/permanent-counts`)).status()).toBe(200)
 })
 
+/** §56, question 6: plans are *drawn from* an analysis, and the sentence says so — not "recorded from". */
+test('an analysis two plans were drawn from says so in its own sentence', async ({ page }) => {
+  await openADay(page, 'Destroy an analysis')
+  const accountId = accountOnPage(page)
+  const { today } = todayAndYesterday()
+  const analysis = await postCard(page, { account_id: accountId, kind: 'ANALYSIS', day: today, body: 'range, both sides' })
+  await postCard(page, { ...goldPlan(accountId, today, 439_000, 10), analysis_card_id: analysis.id })
+  await postCard(page, { ...goldPlan(accountId, today, 438_000, 10), analysis_card_id: analysis.id })
+
+  const row = await deleteAndReveal(page, analysis.id)
+  await row.getByRole('button', { name: 'Delete permanently…' }).click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByText(/2\s*#plan\s*were drawn from this\s*#analysis\. Their link to it will be lost, and cannot be put back\./)).toBeVisible()
+  await expect(dialog.getByText(/recorded from/)).toHaveCount(0)
+
+  await dialog.getByRole('button', { name: 'Keep it' }).click()
+  await dialogClosed(page)
+})
+
 test('a deleted #result is destroyed and the balance stays where the delete put it', async ({ page }) => {
   await openADay(page, 'Destroy a result')
   const accountId = accountOnPage(page)

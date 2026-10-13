@@ -158,7 +158,10 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
   const from = getCardKind(card.kind).hashtag
   // The kind recorded *from* this one, or drawn from it (0030: a plan, from an analysis) — the registry's answer, never
   // named here (ARCHITECTURE.md §3). One card is pointed at through one of the two, and the count holds both.
-  const linked = (kindRecordedFrom(card.kind) ?? kindDrawnFrom(card.kind))?.hashtag ?? null
+  const recorded = kindRecordedFrom(card.kind)
+  const linked = (recorded ?? kindDrawnFrom(card.kind))?.hashtag ?? null
+  // "Recorded from" and "drawn from" are two sentences (§56, question 6); which link it is, is the registry's answer.
+  const linkedLine = recorded === null ? words.drawn : words.linked
   // The kind that settles this one — a trade's results (23B-1d) — the registry's answer too.
   const settling = kindSettledBy(card.kind)?.hashtag ?? null
   const { holding, kept, oldest } = loss.backups
@@ -180,7 +183,7 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
           )
         : (
             <>
-              {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{words.linked(loss.linked.live, linked, from)}</p>}
+              {linked !== null && loss.linked.live > 0 && <p className={styles.line}>{linkedLine(loss.linked.live, linked, from)}</p>}
               {linked !== null && loss.linked.deleted > 0 && (
                 <p className={styles.line}>{words.linkedDeleted(loss.linked.deleted, linked)}</p>
               )}

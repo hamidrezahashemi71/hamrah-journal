@@ -74,7 +74,7 @@ const words = {
     notDefined: (symbols: string): ReactNode =>
       `Risk is not computed for ${symbols}: this account does not define it. Define it from MetaTrader, on the MetaTrader page.`,
     scaleDiffers: (symbols: string): ReactNode =>
-      `Risk is not computed for ${symbols}: this account’s definition and the terminal quote it at different scales.`,
+      `Risk is not computed for ${symbols}: this account’s definition and the terminal quote it at different scales. The guard’s other rules still run.`,
     /** The budget line (5L-B1, §42): B, the risk used and what is left — or why the risk used is not known. */
     budget: (budget: string, used: string, left: string): ReactNode => `Daily risk budget ${budget} · used ${used} · left ${left}.`,
     budgetUnknown: (budget: string, reason: string): ReactNode => `Daily risk budget ${budget} · risk used is unknown: ${reason}`,

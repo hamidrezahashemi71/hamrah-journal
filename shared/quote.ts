@@ -16,7 +16,8 @@ import { IsoInstantSchema, ScaledPriceSchema } from './schemas/primitives.ts'
  *
  * > A live quote may be an input to a form. It is never a stored fact, and never an input to a derived journal value.
  *
- * So a quote is shown and nothing else: it is in no seed, no card, no draft and no figure of the journal. And the
+ * So a quote is shown, and may start the calculator's entry box (D-537) — text in a box he sees and can change, as
+ * if he had typed it. The quote itself is in no card, no draft and no figure the journal derives on its own. And the
  * expensive failure is **a stale quote shown as live** — he sizes a position off a number that is no longer true. So:
  *
  * - **every quote carries how old it is**, measured from the quote's OWN time (`symbol_info`'s `time`, on the broker's

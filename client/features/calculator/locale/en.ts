@@ -23,6 +23,10 @@ const en = {
   quoteAbove: (difference: string, side: string): ReactNode => `Your entry is ${difference} above ${side}.`,
   quoteBelow: (difference: string, side: string): ReactNode => `Your entry is ${difference} below ${side}.`,
   quoteEqual: (side: string): ReactNode => `Your entry is at ${side}.`,
+  /** The entry box holds what the quote put there, untouched (`FARSI_COPY_REVIEW.md` §58). */
+  entryFromMetaTrader: 'From MetaTrader',
+  /** The accessible name of the two small buttons; what they show is the side's own name. */
+  entryFrom: (side: string): string => `Put ${side} in Entry`,
 }
 
 export default en
