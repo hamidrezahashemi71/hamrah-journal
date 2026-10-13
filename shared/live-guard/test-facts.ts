@@ -68,6 +68,8 @@ export function facts(overrides: {
   legs?: GuardFacts['legs']
   /** Whether each closed position's `#trade` holds a reason (R17). */
   trades?: GuardFacts['trades']
+  /** The account's either/or groups, as position numbers (R20). */
+  scenarios?: GuardFacts['scenarios']
   now?: number
 } = {}): GuardFacts {
   // The baseline day, spelled out: no deals, nothing paid in, nothing floating. A case overrides what it is about.
@@ -98,6 +100,7 @@ export function facts(overrides: {
     stops: overrides.stops ?? { state: 'read', widenings: [] },
     legs: overrides.legs ?? [],
     trades: overrides.trades ?? new Map(),
+    scenarios: overrides.scenarios ?? [],
   }
 }
 

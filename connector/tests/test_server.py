@@ -31,6 +31,10 @@ class StubClient:
         self.asked.append(symbol)
         return self._answer()
 
+    def quote(self, symbol):
+        self.asked.append(symbol)
+        return self._answer()
+
     def deals(self, unix_from, unix_to):
         self.asked.append((unix_from, unix_to))
         return self._answer()
@@ -190,6 +194,28 @@ class TestSymbol:
     def test_an_mt5_fault_carries_no_conversion_reason(self, serve):
         status, body = request(serve(Mt5Error("symbol_info unavailable")) + "/symbol?name=XAUUSD")
         assert status == 502 and "reason" not in body
+
+
+class TestQuote:
+    """GET /quote (PLAN-1): the symbol's last Bid and Ask, read from the same call as /symbol."""
+
+    def test_answers_the_quote_and_passes_the_name_through(self, serve):
+        wire = {"symbol": "XAUUSD", "price_scale": 1000, "bid_scaled": 4150125, "ask_scaled": 4150371,
+                "quote_time": 1791311253, "account_login": 96938, "server": "FeneFX-Server"}
+        assert request(serve(wire) + "/quote?name=XAUUSD") == (200, wire)
+        assert serve.clients[-1].asked == ["XAUUSD"]
+
+    @pytest.mark.parametrize("query", ["", "?name=", "?name=%20%20", "?symbol=XAUUSD"])
+    def test_without_a_name_is_400_and_asks_nothing(self, serve, query):
+        url = serve({})
+        assert request(url + "/quote" + query)[0] == 400
+        assert serve.clients[-1].asked == []
+
+    def test_absent_terminal_is_503_and_a_price_off_the_grid_a_conversion_refusal(self, serve):
+        status, body = request(serve(TerminalAbsent("not running")) + "/quote?name=XAUUSD")
+        assert (status, body["reason"]) == (503, "terminal")
+        status, body = request(serve(NormalizeError("price does not fit")) + "/quote?name=XAUUSD")
+        assert (status, body["reason"]) == (502, "conversion")
 
 
 class TestDeals:

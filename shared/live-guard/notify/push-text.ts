@@ -86,6 +86,7 @@ const SENTENCES: Record<RuleId, Say> = {
   R19: (alert, read) => (alert.measured.reason === 'recording-failed'
     ? 'automatic recording did not run - open Sync this day'
     : `${read.symbol} ${read.count('position')} was not recorded automatically - open Sync this day`),
+  R20: (_alert, read) => `two alternatives of one scenario are open at once (${read.symbol}) - possible hedge or double risk`,
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

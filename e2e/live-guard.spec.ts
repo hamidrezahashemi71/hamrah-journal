@@ -290,6 +290,68 @@ test('a past day keeps its alerts as a record, with nothing said about now', asy
   await expect(page.locator('[data-guard]')).toHaveCount(0)
 })
 
+/**
+ * **Consecutive repeats of one alert are one row, opening to all of them** (PLAN-1 item 9) — and **R20's sentence**.
+ * His FeneFX evening of 2026-10-12, as the rows a guard wrote: R13a every minute for five minutes, the money his stops
+ * secured creeping up under one unchanged sentence; then two alternatives of one scenario both open.
+ *
+ * Display only: all six rows are in the page before and after, and the day's own count is the log's.
+ */
+test('five repeats of one alert read as one row that opens to the five, and R20 says what it saw', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard repeats', NO_RULES)
+  const lock = (number: number, secured_minor: number): AlertEvent =>
+    alertOf(accountId, today, number, { rule: 'R13a', level: 2, subject: '', step: number, measured: { secured_minor, lock_level_minor: 100_000, open_positions: 1 } })
+  const alerts = [
+    lock(1, 61_200), lock(2, 61_950), lock(3, 62_400), lock(4, 62_400), lock(5, 63_100),
+    alertOf(accountId, today, 6, { rule: 'R20', level: 2, subject: '386000101+386000102', measured: { symbol: 'XAUUSD', alternatives: 2 } }),
+  ]
+  await answerAlerts(page, alerts, watching(accountId, today))
+  await openDayOf(page, accountId, today)
+
+  const strip = page.locator('[data-alert-strip]')
+  const run = strip.locator('[data-alert-run="R13a"]')
+  await expect(run).toHaveCount(1)
+  await expect(run).toHaveAttribute('data-alert-run-count', '5')
+  // One line for the five: first minute to last, the rule and how many, and the sentence once.
+  await expect(run.locator('summary')).toHaveText('12:11–12:15R13a ×5Profit lock: your stops do not keep 1,000.00 USD yet.')
+  await expect(run.locator('summary')).toHaveAttribute('data-alert-level', '2')
+
+  // Every row is still in the page — six of them — and the five are folded away until he opens the run.
+  const rows = strip.locator('[data-alert]')
+  await expect(rows).toHaveCount(6)
+  await expect(run.locator('[data-alert]').first()).toBeHidden()
+  await expect(rows.last()).toHaveText('12:16R20Two alternatives of one scenario are open at once (XAUUSD): possible hedge or double risk.')
+  await expect(rows.last()).toBeVisible()
+
+  await run.locator('summary').click()
+  await expect(run.locator('[data-alert]')).toHaveText([1, 2, 3, 4, 5].map((minute) => `12:1${String(minute)}R13aProfit lock: your stops do not keep 1,000.00 USD yet.`))
+  await expect(run.locator('[data-alert]').last()).toBeVisible()
+
+  // And closed again by the same press: nothing was removed by looking.
+  await run.locator('summary').click()
+  await expect(run.locator('[data-alert]').first()).toBeHidden()
+  await expect(rows).toHaveCount(6)
+})
+
+/** A repeat that did not reach his phone is never folded away: it stands in a row of its own, saying so. */
+test('an alert that was not pushed breaks a run of repeats and stays in sight', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard repeats unsent', NO_RULES)
+  const alerts = [1, 2, 3, 4, 5].map((number) =>
+    alertOf(accountId, today, number, { rule: 'R13a', level: 2, subject: '', step: number, measured: { secured_minor: 61_200, lock_level_minor: 100_000, open_positions: 1 } }))
+  await answerAlerts(page, alerts, watching(accountId, today), [pushOf(alerts[2] as AlertEvent, 'unsent', 4014)])
+  await openDayOf(page, accountId, today)
+
+  const strip = page.locator('[data-alert-strip]')
+  await expect(strip.locator('[data-alert-run]')).toHaveCount(2)
+  await expect(strip.locator('[data-alert-run] summary')).toContainText(['12:11–12:12R13a ×2', '12:14–12:15R13a ×2'])
+  const alone = strip.locator('ul > [data-alert]').filter({ has: page.locator('[data-push="unsent"]') })
+  await expect(alone).toHaveCount(1)
+  await expect(alone).toBeVisible()
+  await expect(alone).toContainText('12:13R13a')
+})
+
 test.describe('in Farsi', () => {
   test.use({ storageState: FARSI })
 

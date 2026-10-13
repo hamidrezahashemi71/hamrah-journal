@@ -24,6 +24,7 @@ import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listLegsOfBrokerDay, listLegsOfPositions, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
+import { listScenarioPositions } from '../repository/scenario-groups.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
@@ -195,6 +196,7 @@ export function createGuard(deps: GuardDeps): Guard {
       stops,
       legs: knownLegs(account.id, broker_day, snapshot),
       trades: read === null || split === null ? new Map() : recording.reasons(account, read, split.today.deals.filter((deal) => sideOfDeal(deal.entry) === 'closing')),
+      scenarios: listScenarioPositions(deps.db, account.id), // tickets only: which positions two either/or plans lead to (R20)
     }
 
     const fired: Fired[] = listAlertsOfBrokerDay(deps.db, account.id, broker_day).map((alert) => ({

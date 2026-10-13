@@ -23,6 +23,7 @@ import { createNotifyFiles, notifyFolder } from './live/notify-files.ts'
 import { createGuard } from './live/tick.ts'
 import { createToast } from './live/toast.ts'
 import { createBarsSource } from './terminal/bars-source.ts'
+import { createQuoteSource } from './terminal/quote-source.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 import { createLiveSource } from './terminal/live-source.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
@@ -151,7 +152,8 @@ const terminal = createTerminalSource(CONNECTOR_URL)
 const stopFiles = createStopFileSource(CONNECTOR_URL)
 // The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2): asked for only after a sync or a recording wrote a close.
 const bars = createBarsSource(CONNECTOR_URL)
-mountTerminal(app, terminal, db, undefined, stopFiles, bars)
+// The last Bid and Ask of a symbol, for the calculator's line (PLAN-1): asked for only while that dialog is open.
+mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(CONNECTOR_URL))
 
 /**
  * **The live risk guard** (5L-A, D-386): the one thing in this process that reads MetaTrader on a timer, by the owner's

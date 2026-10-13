@@ -2,12 +2,15 @@ import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../shared/money.ts'
 import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
+import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
+import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
 import { alertNotes, alertText, pushNote } from './alertText.ts'
+import { collapseRepeats, sameAs, textOfNode } from './collapse.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 import { useRecorded } from './recorded.ts'
@@ -28,6 +31,8 @@ import styles from './AlertStrip.module.css'
  * - **Today, the daily risk budget in one line** (5L-B1): the budget, the risk used and what is left — or, when the
  *   risk used is not known, why — and the profit lock's state. An account judged from the connector alone says so.
  * - **Today, the sizing panel as a fold** (5L-B2, `features/sizing/`): what the next entry may risk, from the same status.
+ * - **Consecutive repeats of one alert are one row** (`collapse.ts`, PLAN-1): `22:21–22:25 · R13a ×5` and the sentence
+ *   once, opening to the five rows. Display only — every row is still in the page, and nothing is written.
  * - **Nothing at all** when this process runs no guard and the day has no alerts.
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
@@ -81,22 +86,56 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       )}
       {data.alerts.length > 0 && (
         <ul className={styles.alerts} role={live ? 'log' : undefined}>
-          {data.alerts.map((alert) => (
-            <li key={alert.id} className={styles.alert} data-alert={alert.rule} data-alert-level={alert.level}>
-              <time className={styles.time} dir="ltr">{clockTime(alert.occurred_at)}</time>
-              <span className={styles.rule} dir="ltr">{alert.rule}</span>
-              <span className={styles.text}>
-                {alertText(alert, words, currency)}
-                {alertNotes(alert, words, currency).map((note, index) => (
-                  <span key={index} className={styles.note}> {note}</span>
-                ))}
-                <Unsent note={pushNote(pushes.get(alert.id), words)} />
-              </span>
-            </li>
-          ))}
+          {collapseRepeats(data.alerts, (alert) => ({
+            // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
+            same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
+            standsAlone: pushNote(pushes.get(alert.id), words) !== null,
+          })).map((run) => {
+            const [first, last] = [run[0], run.at(-1)]
+            if (first === undefined || last === undefined) return null
+            if (run.length === 1) return <AlertRow key={first.id} alert={first} push={pushes.get(first.id)} words={words} currency={currency} />
+            return (
+              <li key={first.id} data-alert-run={first.rule} data-alert-run-count={run.length}>
+                <details className={styles.run}>
+                  <summary className={styles.alert} data-alert-level={first.level}>
+                    <time className={styles.time} dir="ltr">{clockTime(first.occurred_at)}–{clockTime(last.occurred_at)}</time>
+                    <span className={styles.rule} dir="ltr">{first.rule} ×{run.length}</span>
+                    <AlertSentence alert={first} words={words} currency={currency} />
+                  </summary>
+                  <ul className={styles.alerts}>
+                    {run.map((alert) => <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} words={words} currency={currency} />)}
+                  </ul>
+                </details>
+              </li>
+            )
+          })}
         </ul>
       )}
     </section>
+  )
+}
+
+/** One alert as its row: when, which rule, and the figures — with the mark of one that did not reach his phone. */
+function AlertRow({ alert, push, words, currency }: { alert: AlertEvent; push: AlertPush | undefined; words: Words<typeof en>; currency: string }) {
+  return (
+    <li className={styles.alert} data-alert={alert.rule} data-alert-level={alert.level}>
+      <time className={styles.time} dir="ltr">{clockTime(alert.occurred_at)}</time>
+      <span className={styles.rule} dir="ltr">{alert.rule}</span>
+      <AlertSentence alert={alert} words={words} currency={currency} unsent={pushNote(push, words)} />
+    </li>
+  )
+}
+
+/** An alert's sentence and what follows it — the same words on a row and on the line that stands for a run of them. */
+function AlertSentence({ alert, words, currency, unsent = null }: { alert: AlertEvent; words: Words<typeof en>; currency: string; unsent?: ReactNode }) {
+  return (
+    <span className={styles.text}>
+      {alertText(alert, words, currency)}
+      {alertNotes(alert, words, currency).map((note, index) => (
+        <span key={index} className={styles.note}> {note}</span>
+      ))}
+      <Unsent note={unsent} />
+    </span>
   )
 }
 

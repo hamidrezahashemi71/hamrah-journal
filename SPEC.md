@@ -118,6 +118,15 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   cards name each other; the open-plans total counts a group once, at its largest, until one is filled; and a plan
 >   left open beside a filled alternative says it was not taken and reminds him to delete its pending order.
 >
+> - **One more live-guard rule, R20**: a level-2 warning when two alternatives of one scenario each have a position
+>   open. It reads which positions the two plans lead to, by ticket, and no figure of any card (D-530).
+> - **MetaTrader's Bid and Ask in the scratch calculator**, beside the entry he typed, so a difference between his
+>   chart and his terminal is seen before a plan is saved. Read through the connector from the `symbol_info` call it
+>   already makes; shown only while at most ten seconds old; **never stored and never an input to any figure**
+>   (`ADDENDUM_live_quotes.md` §3, §5; D-532). Not a price in the toolbar, not live P/L, not a "fill from quote"
+>   button — the addendum's A, B and C are all still unbuilt.
+> - **Repeated alerts shown as one row** in the day's strip — display only; the event log is append-only (D-531).
+>
 > **What did not move.** The journal still never places, modifies or cancels an order — the reminder is a sentence
 > (the rule below). A plan still has no stored status: "not taken" is derived. The live guard's budget is still
 > MetaTrader's own figures (D-388). Not free tags, not a scenario planner, and no statistic across scenarios.

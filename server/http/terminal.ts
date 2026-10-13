@@ -11,6 +11,8 @@ import { accountBoundTo } from '../repository/accounts.ts'
 import * as instruments from '../repository/instruments.ts'
 import type { Confirmation } from '../repository/instruments.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
+import { NO_QUOTES, type QuoteSource } from '../terminal/quote-source.ts'
+import { quoteRoutes } from './quote.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
@@ -102,7 +104,7 @@ function answer(c: Context, confirmation: Confirmation) {
 }
 
 /** `now` is injected for the same reason `createApp` injects it: a test pins the instant it writes. */
-export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS) {
+export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, quotes: QuoteSource = NO_QUOTES) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
@@ -117,6 +119,9 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 
     /** An account's own definition of a symbol, read from its terminal and written once (INSTR-1) — its own file. */
     .route(DEFINITIONS_PATH, definitionRoutes(source, db, now))
+
+    /** MetaTrader's Bid and Ask beside a price typed in the calculator (PLAN-1) — read, judged, written nowhere. */
+    .route('/quote', quoteRoutes(quotes, db, now))
 
     .get('/', async (c) => {
       const reading = await source.read(c.req.raw.signal)
@@ -230,8 +235,8 @@ async function terminalAccount(source: TerminalSource, db: Db, signal?: AbortSig
 export const TERMINAL_PATH = '/api/terminal'
 
 /** How `main.ts` mounts it; the integration test mounts it the same way. */
-export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource): void {
-  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars))
+export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource, quotes?: QuoteSource): void {
+  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars, quotes))
 }
 
 export type TerminalAppType = ReturnType<typeof terminalRoutes>

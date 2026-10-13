@@ -149,6 +149,13 @@ function findAll(): Finding[] {
 }
 
 describe('no domain number treats absence as zero', () => {
+  /**
+   * **A whole-tree scan gets a whole-tree timeout** (PLAN-1, 2026-10-13) — `literal-rule.test.ts`'s 60 s, for its reason.
+   * This parses every source file in three directories, and under the unit run's parallel workers it had been taking
+   * 4.3 s of vitest's default 5 s; the forty files PLAN-1 added took it past, and it then failed two runs in three
+   * with "timed out" — a red gate with no finding in it. Alone it still runs in under two seconds. The time allowed
+   * is not what the test asserts: the list it compares with `[]` is unchanged.
+   */
   it('finds none in client/, server/ or shared/ outside the sanctioned expressions', () => {
     expect(
       findAll()
@@ -158,7 +165,7 @@ describe('no domain number treats absence as zero', () => {
         'string. Decide what the absence means — null, a refusal, or a throw for a state that ' +
         'cannot happen — and say it. See ARCHITECTURE.md, the standing note on recorded decisions.',
     ).toEqual([])
-  })
+  }, 60_000)
 
   it('has no sanction left over for an expression that no longer exists', () => {
     const findings = findAll()

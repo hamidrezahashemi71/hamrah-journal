@@ -68,6 +68,59 @@ test('C opens a calculator that sizes a position, follows the account size, and 
 })
 
 /**
+ * **MetaTrader's Bid and Ask beside the entry he typed — while the quote is fresh, and gone when it is not** (PLAN-1
+ * item 5; ADDENDUM_live_quotes.md §5: "a test where the connection stops and the displayed price must vanish").
+ *
+ * **What is stubbed, said plainly.** A test run has no connector (D-241), so the real route answers "no quote" — and
+ * the first assertion below is that real answer: no line at all. Then the quote read is answered in the browser with
+ * what the route would say for a fresh quote; that the route judges a quote's account, scale and age is
+ * `quote.integration.test.ts`'s, and the arithmetic `shared/quote.test.ts`'s. What this proves is the screen.
+ */
+test('the calculator shows the terminal’s Bid and Ask against his entry, and the line vanishes when the reads stop', async ({ page }) => {
+  await openADay(page, 'Calculator quote')
+  await blur(page)
+  await page.keyboard.press('c')
+
+  const dialog = page.getByRole('dialog')
+  const box = (label: string) => dialog.getByLabel(label, { exact: true })
+  const line = dialog.locator('[data-calculator="quote"]')
+
+  // --- The real answer of a journal with no terminal: nothing. Not an error, not a dash.
+  await pick(page, 'Symbol', 'XAUUSD')
+  await box('Entry').fill('4394.12')
+  await box('Stop').fill('4389.12')
+  await expect(line).toHaveCount(0)
+
+  // --- A fresh quote: Bid 4394.50, Ask 4394.80, one second old when it was read.
+  let answering = true
+  await page.route('**/api/terminal/quote/**', async (route) => {
+    if (!answering) return route.abort('connectionrefused')
+    await route.fulfill({ json: { state: 'present', symbol: 'XAUUSD', price_scale: 100, bid_scaled: 439_450, ask_scaled: 439_480, age_seconds: 1, read_at: new Date().toISOString() } })
+  })
+  // The next read is the calculator's own, five seconds on: nothing here presses anything to make it happen.
+  await expect(line).toBeVisible({ timeout: 12_000 })
+  await expect(line).toContainText('MetaTrader: Bid 4394.50 · Ask 4394.80')
+  // A buy is filled at the Ask: 4394.12 − 4394.80 = −0.68.
+  await expect(line.locator('[data-quote-difference]')).toHaveAttribute('data-quote-difference', '-68')
+  await expect(line).toContainText('Your entry is 0.68 below Ask.')
+
+  // A sell is filled at the Bid: 4394.12 − 4394.50 = −0.38. (The stop is the calculator's to move; only the side matters here.)
+  await pick(page, 'Direction', 'SHORT')
+  await expect(line.locator('[data-quote-difference]')).toHaveAttribute('data-quote-difference', '-38')
+  await expect(line).toContainText('Your entry is 0.38 below Bid.')
+  await box('Entry').fill('4395.00')
+  await expect(line).toContainText('Your entry is 0.50 above Bid.')
+  await box('Entry').fill('4394.50')
+  await expect(line).toContainText('Your entry is at Bid.')
+
+  // --- The connection stops. The price does not grey out and does not stand: within its ten seconds it is gone.
+  answering = false
+  await expect(line).toHaveCount(0, { timeout: 20_000 })
+  // And the calculation is untouched by any of it.
+  await expect(box('Entry')).toHaveValue('4394.50')
+})
+
+/**
  * **A calculation becomes a `#plan` in one press, and a second scenario becomes its either/or** (PLAN-1, owner's
  * instruction 2026-10-13). Pressed through the browser, start to finish, because every part of the claim is about what
  * is on screen: the form opens with the calculator's own numbers, **nothing is written until he saves**, the

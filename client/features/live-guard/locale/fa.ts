@@ -63,6 +63,8 @@ const words: Words<typeof en> = {
     R19: (symbol: string, position: string): ReactNode =>
       sentence(ltr(symbol), ' ', ltr(position), ' خودکار ثبت نشد — برای دیدن دلیل، «همگام‌سازی این روز» را باز کنید.'),
     R19failed: 'ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.',
+    // §56, PROPOSED 2026-10-13 (PLAN-1): as the plan he approved that day wrote it, and still his to correct.
+    R20: (symbols: string): ReactNode => sentence('دو سناریوی جایگزین هم‌زمان باز هستند (', ltr(symbols), '): احتمال هج یا ریسک دوبرابر.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   // §48 — what R17 names as still missing on a closed trade. «طبق پلن؟» is his ruling (2026-10-11), over «پاسخ پلن».

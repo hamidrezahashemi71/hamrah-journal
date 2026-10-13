@@ -12,11 +12,13 @@ from typing import Any
 TerminalInfo = namedtuple("TerminalInfo", "name build connected")
 # `equity` is read by GET /live alone (5L-A); it defaults so every older fixture keeps its six values.
 AccountInfo = namedtuple("AccountInfo", "login trade_mode company server currency balance equity", defaults=(0.0,))
+# `bid` and `ask` are read by GET /quote alone (PLAN-1); they default so every older fixture keeps its twelve values.
 SymbolInfo = namedtuple(
     "SymbolInfo",
     "name digits trade_contract_size trade_tick_size trade_tick_value"
     " trade_tick_value_profit trade_tick_value_loss volume_min volume_step"
-    " currency_profit volume_max time",
+    " currency_profit volume_max time bid ask",
+    defaults=(0.0, 0.0),
 )
 
 # The broker's clock, as every fixture below reports it: the last quote's time, on

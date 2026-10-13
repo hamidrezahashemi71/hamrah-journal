@@ -59,6 +59,7 @@ from .normalize import (
     normalize_specification,
     normalize_terminal,
 )
+from .quote import normalize_quote
 from .stop_files import recorder_files, recorder_folder, terminal_log
 from .terminal_process import ProcessCheckFailed, terminal_running
 
@@ -128,6 +129,23 @@ class Mt5Client:
             self._attach()
             try:
                 return self._read_specification(symbol)
+            except TerminalAbsent:
+                self._detach()
+                raise
+
+    def quote(self, symbol: str) -> dict[str, Any]:
+        """One symbol's last Bid and Ask, with the time of that quote (PLAN-1).
+
+        The same `symbol_info` the specification is read from - no function this
+        connector did not already call - through the same lock and the same
+        `_attach()`, so `terminal_process` is asked before `initialize()` here
+        too (D-239). The account is read inside the lock with the quote, so a
+        quote cannot be reported beside a login it was not read from (D-260).
+        """
+        with self._lock:
+            self._attach()
+            try:
+                return self._read_quote(symbol)
             except TerminalAbsent:
                 self._detach()
                 raise
@@ -314,6 +332,19 @@ class Mt5Client:
         # came from. Passed as it was read: whether it is usable is a conversion's
         # question, and `normalize_specification` refuses a blank one.
         return normalize_specification(raw, str(account.currency), int(account.login), account.server)
+
+    def _read_quote(self, symbol: str) -> dict[str, Any]:
+        account = mt5.account_info()
+        if account is None:
+            raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
+
+        info = mt5.symbol_info(symbol)
+        if info is None:
+            raise Mt5Error(f"symbol_info({symbol!r}) unavailable: {mt5.last_error()!r}")
+
+        # Read by attribute, one name at a time - see the module docstring.
+        raw = {"symbol": info.name, "digits": info.digits, "bid": info.bid, "ask": info.ask, "time": info.time}
+        return normalize_quote(raw, int(account.login), account.server)
 
     def _read_deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
         account = mt5.account_info()

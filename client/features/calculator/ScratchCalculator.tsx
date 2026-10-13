@@ -11,6 +11,7 @@ import type { CardSeed } from '../cards/kinds/types.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { CALCULATOR_WORDS } from './locale/index.ts'
 import { planSeedOf } from './planSeed.ts'
+import { QuoteLine } from './QuoteLine.tsx'
 import { PositionFields, type PositionFieldsSource } from '../cards/risk/PositionFields.tsx'
 import { RiskGroup, RiskMoneyField, RiskPair, RiskPercentField, VolumeField } from '../cards/risk/RiskFields.tsx'
 import { BreakEvenFigure, RiskReadout } from '../cards/risk/RiskReadout.tsx'
@@ -53,6 +54,8 @@ export { useCalculatorOpen } from './calculatorRequests.ts'
  * scenario can be worked out and saved in the same sitting.
  */
 interface ScratchCalculatorProps {
+  /** The account the page is on: whose terminal a quote would be read from. Absent: no quote is asked for. */
+  accountId?: string
   instruments: readonly Instrument[]
   /** The account's derived balance, as a starting account size. `null` leaves the box empty. */
   balanceMinor: number | null
@@ -69,7 +72,7 @@ interface ScratchCalculatorProps {
 /** Hoisted: nothing here is ever refused, so there are never field errors to place. */
 const NO_ERRORS: Record<string, string> = {}
 
-export function ScratchCalculator({ instruments, balanceMinor, currency, thresholds, onPlan, planSaved = false, onClose }: ScratchCalculatorProps) {
+export function ScratchCalculator({ accountId, instruments, balanceMinor, currency, thresholds, onPlan, planSaved = false, onClose }: ScratchCalculatorProps) {
   // The boxes and hints a plan card also has are the risk form's words; only the calculator's own are its own.
   const words = useWords(CALCULATOR_WORDS)
   const riskWords = useWords(RISK_WORDS)
@@ -136,6 +139,8 @@ export function ScratchCalculator({ instruments, balanceMinor, currency, thresho
       <p className={styles.note}>{words.note}</p>
 
       <PositionFields position={position} errors={NO_ERRORS} />
+      {/* MetaTrader's own Bid and Ask beside the entry he typed — while fresh, and never part of the plan (PLAN-1). */}
+      <QuoteLine accountId={accountId} symbol={instrument === null ? null : symbol} direction={risk.draft.direction} entryScaled={risk.draft.entryScaled} />
 
       {instruments.length > 0 && (
         <RiskGroup legend={riskWords.groups.plan}>

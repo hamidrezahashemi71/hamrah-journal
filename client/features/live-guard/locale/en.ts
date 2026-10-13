@@ -38,6 +38,8 @@ const words = {
     R18: (net: string, alerts: string, without: string): ReactNode => `The day ended: net ${net} · alerts ${alerts} · trades without a reason ${without}.`,
     R19: (symbol: string, position: string): ReactNode => `${symbol} ${position} was not recorded automatically — open “Sync this day” to see why.`,
     R19failed: 'Automatic recording did not run — open “Sync this day”.',
+    /** PLAN-1 — `FARSI_COPY_REVIEW.md` §56: two either/or plans each with an open position. */
+    R20: (symbols: string): ReactNode => `Two alternatives of one scenario are open at once (${symbols}): possible hedge or double risk.`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },

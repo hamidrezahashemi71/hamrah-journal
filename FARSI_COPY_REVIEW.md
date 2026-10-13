@@ -2155,7 +2155,7 @@ As they were asked:
    «ورژن», the loanword?
 4. «پیش‌فرض برنامه» for *built in*, beside «بدون ستاپ (به تشخیص خودم)» — or «ثابت»?
 
-## 55. A deal the connector refused, in the sync panel (2026-10-13, D-518) — **PROPOSED; one row, on §29's own «دقیق خوانده نشد», allowed in the approved plan and still his to correct**
+## 55. A deal the connector refused, in the sync panel (2026-10-13, D-518) — **APPROVED by the owner, 2026-10-13 (PLAN-1's brief: "«پوزیشن» is approved as the word")**
 
 | key | where | English | Farsi |
 |---|---|---|---|
@@ -2163,9 +2163,11 @@ As they were asked:
 
 The sentence after the colon is the connector's own and stays English (D-159), as for an order.
 
-To ask: «پوزیشن» here, as on the risk form and the terminal page — or another word?
+**Answered in PLAN-1's brief (2026-10-13):** → **«پوزیشن»**. The row stands as written.
 
-## 56. A plan from the calculator, and either/or scenarios (PLAN-1, migration 0030, D-519 …) — **PROPOSED, 2026-10-13: twelve rows as the plan he approved that day wrote them, allowed in that plan and still his to correct; four rows never asked about; six questions**
+As it was asked: «پوزیشن» here, as on the risk form and the terminal page — or another word?
+
+## 56. A plan from the calculator, and either/or scenarios (PLAN-1, migration 0030, D-519 …) — **PROPOSED, 2026-10-13: seventeen rows as the plan he approved that day wrote them, allowed in that plan and still his to correct; four rows never asked about; seven questions**
 
 He sizes a position in «محاسبهٔ حجم» and turns it into a `#plan` with one button; the plan form then opens with the
 calculation in its boxes, and nothing is saved until he saves it. A plan may name the setup he means to take it with,
@@ -2181,7 +2183,9 @@ Reused from approved sections: «پلن» and «تحلیل» (the kind names), �
 they are and are isolated left to right; a scenario's name is his own words in whichever language he typed it.
 
 The words are in `client/features/calculator/locale/fa.ts`, `client/features/scenarios/locale/fa.ts`,
-`client/features/open-plans/locale/fa.ts` and `client/features/day-sync/locale/fa.ts`, each marked PROPOSED.
+`client/features/open-plans/locale/fa.ts`, `client/features/day-sync/locale/fa.ts` and
+`client/features/live-guard/locale/fa.ts`, each marked PROPOSED. The phone's line for R20 is English, as every push
+is (D-159). **A run of repeated alerts has no words**: it reads `22:21–22:25 · R13a ×5` and the alert's own sentence.
 
 ### In «محاسبهٔ حجم»
 
@@ -2193,6 +2197,16 @@ The words are in `client/features/calculator/locale/fa.ts`, `client/features/sce
 
 §7's note «چیزی اینجا ذخیره نمی‌شود. با بستن پاک می‌شود.» is unchanged and still true: the calculator writes nothing; the
 plan form does, when he saves.
+
+**MetaTrader's own quote, under the prices** — one quiet line, only while the quote is at most ten seconds old; no
+connector, a closed market, another account's terminal: no line at all. `Bid` and `Ask` stay Latin, as §53's «روی Bid».
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| calculator `quote(bid, ask, age)` | the line's first sentence | MetaTrader: Bid 4150.125 · Ask 4150.371 (2 s ago). | متاتریدر: Bid 4150.125 · Ask 4150.371 (2 ثانیه پیش). |
+| calculator `quoteAbove(difference, side)` | its second, when his entry is above the side that fills it — the Ask for a buy, the Bid for a sell | Your entry is 0.875 above Bid. | ورود شما 0.875 بالاتر از Bid است. |
+| calculator `quoteBelow(difference, side)` | the same, below | Your entry is 0.371 below Ask. | ورود شما 0.371 پایین‌تر از Ask است. |
+| calculator `quoteEqual(side)` | the same, at it | Your entry is at Ask. | ورود شما برابر Ask است. |
 
 ### On a `#plan`'s form
 
@@ -2222,6 +2236,7 @@ The plan's setup is shown with §48's own `line.setup` — «ستاپ SP2L v1.0�
 | key | where | English | Farsi |
 |---|---|---|---|
 | open plans `groupedOnce` | a second quiet line under «ریسک پلن‌های باز», only when a group was counted once | Either/or plans are counted once, at the largest. | پلن‌های جایگزین یک بار و با بزرگ‌ترین ریسک حساب می‌شوند. |
+| guard `rule.R20(symbols)` | the live guard's strip and his phone: two either/or plans each with an open position (level 2) | Two alternatives of one scenario are open at once (XAUUSD): possible hedge or double risk. | دو سناریوی جایگزین هم‌زمان باز هستند (XAUUSD): احتمال هج یا ریسک دوبرابر. |
 | sync `matchesPlan(time)` | on a pending order's row that is exactly a plan he wrote, in place of §29's `twin` sentence; the row's own choice is then «وصل به …» (§30), chosen by default | Same as the plan you wrote at 22:10: it will be linked, not written again. | با پلنی که ساعت 22:10 نوشتید یکی است: به همان وصل می‌شود و دوباره نوشته نمی‌شود. |
 
 **Reused, not new, and his to confirm:** destroying an `#analysis` that plans were drawn from now shows §19's own
@@ -2237,3 +2252,27 @@ To ask:
 4. Never asked, PROPOSED: «هیچ‌کدام» for the blank choice of the two selects — or «—» alone?
 5. Never asked, PROPOSED: «از تحلیل ساعت 14:20» on the card — or without «ساعت»?
 6. «ثبت شده‌اند» for plans *drawn from* an analysis, in the reused delete sentence above — or a sentence of its own?
+7. The quote's age: «(2 ثانیه پیش)» — or «(2 ثانیه قبل)»? And «هج» for a hedge in R20 — or «پوشش»?
+
+## 57. §52's fourth sentence, reworded so it no longer names a step the app cannot take (PLAN-1, D-534) — **PROPOSED, 2026-10-13, for his ruling in the next session; NOT applied: `guard.scaleDiffers` in `client/features/live-guard/locale/fa.ts` still holds §52's text, word for word**
+
+§52's fourth answer ends «… پس مشخصات این نماد باید برای این حساب دوباره ثبت شود.» — "so this symbol's specification must
+be registered again for this account". The app writes a definition once and has no way to write it again (D-481, D-483),
+and §52 itself noted that the step this sentence names "is not one the MetaTrader page offers today". PLAN-1's brief
+asked for that step to be built; in the session's dialog he parked it ("Item 8 is out … reword §52 Q4 so it no longer
+tells me to register the specification again — propose the Farsi, I approve it in the next session").
+
+So the sentence is the thing that changes. Three proposals — each keeps §52's first half, his own, untouched, and
+replaces only the consequence. None is in the code.
+
+| | English | Farsi |
+|---|---|---|
+| as §52 has it today | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales; so this symbol's specification must be registered again for this account. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست؛ پس مشخصات این نماد باید برای این حساب دوباره ثبت شود. |
+| **A — says why, and that there is no step (proposed)** | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. A specification is registered once, and this app cannot register it again yet. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. مشخصات یک بار ثبت می‌شود و این برنامه هنوز راهی برای ثبت دوباره ندارد. |
+| B — says why, and stops | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. |
+| C — says why, and what still works | Risk is not computed for XAUUSD: this account's specification and the terminal quote it at different scales. The guard's other rules still run. | ریسک XAUUSD حساب نمی‌شود: مقیاس قیمت در مشخصات این حساب با مقیاس ترمینال یکی نیست. بقیهٔ قاعده‌های نگهبان کار می‌کنند. |
+
+To ask:
+1. A, B or C — or his own sentence?
+2. Whichever he chooses is applied to `guard.scaleDiffers` in the session that follows his ruling, and §52's row is then
+   marked *changed, §57*. Until then the app says what §52 says.

@@ -102,3 +102,11 @@ write twice; it belongs inside the connector the fill phase builds, not beside i
 
 **Status: not scheduled.** Folded into the MetaTrader phase when that phase starts, with C in scope, A
 as its by-product, and B requiring the written case in §4 first.
+
+**2026-10-13 (PLAN-1, D-532): the first quote the journal reads — and none of A, B or C.** The scratch calculator
+shows the terminal's Bid and Ask beside the entry he typed, and how far that entry is from the side that fills it.
+It is a figure beside a box, under this document's own two rules: §3 — it is never stored and never an input to a
+derived value — and §5 — it carries its age, measured from the quote's own time, and past ten seconds it is gone,
+with the test that proves the price vanishes when the reads stop. It is read from `symbol_info`, which the
+connector already called; `symbol_info_tick`, which §1 names, is still refused by the read-only guard.
+C — one click putting the quote into the entry box — is still not built, and B still needs its written case.

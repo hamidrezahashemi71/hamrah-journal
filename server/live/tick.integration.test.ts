@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import type { Deal, DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
 import type { LiveReading, LiveSnapshot } from '../../shared/schemas/live.ts'
@@ -8,10 +9,11 @@ import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
+import { createCard } from '../repository/cards.ts'
 import { listAllLegs, listAllLockDays } from '../repository/pyramid-facts.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
-import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
+import { INSTANT, makeAccount, makeCardOfKind, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import type { Deliver } from './deliver.ts'
 import { RETRY_FAILED_STOPS_MS, SETTLE_STOPS_MS } from './stop-moves.ts'
@@ -228,6 +230,38 @@ describe('a tick', () => {
     await guard.tick()
     await guardOn().tick()
     expect(stored().map((alert) => [alert.rule, alert.step])).toEqual([['R1', 50], ['R15', 0], ['R3', 1]])
+  })
+
+  /**
+   * **R20, from the journal's cards to a stored alert** (PLAN-1): two plans he wrote as either/or, each holding the
+   * order that became a position, and both positions open. The rule is `scenario-rule.test.ts`'s and the query
+   * `scenarios.integration.test.ts`'s; this holds that the tick hands the watched account's own groups to the judging.
+   * Red-proof, against this file alone: with the tick handing over no groups, no R20 was stored.
+   */
+  it('stores R20 once when two either/or plans of the watched account each have a position open, and never for another account’s', async () => {
+    const group = '5c3e0000-0000-4000-8000-000000000001'
+    const second = LIVE.positions.map((position) => ({ ...position, ticket: 'POSITION:386000002', direction: 'SHORT' as const, stop_scaled: 416_000 }))
+    live = { state: 'present', snapshot: { ...LIVE, positions: [...LIVE.positions, ...second] } }
+    const planOn = (account: string, order: number): void => {
+      createCard(temp.db, makeCardOfKind(account, CARD_KINDS.PLAN, { scenario_group_id: group, plan_source: 'PENDING_ORDER', mt5_ticket: `ORDER:${String(order)}` }))
+    }
+
+    // The same two orders on ANOTHER account's plans: its groups are not this terminal's.
+    const other = createAccount(temp.db, makeAccount({ name: 'Other', mt5_account_number: 96_938 })).id
+    planOn(other, 386_000_001)
+    planOn(other, 386_000_002)
+    const guard = guardOn()
+    await guard.tick()
+    expect(stored().filter((alert) => alert.rule === 'R20')).toEqual([])
+
+    planOn(accountId, 386_000_001)
+    planOn(accountId, 386_000_002)
+    now = new Date(NOW.getTime() + 5_000)
+    await guard.tick()
+    await guard.tick()
+    expect(stored().filter((alert) => alert.rule === 'R20').map((alert) => [alert.level, alert.subject, alert.measured])).toEqual([
+      [2, '386000001+386000002', { symbol: 'XAUUSD', alternatives: 2 }],
+    ])
   })
 
   it('repeats R3 a minute later, and stops once the stop is set', async () => {

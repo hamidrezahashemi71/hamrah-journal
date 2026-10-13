@@ -210,6 +210,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
       {calculating && (
         <ScratchCalculator
+          accountId={accountId}
           instruments={instrumentRows}
           balanceMinor={view.data?.balance_minor ?? null}
           currency={currency}

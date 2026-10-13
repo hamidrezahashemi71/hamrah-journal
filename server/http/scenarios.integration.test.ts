@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ScenarioMember } from '../../shared/schemas/scenario.ts'
-import { getCard, updateCard } from '../repository/cards.ts'
+import { createCard, getCard, updateCard } from '../repository/cards.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
+import { listScenarioPositions } from '../repository/scenario-groups.ts'
+import { makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 
@@ -155,6 +157,80 @@ describe('what has become of each alternative — derived on the read, never sto
     const { account, sell, buy } = await pair()
     deleteCard(temp.db, buy.id, '2026-10-13T12:00:00+03:30')
     expect((await membersOf(account)).map((member) => member.id)).toEqual([sell.id])
+  })
+})
+
+/**
+ * **What the live guard is handed for R20: each group's plans as position numbers, by ticket alone** (PLAN-1, D-388).
+ *
+ * Red-proofs, each a mutation of `listScenarioPositions` run against this file alone, each red: the plan's own ticket
+ * not read; the recorded trade's position not read; a deleted trade's position still read; a deleted plan still read;
+ * a group in which one plan leads to a position handed over; another account's plans handed over.
+ */
+describe('the positions each alternative leads to', () => {
+  const positionsOf = (accountId: string) => listScenarioPositions(temp.db, accountId).map((group) => group.plans.map((numbers) => [...numbers].sort()))
+
+  async function pair(more: { sell?: Record<string, unknown>; buy?: Record<string, unknown> } = {}) {
+    const account = await anAccount()
+    const [sell, buy] = [await aPlan(account, more.sell), await aPlan(account, { ...BUY, ...more.buy })]
+    await join(buy.id, sell.id)
+    return { account, sell, buy }
+  }
+  /** A trade recorded from a plan, with the position its opening deal opened — written as the day sync writes it. */
+  const recordedFrom = (accountId: string, plan: Card, position: number): Card =>
+    createCard(temp.db, makeTradeCard(accountId, { from_plan_card_id: plan.id, mt5_ticket: `DEAL:${String(position + 1)}`, mt5_position_ticket: `POSITION:${String(position)}`, deleted_at: null }))
+
+  it('is nothing for a group whose plans lead to no position, or of which only one does', async () => {
+    const { account, sell } = await pair()
+    expect(positionsOf(account)).toEqual([])
+    recordedFrom(account, sell, 386_000_101)
+    expect(positionsOf(account)).toEqual([])
+  })
+
+  it('reads a plan’s own order as the position that order opens, and a recorded trade’s position', async () => {
+    const { account, buy } = await pair({ sell: { plan_source: 'PENDING_ORDER', mt5_ticket: 'ORDER:386000101' } })
+    recordedFrom(account, buy, 386_000_102)
+    expect(positionsOf(account)).toEqual([[[386_000_101], [386_000_102]]])
+  })
+
+  it('holds a plan’s ticket and its trade’s position together, once when they are the same number', async () => {
+    const { account, sell, buy } = await pair({ sell: { plan_source: 'PENDING_ORDER', mt5_ticket: 'ORDER:386000101' }, buy: { plan_source: 'OPEN_POSITION', mt5_ticket: 'POSITION:386000102' } })
+    recordedFrom(account, sell, 386_000_101)
+    recordedFrom(account, buy, 386_000_103)
+    expect(positionsOf(account)).toEqual([[[386_000_101], [386_000_102, 386_000_103]]])
+  })
+
+  it('forgets a trade he deleted', async () => {
+    const { account, sell, buy } = await pair()
+    const first = recordedFrom(account, sell, 386_000_101)
+    recordedFrom(account, buy, 386_000_102)
+    expect(positionsOf(account)).toEqual([[[386_000_101], [386_000_102]]])
+
+    deleteCard(temp.db, first.id, '2026-10-13T12:00:00+03:30')
+    expect(positionsOf(account)).toEqual([])
+  })
+
+  it('forgets a plan he deleted, though the trade recorded from it is still there', async () => {
+    const { account, buy } = await pair({ sell: { plan_source: 'PENDING_ORDER', mt5_ticket: 'ORDER:386000101' } })
+    recordedFrom(account, buy, 386_000_102)
+    expect(positionsOf(account)).toEqual([[[386_000_101], [386_000_102]]])
+
+    deleteCard(temp.db, buy.id, '2026-10-13T12:00:00+03:30')
+    expect(positionsOf(account)).toEqual([])
+  })
+
+  /**
+   * Both ways a plan leads to a position are in this journal — a ticket on the plan itself, and a trade recorded from
+   * the other — so an account filter missing from EITHER half of the query hands the other account something.
+   */
+  it('hands over one account’s groups only, and no figure of any card', async () => {
+    const { account, sell, buy } = await pair({ sell: { plan_source: 'PENDING_ORDER', mt5_ticket: 'ORDER:386000101' }, buy: { plan_source: 'PENDING_ORDER', mt5_ticket: 'ORDER:386000102' } })
+    recordedFrom(account, sell, 386_000_111)
+    recordedFrom(account, buy, 386_000_112)
+    const other = await anAccount('Alpari')
+    expect(positionsOf(other)).toEqual([])
+    // Tickets and nothing else: the shape itself holds no price, size or money (D-388).
+    expect(listScenarioPositions(temp.db, account)).toEqual([{ group_id: getCard(temp.db, sell.id)?.scenario_group_id, plans: [[386_000_101, 386_000_111], [386_000_102, 386_000_112]] }])
   })
 })
 

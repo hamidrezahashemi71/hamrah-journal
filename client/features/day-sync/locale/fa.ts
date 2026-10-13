@@ -92,7 +92,7 @@ const fa: Words<typeof en> = {
     sentence(ltr(ticket), ': ترمینال نماد ', ltr(symbol), ' را توصیف نمی‌کند، پس قیمت‌گذاری نمی‌شود.'),
   orderUnconvertible: (ticket: string, detail: string): ReactNode =>
     sentence(ltr(ticket), ' دقیق خوانده نشد: ', ltr(detail)),
-  // §55, PROPOSED 2026-10-13 (D-518): §29's own «دقیق خوانده نشد», for a deal — and what it holds back.
+  // §55, APPROVED by the owner 2026-10-13 — «پوزیشن» is the word (D-518): §29's own «دقیق خوانده نشد», for a deal — and what it holds back.
   dealUnconvertible: (ticket: string, detail: string): ReactNode =>
     sentence('معاملهٔ ', ltr(ticket), ' دقیق خوانده نشد، پس از پوزیشن آن چیزی پیشنهاد نمی‌شود: ', ltr(detail)),
 

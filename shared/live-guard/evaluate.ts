@@ -16,6 +16,7 @@ import { r14BeforeDayEnd } from './r14-before-day-end.ts'
 import { r15DayStart } from './r15-day-start.ts'
 import { r16StopWidened } from './r16-stop-widened.ts'
 import { r17WriteTheReason } from './r17-reason.ts'
+import { r20AlternativesBothOpen } from './r20-alternatives-both-open.ts'
 import type { GuardRule } from './rule.ts'
 
 /**
@@ -28,7 +29,7 @@ import type { GuardRule } from './rule.ts'
 export const GUARD_RULES: readonly GuardRule[] = [
   r1DailyLoss, r2OpenAfterLimit, r3NoStop, r4PositionRisk, r5RevengeWindow, r6MaxTrades, r7AllowedHours, r8Drawdown,
   r9Budget, r10AddBeforeBreakEven, r11LegOverFormula, r12TooManyAdds, r13ProfitLock, r13aLockNotSecured, r13bOpenAfterLock, r14BeforeDayEnd, r15DayStart, r16StopWidened,
-  r17WriteTheReason,
+  r17WriteTheReason, r20AlternativesBothOpen,
 ]
 
 export interface Evaluation {

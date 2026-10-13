@@ -1,4 +1,6 @@
 import { SCENARIO_KIND_IDS } from '../../shared/card-kinds/link.ts'
+import type { ScenarioPositions } from '../../shared/live-guard/facts.ts'
+import { ticketNumber } from '../../shared/schemas/primitives.ts'
 import { ScenarioMemberSchema, type ScenarioMember } from '../../shared/schemas/scenario.ts'
 import type { Db } from '../db/connection.ts'
 import { scenarioWrites } from '../domain/scenario-group.ts'
@@ -40,6 +42,39 @@ export function listScenarioMembers(db: Db, accountId: string): ScenarioMember[]
   return rows.map(({ filled, closed, ticketed, ...row }) =>
     ScenarioMemberSchema.parse({ ...row, ticketed: ticketed === 1, state: filled === 1 ? 'filled' : closed === 1 ? 'closed' : 'open' }),
   )
+}
+
+/**
+ * **Each group's plans as the positions they lead to — tickets, and nothing else of a card** (R20, PLAN-1). What the
+ * live guard is handed, so it reads no price, size or risk a card holds (D-388).
+ *
+ * A plan leads to a position two ways, both by ticket: the order or position it holds itself — a position's id is the
+ * ticket of the order that opened it, so `ORDER:n` and `POSITION:n` name position `n` alike — and the position of a
+ * live trade recorded from it (`mt5_position_ticket`). Live plans only; a plan that leads to no position is left out,
+ * and so is a group in which fewer than two plans do: there is nothing for two of them to be open at once.
+ */
+export function listScenarioPositions(db: Db, accountId: string): ScenarioPositions[] {
+  const rows = db
+    .prepare(
+      `SELECT plan.scenario_group_id AS group_id, plan.id AS plan_id, plan.mt5_ticket AS ticket
+         FROM cards AS plan
+        WHERE plan.account_id = @accountId AND plan.scenario_group_id IS NOT NULL AND plan.mt5_ticket IS NOT NULL AND ${visible('live', 'plan')}
+        UNION
+       SELECT plan.scenario_group_id AS group_id, plan.id AS plan_id, recorded.mt5_position_ticket AS ticket
+         FROM cards AS plan
+         JOIN cards AS recorded ON recorded.from_plan_card_id = plan.id AND ${visible('live', 'recorded')}
+        WHERE plan.account_id = @accountId AND plan.scenario_group_id IS NOT NULL AND recorded.mt5_position_ticket IS NOT NULL AND ${visible('live', 'plan')}
+        ORDER BY group_id, plan_id, ticket`,
+    )
+    .all({ accountId }) as { group_id: string; plan_id: string; ticket: string }[]
+
+  const groups = new Map<string, Map<string, Set<number>>>()
+  for (const row of rows) {
+    const plans = groups.get(row.group_id) ?? new Map<string, Set<number>>()
+    plans.set(row.plan_id, (plans.get(row.plan_id) ?? new Set<number>()).add(Number(ticketNumber(row.ticket))))
+    groups.set(row.group_id, plans)
+  }
+  return [...groups].filter(([, plans]) => plans.size > 1).map(([group_id, plans]) => ({ group_id, plans: [...plans.values()].map((numbers) => [...numbers]) }))
 }
 
 /**

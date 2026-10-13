@@ -36,6 +36,19 @@
   color: var(--text-primary);
 }
 
+/*
+ * A run of repeats (PLAN-1): its one line is a row like any other, and is what opens it. The rows it stands for sit
+ * under it, a step in, so the eye reads them as its own. The marker is the browser's — the disclosure it already knows.
+ */
+.run > summary {
+  cursor: pointer;
+}
+
+.run > .alerts {
+  margin-block-start: var(--space-1);
+  padding-inline-start: var(--space-3);
+}
+
 /* Level 2 and 3: a heavier rule; level 3 also in weight. No colour, by the tokens' own rule. */
 .alert[data-alert-level='2'] {
   border-inline-start-color: var(--border-control-hover);

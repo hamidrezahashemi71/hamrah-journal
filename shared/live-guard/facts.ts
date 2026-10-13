@@ -66,6 +66,18 @@ export interface GuardFacts {
    * reads off a card, and none of it is a figure: nothing a card holds is ever read into the guard's own (D-388).
    */
   readonly trades: ReadonlyMap<number, TradeNotes & { readonly opened_broker_time_unix: number }>
+  /**
+   * **The either/or groups of the account, as position numbers** (PLAN-1, R20): per group, per plan, the positions that
+   * plan leads to — by ticket alone. The second and last thing the guard reads off a card, and like the first none of
+   * it is a figure (D-388).
+   */
+  readonly scenarios: readonly ScenarioPositions[]
+}
+
+/** One either/or group: for each of its plans that leads to any position, those positions' numbers. */
+export interface ScenarioPositions {
+  readonly group_id: string
+  readonly plans: readonly (readonly number[])[]
 }
 
 /** Whether a `#trade` holds a reason, names a setup (its own or its first leg's), and answers the plan question. */
@@ -96,11 +108,12 @@ export interface ClosedHistory {
 }
 
 /**
- * R1–R17 are judged by the engine (`evaluate.ts`). R18, the ended day's line, and R19, a deal that could not be
- * recorded, are written by the tick's recording (`server/live/recording.ts`): neither is a judgement of the day's facts.
+ * R1–R17 and R20 are judged by the engine (`evaluate.ts`). R18, the ended day's line, and R19, a deal that could not
+ * be recorded, are written by the tick's recording (`server/live/recording.ts`): neither is a judgement of the day's
+ * facts. R20 (PLAN-1) took the next free number; it is not the recording's.
  */
 export const RULE_IDS = [
-  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19',
+  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20',
 ] as const
 
 /** The ids the engine does not judge: written by the tick's recording, never by `GUARD_RULES`. */

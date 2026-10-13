@@ -20,6 +20,12 @@ the read-only guard refuses one being added (R6).
                  the broker's largest volume among them, to show and never to
                  enforce - and the login and server it was read beside (INSTR-1);
                  400 without a name; the same 503 and 502 as above
+  GET /quote?name=XAUUSD
+                 200 with that symbol's last Bid and Ask as integers at its own
+                 scale, the time of that quote on the broker's clock, and the
+                 login and server it was read beside (PLAN-1). Read from the same
+                 `symbol_info` as /symbol - no further MetaTrader function. A side
+                 with no price is null; 400 without a name; the same 503 and 502
   GET /deals?from=<unix>&to=<unix>
                  200 with the executed deals in that window, the account they
                  were read beside, how many balance rows were left out, and the
@@ -142,6 +148,12 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                         self._reply(400, {"ok": False, "error": "GET /symbol needs ?name=<symbol>"})
                     else:
                         self._reply(200, client.specification(name))
+                elif path == "/quote":
+                    name = (parse_qs(parsed.query).get("name") or [""])[0].strip()
+                    if name == "":
+                        self._reply(400, {"ok": False, "error": "GET /quote needs ?name=<symbol>"})
+                    else:
+                        self._reply(200, client.quote(name))
                 elif path == "/deals":
                     window = _window(parse_qs(parsed.query))
                     if window is None:

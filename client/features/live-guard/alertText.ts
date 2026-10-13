@@ -80,6 +80,7 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R18: () => words.rule.R18(signed('net_minor'), count('alerts'), count('without_reason')),
     // A look that itself failed names no position (`recording.ts`): its own sentence, never one with two blanks in it.
     R19: () => (measured.reason === 'recording-failed' ? words.rule.R19failed : words.rule.R19(symbol, count('position'))),
+    R20: () => words.rule.R20(symbol),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }

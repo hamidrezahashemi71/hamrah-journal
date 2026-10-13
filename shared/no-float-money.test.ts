@@ -302,6 +302,7 @@ function findFloats(): Finding[] {
 }
 
 describe('no float arithmetic reaches a scaled integer', () => {
+  // A whole-tree scan gets a whole-tree timeout — `no-absence-as-zero.test.ts` says why, with the measurement (PLAN-1).
   it('finds none in client/, server/ or shared/', () => {
     const findings = findFloats()
 
@@ -311,7 +312,7 @@ describe('no float arithmetic reaches a scaled integer', () => {
         'PHASE2_PLAN_CARD_SPEC.md §3). Parse by reading the digits out of the string, and keep ' +
         'division inside Math.trunc/floor so it stays integer division.',
     ).toEqual([])
-  })
+  }, 60_000)
 
   /**
    * A guard that cannot fail is not a guard, and this one is more machinery than D-062 — five rules,
