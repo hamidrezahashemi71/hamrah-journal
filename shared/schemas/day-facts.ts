@@ -14,8 +14,9 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  *
  * - **v1** (DAY-REVIEW-1, D-541): every snapshot taken before CTX-1. Parsed on every read and in every backup, forever.
  * - **v2** (CTX-1, D-562): v1 and the day's context — every call he made, in order, and the one it ended on.
+ * - **v3** (WRAP-2, D-566): v2 and whether it was a news day — «روز خبر: CPI 16:00» — as the calendar read it then.
  */
-export const DAY_FACTS_VERSION = 2
+export const DAY_FACTS_VERSION = 3
 
 const Count = z.int().nonnegative()
 
@@ -156,13 +157,34 @@ export type DayFactsV1 = z.infer<typeof DayFactsV1Schema>
 export const ContextCallFactSchema = z.strictObject({ context: DayContextValueSchema, set_at: IsoInstantSchema, note: ContextNoteSchema })
 
 /** v2: v1 and the day's context. `final` is the last call, or null — the day was never given one. */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV2Schema = z.strictObject({
   ...DayFactsV1Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(2),
   context: z.strictObject({ changes: z.array(ContextCallFactSchema), final: DayContextValueSchema.nullable() }),
+})
+export type DayFactsV2 = z.infer<typeof DayFactsV2Schema>
+
+/** A high-impact release of the day on the account's currencies, not set aside: its name, currency, and his time. */
+export const NewsEventFactSchema = z.strictObject({ name: z.string().min(1).max(120), currency: z.string().regex(/^[A-Z]{3}$/), at: IsoInstantSchema })
+
+/**
+ * The day's news as the calendar read it when the snapshot was taken. `unknown` — no calendar covered the day — is
+ * never said as "no news": `known` with no event is that.
+ */
+export const NewsFactSchema = z.discriminatedUnion('state', [
+  z.strictObject({ state: z.literal('unknown') }),
+  z.strictObject({ state: z.literal('known'), events: z.array(NewsEventFactSchema) }),
+])
+export type NewsFact = z.infer<typeof NewsFactSchema>
+
+/** v3: v2 and the day's news. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV2Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  news: NewsFactSchema,
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
-export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsSchema])
+export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsSchema])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

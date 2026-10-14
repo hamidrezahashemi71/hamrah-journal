@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { CALENDAR_HEADER } from '../../shared/news/calendar.ts'
+import { CALENDAR_HEADER_V1 as CALENDAR_HEADER } from '../../shared/news/calendar.ts'
 import type { BrokerQuote } from '../../shared/quote.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import type { DealsReading } from '../../shared/schemas/deal.ts'
@@ -17,6 +17,7 @@ import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import type { QuoteReading, QuoteSource } from '../terminal/quote-source.ts'
 import type { Deliver } from './deliver.ts'
+import { createCalendarSource } from './calendar-source.ts'
 import { createNewsPass } from './news.ts'
 import { createPricePass } from './prices.ts'
 import { createGuard, type Guard } from './tick.ts'
@@ -55,7 +56,7 @@ const readQuote = vi.fn((symbol: string): Promise<QuoteReading> => Promise.resol
 const quotes: QuoteSource = { readQuote }
 
 function guardOn(): Guard {
-  const news = createNewsPass({ db: temp.db, files: { read: (name) => (name === `calendar-${String(LOGIN)}.csv` ? calendar : null) } })
+  const news = createNewsPass({ db: temp.db, calendar: createCalendarSource({ files: { read: (name) => (name === `calendar-${String(LOGIN)}.csv` ? calendar : null) } }) })
   const prices = createPricePass({ db: temp.db, quotes })
   return createGuard({
     db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory: () => Promise.resolve(history) },

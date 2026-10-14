@@ -102,8 +102,8 @@ const en = {
     reviews: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'daily review')), '.'),
     /** His price alerts go with the account too (0032) — said only when there are any (`FARSI_COPY_REVIEW.md` §61). */
     priceAlerts: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'price alert')), '.'),
-    /** His day-context calls (0033, §63). */
-    contexts: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'day-context call')), '.'),
+    /** The days he gave a context (0033), counted in days — a day changed twice is one (§63 Q4). */
+    contexts: (count: number): ReactNode => sentence(createElement('strong', null, describe(count, 'day')), count === 1 ? ' has a day context; it is deleted too.' : ' have a day context; they are deleted too.'),
     error: 'Could not delete the account.',
   },
 }

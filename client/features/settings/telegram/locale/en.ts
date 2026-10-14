@@ -16,6 +16,9 @@ const en = {
   proxyError: 'Enter an address like http://127.0.0.1:10809, with no name or password in it.',
   levels: 'Send these levels',
   level: { 1: 'Level 1 — day-view lines', 2: 'Level 2 — warnings', 3: 'Level 3 — the hard limits' } as Record<1 | 2 | 3, string>,
+  /** WRAP-2 item 1 — `FARSI_COPY_REVIEW.md` §64. The two languages are named by `LANGUAGE_NAMES`, in their own script. */
+  language: 'Message language',
+  appLanguage: 'The app’s current language',
   save: 'Save',
   saving: 'Saving…',
   saved: 'Saved.',

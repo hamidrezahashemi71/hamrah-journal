@@ -3,6 +3,8 @@ import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
 import { localDay } from '../../../shared/time.ts'
 import { useResource } from '../../app/useResource.ts'
 import { readAlerts, readGuardSettings } from '../live-guard/api.ts'
+import { readNewsDays } from '../news-day/api.ts'
+import { laterToday } from '../news-day/newsDay.ts'
 import { useDayContext } from './useDayContext.ts'
 import { weightInputsOf, type WeightInputs } from './weightInputs.ts'
 
@@ -16,6 +18,9 @@ export function useWeightInputs(accountId: string | undefined, guard: GuardStatu
   const calls = useDayContext(accountId, null)
   const own = guard === 'read' && accountId !== undefined
   const status = useResource(async (signal) => (own ? (await readAlerts(accountId, localDay(), signal)).guard : null), [accountId ?? null, own ? 'read' : 'given'])
+  // Today's releases (WRAP-2 item 2d): read once with the rest; a failed read says nothing more, as an unknown calendar.
+  const today = localDay()
+  const news = useResource((signal) => (accountId === undefined ? Promise.resolve(null) : readNewsDays(accountId, today, today, signal)), [accountId ?? null, today])
   if (accountId === undefined) return { state: 'none' }
-  return weightInputsOf(accountId, settings, calls, guard === 'read' ? status.data : guard)
+  return weightInputsOf(accountId, settings, calls, guard === 'read' ? status.data : guard, laterToday(news.data?.[today], today, Date.now()))
 }

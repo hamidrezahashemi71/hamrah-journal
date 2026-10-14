@@ -1,6 +1,6 @@
 import { hc } from 'hono/client'
 
-import type { TelegramSettingsInput, TelegramView } from '../../../../shared/schemas/telegram-settings.ts'
+import type { AppLanguage, TelegramSettingsInput, TelegramView } from '../../../../shared/schemas/telegram-settings.ts'
 import type { TelegramAppType } from '../../../../server/http/telegram-routes.ts'
 import { unwrap } from '../../../app/useResource.ts'
 
@@ -28,4 +28,14 @@ export async function testTelegram(): Promise<TestOutcome> {
   const response = await routes.test.$post()
   if (response.status === 409) return { ok: false, error: 'no-token' }
   return unwrap<TestOutcome>(response)
+}
+
+/**
+ * **The app's language, told to the server** (WRAP-2 item 1, D-564) — for Telegram's «زبان فعلی اپ». Told when he
+ * acts, never when a page is only viewed (a view writes nothing — `terminal.spec.ts` holds that): when he switches the
+ * language, and when he saves Telegram's settings. Never rejects: a failure is not his to see, and Telegram keeps the
+ * language it was last told.
+ */
+export async function reportAppLanguage(language: AppLanguage): Promise<void> {
+  await routes['app-language'].$put({ json: { language } }).catch(() => undefined)
 }

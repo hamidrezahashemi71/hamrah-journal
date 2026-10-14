@@ -18,7 +18,9 @@ import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts
 import { mountDayReview } from './http/day-review-routes.ts'
 import { folderOpenerFor } from './export/open-folder.ts'
 import { mountTerminal } from './http/terminal.ts'
+import { createCalendarSource } from './live/calendar-source.ts'
 import { mountLiveGuard } from './live/mount.ts'
+import { createNotifyFiles, notifyFolder } from './live/notify-files.ts'
 import { createBarsSource } from './terminal/bars-source.ts'
 import { createQuoteSource } from './terminal/quote-source.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
@@ -154,10 +156,12 @@ mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(C
 
 // The live risk guard (5L-A, D-386): the one timer that reads MetaTrader; off under `HAMRAH_LIVE_GUARD=off`, as every test run sets.
 const newId = (): string => crypto.randomUUID()
-const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, afterWrite: () => { dailyBackup.afterWrite() } })
+// The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
+const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(process.env)) })
+const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, afterWrite: () => { dailyBackup.afterWrite() } })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
-mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env) })
+mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar })
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

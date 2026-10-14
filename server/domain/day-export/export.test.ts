@@ -16,13 +16,15 @@ import { aliasOf, daysBetween, folderOf, maskLogin, nameWithoutLogin } from './n
 
 const ACCOUNT = testId('account')
 const DAY = '2026-10-12'
+/** day.md's line ending, as a code point: a backslash escape does not survive every tool that writes this file. */
+const EOL = String.fromCharCode(10)
 const SETUP: Setup = { id: 'SP2L@1.0', name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT, checklist: [] }
 const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
 
 const input = (over: Partial<DayReviewInput>): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [SETUP], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [], alerts: [], lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], ...over,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, ...over,
 })
 
 describe('the names an export is filed by', () => {
@@ -141,7 +143,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
 
@@ -176,6 +178,20 @@ describe('day.md', () => {
     expect(withCalls).toContain('The day ended as range. Every call he made, in order (n=2):')
     expect(withCalls).toContain(`- down, set ${DAY}T08:10:00+03:30 — his reason: زیر سقف دیروز\n- range, set ${DAY}T09:43:00+03:30\n`)
     expect(withCalls.indexOf('## Day context')).toBeLessThan(withCalls.indexOf('## Review'))
+  })
+
+  /** WRAP-2 (D-566): «روز خبر: CPI 16:00» — in the header as the calendar reads it now, in the review as it was frozen. */
+  it('says the news day in the header — its releases at his time, no news, or unknown — and the frozen one in the review', () => {
+    const cpi = { name: 'CPI m/m', currency: 'USD', at: `${DAY}T16:00:00+03:30` }
+    const nfp = { name: 'Nonfarm Payrolls', currency: 'USD', at: `${DAY}T16:00:00+03:30` }
+    const withNews = dayMarkdown({ ...base, news: { state: 'known', events: [cpi, nfp] } })
+    expect(withNews.split(EOL)[2]).toBe('**News day: CPI m/m 16:00 (USD), Nonfarm Payrolls 16:00 (USD) — the trader’s local time (n=2).**')
+    expect(dayMarkdown({ ...base, news: { state: 'known', events: [] } })).toContain('**News day: no — no high-impact release on this account’s currencies.**')
+    expect(text).toContain('**News day: unknown — the recorder’s calendar does not cover this day.**')
+    // The snapshot's own facts (v3) were frozen with no calendar: said in the review's list as unknown.
+    expect(text).toContain('- News day: unknown — the recorder’s calendar does not cover this day.')
+    const frozen = { ...snapshot, facts: { ...facts, news: { state: 'known' as const, events: [cpi] } } }
+    expect(dayMarkdown({ ...base, snapshot: frozen })).toContain('- News day: CPI m/m 16:00 (USD) — the trader’s local time (n=1).')
   })
 
   it('lists every card in time order with its own text, prices at the instrument’s scale, and plan against execution', () => {

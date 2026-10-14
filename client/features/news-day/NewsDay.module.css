@@ -1,0 +1,43 @@
+/*
+ * A news day (WRAP-2 item 2, D-565, D-567): read at a glance, without shouting. The amber is `--news`, a quiet tone
+ * held under half profit's saturation; nothing else is recoloured and no font changes.
+ */
+
+/* «خبر» / «خبر ×2» beside a date and on a day's tab. */
+.badge {
+  display: inline-block;
+  margin-inline-start: var(--space-1);
+  padding-inline: var(--space-1);
+  border: 1px solid var(--news);
+  border-radius: var(--radius-sm);
+  color: var(--news);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: help;
+}
+
+/* «برنامهٔ خبر» under the balance tile: one compact line per release. */
+.plan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-3);
+  margin-block-start: var(--space-1);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.planTitle {
+  color: var(--news);
+}
+
+.planLines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-variant-numeric: tabular-nums;
+}

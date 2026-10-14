@@ -76,6 +76,8 @@ const words = {
   },
   /** After an alert Telegram did not take on its second try (5L-D): Telegram's own words, in English as every server sentence is. */
   telegramFailed: (error: string): ReactNode => `Not sent to Telegram: ${error}.`,
+  /** «تست ارسال»'s message, sent by the server in the language he chose for Telegram (WRAP-2 item 1, §64). */
+  telegramTest: 'Hamrah journal - test message. Alerts of the levels you chose will arrive here.',
   /** «نادیده» on a release's row (5L-D): no more warnings about it today — and the way back. */
   news: { ignore: 'Ignore', ignored: 'Ignored — warn again' },
   side: { LONG: 'long', SHORT: 'short' },

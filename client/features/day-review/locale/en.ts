@@ -77,6 +77,10 @@ const en = {
     /** CTX-1, §63: the day's context as the review froze it. */
     context: 'Day context',
     contextUnset: 'Not set',
+    /** WRAP-2, §64: the day's news as the review froze it — «روز خبر: CPI 16:00». */
+    news: 'News day',
+    newsNone: 'No',
+    newsUnknown: 'Unknown — the calendar did not cover this day',
     timeLine: (inside: number, outside: number): ReactNode => sentence('inside allowed hours ', ltr(String(inside)), ' · outside ', ltr(String(outside))),
     noHours: 'no allowed hours set',
   },

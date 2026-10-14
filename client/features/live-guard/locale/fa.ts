@@ -98,6 +98,8 @@ const words: Words<typeof en> = {
   },
   // §61 — APPROVED 2026-10-14. Telegram's reason stays in English, as every server sentence (D-159).
   telegramFailed: (error: string): ReactNode => sentence('به تلگرام فرستاده نشد: ', ltr(error), '.'),
+  // §64 — PROPOSED (WRAP-2 item 1).
+  telegramTest: 'ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند.',
   // «نادیده» is his own word (2026-10-14).
   news: { ignore: 'نادیده', ignored: 'نادیده گرفته شد — دوباره هشدار بده' },
   side: { LONG: 'خرید', SHORT: 'فروش' },

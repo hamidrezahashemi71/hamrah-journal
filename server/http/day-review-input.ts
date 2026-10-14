@@ -1,3 +1,4 @@
+import { UNKNOWN_NEWS_DAY, type NewsDay } from '../../shared/news/news-days.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { isPlan, isTrade, type DayReviewInput } from '../domain/day-review/input.ts'
@@ -31,7 +32,7 @@ const named = (values: readonly (string | null)[]): string[] => [...new Set(valu
  * Reads only, composed here as `day-attachments.ts` composes the day's own read: the repository holds each query, the
  * domain holds `dayFacts`, and neither imports the other.
  */
-export function readDayReviewInput(db: Db, accountId: string, day: string): DayReviewInput {
+export function readDayReviewInput(db: Db, accountId: string, day: string, news: NewsDay = UNKNOWN_NEWS_DAY): DayReviewInput {
   const cards = listCardsByDay(db, accountId, day)
   const trades = cards.filter(isTrade)
   const plans = cards.filter(isPlan)
@@ -58,5 +59,6 @@ export function readDayReviewInput(db: Db, accountId: string, day: string): DayR
     lock: getLockDay(db, accountId, day),
     settings: getGuardSettings(db, accountId),
     contexts: listDayContexts(db, accountId, day),
+    news,
   }
 }

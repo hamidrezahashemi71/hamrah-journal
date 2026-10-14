@@ -1,0 +1,17 @@
+/**
+ * A news day (WRAP-2 item 2, D-565) — `FARSI_COPY_REVIEW.md` §64, PROPOSED. Times are his clock first, the broker's
+ * beside it; the flat-or-breakeven time is the existing rule, 15 minutes before, said as advice.
+ */
+const en = {
+  /** The badge beside the date and on the day's tab: «خبر», «خبر ×2» when more than one. */
+  badge: (count: number): string => (count > 1 ? `News ×${String(count)}` : 'News'),
+  /** The badge's tooltip, one line per release. */
+  tooltip: (local: string, name: string, currency: string, broker: string): string => `${local} ${name} (${currency}) — ${broker} broker time`,
+  /** The strip under the balance tile, on a news day only. */
+  plan: 'News plan',
+  planLine: (name: string, local: string, flatBy: string): string => `${name} · ${local} · ${flatBy} flat or breakeven`,
+  /** The size's news row before the ±30-minute window opens (item 2d). */
+  later: (local: string): string => `News today at ${local} — weight 1.00 for now`,
+}
+
+export default en

@@ -1,3 +1,5 @@
+import type { NewsDay } from '../../../shared/news/news-days.ts'
+import { NewsBadge } from '../news-day/NewsBadge.tsx'
 import { jalaliDayLabel } from './jalali.ts'
 import { shortDayLabel } from './month.ts'
 import styles from './DayCaption.module.css'
@@ -10,7 +12,7 @@ import styles from './DayCaption.module.css'
  * Each date is isolated in its own direction, so neither reorders the other: in a right-to-left page the
  * Gregorian day sits at the right and is read first, as the copy review wrote it (D-161, D-163).
  */
-export function DayCaption({ day }: { day: string }) {
+export function DayCaption({ day, news }: { day: string; news?: NewsDay | undefined }) {
   return (
     <p className={styles.caption}>
       <bdi dir="ltr">{shortDayLabel(day)}</bdi>
@@ -18,6 +20,8 @@ export function DayCaption({ day }: { day: string }) {
       <bdi dir="rtl" lang="fa">
         {jalaliDayLabel(day)}
       </bdi>
+      {/* «خبر» / «خبر ×2» on a news day (WRAP-2 item 2a). */}
+      <NewsBadge day={news} />
     </p>
   )
 }

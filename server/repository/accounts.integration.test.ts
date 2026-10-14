@@ -334,14 +334,15 @@ describe('countAccountChildren', () => {
     expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0 })
   })
 
-  /** Rule 6 (CTX-1): his day-context calls are his own, every one of them — a change of the day's call is a second. */
-  it('counts every day-context call of the account, and none of another’s', () => {
+  /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
+  it('counts the days with a context call, a day changed twice once, and none of another’s', () => {
     const [mine, theirs] = [makeAccount(), makeAccount()]
     createAccount(temp.db, mine)
     createAccount(temp.db, theirs)
-    const call = (accountId: string, context: 'UP' | 'RANGE') => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: '2026-10-14', context, set_at: INSTANT, note: '' })
+    const call = (accountId: string, context: 'UP' | 'RANGE', day = '2026-10-14') => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day, context, set_at: INSTANT, note: '' })
     call(mine.id, 'UP')
     call(mine.id, 'RANGE')
+    call(mine.id, 'UP', '2026-10-15')
     call(theirs.id, 'UP')
     expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ contexts: 2 })
     expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ contexts: 2 })

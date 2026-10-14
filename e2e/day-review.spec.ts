@@ -21,6 +21,8 @@ import { accountOnPage, todayAndYesterday } from './journal-api.ts'
 const FACTS = dayFacts({
   day: '2026-10-12', cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [],
+  // A news day (WRAP-2): the review freezes it as «روز خبر», at his time.
+  news: { state: 'known', events: [{ value_id: '1', name: 'CPI', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: '2026-10-12T16:00:00+03:30', ignored: false }] },
 })
 
 test('a day with no terminal is not offered a review: the reason is shown and nothing is written', async ({ page }) => {
@@ -114,6 +116,9 @@ test('a review is written from a draft that survives a reload and a failed save,
   await page.locator('[data-review-offer]').click()
   const form = page.locator('[data-review-form]')
   await expect(form.locator('[data-review-facts]')).toContainText('not measured')
+  // Every version since v2 keeps its context row, and v3 adds the day's news (WRAP-2; the data-integrity review's catch).
+  await expect(form.locator('[data-review-fact="context"]')).toContainText('Not set')
+  await expect(form.locator('[data-review-fact="news"]')).toContainText('CPI 16:00')
   await expect(form.locator('[data-review-previous]')).toContainText('Set on 2026-10-11 for the next day: فقط SP2L')
   await form.getByLabel('Best thing today').fill('منتظر ستاپ ماندم')
   await form.getByLabel('Discipline, 1 to 5').selectOption('4')

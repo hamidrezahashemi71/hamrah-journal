@@ -65,6 +65,9 @@
   /* A rule kept (14f, D-222). An olive sage, the one green that is not money: under half jade's saturation, and
      hue 95° — clear of jade (161°) and of #note's sage (129°). 6.07:1 on --bg-raised. */
   --olive: #96ab87;
+  /* A news day (WRAP-2, D-567): a muted amber — a tone, not a warning light. Hue 38°, under half jade's saturation,
+     so money keeps the only saturated colours; held by `tokens.test.ts` beside the olive. */
+  --amber: #b3a68e;
 
   /* The mark's filled bar — the brand gold, the same on both themes (`brand/preview.png`). */
   --gold: #c8a45c;
@@ -149,6 +152,8 @@
      by `tokens.test.ts` to under half the saturation of --profit. A broken rule gets no colour at all: it keeps
      the neutral advice and mark, and the words carry it. */
   --compliance-within: var(--olive);
+  /* The news-day mark: the day view's 2 px top edge, and the «خبر» badge's text and outline (WRAP-2). */
+  --news: var(--amber);
 
   /* The focus ring is the off-white, not an accent: keeping it neutral protects the rule that
      profit and loss are the only saturated colours, and off-white on ink is the most visible
@@ -287,6 +292,8 @@
   --clay-deep: #b8431f;
   /* The olive, deepened for paper the same way: 5.30:1 on --bg-surface, under half --jade-deep's saturation. */
   --olive-deep: #516a3e;
+  /* The amber, deepened for paper the same way (WRAP-2). */
+  --amber-deep: #69563a;
 
   /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
 
@@ -314,6 +321,7 @@
   --profit: var(--jade-deep);
   --loss: var(--clay-deep);
   --compliance-within: var(--olive-deep);
+  --news: var(--amber-deep);
 
   /* Dark ink on paper, for the same reason the dark theme's ring is off-white on ink: the most
      visible neutral available, so the ring never has to borrow an accent. */

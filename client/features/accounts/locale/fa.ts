@@ -90,7 +90,8 @@ const fa = {
     reviews: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} مرور روز`), ' را هم حذف می‌کند.'),
     // APPROVED (FARSI_COPY_REVIEW §61, 2026-10-14).
     priceAlerts: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} هشدار قیمت`), ' را هم حذف می‌کند.'),
-    contexts: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} کانتکست روز`), ' را هم حذف می‌کند.'),
+    // APPROVED (FARSI_COPY_REVIEW §63 Q4, 2026-10-14): counted in days.
+    contexts: (count: number): ReactNode => sentence(strong(`${String(count)} روز`), ' کانتکست دارند؛ این کار آن‌ها را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

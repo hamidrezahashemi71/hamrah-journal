@@ -83,3 +83,15 @@
 .selected .count {
   color: var(--text-primary);
 }
+
+/*
+ * A news day (WRAP-2 item 2f, D-567): the day view's own mark, a 2 px amber top edge — the badge's words would not
+ * fit a tab. Beside today's rule it is a second inset shadow, so neither replaces the other.
+ */
+.news {
+  box-shadow: inset 0 2px 0 var(--news);
+}
+
+.news.today {
+  box-shadow: inset 0 2px 0 var(--news), inset 0 -2px 0 var(--today-mark);
+}

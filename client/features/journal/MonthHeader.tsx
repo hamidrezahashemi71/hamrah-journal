@@ -15,6 +15,8 @@ import { jalaliDayLabel, jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import { changeTone, plainPercent, signedPercent } from './performance.ts'
+import type { NewsDay } from '../../../shared/news/news-days.ts'
+import { NewsPlan } from '../news-day/NewsPlan.tsx'
 import styles from './MonthHeader.module.css'
 
 /**
@@ -41,11 +43,13 @@ interface MonthHeaderProps {
   currency: string
   onShiftMonth: (delta: number) => void
   onToday: () => void
+  /** The day's news (WRAP-2): «برنامهٔ خبر» under the tile on a news day; nothing otherwise. */
+  news?: NewsDay | undefined
   /** Measured by `MonthPage`, so the day's controls know where the header ends (§4). */
   ref?: Ref<HTMLElement>
 }
 
-export function MonthHeader({ month, day, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
+export function MonthHeader({ month, day, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, news, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
   const performance = view.data?.performance ?? null
 
@@ -126,6 +130,7 @@ export function MonthHeader({ month, day, view, reconciliation, clockChanges, ac
         )}
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
+      <NewsPlan day={news} />
       {account !== null && <ClockNotice changes={clockChanges} accountId={account.id} />}
     </header>
   )

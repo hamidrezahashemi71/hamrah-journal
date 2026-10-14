@@ -12,7 +12,9 @@ import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
+import type { CalendarSource } from '../live/calendar-source.ts'
 import { readDayReviewInput } from './day-review-input.ts'
+import { newsDayOf } from './news-day-routes.ts'
 
 export interface ExportDeps {
   readonly db: Db
@@ -20,6 +22,8 @@ export interface ExportDeps {
   /** Where packages are written. **Null: nothing is exported at all** — what every test that names no folder gets. */
   readonly exportRoot: string | null
   readonly newId: () => string
+  /** The recorder's calendar, for the day's news line (WRAP-2); none wired, every day's news is unknown. */
+  readonly calendar?: CalendarSource | undefined
 }
 
 /**
@@ -32,8 +36,8 @@ export interface ExportDeps {
  *   day still has its trades, and nothing about it is stored.
  * - Images are copied under the name of their own file; the journal's media folder is only read.
  */
-export function exportDay({ db, mediaRoot, exportRoot, newId }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
-  const input = readDayReviewInput(db, account.id, day)
+export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
+  const input = readDayReviewInput(db, account.id, day, newsDayOf(db, calendar, account, day))
   if (input.cards.length === 0) return null
 
   const facts = dayFacts(input)
@@ -64,7 +68,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId }: ExportDeps & { e
     day,
     markdown: dayMarkdown({
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
-      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts,
+      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, news: facts.news,
       review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
     csv: tradesCsv(trades, account.currency, input.setups),

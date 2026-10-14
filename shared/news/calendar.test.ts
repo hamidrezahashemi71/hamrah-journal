@@ -5,9 +5,12 @@ import { describe, expect, it } from 'vitest'
 
 import { ROOT } from '../source-files.ts'
 
-import { CALENDAR_HEADER, NEWS_WEIGHT_WINDOW_MINUTES, activeCurrencies, calendarFileOf, currenciesOf, parseCalendar } from './calendar.ts'
+import { CALENDAR_HEADER, CALENDAR_HEADER_V1, NEWS_WEIGHT_WINDOW_MINUTES, activeCurrencies, calendarFileOf, currenciesOf, parseCalendar } from './calendar.ts'
 
-const file = (...lines: string[]): string => `${[`${CALENDAR_HEADER},1792000000`, ...lines].join('\r\n')}\r\n`
+const file = (...lines: string[]): string => `${[`${CALENDAR_HEADER},1792000000,${String(FROM)},${String(TO)}`, ...lines].join('\r\n')}\r\n`
+/** Recorder 1.40's range: 35 days back, 7 ahead of the time it wrote. */
+const FROM = 1792000000 - 35 * 86_400
+const TO = 1792000000 + 7 * 86_400
 const NFP = 'v1,1001,840030016,1792069800,USD,nonfarm-payrolls,Nonfarm Payrolls,end'
 const ECB = 'v1,1002,999010001,1792072800,EUR,ecb-interest-rate-decision,ECB Interest Rate Decision,end'
 
@@ -15,7 +18,7 @@ describe('the recorder’s calendar file (5L-D)', () => {
   it('reads every event line of a whole file', () => {
     const reading = parseCalendar(file(NFP, ECB, '#end,2'))
     expect(reading).toEqual({
-      state: 'whole', written_unix: 1792000000, skipped: 0,
+      state: 'whole', written_unix: 1792000000, from_unix: FROM, to_unix: TO, skipped: 0,
       events: [
         { value_id: '1001', event_id: '840030016', at_unix: 1792069800, currency: 'USD', code: 'nonfarm-payrolls', name: 'Nonfarm Payrolls' },
         { value_id: '1002', event_id: '999010001', at_unix: 1792072800, currency: 'EUR', code: 'ecb-interest-rate-decision', name: 'ECB Interest Rate Decision' },
@@ -24,7 +27,7 @@ describe('the recorder’s calendar file (5L-D)', () => {
   })
 
   it('reads a whole file with no event as an empty calendar', () => {
-    expect(parseCalendar(file('#end,0'))).toEqual({ state: 'whole', written_unix: 1792000000, events: [], skipped: 0 })
+    expect(parseCalendar(file('#end,0'))).toEqual({ state: 'whole', written_unix: 1792000000, from_unix: FROM, to_unix: TO, events: [], skipped: 0 })
   })
 
   it('is not a calendar while the EA is still writing it: no #end, or a count that does not match', () => {
@@ -37,6 +40,16 @@ describe('the recorder’s calendar file (5L-D)', () => {
   it('skips and counts a line of another shape, and keeps the rest', () => {
     const reading = parseCalendar(file(NFP, 'v1,1003,1,notatime,USD,x,y,end', 'v1,1004,1,1792069800,usd,x,y,end', 'v1,1005,1,1792069800,USD,x,y', '#end,4'))
     expect(reading.state === 'whole' ? [reading.events.map((event) => event.value_id), reading.skipped] : null).toEqual([['1001'], 3])
+  })
+
+  it('reads a recorder 1.30 file too, its range the one that EA read: an hour back, a week ahead (WRAP-2)', () => {
+    const older = [`${CALENDAR_HEADER_V1},1792000000`, NFP, '#end,1'].join(String.fromCharCode(10))
+    expect(parseCalendar(older)).toMatchObject({ state: 'whole', written_unix: 1792000000, from_unix: 1792000000 - 3600, to_unix: TO })
+  })
+
+  it('is not a calendar under a v2 header without its range, or a v1 header with one', () => {
+    expect(parseCalendar([`${CALENDAR_HEADER},1792000000`, '#end,0'].join(String.fromCharCode(10)))).toEqual({ state: 'partial' })
+    expect(parseCalendar([`${CALENDAR_HEADER_V1},1792000000,1,2`, '#end,0'].join(String.fromCharCode(10)))).toEqual({ state: 'partial' })
   })
 
   it('names the file by the login', () => {
@@ -60,14 +73,15 @@ describe('the currencies a symbol trades on the calendar', () => {
 })
 
 /**
- * **The EA writes what this reads** (recorder 1.30): its header, its line of eight fields ending `end`, and its `#end`
+ * **The EA writes what this reads** (recorder 1.40): its header, its line of eight fields ending `end`, and its `#end`
  * line — read off the EA's own source, so the two cannot drift apart unnoticed.
  */
 describe('the recorder EA’s side of the calendar file', () => {
   const source = readFileSync(join(ROOT, 'recorder', 'HamrahRecorder.mq5'), 'utf8')
 
   it('writes the header, eight-field lines and the closing count this parser asks for', () => {
-    expect(source).toContain(`StringFormat("${CALENDAR_HEADER},%I64d`)
+    expect(source).toContain(`StringFormat("${CALENDAR_HEADER},%I64d,%I64d,%I64d`)
+    expect(source).toContain('(long)now, (long)range_from, (long)range_to')
     expect(source).toContain('StringFormat("v1,%I64u,%I64u,%I64d,%s,%s,%s,end"')
     expect(source).toContain('StringFormat("#end,%d')
     expect(source).toContain('StringFormat("calendar-%I64d.csv", login)')

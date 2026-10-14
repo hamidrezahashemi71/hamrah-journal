@@ -21,6 +21,7 @@ import { SyncDay } from '../day-sync/SyncDay.tsx'
 import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayPanel } from './DayPanel.tsx'
+import { useNewsDays } from '../news-day/useNewsDays.ts'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthOf, shiftDay, shiftMonth } from './month.ts'
@@ -45,6 +46,7 @@ const NO_INSTRUMENTS: readonly Instrument[] = []
 
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const data = useMonthData(accountId, month, day)
+  const news = useNewsDays(accountId, month) // the month's news days, from the recorder's calendar (WRAP-2)
   const { account, view, dayView, openPlans, instruments, reloadAfterWrite } = data
   const words = useWords(JOURNAL_WORDS)
 
@@ -135,7 +137,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       </Toolbar>
 
       <MonthHeader
-        month={month} day={day ?? today}
+        month={month} day={day ?? today} news={news[day ?? today]}
         view={view}
         reconciliation={data.reconciliation} clockChanges={data.clockChanges}
         account={account.data}
@@ -165,12 +167,12 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         // Before the counts land every day looks blank, which is indistinguishable from a month
         // he genuinely wrote nothing in.
         loading={view.loading && view.data === null}
-        onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }}
+        onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }} news={news}
       >
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <DayPanel
           accountId={accountId}
-          accountName={account.data?.name ?? ''}
+          accountName={account.data?.name ?? ''} news={day === null ? undefined : news[day]}
           month={month}
           day={day}
           today={today}

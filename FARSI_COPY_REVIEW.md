@@ -2524,7 +2524,7 @@ and the percentages are isolated left to right, so the sign stays in front of th
 2. «سقف: پایان 2026-10-01 (9 مهر)» for the tooltip — **approved.**
 3. «تغییر از شروع، بدون واریز و برداشت» for the change's tooltip — **kept.**
 
-## 63. «کانتکست روز», the size's weight, R25 / R26 and a setup's least R:R (CTX-1, migration 0033, D-559…D-563) — **PROPOSED, awaiting the owner's ruling**
+## 63. «کانتکست روز», the size's weight, R25 / R26 and a setup's least R:R (CTX-1, migration 0033, D-559…D-563) — **APPROVED by the owner, 2026-10-14** (his rulings in WRAP-2's brief: Q1 «افت سرمایه»; Q2 «وزن» in Farsi, the Latin w only in a formula line; Q3 «هم‌جهت با کانتکست» / «خلاف کانتکست»; Q4 the delete line counts days)
 
 صعودی / نزولی / رنج / «تعیین نشده» / «ریسک پایه» / «ریسک وزنی» / «پیشنهاد از آمار» are **his own words** from the brief;
 everything else is proposed. Every figure, weight and percentage stays Latin. The words are in
@@ -2557,10 +2557,42 @@ and `client/features/accounts/locale/fa.ts`.
 | sizing `rrMin` — **PROPOSED** | beside the computed R:R | minimum 1.00 (setup) / (account) | حداقل 1.00 (ستاپ) / (حساب) |
 | settings `setups.rrMin` / `rrMinHint` / `rrMinError` — **PROPOSED** | the setup form's new box | Minimum R:R of this version | حداقل R:R این نسخه |
 | day-review `facts.context` / `contextUnset` — **PROPOSED** | a row of the frozen facts | Day context / Not set | کانتکست روز / تعیین نشده |
-| accounts `delete.contexts` — **PROPOSED** | the delete confirmation | It also deletes 3 day-context calls. | این کار 3 کانتکست روز را هم حذف می‌کند. |
+| accounts `delete.contexts` — **Q4: counted in days** | the delete confirmation | 3 days have a day context; they are deleted too. | 3 روز کانتکست دارند؛ این کار آن‌ها را هم حذف می‌کند. |
 
 **The questions:**
 1. «افت سرمایه» for the drawdown term, and «در سقف هر معامله اعمال شده» for the panel's note that 15c's halving is already in the per-trade limit — clear?
 2. «وزن» for w in the readout («وزن 0.50»), or keep the Latin «w»?
 3. «خلاف کانتکست» / «هم‌جهت با کانتکست» for against / with — or your own words?
 4. The delete line counts calls («3 کانتکست روز» for a day changed twice): count calls, or days?
+
+**Applied (WRAP-2, 2026-10-14):** Q1 and Q3 were already the words on screen. Q2: the Farsi readout already says «وزن»;
+no Farsi line holds a Latin w — the English readout keeps `w`, its formula's own letter. Q4: the confirmation now counts
+the **days** with a context (`COUNT(DISTINCT day)`), a day changed twice counted once (D-564…D-567's session).
+
+## 64. Telegram's language and the news day (WRAP-2, D-564…D-567) — **PROPOSED, awaiting the owner's ruling**
+
+«زبان پیام‌ها», «زبان فعلی اپ», «خبر», «برنامهٔ خبر» and «ببند یا سربه‌سر» are **his own words** from the brief; everything
+else is proposed. Release names stay as MetaTrader gives them, in Latin; every time stays Latin, his first and the broker's
+beside it. A Telegram alert in Farsi is the day view's own sentence (§61, §63) — nothing new to review there. The words
+are in `client/features/settings/telegram/locale/fa.ts`, `client/features/live-guard/locale/fa.ts` and
+`client/features/news-day/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| telegram `language` — his words | Settings → Telegram, the three choices' title | Message language | زبان پیام‌ها |
+| telegram `appLanguage` — his words | the first of the three choices; the other two are named in their own script (`LANGUAGE_NAMES`), as the language menu names them | The app's current language | زبان فعلی اپ |
+| live-guard `telegramTest` — **PROPOSED** | «تست ارسال»'s message, in the chosen language | Hamrah journal - test message. Alerts of the levels you chose will arrive here. | ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند. |
+| news-day `badge` — his word | beside the date; on a tab, in its label | News / News ×2 | خبر / خبر ×2 |
+| news-day `tooltip` — **PROPOSED** | the badge's tooltip, one line per release | 16:00 CPI (USD) — 15:30 broker time | 16:00 CPI (USD) — 15:30 ساعت بروکر |
+| news-day `plan` — his words | the strip under the balance tile | News plan | برنامهٔ خبر |
+| news-day `planLine` — his words | one release in the strip | CPI · 16:00 · 15:45 flat or breakeven | CPI · 16:00 · 15:45 ببند یا سربه‌سر |
+| news-day `later` — his words | the size's news row before its window opens | News today at 16:00 — weight 1.00 for now | خبر امروز ساعت 16:00 — وزن فعلاً 1.00 |
+
+day.md stays English (§59 Q8): its header says `News day: CPI m/m 16:00 (USD) — the trader's local time (n=1).`, or `no`,
+or `unknown — the recorder's calendar does not cover this day.`
+
+**The questions:**
+1. «ژورنال همراه — پیام آزمایشی …» for the test message — clear?
+2. The tooltip «16:00 CPI (USD) — 15:30 ساعت بروکر»: his time first, then the release — or the release first?
+3. On a day tab «خبر ×2» does not fit beside the date (a tab is a sixteenth of the column): the tab shows the amber top
+   edge, and «خبر ×2» is in its tooltip and beside the date above the day. Is that enough on the tab?

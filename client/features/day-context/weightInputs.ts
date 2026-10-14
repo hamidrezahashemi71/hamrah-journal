@@ -19,17 +19,19 @@ export type WeightInputs =
       readonly calls: readonly DayContext[]
       readonly newsActive: readonly string[] | null
       readonly drawdownActive: boolean | null
+      /** His `HH:MM` of today's next release still ahead (WRAP-2 item 2d), or null — said while w_news is still 1.00. */
+      readonly newsLater: string | null
     }
 
 interface Read<T> { readonly data: T | null; readonly error: string | null }
 
-export function weightInputsOf(accountId: string, settings: Read<WeightSettings>, calls: Read<{ readonly rows: readonly DayContext[] }>, guard: GuardStatus | null): WeightInputs {
+export function weightInputsOf(accountId: string, settings: Read<WeightSettings>, calls: Read<{ readonly rows: readonly DayContext[] }>, guard: GuardStatus | null, newsLater: string | null = null): WeightInputs {
   if (settings.error !== null || calls.error !== null) return { state: 'failed' }
   if (settings.data === null || calls.data === null) return { state: 'loading' }
   const watched = guard !== null && guard.state === 'watching' && guard.account_id === accountId ? guard.weights : null
   return {
     state: 'ready', settings: settings.data, calls: calls.data.rows,
-    newsActive: watched?.news_active ?? null, drawdownActive: watched?.drawdown_active ?? null,
+    newsActive: watched?.news_active ?? null, drawdownActive: watched?.drawdown_active ?? null, newsLater,
   }
 }
 

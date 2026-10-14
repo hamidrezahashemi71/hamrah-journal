@@ -9,7 +9,8 @@
  *
  * ```
  * calendar-<login>.csv
- * #hamrah-calendar v1,<written, broker time unix>
+ * #hamrah-calendar v2,<written>,<from>,<to>          recorder 1.40: the range it covers, broker time unix
+ * #hamrah-calendar v1,<written, broker time unix>   recorder 1.30: written − 1 hour … written + 7 days
  * v1,<value_id>,<event_id>,<broker time unix>,<currency>,<event code>,<name>,end      one per high-impact event
  * #end,<number of event lines>
  * ```
@@ -20,6 +21,8 @@
  *   above it. A file read while the EA is writing it has no `#end` and is not a calendar yet — never an empty one.
  * - Only `CALENDAR_IMPORTANCE_HIGH` events with an exact time are written; the EA filters, and this does not re-judge.
  * - A line of another shape is skipped and counted, never guessed at.
+ * - **What the file covers** (WRAP-2, D-565): a day it does not cover whole says nothing about that day's news — not
+ *   "no news". 1.40 writes its range; a 1.30 file's is the one that EA read.
  */
 export interface CalendarEvent {
   /** The occurrence: one release of one event, MetaTrader's `MqlCalendarValue.id`. */
@@ -36,11 +39,23 @@ export interface CalendarEvent {
 }
 
 export type CalendarReading =
-  | { readonly state: 'whole'; readonly written_unix: number; readonly events: readonly CalendarEvent[]; readonly skipped: number }
+  | {
+      readonly state: 'whole'
+      readonly written_unix: number
+      /** The broker-time range the EA read, inclusive: a release outside it is simply not in the file. */
+      readonly from_unix: number
+      readonly to_unix: number
+      readonly events: readonly CalendarEvent[]
+      readonly skipped: number
+    }
   /** There, but not whole: being written, or cut short. The last whole one stands until it is. */
   | { readonly state: 'partial' }
 
-export const CALENDAR_HEADER = '#hamrah-calendar v1'
+export const CALENDAR_HEADER = '#hamrah-calendar v2'
+/** Recorder 1.30's header, still read: the range is the one that EA read, an hour back and a week ahead. */
+export const CALENDAR_HEADER_V1 = '#hamrah-calendar v1'
+const V1_BACK_SECONDS = 3600
+const V1_AHEAD_SECONDS = 7 * 86_400
 
 /** The file the EA writes for one login. */
 export const calendarFileOf = (login: number): string => `calendar-${String(login)}.csv`
@@ -56,8 +71,8 @@ export function parseCalendar(text: string): CalendarReading {
   const [header, ...rest] = lines
   const last = rest.at(-1)
   const end = last === undefined ? null : /^#end,([0-9]{1,6})$/.exec(last)
-  const written = header === undefined ? null : new RegExp(`^${CALENDAR_HEADER},([0-9]{1,12})$`).exec(header)
-  if (written === null || end === null) return { state: 'partial' }
+  const range = header === undefined ? null : rangeOf(header)
+  if (range === null || end === null) return { state: 'partial' }
   const body = rest.slice(0, -1)
   if (Number(end[1]) !== body.length) return { state: 'partial' }
 
@@ -66,7 +81,16 @@ export function parseCalendar(text: string): CalendarReading {
     const event = parseEventLine(line)
     if (event !== null) events.push(event)
   }
-  return { state: 'whole', written_unix: Number(written[1]), events, skipped: body.length - events.length }
+  return { state: 'whole', ...range, events, skipped: body.length - events.length }
+}
+
+function rangeOf(header: string): { written_unix: number; from_unix: number; to_unix: number } | null {
+  const v2 = new RegExp(`^${CALENDAR_HEADER},([0-9]{1,12}),([0-9]{1,12}),([0-9]{1,12})$`).exec(header)
+  if (v2 !== null) return { written_unix: Number(v2[1]), from_unix: Number(v2[2]), to_unix: Number(v2[3]) }
+  const v1 = new RegExp(`^${CALENDAR_HEADER_V1},([0-9]{1,12})$`).exec(header)
+  if (v1 === null) return null
+  const written = Number(v1[1])
+  return { written_unix: written, from_unix: written - V1_BACK_SECONDS, to_unix: written + V1_AHEAD_SECONDS }
 }
 
 function parseEventLine(line: string): CalendarEvent | null {

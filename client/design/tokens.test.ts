@@ -140,15 +140,15 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
   })
 
   /**
-   * **A rule kept has a tone of its own, and it is not the colour of money** (14f, D-222 — D-031 extended).
+   * **A rule kept has a tone of its own, and it is not the colour of money** (14f, D-222 — D-031 extended). A news
+   * day's amber (WRAP-2, D-567) is held to the same: a mark that is read, never one that shouts.
    *
    * Extended before the token existed, and seen to fail for it. Green already means profit here; a well-sized
    * plan that lost and a trade that made money must not wear the same colour. So the tone is readable text on
    * every ground, is neither money colour, carries at most half the saturation of profit, and still carries more
    * than the neutral secondary text — a tone, not a grey.
    */
-  describe('the compliance tone', () => {
-    const TONE = '--compliance-within'
+  describe.each(['--compliance-within', '--news'])('the quiet tone %s', (TONE) => {
 
     it.each(BACKGROUNDS)(`${TONE} reads at 4.5:1 on %s`, (ground) => {
       expect(resolveColour(properties, TONE), `${TONE} must resolve to a colour`).not.toBeNull()

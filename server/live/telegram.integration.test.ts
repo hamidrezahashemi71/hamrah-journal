@@ -12,15 +12,17 @@ import { countTelegramTry, listAllTelegramSends, openTelegramSend } from '../rep
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { telegramRoutes } from '../http/telegram-routes.ts'
+import { createAppLanguageStore, type AppLanguageStore } from './app-language.ts'
 import { createTelegramDelivery, type TelegramDelivery } from './telegram-delivery.ts'
 import { createTelegramSend, createTelegramStore, redact, telegramRequest, type SendOutcome, type TelegramStore } from './telegram.ts'
+import { LRI, PDI } from './telegram-text.ts'
 
 /**
  * **Telegram, the third transport** (5L-D part C, D-553): the request it makes, the one retry, the levels he chose —
  * and the token, which must reach the request's URL and nothing else: no log line, no row, no backup, no answer.
  */
 const TOKEN = '123456789:AAHsecretSECRETsecretSECRETsecret_xyZ9'
-const SETTINGS: TelegramSettings = { token: TOKEN, chat_id: '987654321', proxy_url: null, levels: [2, 3] }
+const SETTINGS: TelegramSettings = { token: TOKEN, chat_id: '987654321', proxy_url: null, levels: [2, 3], language: 'en' }
 const LOGIN = 96_938
 
 let temp: TempDb
@@ -32,6 +34,7 @@ const report = (cause: unknown): void => { logged.push(cause instanceof Error ? 
 let answers: SendOutcome[]
 const send = vi.fn<(settings: TelegramSettings, text: string) => Promise<SendOutcome>>(() => Promise.resolve(answers.shift() ?? { ok: true }))
 let delivery: TelegramDelivery
+let appLanguage: AppLanguageStore
 
 const alert = (level: 1 | 2 | 3, rule: AlertEvent['rule'] = 'R24'): AlertEvent => {
   const event: AlertEvent = {
@@ -53,7 +56,8 @@ beforeEach(() => {
   logged.length = 0
   answers = []
   send.mockClear()
-  delivery = createTelegramDelivery({ db: temp.db, store, send, now: () => now, report })
+  appLanguage = createAppLanguageStore(temp.dataRoot)
+  delivery = createTelegramDelivery({ db: temp.db, store, send, appLanguage, now: () => now, report })
 })
 afterEach(() => { temp.cleanup() })
 
@@ -91,7 +95,8 @@ describe('the delivery, tick by tick', () => {
     expect(send).toHaveBeenCalledTimes(1)
     const text = send.mock.calls[0]?.[1] ?? ''
     expect(text.split('\n')[0]).toBe('Hamrah L3 - FeneFX 6938')
-    expect(text).toContain('R24 XAUUSD ask 3358.42 reached your alert at 3358.40')
+    // The day view's own English sentence (WRAP-2 item 1), the R-code before it.
+    expect(text).toContain('R24 XAUUSD: the Ask reached 3358.42 — your price alert at 3358.40.')
     expect(text).not.toContain('R23')
     expect(listAllTelegramSends(temp.db).map((row) => row.state)).toEqual(['sent', 'sent'])
   })
@@ -177,13 +182,13 @@ describe('the token goes nowhere but the request', () => {
     delivery.deliver({ fired: [], now })
     await settle()
 
-    const routes = telegramRoutes({ store, send })
+    const routes = telegramRoutes({ store, send, appLanguage })
     const answersOfRoutes = [
       await (await routes.request('/')).text(),
-      await (await routes.request('/', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: '', chat_id: '987654321', proxy_url: '', levels: [2] }) })).text(),
+      await (await routes.request('/', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: '', chat_id: '987654321', proxy_url: '', levels: [2], language: 'en' }) })).text(),
       await (await routes.request('/test', { method: 'POST' })).text(),
     ]
-    expect(JSON.parse(answersOfRoutes[0] ?? '{}')).toEqual({ configured: true, token_last4: 'xyZ9', chat_id: '987654321', proxy_url: null, levels: [2, 3] })
+    expect(JSON.parse(answersOfRoutes[0] ?? '{}')).toEqual({ configured: true, token_last4: 'xyZ9', chat_id: '987654321', proxy_url: null, levels: [2, 3], language: 'en' })
 
     const backup = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, now)
     const backupFiles = fs.readdirSync(backup.backup.directory, { recursive: true, encoding: 'utf8' })
@@ -207,5 +212,54 @@ describe('the token goes nowhere but the request', () => {
     expect(store.read()).toBeNull()
     expect(store.read()).toBeNull()
     expect(logged.filter((line) => line.includes('[telegram]'))).toHaveLength(1)
+  })
+})
+
+/** «زبان پیام‌ها» (WRAP-2 item 1, D-564): Farsi, English, or the app's language at send time — from the day view's own words. */
+describe('the language he chose', () => {
+  const FARSI_R24 = `R24 ${LRI}XAUUSD${PDI}: ${LRI}Ask${PDI} به ${LRI}3358.42${PDI} رسید — هشدار قیمت شما روی ${LRI}3358.40${PDI}.`
+  const ENGLISH_R24 = 'R24 XAUUSD: the Ask reached 3358.42 — your price alert at 3358.40.'
+  const lastText = (): string => send.mock.calls.at(-1)?.[1] ?? ''
+
+  it('sends the day view’s Farsi sentence, its figures isolated left to right, the header and R-code unchanged', async () => {
+    store.write({ ...SETTINGS, language: 'fa' })
+    delivery.deliver({ fired: [alert(2)], now })
+    await settle()
+    expect(lastText()).toBe(`Hamrah L2 - FeneFX 6938
+${FARSI_R24}`)
+  })
+
+  it('follows the app: Farsi before any page has said, then each language the page reports, and the report survives a restart', async () => {
+    store.write({ ...SETTINGS, language: 'app' })
+    delivery.deliver({ fired: [alert(2)], now })
+    await settle()
+    expect(lastText()).toContain(FARSI_R24)
+
+    const routes = telegramRoutes({ store, send, appLanguage })
+    const report = async (language: string) => routes.request('/app-language', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language }) })
+    expect((await report('en')).status).toBe(200)
+    delivery.deliver({ fired: [alert(2)], now })
+    await settle()
+    expect(lastText()).toContain(ENGLISH_R24)
+    expect(createAppLanguageStore(temp.dataRoot).read()).toBe('en')
+
+    await report('fa')
+    delivery.deliver({ fired: [alert(2)], now })
+    await settle()
+    expect(lastText()).toContain(FARSI_R24)
+    expect((await report('de')).status).toBe(400)
+  })
+
+  it('reads a settings file written before WRAP-2 as «زبان فعلی اپ»', () => {
+    const older: Partial<TelegramSettings> = { ...SETTINGS }
+    delete older.language
+    fs.writeFileSync(path.join(temp.dataRoot, 'secrets', 'telegram.json'), JSON.stringify(older), 'utf8')
+    expect(createTelegramStore(path.join(temp.dataRoot, 'secrets'), report).read()?.language).toBe('app')
+  })
+
+  it('sends «تست ارسال» in the language he chose', async () => {
+    store.write({ ...SETTINGS, language: 'fa' })
+    await telegramRoutes({ store, send, appLanguage }).request('/test', { method: 'POST' })
+    expect(lastText()).toBe('ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند.')
   })
 })

@@ -11,6 +11,11 @@
   padding: var(--space-6) var(--space-4);
 }
 
+/* A news day (WRAP-2 item 2b): a thin amber top edge, and nothing else recoloured. */
+.body[data-news-day] {
+  border-block-start: 2px solid var(--news);
+}
+
 .muted {
   margin: 0;
   color: var(--text-secondary);

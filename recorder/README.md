@@ -5,7 +5,8 @@ The recorder writes your stop/target changes and closing deals to a file, so the
 It **watches only**: `shared/recorder-guard.ts` refuses every name that could trade, and `pnpm verify` runs it.
 Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below — since 1.20 it
 takes a chart picture at every fill for the card ("Version 1.20"), and since 1.30 it exports the high-impact news
-calendar for the journal's news alerts ("Version 1.30").
+calendar for the journal's news alerts ("Version 1.30"); since 1.40 that calendar reaches five weeks back too, so the
+journal can mark news days ("Version 1.40").
 
 Day 23A shipped the source. **Since 23C-1 the connector reads its files** (`GET /recorder-events`), and
 `shared/stops/` decides what each line means. The `#trade` card shows the stops from 23C-2, which adds the columns
@@ -258,6 +259,36 @@ Experts tab and is tried again a minute later.
 4. Fifteen minutes before the next high-impact USD release: an R22 line, a Windows notification and a phone push.
 5. **The Experts tab must not show** `the news calendar could not be read` or `calendar-… could not be written`. If it
    does, paste the line.
+
+Report each as **pass** or **fail**.
+
+## Version 1.40 — the calendar reaches back (WRAP-2)
+
+1.30 read the calendar from **an hour before now** to a week ahead, so a release left the file an hour after it was
+out — the journal could not keep today marked as a news day, and could never mark a past one. 1.40 reads from
+**35 days back** to 7 days ahead, with the same three calendar functions (still read only), and its header says the
+range it read, so the journal knows which days the file covers whole:
+
+```
+#hamrah-calendar v2,<written>,<from>,<to>      broker times, Unix seconds
+```
+
+The release lines and `#end` are unchanged. A day the file does not cover whole is **unknown** to the journal — no
+badge — never "no news". The journal still reads a 1.30 file.
+
+### Install 1.40
+
+1. Copy `HamrahRecorder.mq5` over the old one, open it in MetaEditor, press **Compile**. Expect **0 errors,
+   0 warnings**. **If it does not compile, stop and paste the errors** — no session can compile MQL5.
+2. Remove 1.30 from its chart and attach 1.40. Allow Algo Trading stays **unticked**; the toolbar button stays **off**.
+3. The Experts tab prints `HamrahRecorder 1.40: started. Algo trading allowed for this EA = false …`.
+
+### Check — after attaching
+
+1. Within a few seconds `Common\Files\HamrahJournal\calendar-<login>.csv` is rewritten. Open it in Notepad (read
+   only — close it again): the first line is `#hamrah-calendar v2,<three numbers>`, the last `#end,<n>`, and the lines
+   now include last weeks' releases as well as the coming week's.
+2. **The Experts tab must not show** `the news calendar could not be read`. If it does, paste the line.
 
 Report each as **pass** or **fail**.
 

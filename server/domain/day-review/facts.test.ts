@@ -24,7 +24,7 @@ const setup = (id: string, items: readonly string[]): Setup => ({
 const input = (over: Partial<DayReviewInput> = {}): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [setup('SP2L@1.0', ['1', '2'])], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [],
-  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], ...over,
+  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, ...over,
 })
 
 const trade = (over: Partial<Card> = {}): Card => makeTradeCard(ACCOUNT, { day: DAY, ...over })
@@ -193,9 +193,30 @@ describe('whether a day has changed since its snapshot', () => {
 
   /** CTX-1 (D-562): a v1 snapshot, stored before the day had a context, is compared with what v1 held. */
   it('is no for a v1 snapshot of the same day — a new version alone changes no reviewed day', () => {
-    const v1 = JSON.parse(JSON.stringify({ ...frozen, facts_version: 1, context: undefined })) as unknown
+    const v1 = JSON.parse(JSON.stringify({ ...frozen, facts_version: 1, context: undefined, news: undefined })) as unknown
     expect(StoredDayFactsSchema.parse(v1).facts_version).toBe(1)
     expect(factsDiffer(StoredDayFactsSchema.parse(v1), dayFacts(input({ cards: [one] })))).toBe(false)
+  })
+
+  /** WRAP-2 (D-566): a v2 snapshot, stored before the day had its news, is compared with what v2 held. */
+  it('is no for a v2 snapshot of the same day', () => {
+    const v2 = JSON.parse(JSON.stringify({ ...frozen, facts_version: 2, news: undefined })) as unknown
+    expect(StoredDayFactsSchema.parse(v2).facts_version).toBe(2)
+    expect(factsDiffer(StoredDayFactsSchema.parse(v2), dayFacts(input({ cards: [one] })))).toBe(false)
+  })
+
+  /** The calendar is MetaTrader's, and rolls out of the recorder's range: a day whose news now reads otherwise is not edited. */
+  it('is no when only the day’s news reads differently now', () => {
+    const cpi = { value_id: '1', name: 'CPI m/m', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: `${DAY}T16:00:00+03:30`, ignored: false }
+    expect(factsDiffer(frozen, dayFacts(input({ cards: [one], news: { state: 'known', events: [cpi] } })))).toBe(false)
+  })
+
+  it('freezes the releases that made it a news day — not one he set aside — and unknown as unknown', () => {
+    const at = `${DAY}T16:00:00+03:30`
+    const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
+    expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
+    expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(3)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {

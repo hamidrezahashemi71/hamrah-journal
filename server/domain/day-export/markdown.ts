@@ -6,6 +6,7 @@ import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
 import type { DayReview, DayReviewSnapshot, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
+import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { setupName, sourceText } from './csv.ts'
 
@@ -29,6 +30,8 @@ export interface DayExport {
   readonly setups: readonly Setup[]
   /** The day's context calls, in the order he made them (CTX-1) — read now, as the cards are. */
   readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
+  /** The day's news as the calendar reads it now (WRAP-2) — the header's line, beside the frozen one in the review. */
+  readonly news: NewsFact
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
@@ -49,6 +52,8 @@ export interface DayExport {
 export function dayMarkdown(input: DayExport): string {
   const lines = [
     `# Trading day ${input.day} — ${input.accountName}${input.maskedLogin === null ? '' : ` (MetaTrader account ${input.maskedLogin})`}`,
+    '',
+    `**${newsLine(input.news)}**`,
     '',
     '> **How to read this file.** It is one day of a trading journal, exported for review.',
     '> - Give observations, not advice.',
@@ -125,7 +130,19 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     `- Entries: ${time.window === null ? 'no allowed hours set' : `inside allowed hours ${String(time.inside_n)}, outside ${String(time.outside_n)}`}.`,
     // v2 (CTX-1) froze the day's context too; a v1 snapshot predates it and says nothing of one.
     ...(facts.facts_version === 1 ? [] : [`- Day context: ${facts.context.final === null ? 'not set' : CONTEXT_WORDS[facts.context.final]} (calls n=${String(facts.context.changes.length)}).`]),
+    // v3 (WRAP-2) froze the day's news; an older snapshot says nothing of it.
+    ...(facts.facts_version === 3 ? [`- ${newsLine(facts.news)}`] : []),
   ]
+}
+
+/**
+ * «روز خبر: CPI 16:00» in day.md's English (WRAP-2, D-566): the releases at his own time, with their currency. A day the
+ * calendar does not cover is said as unknown — never as a day without news.
+ */
+export function newsLine(news: NewsFact): string {
+  if (news.state === 'unknown') return 'News day: unknown — the recorder’s calendar does not cover this day.'
+  if (news.events.length === 0) return 'News day: no — no high-impact release on this account’s currencies.'
+  return `News day: ${news.events.map((event) => `${event.name} ${event.at.slice(11, 16)} (${event.currency})`).join(', ')} — the trader’s local time (n=${String(news.events.length)}).`
 }
 
 /** One card: its hashtag and time, the facts its columns hold, its text verbatim, then its images. No kind is named here. */

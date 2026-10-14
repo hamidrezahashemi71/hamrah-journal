@@ -75,9 +75,15 @@
 //| Times are the trade server's. A file without its #end line is    |
 //| being written, and the journal keeps the last whole one. A read  |
 //| or a write that fails is tried again a minute later.             |
+//|                                                                  |
+//| v1.40 (WRAP-2) - the calendar reaches back 35 days as well, so   |
+//| the journal can mark a news day after its release and on the    |
+//| month's past days. The header says the range it covers:          |
+//|     #hamrah-calendar v2,<written>,<from>,<to>   broker times     |
+//| Same three calendar functions, still read only.                  |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.30"
+#property version   "1.40"
 #property description "Records stop and target changes and closing deals to a file for the journal, sends the journal's alerts to the phone, takes a chart picture at every fill, and exports the high-impact news calendar. Watches and warns only."
 
 #define EVENTS_HEADER "#hamrah-events v1"
@@ -96,8 +102,9 @@
 #define SHOT_WIDTH 1280
 #define SHOT_HEIGHT 720
 #define SHOT_ATTEMPTS 12
-// The news calendar (5L-D): a week ahead, rewritten every hour, a failure tried again in a minute.
+// The news calendar (5L-D): a week ahead and (1.40) five weeks back, rewritten every hour, a failure tried again in a minute.
 #define CALENDAR_DAYS 7
+#define CALENDAR_PAST_DAYS 35
 #define CALENDAR_EVERY_SECONDS 3600
 #define CALENDAR_RETRY_SECONDS 60
 
@@ -139,7 +146,7 @@ long     g_calendar_login = 0;
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   PrintFormat("HamrahRecorder 1.30: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
+   PrintFormat("HamrahRecorder 1.40: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
                MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false",
                TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED) ? "true" : "false");
    EventSetTimer(RETRY_SECONDS);
@@ -534,7 +541,9 @@ void ExportCalendar()
    g_calendar_next = now + CALENDAR_RETRY_SECONDS;
    MqlCalendarValue values[];
    ResetLastError();
-   CalendarValueHistory(values, now - 3600, now + CALENDAR_DAYS * 86400);
+   datetime range_from = now - CALENDAR_PAST_DAYS * 86400;
+   datetime range_to = now + CALENDAR_DAYS * 86400;
+   CalendarValueHistory(values, range_from, range_to);
    int error = GetLastError();
    if(error != 0)
      {
@@ -565,7 +574,7 @@ void ExportCalendar()
       PrintFormat("HamrahRecorder: %s could not be written (error %d); it is tried again in a minute.", name, GetLastError());
       return;
      }
-   FileWriteString(handle, StringFormat("#hamrah-calendar v1,%I64d\n", (long)now));
+   FileWriteString(handle, StringFormat("#hamrah-calendar v2,%I64d,%I64d,%I64d\n", (long)now, (long)range_from, (long)range_to));
    for(int i = 0; i < count; i++)
       FileWriteString(handle, lines[i] + "\n");
    FileWriteString(handle, StringFormat("#end,%d\n", count));

@@ -24,6 +24,8 @@ import { AlertStrip } from '../live-guard/AlertStrip.tsx'
 import { useDaySwipe } from './useDaySwipe.ts'
 import { PriceAlerts } from '../price-alerts/PriceAlerts.tsx'
 import { DayTally } from './DayTally.tsx'
+import type { NewsDay } from '../../../shared/news/news-days.ts'
+import { newsLines } from '../news-day/newsDay.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthPage.module.css'
@@ -56,6 +58,8 @@ import styles from './MonthPage.module.css'
 interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   /** One day back or forward, from a swipe (WRAP-1 item 7). Absent with no day selected. */
   onStepDay?: ((step: 1 | -1) => void) | undefined
+  /** The selected day's news (WRAP-2): a 2 px amber top edge and «خبر» beside the date on a news day. */
+  news?: NewsDay | undefined
   accountId: string
   accountName: string
   month: string
@@ -109,6 +113,7 @@ export function DayPanel({
   onClosureChange,
   sync,
   onStepDay,
+  news,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
@@ -117,7 +122,8 @@ export function DayPanel({
   const swipe = useDaySwipe(onStepDay)
 
   return (
-    <div className={styles.body} {...panel} {...swipe}>
+    // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
+    <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
       {day !== null && (
         <DayControls
           folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}
@@ -130,7 +136,7 @@ export function DayPanel({
           }
         />
       )}
-      {day !== null && <DayCaption day={day} />}
+      {day !== null && <DayCaption day={day} news={news} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}

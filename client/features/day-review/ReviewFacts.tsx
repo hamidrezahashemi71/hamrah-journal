@@ -32,9 +32,19 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
   return (
     <dl className={styles.facts} data-review-facts>
       <Row label={words.trades}>{words.tradesLine(trades.n, trades.closed_n)}</Row>
-      {/* v2 (CTX-1) froze the day's context with every change; a v1 snapshot predates it and shows no row. */}
-      {facts.facts_version === 2 && (
-        <Row label={words.context}>{facts.context.changes.length === 0 ? words.contextUnset : historyLine(facts.context.changes, contexts)}</Row>
+      {/* v2 (CTX-1) froze the day's context with every change, and every version since; a v1 snapshot predates it. */}
+      {facts.facts_version !== 1 && (
+        <Row label={words.context} name="context">{facts.context.changes.length === 0 ? words.contextUnset : historyLine(facts.context.changes, contexts)}</Row>
+      )}
+      {/* v3 (WRAP-2) froze the day's news: «روز خبر: CPI 16:00», his time. Unknown is said so, never as no news. */}
+      {facts.facts_version === 3 && (
+        <Row label={words.news} name="news">
+          {facts.news.state === 'unknown'
+            ? words.newsUnknown
+            : facts.news.events.length === 0
+              ? words.newsNone
+              : ltr(facts.news.events.map((event) => `${event.name} ${event.at.slice(11, 16)}`).join(' · '))}
+        </Row>
       )}
       {trades.net_minor !== null && (
         <Row label={words.net}>
@@ -93,9 +103,9 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
   )
 }
 
-function Row({ label, children }: { label: ReactNode; children: ReactNode }) {
+function Row({ label, name, children }: { label: ReactNode; name?: string; children: ReactNode }) {
   return (
-    <div className={styles.fact}>
+    <div className={styles.fact} data-review-fact={name}>
       <dt>{label}</dt>
       <dd className="tabular">{children}</dd>
     </div>

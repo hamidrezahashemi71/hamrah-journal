@@ -1,15 +1,18 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
-import { TelegramChatIdSchema, TelegramProxySchema, TelegramTokenSchema, type TelegramView } from '../../../../shared/schemas/telegram-settings.ts'
+import { TelegramChatIdSchema, TelegramProxySchema, TelegramTokenSchema, type TelegramLanguage, type TelegramView } from '../../../../shared/schemas/telegram-settings.ts'
 import type { AlertLevel } from '../../../../shared/schemas/alert-event.ts'
-import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
+import { LANGUAGE_NAMES } from '../../../app/language.ts'
+import { useErrorText, useLanguage, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { Button, Field, TextInput } from '../../../design/index.ts'
-import { readTelegram, removeTelegram, saveTelegram, testTelegram } from './api.ts'
+import { readTelegram, removeTelegram, reportAppLanguage, saveTelegram, testTelegram } from './api.ts'
 import { TELEGRAM_WORDS } from './locale/index.ts'
 import styles from '../Settings.module.css'
 
 const LEVELS: readonly AlertLevel[] = [1, 2, 3]
+/** «زبان پیام‌ها» (WRAP-2 item 1): his three choices, the app's language first as the default. */
+const LANGUAGES: readonly TelegramLanguage[] = ['app', 'fa', 'en']
 
 /**
  * **Telegram, on the Settings page** (5L-D part C, owner's brief 2026-10-14): his bot token and chat id, an optional
@@ -37,8 +40,9 @@ export function TelegramSection() {
 function TelegramForm({ view: first }: { view: TelegramView }) {
   const words = useWords(TELEGRAM_WORDS)
   const errorText = useErrorText()
+  const appLanguage = useLanguage()
   const [view, setView] = useState(first)
-  const [form, setForm] = useState({ token: '', chatId: first.configured ? first.chat_id : '', proxy: first.configured ? (first.proxy_url ?? '') : '', levels: first.levels })
+  const [form, setForm] = useState({ token: '', chatId: first.configured ? first.chat_id : '', proxy: first.configured ? (first.proxy_url ?? '') : '', levels: first.levels, language: first.language })
   const [shown, setShown] = useState(false)
   const [said, setSaid] = useState<{ busy: 'save' | 'test' | 'remove' | null; line: ReactNode; failed: boolean }>({ busy: null, line: null, failed: false })
   useEffect(() => { setView(first) }, [first])
@@ -67,7 +71,9 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
     setShown(true)
     if (Object.values(problems).some((problem) => problem !== undefined)) return
     void act('save', async () => {
-      setView(await saveTelegram({ token: form.token, chat_id: form.chatId, proxy_url: form.proxy, levels: [...form.levels].sort() }))
+      // The app's language now, so «زبان فعلی اپ» is right from this save on, even before any switch (WRAP-2).
+      await reportAppLanguage(appLanguage)
+      setView(await saveTelegram({ token: form.token, chat_id: form.chatId, proxy_url: form.proxy, levels: [...form.levels].sort(), language: form.language }))
       setForm({ ...form, token: '' })
       return words.saved
     })
@@ -112,6 +118,16 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
             <input type="checkbox" checked={form.levels.includes(level)} data-telegram-level={level}
               onChange={(event) => { change({ levels: event.target.checked ? [...form.levels, level] : form.levels.filter((one) => one !== level) }) }} />
             <span>{words.level[level]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className={styles.levels}>
+        <legend className={styles.meta}>{words.language}</legend>
+        {LANGUAGES.map((language) => (
+          <label key={language} className={styles.tick}>
+            <input type="radio" name="telegram-language" checked={form.language === language} data-telegram-language={language}
+              onChange={() => { change({ language }) }} />
+            <span>{language === 'app' ? words.appLanguage : LANGUAGE_NAMES[language]}</span>
           </label>
         ))}
       </fieldset>

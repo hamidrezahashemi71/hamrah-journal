@@ -159,7 +159,7 @@ export function setAccountArchived(db: Db, id: string, archivedAt: string | null
  * thresholds and its fired alerts go with the account by cascade too — and, since 0027, its instrument definitions and their
  * history (D-491, D-494). None is something he wrote: each is a reading of the broker, part of a card already counted,
  * or a setting of the account itself. Rule 6 counts what he would lose of his own — so his daily reviews are counted (0031),
- * his price alerts (0032) and his day-context calls (0033) — never the releases he set aside («نادیده»), a calendar mark.
+ * his price alerts (0032) and the days he gave a context (0033), counted in days — a day changed twice is one day (§63 Q4) — never the releases he set aside («نادیده»), a calendar mark.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -170,7 +170,7 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
                 WHERE c.account_id = @id) AS images,
               (SELECT COUNT(*) FROM day_reviews WHERE account_id = @id) AS reviews,
               (SELECT COUNT(*) FROM price_alerts WHERE account_id = @id) AS price_alerts,
-              (SELECT COUNT(*) FROM day_contexts WHERE account_id = @id) AS contexts`,
+              (SELECT COUNT(DISTINCT day) FROM day_contexts WHERE account_id = @id) AS contexts`,
     )
     .get({ id })
   return counts as AccountChildCounts

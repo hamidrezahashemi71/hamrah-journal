@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { clockBasis } from '../../shared/clock-history.ts'
+import { UNKNOWN_NEWS_DAY } from '../../shared/news/news-days.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import {
   DayReviewAnswersSchema, ExportRangeSchema, OpenFolderSchema,
@@ -19,9 +20,11 @@ import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import {
   addSnapshot, carryOverFor, createDayReview, getDayReview, listSnapshots, markTomorrowSeen, previousDayReview, saveAnswers,
 } from '../repository/day-reviews.ts'
+import type { CalendarSource } from '../live/calendar-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { exportDays } from './day-export.ts'
 import { readDayReviewInput } from './day-review-input.ts'
+import { newsDayOf } from './news-day-routes.ts'
 import { readBalances } from './reconciliation.ts'
 
 export interface DayReviewDeps {
@@ -36,6 +39,8 @@ export interface DayReviewDeps {
   readonly exportRoot: string | null
   /** «باز کردن پوشه»'s Explorer (D-544): `folderOpenerFor(process.env)` in `main.ts`; a test passes its own. */
   readonly openFolder: FolderOpener
+  /** The recorder's calendar, for the day's «روز خبر» (WRAP-2); a test that names none gets every day's news unknown. */
+  readonly calendar?: CalendarSource | undefined
 }
 
 /**
@@ -54,7 +59,7 @@ export interface DayReviewDeps {
  *
  * A refused gate is a 409 carrying the reason, never a 500 and never a silent nothing.
  */
-export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exportRoot, openFolder }: DayReviewDeps) {
+export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exportRoot, openFolder, calendar }: DayReviewDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
   const notFound = { error: 'not found' } as const
   const where = zValidator('param', z.strictObject({ id: IdSchema, day: LocalDaySchema }))
@@ -66,9 +71,12 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
   }
   const gateOf = async (account: Account, day: string, signal: AbortSignal): Promise<ReviewGate> =>
     reviewGate(day, now(), offsetOf(account), await readBalances(source, db, account, signal))
-  const factsOf = (accountId: string, day: string) => dayFacts(readDayReviewInput(db, accountId, day))
+  const factsOf = (accountId: string, day: string) => {
+    const account = getAccount(db, accountId)
+    return dayFacts(readDayReviewInput(db, accountId, day, account === null ? UNKNOWN_NEWS_DAY : newsDayOf(db, calendar, account, day)))
+  }
   /** The review as it now stands, with its day's AI package written again. A failed export is said beside it, never thrown. */
-  const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId }, account, day, day) })
+  const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId, calendar }, account, day, day) })
 
   const snapshotNow = (review: DayReview, gate: Extract<ReviewGate, { offered: true }>): DayReviewSnapshot => ({
     id: newId(), review_id: review.id, taken_at: stamp(), app_commit: commit,
@@ -146,7 +154,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       const account = getAccount(db, c.req.param('id'))
       if (account === null) return c.json(notFound, 404)
       const { from, to } = c.req.valid('json')
-      return c.json(exportDays({ db, mediaRoot, exportRoot, newId }, account, from, to))
+      return c.json(exportDays({ db, mediaRoot, exportRoot, newId, calendar }, account, from, to))
     })
 
     .post('/accounts/:id/open-folder', zValidator('json', OpenFolderSchema), (c) => {

@@ -79,6 +79,10 @@ const words: Words<typeof en> = {
       sentence('پلن ', ltr(String(plans)), ' · پر شد ', ltr(String(filled)), ' · تارگت ', ltr(String(target)), ' · استاپ ', ltr(String(stop)), ' · نامشخص ', ltr(String(undecided))),
     context: 'کانتکست روز',
     contextUnset: 'تعیین نشده',
+    // §64 — «روز خبر» is his own word (WRAP-2); the two answers beside it are PROPOSED.
+    news: 'روز خبر',
+    newsNone: 'نه',
+    newsUnknown: 'نامعلوم — تقویم این روز را پوشش نمی‌داد',
     time: 'ورودها',
     timeLine: (inside: number, outside: number): ReactNode => sentence('داخل ساعت مجاز ', ltr(String(inside)), ' · بیرون ', ltr(String(outside))),
     noHours: 'ساعت مجازی تنظیم نشده',

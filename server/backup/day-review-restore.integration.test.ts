@@ -4,7 +4,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { BackupSchema } from '../../shared/schemas/backup.ts'
-import type { DayReview, DayReviewSnapshot } from '../../shared/schemas/day-review.ts'
+import { StoredDayFactsSchema, type DayReview, type DayReviewSnapshot } from '../../shared/schemas/day-review.ts'
 import { dayFacts } from '../domain/day-review/facts.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { addSnapshot, createDayReview, listAllDayReviews, listAllSnapshots, saveAnswers } from '../repository/day-reviews.ts'
@@ -31,7 +31,7 @@ const NOW = new Date('2026-10-27T10:00:00+03:30')
 const DAY = '2026-10-12'
 const FACTS = dayFacts({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
-  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [],
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' },
 })
 
 const reviewOf = (accountId: string, over: Partial<DayReview> = {}): DayReview => ({
@@ -42,11 +42,14 @@ const snapshotOf = (reviewId: string, over: Partial<DayReviewSnapshot> = {}): Da
   id: testId('snapshot'), review_id: reviewId, taken_at: INSTANT, app_commit: null, journal_minor: 10_094_867, mt5_minor: 10_094_867, facts: FACTS, ...over,
 })
 
-/** An account with one review that has been snapshotted twice. */
+/** The same day's facts as a v2 snapshot froze them, before the day had its news (WRAP-2). */
+const FACTS_V2 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...FACTS, facts_version: 2, news: undefined })))
+
+/** An account with one review that has been snapshotted twice — first under v2, then under the current version. */
 function journal() {
   const account = createAccount(temp.db, makeAccount())
   const review = reviewOf(account.id)
-  const first = snapshotOf(review.id)
+  const first = snapshotOf(review.id, { facts: FACTS_V2 })
   const second = snapshotOf(review.id, { taken_at: '2026-10-14T09:00:00+03:30', app_commit: 'a'.repeat(40) })
   createDayReview(temp.db, review, first)
   addSnapshot(temp.db, second)

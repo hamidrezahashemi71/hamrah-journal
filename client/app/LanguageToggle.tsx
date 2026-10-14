@@ -1,6 +1,7 @@
 import * as Select from '@radix-ui/react-select'
 
 import { LANGUAGE_CODES, LANGUAGE_NAMES, writeLanguage, type Language } from './language.ts'
+import { reportAppLanguage } from '../features/settings/telegram/api.ts'
 import { useLanguage } from './locale/useWords.ts'
 import styles from './LanguageToggle.module.css'
 
@@ -33,7 +34,8 @@ export function LanguageToggle({ label }: { label: string }) {
     // Parsed, not trusted: only a language on offer, other than the one in force, is a choice.
     const language = LANGUAGES.find((offered) => offered === value)
     if (language === undefined || language === current) return
-    if (writeLanguage(() => window.localStorage, language)) window.location.reload()
+    // Telegram's «زبان فعلی اپ» follows the switch (WRAP-2): told first, then the reload — whatever its answer.
+    if (writeLanguage(() => window.localStorage, language)) void reportAppLanguage(language).finally(() => { window.location.reload() })
   }
 
   return (

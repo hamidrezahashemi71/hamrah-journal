@@ -1,3 +1,4 @@
+import { newsOf } from '../../../shared/news/news-days.ts'
 import { DAY_FACTS_VERSION, type DayFacts, type StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { DayReviewInput } from './input.ts'
 import { planFacts } from './plans.ts'
@@ -22,6 +23,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     time: timeFacts(trades.rows, input.settings),
     // CTX-1 (D-562): every call of the day in the order made, and the one it ended on — what the review froze.
     context: { changes: input.contexts.map(({ context, set_at, note }) => ({ context, set_at, note })), final: input.contexts.at(-1)?.context ?? null },
+    // WRAP-2 (D-566): the releases that made it a news day, at his time — a release he set aside is not one of them.
+    news: input.news.state === 'unknown' ? { state: 'unknown' } : { state: 'known', events: newsOf(input.news).map(({ name, currency, at }) => ({ name, currency, at })) },
   }
 }
 
@@ -35,6 +38,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  * - `time` and each trade's `in_window` — they are judged against his allowed hours as set NOW, so changing the hours
  *   today would mark every reviewed day as changed, and a snapshot taken again would freeze old trades against hours
  *   that were not in force. The snapshot keeps the hours it was taken under.
+ * - `news` (WRAP-2) — the calendar is MetaTrader's, not his: it rolls out of the recorder's range after five weeks and
+ *   is unknown while the recorder is off, and neither is an edit of the day.
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   // A snapshot of an older version is compared with what that version held (CTX-1): a v1 snapshot has no context, and
@@ -42,10 +47,11 @@ export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   if (stored.facts_version === 1) {
     return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined }) // JSON drops the undefined key
   }
+  if (stored.facts_version === 2) return canonical(stored) !== canonical({ ...now, facts_version: 2 }) // `news` is not an edit, below
   return canonical(stored) !== canonical(now)
 }
 
-const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window'])
+const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news'])
 
 /** JSON with every object's keys in one order, so two equal facts are one string whatever order they were built in. */
 function canonical(value: unknown): string {
