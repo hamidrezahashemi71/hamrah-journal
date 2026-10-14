@@ -12,7 +12,8 @@ import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
  * not a class that can be asserted: what matters is where the thing actually is after a scroll.
  */
 
-const header = (page: Page) => page.locator('header').filter({ hasText: 'Balance' })
+// The month header — found by its sticky marker since HEADER-1 titled its tile with the account's name, not «Balance».
+const header = (page: Page) => page.locator('header[data-sticky-bar]')
 const topBar = (page: Page) => page.locator('[data-toolbar]')
 const dayControls = (page: Page) => page.locator('[data-day-controls]')
 

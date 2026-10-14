@@ -18,6 +18,11 @@ const en = {
     today: 'Today',
     balance: 'Balance',
     unavailable: 'Unavailable',
+    /** The tile's figures (HEADER-1, D-558, §62). */
+    change: 'Change since the start, deposits and withdrawals left out',
+    start: 'Started at',
+    fromPeak: 'From peak',
+    peakOn: (day: string, jalali: string): string => `Peak: end of ${day} (${jalali})`,
   },
   days: {
     label: 'Days',

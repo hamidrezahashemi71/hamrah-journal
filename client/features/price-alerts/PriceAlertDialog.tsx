@@ -98,7 +98,7 @@ export function PriceAlertDialog({ accountId, instruments, symbol, cardId, onClo
         <fieldset className={styles.directions}>
           <legend className={styles.legend}>{words.direction}</legend>
           {PRICE_ALERT_DIRECTIONS.map((direction) => (
-            <label key={direction} className={styles.tick}>
+            <label key={direction} className={styles.tick} title={words.rule[direction]}>
               <input type="radio" name="price-alert-direction" value={direction} checked={form.direction === direction} data-price-alert-direction={direction} onChange={() => { change({ direction }) }} />
               <span>{words[direction]}</span>
             </label>

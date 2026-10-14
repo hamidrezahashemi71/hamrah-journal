@@ -1,6 +1,7 @@
 import type { Account, AccountWithBalance } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
 import { currentBalance } from '../domain/balance.ts'
+import { accountPerformance, type AccountPerformance } from '../domain/performance.ts'
 import * as accounts from '../repository/accounts.ts'
 import * as cards from '../repository/cards.ts'
 
@@ -12,6 +13,14 @@ import * as cards from '../repository/cards.ts'
  */
 export function accountBalanceMinor(db: Db, account: Pick<Account, 'id' | 'initial_balance_minor'>): number {
   return currentBalance(account.initial_balance_minor, cards.listBalanceAffectingCards(db, account.id))
+}
+
+/**
+ * **The month header's change since the start and fall from the high** (HEADER-1, D-558) — over the same cards the
+ * balance is read from, priced as P/L, so a deposit moves the balance and neither of these. Derived, stored nowhere.
+ */
+export function accountPerformanceOf(db: Db, account: Pick<Account, 'id' | 'initial_balance_minor' | 'opened_on'>): AccountPerformance {
+  return accountPerformance(account.initial_balance_minor, cards.listBalanceAffectingCards(db, account.id), account.opened_on)
 }
 
 /** Every account, each with its balance now (23B-1d) — what `#/accounts` lists, the same figure its month header shows. */

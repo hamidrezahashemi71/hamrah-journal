@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** Telegram, the third alert transport (5L-D part C) — `FARSI_COPY_REVIEW.md` §61, PROPOSED. */
+/** Telegram, the third alert transport (5L-D part C) — `FARSI_COPY_REVIEW.md` §61, APPROVED 2026-10-14. */
 const en = {
   title: 'Telegram',
   intro: 'Alerts of the levels you choose are also sent to your Telegram, by this journal, beside the Windows notification and the phone. The bot token is kept on this computer only — in no backup and no export.',

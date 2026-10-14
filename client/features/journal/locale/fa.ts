@@ -19,6 +19,11 @@ const fa = {
     today: 'امروز',
     balance: 'موجودی',
     unavailable: 'در دسترس نیست',
+    /** §62, PROPOSED. */
+    change: 'تغییر از شروع، بدون واریز و برداشت',
+    start: 'شروع از',
+    fromPeak: 'از سقف',
+    peakOn: (day: string, jalali: string): string => `سقف: پایان ${day} (${jalali})`,
   },
   days: {
     label: 'روزها',

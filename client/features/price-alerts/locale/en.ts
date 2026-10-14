@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** «هشدار قیمت» (5L-D part B) — `FARSI_COPY_REVIEW.md` §61, PROPOSED. Figures arrive formatted, Latin. */
+/** «هشدار قیمت» (5L-D part B) — `FARSI_COPY_REVIEW.md` §61, APPROVED 2026-10-14. Figures arrive formatted, Latin. */
 const words = {
   open: 'Price alert',
   title: 'Price alert',
@@ -9,9 +9,15 @@ const words = {
   priceHint: (decimals: string): string => `At this symbol’s own ${decimals} decimals, like MetaTrader shows it.`,
   priceError: 'Enter a price like 3358.40, at this symbol’s decimals.',
   direction: 'Alert me when the price',
-  up: 'reaches it from below (Ask ≥)',
-  down: 'reaches it from above (Bid ≤)',
-  either: 'reaches it either way',
+  up: 'from below',
+  down: 'from above',
+  either: 'either way',
+  /** Q3: the Bid/Ask rule moves to the tooltip of each choice. */
+  rule: {
+    up: 'When the Ask reaches this price or above (Ask ≥).',
+    down: 'When the Bid reaches this price or below (Bid ≤).',
+    either: 'Its side is taken from the price when it is set: below it, Ask ≥; above it, Bid ≤.',
+  },
   note: 'Note',
   noteHint: 'Optional, up to 60 characters.',
   multiDay: 'Multi-day',

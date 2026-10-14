@@ -2449,7 +2449,7 @@ Latin in both languages — MetaTrader's own names, as `Bid` and `Ask` are (§58
 **His answers (2026-10-14):** 1. «سفارش برای متاتریدر». 2. Clear — approved as written. 3. «تصویر», and «ورود» / «خروج»,
 approved. Every PROPOSED row above is approved as it stands; nothing in the app changes.
 
-## 61. News alerts, price alerts, Telegram, the reload button and the delete count (5L-D, WRAP-1 items 5–7, migration 0032, D-549…D-557) — **PROPOSED, awaiting the owner's ruling**
+## 61. News alerts, price alerts, Telegram, the reload button and the delete count (5L-D, WRAP-1 items 5–7, migration 0032, D-549…D-557) — **APPROVED by the owner, 2026-10-14** (his rulings in HEADER-1's brief: Q1 his own time first, the broker's in brackets, as proposed; Q2 «بازهٔ خبر»; Q3 the short form, the Bid/Ask rule in a tooltip; Q4 «فعال‌سازی دوباره»; Q5 the level names approved)
 
 Five new places. The live guard's strip says a high-impact release ahead (R22), its window (R23) and a price alert
 reached (R24), with «نادیده» on a release's row; it says when the news or the price alerts cannot see. «هشدار قیمت» is a
@@ -2478,7 +2478,8 @@ server sentence does (D-159).
 | price-alerts `priceHint(decimals)` — **PROPOSED** | under the price | At this symbol’s own 2 decimals, like MetaTrader shows it. | با 2 رقم اعشار خود این نماد، همان‌طور که متاتریدر نشان می‌دهد. |
 | price-alerts `priceError` — **PROPOSED** | a price that does not read at the symbol's decimals | Enter a price like 3358.40, at this symbol’s decimals. | قیمت را مثل 3358.40 و با رقم‌های اعشار همین نماد وارد کنید. |
 | price-alerts `direction` — **PROPOSED** | the three choices' legend | Alert me when the price | وقتی هشدار بده که قیمت |
-| price-alerts `up` / `down` / `either` — **PROPOSED** | the three choices | reaches it from below (Ask ≥) / reaches it from above (Bid ≤) / reaches it either way | از پایین به آن برسد (Ask ≥) / از بالا به آن برسد (Bid ≤) / از هر طرف به آن برسد |
+| price-alerts `up` / `down` / `either` — **his ruling (Q3)** | the three choices | from below / from above / either way | از پایین / از بالا / هر دو طرف |
+| price-alerts `rule.up` / `rule.down` / `rule.either` — **his ruling (Q3)** | each choice's tooltip | When the Ask reaches this price or above (Ask ≥). · When the Bid reaches this price or below (Bid ≤). · Its side is taken from the price when it is set: below it, Ask ≥; above it, Bid ≤. | وقتی Ask به این قیمت یا بالاتر برسد (Ask ≥). · وقتی Bid به این قیمت یا پایین‌تر برسد (Bid ≤). · سمتش از قیمتِ لحظهٔ گذاشتن معلوم می‌شود: اگر قیمت زیر آن است Ask ≥، اگر بالای آن است Bid ≤. |
 | price-alerts `noteHint` — **PROPOSED** | under the note | Optional, up to 60 characters. | اختیاری، حداکثر 60 نویسه. |
 | price-alerts `multiDay` — **his own word**; `multiDayHint` — **PROPOSED** | the tick and its hint | Multi-day — Otherwise it expires when the broker’s day ends. | چندروزه — وگرنه با پایان روز بروکر منقضی می‌شود. |
 | price-alerts `fromCard` — **PROPOSED** | the dialog opened from a card | Set from this card: it is linked to it. | از همین کارت گذاشته می‌شود و به آن وصل است. |
@@ -2497,9 +2498,28 @@ server sentence does (D-159).
 | common `preferences.reload` — **his own word** | the top bar's reload button | Reload | بارگذاری دوباره |
 | accounts `delete.priceAlerts(count)` — **PROPOSED** | an account's delete, when it has price alerts | It also deletes 2 price alerts. | این کار 2 هشدار قیمت را هم حذف می‌کند. |
 
+**His rulings (2026-10-14):**
+1. R22: his own time first, the broker's in brackets — as proposed.
+2. «بازهٔ خبر» — as proposed.
+3. The short form «از پایین» / «از بالا» / «هر دو طرف»; the Bid/Ask rule moves to each choice's tooltip (`rule.*`, above).
+4. «فعال‌سازی دوباره» — as proposed.
+5. The three level names — approved.
+
+## 62. The account header tile (HEADER-1, D-558) — **PROPOSED, awaiting the owner's ruling**
+
+The month header's balance tile, after his reference layout: titled with the account's name, the balance with its
+currency symbol («$105,303.17»), its change since the start beside it in green or red («+5.30%»), and two muted lines
+under it. The words are in `client/features/journal/locale/fa.ts`. Every figure, `$` and `%` stay Latin; the change
+and the percentages are isolated left to right, so the sign stays in front of the digits.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| journal `header.change` — **PROPOSED** | the tooltip of the change % | Change since the start, deposits and withdrawals left out | تغییر از شروع، بدون واریز و برداشت |
+| journal `header.start` — **his own word** | the first muted line, before the initial balance | Started at $100,000.00 | شروع از $100,000.00 |
+| journal `header.fromPeak` — **his own word** | the second muted line, before the drawdown and its % | From peak $1,200.00 · 1.18% | از سقف $1,200.00 · 1.18% |
+| journal `header.peakOn(day, jalali)` — **PROPOSED** | that line's tooltip | Peak: end of 2026-10-01 (9 مهر) | سقف: پایان 2026-10-01 (9 مهر) |
+
 **The questions:**
-1. R22: «تا 15 دقیقهٔ دیگر» with his own time first and the broker's in brackets — or the broker's time first, as MetaTrader's calendar shows it?
-2. «بازهٔ خبر» for the news window (R23) — or «زمان خبر»?
-3. The three directions: «از پایین به آن برسد (Ask ≥)» / «از بالا به آن برسد (Bid ≤)» / «از هر طرف به آن برسد» — clear, or shorter («از پایین» / «از بالا» / «هر دو طرف»)?
-4. «فعال‌سازی دوباره» for re-arming a fired alert — or «دوباره فعال کن»?
-5. Telegram's levels: «سطح 1 — خط‌های صفحهٔ روز» / «سطح 2 — هشدارها» / «سطح 3 — حدهای سخت» — do these names match how you think of the three levels?
+1. The start reads «$100,000.00», with cents, as every amount in the journal does — or without the «.00» as in your reference?
+2. «سقف: پایان 2026-10-01 (9 مهر)» for the tooltip — clear that the high is measured at the end of that day?
+3. «تغییر از شروع، بدون واریز و برداشت» for the change's tooltip — needed, or leave the change without one?

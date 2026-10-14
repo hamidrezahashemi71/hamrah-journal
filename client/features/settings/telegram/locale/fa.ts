@@ -5,7 +5,7 @@ import type { Words } from '../../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * Telegram (5L-D part C) — `FARSI_COPY_REVIEW.md` §61, **PROPOSED**. «تست ارسال» is his own word (2026-10-14);
+ * Telegram (5L-D part C) — `FARSI_COPY_REVIEW.md` §61, **APPROVED** 2026-10-14. «تست ارسال» is his own word (2026-10-14);
  * «نوتیفیکیشن ویندوز» and «نوتیفیکیشن تلفن» are §41/§42's. Tokens, ids and addresses stay Latin and isolated.
  */
 const fa: Words<typeof en> = {

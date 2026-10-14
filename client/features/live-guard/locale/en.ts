@@ -43,7 +43,7 @@ const words = {
     /** 5L-C — `FARSI_COPY_REVIEW.md` §60, APPROVED 2026-10-14: a chart picture the recorder could not take at a fill. */
     R21noChart: (frame: string, symbol: string, side: string): ReactNode => `No ${frame} picture of ${symbol} at the ${side}: no ${frame} chart of it was open in MetaTrader.`,
     R21failed: (frame: string, symbol: string, side: string, error: string): ReactNode => `No ${frame} picture of ${symbol} at the ${side}: MetaTrader error ${error}.`,
-    /** 5L-D — `FARSI_COPY_REVIEW.md` §61, PROPOSED: a high-impact release ahead, its window, and a price alert reached. */
+    /** 5L-D — `FARSI_COPY_REVIEW.md` §61, APPROVED 2026-10-14: a high-impact release ahead, its window, and a price alert reached. */
     R22: (currency: string, event: string, minutes: string, local: string, broker: string): ReactNode =>
       `${currency} ${event} in ${minutes} min — at ${local} your time (${broker} broker time).`,
     R23: (currency: string, event: string, local: string, until: string): ReactNode => `News window: ${currency} ${event} at ${local} — until ${until}.`,

@@ -538,6 +538,25 @@ describe('the month view', () => {
         { day: '2026-09-09', count: 2 },
       ],
       balance_minor: 1_000_000,
+      performance: { change_minor: 0, change_bp: 0, drawdown_minor: 0, drawdown_bp: 0, peak_day: '2026-09-01' },
+    })
+  })
+
+  /** HEADER-1 (D-558): a deposit moves the balance and neither the change since the start nor the fall from the high. */
+  it('leaves a deposit out of the header figures and measures the fall from the highest end of day', async () => {
+    const accountId = await createAccount()
+    await post('/api/cards', { account_id: accountId, kind: 'RESULT', day: '2026-09-02', profit_minor: 20_000, loss_minor: 0 })
+    await post('/api/cards', { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 0, loss_minor: 5_000 })
+    const balanceKind = CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition
+    createCard(temp.db, makeCardOfKind(accountId, balanceKind, {
+      day: '2026-09-03', occurred_at: '2026-09-03T12:00:00+03:30', amount_minor: 50_000, mt5_ticket: 'DEAL:400000009', mt5_broker_time: '2026-09-03T08:30:00',
+    }))
+
+    // 10,000.00 + 200.00 − 50.00 + a 500.00 deposit. Change: 150.00 / 10,000.00 = 1.50%.
+    // Peak: +200.00 at the end of 09-02; fall: 50.00 / 10,200.00 = 0.4901…% → 49 bp.
+    expect(await (await app.request(`/api/accounts/${accountId}/months/2026-09`)).json()).toMatchObject({
+      balance_minor: 1_065_000,
+      performance: { change_minor: 15_000, change_bp: 150, drawdown_minor: 5_000, drawdown_bp: 49, peak_day: '2026-09-02' },
     })
   })
 

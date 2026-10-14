@@ -10,9 +10,10 @@ import type { Resource } from '../../app/useResource.ts'
 import { ClockNotice } from '../clock-notice/ClockNotice.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
-import { jalaliMonthRange } from './jalali.ts'
+import { jalaliDayLabel, jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
+import { changeTone, plainPercent, signedPercent } from './performance.ts'
 import styles from './MonthHeader.module.css'
 
 /**
@@ -43,6 +44,7 @@ interface MonthHeaderProps {
 
 export function MonthHeader({ month, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
+  const performance = view.data?.performance ?? null
 
   return (
     <header className={styles.header} ref={ref} data-sticky-bar>
@@ -86,16 +88,37 @@ export function MonthHeader({ month, view, reconciliation, clockChanges, account
         actually given up.
       */}
       <div className={styles.balance}>
-        <span className={styles.balanceLabel}>{words.balance}</span>
-        <span className={styles.balanceValue}>
-          {view.data !== null ? (
-            <Money minor={view.data.balance_minor} currency={currency} />
-          ) : view.error !== null ? (
-            <span className={styles.unavailable}>{words.unavailable}</span>
-          ) : (
-            <span className={styles.muted}>…</span>
+        {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
+        <span className={styles.balanceLabel} dir="auto">{account?.name ?? words.balance}</span>
+        <span className={styles.balanceRow}>
+          <span className={styles.balanceValue}>
+            {view.data !== null ? (
+              <Money minor={view.data.balance_minor} currency={currency} currencyAs="symbol" />
+            ) : view.error !== null ? (
+              <span className={styles.unavailable}>{words.unavailable}</span>
+            ) : (
+              <span className={styles.muted}>…</span>
+            )}
+          </span>
+          {performance !== null && performance.change_bp !== null && (
+            <span className={`${styles.change} ${styles[changeTone(performance.change_bp)]} tabular`} dir="ltr" title={words.change} data-account-change>
+              {signedPercent(performance.change_bp)}
+            </span>
           )}
         </span>
+        {performance !== null && account !== null && (
+          <>
+            <span className={styles.line}>
+              {words.start} <Money minor={account.initial_balance_minor} currency={currency} currencyAs="symbol" />
+            </span>
+            <span className={styles.line} title={words.peakOn(performance.peak_day, jalaliDayLabel(performance.peak_day))} data-account-drawdown>
+              {words.fromPeak} <Money minor={performance.drawdown_minor} currency={currency} currencyAs="symbol" />
+              {performance.drawdown_bp !== null && (
+                <span className="tabular" dir="ltr">{' · '}{plainPercent(performance.drawdown_bp)}</span>
+              )}
+            </span>
+          </>
+        )}
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
       {account !== null && <ClockNotice changes={clockChanges} accountId={account.id} />}

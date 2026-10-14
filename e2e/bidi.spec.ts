@@ -164,7 +164,8 @@ test('every figure reads in the order it is written — money, risk, the strip d
   await dialogClosed(page)
 
   await readsLeftToRight(page.locator('ol > li').filter({ hasText: '#result' }).getByText(/^\+125\.50/))
-  const balances = page.getByText('10,125.50 USD')
+  // The header's balance, with its symbol in front since HEADER-1 (D-558): `$10,125.50` must still read left to right.
+  const balances = page.getByText('$10,125.50', { exact: true })
   await expect(balances.first()).toBeVisible()
   for (const balance of await balances.all()) await readsLeftToRight(balance)
 })

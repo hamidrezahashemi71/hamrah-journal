@@ -5,7 +5,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * «هشدار قیمت» (5L-D part B) — `FARSI_COPY_REVIEW.md` §61, **PROPOSED**. His own words, 2026-10-14: «هشدار قیمت»,
+ * «هشدار قیمت» (5L-D part B) — `FARSI_COPY_REVIEW.md` §61, **APPROVED** 2026-10-14 (the short directions, Q3). His own words, 2026-10-14: «هشدار قیمت»,
  * «فعال شد», «چندروزه». «ساعت بروکر» and «روز بروکر» are §40's; Bid and Ask stay Latin, as on the calculator (§55).
  */
 const words: Words<typeof en> = {
@@ -16,9 +16,15 @@ const words: Words<typeof en> = {
   priceHint: (decimals: string): string => `با ${decimals} رقم اعشار خود این نماد، همان‌طور که متاتریدر نشان می‌دهد.`,
   priceError: 'قیمت را مثل 3358.40 و با رقم‌های اعشار همین نماد وارد کنید.',
   direction: 'وقتی هشدار بده که قیمت',
-  up: 'از پایین به آن برسد (Ask ≥)',
-  down: 'از بالا به آن برسد (Bid ≤)',
-  either: 'از هر طرف به آن برسد',
+  up: 'از پایین',
+  down: 'از بالا',
+  either: 'هر دو طرف',
+  /** Q3: the Bid/Ask rule moves to the tooltip of each choice. */
+  rule: {
+    up: 'وقتی Ask به این قیمت یا بالاتر برسد (Ask ≥).',
+    down: 'وقتی Bid به این قیمت یا پایین‌تر برسد (Bid ≤).',
+    either: 'سمتش از قیمتِ لحظهٔ گذاشتن معلوم می‌شود: اگر قیمت زیر آن است Ask ≥، اگر بالای آن است Bid ≤.',
+  },
   note: 'یادداشت',
   noteHint: 'اختیاری، حداکثر 60 نویسه.',
   multiDay: 'چندروزه',

@@ -1,3 +1,4 @@
+import type { AccountPerformance } from '../../../server/domain/performance.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -17,6 +18,8 @@ export interface MonthView {
   month: string
   days: DayCount[]
   balance_minor: number
+  /** The tile's change since the start and fall from the high — derived on the read, stored nowhere (D-558). */
+  performance: AccountPerformance
 }
 
 export async function readAccount(id: string, signal: AbortSignal): Promise<Account> {
