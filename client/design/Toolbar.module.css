@@ -6,6 +6,14 @@
   padding: var(--space-2) var(--space-4);
   border-bottom: 1px solid var(--border);
   background: var(--bg-surface);
+  /*
+   * It sticks, on every page and at every width (WRAP-1 item 5, owner's brief 2026-10-14): the reload, the theme and
+   * the language never scroll out of view. Above the cards that scroll under it; an open modal is in the top layer,
+   * above everything, and stays so. Its ground is opaque for the month header's reason.
+   */
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
 }
 
 /* The account's name can be any length, and inside a 600px column it is the one part of this row that

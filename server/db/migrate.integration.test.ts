@@ -55,12 +55,15 @@ describe('migrations', () => {
       'deleted_card_tickets', // 0022
       'instrument_confirmation_history', // 0015
       'instruments',
+      'news_ignores', // 0032
       'plan_closures', // 0015
+      'price_alerts', // 0032
       'profit_lock_days', // 0021
       'pyramid_legs', // 0021
       'schema_migrations',
       'setup_checklist_items', // 0029
       'setups', // 0029
+      'telegram_sends', // 0032
     ])
   })
 
@@ -102,6 +105,7 @@ describe('migrations', () => {
       'idx_confirmation_history_definition', // 0027
       'idx_day_review_snapshots_review', // 0031
       'idx_images_card',
+      'idx_price_alerts_account', // 0032
       'idx_pyramid_legs_day', // 0021
       'idx_setups_name_version', // 0029
     ])

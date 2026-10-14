@@ -9,10 +9,12 @@ import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
-import { alertNotes, alertText, pushNote } from './alertText.ts'
+import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
+import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
 import { collapseRepeats, sameAs, textOfNode } from './collapse.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
+import { NewsToggle } from './NewsToggle.tsx'
 import { useRecorded } from './recorded.ts'
 import { useAlerts } from './useAlerts.ts'
 import styles from './AlertStrip.module.css'
@@ -51,7 +53,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
 }) {
   const words = useWords(LIVE_GUARD_WORDS)
   const live = day === today
-  const { data } = useAlerts(accountId, day, live)
+  const { data, reload } = useAlerts(accountId, day, live)
   useRecorded(live ? (data?.guard ?? null) : null, accountId, onRecorded)
   if (data === null) return null
 
@@ -60,6 +62,13 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const phone = live ? phoneLine(data.guard, accountId, words) : null
   const budget = live ? budgetLines(data.guard, accountId, words, currency) : []
   const pushes = new Map(data.pushes.map((push) => [push.alert_id, push]))
+  const sends = new Map(data.telegram.map((send) => [send.alert_id, send]))
+  const ignored = new Set(data.ignored_news)
+  const lookouts = live ? lookoutLines(data.guard, accountId, words) : []
+  const row = (alert: AlertEvent) => (
+    <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} send={sends.get(alert.id)} words={words} currency={currency}
+      action={<NewsToggle alert={alert} accountId={accountId} ignored={ignored} words={words} onChanged={reload} />} />
+  )
 
   return (
     <section className={styles.strip} aria-label={words.title} data-alert-strip>
@@ -80,6 +89,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
           {phone.line}
         </p>
       )}
+      {lookouts.map(({ key, line }) => <p key={key} className={styles.status} data-lookout={key}>{line}</p>)}
       {/* The size of the next entry (5L-B2): today, while the guard is watching this account. It writes nothing. */}
       {live && data.guard.state === 'watching' && data.guard.account_id === accountId && (
         <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} accountName={accountName} currency={currency} />
@@ -89,11 +99,11 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
           {collapseRepeats(data.alerts, (alert) => ({
             // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
             same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
-            standsAlone: pushNote(pushes.get(alert.id), words) !== null,
+            standsAlone: pushNote(pushes.get(alert.id), words) !== null || telegramNote(sends.get(alert.id), words) !== null,
           })).map((run) => {
             const [first, last] = [run[0], run.at(-1)]
             if (first === undefined || last === undefined) return null
-            if (run.length === 1) return <AlertRow key={first.id} alert={first} push={pushes.get(first.id)} words={words} currency={currency} />
+            if (run.length === 1) return row(first)
             return (
               <li key={first.id} data-alert-run={first.rule} data-alert-run-count={run.length}>
                 <details className={styles.run}>
@@ -103,7 +113,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
                     <AlertSentence alert={first} words={words} currency={currency} />
                   </summary>
                   <ul className={styles.alerts}>
-                    {run.map((alert) => <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} words={words} currency={currency} />)}
+                    {run.map(row)}
                   </ul>
                 </details>
               </li>
@@ -115,13 +125,20 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   )
 }
 
-/** One alert as its row: when, which rule, and the figures — with the mark of one that did not reach his phone. */
-function AlertRow({ alert, push, words, currency }: { alert: AlertEvent; push: AlertPush | undefined; words: Words<typeof en>; currency: string }) {
+/**
+ * One alert as its row: when, which rule, and the figures — with the mark of one that did not reach his phone or
+ * Telegram, and the row's own action (5L-D: «نادیده» on a release).
+ */
+function AlertRow({ alert, push, send, words, currency, action }: {
+  alert: AlertEvent; push: AlertPush | undefined; send: TelegramSend | undefined; words: Words<typeof en>; currency: string; action: ReactNode
+}) {
+  const unsent = [pushNote(push, words), telegramNote(send, words)].filter((note) => note !== null)
   return (
     <li className={styles.alert} data-alert={alert.rule} data-alert-level={alert.level}>
       <time className={styles.time} dir="ltr">{clockTime(alert.occurred_at)}</time>
       <span className={styles.rule} dir="ltr">{alert.rule}</span>
-      <AlertSentence alert={alert} words={words} currency={currency} unsent={pushNote(push, words)} />
+      <AlertSentence alert={alert} words={words} currency={currency} unsent={unsent.length === 0 ? null : <>{unsent.map((note, index) => <span key={index}>{index > 0 ? ' ' : ''}{note}</span>)}</>} />
+      {action}
     </li>
   )
 }
@@ -151,6 +168,19 @@ function Unsent({ note }: { note: ReactNode }) {
 function phoneLine(guard: GuardStatus, accountId: string, words: Words<typeof en>): { reader: string; line: ReactNode } | null {
   if (guard.state !== 'watching' || guard.account_id !== accountId || guard.reader === 'answering') return null
   return { reader: guard.reader, line: guard.reader === 'never' ? words.guard.noRecorder : words.guard.recorderSilent }
+}
+
+/**
+ * What the news and the price alerts can see right now (5L-D) — a line only when they cannot: no calendar from the
+ * recorder, a calendar it stopped rewriting, or armed price alerts with no usable price. Never a silent "all clear".
+ */
+function lookoutLines(guard: GuardStatus, accountId: string, words: Words<typeof en>): { key: string; line: ReactNode }[] {
+  if (guard.state !== 'watching' || guard.account_id !== accountId) return []
+  return [
+    ...(guard.calendar === 'none' ? [{ key: 'calendar-none', line: words.guard.calendarNone }] : []),
+    ...(guard.calendar === 'stale' ? [{ key: 'calendar-stale', line: words.guard.calendarStale }] : []),
+    ...(guard.price_unjudged.length > 0 ? [{ key: 'price-unjudged', line: words.guard.priceUnjudged(guard.price_unjudged.join(', ')) }] : []),
+  ]
 }
 
 /**

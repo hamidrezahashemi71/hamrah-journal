@@ -21,6 +21,8 @@ import { DayCaption } from './DayCaption.tsx'
 import { DayControls } from './DayControls.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
 import { AlertStrip } from '../live-guard/AlertStrip.tsx'
+import { useDaySwipe } from './useDaySwipe.ts'
+import { PriceAlerts } from '../price-alerts/PriceAlerts.tsx'
 import { DayTally } from './DayTally.tsx'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
@@ -52,6 +54,8 @@ import styles from './MonthPage.module.css'
  * is load-bearing, and `ref` with it: Radix's `Slot` forwards one.
  */
 interface DayPanelProps extends ComponentPropsWithRef<'div'> {
+  /** One day back or forward, from a swipe (WRAP-1 item 7). Absent with no day selected. */
+  onStepDay?: ((step: 1 | -1) => void) | undefined
   accountId: string
   accountName: string
   month: string
@@ -104,13 +108,16 @@ export function DayPanel({
   onRecord,
   onClosureChange,
   sync,
+  onStepDay,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
   const common = useWords(COMMON_WORDS)
+  // A sideways swipe moves one day (WRAP-1 item 7) — the same navigation as ← / →.
+  const swipe = useDaySwipe(onStepDay)
 
   return (
-    <div className={styles.body} {...panel}>
+    <div className={styles.body} {...panel} {...swipe}>
       {day !== null && (
         <DayControls
           folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}
@@ -128,6 +135,8 @@ export function DayPanel({
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
+      {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on. Keyed by the account, like the paste. */}
+      {day !== null && day === today && <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
         <p className={styles.error} role="alert">

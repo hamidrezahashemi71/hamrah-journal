@@ -6,11 +6,12 @@ import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
 import { useSettingsLists } from './lists.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
+import { TelegramSection } from './telegram/TelegramSection.tsx'
 import styles from './Settings.module.css'
 
 /**
  * **The Settings page** (SET-1, migration 0029) — `#/settings`, the sidebar's item «تنظیمات». Two lists he keeps
- * himself, both the journal's and not any one account's: the setups a `#trade` may name, and the AIs an `#analysis` or
+ * himself — and, since 5L-D, Telegram's settings — both the journal's and not any one account's: the setups a `#trade` may name, and the AIs an `#analysis` or
  * a `#note` may name.
  *
  * This reverses D-450's "a code registry, no table and no settings screen" for those two lists only (owner's ruling,
@@ -34,6 +35,8 @@ export function SettingsPage() {
       <div className={styles.body}>
         <SetupsSection />
         <AiSourcesSection />
+        {/* 5L-D part C: the third alert transport — the journal's own, not any one account's. */}
+        <TelegramSection />
       </div>
     </div>
   )

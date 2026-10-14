@@ -1,0 +1,80 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { ROOT } from '../source-files.ts'
+
+import { CALENDAR_HEADER, calendarFileOf, currenciesOf, parseCalendar } from './calendar.ts'
+
+const file = (...lines: string[]): string => `${[`${CALENDAR_HEADER},1792000000`, ...lines].join('\r\n')}\r\n`
+const NFP = 'v1,1001,840030016,1792069800,USD,nonfarm-payrolls,Nonfarm Payrolls,end'
+const ECB = 'v1,1002,999010001,1792072800,EUR,ecb-interest-rate-decision,ECB Interest Rate Decision,end'
+
+describe('the recorder’s calendar file (5L-D)', () => {
+  it('reads every event line of a whole file', () => {
+    const reading = parseCalendar(file(NFP, ECB, '#end,2'))
+    expect(reading).toEqual({
+      state: 'whole', written_unix: 1792000000, skipped: 0,
+      events: [
+        { value_id: '1001', event_id: '840030016', at_unix: 1792069800, currency: 'USD', code: 'nonfarm-payrolls', name: 'Nonfarm Payrolls' },
+        { value_id: '1002', event_id: '999010001', at_unix: 1792072800, currency: 'EUR', code: 'ecb-interest-rate-decision', name: 'ECB Interest Rate Decision' },
+      ],
+    })
+  })
+
+  it('reads a whole file with no event as an empty calendar', () => {
+    expect(parseCalendar(file('#end,0'))).toEqual({ state: 'whole', written_unix: 1792000000, events: [], skipped: 0 })
+  })
+
+  it('is not a calendar while the EA is still writing it: no #end, or a count that does not match', () => {
+    expect(parseCalendar(file(NFP))).toEqual({ state: 'partial' })
+    expect(parseCalendar(file(NFP, '#end,2'))).toEqual({ state: 'partial' })
+    expect(parseCalendar('')).toEqual({ state: 'partial' })
+    expect(parseCalendar(`${CALENDAR_HEADER}`)).toEqual({ state: 'partial' })
+  })
+
+  it('skips and counts a line of another shape, and keeps the rest', () => {
+    const reading = parseCalendar(file(NFP, 'v1,1003,1,notatime,USD,x,y,end', 'v1,1004,1,1792069800,usd,x,y,end', 'v1,1005,1,1792069800,USD,x,y', '#end,4'))
+    expect(reading.state === 'whole' ? [reading.events.map((event) => event.value_id), reading.skipped] : null).toEqual([['1001'], 3])
+  })
+
+  it('names the file by the login', () => {
+    expect(calendarFileOf(53196379)).toBe('calendar-53196379.csv')
+  })
+})
+
+describe('the currencies a symbol trades on the calendar', () => {
+  it.each([
+    ['XAUUSD', ['USD']],
+    ['XAUUSD.m', ['USD']],
+    ['EURUSD', ['EUR', 'USD']],
+    ['eurusd#', ['EUR', 'USD']],
+    ['USDJPY', ['USD', 'JPY']],
+    ['XAGEUR', ['EUR']],
+    ['US30', []],
+    ['BTCUSD', ['USD']],
+  ])('%s → %j', (symbol, currencies) => {
+    expect(currenciesOf(symbol)).toEqual(currencies)
+  })
+})
+
+/**
+ * **The EA writes what this reads** (recorder 1.30): its header, its line of eight fields ending `end`, and its `#end`
+ * line — read off the EA's own source, so the two cannot drift apart unnoticed.
+ */
+describe('the recorder EA’s side of the calendar file', () => {
+  const source = readFileSync(join(ROOT, 'recorder', 'HamrahRecorder.mq5'), 'utf8')
+
+  it('writes the header, eight-field lines and the closing count this parser asks for', () => {
+    expect(source).toContain(`StringFormat("${CALENDAR_HEADER},%I64d`)
+    expect(source).toContain('StringFormat("v1,%I64u,%I64u,%I64d,%s,%s,%s,end"')
+    expect(source).toContain('StringFormat("#end,%d')
+    expect(source).toContain('StringFormat("calendar-%I64d.csv", login)')
+  })
+
+  it('reads the calendar with the three calendar functions, and keeps only high-impact releases with an exact time', () => {
+    expect(source).toMatch(/CalendarValueHistory\(values,/)
+    expect(source).toContain('event.importance != CALENDAR_IMPORTANCE_HIGH || event.time_mode != CALENDAR_TIMEMODE_DATETIME')
+  })
+})

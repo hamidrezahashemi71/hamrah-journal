@@ -5,13 +5,15 @@ import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **What stays on screen down a long day** (day 17 §1 and §4): the balance and the month row, and the day's own
- * controls beneath them — the picker that starts a card, and folding.
+ * controls beneath them — the picker that starts a card, and folding. Since WRAP-1 item 5 (owner's brief 2026-10-14)
+ * the top bar — its reload, theme and language — sticks above them all, on every page.
  *
  * The day is made long enough to scroll, then scrolled. Positions are read from the browser, because "sticky" is
  * not a class that can be asserted: what matters is where the thing actually is after a scroll.
  */
 
 const header = (page: Page) => page.locator('header').filter({ hasText: 'Balance' })
+const topBar = (page: Page) => page.locator('[data-toolbar]')
 const dayControls = (page: Page) => page.locator('[data-day-controls]')
 
 async function aLongDay(page: Page, name: string): Promise<string> {
@@ -26,7 +28,7 @@ async function aLongDay(page: Page, name: string): Promise<string> {
   return accountId
 }
 
-test('the balance and the day’s controls stay on screen when the day is scrolled', async ({ page }) => {
+test('the top bar, the balance and the day’s controls stay on screen when the day is scrolled', async ({ page }) => {
   await aLongDay(page, 'Sticky day')
 
   const restingHeader = await header(page).boundingBox()
@@ -35,11 +37,14 @@ test('the balance and the day’s controls stay on screen when the day is scroll
   await page.mouse.wheel(0, 2_000)
   await expect.poll(() => page.evaluate(() => window.scrollY), 'the page really scrolled').toBeGreaterThan(200)
 
+  const scrolledBar = await topBar(page).boundingBox()
   const scrolledHeader = await header(page).boundingBox()
   const scrolledControls = await dayControls(page).boundingBox()
-  if (scrolledHeader === null || scrolledControls === null) throw new Error('not laid out after the scroll')
+  if (scrolledBar === null || scrolledHeader === null || scrolledControls === null) throw new Error('not laid out after the scroll')
 
-  expect(scrolledHeader.y, 'the balance stuck to the top').toBeLessThanOrEqual(1)
+  expect(scrolledBar.y, 'the top bar stuck to the top').toBeLessThanOrEqual(1)
+  expect(Math.abs(scrolledHeader.y - (scrolledBar.y + scrolledBar.height)), 'the balance directly beneath it').toBeLessThan(2)
+  await expect(page.locator('[data-reload]'), 'and its reload is on screen').toBeInViewport()
   expect(
     Math.abs(scrolledControls.y - (scrolledHeader.y + scrolledHeader.height)),
     'and the day’s controls sit directly beneath it, not under it and not in a gap',

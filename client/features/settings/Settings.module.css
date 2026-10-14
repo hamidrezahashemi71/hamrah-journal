@@ -196,3 +196,13 @@
   margin: 0;
   font-size: var(--text-sm);
 }
+
+/* Telegram's levels (5L-D): three ticks on one line, under their legend. */
+.levels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}

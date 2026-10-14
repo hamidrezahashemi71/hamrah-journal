@@ -18,6 +18,7 @@ export const noteKind = {
   hasImages: true,
   entry: 'form',
   copy: 'whole',
+  priceAlert: 'none',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

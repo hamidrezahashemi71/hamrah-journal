@@ -112,13 +112,15 @@ export interface ClosedHistory {
  * be recorded, are written by the tick's recording (`server/live/recording.ts`): neither is a judgement of the day's
  * facts. R20 (PLAN-1) took the next free number; it is not the recording's. R21 (5L-C), a chart picture the recorder
  * could not take, is written by the tick's look over the pictures (`server/live/shots.ts`), and is not judged either.
+ * R22 and R23 (5L-D), a high-impact release ahead and its window, are written by the tick's look over the recorder's
+ * calendar (`server/live/news.ts`); R24, a price he set an alert on, by its look over the quotes (`server/live/prices.ts`).
  */
 export const RULE_IDS = [
-  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21',
+  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24',
 ] as const
 
 /** The ids the engine does not judge: written by the tick's recording, never by `GUARD_RULES`. */
-export const RECORDING_RULE_IDS: readonly string[] = ['R18', 'R19', 'R21']
+export const RECORDING_RULE_IDS: readonly string[] = ['R18', 'R19', 'R21', 'R22', 'R23', 'R24']
 export type RuleId = (typeof RULE_IDS)[number]
 
 /** An alert to fire: the rule, what it is about, which firing, and the figures it was measured from. */

@@ -174,7 +174,7 @@ export function BreakEvenPart({ rrHundredths }: { rrHundredths: number }) {
  * A label, then its value — two adjacent spans with nothing between them, which `warnings.spec.ts` reads as
  * `R:R1.50`. `column` pins a ledger figure to its own grid column, so an absent neighbour moves nothing. `after` sits
  * after the value, outside its left-to-right isolation so a control's messages run the page's way, and is drawn over
- * the label (`.revealing`) — there is no room beside the figure.
+ * the value (D-555), visible at rest.
  */
 function Part({
   label,
@@ -187,7 +187,7 @@ function Part({
   after?: React.ReactNode
   children: React.ReactNode
 }) {
-  const classes = [styles.part, column, after === undefined ? undefined : styles.revealing].filter(Boolean).join(' ')
+  const classes = [styles.part, column].filter(Boolean).join(' ')
   return (
     <span className={classes}>
       <span className={styles.label}>{label}</span>

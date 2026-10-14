@@ -1,7 +1,7 @@
 import { useEffect, useEffectEvent } from 'react'
 
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
-import { CALCULATOR_KEY, isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY } from './keymap.ts'
+import { CALCULATOR_KEY, dayStepOf, isBareKey, isTypingIn, kindForDigit, NEW_CARD_KEY } from './keymap.ts'
 
 /**
  * The impure half of the keyboard map: one `keydown` listener on the window.
@@ -38,9 +38,11 @@ interface CardKeymapOptions {
   onFocusPicker?: () => void
   /** `C` was pressed: open the scratch calculator. Needs no day — it writes nothing. */
   onOpenCalculator: () => void
+  /** ← or → (WRAP-1 item 7): one day back or forward, as the tabs lie on screen. Absent with no day selected. */
+  onStepDay?: (step: 1 | -1) => void
 }
 
-export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalculator }: CardKeymapOptions): void {
+export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalculator, onStepDay }: CardKeymapOptions): void {
   const handleKey = useEffectEvent((event: KeyboardEvent) => {
     /**
      * `enabled` is tested **here**, not in the effect's dependencies.
@@ -83,6 +85,15 @@ export function useCardKeymap({ enabled, onPickKind, onFocusPicker, onOpenCalcul
      * target, and what this needs to know is where the caret *is*.
      */
     if (isTypingIn(document.activeElement)) return
+
+    // ← / → move a day — except on the day tabs, whose own arrows already do (Radix), so one press is never two days.
+    const step = dayStepOf(event.key, document.documentElement.dir === 'rtl' ? 'rtl' : 'ltr')
+    if (step !== null) {
+      if (onStepDay === undefined || document.activeElement?.closest('[role="tablist"]') != null) return
+      event.preventDefault()
+      onStepDay(step)
+      return
+    }
 
     if (event.key === CALCULATOR_KEY || event.key === CALCULATOR_KEY.toUpperCase()) {
       event.preventDefault()

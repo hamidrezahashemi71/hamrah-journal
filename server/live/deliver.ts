@@ -12,6 +12,7 @@ import {
   accountsWithOpenPushes, linesAwaitingAck, listOpenPushes, markLineSent, markLineUnsent, markPendingUnsent, openMissingPushes, queuePushes,
 } from '../repository/alert-pushes.ts'
 import type { NotifyFiles } from './notify-files.ts'
+import type { TelegramDelivery } from './telegram-delivery.ts'
 import type { Toast } from './toast.ts'
 
 /**
@@ -43,6 +44,8 @@ export interface DeliveryDeps {
   readonly db: Db
   readonly files: NotifyFiles
   readonly toast: Toast
+  /** The third transport (5L-D part C): never awaited, never in the toast's or the queue's way. Absent, nothing goes to Telegram. */
+  readonly telegram?: TelegramDelivery
   readonly newId: () => string
   readonly report?: (cause: unknown) => void
 }
@@ -119,6 +122,11 @@ export function createDelivery(deps: DeliveryDeps): Deliver {
     openMissingPushes(deps.db, at, nowUnix - LINE_TTL_SECONDS)
     const loud = fired.filter((alert) => alert.level >= 2)
     if (loud.length > 0 && watched !== null) deps.toast(TOAST_TITLE, coalesce(loud, watched.account.currency).text)
+    try {
+      deps.telegram?.deliver({ fired, now })
+    } catch (cause: unknown) {
+      report(cause) // a secrets file or a row that could not be read: the phone queue below still settles
+    }
 
     let reader: ReaderState = 'never'
     const others = accountsWithOpenPushes(deps.db).filter((id) => id !== watched?.account.id)

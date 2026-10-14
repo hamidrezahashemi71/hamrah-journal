@@ -40,9 +40,15 @@ const words = {
     R19failed: 'Automatic recording did not run — open “Sync this day”.',
     /** PLAN-1 — `FARSI_COPY_REVIEW.md` §56: two either/or plans each with an open position. */
     R20: (symbols: string): ReactNode => `Two alternatives of one scenario are open at once (${symbols}): possible hedge or double risk.`,
-    /** 5L-C — `FARSI_COPY_REVIEW.md` §60, PROPOSED: a chart picture the recorder could not take at a fill. */
+    /** 5L-C — `FARSI_COPY_REVIEW.md` §60, APPROVED 2026-10-14: a chart picture the recorder could not take at a fill. */
     R21noChart: (frame: string, symbol: string, side: string): ReactNode => `No ${frame} picture of ${symbol} at the ${side}: no ${frame} chart of it was open in MetaTrader.`,
     R21failed: (frame: string, symbol: string, side: string, error: string): ReactNode => `No ${frame} picture of ${symbol} at the ${side}: MetaTrader error ${error}.`,
+    /** 5L-D — `FARSI_COPY_REVIEW.md` §61, PROPOSED: a high-impact release ahead, its window, and a price alert reached. */
+    R22: (currency: string, event: string, minutes: string, local: string, broker: string): ReactNode =>
+      `${currency} ${event} in ${minutes} min — at ${local} your time (${broker} broker time).`,
+    R23: (currency: string, event: string, local: string, until: string): ReactNode => `News window: ${currency} ${event} at ${local} — until ${until}.`,
+    R24: (symbol: string, side: string, quote: string, level: string, note: string | null): ReactNode =>
+      `${symbol}: the ${side} reached ${quote} — your price alert at ${level}.${note === null ? '' : ` “${note}”`}`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
@@ -62,6 +68,10 @@ const words = {
     silent: 'Not sent to your phone: the recorder was not answering.',
     refused: (code: string): ReactNode => `Not sent to your phone: MetaTrader refused it (${code}).`,
   },
+  /** After an alert Telegram did not take on its second try (5L-D): Telegram's own words, in English as every server sentence is. */
+  telegramFailed: (error: string): ReactNode => `Not sent to Telegram: ${error}.`,
+  /** «نادیده» on a release's row (5L-D): no more warnings about it today — and the way back. */
+  news: { ignore: 'Ignore', ignored: 'Ignored — warn again' },
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },
   guard: {
@@ -96,6 +106,10 @@ const words = {
     /** A second line, under the one above (§41): whether an alert can reach his phone from this account. */
     noRecorder: 'No phone alerts on this account: no recorder runs in its MetaTrader. Alerts show here and as a Windows notification.',
     recorderSilent: 'Phone alerts are not going out: the recorder in MetaTrader has stopped answering.',
+    /** 5L-D: whether the news alerts and the price alerts can fire right now. */
+    calendarNone: 'No news alerts on this account: the recorder (1.30) has not exported MetaTrader’s calendar for it.',
+    calendarStale: 'News alerts read a calendar over two hours old: the recorder in MetaTrader is not running.',
+    priceUnjudged: (symbols: string): ReactNode => `Price alerts are not checked for ${symbols} right now: MetaTrader’s price is not available.`,
   },
   /** The thresholds form on the account (5L-A-2) — `FARSI_COPY_REVIEW.md` §41, APPROVED 2026-10-10; the last four boxes are §42. */
   settings: {

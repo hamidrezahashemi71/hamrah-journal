@@ -5,6 +5,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { parseRoute } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { Button, Toolbar } from '../../design/index.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
@@ -22,7 +23,7 @@ import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayPanel } from './DayPanel.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
-import { monthOf, shiftMonth } from './month.ts'
+import { monthOf, shiftDay, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
 import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
 import { useStickyOffset } from './useStickyOffset.ts'
@@ -57,9 +58,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
   const pickerRef = useRef<HTMLDivElement>(null)
-  // The day's controls stick beneath the header, whose height wraps — so it is measured, never assumed (§4).
-  const headerRef = useRef<HTMLElement>(null)
-  const stickyOffset = useStickyOffset(headerRef)
+  // The day's controls stick beneath the top bar and the header, whose height wraps — so it is measured, never assumed (§4).
+  const topRef = useRef<HTMLDivElement>(null)
+  const stickyOffset = useStickyOffset(topRef)
 
   /**
    * The keyboard map (UX rule 2). The digits come from the registry, so a fifth kind is reachable
@@ -78,9 +79,23 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           // shown. The app has no "New card" step to open (the buttons *are* the picker), so a key
           // that invented one would add the keystroke the bar exists to remove.
           onFocusPicker: () => { pickerRef.current?.querySelector('button')?.focus() },
+          // ← / → (WRAP-1 item 7): the same navigation a tab's click makes, across a month's end too.
+          onStepDay: (step) => { stepDay(day, step) },
         }),
     onOpenCalculator: () => { setCalculating(true) },
   })
+
+  /**
+   * One day back or forward — the keys' and the swipe's one way, the navigation a tab's click makes. **From the day in
+   * the address now**, not the render's: `navigate` writes it at once, and a second press that comes before the page has
+   * re-rendered would otherwise step from the old day again and skip one (found by `day-nav.spec.ts`).
+   */
+  function stepDay(rendered: string, step: 1 | -1): void {
+    const now = parseRoute(window.location.hash)
+    const from = now.name === 'month' && now.accountId === accountId && now.day !== null ? now.day : rendered
+    const next = shiftDay(from, step)
+    navigate({ name: 'month', accountId, month: monthOf(next), day: next })
+  }
 
   // Derived during render, not copied into state by an effect (`rerender-derived-state-no-effect`).
   const counts = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry.count]))
@@ -105,6 +120,11 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
     <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
     <div className={styles.page}>
+      {/*
+        The top bar and the month header stick together (WRAP-1 item 5): one sticky block, measured as one, so the
+        day's controls sit directly under both however either wraps (`useStickyOffset`).
+      */}
+      <div className={styles.top} ref={topRef}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
           {words.toolbar.positionSize}
@@ -115,7 +135,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       </Toolbar>
 
       <MonthHeader
-        ref={headerRef}
         month={month}
         view={view}
         reconciliation={data.reconciliation} clockChanges={data.clockChanges}
@@ -125,6 +144,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         onShiftMonth={(delta) => { navigate({ name: 'month', accountId, month: shiftMonth(month, delta), day: null }) }}
         onToday={() => { navigate({ name: 'month', accountId, month: monthOf(today), day: today }) }}
       />
+      </div>
 
       <OpenPlans
         plans={openPlans}
@@ -168,6 +188,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
           onRecord={startRecording} onClosureChange={reloadAfterWrite}
+          onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
           // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the
           // day (SYNC-1, D-442). Off a day tab it has no day to act on. A link made by its one-time question (D-244)
           // was just written, so the account is re-read rather than asked about again.

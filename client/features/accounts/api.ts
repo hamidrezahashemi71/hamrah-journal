@@ -15,6 +15,8 @@ export interface AccountChildCounts {
   images: number
   /** His saved daily reviews (0031): they go with the account, and the confirmation says how many. */
   reviews: number
+  /** His price alerts (0032): they go with the account too. */
+  price_alerts: number
 }
 
 export interface AccountInput {

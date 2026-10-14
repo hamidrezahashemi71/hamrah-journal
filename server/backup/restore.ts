@@ -5,17 +5,13 @@ import { mediaPathsOf, type Backup } from '../../shared/schemas/backup.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
 import { countJournal, deleteAllAccounts } from '../repository/accounts.ts'
-import { putBackAlert } from '../repository/alert-events.ts'
-import { putBackPush } from '../repository/alert-pushes.ts'
-import { putBackDeletedTicket } from '../repository/deleted-tickets.ts'
-import { putBackLeg, putBackLockDay } from '../repository/pyramid-facts.ts'
 import { listAllOffsets, putBackOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
 import { createCard } from '../repository/cards.ts'
-import { putBackGuardSettings } from '../repository/guard-settings.ts'
 import { putBackClosure } from '../repository/plan-closures.ts'
 import { takeBackup } from './export.ts'
 import { putBackAccounts } from './restore-accounts.ts'
+import { putBackGuardRows } from './restore-guard.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
@@ -216,13 +212,8 @@ function restoreStoredBackup(
       for (const image of journal.card_images) createCardImage(db, image)
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
-      // The live guard's rows (0018): the file's own only, as the cards are — both went with the accounts above.
-      for (const row of journal.account_guard_settings ?? []) putBackGuardSettings(db, row)
-      for (const alert of journal.alert_events ?? []) putBackAlert(db, alert)
-      for (const push of journal.alert_pushes ?? []) putBackPush(db, push)
-      for (const leg of journal.pyramid_legs ?? []) putBackLeg(db, leg)
-      for (const day of journal.profit_lock_days ?? []) putBackLockDay(db, day)
-      for (const row of journal.deleted_card_tickets ?? []) putBackDeletedTicket(db, row)
+      // The live guard's rows (0018 onward): the file's own only, as the cards are — all went with the accounts above.
+      putBackGuardRows(db, journal)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

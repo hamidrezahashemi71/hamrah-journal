@@ -49,7 +49,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
   it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
     const watching: GuardStatus = {
       state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
-      unavailable: ['R8'], unpriced: ['US500'], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null,
+      unavailable: ['R8'], unpriced: ['US500'], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null, calendar: 'fresh', price_unjudged: [],
       budget: {
         budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 15_085 },
         lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },
@@ -66,13 +66,13 @@ describe('GET /api/live/accounts/:id/alerts', () => {
     openPush(temp.db, { ...unsent, alert_id: yesterday.id })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
     expect(answer.status).toBe(200)
-    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], guard: watching })
+    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], ignored_news: [], guard: watching })
   })
 
   it('answers no alerts and the guard’s state for a quiet day', async () => {
     const { app, account } = journal({ state: 'absent', reason: 'terminal' })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
-    expect(await answer.json()).toEqual({ alerts: [], pushes: [], guard: { state: 'absent', reason: 'terminal' } })
+    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' } })
   })
 
   it('never answers another account’s alerts', async () => {
@@ -131,5 +131,27 @@ describe('the guard’s thresholds', () => {
     const { app, put } = journal()
     expect((await put(testId('ghost'), DEFAULT_GUARD_SETTINGS)).status).toBe(404)
     expect((await app.request(`/api/live/accounts/${testId('ghost')}/guard-settings`)).status).toBe(404)
+  })
+})
+
+describe('«نادیده» on a high-impact release (5L-D)', () => {
+  const ignore = (app: ReturnType<typeof journal>['app'], accountId: string, valueId: string, method: 'PUT' | 'DELETE') =>
+    app.request(`/api/live/accounts/${accountId}/news/${valueId}/ignore`, {
+      method, headers: { 'Content-Type': 'application/json' }, ...(method === 'PUT' ? { body: JSON.stringify({ broker_day: '2026-10-12' }) } : {}),
+    })
+
+  it('marks a release, answers it with the day’s alerts, and takes the mark back', async () => {
+    const { app, account } = journal()
+    expect(await (await ignore(app, account.id, '1001', 'PUT')).json()).toEqual({ ignored_news: ['1001'] })
+    expect(await (await ignore(app, account.id, '1001', 'PUT')).json()).toEqual({ ignored_news: ['1001'] })
+    const day = (await (await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)).json()) as { ignored_news: string[] }
+    expect(day.ignored_news).toEqual(['1001'])
+    expect(await (await ignore(app, account.id, '1001', 'DELETE')).json()).toEqual({ ignored_news: [] })
+  })
+
+  it('refuses a release id that is not one, and an account the journal does not hold', async () => {
+    const { app, account } = journal()
+    expect((await ignore(app, account.id, 'NFP', 'PUT')).status).toBe(404)
+    expect((await ignore(app, testId('ghost'), '1001', 'PUT')).status).toBe(404)
   })
 })

@@ -1,10 +1,13 @@
 import type { ReactNode } from 'react'
 
+import { brokerStampIso } from '../../../shared/broker-clock.ts'
 import { partsOf } from '../../../shared/live-guard/r17-reason.ts'
+import { NEWS_WINDOW_AFTER_MINUTES } from '../../../shared/news/news-alerts.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
 import { PUSH_UNSENT, type AlertPush } from '../../../shared/schemas/alert-push.ts'
+import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
 import { formatLots } from '../cards/risk/format.ts'
@@ -52,6 +55,9 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
   const symbol = textOf(measured, 'symbol')
   const scale = numberOf(measured, 'price_scale')
   const price = (key: string): string => (scale === null || scale <= 0 ? MISSING : figure(key, (scaled) => formatScaled(scaled, scale)))
+  /** A broker time as `HH:MM` on the broker's clock, and on his — the alert's own two stamps give the offset between them. */
+  const broker = (key: string): string => figure(key, (unix) => brokerStampIso(unix).slice(11, 16))
+  const local = (key: string, plusSeconds: number): string => figure(key, (unix) => brokerStampIso(unix + plusSeconds + localMinusBroker(alert)).slice(11, 16))
 
   // R11 judges a leg's risk with what closing it will cost (D-421); a row stored before that holds the distance alone.
   const risk = numberOf(measured, 'risk_minor')
@@ -87,8 +93,26 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
       const side = measured.side === 'exit' ? words.shotSide.exit : measured.side === 'entry' ? words.shotSide.entry : MISSING
       return measured.reason === 'failed' ? words.rule.R21failed(frame, symbol, side, count('error')) : words.rule.R21noChart(frame, symbol, side)
     },
+    // 5L-D: a high-impact release, at his own clock first and the broker's beside it; its window closes 15 minutes after.
+    R22: () => words.rule.R22(textOf(measured, 'currency'), textOf(measured, 'event'), String(alert.step), local('at_broker_unix', 0), broker('at_broker_unix')),
+    R23: () => words.rule.R23(textOf(measured, 'currency'), textOf(measured, 'event'), local('at_broker_unix', 0), local('at_broker_unix', NEWS_WINDOW_AFTER_MINUTES * 60)),
+    R24: () => words.rule.R24(symbol, measured.side === 'bid' ? 'Bid' : 'Ask', price('quote_scaled'), price('level_scaled'), typeof measured.note === 'string' ? measured.note : null),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
+}
+
+/**
+ * **His wall clock minus the broker's, in seconds, when the alert fired**: its `occurred_at` (with his offset) and its
+ * `broker_time` (the broker's wall clock) are the same instant, so their wall clocks differ by exactly that.
+ */
+function localMinusBroker(alert: Pick<AlertEvent, 'occurred_at' | 'broker_time'>): number {
+  const wall = (stamp: string): number => Date.parse(`${stamp.slice(0, 19)}Z`) / 1000
+  return wall(alert.occurred_at) - wall(alert.broker_time)
+}
+
+/** What follows an alert that Telegram did not take after its retry (5L-D part C) — null when it did, or is still trying. */
+export function telegramNote(send: TelegramSend | undefined, words: GuardWords): ReactNode {
+  return send?.state === 'failed' && send.error !== null ? words.telegramFailed(send.error) : null
 }
 
 /**

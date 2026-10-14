@@ -4,12 +4,15 @@ import { z } from 'zod'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
+import { NewsValueIdSchema } from '../../shared/schemas/news-ignore.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listAlertsOfDay } from '../repository/alert-events.ts'
 import { listPushesOfDay } from '../repository/alert-pushes.ts'
+import { ignoreNews, listIgnoredNews, unignoreNews } from '../repository/news-ignores.ts'
+import { listTelegramSendsOfDay } from '../repository/telegram-sends.ts'
 import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 
 /**
@@ -29,7 +32,25 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
       const { day } = c.req.valid('query')
       // `pushes`: what became of each level-2 and level-3 alert on its way to his phone (0019). A level-1 alert has none.
-      return c.json({ alerts: listAlertsOfDay(db, id, day), pushes: listPushesOfDay(db, id, day), guard: status() })
+      // `telegram`: the same for Telegram (0032), and `ignored_news` the releases he marked «نادیده» (5L-D).
+      return c.json({
+        alerts: listAlertsOfDay(db, id, day), pushes: listPushesOfDay(db, id, day), telegram: listTelegramSendsOfDay(db, id, day),
+        ignored_news: listIgnoredNews(db, id), guard: status(),
+      })
+    })
+    /** «نادیده»: R22 and R23 say nothing more about this release (5L-D). The broker day is the release's, for reading. */
+    .put('/accounts/:id/news/:valueId/ignore', zValidator('json', z.strictObject({ broker_day: LocalDaySchema })), (c) => {
+      const id = c.req.param('id')
+      const valueId = NewsValueIdSchema.safeParse(c.req.param('valueId'))
+      if (getAccount(db, id) === null || !valueId.success) return c.json({ error: 'not found' } as const, 404)
+      ignoreNews(db, { account_id: id, value_id: valueId.data, broker_day: c.req.valid('json').broker_day, created_at: nowIsoWithOffset(now()) })
+      return c.json({ ignored_news: listIgnoredNews(db, id) })
+    })
+    .delete('/accounts/:id/news/:valueId/ignore', (c) => {
+      const id = c.req.param('id')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      unignoreNews(db, id, c.req.param('valueId'))
+      return c.json({ ignored_news: listIgnoredNews(db, id) })
     })
     .get('/accounts/:id/guard-settings', (c) => {
       const id = c.req.param('id')

@@ -34,11 +34,11 @@ const FIRST_LEG = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
 
 const watching = (accountId: string, day: string, budget: BudgetStatus | null, sizing: SizingStatus | null): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null,
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null, calendar: 'fresh', price_unjudged: [],
 })
 
 async function answerGuard(page: Page, guard: GuardStatus): Promise<void> {
-  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], guard } }))
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], ignored_news: [], guard } }))
 }
 
 /** The panel, opened, with gold picked. `type` fills one of its three price boxes. */

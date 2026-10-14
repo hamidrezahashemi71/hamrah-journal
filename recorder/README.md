@@ -3,8 +3,9 @@
 The recorder writes your stop/target changes and closing deals to a file, so the journal can later show
 **"stop when set"**, **"seen at startup"** and **"stop at close"** (HAMRAH_DAY_SYNC_SPEC Addendum A).
 It **watches only**: `shared/recorder-guard.ts` refuses every name that could trade, and `pnpm verify` runs it.
-Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below — and since 1.20 it
-takes a chart picture at every fill for the card ("Version 1.20").
+Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below — since 1.20 it
+takes a chart picture at every fill for the card ("Version 1.20"), and since 1.30 it exports the high-impact news
+calendar for the journal's news alerts ("Version 1.30").
 
 Day 23A shipped the source. **Since 23C-1 the connector reads its files** (`GET /recorder-events`), and
 `shared/stops/` decides what each line means. The `#trade` card shows the stops from 23C-2, which adds the columns
@@ -219,6 +220,46 @@ On the demo, with the journal running (restarted on this version):
    paste the line: the number is MetaTrader's error, and it decides the next step.
 
 Report each as **pass** or **fail**. Any failure comes back as a ruling; nothing is worked around.
+
+## Version 1.30 — the news calendar (5L-D)
+
+Python's MetaTrader5 package cannot read MetaTrader's economic calendar; only MQL5 can. So, at its start and every
+hour, the recorder reads the **high-impact releases with an exact time over the next seven days** — with
+`CalendarValueHistory`, `CalendarEventById` and `CalendarCountryById`, which only read — and rewrites one file:
+
+```
+%APPDATA%\MetaQuotes\Terminal\Common\Files\HamrahJournal\calendar-<login>.csv
+#hamrah-calendar v1,<written, broker time>
+v1,<value_id>,<event_id>,<broker time>,<currency>,<code>,<name>,end      one line per release
+#end,<number of release lines>
+```
+
+The journal server reads it every 5 s (owner's ruling in 5L-D's plan, D-549 — the connector is unchanged) and warns
+**15 and 5 minutes before** a release on a currency your account trades (R22, level 2: the day view, Windows and your
+phone), and shows the **news window** from 15 before to 15 after (R23, level 1). «نادیده» on the row silences that
+release. Times are the trade server's — V5 measured FeneFX at UTC+3. A failed read or write prints one line in the
+Experts tab and is tried again a minute later.
+
+### Install 1.30
+
+1. Copy `HamrahRecorder.mq5` over the old one, open it in MetaEditor, press **Compile**. Expect **0 errors,
+   0 warnings**. **If it does not compile, stop and paste the errors** — no session can compile MQL5.
+2. Remove 1.20 from its chart and attach 1.30. Allow Algo Trading stays **unticked**; the toolbar button stays **off**.
+3. The Experts tab prints `HamrahRecorder 1.30: started. Algo trading allowed for this EA = false …`.
+
+### V5b — measure before relying on it
+
+1. Within a few seconds of attaching, `Common\Files\HamrahJournal\calendar-<login>.csv` exists. Open it in Notepad
+   (read only — close it again): the first line is `#hamrah-calendar v1,…`, the last `#end,<n>`, and between them this
+   week's high-impact USD releases, the same ones the terminal's **Calendar** tab shows with three bars.
+2. Pick one line and compare its time with the Calendar tab: the number is the broker's time as Unix seconds, and
+   converts to the time the Calendar tab shows for that release (UTC+3 on FeneFX).
+3. With the journal running on the new build, today's page does **not** say "No news alerts on this account".
+4. Fifteen minutes before the next high-impact USD release: an R22 line, a Windows notification and a phone push.
+5. **The Experts tab must not show** `the news calendar could not be read` or `calendar-… could not be written`. If it
+   does, paste the line.
+
+Report each as **pass** or **fail**.
 
 ## File format (v1)
 

@@ -1,29 +1,29 @@
 /*
- * A saved plan's copy icon (14b). Laid over its figure's label, which `PositionSummary.module.css` hides while the icon
- * shows — the ledger has no room beside a figure. Every state is the same box, and both messages float below it, so
- * a copy moves nothing on the card.
+ * A saved figure's copy icon (14b) — **after its value, visible at rest** (owner's ruling 2026-10-14, D-555: on his
+ * desktop the icon shown only on pointing was never seen at all). Small and muted until pointed at or focused, and
+ * plain on a touch screen, where nothing is pointed at. Every state is the same box, and both messages float below it,
+ * so a copy moves nothing on the card.
  */
 .anchor {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  display: flex;
+  position: relative;
+  display: inline-flex;
+  align-self: center;
 }
 
 .copy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  inline-size: 18px;
-  block-size: 18px;
+  inline-size: 16px;
+  block-size: 16px;
   padding: 0;
   border: 1px solid transparent;
   border-radius: var(--radius-sm);
   background: transparent;
   color: var(--text-secondary);
   cursor: pointer;
-  /* Hidden until its figure is pointed at or it has keyboard focus — the reveal is the figure's rule. */
-  opacity: 0;
+  /* Muted at rest, never hidden (D-555). */
+  opacity: 0.55;
   transition:
     opacity var(--motion-fast) var(--ease-out),
     background-color var(--motion-fast) var(--ease-out),
@@ -35,9 +35,17 @@
   color: var(--text-primary);
 }
 
+.copy:hover,
 .copy:focus-visible,
 .copy:not([data-state='idle']) {
   opacity: 1;
+}
+
+/* A touch screen points at nothing: there, the icon is plain from the start. */
+@media (hover: none) {
+  .copy {
+    opacity: 1;
+  }
 }
 
 /* Done reads as done without borrowing profit's colour — saturated colour belongs to money alone (D-031). */

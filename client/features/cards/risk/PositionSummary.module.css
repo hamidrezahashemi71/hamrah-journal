@@ -104,22 +104,10 @@
 }
 
 /*
- * A figure with a control in its `after` slot — a plan's copy icon (14b). The cells are too narrow for an icon beside
- * the figure (107px, and TARGET 3371.30 alone takes 93), so the control is laid over the figure's own label and shown
- * only while it is wanted: the figure is pointed at, its control has keyboard focus, or it is showing an outcome.
- * The label is hidden rather than removed, so nothing moves and the figure's text is unchanged.
+ * A figure with a control in its `after` slot — a saved figure's copy icon (14b). Since D-555 it sits **after the
+ * value**, in the figure's own row, visible at rest: never over the label, which always shows. A cell too narrow for
+ * both wraps the icon under its value, as the row already wraps — the figure's text is never cut.
  */
-.revealing {
-  position: relative;
-}
-
-.revealing:is(:hover, :has(:focus-visible), :has([data-state='copied'], [data-state='failed'])) > .label {
-  visibility: hidden;
-}
-
-.revealing:is(:hover, :has(:focus-visible)) [data-copy] {
-  opacity: 1;
-}
 
 .label {
   font-size: var(--text-xs);

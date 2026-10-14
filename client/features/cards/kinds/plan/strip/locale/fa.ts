@@ -2,7 +2,7 @@ import type { Words } from '../../../../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §60. «کپی همه» is his own wording (WRAP-1, 2026-10-14); «کپی شد» is §15's, approved; the
+ * `FARSI_COPY_REVIEW.md` §60, APPROVED 2026-10-14. «کپی همه» is his own wording (WRAP-1, 2026-10-14); «کپی شد» is §15's, approved; the
  * rest is PROPOSED, awaiting his ruling.
  */
 const fa: Words<typeof en> = {

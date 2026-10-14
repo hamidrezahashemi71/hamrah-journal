@@ -62,10 +62,23 @@
 //| Live fills only - never in the backfill: a picture taken now of  |
 //| a fill that happened while the EA was off would show the wrong   |
 //| moment. No chart is ever opened, changed or closed.              |
+//|                                                                  |
+//| v1.30 (5L-D) - the NEWS CALENDAR, for the journal's R22 and R23. |
+//| At start and every hour: the high-impact releases with an exact  |
+//| time over the next 7 days, read with the calendar functions      |
+//| (they only read), rewritten whole into                           |
+//|   calendar-<login>.csv                                           |
+//|     #hamrah-calendar v1,<written, broker time>                   |
+//|     v1,<value_id>,<event_id>,<broker time>,<currency>,<code>,    |
+//|        <name>,end                       one per release          |
+//|     #end,<count of the lines above>                              |
+//| Times are the trade server's. A file without its #end line is    |
+//| being written, and the journal keeps the last whole one. A read  |
+//| or a write that fails is tried again a minute later.             |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.20"
-#property description "Records stop and target changes and closing deals to a file for the journal, sends the journal's alerts to the phone, and takes a chart picture at every fill. Watches and warns only."
+#property version   "1.30"
+#property description "Records stop and target changes and closing deals to a file for the journal, sends the journal's alerts to the phone, takes a chart picture at every fill, and exports the high-impact news calendar. Watches and warns only."
 
 #define EVENTS_HEADER "#hamrah-events v1"
 #define NOTIFY_HEADER "#hamrah-notify-sent v1"
@@ -83,6 +96,10 @@
 #define SHOT_WIDTH 1280
 #define SHOT_HEIGHT 720
 #define SHOT_ATTEMPTS 12
+// The news calendar (5L-D): a week ahead, rewritten every hour, a failure tried again in a minute.
+#define CALENDAR_DAYS 7
+#define CALENDAR_EVERY_SECONDS 3600
+#define CALENDAR_RETRY_SECONDS 60
 
 const string RECORDER_DIR = "HamrahJournal\\";
 
@@ -115,16 +132,21 @@ int    g_shot_tries[];
 long   g_shot_times[];
 string g_shot_symbols[];
 
+// When the calendar is next written, and for which login: a new login writes its own at once.
+datetime g_calendar_next = 0;
+long     g_calendar_login = 0;
+
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   PrintFormat("HamrahRecorder 1.20: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
+   PrintFormat("HamrahRecorder 1.30: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
                MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false",
                TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED) ? "true" : "false");
    EventSetTimer(RETRY_SECONDS);
    BackfillExits();
    RecordStartupPositions();
    Heartbeat();
+   ExportCalendar();
    return(INIT_SUCCEEDED);
   }
 
@@ -156,6 +178,7 @@ void OnTimer()
       MoveShots();
    Heartbeat();
    SendOne();
+   ExportCalendar();
   }
 
 //+------------------------------------------------------------------+
@@ -491,6 +514,88 @@ void WriteShotNote(const string name, const string reason, const int error, cons
      }
    FileWriteString(handle, line + "\n");
    FileClose(handle);
+  }
+
+//+------------------------------------------------------------------+
+//| The week's high-impact releases, for the journal's news alerts.  |
+//| Only read here: the calendar functions change nothing. The file  |
+//| is rewritten whole, its #end line last, so the journal never     |
+//| takes a file cut short for a calendar with fewer releases in it. |
+//+------------------------------------------------------------------+
+void ExportCalendar()
+  {
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   if(login == 0)
+      return;
+   datetime now = TimeTradeServer();
+   if(login == g_calendar_login && now < g_calendar_next)
+      return;
+   g_calendar_login = login;
+   g_calendar_next = now + CALENDAR_RETRY_SECONDS;
+   MqlCalendarValue values[];
+   ResetLastError();
+   CalendarValueHistory(values, now - 3600, now + CALENDAR_DAYS * 86400);
+   int error = GetLastError();
+   if(error != 0)
+     {
+      PrintFormat("HamrahRecorder: the news calendar could not be read (error %d); it is tried again in a minute.", error);
+      return;
+     }
+   string lines[];
+   int count = 0;
+   for(int i = 0; i < ArraySize(values); i++)
+     {
+      MqlCalendarEvent event;
+      MqlCalendarCountry country;
+      if(!CalendarEventById(values[i].event_id, event))
+         continue;
+      if(event.importance != CALENDAR_IMPORTANCE_HIGH || event.time_mode != CALENDAR_TIMEMODE_DATETIME)
+         continue;
+      if(!CalendarCountryById(event.country_id, country) || StringLen(country.currency) != 3)
+         continue;
+      ArrayResize(lines, count + 1);
+      lines[count] = StringFormat("v1,%I64u,%I64u,%I64d,%s,%s,%s,end", values[i].id, values[i].event_id, (long)values[i].time,
+                                  country.currency, CalendarText(event.event_code, 64, true), CalendarText(event.name, 120, false));
+      count++;
+     }
+   string name = StringFormat("calendar-%I64d.csv", login);
+   int handle = FileOpen(RECORDER_DIR + name, FILE_WRITE | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(handle == INVALID_HANDLE)
+     {
+      PrintFormat("HamrahRecorder: %s could not be written (error %d); it is tried again in a minute.", name, GetLastError());
+      return;
+     }
+   FileWriteString(handle, StringFormat("#hamrah-calendar v1,%I64d\n", (long)now));
+   for(int i = 0; i < count; i++)
+      FileWriteString(handle, lines[i] + "\n");
+   FileWriteString(handle, StringFormat("#end,%d\n", count));
+   FileClose(handle);
+   g_calendar_next = now + CALENDAR_EVERY_SECONDS;
+  }
+
+//+------------------------------------------------------------------+
+//| A calendar text the journal can read: ASCII only, no comma. A    |
+//| code keeps letters, digits, dot, dash and underscore; a name     |
+//| keeps what prints, a comma becomes a space, the rest is dropped  |
+//| (a terminal in another language names releases in it; the code  |
+//| then names it in the journal).                                   |
+//+------------------------------------------------------------------+
+string CalendarText(const string text, const int max, const bool code)
+  {
+   string kept = "";
+   for(int i = 0; i < StringLen(text) && StringLen(kept) < max; i++)
+     {
+      ushort c = StringGetCharacter(text, i);
+      bool plain = (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9') || c == '.' || c == '-' || c == '_';
+      if(code && !plain)
+         continue;
+      if(!code && (c < 32 || c > 126))
+         continue;
+      kept += (c == ',') ? " " : ShortToString(c);
+     }
+   StringTrimLeft(kept);
+   StringTrimRight(kept);
+   return(kept);
   }
 
 //+------------------------------------------------------------------+

@@ -90,6 +90,10 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_day_reviews_1: 'day_reviews.id — the review loop, one id once',
   sqlite_autoindex_day_reviews_2: 'one review per (account, day) — the review loop',
   sqlite_autoindex_day_review_snapshots_1: 'day_review_snapshots.id — the review loop, one id once',
+  // 0032 (5L-D). All three tables are in `journal.json`, pre-flighted by `liveExtraIssues` (backup-guard.ts).
+  sqlite_autoindex_price_alerts_1: 'price_alerts.id — the 0032 loop, one id once',
+  sqlite_autoindex_news_ignores_1: 'one mark per (account, release) — the 0032 loop',
+  sqlite_autoindex_telegram_sends_1: 'telegram_sends.alert_id, one send per alert — the 0032 loop',
 }
 
 function uniqueIndexes(): string[] {

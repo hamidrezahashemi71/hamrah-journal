@@ -114,3 +114,14 @@ export function isBareKey(event: KeyChord): boolean {
 export function isSaveChord(event: KeyChord): boolean {
   return event.key === 'Enter' && (event.ctrlKey || event.metaKey)
 }
+
+/**
+ * **← / → move one day** (WRAP-1 item 7; the owner's ruling in 5L-D's plan: they follow the day tabs on screen). The
+ * key that points at the newer day moves forward: → in an English layout, ← in Farsi, where the tabs run right to
+ * left — the same way the tab strip's own arrows already move (`DayTabs`). Any other key: null.
+ */
+export function dayStepOf(key: string, direction: 'ltr' | 'rtl'): 1 | -1 | null {
+  if (key !== 'ArrowLeft' && key !== 'ArrowRight') return null
+  const towardsEnd = (key === 'ArrowRight') === (direction === 'ltr')
+  return towardsEnd ? 1 : -1
+}

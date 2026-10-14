@@ -1,0 +1,126 @@
+import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
+
+import { TelegramChatIdSchema, TelegramProxySchema, TelegramTokenSchema, type TelegramView } from '../../../../shared/schemas/telegram-settings.ts'
+import type { AlertLevel } from '../../../../shared/schemas/alert-event.ts'
+import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
+import { useResource } from '../../../app/useResource.ts'
+import { Button, Field, TextInput } from '../../../design/index.ts'
+import { readTelegram, removeTelegram, saveTelegram, testTelegram } from './api.ts'
+import { TELEGRAM_WORDS } from './locale/index.ts'
+import styles from '../Settings.module.css'
+
+const LEVELS: readonly AlertLevel[] = [1, 2, 3]
+
+/**
+ * **Telegram, on the Settings page** (5L-D part C, owner's brief 2026-10-14): his bot token and chat id, an optional
+ * HTTP proxy, which alert levels go there (his default: 2 and 3), and «تست ارسال».
+ *
+ * **The token box is never filled back.** Once one is set the page knows only its last four characters; an empty box
+ * keeps it. What a test or a failed send says comes from the server, with the token masked there.
+ */
+export function TelegramSection() {
+  const words = useWords(TELEGRAM_WORDS)
+  const view = useResource((signal) => readTelegram(signal), [])
+
+  return (
+    <section className={styles.section} aria-labelledby="telegram-title" data-telegram>
+      <div className={styles.head}>
+        <h2 className={styles.title} id="telegram-title">{words.title}</h2>
+      </div>
+      <p className={styles.intro}>{words.intro}</p>
+      {view.error !== null && <p className={styles.error} role="alert">{words.loadError}</p>}
+      {view.data !== null && <TelegramForm view={view.data} />}
+    </section>
+  )
+}
+
+function TelegramForm({ view: first }: { view: TelegramView }) {
+  const words = useWords(TELEGRAM_WORDS)
+  const errorText = useErrorText()
+  const [view, setView] = useState(first)
+  const [form, setForm] = useState({ token: '', chatId: first.configured ? first.chat_id : '', proxy: first.configured ? (first.proxy_url ?? '') : '', levels: first.levels })
+  const [shown, setShown] = useState(false)
+  const [said, setSaid] = useState<{ busy: 'save' | 'test' | 'remove' | null; line: ReactNode; failed: boolean }>({ busy: null, line: null, failed: false })
+  useEffect(() => { setView(first) }, [first])
+
+  const problems = {
+    token: form.token !== '' && !TelegramTokenSchema.safeParse(form.token).success ? words.tokenError : !view.configured && form.token === '' ? words.needsToken : undefined,
+    chatId: TelegramChatIdSchema.safeParse(form.chatId).success ? undefined : words.chatIdError,
+    proxy: form.proxy === '' || TelegramProxySchema.safeParse(form.proxy).success ? undefined : words.proxyError,
+  }
+  const change = (next: Partial<typeof form>): void => {
+    setForm({ ...form, ...next })
+    setSaid({ busy: null, line: null, failed: false })
+  }
+
+  async function act(busy: 'save' | 'test' | 'remove', run: () => Promise<ReactNode>): Promise<void> {
+    setSaid({ busy, line: null, failed: false })
+    try {
+      setSaid({ busy: null, line: await run(), failed: false })
+    } catch (cause: unknown) {
+      setSaid({ busy: null, line: errorText(cause, words.saveError), failed: true })
+    }
+  }
+
+  const save = (event?: FormEvent<HTMLFormElement>): void => {
+    event?.preventDefault()
+    setShown(true)
+    if (Object.values(problems).some((problem) => problem !== undefined)) return
+    void act('save', async () => {
+      setView(await saveTelegram({ token: form.token, chat_id: form.chatId, proxy_url: form.proxy, levels: [...form.levels].sort() }))
+      setForm({ ...form, token: '' })
+      return words.saved
+    })
+  }
+  const test = (): void => {
+    void act('test', async () => {
+      const outcome = await testTelegram()
+      return outcome.ok ? words.testSent : words.testFailed(outcome.error === 'no-token' ? words.needsToken : outcome.error)
+    })
+  }
+  const remove = (): void => {
+    void act('remove', async () => {
+      setView(await removeTelegram())
+      return words.removed
+    })
+  }
+  const error = (problem: string | undefined) => (shown && problem !== undefined ? { error: problem } : {})
+
+  return (
+    <form className={styles.form} onSubmit={save} noValidate data-telegram-form>
+      <Field label={words.token} hint={view.configured ? words.tokenSet(view.token_last4) : words.tokenHint} {...error(problems.token)}>
+        {({ id, describedBy, invalid }) => (
+          <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={form.token} data-telegram-field="token" onChange={(event) => { change({ token: event.target.value.trim() }) }} />
+        )}
+      </Field>
+      <div className={styles.pair}>
+        <Field label={words.chatId} hint={words.chatIdHint} {...error(problems.chatId)}>
+          {({ id, describedBy, invalid }) => (
+            <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" value={form.chatId} data-telegram-field="chat-id" onChange={(event) => { change({ chatId: event.target.value.trim() }) }} />
+          )}
+        </Field>
+        <Field label={words.proxy} hint={words.proxyHint} {...error(problems.proxy)}>
+          {({ id, describedBy, invalid }) => (
+            <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" value={form.proxy} data-telegram-field="proxy" onChange={(event) => { change({ proxy: event.target.value.trim() }) }} />
+          )}
+        </Field>
+      </div>
+      <fieldset className={styles.levels}>
+        <legend className={styles.meta}>{words.levels}</legend>
+        {LEVELS.map((level) => (
+          <label key={level} className={styles.tick}>
+            <input type="checkbox" checked={form.levels.includes(level)} data-telegram-level={level}
+              onChange={(event) => { change({ levels: event.target.checked ? [...form.levels, level] : form.levels.filter((one) => one !== level) }) }} />
+            <span>{words.level[level]}</span>
+          </label>
+        ))}
+      </fieldset>
+      <div className={styles.inline}>
+        <Button type="submit" variant="primary" disabled={said.busy !== null} data-telegram-save>{said.busy === 'save' ? words.saving : words.save}</Button>
+        <Button variant="secondary" disabled={said.busy !== null || !view.configured} data-telegram-test onClick={test}>{said.busy === 'test' ? words.testing : words.test}</Button>
+        {view.configured && <Button variant="ghost" disabled={said.busy !== null} data-telegram-remove onClick={remove}>{words.remove}</Button>}
+      </div>
+      {said.line !== null && <p className={said.failed ? styles.error : styles.intro} role="status" data-telegram-said>{said.line}</p>}
+    </form>
+  )
+}

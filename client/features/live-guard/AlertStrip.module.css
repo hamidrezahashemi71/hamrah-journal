@@ -77,3 +77,30 @@
 .unsent {
   font-weight: 600;
 }
+
+/*
+ * «نادیده» on a release's row (5L-D): a quiet text button at the row's end, never louder than the sentence. The row's
+ * grid gains a fourth column only where a toggle is.
+ */
+.alert:has(> .toggle) {
+  grid-template-columns: auto auto 1fr auto;
+}
+
+.toggle {
+  padding: 0 var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  border-color: var(--border-control-hover);
+  color: var(--text-primary);
+}
+
+.toggle[aria-pressed='true'] {
+  color: var(--text-primary);
+}

@@ -20,6 +20,8 @@ const en = {
     /** The theme button's name and tooltip: what a press does (UX-3, D-441) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',
+    /** WRAP-1 item 5 — `FARSI_COPY_REVIEW.md` §61; the Farsi is his own word. */
+    reload: 'Reload',
   },
   /** The two step buttons beside a number box (UX-3 item 2) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
   step: {

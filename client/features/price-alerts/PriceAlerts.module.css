@@ -1,0 +1,109 @@
+/*
+ * «هشدار قیمت» (5L-D part B): a dense strip under the live guard's, read by scanning (UX rule 9). No colour of its own:
+ * a fired alert is said in words, as every alert is (D-140).
+ */
+.strip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* One line a row: the level, his note, its state, then what can be done. The note takes the room and never pushes the buttons off. */
+.row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--space-2);
+  align-items: baseline;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--border-control);
+}
+
+.row[data-price-alert='armed'] {
+  border-inline-start-color: var(--border-control-hover);
+}
+
+.level {
+  font-weight: 600;
+}
+
+.note {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+}
+
+.state,
+.hint,
+.intro {
+  color: var(--text-secondary);
+}
+
+.intro {
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.error {
+  margin: 0;
+  color: var(--loss);
+}
+
+/* The dialog's form. */
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-3);
+}
+
+.directions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.legend {
+  margin-block-end: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+}
+
+.tick {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}

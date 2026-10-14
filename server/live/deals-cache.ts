@@ -1,0 +1,53 @@
+import type { Account } from '../../shared/schemas/account.ts'
+import type { DealsSnapshot } from '../../shared/schemas/deal.ts'
+import type { LiveSnapshot } from '../../shared/schemas/live.ts'
+import type { Db } from '../db/connection.ts'
+import { historyWindowFor } from '../http/deal-windows.ts'
+import { recordMeasuredClock } from '../http/record-clock.ts'
+import type { TerminalSource } from '../terminal/connector.ts'
+
+/**
+ * **The live guard's read of the account's deals, kept until something happens** (5L-A) — moved out of `tick.ts`
+ * whole, unchanged, when 5L-D's two looks would have taken that file past the ~250-line rule.
+ *
+ * The read waits ~1.5 s inside the connector (it measures the broker's clock), so it is made at the first tick and
+ * then only when the balance or the set of open positions differs from the last read's. A failed read is retried no
+ * sooner than a minute later. The deals must answer for the very balance the snapshot holds — see the reasons inline.
+ */
+
+/** How long a failed deals read is left alone before it is tried again. */
+export const RETRY_FAILED_READ_MS = 60_000
+
+interface DealsCache {
+  readonly key: string
+  /** Null when the read did not come back as deals. */
+  readonly read: DealsSnapshot | null
+  readonly atMs: number
+}
+
+/** What a deals read answers for: this login, at this balance, holding these positions. */
+export const cacheKey = (snapshot: LiveSnapshot): string =>
+  [snapshot.account.number, snapshot.account.balance_minor, ...snapshot.positions.map((position) => `${position.ticket}/${String(position.volume_lots_hundredths)}`)].join('|')
+
+export function createDealsCache(deps: { readonly db: Db; readonly terminal: Pick<TerminalSource, 'readHistory'> }) {
+  let cache: DealsCache | null = null
+
+  return async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsCache['read']> {
+    const key = cacheKey(snapshot)
+    const fresh = cache !== null && cache.key === key && (cache.read !== null || now.getTime() - cache.atMs < RETRY_FAILED_READ_MS)
+    if (cache !== null && fresh) return cache.read
+
+    const window = historyWindowFor(account.opened_on, now)
+    const reading = await deps.terminal.readHistory(window.from, window.to)
+    // The deals must be this login's: a terminal switched between the two reads answers for another account.
+    const mine = reading.state === 'present' && reading.snapshot.account.number === snapshot.account.number
+    if (mine) recordMeasuredClock(deps.db, account, reading.snapshot, now)
+    // And whole: with a deal the connector refused, the day's money cannot be added up, so nothing is judged from it —
+    // what a refused read meant before one deal stopped failing all of them (D-518).
+    const usable = mine && reading.snapshot.deals_refused.length === 0
+    // Newer than the snapshot: nothing is judged from the pair, and nothing is cached, so the next tick reads again.
+    if (usable && reading.snapshot.account.balance_minor !== snapshot.account.balance_minor) return null
+    cache = { key, read: usable ? reading.snapshot : null, atMs: now.getTime() }
+    return cache.read
+  }
+}

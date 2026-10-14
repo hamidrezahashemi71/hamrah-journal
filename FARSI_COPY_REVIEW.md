@@ -2417,7 +2417,7 @@ As they were asked:
 7. «دیدم» to close «یک کار برای امروز» — or «باشه»?
 8. `day.md` and `trades.csv` are written with English headings and column names, your own text verbatim. Is that right for the file you hand to Claude, or do you want Farsi headings?
 
-## 60. «باز کردن پوشه», the plan's order strip, and the skipped chart picture (WRAP-1 and 5L-C, D-544, D-545, D-548) — **PROPOSED, awaiting the owner's ruling**
+## 60. «باز کردن پوشه», the plan's order strip, and the skipped chart picture (WRAP-1 and 5L-C, D-544, D-545, D-548) — **APPROVED by the owner, 2026-10-14** (his rulings in 5L-D's brief: Q1 «سفارش برای متاتریدر»; Q2 clear, approved; Q3 «تصویر» and «ورود / خروج» approved)
 
 Three new places. After «خروجی برای AI» writes a day, a button opens its folder. Under a `#plan` whose order is still to be
 placed, a strip lists the order in MetaTrader's own order, and each piece copies itself. When the recorder could not take a
@@ -2445,3 +2445,61 @@ Latin in both languages — MetaTrader's own names, as `Bid` and `Ask` are (§58
 1. «سفارش برای متاتریدر» for the strip's name — or «سفارش متاتریدر»?
 2. The refused copy: «کپی نشد — متن انتخاب شده است: Ctrl+C را بزنید.» — is the instruction clear?
 3. R21: «تصویر … گرفته نشد» for a missing chart picture, and «ورود» / «خروج» for the fill it was for — or «عکس» for «تصویر»?
+
+**His answers (2026-10-14):** 1. «سفارش برای متاتریدر». 2. Clear — approved as written. 3. «تصویر», and «ورود» / «خروج»,
+approved. Every PROPOSED row above is approved as it stands; nothing in the app changes.
+
+## 61. News alerts, price alerts, Telegram, the reload button and the delete count (5L-D, WRAP-1 items 5–7, migration 0032, D-549…D-557) — **PROPOSED, awaiting the owner's ruling**
+
+Five new places. The live guard's strip says a high-impact release ahead (R22), its window (R23) and a price alert
+reached (R24), with «نادیده» on a release's row; it says when the news or the price alerts cannot see. «هشدار قیمت» is a
+dialog and a list on today's tab, and a button on a `#plan` or `#analysis`. Telegram is a section of the Settings page.
+The top bar gains «بارگذاری دوباره», and an account's delete says how many price alerts go with it. The words are in
+`client/features/live-guard/locale/fa.ts`, `client/features/price-alerts/locale/fa.ts`,
+`client/features/settings/telegram/locale/fa.ts`, `client/design/locale/fa.ts` and `client/features/accounts/locale/fa.ts`.
+
+Currencies, event names (MetaTrader's own, in English), symbols, `Bid` / `Ask`, `BotFather`, tokens, chat ids, proxy
+addresses, level numbers and every figure stay Latin. A reason Telegram gives for a failed send stays in English, as every
+server sentence does (D-159).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| live-guard `rule.R22(currency, event, minutes, local, broker)` — **PROPOSED** | the day view, level 2, at 15 and at 5 minutes | USD Nonfarm Payrolls in 15 min — at 16:00 your time (15:30 broker time). | USD Nonfarm Payrolls تا 15 دقیقهٔ دیگر — ساعت 16:00 به وقت شما (15:30 ساعت بروکر). |
+| live-guard `rule.R23(currency, event, local, until)` — **PROPOSED** | the day view, level 1: the window from 15 before to 15 after | News window: USD Nonfarm Payrolls at 16:00 — until 16:15. | بازهٔ خبر: USD Nonfarm Payrolls ساعت 16:00 — تا 16:15. |
+| live-guard `rule.R24(symbol, side, quote, level, note)` — **PROPOSED** | the day view, level 2 | XAUUSD: the Ask reached 3358.42 — your price alert at 3358.40. “note” | XAUUSD: Ask به 3358.42 رسید — هشدار قیمت شما روی 3358.40. «یادداشت» |
+| live-guard `news.ignore` — **his own word** | the button on an R22/R23 row | Ignore | نادیده |
+| live-guard `news.ignored` — **PROPOSED** | the same button once pressed: pressing again warns again | Ignored — warn again | نادیده گرفته شد — دوباره هشدار بده |
+| live-guard `telegramFailed(error)` — **PROPOSED** | after an alert Telegram did not take on its second try | Not sent to Telegram: Telegram answered 401: Unauthorized. | به تلگرام فرستاده نشد: Telegram answered 401: Unauthorized. |
+| live-guard `guard.calendarNone` — **PROPOSED** | the strip's status, when no calendar arrived | No news alerts on this account: the recorder (1.30) has not exported MetaTrader’s calendar for it. | هشدار خبر برای این حساب فعال نیست: ثبت‌کننده (1.30) تقویم متاتریدر را برای آن نفرستاده است. |
+| live-guard `guard.calendarStale` — **PROPOSED** | the same, when it stopped being rewritten | News alerts read a calendar over two hours old: the recorder in MetaTrader is not running. | هشدار خبر از تقویمی قدیمی‌تر از دو ساعت خوانده می‌شود: ثبت‌کننده در متاتریدر اجرا نیست. |
+| live-guard `guard.priceUnjudged(symbols)` — **PROPOSED** | the same, when an armed alert has no usable price | Price alerts are not checked for XAUUSD right now: MetaTrader’s price is not available. | هشدار قیمت XAUUSD الان بررسی نمی‌شود: قیمت متاتریدر در دسترس نیست. |
+| price-alerts `open` / `title` — **his own word** | the button, the dialog's title | Price alert | هشدار قیمت |
+| price-alerts `symbol` / `price` / `note` — **approved words** | the dialog's boxes | Symbol / Price / Note | نماد / قیمت / یادداشت |
+| price-alerts `priceHint(decimals)` — **PROPOSED** | under the price | At this symbol’s own 2 decimals, like MetaTrader shows it. | با 2 رقم اعشار خود این نماد، همان‌طور که متاتریدر نشان می‌دهد. |
+| price-alerts `priceError` — **PROPOSED** | a price that does not read at the symbol's decimals | Enter a price like 3358.40, at this symbol’s decimals. | قیمت را مثل 3358.40 و با رقم‌های اعشار همین نماد وارد کنید. |
+| price-alerts `direction` — **PROPOSED** | the three choices' legend | Alert me when the price | وقتی هشدار بده که قیمت |
+| price-alerts `up` / `down` / `either` — **PROPOSED** | the three choices | reaches it from below (Ask ≥) / reaches it from above (Bid ≤) / reaches it either way | از پایین به آن برسد (Ask ≥) / از بالا به آن برسد (Bid ≤) / از هر طرف به آن برسد |
+| price-alerts `noteHint` — **PROPOSED** | under the note | Optional, up to 60 characters. | اختیاری، حداکثر 60 نویسه. |
+| price-alerts `multiDay` — **his own word**; `multiDayHint` — **PROPOSED** | the tick and its hint | Multi-day — Otherwise it expires when the broker’s day ends. | چندروزه — وگرنه با پایان روز بروکر منقضی می‌شود. |
+| price-alerts `fromCard` — **PROPOSED** | the dialog opened from a card | Set from this card: it is linked to it. | از همین کارت گذاشته می‌شود و به آن وصل است. |
+| price-alerts `save` / `saving` / `saveError` — **PROPOSED** | the dialog's button | Set alert / Setting… / Could not set the alert. | گذاشتن هشدار / در حال گذاشتن… / هشدار گذاشته نشد. |
+| price-alerts `refused.*` — **PROPOSED** | under the price, or below the boxes | The Ask is already at or above this price. · The Bid is already at or below this price. · The price is at this level right now. · This account does not define this symbol. · The broker’s clock has not been measured for this account yet: sync a day from MetaTrader first. · It is already active. | Ask همین حالا روی این قیمت یا بالاتر از آن است. · Bid همین حالا روی این قیمت یا پایین‌تر از آن است. · قیمت همین حالا روی این سطح است. · این حساب مشخصات این نماد را ثبت نکرده است. · ساعت بروکر هنوز برای این حساب سنجیده نشده است: اول یک روز را از متاتریدر همگام کنید. · این هشدار همین حالا فعال است. |
+| price-alerts `list` / `noSymbols` — **PROPOSED** | the list's name; a button with no symbol to offer | Price alerts / This account defines no symbol yet, so no price alert can be set. | هشدارهای قیمت / این حساب هنوز مشخصات هیچ نمادی را ثبت نکرده، پس هشدار قیمت نمی‌شود گذاشت. |
+| price-alerts `state.armed` — **PROPOSED**; `state.fired(at, price)` — **his own word**; `state.expired` — **PROPOSED** | a row's state | Active · Fired 14:32 at 3358.42 · Expired | فعال · فعال شد 14:32 روی 3358.42 · منقضی |
+| price-alerts `rearm` / `remove` — **PROPOSED** | a row's buttons | Arm again / Delete | فعال‌سازی دوباره / حذف |
+| price-alerts `removeTitle` / `removeBody(what)` — **PROPOSED** | the delete question | Delete this price alert? — The alert at XAUUSD 3360.00 is deleted. Its alerts already fired stay in the day’s log. | این هشدار قیمت حذف شود؟ — هشدار روی XAUUSD 3360.00 حذف می‌شود. هشدارهایی که قبلاً داده، در فهرست هشدارهای روز می‌مانند. |
+| telegram `title` / `intro` — **PROPOSED** | the Settings section | Telegram — Alerts of the levels you choose are also sent to your Telegram … in no backup and no export. | تلگرام — هشدارهای سطح‌هایی که انتخاب می‌کنید … در هیچ بک‌آپ و هیچ خروجی‌ای نیست. |
+| telegram `token` / `tokenHint` / `tokenSet(last4)` / `tokenError` — **PROPOSED** | the token box | Bot token · From BotFather, like 123456789:AAH…. · A token is set (…AbCd). Leave the box empty to keep it. | توکن ربات · از BotFather، مثل 123456789:AAH…. · توکن ثبت شده است (…AbCd). برای نگه داشتن همان، خانه را خالی بگذارید. |
+| telegram `chatId` / `proxy` and their hints — **PROPOSED** | the other two boxes | Chat id · Proxy (optional) — An HTTP proxy, like http://127.0.0.1:10809. | شناسهٔ چت · پراکسی (اختیاری) — یک پراکسی HTTP، مثل http://127.0.0.1:10809. |
+| telegram `levels` / `level.1–3` — **PROPOSED** | which levels go to Telegram | Send these levels · Level 1 — day-view lines · Level 2 — warnings · Level 3 — the hard limits | این سطح‌ها فرستاده شوند · سطح 1 — خط‌های صفحهٔ روز · سطح 2 — هشدارها · سطح 3 — حدهای سخت |
+| telegram `test` — **his own word**; `testSent` / `testFailed` — **PROPOSED** | the test button and what it says | Send a test · Sent. Check Telegram. · Not sent: … | تست ارسال · فرستاده شد. تلگرام را ببینید. · فرستاده نشد: … |
+| telegram `remove` / `removed` — **PROPOSED** | turning it off | Turn Telegram off · Telegram is off: the token is removed from this computer. | خاموش کردن تلگرام · تلگرام خاموش است: توکن از این کامپیوتر پاک شد. |
+| common `preferences.reload` — **his own word** | the top bar's reload button | Reload | بارگذاری دوباره |
+| accounts `delete.priceAlerts(count)` — **PROPOSED** | an account's delete, when it has price alerts | It also deletes 2 price alerts. | این کار 2 هشدار قیمت را هم حذف می‌کند. |
+
+**The questions:**
+1. R22: «تا 15 دقیقهٔ دیگر» with his own time first and the broker's in brackets — or the broker's time first, as MetaTrader's calendar shows it?
+2. «بازهٔ خبر» for the news window (R23) — or «زمان خبر»?
+3. The three directions: «از پایین به آن برسد (Ask ≥)» / «از بالا به آن برسد (Bid ≤)» / «از هر طرف به آن برسد» — clear, or shorter («از پایین» / «از بالا» / «هر دو طرف»)?
+4. «فعال‌سازی دوباره» for re-arming a fired alert — or «دوباره فعال کن»?
+5. Telegram's levels: «سطح 1 — خط‌های صفحهٔ روز» / «سطح 2 — هشدارها» / «سطح 3 — حدهای سخت» — do these names match how you think of the three levels?

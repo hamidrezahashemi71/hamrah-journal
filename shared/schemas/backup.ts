@@ -9,7 +9,7 @@ import { clockMeasurementIssues } from './backup-clock.ts'
 import { closureIssues } from './backup-closures.ts'
 import { scenarioIssues } from './backup-scenarios.ts'
 import { uniquenessIssues } from './backup-unique.ts'
-import { guardIssues, pyramidFactIssues } from './backup-guard.ts'
+import { guardIssues, liveExtraIssues, pyramidFactIssues } from './backup-guard.ts'
 import { BrokerClockOffsetSchema } from './broker-clock-offset.ts'
 import { CardSchema } from './card.ts'
 import { CardImageSchema } from './card-image.ts'
@@ -25,6 +25,9 @@ import { DeletedTicketSchema } from './deleted-ticket.ts'
 import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
 import { reviewIssues } from './backup-reviews.ts'
 import { DayReviewSchema, DayReviewSnapshotSchema } from './day-review.ts'
+import { NewsIgnoreSchema } from './news-ignore.ts'
+import { PriceAlertSchema } from './price-alert.ts'
+import { TelegramSendSchema } from './telegram-send.ts'
 
 /**
  * The backup file: `journal.json`, the whole journal as rows.
@@ -108,6 +111,14 @@ const BackupShapeSchema = z.strictObject({
    */
   day_reviews: z.array(DayReviewSchema).optional(),
   day_review_snapshots: z.array(DayReviewSnapshotSchema).optional(),
+  /**
+   * **His price alerts, the releases he set aside, and what reached Telegram** (0032, 5L-D). Optional likewise, and
+   * cascading with the account. A file from before 0032 holds none, and the journal is replaced as it was. The
+   * Telegram token is not here, nor anywhere in the journal: it lives in `data/secrets/` alone (D-553).
+   */
+  price_alerts: z.array(PriceAlertSchema).optional(),
+  news_ignores: z.array(NewsIgnoreSchema).optional(),
+  telegram_sends: z.array(TelegramSendSchema).optional(),
 })
 
 /**
@@ -138,6 +149,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of reviewIssues(backup.day_reviews ?? [], backup.day_review_snapshots ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   const cardIds = new Set(backup.cards.map((card) => card.id))
+  for (const issue of liveExtraIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0032
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)
 

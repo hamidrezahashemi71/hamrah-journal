@@ -1,5 +1,6 @@
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { LanguageToggle } from './LanguageToggle.tsx'
+import { ReloadButton } from './ReloadButton.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
 import { useWords } from './locale/useWords.ts'
 import styles from './Preferences.module.css'
@@ -24,6 +25,8 @@ export function Preferences() {
 
   return (
     <span className={styles.preferences}>
+      {/* WRAP-1 item 5: «بارگذاری دوباره», in the same row as the pair. */}
+      <ReloadButton label={words.reload} />
       <ThemeToggle switchTo={{ dark: words.toDark, light: words.toLight }} />
       <LanguageToggle label={words.language} />
     </span>

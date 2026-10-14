@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+
 import { localDay } from '../../../shared/time.ts'
 import { listAccounts } from '../../features/accounts/api.ts'
 import { ACCOUNTS_WORDS } from '../../features/accounts/locale/index.ts'
@@ -30,6 +32,10 @@ import styles from './Sidebar.module.css'
  * **It can be put away** (UX-3 item 5, D-438): the rail slides to nothing and the column takes the room. The toggle is
  * outside the `<nav>` — fixed at the window's bottom start corner, where the rail is empty — so it is in the same place
  * whether the sidebar is there or not; hidden, the `<nav>` is `inert`, so nothing in it can be tabbed to or read.
+ *
+ * **At phone width it is a drawer** (WRAP-1 item 6, owner's brief 2026-10-14; D-368's 640px floor relaxed this far):
+ * over the page, on a backdrop, taking none of the page's width. It closes on the backdrop, on `Esc`, and on choosing
+ * an item — `App.tsx` closes it on every move. On a desktop nothing changes.
  */
 interface SidebarProps {
   route: Route
@@ -40,9 +46,11 @@ interface SidebarProps {
   journal: number
   /** Open the calculator over the journal on screen — `MonthPage` owns it and its account. */
   onOpenCalculator: () => void
+  /** Phone width: the sidebar is a drawer, and `onClose` is its backdrop's and `Esc`'s (WRAP-1 item 6). */
+  drawer: { readonly phone: boolean; readonly onClose: () => void }
 }
 
-export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: SidebarProps) {
+export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, drawer }: SidebarProps) {
   const words = useWords(APP_WORDS).nav
   const accountsWords = useWords(ACCOUNTS_WORDS)
   const terminal = useWords(TERMINAL_WORDS)
@@ -61,6 +69,14 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: Si
   const journalHash = shown === null ? null : routeToHash({ name: 'month', accountId: shown.id, month: monthOf(today), day: today })
 
   const toggleLabel = open ? words.hide : words.show
+  const drawerOpen = drawer.phone && open
+  const { onClose } = drawer
+  useEffect(() => {
+    if (!drawerOpen) return
+    const close = (event: KeyboardEvent): void => { if (event.key === 'Escape') onClose() }
+    window.addEventListener('keydown', close)
+    return () => { window.removeEventListener('keydown', close) }
+  }, [drawerOpen, onClose])
 
   return (
     <>
@@ -69,6 +85,8 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: Si
           <Arrow towards={open ? 'start' : 'end'} />
         </Button>
       </span>
+      {/* The drawer's backdrop, at phone width only: a press beside the drawer closes it. Not a control of its own. */}
+      {drawerOpen && <div className={styles.backdrop} aria-hidden="true" data-sidebar-backdrop onClick={onClose} />}
       <div className={styles.rail} data-rail={open ? 'shown' : 'hidden'}>
     <nav className={styles.sidebar} id="sidebar" aria-label={words.label} inert={!open} data-sidebar>
       <div className={styles.switcher}>
@@ -97,7 +115,7 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator }: Si
             disabled={route.name !== 'month'}
             title={route.name === 'month' ? undefined : words.calculatorNeedsAccount}
             data-sidebar-calculator
-            onClick={onOpenCalculator}
+            onClick={() => { onOpenCalculator(); if (drawer.phone) onClose() }}
           >
             {calculator.title}
           </button>

@@ -91,7 +91,7 @@ const words: Words<typeof en> = {
     done: (written: number, skipped: number, folder: ReactNode): ReactNode =>
       sentence('خروجی گرفته شد: ', ltr(String(written)), ' روز نوشته شد', folder === null ? '' : sentence(' (', folder, ')'), '، ', ltr(String(skipped)), ' روز کارتی نداشت.'),
     failed: (error: string): ReactNode => sentence('خروجی نوشته نشد. ', error),
-    /** WRAP-1 item 2 — `open` is his own wording; `openFailed` is §60, PROPOSED. */
+    /** WRAP-1 item 2 — `open` is his own wording; `openFailed` is §60, APPROVED 2026-10-14. */
     open: 'باز کردن پوشه',
     openFailed: (error: string): ReactNode => sentence('پوشه باز نشد: ', error),
   },

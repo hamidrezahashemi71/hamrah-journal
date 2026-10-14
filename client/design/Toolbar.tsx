@@ -31,7 +31,7 @@ export function Toolbar({ title, children }: ToolbarProps) {
   const end = useContext(ToolbarEndContext)
 
   return (
-    <div className={styles.toolbar}>
+    <div className={styles.toolbar} data-toolbar>
       <Mark />
       {title !== undefined && <div className={styles.title}>{title}</div>}
       <div className={styles.actions}>{children}</div>

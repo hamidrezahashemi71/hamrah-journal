@@ -89,8 +89,9 @@ export function DeleteAccountDialog({
       {counts.data !== null && (
         <>
           {/* An account holding only reviews is not one where "only the account itself is deleted": the reviews' line says it. */}
-          {(counts.data.reviews === 0 || counts.data.cards > 0 || counts.data.images > 0) && <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>}
+          {(counts.data.reviews + counts.data.price_alerts === 0 || counts.data.cards > 0 || counts.data.images > 0) && <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>}
           {counts.data.reviews > 0 && <p className={styles.line} data-delete-reviews>{words.reviews(counts.data.reviews)}</p>}
+          {counts.data.price_alerts > 0 && <p className={styles.line} data-delete-price-alerts>{words.priceAlerts(counts.data.price_alerts)}</p>}
           <p className={styles.warning}>{common.delete.cannotUndo}</p>
         </>
       )}

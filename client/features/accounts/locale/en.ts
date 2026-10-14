@@ -100,6 +100,8 @@ const en = {
       ),
     /** His saved daily reviews go with the account too (0031) — said only when there are any (`FARSI_COPY_REVIEW.md` §59). */
     reviews: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'daily review')), '.'),
+    /** His price alerts go with the account too (0032) — said only when there are any (`FARSI_COPY_REVIEW.md` §61). */
+    priceAlerts: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'price alert')), '.'),
     error: 'Could not delete the account.',
   },
 }

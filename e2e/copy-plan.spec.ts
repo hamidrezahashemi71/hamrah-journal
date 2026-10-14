@@ -96,27 +96,35 @@ test('each of the four copies the number in the row, as a plain number, and the 
   await dialogClosed(page)
 })
 
-test('an icon shows over its label only while its figure is pointed at, and the card does not move', async ({ page }) => {
-  await aSavedPlan(page, 'Copy reveal')
-  const icon = copyButton(page, 'entry')
-  const label = planRow(page).getByText('Entry', { exact: true })
-
+/**
+ * **Visible at rest, after the value, never over the label** (owner's ruling 2026-10-14, D-555 — replacing D-545's "shown
+ * on pointing", which on his desktop showed nothing at all). Muted until pointed at; the card does not move when it is.
+ */
+test('every icon is visible with nothing pointed at, after its value, and the labels all show', async ({ page }) => {
+  await aSavedPlan(page, 'Copy at rest')
   await page.mouse.move(0, 0)
-  await expect(icon, 'quiet until wanted').toHaveCSS('opacity', '0')
-  await expect(label).toBeVisible()
+
+  for (const field of ['volume', 'entry', 'stop', 'target'] as const) {
+    const icon = copyButton(page, field)
+    await expect(icon, `${field}: visible with no hover`).toBeVisible()
+    expect(Number(await icon.evaluate((element) => getComputedStyle(element).opacity)), `${field}: muted, but there`).toBeGreaterThanOrEqual(0.5)
+  }
+  for (const label of ['Size', 'Entry', 'Stop', 'Target']) {
+    await expect(planRow(page).getByText(label, { exact: true }), `${label}: the label is never covered`).toBeVisible()
+  }
+
+  // After its value: in the reading order of the figure's own row, the value comes first and the icon follows it.
+  const figure = planRow(page).locator('span[dir="ltr"]', { hasText: /^3358\.42$/ }).first()
+  const follows = await figure.evaluate((value) => {
+    const icon = value.parentElement?.querySelector('[data-copy]')
+    return icon !== null && icon !== undefined && (value.compareDocumentPosition(icon) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0
+  })
+  expect(follows, 'the icon comes after the value').toBe(true)
+
   const before = await planRow(page).boundingBox()
-
-  // The ledger's figure — the one whose label the icon covers. Since WRAP-1 the order strip under it shows 3358.42 too,
-  // as a copy target of its own with no icon and no label (D-545).
-  await planRow(page).locator('span[dir="ltr"]', { hasText: /^3358\.42$/ }).hover()
-  await expect(icon).toHaveCSS('opacity', '1')
-  await expect(label, 'the icon takes the label’s place').toBeHidden()
-  await expect(planRow(page).getByText('Stop', { exact: true }), 'only the pointed figure changes').toBeVisible()
+  await copyButton(page, 'entry').hover()
+  await expect(copyButton(page, 'entry')).toHaveCSS('opacity', '1')
   expect((await planRow(page).boundingBox())?.height, 'the card keeps its height').toBe(before?.height)
-
-  await page.mouse.move(0, 0)
-  await expect(icon).toHaveCSS('opacity', '0')
-  await expect(label).toBeVisible()
 })
 
 test('the icons are reached from the keyboard, and the strip has none', async ({ page }) => {

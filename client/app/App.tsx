@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 
 import { localDay } from '../../shared/time.ts'
 import { listAccounts } from '../features/accounts/api.ts'
@@ -19,7 +19,9 @@ import { useWords } from './locale/useWords.ts'
 import { landingAccount, readLastAccount, writeLastAccount } from './landing.ts'
 import { Preferences } from './Preferences.tsx'
 import { Sidebar } from './sidebar/Sidebar.tsx'
+import { usePhoneWidth } from './sidebar/usePhoneWidth.ts'
 import { readSidebarShown, writeSidebarShown } from './sidebar/sidebarShown.ts'
+import { routeToHash } from './routes.ts'
 import { navigateReplacing, useRoute } from './useRoute.ts'
 import styles from './App.module.css'
 
@@ -39,6 +41,15 @@ export function App() {
   const [calculatorRequests, setCalculatorRequests] = useState(0)
   /** Whether the sidebar is shown — his choice, remembered (UX-3 item 5, D-438). It moves even if the browser refuses to store it. */
   const [sidebarShown, setSidebarShown] = useState(() => readSidebarShown(() => window.localStorage))
+  /**
+   * At phone width the sidebar is a drawer (WRAP-1 item 6): closed on every load and never remembered, and closed again
+   * on every move — choosing an item is a move.
+   */
+  const phone = usePhoneWidth()
+  const [drawerOpen, setDrawerOpen] = useState(false)
+  const closeDrawer = useCallback(() => { setDrawerOpen(false) }, [])
+  const hash = routeToHash(route)
+  useEffect(() => { closeDrawer() }, [hash, closeDrawer])
   /** Restores so far: a restore replaces every account, so the sidebar's switcher reads them again. */
   const [restores, setRestores] = useState(0)
   /** The card waiting to be pasted (UX-4): held here, above the pages, so it survives a change of day, account or page. */
@@ -97,11 +108,14 @@ export function App() {
       <div className={styles.shell}>
       <Sidebar
         route={route}
-        open={sidebarShown}
+        // At phone width it is a drawer that starts closed and is never remembered (WRAP-1 item 6); on a desktop, as before.
+        open={phone ? drawerOpen : sidebarShown}
         onToggle={() => {
+          if (phone) return void setDrawerOpen(!drawerOpen)
           writeSidebarShown(() => window.localStorage, !sidebarShown)
           setSidebarShown(!sidebarShown)
         }}
+        drawer={{ phone, onClose: closeDrawer }}
         journal={restores}
         onOpenCalculator={() => { setCalculatorRequests((count) => count + 1) }}
       />

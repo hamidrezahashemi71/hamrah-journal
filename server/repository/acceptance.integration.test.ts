@@ -80,7 +80,7 @@ describe('1 — deleting an account leaves no row and no file behind', () => {
     const removed = deleteAccount(temp.db, temp.mediaRoot, account.id)
 
     // The confirmation SPEC §5 requires must have been able to state the true counts.
-    expect(removed).toEqual({ cards: 2, images: 3, reviews: 0 })
+    expect(removed).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0 })
 
     expect(countRows(temp, 'accounts')).toBe(0)
     expect(countRows(temp, 'cards')).toBe(0)
@@ -195,10 +195,10 @@ describe('1 — end to end, through the HTTP routes that actually write the file
 
     // The confirmation SPEC §5 requires, reading real counts — D-048's plumbing, non-zero at last.
     const counts = await app.request(`/api/accounts/${account.id}/counts`)
-    expect(await counts.json()).toEqual({ cards: 2, images: 3, reviews: 0 })
+    expect(await counts.json()).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0 })
 
     const deleted = await app.request(`/api/accounts/${account.id}`, { method: 'DELETE' })
-    expect(await deleted.json()).toEqual({ cards: 2, images: 3, reviews: 0 })
+    expect(await deleted.json()).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0 })
 
     expect(countRows(temp, 'accounts')).toBe(0)
     expect(countRows(temp, 'cards')).toBe(0)

@@ -23,6 +23,9 @@ import { listConfirmationHistory, listEveryInstrument } from '../repository/inst
 import { listAllSetups } from '../repository/setups.ts'
 import { newestBackup, readBackupJournal, writeBackup, type StoredBackup } from './store.ts'
 
+import { listAllNewsIgnores } from '../repository/news-ignores.ts'
+import { listAllPriceAlerts } from '../repository/price-alerts.ts'
+import { listAllTelegramSends } from '../repository/telegram-sends.ts'
 /**
  * Taking a backup.
  *
@@ -74,6 +77,9 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     ai_sources: listAllAiSources(db),
     day_reviews: listAllDayReviews(db),
     day_review_snapshots: listAllSnapshots(db),
+    price_alerts: listAllPriceAlerts(db),
+    news_ignores: listAllNewsIgnores(db),
+    telegram_sends: listAllTelegramSends(db),
   })
 }
 

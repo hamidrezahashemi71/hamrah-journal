@@ -47,3 +47,10 @@
   margin: 0;
   color: var(--text-secondary);
 }
+
+/* Phone width (WRAP-1 item 6): the sidebar is a drawer over the page, so the column has the whole width to itself. */
+@media (max-width: 40rem) {
+  .shell {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

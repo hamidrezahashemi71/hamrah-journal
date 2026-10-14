@@ -65,11 +65,18 @@ const words: Words<typeof en> = {
     R19failed: 'ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.',
     // §56, APPROVED by the owner 2026-10-13: «جایگزین» and «هج» are his answers.
     R20: (symbols: string): ReactNode => sentence('دو سناریوی جایگزین هم‌زمان باز هستند (', ltr(symbols), '): احتمال هج یا ریسک دوبرابر.'),
-    /** 5L-C — §60, PROPOSED. */
+    /** 5L-C — §60, APPROVED by the owner 2026-10-14 («تصویر», «ورود / خروج»). */
     R21noChart: (frame: string, symbol: string, side: string): ReactNode =>
       sentence('تصویر ', ltr(frame), ' از ', ltr(symbol), ' در ', side, ' گرفته نشد: چارت ', ltr(frame), ' این نماد در متاتریدر باز نبود.'),
     R21failed: (frame: string, symbol: string, side: string, error: string): ReactNode =>
       sentence('تصویر ', ltr(frame), ' از ', ltr(symbol), ' در ', side, ' گرفته نشد: خطای متاتریدر ', ltr(error), '.'),
+    /** 5L-D — §61, PROPOSED. «ساعت بروکر» is §40's; «هشدار قیمت» is his own word (2026-10-14). */
+    R22: (currency: string, event: string, minutes: string, local: string, broker: string): ReactNode =>
+      sentence(ltr(`${currency} ${event}`), ' تا ', ltr(minutes), ' دقیقهٔ دیگر — ساعت ', ltr(local), ' به وقت شما (', ltr(broker), ' ساعت بروکر).'),
+    R23: (currency: string, event: string, local: string, until: string): ReactNode =>
+      sentence('بازهٔ خبر: ', ltr(`${currency} ${event}`), ' ساعت ', ltr(local), ' — تا ', ltr(until), '.'),
+    R24: (symbol: string, side: string, quote: string, level: string, note: string | null): ReactNode =>
+      sentence(ltr(symbol), ': ', ltr(side), ' به ', ltr(quote), ' رسید — هشدار قیمت شما روی ', ltr(level), '.', note === null ? '' : ` «${note}»`),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
   shotSide: { entry: 'ورود', exit: 'خروج' },
@@ -85,6 +92,10 @@ const words: Words<typeof en> = {
     silent: 'به تلفن شما فرستاده نشد: ثبت‌کننده پاسخ نمی‌داد.',
     refused: (code: string): ReactNode => sentence('به تلفن شما فرستاده نشد: متاتریدر آن را نپذیرفت (', ltr(code), ').'),
   },
+  // §61 — PROPOSED. Telegram's reason stays in English, as every server sentence (D-159).
+  telegramFailed: (error: string): ReactNode => sentence('به تلگرام فرستاده نشد: ', ltr(error), '.'),
+  // «نادیده» is his own word (2026-10-14).
+  news: { ignore: 'نادیده', ignored: 'نادیده گرفته شد — دوباره هشدار بده' },
   side: { LONG: 'خرید', SHORT: 'فروش' },
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
   guard: {
@@ -125,6 +136,10 @@ const words: Words<typeof en> = {
       sentence('بدون ثبت‌کننده: ', ltr(rules), ' در این حساب در دسترس نیست.'),
     noRecorder: 'این حساب نوتیفیکیشن تلفن ندارد: ثبت‌کننده در متاتریدرِ آن اجرا نمی‌شود. هشدارها اینجا و به‌صورت نوتیفیکیشن ویندوز نشان داده می‌شوند.',
     recorderSilent: 'نوتیفیکیشن تلفن فرستاده نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.',
+    // §61 — PROPOSED.
+    calendarNone: 'هشدار خبر برای این حساب فعال نیست: ثبت‌کننده (1.30) تقویم متاتریدر را برای آن نفرستاده است.',
+    calendarStale: 'هشدار خبر از تقویمی قدیمی‌تر از دو ساعت خوانده می‌شود: ثبت‌کننده در متاتریدر اجرا نیست.',
+    priceUnjudged: (symbols: string): ReactNode => sentence('هشدار قیمت ', ltr(symbols), ' الان بررسی نمی‌شود: قیمت متاتریدر در دسترس نیست.'),
   },
   /** §41 — APPROVED. The words of §40 as he ruled them: «نگهبان ریسک», «دراودان», «بازه», «اوج موجودی حساب». The last four boxes are §42. */
   settings: {

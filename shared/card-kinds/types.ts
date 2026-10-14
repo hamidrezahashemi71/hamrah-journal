@@ -80,6 +80,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly copy: 'whole' | 'never'
   /**
+   * **Whether a card of this kind offers «هشدار قیمت»** (5L-D part B, owner's brief 2026-10-14) — `offered`: a price
+   * alert can be set from it, and remembers it; `none`: no such button. A plan and an analysis are where a level is
+   * named before the price gets there. A variant, not a flag (rule 12).
+   */
+  readonly priceAlert: 'offered' | 'none'
+  /**
    * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
    * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a
    * `#trade` its own commission and swap, which until then the journal stored and left out of the balance it

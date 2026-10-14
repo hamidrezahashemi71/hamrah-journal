@@ -107,3 +107,13 @@ export function shortDayLabel(day: string): string {
   // Latin numerals and no leading zero — the journal is bilingual (UX rule 5).
   return `${String(Number(match[3]))} ${month.slice(0, 3)}`
 }
+
+/**
+ * **The calendar day `delta` days from `day`** — across a month's or a year's end (WRAP-1 item 7: ← / → and a swipe
+ * move one day). UTC arithmetic on the date alone, so no zone and no daylight change can move it by an hour.
+ */
+export function shiftDay(day: string, delta: number): string {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number)
+  const shifted = new Date(Date.UTC(year, month - 1, date + delta))
+  return `${pad(shifted.getUTCFullYear(), 4)}-${pad(shifted.getUTCMonth() + 1)}-${pad(shifted.getUTCDate())}`
+}

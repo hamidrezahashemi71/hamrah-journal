@@ -43,14 +43,14 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
   let asked = 0
   await page.route('**/api/live/accounts/*/alerts*', async (route: Route) => {
     asked += 1
-    await route.fulfill({ json: { alerts, pushes, guard } })
+    await route.fulfill({ json: { alerts, pushes, telegram: [], ignored_news: [], guard } })
   })
   return { asked: () => asked }
 }
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null,
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null, calendar: 'fresh', price_unjudged: [],
 })
 
 /** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */
@@ -255,7 +255,7 @@ test('a card written behind the page appears without a reload, once the guard sa
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Guard records', NO_RULES)
   let guard: GuardStatus = watching(accountId, today)
-  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], guard } }))
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], ignored_news: [], guard } }))
   await openDayOf(page, accountId, today)
   await expect(page.locator('[data-guard="watching"]')).toBeVisible()
 

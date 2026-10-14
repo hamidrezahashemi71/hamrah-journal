@@ -172,6 +172,8 @@ describe('a tick', () => {
     expect(guard.status()).toEqual({
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
       unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null,
+      // 5L-D: no calendar file and no news pass on this guard, no price alert armed.
+      calendar: 'none', price_unjudged: [],
       budget: { budget_minor: 20_100, halved: false, used: unknown, lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: unknown } },
       // 5L-B2: the one open position is a pyramid's first leg, not at break-even — and not sized, while it has no stop.
       sizing: {

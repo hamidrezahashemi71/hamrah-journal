@@ -4,6 +4,7 @@ import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
+import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { LiveAppType } from '../../../server/http/live-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -19,6 +20,10 @@ export interface AlertsAnswer {
   alerts: AlertEvent[]
   /** What became of each level-2 and level-3 alert on its way to his phone. */
   pushes: AlertPush[]
+  /** What became of each alert sent to Telegram (5L-D part C). */
+  telegram: TelegramSend[]
+  /** The high-impact releases he marked «نادیده» on this account (5L-D). */
+  ignored_news: string[]
   guard: GuardStatus
 }
 
@@ -30,6 +35,13 @@ export async function readGuardSettings(accountId: string, signal: AbortSignal):
 /** The whole set, every time: a null is "off". Answers what was stored. */
 export async function saveGuardSettings(accountId: string, settings: GuardSettings): Promise<GuardSettings> {
   return unwrap<GuardSettings>(await live.accounts[':id']['guard-settings'].$put({ param: { id: accountId }, json: settings }))
+}
+
+/** «نادیده» on a release, or taken back. Answers the account's releases set aside. */
+export async function setNewsIgnored(accountId: string, valueId: string, brokerDay: string, ignored: boolean): Promise<{ ignored_news: string[] }> {
+  const route = live.accounts[':id'].news[':valueId'].ignore
+  const param = { id: accountId, valueId }
+  return unwrap<{ ignored_news: string[] }>(ignored ? await route.$put({ param, json: { broker_day: brokerDay } }) : await route.$delete({ param }))
 }
 
 export async function readAlerts(accountId: string, day: string, signal: AbortSignal): Promise<AlertsAnswer> {

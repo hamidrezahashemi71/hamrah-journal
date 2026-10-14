@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import { wordsFor } from '../../app/locale/words.ts'
-import { alertNotes, alertText, clockOfMinute, pushNote } from './alertText.ts'
+import { alertNotes, alertText, clockOfMinute, pushNote, telegramNote } from './alertText.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 
 /**
@@ -100,6 +100,30 @@ describe('alertText', () => {
     expect(said('R21', { symbol: 'XAUUSD', frame: 'M1', side: 'exit', reason: 'failed', error: 4001, deal: 387_001_299 })).toBe(
       'No M1 picture of XAUUSD at the exit: MetaTrader error 4001.',
     )
+  })
+
+  /**
+   * 5L-D: a release at 15:30 on the broker's clock is 16:00 on his — the alert's own two stamps, 12:00 broker and
+   * 12:30 his, say so — and its window closes fifteen minutes after it.
+   */
+  it('says R22 and R23 at his own time first, with the broker’s beside it', () => {
+    const at_broker_unix = Date.UTC(2026, 9, 12, 15, 30) / 1000
+    expect(said('R22', { currency: 'USD', event: 'Nonfarm Payrolls', at_broker_unix }, 15)).toBe('USD Nonfarm Payrolls in 15 min — at 16:00 your time (15:30 broker time).')
+    expect(said('R23', { currency: 'USD', event: 'Nonfarm Payrolls', at_broker_unix })).toBe('News window: USD Nonfarm Payrolls at 16:00 — until 16:15.')
+  })
+
+  it('says R24 with the side that reached the level, the level, and his note', () => {
+    const measured = { symbol: 'XAUUSD', price_scale: 100, level_scaled: 335_840, quote_scaled: 335_842, side: 'ask', direction: 'up' }
+    expect(said('R24', measured, 1)).toBe('XAUUSD: the Ask reached 3358.42 — your price alert at 3358.40.')
+    expect(said('R24', { ...measured, side: 'bid', note: 'سقف دیروز' }, 1)).toBe('XAUUSD: the Bid reached 3358.42 — your price alert at 3358.40. “سقف دیروز”')
+  })
+
+  it('says Telegram did not take an alert only once both tries failed', () => {
+    const send = { alert_id: '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20', attempts: 2, next_at: null, updated_at: '2026-10-12T12:30:10+03:30' }
+    expect(telegramNote({ ...send, state: 'failed', error: 'Telegram answered 401: Unauthorized' }, words)).toBe('Not sent to Telegram: Telegram answered 401: Unauthorized.')
+    expect(telegramNote({ ...send, state: 'sent', error: null }, words)).toBeNull()
+    expect(telegramNote({ ...send, state: 'pending', attempts: 1, next_at: '2026-10-12T12:30:10+03:30', error: null }, words)).toBeNull()
+    expect(telegramNote(undefined, words)).toBeNull()
   })
 
   it('names a rule it has no sentence for, rather than dropping the alert', () => {

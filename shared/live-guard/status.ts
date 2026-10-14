@@ -74,4 +74,8 @@ export type GuardStatus =
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       readonly reader: ReaderState
+      /** The recorder's news calendar for this login (5L-D): none read, not rewritten for two hours, or fresh. */
+      readonly calendar: 'none' | 'stale' | 'fresh'
+      /** Symbols of armed price alerts the guard could not check on its last look: no usable quote (5L-D). */
+      readonly price_unjudged: readonly string[]
     }

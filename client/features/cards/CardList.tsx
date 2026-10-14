@@ -1,4 +1,5 @@
 import { isCopyable } from '../../../shared/card-kinds/copy.ts'
+import { offersPriceAlert } from '../../../shared/card-kinds/price-alert.ts'
 import { getCardKind, kindRecordedFrom } from '../../../shared/card-kinds/index.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
@@ -9,6 +10,7 @@ import { shortDayLabel } from '../journal/month.ts'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
+import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
 import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { CopyCardButton } from './copy/CopyCardButton.tsx'
@@ -142,6 +144,8 @@ export function CardList({
                     <LinkPlanButton card={card} />
                     {/* Words and screenshots can go into another day or account whole; the registry says which kinds (UX-4). */}
                     {isCopyable(card.kind) && <CopyCardButton card={card} />}
+                    {/* «هشدار قیمت» from a card that names a level before the price gets there; the registry says which (5L-D). */}
+                    {offersPriceAlert(card.kind) && <PriceAlertButton card={card} instruments={instruments} onSet={onClosureChange} />}
                     {/* A mistake the guard already measured on this card's position: one click tags it, never anything else (session 6). */}
                     <MistakeProposals card={card} />
                   </CardActions>

@@ -43,11 +43,13 @@ export function resolveDataRoot(env: NodeJS.ProcessEnv, fallback: string = DEFAU
  * along. It also sets the limit honestly — this protects against a mistake in the app, not
  * against losing the drive — and the UI says so rather than letting it be assumed.
  */
-export function dataPathsOf(root: string): { dbFile: string; mediaRoot: string; backupsRoot: string } {
+export function dataPathsOf(root: string): { dbFile: string; mediaRoot: string; backupsRoot: string; secretsRoot: string } {
   return {
     dbFile: path.join(root, 'hamrah.db'),
     mediaRoot: path.join(root, 'media'),
     backupsRoot: path.join(root, 'backups'),
+    // 5L-D (D-553): his Telegram bot token. A backup is the database and the images it names, so nothing here is in one.
+    secretsRoot: path.join(root, 'secrets'),
   }
 }
 
@@ -75,4 +77,5 @@ const LAYOUT = dataPathsOf(DATA_ROOT)
 export const DB_FILE = LAYOUT.dbFile
 export const MEDIA_ROOT = LAYOUT.mediaRoot
 export const BACKUPS_ROOT = LAYOUT.backupsRoot
+export const SECRETS_ROOT = LAYOUT.secretsRoot
 export const EXPORT_ROOT = resolveExportRoot(process.env)

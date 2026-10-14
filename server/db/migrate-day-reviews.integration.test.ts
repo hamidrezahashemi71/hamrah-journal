@@ -63,10 +63,11 @@ const insert = (db: Db, table: string, row: Record<string, unknown>): void => {
 }
 
 describe('0031 on a journal that already exists', () => {
-  it('is the one after 0030, and the last', () => {
+  // It was the last until 0032 (5L-D); `migrate-price-alerts` now holds which is last.
+  it('is the one after 0030, and the one before 0032', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0030_plan_scenarios.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0032_price_alerts_news_telegram.sql')
   })
 
   /** 0031 alters no table: every account and every card must read back byte for byte, and both new tables start empty. */

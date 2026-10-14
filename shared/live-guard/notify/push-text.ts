@@ -1,3 +1,4 @@
+import { brokerStampIso } from '../../broker-clock.ts'
 import { formatMinor } from '../../money.ts'
 import { formatScaled } from '../../price.ts'
 import type { AlertLevel, Measured } from '../../schemas/alert-event.ts'
@@ -47,6 +48,9 @@ function figures(alert: PushAlert, currency: string) {
       return typeof scale === 'number' && scale > 0 ? number(key, (scaled) => formatScaled(scaled, scale)) : MISSING
     },
     has: (key: string): boolean => typeof alert.measured[key] === 'number',
+    text: (key: string): string => (typeof alert.measured[key] === 'string' ? alert.measured[key] : MISSING),
+    /** A broker time's `HH:MM`, on the broker's own clock. */
+    brokerClock: (key: string): string => number(key, (unix) => brokerStampIso(unix).slice(11, 16)),
   }
 }
 
@@ -89,6 +93,10 @@ const SENTENCES: Record<RuleId, Say> = {
   R20: (_alert, read) => `two alternatives of one scenario are open at once (${read.symbol}) - possible hedge or double risk`,
   // Level 1 (5L-C): never pushed. Here because every rule has its line, as R18 does.
   R21: (alert, read) => `no ${String(alert.measured.frame ?? '?')} picture of ${read.symbol} at the ${String(alert.measured.side ?? '?')}`,
+  // 5L-D: a high-impact release ahead, at fifteen and at five minutes; its window is level 1, never pushed.
+  R22: (alert, read) => `${read.text('currency')} ${read.text('event')} in ${String(alert.step)} min - at ${read.brokerClock('at_broker_unix')} broker time`,
+  R23: (_alert, read) => `news window - ${read.text('currency')} ${read.text('event')} at ${read.brokerClock('at_broker_unix')} broker time`,
+  R24: (alert, read) => `${read.symbol} ${alert.measured.side === 'bid' ? 'bid' : 'ask'} ${read.price('quote_scaled')} reached your alert at ${read.price('level_scaled')}`,
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

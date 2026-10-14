@@ -9,15 +9,11 @@ import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
 import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
 import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
-import type { Account } from '../../shared/schemas/account.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import { sideOfDeal, type DealsSnapshot } from '../../shared/schemas/deal.ts'
-import type { LiveSnapshot } from '../../shared/schemas/live.ts'
+import { sideOfDeal } from '../../shared/schemas/deal.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
-import { historyWindowFor } from '../http/deal-windows.ts'
 import { createExcursionLook } from '../http/excursion-pass.ts'
-import { recordMeasuredClock } from '../http/record-clock.ts'
 import { accountBoundTo } from '../repository/accounts.ts'
 import { listAlertsOfBrokerDay, recordAlert } from '../repository/alert-events.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
@@ -30,7 +26,10 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
+import { cacheKey, createDealsCache } from './deals-cache.ts'
 import { createRecording } from './recording.ts'
+import type { NewsPass } from './news.ts'
+import type { PricePass } from './prices.ts'
 import type { ShotPass } from './shots.ts'
 import { createStopMoves } from './stop-moves.ts'
 
@@ -57,6 +56,7 @@ import { createStopMoves } from './stop-moves.ts'
  * - **The broker day's deals become `#trade` and `#result` cards** (`recording.ts`, 5L-B; spec §1.5 and §3 L-B) —
  *   through the day sync's own proposal and plan, unless the account's switch is off.
  * - **The recorder's chart pictures go onto their cards** (`shots.ts`, 5L-C); a picture it could not take is R21.
+ * - **The recorder's calendar is R22/R23 and his price alerts R24** (`news.ts`, `prices.ts`, 5L-D).
  *
  * The guard warns and never acts on MetaTrader: this file's effect is rows in `alert_events` and those two tables, a
  * clock measurement, and — since 5L-B — the cards of his own trades. Time and ids are injected.
@@ -77,6 +77,9 @@ export interface GuardDeps {
   readonly afterWrite?: () => void
   /** The recorder's chart pictures, taken onto their cards each tick (5L-C, D-547); absent, none are looked for. */
   readonly shots?: ShotPass
+  /** The recorder's calendar (R22/R23) and his price alerts against the quote (R24), 5L-D; absent, neither is looked at. */
+  readonly news?: NewsPass
+  readonly prices?: PricePass
   readonly report?: (cause: unknown) => void
 }
 
@@ -85,23 +88,10 @@ export interface Guard {
   status(): GuardStatus
 }
 
-/** How long a failed deals read is left alone before it is tried again. */
-export const RETRY_FAILED_READ_MS = 60_000
-
-interface DealsCache {
-  readonly key: string
-  /** Null when the read did not come back as deals. */
-  readonly read: DealsSnapshot | null
-  readonly atMs: number
-}
-
-/** What a deals read answers for: this login, at this balance, holding these positions. */
-const cacheKey = (snapshot: LiveSnapshot): string =>
-  [snapshot.account.number, snapshot.account.balance_minor, ...snapshot.positions.map((position) => `${position.ticket}/${String(position.volume_lots_hundredths)}`)].join('|')
+export { RETRY_FAILED_READ_MS } from './deals-cache.ts'
 
 export function createGuard(deps: GuardDeps): Guard {
   let status: GuardStatus = { state: 'starting' }
-  let cache: DealsCache | null = null
   let reader: ReaderState = 'never'
   const stopMoves = createStopMoves(deps.stops)
   const excursions = createExcursionLook({ db: deps.db, bars: deps.bars ?? NO_BARS, ...(deps.report === undefined ? {} : { report: deps.report }) })
@@ -109,24 +99,7 @@ export function createGuard(deps: GuardDeps): Guard {
     db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
   })
 
-  async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsCache['read']> {
-    const key = cacheKey(snapshot)
-    const fresh = cache !== null && cache.key === key && (cache.read !== null || now.getTime() - cache.atMs < RETRY_FAILED_READ_MS)
-    if (cache !== null && fresh) return cache.read
-
-    const window = historyWindowFor(account.opened_on, now)
-    const reading = await deps.terminal.readHistory(window.from, window.to)
-    // The deals must be this login's: a terminal switched between the two reads answers for another account.
-    const mine = reading.state === 'present' && reading.snapshot.account.number === snapshot.account.number
-    if (mine) recordMeasuredClock(deps.db, account, reading.snapshot, now)
-    // And whole: with a deal the connector refused, the day's money cannot be added up, so nothing is judged from it —
-    // what a refused read meant before one deal stopped failing all of them (D-518).
-    const usable = mine && reading.snapshot.deals_refused.length === 0
-    // Newer than the snapshot: nothing is judged from the pair, and nothing is cached, so the next tick reads again.
-    if (usable && reading.snapshot.account.balance_minor !== snapshot.account.balance_minor) return null
-    cache = { key, read: usable ? reading.snapshot : null, atMs: now.getTime() }
-    return cache.read
-  }
+  const dealsFor = createDealsCache(deps)
 
   /** Delivery never stops the judging: a queue file that could not be read this tick is reported, and read the next. */
   function handOn(input: Parameters<Deliver>[0]): void {
@@ -199,6 +172,8 @@ export function createGuard(deps: GuardDeps): Guard {
     const evaluation = evaluate(facts, fired)
     const missed = deps.shots?.look({ account, login, fired }) ?? [] // 5L-C: pictures onto their cards; R21 for the missing
     const at = nowIsoWithOffset(now)
+    const news = deps.news?.look({ account, login, brokerNow, fired }) ?? []
+    const prices = await deps.prices?.look({ account, login, brokerDay: broker_day, brokerOffsetMinutes, now, at })
     const broker_time = brokerStampIso(brokerNow)
     const stored: AlertEvent[] = []
     const summary = read === null ? null : recording.summary(account, read, dayStartUnix, now)
@@ -206,7 +181,8 @@ export function createGuard(deps: GuardDeps): Guard {
     // together, so a process that dies between the two leaves neither a leg that was never judged nor an alert twice.
     deps.db.transaction(() => {
       if (summary !== null) recordAlert(deps.db, summary) // R18: the day that ended, under its own day — level 1, handed to nobody
-      for (const alert of [...evaluation.alerts, ...unrecorded, ...missed]) {
+      const priced = prices?.commit(at) ?? [] // an alert's «فعال شد» beside its R24 row, and the day's alerts expired
+      for (const alert of [...evaluation.alerts, ...unrecorded, ...missed, ...news, ...priced]) {
         const event = { id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time, day: localDay(now), occurred_at: at }
         if (recordAlert(deps.db, event)) stored.push(event)
       }
@@ -232,6 +208,8 @@ export function createGuard(deps: GuardDeps): Guard {
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
       reader,
+      calendar: deps.news?.calendar() ?? 'none',
+      price_unjudged: deps.prices?.unjudged() ?? [],
     }
     // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
     // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).
