@@ -5,15 +5,16 @@ import { z } from 'zod'
 import { clockBasis } from '../../shared/clock-history.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import {
-  DayReviewAnswersSchema, ExportRangeSchema,
+  DayReviewAnswersSchema, ExportRangeSchema, OpenFolderSchema,
   type CarryOver, type DayReview, type DayReviewPreview, type DayReviewSnapshot, type DayReviewView, type DayReviewWritten,
 } from '../../shared/schemas/day-review.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
+import { openExportFolder, type FolderOpener } from '../export/open-folder.ts'
 import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
 import { dayEnded, reviewGate, type ReviewGate } from '../domain/day-review/gate.ts'
-import { getAccount } from '../repository/accounts.ts'
+import { getAccount, listAccounts } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import {
   addSnapshot, carryOverFor, createDayReview, getDayReview, listSnapshots, markTomorrowSeen, previousDayReview, saveAnswers,
@@ -33,6 +34,8 @@ export interface DayReviewDeps {
   readonly mediaRoot: string
   /** Where the AI packages are written (D-542). Null: no export is made — what a test that names no folder gets. */
   readonly exportRoot: string | null
+  /** «باز کردن پوشه»'s Explorer (D-544): `folderOpenerFor(process.env)` in `main.ts`; a test passes its own. */
+  readonly openFolder: FolderOpener
 }
 
 /**
@@ -47,10 +50,11 @@ export interface DayReviewDeps {
  * - `POST …/days/:day/snapshots`  the facts taken again after a later edit — same gate; the older snapshot is kept
  * - `GET  …/carry-over`           «یک کار برای فردا», for the day he has opened; `POST /reviews/:id/seen` is the once
  * - `POST …/export`               the AI package of a day or a range (D-542) — also written after each of the two writes
+ * - `POST …/open-folder`          that package's folder opened in Explorer (D-544) — the server's own path, never the page's
  *
  * A refused gate is a 409 carrying the reason, never a 500 and never a silent nothing.
  */
-export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exportRoot }: DayReviewDeps) {
+export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exportRoot, openFolder }: DayReviewDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
   const notFound = { error: 'not found' } as const
   const where = zValidator('param', z.strictObject({ id: IdSchema, day: LocalDaySchema }))
@@ -143,6 +147,12 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       if (account === null) return c.json(notFound, 404)
       const { from, to } = c.req.valid('json')
       return c.json(exportDays({ db, mediaRoot, exportRoot, newId }, account, from, to))
+    })
+
+    .post('/accounts/:id/open-folder', zValidator('json', OpenFolderSchema), (c) => {
+      const account = getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      return c.json(openExportFolder({ exportRoot, open: openFolder }, account, listAccounts(db), c.req.valid('json').day))
     })
 
     .get('/accounts/:id/carry-over', zValidator('query', z.strictObject({ day: LocalDaySchema })), (c) => {

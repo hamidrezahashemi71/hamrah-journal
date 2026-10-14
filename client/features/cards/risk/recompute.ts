@@ -87,7 +87,7 @@ function volumeFor(draft: RiskDraft, budgetMinor: number, context: RiskContext):
  * Zero would be worse than nothing: it sizes every position at zero and reports the result as
  * "even the smallest lot risks more than that", which is a sentence about the stop being too wide.
  */
-function volumeForRecordedRisk(draft: RiskDraft, context: RiskContext): number | null {
+export function volumeForRecordedRisk(draft: RiskDraft, context: RiskContext): number | null {
   if (context.balanceMinor === null) return null
   return volumeFor(draft, riskBudgetMinor(draft.riskPctBp, context.balanceMinor), context)
 }

@@ -6,6 +6,7 @@ import type { CardSeed } from '../kinds/types.ts'
 import { parsePositiveScaled, parseRiskMoneyMinor } from './format.ts'
 import { editFor } from './editFor.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
+import { placeEntryKeepingStop } from './quoteEntry.ts'
 import { draftFromTexts, openingDraft, pricesFromTexts } from './draftFrom.ts'
 import { shownTextsOf, textsFor, type TextOwnership } from './texts.ts'
 import { applyUnpriced } from './unpriced.ts'
@@ -173,11 +174,13 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
     pricesAwaitingScale: pendingPrices !== null,
     derived: context === null ? null : derive(draft, context),
     setText: apply,
+    // The quote's entry moves only the entry: the stop and target boxes keep his text (WRAP-1 item 1).
     placeEntry: (text) => {
-      if (context === null || draft.stopScaled !== null) return apply('entry', text)
+      if (context === null) return apply('entry', text)
       own('ALL')
-      setDraft({ ...draft, entryScaled: parsePositiveScaled(text, context.instrument.price_scale, 'price') })
-      setTexts({ ...shownTexts, entry: text })
+      const next = placeEntryKeepingStop(draft, parsePositiveScaled(text, context.instrument.price_scale, 'price'), context)
+      setDraft(next)
+      setTexts({ ...textsFor(next, context.instrument.price_scale, context), entry: text, stop: shownTexts.stop, target: shownTexts.target })
     },
     setDirection: (direction) => {
       // §11's table does not list `direction`, so it recomputes nothing — silently mirroring two

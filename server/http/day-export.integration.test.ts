@@ -70,7 +70,7 @@ async function journal(exportTo: 'folder' | 'nowhere' | 'a-file' = 'folder') {
   let ids = 0
   const app = new Hono()
   mountDayReview(app, {
-    source: connectorAt(url), db: temp.db, now: () => NEXT_MORNING, commit: null, mediaRoot: temp.mediaRoot, exportRoot: exportTo === 'nowhere' ? null : root,
+    source: connectorAt(url), db: temp.db, now: () => NEXT_MORNING, commit: null, mediaRoot: temp.mediaRoot, exportRoot: exportTo === 'nowhere' ? null : root, openFolder: () => undefined,
     newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
   })
   const post = (at: string, body: unknown) => app.request(`/api/day-review/accounts/${account.id}${at}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })

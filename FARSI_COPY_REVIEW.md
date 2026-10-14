@@ -2324,7 +2324,7 @@ As it was asked:
 **What the fill gives, by his ruling the same day (D-540):** the entry and nothing else. A quote-filled entry — the
 fill or either button — produces no stop, no target and no size; they wait for the stop he types. No sentence changed.
 
-## 59. The day's #review, «یک کار برای فردا», and the AI export (DAY-REVIEW-1 session 2, migration 0031, D-541, D-542) — **PROPOSED, awaiting the owner's ruling**
+## 59. The day's #review, «یک کار برای فردا», and the AI export (DAY-REVIEW-1 session 2, migration 0031, D-541, D-542) — **APPROVED by the owner, 2026-10-14** (his rulings in WRAP-1; one row *changed*, question 6)
 
 After a day's cards, a block in the card's own shell: before a review exists, the button «مرور روز» or one line saying
 why it is not offered; then a form — the day's computed facts, three one-line answers, a 1–5 rating; then the saved
@@ -2342,10 +2342,10 @@ stay Latin. The mistake tags and the three plan answers are §48's own strings, 
 | key | where | English | Farsi |
 |---|---|---|---|
 | `offer` — **his words** | the button, on a closed and reconciled day | Review the day | مرور روز |
-| `refused.day-not-ended` — **PROPOSED** | instead of the button, on today's tab | The review opens when the broker's day has ended. | مرور روز بعد از تمام شدن روز بروکر باز می‌شود. |
-| `refused.clock-unknown` — **PROPOSED** | an account the journal has never measured the broker's clock for | No review yet: the broker's clock has not been measured for this account. Sync a day with MetaTrader first. | هنوز مروری نیست: ساعت بروکر هنوز برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید. |
-| `refused.not-reconciled(x)` — **PROPOSED** | journal ≠ MetaTrader | No review yet: the journal and MetaTrader differ by 12.40 USD. Reconcile first. | هنوز مروری نیست: ژورنال و متاتریدر 12.40 USD اختلاف دارند. اول تطبیق دهید. |
-| `refused.cannot-reconcile` — **PROPOSED** | no terminal, or one on another account | No review yet: MetaTrader cannot be read now, so the day cannot be reconciled. | هنوز مروری نیست: الان نمی‌شود متاتریدر را خواند، پس تطبیق ممکن نیست. |
+| `refused.day-not-ended` — **approved as proposed** | instead of the button, on today's tab | The review opens when the broker's day has ended. | مرور روز بعد از تمام شدن روز بروکر باز می‌شود. |
+| `refused.clock-unknown` — **approved as proposed** | an account the journal has never measured the broker's clock for | No review yet: the broker's clock has not been measured for this account. Sync a day with MetaTrader first. | هنوز مروری نیست: ساعت بروکر هنوز برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید. |
+| `refused.not-reconciled(x)` — **approved as proposed** | journal ≠ MetaTrader | No review yet: the journal and MetaTrader differ by 12.40 USD. Reconcile first. | هنوز مروری نیست: ژورنال و متاتریدر 12.40 USD اختلاف دارند. اول تطبیق دهید. |
+| `refused.cannot-reconcile` — **approved as proposed** | no terminal, or one on another account | No review yet: MetaTrader cannot be read now, so the day cannot be reconciled. | هنوز مروری نیست: الان نمی‌شود متاتریدر را خواند، پس تطبیق ممکن نیست. |
 
 ### The form, and the saved review
 
@@ -2353,25 +2353,25 @@ stay Latin. The mistake tags and the three plan answers are §48's own strings, 
 |---|---|---|---|
 | `form.legend` — **his words** | the form's title | Review of the day | مرور روز |
 | `form.best` / `.mistake` / `.tomorrow` — **his words** | the three boxes, and the same three labels on the saved review | Best thing today / Biggest mistake / One thing for tomorrow | بهترین کار امروز / بزرگ‌ترین اشتباه / یک کار برای فردا |
-| `form.discipline` — **PROPOSED** | the rating's label | Discipline, 1 to 5 | انضباط، از 1 تا 5 |
-| `form.noRating` — **PROPOSED** | the rating's blank choice | No rating | بدون نمره |
-| `form.left(n)` — **PROPOSED** | under each box, counting down from 120 | 37 left | 37 مانده |
-| `form.save` / `.saveAnswers` / `.edit` — **PROPOSED** | the buttons | Save review / Save answers / Edit answers | ذخیرهٔ مرور / ذخیرهٔ پاسخ‌ها / ویرایش پاسخ‌ها |
-| `form.previous(day, text)` — **PROPOSED** | in the form, read-only: what the review before set — "did I do it?" | Set on 2026-10-11 for the next day: … | در مرور 2026-10-11 برای روز بعد گذاشته بودید: … |
-| `failed` — **PROPOSED** | a save that did not go through; the text stays | The review was not saved. Your answers are still here. | مرور ذخیره نشد. پاسخ‌هایتان همین‌جاست. |
-| `saved.rating(n)` — **PROPOSED** | beside `#review` | Discipline 4/5 | انضباط 4/5 |
+| `form.discipline` — **approved as proposed** | the rating's label | Discipline, 1 to 5 | انضباط، از 1 تا 5 |
+| `form.noRating` — **approved as proposed** | the rating's blank choice | No rating | بدون نمره |
+| `form.left(n)` — **approved as proposed** | under each box, counting down from 120 | 37 left | 37 مانده |
+| `form.save` / `.saveAnswers` / `.edit` — **approved as proposed** | the buttons | Save review / Save answers / Edit answers | ذخیرهٔ مرور / ذخیرهٔ پاسخ‌ها / ویرایش پاسخ‌ها |
+| `form.previous(day, text)` — **approved as proposed** | in the form, read-only: what the review before set — "did I do it?" | Set on 2026-10-11 for the next day: … | در مرور 2026-10-11 برای روز بعد گذاشته بودید: … |
+| `failed` — **approved as proposed** | a save that did not go through; the text stays | The review was not saved. Your answers are still here. | مرور ذخیره نشد. پاسخ‌هایتان همین‌جاست. |
+| `saved.rating(n)` — **approved as proposed** | beside `#review` | Discipline 4/5 | انضباط 4/5 |
 | `saved.changed` — **his words** | a card of the day was edited after the snapshot | Changed after review | تغییر بعد از مرور |
-| `saved.again` — **PROPOSED** | the one press beside it | Take the snapshot again | ثبت دوبارهٔ مرور |
-| `saved.snapshots(n)` — **PROPOSED** | once there is more than one | 2 snapshots kept | 2 نسخه نگه داشته شده |
-| `saved.facts` — **PROPOSED** | the line that opens the frozen facts | The day's facts | واقعیت‌های روز |
-| `carryOver.line(day, text)` — **PROPOSED** | above a later day, once | One thing for today, from the review of 2026-10-12: … | یک کار برای امروز، از مرور 2026-10-12: … |
-| `carryOver.dismiss` — **PROPOSED** | its button | Got it | دیدم |
+| `saved.again` — **approved as proposed** | the one press beside it | Take the snapshot again | ثبت دوبارهٔ مرور |
+| `saved.snapshots(n)` — **approved as proposed** | once there is more than one | 2 snapshots kept | 2 نسخه نگه داشته شده |
+| `saved.facts` — **approved as proposed** | the line that opens the frozen facts | The day's facts | واقعیت‌های روز |
+| `carryOver.line(day, text)` — **approved as proposed** | above a later day, once | One thing for today, from the review of 2026-10-12: … | یک کار برای امروز، از مرور 2026-10-12: … |
+| `carryOver.dismiss` — **approved as proposed** | its button | Got it | دیدم |
 
 ### The computed facts (the same rows in the form and on the saved review)
 
 | key | English | Farsi |
 |---|---|---|
-| `facts.notMeasured` — **his words** | not measured | اندازه‌گیری نشده |
+| `facts.notMeasured` — *changed*, §59 question 6 | not measured | ثبت نشده |
 | `facts.trades` · `tradesLine(n, closed)` | Trades · 3 · closed 2 | معامله‌ها · 3 · بسته‌شده 2 |
 | `facts.net` · `sumR(r, n)` · `noR` | Net · Sum +1.00 R (n=2) · No R: no trade has a stop when set | خالص · جمع +1.00 R (n=2) · بدون R: هیچ معامله‌ای حد ضرر اولیه ندارد |
 | `facts.setupNamed` | Setup named | ستاپ نام برده شده |
@@ -2392,12 +2392,22 @@ stay Latin. The mistake tags and the three plan answers are §48's own strings, 
 | key | where | English | Farsi |
 |---|---|---|---|
 | `export.button` — **his words** | under the review: the day shown, in one press | Export for AI | خروجی برای AI |
-| `export.range` / `.from` / `.to` / `.run` — **PROPOSED** | opens two date boxes | A range… / From / To / Export the range | چند روز… / از / تا / خروجی این بازه |
-| `export.done(n, m, folder)` — **PROPOSED** | the answer, one line | Exported: 1 day written (FeneFX\2026-10-12), 0 with no cards. | خروجی گرفته شد: 1 روز نوشته شد (FeneFX\2026-10-12)، 0 روز کارتی نداشت. |
-| `export.failed(why)` — **PROPOSED** | a folder that could not be written | The export was not written. … | خروجی نوشته نشد. … |
-| accounts `delete.reviews(n)` — **PROPOSED** | the delete confirmation, only when the account has reviews | It also deletes 3 daily reviews. | این کار 3 مرور روز را هم حذف می‌کند. |
+| `export.range` / `.from` / `.to` / `.run` — **approved as proposed** | opens two date boxes | A range… / From / To / Export the range | چند روز… / از / تا / خروجی این بازه |
+| `export.done(n, m, folder)` — **approved as proposed** | the answer, one line | Exported: 1 day written (FeneFX\2026-10-12), 0 with no cards. | خروجی گرفته شد: 1 روز نوشته شد (FeneFX\2026-10-12)، 0 روز کارتی نداشت. |
+| `export.failed(why)` — **approved as proposed** | a folder that could not be written | The export was not written. … | خروجی نوشته نشد. … |
+| accounts `delete.reviews(n)` — **approved as proposed** | the delete confirmation, only when the account has reviews | It also deletes 3 daily reviews. | این کار 3 مرور روز را هم حذف می‌کند. |
 
-**The questions:**
+**Answered in WRAP-1 (2026-10-14):**
+1. → **«انضباط»**. The rows stand.
+2. → **«ثبت دوبارهٔ مرور»**. The row stands.
+3. → **«واقعیت‌های روز»**. The row stands.
+4. → yes, «پر نشد» and «گرفته نشد» are clear side by side. The row stands.
+5. → **«دقت تحلیل»** and **«نامشخص»** approved. The rows stand.
+6. → one word for both: **«ثبت نشده»**. `facts.notMeasured` changed from «اندازه‌گیری نشده»; `facts.noAlerts` stands.
+7. → **«دیدم»**. The row stands.
+8. → English headings and column names in `day.md` and `trades.csv` stay; his own text verbatim. Nothing changed.
+
+As they were asked:
 1. The rating's name: «انضباط» — or «نظم»، «پایبندی»?
 2. The button beside «تغییر بعد از مرور»: «ثبت دوبارهٔ مرور» — or «به‌روزرسانی مرور»? (It keeps the old snapshot and adds a new one.)
 3. «واقعیت‌های روز» for the computed facts — or «آمار روز»، «داده‌های روز»?
@@ -2406,3 +2416,28 @@ stay Latin. The mistake tags and the three plan answers are §48's own strings, 
 6. A day's alerts with none logged read «ثبت نشده», the other unlogged figures «اندازه‌گیری نشده». One word for both?
 7. «دیدم» to close «یک کار برای امروز» — or «باشه»?
 8. `day.md` and `trades.csv` are written with English headings and column names, your own text verbatim. Is that right for the file you hand to Claude, or do you want Farsi headings?
+
+## 60. «باز کردن پوشه», the plan's order strip, and the skipped chart picture (WRAP-1 and 5L-C, D-544, D-545, D-548) — **PROPOSED, awaiting the owner's ruling**
+
+Three new places. After «خروجی برای AI» writes a day, a button opens its folder. Under a `#plan` whose order is still to be
+placed, a strip lists the order in MetaTrader's own order, and each piece copies itself. When the recorder could not take a
+chart picture at a fill, a line on the day view says so (R21). The words are in
+`client/features/day-review/locale/fa.ts`, `client/features/cards/kinds/plan/strip/locale/fa.ts` and
+`client/features/live-guard/locale/fa.ts`.
+
+The order types (`Buy Limit`, `Sell Stop`, …), `SL`, `TP`, `Ctrl+C`, `M1`/`M5`, rule ids, symbols and every figure stay
+Latin in both languages — MetaTrader's own names, as `Bid` and `Ask` are (§58).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| day-review `export.open` — **his own wording** | the button after a written export | Open folder | باز کردن پوشه |
+| day-review `export.openFailed(why)` — **PROPOSED** | the folder could not be opened | The folder was not opened: … | پوشه باز نشد: … |
+| strip `legend` — **PROPOSED** | the strip's name for a screen reader | Order for MetaTrader | سفارش برای متاتریدر |
+| strip `copyPiece(value)` — **PROPOSED** | each piece's name for a screen reader | Copy 4170.385 | کپی 4170.385 |
+| strip `copyAll` — **his own wording** | the button that copies the whole line | Copy all | کپی همه |
+| strip `copied` — **approved in §15** | after a copy, 1.5 s | Copied | کپی شد |
+| strip `failed` — **PROPOSED** | the clipboard refused; the text is selected instead | Not copied — the text is selected: press Ctrl+C. | کپی نشد — متن انتخاب شده است: Ctrl+C را بزنید. |
+
+**The questions:**
+1. «سفارش برای متاتریدر» for the strip's name — or «سفارش متاتریدر»?
+2. The refused copy: «کپی نشد — متن انتخاب شده است: Ctrl+C را بزنید.» — is the instruction clear?

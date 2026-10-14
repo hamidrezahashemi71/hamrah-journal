@@ -215,6 +215,18 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   await expect(box('Entry')).toHaveValue('4396.00')
   await expect(put('ASK')).toHaveAccessibleName('Put Ask in Entry')
 
+  // --- A stop he typed stays where he put it (WRAP-1 item 1, owner 2026-10-14): a press moves the entry alone, and the
+  // size follows the new distance. Before this it moved the stop and target with the entry.
+  await box('Stop').fill('4398.00')
+  await expect(box('Target')).toHaveValue('4392.00')
+  const sizedAtBid = await box('Volume (lots)').inputValue()
+  await put('ASK').click()
+  await expect(box('Entry')).toHaveValue('4396.30')
+  await expect(box('Stop')).toHaveValue('4398.00')
+  await expect(box('Target')).toHaveValue('4392.00')
+  await expect(box('Volume (lots)')).not.toHaveValue(sizedAtBid)
+  await expect(box('Volume (lots)')).not.toHaveValue('')
+
   // --- He has typed here, so Esc does nothing; «Close» closes. Nothing was written anywhere.
   await page.keyboard.press('Escape')
   await expect(dialog).toBeVisible()

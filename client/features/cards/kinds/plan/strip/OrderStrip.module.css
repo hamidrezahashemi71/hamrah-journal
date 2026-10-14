@@ -1,0 +1,79 @@
+/*
+ * The plan's order strip (WRAP-1 item 4b): one compact, scannable line under the position, quieter than the ledger
+ * above it. Each piece is a button that looks like text until it is pointed at; nothing moves when one is pressed.
+ */
+.strip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.pieces {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.slot {
+  display: inline-flex;
+  align-items: center;
+}
+
+.dot {
+  padding-inline: var(--space-1);
+  color: var(--text-secondary);
+}
+
+.piece,
+.all {
+  padding: 0 var(--space-1);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out);
+}
+
+.piece:hover,
+.all:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.all {
+  border-color: var(--border);
+}
+
+/* Done reads as done without borrowing profit's colour — saturated colour belongs to money alone (D-031). */
+.piece[data-state='copied'],
+.all[data-state='copied'] {
+  color: var(--text-primary);
+  border-color: var(--border);
+}
+
+.piece[data-state='failed'],
+.all[data-state='failed'] {
+  color: var(--loss);
+  border-color: var(--loss);
+}
+
+.prefix {
+  color: var(--text-secondary);
+}
+
+.said {
+  color: var(--text-primary);
+}
+
+.failed {
+  color: var(--loss);
+}

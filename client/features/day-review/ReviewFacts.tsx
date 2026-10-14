@@ -16,7 +16,7 @@ import styles from './DayReview.module.css'
  * worked out by `dayFacts` on the server, once.
  *
  * - **Counts beside the `n` they are out of**, never a rate: one day is not a pattern.
- * - **A figure that was not logged reads «اندازه‌گیری نشده»** — never a zero, never a dash that could be read as one.
+ * - **A figure that was not logged reads «ثبت نشده»** (§59 question 6) — never a zero, never a dash that could be read as one.
  * - Colour is profit's and loss's alone (D-031): the net takes it, nothing else here does.
  */
 export function ReviewFacts({ facts, currency }: { facts: DayFacts; currency: string }) {

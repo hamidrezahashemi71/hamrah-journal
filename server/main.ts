@@ -16,17 +16,12 @@ import { createApp } from './http/app.ts'
 import { API_PREFIXES, assertClientBuilt, serveClient } from './http/client.ts'
 import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from './http/listen.ts'
 import { mountDayReview } from './http/day-review-routes.ts'
-import { mountLive } from './http/live-routes.ts'
+import { folderOpenerFor } from './export/open-folder.ts'
 import { mountTerminal } from './http/terminal.ts'
-import { createDelivery } from './live/deliver.ts'
-import { guardEnabled, startGuardLoop } from './live/loop.ts'
-import { createNotifyFiles, notifyFolder } from './live/notify-files.ts'
-import { createGuard } from './live/tick.ts'
-import { createToast } from './live/toast.ts'
+import { mountLiveGuard } from './live/mount.ts'
 import { createBarsSource } from './terminal/bars-source.ts'
 import { createQuoteSource } from './terminal/quote-source.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
-import { createLiveSource } from './terminal/live-source.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
 
 /**
@@ -157,22 +152,12 @@ const bars = createBarsSource(CONNECTOR_URL)
 // The last Bid and Ask of a symbol, for the calculator's line (PLAN-1): asked for only while that dialog is open.
 mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(CONNECTOR_URL))
 
-/**
- * **The live risk guard** (5L-A, D-386): the one thing in this process that reads MetaTrader on a timer, by the owner's
- * ruling of 2026-10-08 for the live features only. It reads, judges and stores alerts; it never trades and blocks
- * nothing. Mounted here for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
- */
-const GUARD_ON = guardEnabled(process.env)
+// The live risk guard (5L-A, D-386): the one timer that reads MetaTrader; off under `HAMRAH_LIVE_GUARD=off`, as every test run sets.
 const newId = (): string => crypto.randomUUID()
-// Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
-const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(process.env)), toast: createToast(), newId })
-// The cards the guard writes by itself take the day's first backup as a write through the app does (5L-B, D-212).
-const guard = createGuard({ db, live: createLiveSource(CONNECTOR_URL), terminal, bars, stops: stopFiles, now: () => new Date(), newId, deliver, afterWrite: () => { dailyBackup.afterWrite() } })
-mountLive(app, { db, now: () => new Date(), status: () => (GUARD_ON ? guard.status() : { state: 'off' }) })
-if (GUARD_ON) startGuardLoop(guard)
+const GUARD_ON = mountLiveGuard({ app, db, env: process.env, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, afterWrite: () => { dailyBackup.afterWrite() } })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
-mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT })
+mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env) })
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

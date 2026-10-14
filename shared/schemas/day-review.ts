@@ -15,7 +15,7 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **Every figure carries its `n`.** A sum of R over three trades and over thirty are not the same statement, and
  *   nothing here draws a rate or a pattern from one day.
  * - **Absence is `null`, never zero** (`shared/no-absence-as-zero.test.ts`). A trade with no stop when set has no R;
- *   a budget the guard never logged was not measured. The screen says «اندازه‌گیری نشده»; the file says `null`.
+ *   a budget the guard never logged was not measured. The screen says «ثبت نشده» (§59 question 6); the file says `null`.
  * - **Integers only**: money in minor units, R in hundredths, efficiency in basis points — as on the cards.
  * - **`facts_version`** is bumped when a key changes its meaning. A snapshot is never rewritten to a newer shape: it is
  *   what was computed then, by the build named beside it. **So a bump ADDS a schema beside this one and never replaces
@@ -243,3 +243,8 @@ export type DayReviewWritten = DayReviewView & { readonly export: ExportAnswer }
 
 /** One day (`from` = `to`) or a range, both ends included. */
 export const ExportRangeSchema = z.strictObject({ from: LocalDaySchema, to: LocalDaySchema })
+
+/** «باز کردن پوشه» (D-544): a day's package folder, or — `null` — the account's folder that holds every day of a range. */
+export const OpenFolderSchema = z.strictObject({ day: LocalDaySchema.nullable() })
+
+export type OpenFolderAnswer = { readonly ok: true } | { readonly ok: false; readonly error: string }

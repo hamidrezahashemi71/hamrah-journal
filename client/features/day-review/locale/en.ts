@@ -88,6 +88,9 @@ const en = {
     done: (written: number, skipped: number, folder: ReactNode): ReactNode =>
       sentence('Exported: ', ltr(String(written)), written === 1 ? ' day written' : ' days written', folder === null ? '' : sentence(' (', folder, ')'), ', ', ltr(String(skipped)), ' with no cards.'),
     failed: (error: string): ReactNode => sentence('The export was not written. ', error),
+    /** WRAP-1 item 2 (D-544): the folder just written, in Windows Explorer. */
+    open: 'Open folder',
+    openFailed: (error: string): ReactNode => sentence('The folder was not opened: ', error),
   },
 }
 

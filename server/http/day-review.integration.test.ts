@@ -90,7 +90,7 @@ async function journal({ terminal = 0, now = NEXT_MORNING, clock = 'measured' }:
   let ids = 0
   const app = new Hono()
   mountDayReview(app, {
-    source: connectorAt(url), db: temp.db, now: () => clockNow, commit: COMMIT, mediaRoot: temp.mediaRoot, exportRoot: null,
+    source: connectorAt(url), db: temp.db, now: () => clockNow, commit: COMMIT, mediaRoot: temp.mediaRoot, exportRoot: null, openFolder: () => undefined,
     newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
   })
   const at = `/api/day-review/accounts/${account.id}/days/${DAY}`

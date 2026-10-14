@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { writeToClipboard, type CopyOutcome } from './clipboard.ts'
 import { clipboardValueOf, COPY_FIELDS, type CopyField, type CopySource } from './clipboardValue.ts'
 import { RISK_WORDS } from './locale/index.ts'
 import styles from './CopyFigure.module.css'
 
-type CopyState = 'idle' | 'copied' | 'failed'
+type CopyState = 'idle' | CopyOutcome
 
 /** How long each outcome stays on the icon. A failure stays longer: it has to be read, not just glimpsed. */
-const HOLD_MS: Record<Exclude<CopyState, 'idle'>, number> = { copied: 1200, failed: 5000 }
+const HOLD_MS: Record<Exclude<CopyState, 'idle'>, number> = { copied: 1500, failed: 5000 }
 
 /**
  * **One figure of a saved plan, onto the clipboard** (14b, D-207) — so the order ticket is pasted, not retyped.
@@ -37,7 +38,7 @@ export function CopyFigure({ field, card, instrument }: { field: CopyField; card
 
   /**
    * Only the latest click may speak. A second click while the first write is still pending would otherwise leave the
-   * first one's timer running, and a 1.2 s "copied" hold could end a later failure's 5 s alert early
+   * first one's timer running, and a 1.5 s "copied" hold could end a later failure's 5 s alert early
    * (`data-integrity-reviewer`, 14b).
    */
   async function copy(text: string): Promise<void> {
@@ -74,18 +75,6 @@ export function CopyFigure({ field, card, instrument }: { field: CopyField; card
       )}
     </span>
   )
-}
-
-async function writeToClipboard(text: string): Promise<Exclude<CopyState, 'idle'>> {
-  // The DOM types promise a clipboard; a page served over plain HTTP from another machine has none.
-  const clipboard = (navigator as Partial<Navigator>).clipboard
-  if (clipboard === undefined) return 'failed'
-  try {
-    await clipboard.writeText(text)
-    return 'copied'
-  } catch {
-    return 'failed'
-  }
 }
 
 /** Two sheets, a tick, or a bang — drawn in `currentColor`, the same 16px box in every state. */

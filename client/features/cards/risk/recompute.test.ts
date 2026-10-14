@@ -9,6 +9,7 @@ import {
   type RiskContext,
   type RiskDraft,
 } from './recompute.ts'
+import { placeEntryKeepingStop } from './quoteEntry.ts'
 
 /**
  * **One test per row of `PHASE2_PLAN_CARD_SPEC.md` Part 2 §11**, plus its defaults table.
@@ -219,6 +220,44 @@ describe('§11 row 1 — editing entry', () => {
     expect(cleared.entryScaled).toBeNull()
     expect(cleared.stopScaled).toBe(439_312)
     expect(derive(cleared, CONTEXT)).toMatchObject({ riskActualMinor: null, rrHundredths: null })
+  })
+})
+
+/**
+ * **An entry from MetaTrader's quote moves only the entry** (WRAP-1 item 1, owner 2026-10-14). The stop and target
+ * he put on the chart stay where he put them; the size follows the new entry–stop distance. Typing the entry by hand is
+ * row 1 above, unchanged.
+ */
+describe('an entry placed from the quote', () => {
+  /**
+   * Stop typed first, then Ask pressed at 4394.62: the stop stays 4393.12, now 1.50 away.
+   *   volume = floor($100 / (1.50 × $100 a lot)) = 0.66 lot
+   */
+  it('keeps a typed stop and target, and re-sizes from the new distance', () => {
+    const before = seeded()
+    const placed = placeEntryKeepingStop(before, 439_462, CONTEXT)
+
+    expect(placed.entryScaled).toBe(439_462)
+    expect(placed.stopScaled).toBe(before.stopScaled)
+    expect(placed.targetScaled).toBe(before.targetScaled)
+    expect(placed.volumeLotsHundredths).toBe(66)
+  })
+
+  /** Pressed first, stop typed after: the press seeds nothing (D-540), and the stop then sizes as row 2 says. */
+  it('seeds nothing when no stop is there yet, and the stop typed after sizes it', () => {
+    const placed = placeEntryKeepingStop(initialDraft('LONG'), ENTRY, CONTEXT)
+    expect(placed).toMatchObject({ entryScaled: ENTRY, stopScaled: null, targetScaled: null, volumeLotsHundredths: null })
+
+    const stopped = applyEdit(placed, { field: 'STOP', stopScaled: 439_312 }, CONTEXT)
+    expect(stopped.volumeLotsHundredths).toBe(100)
+    expect(stopped.targetScaled).toBe(439_612)
+  })
+
+  it('gives no size when the quote lands on the wrong side of the stop', () => {
+    const placed = placeEntryKeepingStop(seeded(), 439_300, CONTEXT)
+
+    expect(placed.stopScaled).toBe(439_312)
+    expect(placed.volumeLotsHundredths).toBeNull()
   })
 })
 

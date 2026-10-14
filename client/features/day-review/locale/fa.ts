@@ -5,8 +5,9 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * `FARSI_COPY_REVIEW.md` §59 — **PROPOSED, awaiting the owner's ruling.** His own words, from the brief of 2026-10-13:
- * «مرور روز», «بهترین کار امروز», «بزرگ‌ترین اشتباه», «یک کار برای فردا», «تغییر بعد از مرور», «اندازه‌گیری نشده».
+ * `FARSI_COPY_REVIEW.md` §59 — **APPROVED by the owner, 2026-10-14** (WRAP-1). His own words, from the brief of 2026-10-13:
+ * «مرور روز», «بهترین کار امروز», «بزرگ‌ترین اشتباه», «یک کار برای فردا», «تغییر بعد از مرور»; an unlogged figure reads
+ * «ثبت نشده», one word with «هشدارها · ثبت نشده» (his ruling on §59 question 6 — it was «اندازه‌گیری نشده»).
  * Reused as approved: «پر شد» / «پر نشد» / «گرفته نشد» (§53, §56), «چک‌لیست», «ستاپ», «پلن» (§48), «همگام» (§29), and the
  * live guard's own «حفظ سود», «سقف ریسک روزانه», «ریسک مصرف‌شده», «سنجیده نشده».
  * `#review`, rule ids, `R`, setup names and figures stay Latin.
@@ -44,7 +45,7 @@ const words: Words<typeof en> = {
     dismiss: 'دیدم',
   },
   facts: {
-    notMeasured: 'اندازه‌گیری نشده',
+    notMeasured: 'ثبت نشده',
     of: (count: number, total: number): ReactNode => ltr(`${String(count)}/${String(total)}`),
     trades: 'معامله‌ها',
     tradesLine: (count: number, closed: number): ReactNode => sentence(ltr(String(count)), ' · بسته‌شده ', ltr(String(closed))),
@@ -90,6 +91,9 @@ const words: Words<typeof en> = {
     done: (written: number, skipped: number, folder: ReactNode): ReactNode =>
       sentence('خروجی گرفته شد: ', ltr(String(written)), ' روز نوشته شد', folder === null ? '' : sentence(' (', folder, ')'), '، ', ltr(String(skipped)), ' روز کارتی نداشت.'),
     failed: (error: string): ReactNode => sentence('خروجی نوشته نشد. ', error),
+    /** WRAP-1 item 2 — `open` is his own wording; `openFailed` is §60, PROPOSED. */
+    open: 'باز کردن پوشه',
+    openFailed: (error: string): ReactNode => sentence('پوشه باز نشد: ', error),
   },
 }
 

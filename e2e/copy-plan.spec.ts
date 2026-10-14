@@ -106,7 +106,9 @@ test('an icon shows over its label only while its figure is pointed at, and the 
   await expect(label).toBeVisible()
   const before = await planRow(page).boundingBox()
 
-  await planRow(page).getByText('3358.42', { exact: true }).hover()
+  // The ledger's figure — the one whose label the icon covers. Since WRAP-1 the order strip under it shows 3358.42 too,
+  // as a copy target of its own with no icon and no label (D-545).
+  await planRow(page).locator('span[dir="ltr"]', { hasText: /^3358\.42$/ }).hover()
   await expect(icon).toHaveCSS('opacity', '1')
   await expect(label, 'the icon takes the label’s place').toBeHidden()
   await expect(planRow(page).getByText('Stop', { exact: true }), 'only the pointed figure changes').toBeVisible()

@@ -1,6 +1,6 @@
 import { hc } from 'hono/client'
 
-import type { CarryOver, DayReviewAnswers, DayReviewPreview, DayReviewView, DayReviewWritten, ExportAnswer, ReviewRefusal } from '../../../shared/schemas/day-review.ts'
+import type { CarryOver, DayReviewAnswers, DayReviewPreview, DayReviewView, DayReviewWritten, ExportAnswer, OpenFolderAnswer, ReviewRefusal } from '../../../shared/schemas/day-review.ts'
 import type { DayReviewAppType } from '../../../server/http/day-review-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -63,4 +63,9 @@ export async function markCarryOverSeen(reviewId: string): Promise<void> {
 /** The AI package of one day (`from` = `to`) or a range: `day.md`, `trades.csv` and `images\` per day (D-542). */
 export async function exportForAi(accountId: string, from: string, to: string): Promise<ExportAnswer> {
   return unwrap<ExportAnswer>(await reviews.accounts[':id'].export.$post({ param: { id: accountId }, json: { from, to } }))
+}
+
+/** «باز کردن پوشه» (D-544): a day's package folder, or the account's (`null`) after a range. The server works out the path. */
+export async function openExportFolder(accountId: string, day: string | null): Promise<OpenFolderAnswer> {
+  return unwrap<OpenFolderAnswer>(await reviews.accounts[':id']['open-folder'].$post({ param: { id: accountId }, json: { day } }))
 }

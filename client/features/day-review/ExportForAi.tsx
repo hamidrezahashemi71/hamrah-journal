@@ -1,10 +1,10 @@
 import { useState } from 'react'
 
-import type { ExportAnswer } from '../../../shared/schemas/day-review.ts'
+import type { ExportAnswer, OpenFolderAnswer } from '../../../shared/schemas/day-review.ts'
 import { ltr } from '../../app/locale/isolate.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, TextInput } from '../../design/index.ts'
-import { exportForAi } from './api.ts'
+import { exportForAi, openExportFolder } from './api.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
 
@@ -15,6 +15,9 @@ import styles from './DayReview.module.css'
  * One press exports the day shown. The two dates are there for a range, and say so by starting on that day: the plain
  * native date boxes the rest of the app uses, no presets, and the answer is one line — how many days were written and
  * how many had no card. `after` is what a save's own export answered, shown the same way.
+ *
+ * **«باز کردن پوشه»** follows a written answer (WRAP-1 item 2, D-544): the day's folder when one day was written, the
+ * account's folder — which holds them all — after a range. The page names the day; the server works out the path.
  */
 export function ExportForAi({ accountId, day, after }: { accountId: string; day: string; after?: ExportAnswer | undefined }) {
   const words = useWords(DAY_REVIEW_WORDS).export
@@ -24,10 +27,12 @@ export function ExportForAi({ accountId, day, after }: { accountId: string; day:
   const [busy, setBusy] = useState(false)
   const [answer, setAnswer] = useState<ExportAnswer | null>(null)
   const shown = answer ?? after ?? null
+  const [opened, setOpened] = useState<OpenFolderAnswer | null>(null)
 
   const run = async (first: string, last: string): Promise<void> => {
     setBusy(true)
     try {
+      setOpened(null)
       setAnswer(await exportForAi(accountId, first, last))
     } catch (cause: unknown) {
       setAnswer({ ok: false, error: cause instanceof Error ? cause.message : '' })
@@ -54,6 +59,22 @@ export function ExportForAi({ accountId, day, after }: { accountId: string; day:
           {shown.ok ? words.done(shown.written.length, shown.skipped.length, shown.written.length === 1 ? ltr(shown.written[0] ?? '') : null) : words.failed(shown.error)}
         </p>
       )}
+      {shown?.ok === true && shown.written.length > 0 && (
+        <div className={styles.buttons}>
+          <Button variant="ghost" size="sm" data-export-open onClick={() => { void open(shown.written) }}>{words.open}</Button>
+          {opened?.ok === false && <span className={styles.error} role="alert">{words.openFailed(opened.error)}</span>}
+        </div>
+      )}
     </div>
   )
+
+  async function open(written: readonly string[]): Promise<void> {
+    // One day written: its own folder, the last part of the path the export answered. Several: the account's.
+    const day = written.length === 1 ? (written[0]?.split(/[\\/]/).at(-1) ?? null) : null
+    try {
+      setOpened(await openExportFolder(accountId, day))
+    } catch (cause: unknown) {
+      setOpened({ ok: false, error: cause instanceof Error ? cause.message : '' })
+    }
+  }
 }

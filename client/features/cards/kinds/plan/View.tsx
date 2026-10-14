@@ -5,6 +5,7 @@ import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
 import { BreakEvenPart, PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
+import { OrderStrip } from './strip/OrderStrip.tsx'
 import { REVIEW_WORDS } from '../trade/review/locale/index.ts'
 import { setupName } from '../trade/review/setupName.ts'
 import type { CardViewProps } from '../types.ts'
@@ -20,6 +21,9 @@ import styles from '../shared.module.css'
  *
  * Under it, since 0030 (PLAN-1): the setup he means to take it with, in the words a trade's line uses, and where the
  * plan stands among its either/or alternatives (`ScenarioLine`). Both are absent on a plan that names neither.
+ *
+ * Between the two, while the order is still his to place, the order strip (WRAP-1 item 4b): the figures in MetaTrader's
+ * order, each a copy target.
  */
 export function PlanView({ card, definition, actions, dateNote, media, fold, instruments, currency, closure }: CardViewProps) {
   const review = useWords(REVIEW_WORDS)
@@ -43,6 +47,8 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, ins
         // Into MetaTrader's ticket (14b, D-207). `TradeView` passes the same slot since 14e (D-217).
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {/* The order still to be typed into MetaTrader (WRAP-1 item 4b): a plan it holds no ticket for, and not closed. */}
+      {card.mt5_ticket === null && closure === undefined && <OrderStrip card={card} instruments={instruments} />}
       {card.setup_id !== null && <p className={styles.fact} dir="auto" data-plan-setup={card.setup_id}>{review.line.setup(setupName(card.setup_id, review, setups))}</p>}
       <ScenarioLine card={card} />
       {closure}

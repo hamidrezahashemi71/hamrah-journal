@@ -41,6 +41,36 @@ test('a day with no terminal is not offered a review: the reason is shown and no
   // (The e2e journal exports inside its own data folder — `resolveExportRoot` — never into his.)
   await page.locator('[data-export-day]').click()
   await expect(page.locator('[data-export-answer="written"]')).toContainText('Exported: 0 days written, 1 with no cards.')
+  // Nothing written, so no folder to open.
+  await expect(page.locator('[data-export-open]')).toHaveCount(0)
+})
+
+/**
+ * **«باز کردن پوشه» after a written export** (WRAP-1 item 2, D-544). The export and the opener are answered in the
+ * browser: the page sends the day — never a path — and a folder the server refused to open is said out loud.
+ */
+test('a written export offers its folder, and sends the day, not a path', async ({ page }) => {
+  await openADay(page, 'Open the export folder')
+  const { today } = todayAndYesterday()
+  const asked: unknown[] = []
+  await page.route('**/api/day-review/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname.endsWith('/export')) return route.fulfill({ json: { ok: true, written: [`FeneFX\\${today}`], skipped: [] } })
+    if (pathname.endsWith('/open-folder')) {
+      asked.push(route.request().postDataJSON())
+      return route.fulfill({ json: asked.length === 1 ? { ok: true } : { ok: false, error: 'nothing has been exported there yet' } })
+    }
+    return route.fallback()
+  })
+
+  await page.locator('[data-export-day]').click()
+  const open = page.getByRole('button', { name: 'Open folder' })
+  await open.click()
+  await expect.poll(() => asked).toEqual([{ day: today }])
+  await expect(page.getByRole('alert')).toHaveCount(0)
+
+  await open.click()
+  await expect(page.getByRole('alert')).toContainText('The folder was not opened: nothing has been exported there yet')
 })
 
 test('a review is written from a draft that survives a reload and a failed save, then shows its answers', async ({ page }) => {
