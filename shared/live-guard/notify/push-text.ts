@@ -87,6 +87,8 @@ const SENTENCES: Record<RuleId, Say> = {
     ? 'automatic recording did not run - open Sync this day'
     : `${read.symbol} ${read.count('position')} was not recorded automatically - open Sync this day`),
   R20: (_alert, read) => `two alternatives of one scenario are open at once (${read.symbol}) - possible hedge or double risk`,
+  // Level 1 (5L-C): never pushed. Here because every rule has its line, as R18 does.
+  R21: (alert, read) => `no ${String(alert.measured.frame ?? '?')} picture of ${read.symbol} at the ${String(alert.measured.side ?? '?')}`,
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

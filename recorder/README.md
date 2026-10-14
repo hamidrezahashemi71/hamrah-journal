@@ -3,7 +3,8 @@
 The recorder writes your stop/target changes and closing deals to a file, so the journal can later show
 **"stop when set"**, **"seen at startup"** and **"stop at close"** (HAMRAH_DAY_SYNC_SPEC Addendum A).
 It **watches only**: `shared/recorder-guard.ts` refuses every name that could trade, and `pnpm verify` runs it.
-Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below.
+Since version 1.10 it also sends the journal's alerts to your phone — see "Version 1.10" below — and since 1.20 it
+takes a chart picture at every fill for the card ("Version 1.20").
 
 Day 23A shipped the source. **Since 23C-1 the connector reads its files** (`GET /recorder-events`), and
 `shared/stops/` decides what each line means. The `#trade` card shows the stops from 23C-2, which adds the columns
@@ -170,6 +171,54 @@ notify-reader-<login>.csv  the EA rewrites (5 s)    v1,<gmt_seconds>
 - On an account where expert advisors are forbidden no reader file ever exists, so the journal queues nothing for
   it and says so once on the day view. The Windows notification and the line on the page still appear.
 - The journal's side is `shared/live-guard/notify/` and `server/live/deliver.ts`.
+
+## Version 1.20 — a chart picture at every fill (5L-C)
+
+At every **live** fill (an entry, and each exit) the recorder takes a picture of the **first open chart of that symbol
+at M1, and the first at M5**, 1280 × 720. It opens no chart and changes none: keep an M1 and an M5 chart of XAUUSD open
+(any window, any layout) and those are the ones it shoots. The journal puts the pictures on the `#trade` (entry) or
+`#result` (exit) card, as ordinary images — you delete one the way you delete any image, and it never comes back.
+
+How the picture travels, because MetaTrader allows nothing else: a chart picture can only be written into **this
+terminal's own** `MQL5\Files` folder. The EA writes it to `MQL5\Files\HamrahJournal\shots\`, then **moves** it to
+`%APPDATA%\MetaQuotes\Terminal\Common\Files\HamrahJournal\shots\`, where the journal takes it (and removes it from the
+folder once it is on the card). The guard in `pnpm verify` allows exactly these two names, `ChartScreenShot` and
+`FileMove`, and only into that folder (owner's ruling, 2026-10-14, D-546); nothing that can trade was added.
+
+```
+<login>-<deal>-<M1|M5>-<entry|exit>.png   the picture, e.g. 96938-387001234-M5-entry.png
+<login>-<deal>-<M1|M5>-<entry|exit>.txt   no picture, and why:  v1,<no-chart|failed>,<error>,<broker time>,<symbol>,end
+```
+
+A note becomes **R21** on the day view: *"No M5 picture of XAUUSD at the entry: no M5 chart of it was open in
+MetaTrader."* — level 1, a line in the journal only, never your phone. A fill made while the EA was off has no picture:
+a picture taken later would show the wrong moment.
+
+### Install 1.20
+
+1. Copy `HamrahRecorder.mq5` over the old one (same folder as above), open it in MetaEditor, press **Compile**.
+   Expect **0 errors, 0 warnings**. **If it does not compile, stop and paste the errors** — no session can compile MQL5.
+2. Remove 1.10 from its chart and attach 1.20. Allow Algo Trading stays **unticked**; the toolbar button stays **off**.
+3. The Experts tab prints `HamrahRecorder 1.20: started. Algo trading allowed for this EA = false …`.
+4. Open (or keep open) one **M1** and one **M5** chart of XAUUSD.
+
+### V4 — measure before relying on it
+
+On the demo, with the journal running (restarted on this version):
+
+1. **Terminal in front.** Open 0.01 lot of XAUUSD. Expected within ~10 s:
+   - the Common `shots\` folder briefly holds `96938-<deal>-M1-entry.png` and `…-M5-entry.png` (it may already be
+     empty again: the journal takes them);
+   - the `#trade` card shows **two pictures**; open them: each is the chart at the moment of the fill, 1280 × 720.
+2. **Terminal minimized.** Minimize MetaTrader, wait 10 s, then close that trade from the **phone app** (the terminal
+   stays minimized). Expected: the `#result` card gets its two `…-exit.png` pictures, and they show the chart, not a
+   black or empty image. **A black or empty picture here is V4 failing — report it with the picture.**
+3. **Chart not open.** Close the M5 chart, open and close another 0.01 lot. Expected: only the M1 pictures; a line
+   `R21 … no M5 chart of it was open` on today's page; the Experts tab says `no M5 chart of XAUUSD is open`.
+4. **The Experts tab must not show** `did not reach the Common folder` or `picture … failed (error …)`. If it does,
+   paste the line: the number is MetaTrader's error, and it decides the next step.
+
+Report each as **pass** or **fail**. Any failure comes back as a ruling; nothing is worked around.
 
 ## File format (v1)
 

@@ -65,8 +65,14 @@ const words: Words<typeof en> = {
     R19failed: 'ثبت خودکار انجام نشد — «همگام‌سازی این روز» را باز کنید.',
     // §56, APPROVED by the owner 2026-10-13: «جایگزین» and «هج» are his answers.
     R20: (symbols: string): ReactNode => sentence('دو سناریوی جایگزین هم‌زمان باز هستند (', ltr(symbols), '): احتمال هج یا ریسک دوبرابر.'),
+    /** 5L-C — §60, PROPOSED. */
+    R21noChart: (frame: string, symbol: string, side: string): ReactNode =>
+      sentence('تصویر ', ltr(frame), ' از ', ltr(symbol), ' در ', side, ' گرفته نشد: چارت ', ltr(frame), ' این نماد در متاتریدر باز نبود.'),
+    R21failed: (frame: string, symbol: string, side: string, error: string): ReactNode =>
+      sentence('تصویر ', ltr(frame), ' از ', ltr(symbol), ' در ', side, ' گرفته نشد: خطای متاتریدر ', ltr(error), '.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
+  shotSide: { entry: 'ورود', exit: 'خروج' },
   // §48 — what R17 names as still missing on a closed trade. «طبق پلن؟» is his ruling (2026-10-11), over «پاسخ پلن».
   missing: { reason: 'دلیل', setup: 'ستاپ', adherence: 'طبق پلن؟' },
   legs: (count: string): ReactNode => sentence(ltr(count), ' معاملهٔ باز با هم.'),

@@ -101,6 +101,44 @@ describe('each rule fires, and not on its near-misses', () => {
     expect(rulesIn(source)).toContain(rule)
   })
 
+  /**
+   * **A chart picture, and only into `HamrahJournal\shots\`** (owner's ruling, 2026-10-14, 5L-C, D-546). The two names
+   * left M3 pinned to one folder: a picture is written into the terminal's own `shots\` (the only place MQL5 writes one),
+   * and moved from there into the same place in Common. Every other use of either is still M3 — the fixture above
+   * (`ChartScreenShot(0, "x.png", 800, 600)`) among them.
+   */
+  it('passes a chart picture into shots\\, and its move into the Common folder', () => {
+    const source = [
+      'ChartScreenShot(chart, "HamrahJournal\\\\shots\\\\" + name + ".png", SHOT_WIDTH, SHOT_HEIGHT, ALIGN_RIGHT);',
+      'bool moved = FileMove("HamrahJournal\\\\shots\\\\" + leaf, 0, "HamrahJournal\\\\shots\\\\" + leaf, FILE_COMMON | FILE_REWRITE);',
+    ].join('\n')
+    expect(rulesIn(source)).toEqual([])
+  })
+
+  it.each([
+    ['a picture in the recorder folder but outside shots', 'ChartScreenShot(chart, RECORDER_DIR + name, 1280, 720);'],
+    ['a picture with its name from a variable', 'ChartScreenShot(chart, path, 1280, 720);'],
+    ['a move out of the Common folder (its common_flag set)', 'FileMove("HamrahJournal\\\\shots\\\\" + leaf, FILE_COMMON, "HamrahJournal\\\\shots\\\\" + leaf, FILE_COMMON);'],
+    ['a move that stays local', 'FileMove("HamrahJournal\\\\shots\\\\" + leaf, 0, "HamrahJournal\\\\shots\\\\" + leaf, FILE_REWRITE);'],
+    ['a move of an event file', 'FileMove(RECORDER_DIR + leaf, 0, "HamrahJournal\\\\shots\\\\" + leaf, FILE_COMMON);'],
+    ['a move out of shots', 'FileMove("HamrahJournal\\\\shots\\\\" + leaf, 0, RECORDER_DIR + leaf, FILE_COMMON);'],
+    ['a move with a fifth argument', 'FileMove("HamrahJournal\\\\shots\\\\" + a, 0, "HamrahJournal\\\\shots\\\\" + a, FILE_COMMON, x);'],
+    ['a picture taken through a macro', '#define SHOOT ChartScreenShot'],
+    ['a move through a macro', '#define MOVE FileMove'],
+    // data-integrity-reviewer, 5L-C: a pin that only checked the start of the expression let these through.
+    ['a move whose destination is chosen by a ternary', 'FileMove("HamrahJournal\\\\shots\\\\" + n, 0, "HamrahJournal\\\\shots\\\\" == "" ? RECORDER_DIR + "events.csv" : n, FILE_COMMON|FILE_REWRITE);'],
+    ['a picture whose name is chosen by a ternary', 'ChartScreenShot(chart, "HamrahJournal\\\\shots\\\\" != "" ? other : other, 1, 2);'],
+    ['a picture whose name ends in a call', 'ChartScreenShot(chart, "HamrahJournal\\\\shots\\\\" + Path(n), 1, 2);'],
+    ['a move whose FILE_COMMON is only a comment', 'FileMove("HamrahJournal\\\\shots\\\\" + a, 0, "HamrahJournal\\\\shots\\\\" + a, FILE_REWRITE /* FILE_COMMON */);'],
+    ['a move with a flag beyond the two', 'FileMove("HamrahJournal\\\\shots\\\\" + a, 0, "HamrahJournal\\\\shots\\\\" + a, FILE_COMMON | FILE_TXT);'],
+  ])('M3 flags %s', (_label, source) => {
+    expect(rulesIn(source)).toContain('M3')
+  })
+
+  it('still flags a path climbing out of shots, under M5', () => {
+    expect(rulesIn('ChartScreenShot(chart, "HamrahJournal\\\\shots\\\\..\\\\x.png", 1280, 720);')).toContain('M5')
+  })
+
   it('passes what the recorder actually does', () => {
     const source = [
       'const string RECORDER_DIR = "HamrahJournal\\\\";',

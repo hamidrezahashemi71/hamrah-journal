@@ -2437,7 +2437,11 @@ Latin in both languages — MetaTrader's own names, as `Bid` and `Ask` are (§58
 | strip `copyAll` — **his own wording** | the button that copies the whole line | Copy all | کپی همه |
 | strip `copied` — **approved in §15** | after a copy, 1.5 s | Copied | کپی شد |
 | strip `failed` — **PROPOSED** | the clipboard refused; the text is selected instead | Not copied — the text is selected: press Ctrl+C. | کپی نشد — متن انتخاب شده است: Ctrl+C را بزنید. |
+| live-guard `rule.R21noChart(frame, symbol, side)` — **PROPOSED** | the day view, level 1: no chart of that timeframe was open at the fill | No M5 picture of XAUUSD at the entry: no M5 chart of it was open in MetaTrader. | تصویر M5 از XAUUSD در ورود گرفته نشد: چارت M5 این نماد در متاتریدر باز نبود. |
+| live-guard `rule.R21failed(frame, symbol, side, error)` — **PROPOSED** | the same line, when MetaTrader refused the picture or its move | No M1 picture of XAUUSD at the exit: MetaTrader error 4001. | تصویر M1 از XAUUSD در خروج گرفته نشد: خطای متاتریدر 4001. |
+| live-guard `shotSide.entry` / `.exit` — **PROPOSED** | which fill, inside R21's sentence | entry / exit | ورود / خروج |
 
 **The questions:**
 1. «سفارش برای متاتریدر» for the strip's name — or «سفارش متاتریدر»?
 2. The refused copy: «کپی نشد — متن انتخاب شده است: Ctrl+C را بزنید.» — is the instruction clear?
+3. R21: «تصویر … گرفته نشد» for a missing chart picture, and «ورود» / «خروج» for the fill it was for — or «عکس» for «تصویر»?

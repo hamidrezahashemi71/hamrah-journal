@@ -40,9 +40,14 @@ const words = {
     R19failed: 'Automatic recording did not run — open “Sync this day”.',
     /** PLAN-1 — `FARSI_COPY_REVIEW.md` §56: two either/or plans each with an open position. */
     R20: (symbols: string): ReactNode => `Two alternatives of one scenario are open at once (${symbols}): possible hedge or double risk.`,
+    /** 5L-C — `FARSI_COPY_REVIEW.md` §60, PROPOSED: a chart picture the recorder could not take at a fill. */
+    R21noChart: (frame: string, symbol: string, side: string): ReactNode => `No ${frame} picture of ${symbol} at the ${side}: no ${frame} chart of it was open in MetaTrader.`,
+    R21failed: (frame: string, symbol: string, side: string, error: string): ReactNode => `No ${frame} picture of ${symbol} at the ${side}: MetaTrader error ${error}.`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
+  /** Which fill R21's picture was for. */
+  shotSide: { entry: 'entry', exit: 'exit' },
   /** What R17 names as still missing on a closed trade (session 6) — only the ones that are. */
   missing: { reason: 'reason', setup: 'setup', adherence: 'plan answer' },
   /** After R4's sentence, when it applies. */

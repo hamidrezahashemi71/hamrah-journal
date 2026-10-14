@@ -154,7 +154,7 @@ mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(C
 
 // The live risk guard (5L-A, D-386): the one timer that reads MetaTrader; off under `HAMRAH_LIVE_GUARD=off`, as every test run sets.
 const newId = (): string => crypto.randomUUID()
-const GUARD_ON = mountLiveGuard({ app, db, env: process.env, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, afterWrite: () => { dailyBackup.afterWrite() } })
+const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, env: process.env, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, afterWrite: () => { dailyBackup.afterWrite() } })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
 mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env) })

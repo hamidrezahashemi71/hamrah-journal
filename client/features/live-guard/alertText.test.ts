@@ -92,6 +92,16 @@ describe('alertText', () => {
     expect(said('R11', { symbol: 'XAUUSD' })).toBe('XAUUSD: leg ? risks ? — over the ? the formula allows.')
   })
 
+  /** 5L-C: the two ways a chart picture is missing — no chart of that timeframe open, or MetaTrader's own error. */
+  it('says R21 for a picture with no chart to take it from, and for one MetaTrader refused', () => {
+    expect(said('R21', { symbol: 'XAUUSD', frame: 'M5', side: 'entry', reason: 'no-chart', error: 0, deal: 387_001_234 })).toBe(
+      'No M5 picture of XAUUSD at the entry: no M5 chart of it was open in MetaTrader.',
+    )
+    expect(said('R21', { symbol: 'XAUUSD', frame: 'M1', side: 'exit', reason: 'failed', error: 4001, deal: 387_001_299 })).toBe(
+      'No M1 picture of XAUUSD at the exit: MetaTrader error 4001.',
+    )
+  })
+
   it('names a rule it has no sentence for, rather than dropping the alert', () => {
     expect(said('R99', { q: 1 })).toBe('Rule R99 fired.')
   })

@@ -2,7 +2,7 @@ import { brokerStampIso } from '../../shared/broker-clock.ts'
 import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
-import type { Fired, GuardFacts, SizedLeg } from '../../shared/live-guard/facts.ts'
+import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
 import { positionIdOf, rowOf } from '../../shared/live-guard/pyramid-view.ts'
 import { stopsGivenHeartbeat } from '../../shared/live-guard/recorder-present.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
@@ -23,7 +23,7 @@ import { listAlertsOfBrokerDay, recordAlert } from '../repository/alert-events.t
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
-import { listLegsOfBrokerDay, listLegsOfPositions, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
+import { listKnownLegs, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
 import { listScenarioPositions } from '../repository/scenario-groups.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
@@ -31,6 +31,7 @@ import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
 import { createRecording } from './recording.ts'
+import type { ShotPass } from './shots.ts'
 import { createStopMoves } from './stop-moves.ts'
 
 /**
@@ -49,15 +50,13 @@ import { createStopMoves } from './stop-moves.ts'
  * - **Every alert is stored through its unique key**, so a tick that repeats — a reconnect, a restart — writes nothing.
  * - **The recorder's event files only when a stop changed** (`stop-moves.ts`, 5L-B1) — R16's evidence. An account with
  *   no recorder is judged from the connector alone: the budget, the profit lock and R14 need nothing else.
- *
  * - **What was stored this tick is handed to `deliver`** — the toast and the phone push (5L-A-2). Only an alert whose
  *   row is new is handed on, so nothing is delivered twice either.
- *
  * - **A pyramid's legs and a locked day's P/L are written down as they are seen** (`pyramid_legs`, `profit_lock_days`,
  *   5L-B2): the room a leg was sized in and the peak of a locked day cannot be rebuilt afterwards.
- *
  * - **The broker day's deals become `#trade` and `#result` cards** (`recording.ts`, 5L-B; spec §1.5 and §3 L-B) —
  *   through the day sync's own proposal and plan, unless the account's switch is off.
+ * - **The recorder's chart pictures go onto their cards** (`shots.ts`, 5L-C); a picture it could not take is R21.
  *
  * The guard warns and never acts on MetaTrader: this file's effect is rows in `alert_events` and those two tables, a
  * clock measurement, and — since 5L-B — the cards of his own trades. Time and ids are injected.
@@ -76,6 +75,8 @@ export interface GuardDeps {
   readonly deliver: Deliver
   /** The daily backup's hook, for the cards the guard writes by itself (`recording.ts`, 5L-B). */
   readonly afterWrite?: () => void
+  /** The recorder's chart pictures, taken onto their cards each tick (5L-C, D-547); absent, none are looked for. */
+  readonly shots?: ShotPass
   readonly report?: (cause: unknown) => void
 }
 
@@ -125,13 +126,6 @@ export function createGuard(deps: GuardDeps): Guard {
     if (usable && reading.snapshot.account.balance_minor !== snapshot.account.balance_minor) return null
     cache = { key, read: usable ? reading.snapshot : null, atMs: now.getTime() }
     return cache.read
-  }
-
-  /** The legs already recorded: this broker day's, and those of the positions still open — one held across midnight. */
-  function knownLegs(accountId: string, brokerDay: string, snapshot: LiveSnapshot): SizedLeg[] {
-    const open = snapshot.positions.map((position) => positionIdOf(position))
-    const rows = [...listLegsOfBrokerDay(deps.db, accountId, brokerDay), ...listLegsOfPositions(deps.db, accountId, open)]
-    return [...new Map(rows.map((row) => [row.position_id, row])).values()]
   }
 
   /** Delivery never stops the judging: a queue file that could not be read this tick is reported, and read the next. */
@@ -194,7 +188,7 @@ export function createGuard(deps: GuardDeps): Guard {
       limits: { daily_loss_max_bp: account.daily_loss_max_bp, risk_pct_max_bp: account.risk_pct_max_bp },
       settings,
       stops,
-      legs: knownLegs(account.id, broker_day, snapshot),
+      legs: listKnownLegs(deps.db, account.id, broker_day, snapshot.positions.map((position) => positionIdOf(position))),
       trades: read === null || split === null ? new Map() : recording.reasons(account, read, split.today.deals.filter((deal) => sideOfDeal(deal.entry) === 'closing')),
       scenarios: listScenarioPositions(deps.db, account.id), // tickets only: which positions two either/or plans lead to (R20)
     }
@@ -203,6 +197,7 @@ export function createGuard(deps: GuardDeps): Guard {
       rule: alert.rule, subject: alert.subject, step: alert.step, broker_time_unix: Date.parse(`${alert.broker_time}Z`) / 1000, measured: alert.measured,
     }))
     const evaluation = evaluate(facts, fired)
+    const missed = deps.shots?.look({ account, login, fired }) ?? [] // 5L-C: pictures onto their cards; R21 for the missing
     const at = nowIsoWithOffset(now)
     const broker_time = brokerStampIso(brokerNow)
     const stored: AlertEvent[] = []
@@ -211,7 +206,7 @@ export function createGuard(deps: GuardDeps): Guard {
     // together, so a process that dies between the two leaves neither a leg that was never judged nor an alert twice.
     deps.db.transaction(() => {
       if (summary !== null) recordAlert(deps.db, summary) // R18: the day that ended, under its own day — level 1, handed to nobody
-      for (const alert of [...evaluation.alerts, ...unrecorded]) {
+      for (const alert of [...evaluation.alerts, ...unrecorded, ...missed]) {
         const event = { id: deps.newId(), account_id: account.id, ...alert, broker_day, broker_time, day: localDay(now), occurred_at: at }
         if (recordAlert(deps.db, event)) stored.push(event)
       }

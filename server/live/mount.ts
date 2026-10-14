@@ -9,12 +9,16 @@ import type { StopFileSource } from '../terminal/stop-files.ts'
 import { createDelivery } from './deliver.ts'
 import { guardEnabled, startGuardLoop } from './loop.ts'
 import { createNotifyFiles, notifyFolder } from './notify-files.ts'
+import { createShotFiles, shotsFolder } from './shot-files.ts'
+import { createShotPass } from './shots.ts'
 import { createGuard } from './tick.ts'
 import { createToast } from './toast.ts'
 
 export interface LiveGuardWiring {
   readonly app: Hono
   readonly db: Db
+  /** Where the recorder's chart pictures are stored once they are on their cards (5L-C). */
+  readonly mediaRoot: string
   readonly env: NodeJS.ProcessEnv
   readonly connectorUrl: string
   readonly terminal: TerminalSource
@@ -32,11 +36,13 @@ export interface LiveGuardWiring {
  * Mounted beside `createApp` for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
  * Answers whether the loop runs, which the start-up lines print.
  */
-export function mountLiveGuard({ app, db, env, connectorUrl, terminal, bars, stops, newId, afterWrite }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, env, connectorUrl, terminal, bars, stops, newId, afterWrite }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   // Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
   const deliver = createDelivery({ db, files: createNotifyFiles(notifyFolder(env)), toast: createToast(), newId })
-  const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite })
+  // The recorder's chart pictures in MetaTrader's Common folder, onto their cards (5L-C, D-547).
+  const shots = createShotPass({ db, files: createShotFiles(shotsFolder(env)), mediaRoot, now: () => new Date(), newId, afterWrite })
+  const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots })
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   if (on) startGuardLoop(guard)
   return on

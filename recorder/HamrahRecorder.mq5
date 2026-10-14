@@ -47,10 +47,25 @@
 //| One push per timer pass. Level 3 also raises the terminal's      |
 //| alert and its sound, once. A line whose last field is not the    |
 //| word "end" is still being written, and is left for the next pass.|
+//|                                                                  |
+//| v1.20 (5L-C) - a CHART PICTURE at every live fill, for the card. |
+//| The first open chart of the deal's symbol at M1, and at M5, is   |
+//| shot at 1280x720 into this terminal's own Files folder (the only |
+//| place a chart picture can be written), then moved into           |
+//|   Common\Files\HamrahJournal\shots\                              |
+//|     <login>-<deal>-<M1|M5>-<entry|exit>.png                      |
+//| where the journal takes it onto the #trade or #result card. A    |
+//| move that fails is retried every 5 s for a minute. No chart of   |
+//| that timeframe open, or a picture that failed, leaves a note of  |
+//| one line beside it instead, <same name>.txt:                     |
+//|   v1,<no-chart|failed>,<error>,<broker time, unix>,<symbol>,end  |
+//| Live fills only - never in the backfill: a picture taken now of  |
+//| a fill that happened while the EA was off would show the wrong   |
+//| moment. No chart is ever opened, changed or closed.              |
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.10"
-#property description "Records stop and target changes and closing deals to a file for the journal, and sends the journal's alerts to the phone. Watches and warns only."
+#property version   "1.20"
+#property description "Records stop and target changes and closing deals to a file for the journal, sends the journal's alerts to the phone, and takes a chart picture at every fill. Watches and warns only."
 
 #define EVENTS_HEADER "#hamrah-events v1"
 #define NOTIFY_HEADER "#hamrah-notify-sent v1"
@@ -63,6 +78,11 @@
 // line is refused with its own log line, never silently.
 #define RETRY_SECONDS 5
 #define MAX_WAITING 10000
+// The chart pictures (5L-C): one fixed size, owner's ruling 2026-10-14, and a minute of
+// moves before a picture that will not reach the Common folder becomes a note.
+#define SHOT_WIDTH 1280
+#define SHOT_HEIGHT 720
+#define SHOT_ATTEMPTS 12
 
 const string RECORDER_DIR = "HamrahJournal\\";
 
@@ -88,10 +108,17 @@ string g_alerted_id = "";
 // The line this run has claimed in the sent file and is still trying to push.
 string g_claimed_id = "";
 
+// Pictures taken and not yet in the Common folder: the name (no extension), the moves
+// tried, and what a note would need if the move never succeeds.
+string g_shot_names[];
+int    g_shot_tries[];
+long   g_shot_times[];
+string g_shot_symbols[];
+
 //+------------------------------------------------------------------+
 int OnInit()
   {
-   PrintFormat("HamrahRecorder 1.10: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
+   PrintFormat("HamrahRecorder 1.20: started. Algo trading allowed for this EA = %s (V1: record this, it should be false). Phone notifications enabled in the terminal = %s.",
                MQLInfoInteger(MQL_TRADE_ALLOWED) ? "true" : "false",
                TerminalInfoInteger(TERMINAL_NOTIFICATIONS_ENABLED) ? "true" : "false");
    EventSetTimer(RETRY_SECONDS);
@@ -109,6 +136,9 @@ void OnDeinit(const int reason)
   {
    EventKillTimer();
    Flush();
+   MoveShots();
+   for(int i = 0; i < ArraySize(g_shot_names); i++)
+      PrintFormat("HamrahRecorder: removed before picture %s.png reached the Common folder; it is still in this terminal's MQL5 Files folder, under HamrahJournal, shots.", g_shot_names[i]);
    int left = ArraySize(g_waiting_line);
    if(left == 0)
       return;
@@ -122,6 +152,8 @@ void OnTimer()
   {
    if(ArraySize(g_waiting_line) > 0)
       Flush();
+   if(ArraySize(g_shot_names) > 0)
+      MoveShots();
    Heartbeat();
    SendOne();
   }
@@ -334,7 +366,131 @@ void OnTradeTransaction(const MqlTradeTransaction &trans,
       return;
      }
    if(trans.type == TRADE_TRANSACTION_DEAL_ADD)
+     {
       RecordExitDeal(trans.deal);
+      ShootDeal(trans.deal);
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| A fill, live: the M1 and the M5 picture of its symbol. A balance |
+//| row or a correction is not a fill, and has none.                 |
+//+------------------------------------------------------------------+
+void ShootDeal(const ulong deal)
+  {
+   if(!HistoryDealSelect(deal))
+      return;
+   long entry = HistoryDealGetInteger(deal, DEAL_ENTRY);
+   long type = HistoryDealGetInteger(deal, DEAL_TYPE);
+   if(type != DEAL_TYPE_BUY && type != DEAL_TYPE_SELL)
+      return;
+   string side = "";
+   if(entry == DEAL_ENTRY_IN)
+      side = "entry";
+   else
+      if(entry == DEAL_ENTRY_OUT || entry == DEAL_ENTRY_OUT_BY || entry == DEAL_ENTRY_INOUT)
+         side = "exit";
+   if(side == "")
+      return;
+   string symbol = HistoryDealGetString(deal, DEAL_SYMBOL);
+   long when = HistoryDealGetInteger(deal, DEAL_TIME);
+   long login = AccountInfoInteger(ACCOUNT_LOGIN);
+   Shoot(symbol, PERIOD_M1, "M1", login, deal, side, when);
+   Shoot(symbol, PERIOD_M5, "M5", login, deal, side, when);
+   MoveShots();
+  }
+
+//+------------------------------------------------------------------+
+//| The first open chart of this symbol at this timeframe, or -1.    |
+//+------------------------------------------------------------------+
+long ChartOf(const string symbol, const ENUM_TIMEFRAMES period)
+  {
+   for(long chart = ChartFirst(); chart >= 0; chart = ChartNext(chart))
+      if(ChartSymbol(chart) == symbol && ChartPeriod(chart) == period)
+         return(chart);
+   return(-1);
+  }
+
+//+------------------------------------------------------------------+
+//| One picture into this terminal's own folder, queued for the move |
+//| - or, when there is no such chart or the picture failed, a note. |
+//+------------------------------------------------------------------+
+void Shoot(const string symbol, const ENUM_TIMEFRAMES period, const string frame,
+           const long login, const ulong deal, const string side, const long when)
+  {
+   string name = StringFormat("%I64d-%I64u-%s-%s", login, deal, frame, side);
+   long chart = ChartOf(symbol, period);
+   if(chart < 0)
+     {
+      PrintFormat("HamrahRecorder: no %s chart of %s is open, so deal %I64u has no %s picture.", frame, symbol, deal, frame);
+      WriteShotNote(name, "no-chart", 0, when, symbol);
+      return;
+     }
+   ResetLastError();
+   if(!ChartScreenShot(chart, "HamrahJournal\\shots\\" + name + ".png", SHOT_WIDTH, SHOT_HEIGHT, ALIGN_RIGHT))
+     {
+      int error = GetLastError();
+      PrintFormat("HamrahRecorder: the %s picture of deal %I64u failed (error %d).", frame, deal, error);
+      WriteShotNote(name, "failed", error, when, symbol);
+      return;
+     }
+   int n = ArraySize(g_shot_names);
+   ArrayResize(g_shot_names, n + 1);
+   ArrayResize(g_shot_tries, n + 1);
+   ArrayResize(g_shot_times, n + 1);
+   ArrayResize(g_shot_symbols, n + 1);
+   g_shot_names[n] = name;
+   g_shot_tries[n] = 0;
+   g_shot_times[n] = when;
+   g_shot_symbols[n] = symbol;
+  }
+
+//+------------------------------------------------------------------+
+//| Each picture taken, moved into the Common folder - the journal's |
+//| side of it. Until the terminal has written the file the move     |
+//| fails; it is tried again on the timer, and after a minute of     |
+//| failures the picture becomes a note with the last error.         |
+//+------------------------------------------------------------------+
+void MoveShots()
+  {
+   for(int i = ArraySize(g_shot_names) - 1; i >= 0; i--)
+     {
+      string leaf = g_shot_names[i] + ".png";
+      ResetLastError();
+      bool moved = FileMove("HamrahJournal\\shots\\" + leaf, 0, "HamrahJournal\\shots\\" + leaf, FILE_COMMON | FILE_REWRITE);
+      int error = GetLastError();
+      if(!moved)
+        {
+         g_shot_tries[i]++;
+         if(g_shot_tries[i] < SHOT_ATTEMPTS)
+            continue;
+         PrintFormat("HamrahRecorder: picture %s did not reach the Common folder in %d attempts (error %d).", leaf, SHOT_ATTEMPTS, error);
+         WriteShotNote(g_shot_names[i], "failed", error, g_shot_times[i], g_shot_symbols[i]);
+        }
+      ArrayRemove(g_shot_names, i, 1);
+      ArrayRemove(g_shot_tries, i, 1);
+      ArrayRemove(g_shot_times, i, 1);
+      ArrayRemove(g_shot_symbols, i, 1);
+     }
+  }
+
+//+------------------------------------------------------------------+
+//| Why a picture is missing, beside where it would have been. A     |
+//| note that cannot be written is printed whole instead.            |
+//+------------------------------------------------------------------+
+void WriteShotNote(const string name, const string reason, const int error, const long when, const string symbol)
+  {
+   string line = StringFormat("v1,%s,%d,%I64d,%s,end", reason, error, when, symbol);
+   ResetLastError();
+   int handle = FileOpen("HamrahJournal\\shots\\" + name + ".txt",
+                         FILE_WRITE | FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_TXT | FILE_ANSI | FILE_COMMON);
+   if(handle == INVALID_HANDLE)
+     {
+      PrintFormat("HamrahRecorder: the note %s.txt could not be written (error %d): %s", name, GetLastError(), line);
+      return;
+     }
+   FileWriteString(handle, line + "\n");
+   FileClose(handle);
   }
 
 //+------------------------------------------------------------------+

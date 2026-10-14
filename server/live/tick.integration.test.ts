@@ -197,6 +197,25 @@ describe('a tick', () => {
     expect(deliver.mock.calls[0]?.[0].fired.map((alert) => alert.id).sort()).toEqual(today.map((alert) => alert.id).sort())
   })
 
+  /**
+   * 5L-C: what the look over the chart pictures answers is stored like every alert — on the broker's day, once — and
+   * the look is handed what has already fired, which is how a note it said is removed on the next tick (D-548).
+   */
+  it('stores the R21 the picture look answers, once, and hands that look the day’s alerts', async () => {
+    const r21 = { rule: 'R21' as const, level: 1 as const, subject: 'DEAL:387001234', step: 5, measured: { symbol: 'XAUUSD', frame: 'M5', side: 'entry', reason: 'no-chart', error: 0, deal: 387_001_234 } }
+    const looks: { login: number; fired: string[] }[] = []
+    const shots = { look: ({ login, fired }: { login: number; fired: readonly { rule: string }[] }) => (looks.push({ login, fired: fired.map((alert) => alert.rule).sort() }), [r21]) }
+    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver, shots })
+    await guard.tick()
+    await guard.tick()
+
+    expect(stored().filter((alert) => alert.rule === 'R21')).toEqual([{
+      account_id: accountId, broker_day: '2026-10-06', broker_time: '2026-10-06T14:00:00', day: '2026-10-06', occurred_at: '2026-10-06T14:30:00+03:30', ...r21,
+    }])
+    expect(looks.map((look) => look.login)).toEqual([LOGIN, LOGIN])
+    expect(looks[1]?.fired).toContain('R21')
+  })
+
   /** The review's SEVERE finding: with no terminal, or a login no account is bound to, what is still open must settle. */
   it('still settles the open pushes on a tick that finds no terminal, and one that finds an unbound login', async () => {
     live = { state: 'absent', reason: 'terminal' }

@@ -30,6 +30,12 @@ export function listLegsOfBrokerDay(db: Db, accountId: string, brokerDay: string
   return rows.map((row) => PyramidLegSchema.parse(row))
 }
 
+/** The legs already recorded: this broker day's, and those of the positions still open — one held across midnight. */
+export function listKnownLegs(db: Db, accountId: string, brokerDay: string, openPositionIds: readonly number[]): PyramidLegRow[] {
+  const rows = [...listLegsOfBrokerDay(db, accountId, brokerDay), ...listLegsOfPositions(db, accountId, openPositionIds)]
+  return [...new Map(rows.map((row) => [row.position_id, row])).values()]
+}
+
 /** The rows of the given positions, whatever day they were recorded on — a leg held across the broker's midnight. */
 export function listLegsOfPositions(db: Db, accountId: string, positionIds: readonly number[]): PyramidLegRow[] {
   if (positionIds.length === 0) return []

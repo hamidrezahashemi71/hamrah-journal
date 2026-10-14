@@ -126,7 +126,7 @@ export function DayPanel({
       {day !== null && <DayCaption day={day} />}
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
-      {day !== null && <CarryOver key={`${accountId}/${day}`} accountId={accountId} day={day} />}
+      {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
@@ -180,7 +180,7 @@ export function DayPanel({
       {/* The day's #review (DAY-REVIEW-1): after the cards and outside their list — it is not one of them. Asked again
           whenever a card of the day changes, which is how «تغییر بعد از مرور» appears after an edit. */}
       {day !== null && dayView.data !== null && (
-        <DayReview key={`${accountId}/${day}`} accountId={accountId} day={day} today={today} currency={currency} cardsStamp={dayView.data.cards.map((card) => card.updated_at).join('|')} />
+        <DayReview key={`review/${accountId}/${day}`} accountId={accountId} day={day} today={today} currency={currency} cardsStamp={dayView.data.cards.map((card) => card.updated_at).join('|')} />
       )}
       {day !== null && (
         <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />

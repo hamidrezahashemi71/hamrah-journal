@@ -81,6 +81,12 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     // A look that itself failed names no position (`recording.ts`): its own sentence, never one with two blanks in it.
     R19: () => (measured.reason === 'recording-failed' ? words.rule.R19failed : words.rule.R19(symbol, count('position'))),
     R20: () => words.rule.R20(symbol),
+    // A picture missing at a fill (5L-C): no chart of that timeframe open, or MetaTrader's error.
+    R21: () => {
+      const frame = textOf(measured, 'frame')
+      const side = measured.side === 'exit' ? words.shotSide.exit : measured.side === 'entry' ? words.shotSide.entry : MISSING
+      return measured.reason === 'failed' ? words.rule.R21failed(frame, symbol, side, count('error')) : words.rule.R21noChart(frame, symbol, side)
+    },
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }

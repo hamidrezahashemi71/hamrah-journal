@@ -48,6 +48,7 @@ const MEDIA_UNLINKERS: Readonly<Record<string, { calls: number; why: string }>> 
   'server/backup/restore.ts#restoreStoredBackup': { calls: 2, why: 'the files the replaced journal used, or a failed restore copied' },
   'server/http/app.ts#createApp': { calls: 1, why: 'an upload whose row failed: the files it just wrote' },
   'server/http/card-copy.ts#copyCard': { calls: 1, why: 'a paste that failed part-way: the copies it just wrote, never a source file (UX-4)' },
+  'server/live/shots.ts#createShotPass': { calls: 1, why: 'a chart picture whose row failed: the file it just wrote under media/ (5L-C, D-547)' },
 }
 
 /** Every other direct removal from disk — none of them under `media/`. */
@@ -58,6 +59,7 @@ const OTHER_REMOVERS: Readonly<Record<string, { calls: number; why: string }>> =
   'server/backup/store.ts#writeBackup': { calls: 2, why: 'a same-second backup folder, and its own temp folder' },
   'server/backup/store.ts#prune': { calls: 2, why: 'backups past BACKUPS_KEPT, and crashed temp folders' },
   'server/db/reset.ts#resetDataRoot': { calls: 2, why: 'db:reset, which refuses data/ unless its path is typed (D-202)' },
+  'server/live/shot-files.ts#createShotFiles': { calls: 1, why: 'a chart picture just taken onto its card, from MetaTrader’s Common shots folder — the EA’s out-tray, never under media/ (5L-C, D-547)' },
   'server/export/write-package.ts#writeDayPackage': { calls: 2, why: 'the AI package of one day being replaced, and its own temp folder — under the export root, never under the journal (D-542)' },
   'server/db/pre-migration-image.ts#imageBeforeMigrations': {
     calls: 3,
