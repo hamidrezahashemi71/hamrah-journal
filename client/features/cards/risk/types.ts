@@ -73,6 +73,12 @@ export interface RiskContext {
    * the balance is unknown, and a trade's typed volume is a fact that never needed it at all.
    */
   readonly balanceMinor: number | null
+  /**
+   * **The size's weight w** (CTX-1, D-560) — the calculator's alone: every volume sized from a budget is
+   * `round_down_to_step(base × w)`. Absent is 1.00 (a card's own form, which sizes nothing by the day's context).
+   * **`null` is "not known yet"**: no volume at all, rather than a moment of an unweighted one.
+   */
+  readonly weightBp?: number | null | undefined
 }
 
 /**

@@ -77,8 +77,12 @@ const words: Words<typeof en> = {
       sentence('بازهٔ خبر: ', ltr(`${currency} ${event}`), ' ساعت ', ltr(local), ' — تا ', ltr(until), '.'),
     R24: (symbol: string, side: string, quote: string, level: string, note: string | null): ReactNode =>
       sentence(ltr(symbol), ': ', ltr(side), ' به ', ltr(quote), ' رسید — هشدار قیمت شما روی ', ltr(level), '.', note === null ? '' : ` «${note}»`),
+    R25: (symbol: string, side: string, context: string, lots: string, allowed: string): ReactNode =>
+      sentence(ltr(symbol), ' ', side, ' ', ltr(lots), ' لات خلاف کانتکست روز (', context, ') — کانتکست تا ', ltr(allowed), ' لات اجازه می‌دهد.'),
+    R26: (symbol: string, side: string): ReactNode => sentence(ltr(symbol), ' ', side, ' بدون تعیین کانتکست روز باز شد.'),
     other: (rule: string): ReactNode => sentence('قانون ', ltr(rule), ' فعال شد.'),
   },
+  dayContext: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج' },
   shotSide: { entry: 'ورود', exit: 'خروج' },
   // §48 — what R17 names as still missing on a closed trade. «طبق پلن؟» is his ruling (2026-10-11), over «پاسخ پلن».
   missing: { reason: 'دلیل', setup: 'ستاپ', adherence: 'طبق پلن؟' },
@@ -177,6 +181,15 @@ const words: Words<typeof en> = {
     maxAdds: 'حداکثر افزایش حجم در هر پیرامید',
     maxAddsHint: '2 یعنی سه لِگ. خانهٔ خالی یعنی این قانون غیرفعال است.',
     maxAddsError: 'عدد صحیحی بین 0 و 10 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن قانون خالی بگذارید.',
+    ctxWith: 'وزن حجم هم‌جهت با کانتکست روز',
+    ctxWithHint: 'خرید در روز صعودی، فروش در روز نزولی. 1.00 یعنی حجم کامل.',
+    ctxRange: 'وزن حجم در روز رنج',
+    ctxRangeHint: 'هر جهتی در روز رنج.',
+    ctxAgainst: 'وزن حجم خلاف کانتکست روز',
+    ctxAgainstHint: 'خرید در روز نزولی، فروش در روز صعودی.',
+    newsWeight: 'وزن حجم نزدیک خبر مهم',
+    newsWeightHint: 'تا 30 دقیقه پیش و پس از انتشار یک خبر پراهمیت روی یکی از ارزهای نماد.',
+    weightError: 'وزنی بین 0.00 و 1.00 وارد کنید، مثلاً 0.75.',
     autoRecord: 'ثبت خودکار معامله‌ها از متاتریدر',
     autoRecordHint: 'با باز شدن هر معامله یک #trade و با هر خروج یک #result. نوشتن دلیل با خود شماست.',
     save: 'ذخیرهٔ آستانه‌ها',

@@ -35,6 +35,7 @@ const AT = '2026-10-12T12:16:38+03:30'
 const MINE = {
   no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
   budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, max_adds: 1, auto_record: 0 as const,
+  ctx_with_bp: 9_000, ctx_range_bp: 6_000, ctx_against_bp: 4_000, news_weight_bp: 7_000,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({

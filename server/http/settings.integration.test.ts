@@ -51,9 +51,9 @@ const read = async <T>(path: string): Promise<T> => (await (await app.request(pa
 const setups = (): Promise<SetupInUse[]> => read<SetupInUse[]>('/api/setups')
 const sources = (): Promise<AiSourceInUse[]> => read<AiSourceInUse[]>('/api/ai-sources')
 const asInput = (setup: Setup, change: Partial<SetupInput> = {}): SetupInput => ({
-  name: setup.name ?? '', version: setup.version ?? '', description: setup.description, own_exit_plan: setup.own_exit_plan, checklist: setup.checklist, ...change,
+  name: setup.name ?? '', version: setup.version ?? '', description: setup.description, own_exit_plan: setup.own_exit_plan, rr_min_hundredths: setup.rr_min_hundredths, checklist: setup.checklist, ...change,
 })
-const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
+const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, rr_min_hundredths: null, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
 
 async function account(): Promise<string> {
   const response = await app.request('/api/accounts', json('POST', { name: 'Alpari demo', account_type: 'PROP', broker: 'FTMO', opened_on: '2026-09-01', initial_balance_minor: 1_000_000 }))

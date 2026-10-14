@@ -9,6 +9,7 @@ import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
+import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
 import { collapseRepeats, sameAs, textOfNode } from './collapse.ts'
@@ -55,6 +56,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const live = day === today
   const { data, reload } = useAlerts(accountId, day, live)
   useRecorded(live ? (data?.guard ?? null) : null, accountId, onRecorded)
+  const weights = useWeightInputs(accountId, data?.guard ?? null) // what the panel's sizes are weighted by (CTX-1)
   if (data === null) return null
 
   const status = live ? guardLine(data.guard, accountId, words) : null
@@ -92,7 +94,8 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       {lookouts.map(({ key, line }) => <p key={key} className={styles.status} data-lookout={key}>{line}</p>)}
       {/* The size of the next entry (5L-B2): today, while the guard is watching this account. It writes nothing. */}
       {live && data.guard.state === 'watching' && data.guard.account_id === accountId && (
-        <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} accountName={accountName} currency={currency} />
+        <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} accountName={accountName} currency={currency}
+          weights={weights} balanceAtDayStartMinor={data.guard.balance_at_day_start_minor} />
       )}
       {data.alerts.length > 0 && (
         <ul className={styles.alerts} role={live ? 'log' : undefined}>

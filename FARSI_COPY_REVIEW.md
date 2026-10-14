@@ -2505,7 +2505,7 @@ server sentence does (D-159).
 4. «فعال‌سازی دوباره» — as proposed.
 5. The three level names — approved.
 
-## 62. The account header tile (HEADER-1, D-558) — **PROPOSED, awaiting the owner's ruling**
+## 62. The account header tile (HEADER-1, D-558) — **APPROVED by the owner, 2026-10-14** (his rulings in CTX-1's brief: Q1 keep «$100,000.00» with its cents; Q2 approved; Q3 keep the tooltip)
 
 The month header's balance tile, after his reference layout: titled with the account's name, the balance with its
 currency symbol («$105,303.17»), its change since the start beside it in green or red («+5.30%»), and two muted lines
@@ -2514,12 +2514,53 @@ and the percentages are isolated left to right, so the sign stays in front of th
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| journal `header.change` — **PROPOSED** | the tooltip of the change % | Change since the start, deposits and withdrawals left out | تغییر از شروع، بدون واریز و برداشت |
+| journal `header.change` — APPROVED | the tooltip of the change % | Change since the start, deposits and withdrawals left out | تغییر از شروع، بدون واریز و برداشت |
 | journal `header.start` — **his own word** | the first muted line, before the initial balance | Started at $100,000.00 | شروع از $100,000.00 |
 | journal `header.fromPeak` — **his own word** | the second muted line, before the drawdown and its % | From peak $1,200.00 · 1.18% | از سقف $1,200.00 · 1.18% |
-| journal `header.peakOn(day, jalali)` — **PROPOSED** | that line's tooltip | Peak: end of 2026-10-01 (9 مهر) | سقف: پایان 2026-10-01 (9 مهر) |
+| journal `header.peakOn(day, jalali)` — APPROVED | that line's tooltip | Peak: end of 2026-10-01 (9 مهر) | سقف: پایان 2026-10-01 (9 مهر) |
+
+**The questions, answered (CTX-1's brief):**
+1. The start reads «$100,000.00», with cents, as every amount in the journal does — **kept, with cents.**
+2. «سقف: پایان 2026-10-01 (9 مهر)» for the tooltip — **approved.**
+3. «تغییر از شروع، بدون واریز و برداشت» for the change's tooltip — **kept.**
+
+## 63. «کانتکست روز», the size's weight, R25 / R26 and a setup's least R:R (CTX-1, migration 0033, D-559…D-563) — **PROPOSED, awaiting the owner's ruling**
+
+صعودی / نزولی / رنج / «تعیین نشده» / «ریسک پایه» / «ریسک وزنی» / «پیشنهاد از آمار» are **his own words** from the brief;
+everything else is proposed. Every figure, weight and percentage stays Latin. The words are in
+`client/features/day-context/locale/fa.ts`, `client/features/live-guard/locale/fa.ts` (the guard form and R25/R26),
+`client/features/sizing/locale/fa.ts`, `client/features/settings/locale/fa.ts`, `client/features/day-review/locale/fa.ts`
+and `client/features/accounts/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| day-context `title` — his word | the header toggle's label | Day context | کانتکست روز |
+| day-context `context.UP / DOWN / RANGE` — his words | the three choices | Up / Down / Range | صعودی / نزولی / رنج |
+| day-context `unset` — his word | beside the toggle, no call yet | Not set | تعیین نشده |
+| day-context `note` — **PROPOSED** | the reason box after a choice | Why? (optional) | چرا؟ (اختیاری) |
+| day-context `set` / `cancel` — **PROPOSED** | the two buttons beside the reason | Set / Cancel | ثبت / انصراف |
+| day-context `pastDay` — **PROPOSED** | a past day with no call | Only the current day's context can be set. | فقط کانتکست روز جاری را می‌توان تعیین کرد. |
+| day-context `noClock` — **PROPOSED** | an account whose broker clock is not yet measured | Not yet: the broker's clock has not been measured for this account. Sync a day with MetaTrader first. | هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید. |
+| day-context `saveError` — **PROPOSED** | a call not saved | Not saved — try again. | ذخیره نشد — دوباره امتحان کنید. |
+| day-context `weight.baseRisk` / `weightedRisk` — his words | the size's readout | Base risk / Weighted risk | ریسک پایه / ریسک وزنی |
+| day-context `weight.ctx` / `news` / `drawdown` / `total` — **PROPOSED** | the readout's terms | Context / News / Drawdown / w | کانتکست / خبر / افت سرمایه / وزن |
+| day-context `weight.alignment.*` — **PROPOSED** | why w_ctx is what it is | with the context / range day / against the context / context not set | هم‌جهت با کانتکست / روز رنج / خلاف کانتکست / کانتکست تعیین نشده |
+| day-context `weight.newsNone` / `newsEvent` / `newsUnknown` — **PROPOSED** | why w_news is what it is | no release near / high-impact USD within 30 min / unknown — calendar not read | خبری نزدیک نیست / خبر پراهمیت USD تا 30 دقیقه / نامعلوم — تقویم خوانده نشده |
+| day-context `weight.drawdownOff` / `On` / `Inside` / `Unknown` — **PROPOSED** | why w_dd is what it is | not in drawdown / in drawdown (rule 15c) / already in the per-trade limit / unknown — guard not reading | در افت سرمایه نیست / در افت سرمایه (قانون 15c) / در سقف هر معامله اعمال شده / نامعلوم — نگهبان نمی‌خواند |
+| day-context `weight.unsetReminder` — **PROPOSED** (his «تعیین نشده») | beside every size on a day with no call | Day context not set — weight 1.00. | کانتکست روز تعیین نشده — وزن 1.00. |
+| day-context `weight.unknownWeights` — **PROPOSED** | the weights could not be read | The weights could not be read — no size until they are. | وزن‌ها خوانده نشد — تا خوانده نشوند حجمی داده نمی‌شود. |
+| day-context `suggestion.offer` — his «پیشنهاد از آمار» | beside his v1 weight, at 20+ trades a bucket | Suggested by your trades for range: 0.42 (n=20) | پیشنهاد از آمار برای رنج: 0.42 (n=20) |
+| live-guard `settings.ctxWith` / `ctxRange` / `ctxAgainst` / `newsWeight` — **PROPOSED** | the guard form's four weight boxes | Size weight with / on a range day / against the day's context / near high-impact news | وزن حجم هم‌جهت با کانتکست روز / در روز رنج / خلاف کانتکست روز / نزدیک خبر مهم |
+| live-guard `settings.*Hint`, `weightError` — **PROPOSED** | under each box | (see the file) | خرید در روز صعودی، فروش در روز نزولی. 1.00 یعنی حجم کامل. · … · وزنی بین 0.00 و 1.00 وارد کنید، مثلاً 0.75. |
+| live-guard `rule.R25` — **PROPOSED** | the alert row | XAUUSD Long 0.06 lot against the day's context (down) — the context allows 0.05 lot. | XAUUSD خرید 0.06 لات خلاف کانتکست روز (نزولی) — کانتکست تا 0.05 لات اجازه می‌دهد. |
+| live-guard `rule.R26` — **PROPOSED** | the alert row | XAUUSD Long opened with no day context set. | XAUUSD خرید بدون تعیین کانتکست روز باز شد. |
+| sizing `rrMin` — **PROPOSED** | beside the computed R:R | minimum 1.00 (setup) / (account) | حداقل 1.00 (ستاپ) / (حساب) |
+| settings `setups.rrMin` / `rrMinHint` / `rrMinError` — **PROPOSED** | the setup form's new box | Minimum R:R of this version | حداقل R:R این نسخه |
+| day-review `facts.context` / `contextUnset` — **PROPOSED** | a row of the frozen facts | Day context / Not set | کانتکست روز / تعیین نشده |
+| accounts `delete.contexts` — **PROPOSED** | the delete confirmation | It also deletes 3 day-context calls. | این کار 3 کانتکست روز را هم حذف می‌کند. |
 
 **The questions:**
-1. The start reads «$100,000.00», with cents, as every amount in the journal does — or without the «.00» as in your reference?
-2. «سقف: پایان 2026-10-01 (9 مهر)» for the tooltip — clear that the high is measured at the end of that day?
-3. «تغییر از شروع، بدون واریز و برداشت» for the change's tooltip — needed, or leave the change without one?
+1. «افت سرمایه» for the drawdown term, and «در سقف هر معامله اعمال شده» for the panel's note that 15c's halving is already in the per-trade limit — clear?
+2. «وزن» for w in the readout («وزن 0.50»), or keep the Latin «w»?
+3. «خلاف کانتکست» / «هم‌جهت با کانتکست» for against / with — or your own words?
+4. The delete line counts calls («3 کانتکست روز» for a day changed twice): count calls, or days?

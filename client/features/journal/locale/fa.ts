@@ -19,7 +19,7 @@ const fa = {
     today: 'امروز',
     balance: 'موجودی',
     unavailable: 'در دسترس نیست',
-    /** §62, PROPOSED. */
+    /** §62 — APPROVED by the owner, 2026-10-14 (CTX-1's brief: the start with its cents, both tooltips kept). */
     change: 'تغییر از شروع، بدون واریز و برداشت',
     start: 'شروع از',
     fromPeak: 'از سقف',

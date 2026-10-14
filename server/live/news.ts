@@ -1,6 +1,6 @@
 import { DAY_SECONDS, brokerDayOfUnix } from '../../shared/broker-day.ts'
 import type { Alert, Fired } from '../../shared/live-guard/facts.ts'
-import { calendarFileOf, currenciesOf, parseCalendar, type CalendarEvent } from '../../shared/news/calendar.ts'
+import { NEWS_WEIGHT_WINDOW_MINUTES, activeCurrencies, calendarFileOf, currenciesOf, parseCalendar, type CalendarEvent } from '../../shared/news/calendar.ts'
 import { newsAlerts } from '../../shared/news/news-alerts.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
@@ -38,11 +38,18 @@ export interface NewsPass {
   look(input: { readonly account: Account; readonly login: number; readonly brokerNow: number; readonly fired: readonly Fired[] }): Alert[]
   /** What the last look found of the calendar. */
   calendar(): CalendarState
+  /**
+   * The currencies with a high-impact release within ±30 minutes at the last look — w_news's input (CTX-1, D-560). Null
+   * unless the calendar is `fresh`: a missing or stale file says nothing about the next half hour, and the sizing
+   * shows «نامعلوم» rather than an all-clear.
+   */
+  active(): readonly string[] | null
 }
 
 export function createNewsPass(deps: NewsPassDeps): NewsPass {
   const lastWhole = new Map<number, { written_unix: number; events: readonly CalendarEvent[] }>()
   let state: CalendarState = 'none'
+  let active: readonly string[] | null = null
   let reportedFor: string | null = null
   const reportOnce = (key: string, cause: unknown): void => {
     if (reportedFor === key) return
@@ -70,8 +77,9 @@ export function createNewsPass(deps: NewsPassDeps): NewsPass {
   return {
     look({ account, login, brokerNow, fired }) {
       const calendar = read(login)
-      if (calendar === null) return ((state = 'none'), [])
+      if (calendar === null) return ((state = 'none'), (active = null), [])
       state = brokerNow - calendar.written_unix > STALE_AFTER_SECONDS ? 'stale' : 'fresh'
+      active = state === 'fresh' ? activeCurrencies(calendar.events, brokerNow, NEWS_WEIGHT_WINDOW_MINUTES) : null
 
       const currencies = new Set(listInstruments(deps.db, account.id).flatMap((instrument) => currenciesOf(instrument.symbol)))
       if (currencies.size === 0) return []
@@ -84,5 +92,6 @@ export function createNewsPass(deps: NewsPassDeps): NewsPass {
       })
     },
     calendar: () => state,
+    active: () => active,
   }
 }

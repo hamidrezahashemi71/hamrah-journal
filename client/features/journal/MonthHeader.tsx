@@ -8,6 +8,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { ClockNotice } from '../clock-notice/ClockNotice.tsx'
+import { ContextToggle } from '../day-context/ContextToggle.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
 import { jalaliDayLabel, jalaliMonthRange } from './jalali.ts'
@@ -28,6 +29,8 @@ import styles from './MonthHeader.module.css'
  */
 interface MonthHeaderProps {
   month: string
+  /** The day the page is on — the selected tab, or today — whose context the header shows and sets (CTX-1). */
+  day: string
   view: Resource<MonthView>
   /** The balance against MetaTrader's (23B-2), with the account its "sync what's missing" acts on — null until it loads. */
   reconciliation: Resource<Reconciliation>
@@ -42,7 +45,7 @@ interface MonthHeaderProps {
   ref?: Ref<HTMLElement>
 }
 
-export function MonthHeader({ month, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
+export function MonthHeader({ month, day, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
   const performance = view.data?.performance ?? null
 
@@ -87,6 +90,8 @@ export function MonthHeader({ month, view, reconciliation, clockChanges, account
         important derived number in the app must not look like it is still thinking when it has
         actually given up.
       */}
+      {/* «کانتکست روز» beside the balance tile (CTX-1): every size the calculator and the panel give is weighted by it. */}
+      {account !== null && <ContextToggle accountId={account.id} day={day} />}
       <div className={styles.balance}>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
         <span className={styles.balanceLabel} dir="auto">{account?.name ?? words.balance}</span>

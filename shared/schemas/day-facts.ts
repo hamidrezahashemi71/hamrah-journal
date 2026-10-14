@@ -1,0 +1,168 @@
+import { z } from 'zod'
+
+import { MISTAKE_IDS } from '../mistakes/index.ts'
+import { AlertLevelSchema } from './alert-event.ts'
+import { ContextNoteSchema, DayContextValueSchema } from './day-context.ts'
+import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, SymbolSchema } from './primitives.ts'
+import { SetupIdSchema } from './setup.ts'
+import { PlanAdherenceSchema } from './trade-review.ts'
+
+/**
+ * **A day's computed facts, as the daily review freezes them** — moved out of `day-review.ts` whole, unchanged, when
+ * version 2 needed room beside version 1 (CTX-1). The rules of their shape are that file's header: every figure with
+ * its `n`, absence `null`, integers only, and **a version bump adds a schema beside the old one, never replaces it**.
+ *
+ * - **v1** (DAY-REVIEW-1, D-541): every snapshot taken before CTX-1. Parsed on every read and in every backup, forever.
+ * - **v2** (CTX-1, D-562): v1 and the day's context — every call he made, in order, and the one it ended on.
+ */
+export const DAY_FACTS_VERSION = 2
+
+const Count = z.int().nonnegative()
+
+/** Whose analysis a plan was drawn from: his own, an AI's (named when the card names one), or no analysis at all. */
+export const AnalysisSourceSchema = z.discriminatedUnion('how', [
+  z.strictObject({ how: z.literal('none') }),
+  z.strictObject({ how: z.literal('own') }),
+  z.strictObject({ how: z.literal('ai'), source_id: IdSchema.nullable(), name: z.string().nullable() }),
+])
+export type AnalysisSource = z.infer<typeof AnalysisSourceSchema>
+
+/** `none`: the trade names no setup, or its setup has no checklist — there was nothing to answer. */
+export const ChecklistStateSchema = z.enum(['complete', 'incomplete', 'unanswered', 'none'])
+export type ChecklistState = z.infer<typeof ChecklistStateSchema>
+
+/** One position: a `#trade` card. A pyramid's legs are positions of their own, and each is a row. */
+export const TradeFactSchema = z.strictObject({
+  card_id: IdSchema,
+  occurred_at: IsoInstantSchema,
+  symbol: SymbolSchema.nullable(),
+  direction: DirectionSchema.nullable(),
+  pyramid_id: z.string().nullable(),
+  leg_index: z.int().nullable(),
+  /** `open`: no card settles it yet. Its net and R are then null — not zero. */
+  state: z.enum(['open', 'closed']),
+  net_minor: MinorAmountSchema.nullable(),
+  r_hundredths: z.int().nullable(),
+  mfe_r_hundredths: z.int().nullable(),
+  mae_r_hundredths: z.int().nullable(),
+  exit_efficiency_bp: z.int().nullable(),
+  /** The setup it is read under — its own, or its pyramid's first leg's. `NONE` is his decision "no setup". */
+  setup_id: SetupIdSchema.nullable(),
+  setup_inherited: z.boolean(),
+  checklist: ChecklistStateSchema,
+  /** Null: he has not answered "followed my plan?" — never read as no. */
+  adherence: PlanAdherenceSchema.nullable(),
+  mistake_tags: z.array(z.enum(MISTAKE_IDS)),
+  has_reason: z.boolean(),
+  from_plan: z.boolean(),
+  analysis_source: AnalysisSourceSchema,
+  /** Whether it was opened inside his allowed hours. Null: he has set no hours. */
+  in_window: z.boolean().nullable(),
+})
+export type TradeFact = z.infer<typeof TradeFactSchema>
+
+export const PlanStateSchema = z.enum(['filled', 'not_taken', 'closed', 'open'])
+/** What became of a filled plan's trade. `not_read`: a close whose reason MetaTrader was never asked for. */
+export const PlanOutcomeSchema = z.enum(['target', 'stop', 'other', 'mixed', 'open', 'not_read'])
+export type PlanState = z.infer<typeof PlanStateSchema>
+export type PlanOutcome = z.infer<typeof PlanOutcomeSchema>
+
+export const PlanFactSchema = z.strictObject({
+  card_id: IdSchema,
+  occurred_at: IsoInstantSchema,
+  symbol: SymbolSchema.nullable(),
+  direction: DirectionSchema.nullable(),
+  group_id: IdSchema.nullable(),
+  label: z.string().nullable(),
+  state: PlanStateSchema,
+  /** Null unless it filled. */
+  outcome: PlanOutcomeSchema.nullable(),
+  analysis_source: AnalysisSourceSchema,
+})
+export type PlanFact = z.infer<typeof PlanFactSchema>
+
+/** The "analysis accuracy" row, one per source: of the plans drawn from it, how many filled, and what they came to. */
+export const SourceAccuracySchema = z.strictObject({
+  source: AnalysisSourceSchema,
+  plans_n: Count,
+  filled_n: Count,
+  target_n: Count,
+  stop_n: Count,
+  /** Filled, and neither a clean target nor a clean stop: other, mixed, still open, or not read. */
+  undecided_n: Count,
+})
+
+export const AlertCountSchema = z.strictObject({
+  rule: z.string(),
+  level: AlertLevelSchema,
+  n: z.int().positive(),
+  first_broker_time: BrokerTimeSchema,
+  last_broker_time: BrokerTimeSchema,
+})
+
+export const DayFactsV1Schema = z.strictObject({
+  facts_version: z.literal(1),
+  day: LocalDaySchema,
+  trades: z.strictObject({
+    n: Count,
+    closed_n: Count,
+    /** The closed trades' net, summed; null when none is closed. */
+    net_minor: MinorAmountSchema.nullable(),
+    /** The sum of R over the `r_n` trades that have one; null when none has. */
+    r_sum_hundredths: z.int().nullable(),
+    r_n: Count,
+    rows: z.array(TradeFactSchema),
+  }),
+  process: z.strictObject({
+    n: Count,
+    setup_named_n: Count,
+    checklist: z.strictObject({ complete: Count, incomplete: Count, unanswered: Count, none: Count }),
+    adherence: z.strictObject({ yes: Count, partly: Count, no: Count, unanswered: Count }),
+    mistakes: z.array(z.strictObject({ tag: z.enum(MISTAKE_IDS), n: z.int().positive() })),
+    without_reason_n: Count,
+  }),
+  /** **Only what was logged.** Every figure is lifted from a row the guard wrote; one it did not write is null. */
+  risk: z.strictObject({
+    profit_lock: z
+      .strictObject({ trigger_day_pnl_minor: MinorAmountSchema, peak_day_pnl_minor: MinorAmountSchema, last_day_pnl_minor: MinorAmountSchema })
+      .nullable(),
+    alerts_n: Count,
+    alerts: z.array(AlertCountSchema),
+    balance_at_day_start_minor: MinorAmountSchema.nullable(),
+    daily_budget_minor: MinorAmountSchema.nullable(),
+    /** The most of the budget an alert saw used, and the most open risk one saw — each from the alerts that fired. */
+    budget_used_max_minor: MinorAmountSchema.nullable(),
+    open_risk_max_minor: MinorAmountSchema.nullable(),
+  }),
+  plans: z.strictObject({
+    n: Count,
+    filled_n: Count,
+    not_taken_n: Count,
+    closed_n: Count,
+    open_n: Count,
+    rows: z.array(PlanFactSchema),
+    by_source: z.array(SourceAccuracySchema),
+  }),
+  time: z.strictObject({
+    /** His allowed hours as minutes of his own day; null when he has set none. */
+    window: z.strictObject({ from_minute: z.int(), to_minute: z.int() }).nullable(),
+    inside_n: Count,
+    outside_n: Count,
+  }),
+})
+export type DayFactsV1 = z.infer<typeof DayFactsV1Schema>
+
+/** One call of the day, as the snapshot keeps it: what, when, and his reason. */
+export const ContextCallFactSchema = z.strictObject({ context: DayContextValueSchema, set_at: IsoInstantSchema, note: ContextNoteSchema })
+
+/** v2: v1 and the day's context. `final` is the last call, or null — the day was never given one. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV1Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  context: z.strictObject({ changes: z.array(ContextCallFactSchema), final: DayContextValueSchema.nullable() }),
+})
+export type DayFacts = z.infer<typeof DayFactsSchema>
+
+/** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
+export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsSchema])
+export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

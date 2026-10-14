@@ -4,7 +4,8 @@ import { hasPosition } from '../../../shared/card-kinds/position.ts'
 import { formatMinorForInput } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { DayFacts, DayReview, DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
+import type { DayContext } from '../../../shared/schemas/day-context.ts'
+import type { DayReview, DayReviewSnapshot, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { setupName, sourceText } from './csv.ts'
 
@@ -26,6 +27,8 @@ export interface DayExport {
   readonly images: Readonly<Record<string, readonly string[]>>
   readonly priceScaleOf: (symbol: string | null) => number | null
   readonly setups: readonly Setup[]
+  /** The day's context calls, in the order he made them (CTX-1) — read now, as the cards are. */
+  readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
@@ -53,6 +56,7 @@ export function dayMarkdown(input: DayExport): string {
     '> - One day is not a pattern: draw no rate and no trend from this file alone.',
     '> - Every number you state must match a number written here.',
     '',
+    ...contextSection(input.contexts),
     ...reviewSection(input),
     '## Cards, in time order',
     '',
@@ -64,6 +68,17 @@ export function dayMarkdown(input: DayExport): string {
     '',
   ]
   return lines.join('\n')
+}
+
+/** His call on the day's direction, and every change of it with its time — a fill is judged by the call in force then. */
+const CONTEXT_WORDS = { UP: 'up', DOWN: 'down', RANGE: 'range' } as const
+const callLine = (call: Pick<DayContext, 'context' | 'set_at' | 'note'>): string =>
+  `- ${CONTEXT_WORDS[call.context]}, set ${call.set_at}${call.note === '' ? '' : ` — his reason: ${call.note}`}`
+
+function contextSection(contexts: DayExport['contexts']): string[] {
+  if (contexts.length === 0) return ['## Day context', '', 'Not set: he gave this day no context, so no position was weighted by one.', '']
+  const final = contexts.at(-1)
+  return ['## Day context', '', `The day ended as ${final === undefined ? 'not set' : CONTEXT_WORDS[final.context]}. Every call he made, in order (n=${String(contexts.length)}):`, '', ...contexts.map(callLine), '']
 }
 
 function reviewSection({ review, snapshot, changedAfterReview, currency }: DayExport): string[] {
@@ -92,7 +107,7 @@ function reviewSection({ review, snapshot, changedAfterReview, currency }: DayEx
 const money = (minor: number | null, currency: string): string => (minor === null ? NOT_MEASURED : `${formatMinorForInput(minor)} ${currency}`)
 const inR = (hundredths: number): string => `${formatScaled(hundredths, HUNDREDTHS)} R`
 
-export function factLines(facts: DayFacts, currency: string): string[] {
+export function factLines(facts: StoredDayFacts, currency: string): string[] {
   const { trades, process, risk, plans, time } = facts
   const n = process.n
   return [
@@ -108,6 +123,8 @@ export function factLines(facts: DayFacts, currency: string): string[] {
     `- Plans: written ${String(plans.n)}, filled ${String(plans.filled_n)}, not taken ${String(plans.not_taken_n)}, not filled ${String(plans.closed_n)}, open ${String(plans.open_n)}.`,
     ...plans.by_source.map((row) => `- Analysis accuracy — ${row.source.how === 'none' ? 'no analysis' : sourceText(row.source)}: plans ${String(row.plans_n)}, filled ${String(row.filled_n)}, reached target ${String(row.target_n)}, hit stop ${String(row.stop_n)}, undecided ${String(row.undecided_n)}.`),
     `- Entries: ${time.window === null ? 'no allowed hours set' : `inside allowed hours ${String(time.inside_n)}, outside ${String(time.outside_n)}`}.`,
+    // v2 (CTX-1) froze the day's context too; a v1 snapshot predates it and says nothing of one.
+    ...(facts.facts_version === 1 ? [] : [`- Day context: ${facts.context.final === null ? 'not set' : CONTEXT_WORDS[facts.context.final]} (calls n=${String(facts.context.changes.length)}).`]),
   ]
 }
 

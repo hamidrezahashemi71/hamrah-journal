@@ -49,9 +49,15 @@ const words = {
     R23: (currency: string, event: string, local: string, until: string): ReactNode => `News window: ${currency} ${event} at ${local} — until ${until}.`,
     R24: (symbol: string, side: string, quote: string, level: string, note: string | null): ReactNode =>
       `${symbol}: the ${side} reached ${quote} — your price alert at ${level}.${note === null ? '' : ` “${note}”`}`,
+    /** CTX-1 — `FARSI_COPY_REVIEW.md` §63, PROPOSED. */
+    R25: (symbol: string, side: string, context: string, lots: string, allowed: string): ReactNode =>
+      `${symbol} ${side} ${lots} lot against the day’s context (${context}) — the context allows ${allowed} lot.`,
+    R26: (symbol: string, side: string): ReactNode => `${symbol} ${side} opened with no day context set.`,
     /** A rule this screen has no sentence for yet: named, never hidden. */
     other: (rule: string): ReactNode => `Rule ${rule} fired.`,
   },
+  /** The day's context, as R25 names it (CTX-1). */
+  dayContext: { UP: 'up', DOWN: 'down', RANGE: 'range' },
   /** Which fill R21's picture was for. */
   shotSide: { entry: 'entry', exit: 'exit' },
   /** What R17 names as still missing on a closed trade (session 6) — only the ones that are. */
@@ -147,6 +153,15 @@ const words = {
     maxAdds: 'Max adds per pyramid',
     maxAddsHint: '2 is three legs. An empty box switches the rule off.',
     maxAddsError: 'Enter a whole number from 0 to 10, like 2 — or leave it empty to switch the rule off.',
+    ctxWith: 'Size weight with the day’s context',
+    ctxWithHint: 'Long on an up day, short on a down day. 1.00 is the full size.',
+    ctxRange: 'Size weight on a range day',
+    ctxRangeHint: 'Either direction on a range day.',
+    ctxAgainst: 'Size weight against the day’s context',
+    ctxAgainstHint: 'Long on a down day, short on an up day.',
+    newsWeight: 'Size weight near high-impact news',
+    newsWeightHint: 'Within 30 minutes either side of a high-impact release on one of the symbol’s currencies.',
+    weightError: 'Enter a weight from 0.00 to 1.00, like 0.75.',
     autoRecord: 'Record trades from MetaTrader automatically',
     autoRecordHint: 'A #trade when a position opens and a #result at each exit. The reason stays yours to write.',
     save: 'Save thresholds',

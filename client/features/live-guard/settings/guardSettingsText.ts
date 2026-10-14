@@ -25,6 +25,11 @@ export interface GuardSettingsTexts {
   rollover: string
   /** The most adds one pyramid may have (5L-B2). */
   maxAdds: string
+  /** The size's weights (CTX-1, D-560), typed as he says them: `0.75`. Never empty — a weight is always a number. */
+  ctxWith: string
+  ctxRange: string
+  ctxAgainst: string
+  newsWeight: string
 }
 
 /** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
@@ -47,6 +52,10 @@ const BOX_OF: Record<Threshold, keyof GuardSettingsTexts> = {
   lock_level_bp: 'lockLevel',
   rollover_minute: 'rollover',
   max_adds: 'maxAdds',
+  ctx_with_bp: 'ctxWith',
+  ctx_range_bp: 'ctxRange',
+  ctx_against_bp: 'ctxAgainst',
+  news_weight_bp: 'newsWeight',
 }
 
 /**
@@ -59,6 +68,14 @@ function stepOf(field: keyof typeof GUARD_BOUNDS, unit: 'whole' | 'percent'): St
   return { scale: unit === 'whole' ? 1 : 100, step: unit === 'whole' ? 1 : PERCENT_STEP, min, max, start: DEFAULT_GUARD_SETTINGS[field] ?? min }
 }
 
+/** A weight's box steps in hundredths of the weight — 0.05 a press — between the schema's own 0 and 1.00. */
+type WeightField = 'ctx_with_bp' | 'ctx_range_bp' | 'ctx_against_bp' | 'news_weight_bp'
+const BP_PER_HUNDREDTH = 100
+function weightStepOf(field: WeightField): StepSpec {
+  const { min, max } = GUARD_BOUNDS[field]
+  return { scale: 100, step: 5, min: Math.floor(min / BP_PER_HUNDREDTH), max: Math.floor(max / BP_PER_HUNDREDTH), start: Math.floor(DEFAULT_GUARD_SETTINGS[field] / BP_PER_HUNDREDTH) }
+}
+
 export const STEP_OF: Partial<Record<keyof GuardSettingsTexts, StepSpec>> = {
   noStopSeconds: stepOf('no_stop_seconds', 'whole'),
   revengeMinutes: stepOf('revenge_minutes', 'whole'),
@@ -68,12 +85,18 @@ export const STEP_OF: Partial<Record<keyof GuardSettingsTexts, StepSpec>> = {
   lockTrigger: stepOf('lock_trigger_bp', 'percent'),
   lockLevel: stepOf('lock_level_bp', 'percent'),
   maxAdds: stepOf('max_adds', 'whole'),
+  ctxWith: weightStepOf('ctx_with_bp'),
+  ctxRange: weightStepOf('ctx_range_bp'),
+  ctxAgainst: weightStepOf('ctx_against_bp'),
+  newsWeight: weightStepOf('news_weight_bp'),
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 const clockOf = (minute: number | null): string => (minute === null ? '' : `${pad(Math.trunc(minute / 60))}:${pad(minute % 60)}`)
 const countOf = (value: number | null): string => (value === null ? '' : String(value))
 const percentOf = (bp: number | null): string => (bp === null ? '' : formatScaled(bp, 100))
+/** `7500` → `0.75`. A weight finer than a hundredth (a v2 suggestion) shows floored: what is saved is what is shown. */
+export const weightOf = (bp: number): string => formatScaled(Math.floor(bp / BP_PER_HUNDREDTH), 100)
 
 export function textsOf(settings: GuardSettings): GuardSettingsTexts {
   return {
@@ -88,6 +111,10 @@ export function textsOf(settings: GuardSettings): GuardSettingsTexts {
     lockLevel: percentOf(settings.lock_level_bp),
     rollover: clockOf(settings.rollover_minute),
     maxAdds: countOf(settings.max_adds),
+    ctxWith: weightOf(settings.ctx_with_bp),
+    ctxRange: weightOf(settings.ctx_range_bp),
+    ctxAgainst: weightOf(settings.ctx_against_bp),
+    newsWeight: weightOf(settings.news_weight_bp),
   }
 }
 
@@ -104,6 +131,16 @@ function readPercent(text: string): Read {
   if (text.trim() === '') return null
   try {
     return parseDecimalToScaled(text.trim(), 100, 'threshold')
+  } catch {
+    return undefined
+  }
+}
+
+/** `0.75` → 7500 bp. An empty box is no answer here: a weight is never off, so it is refused, not read as null. */
+function readWeight(text: string): Read {
+  if (text.trim() === '') return undefined
+  try {
+    return parseDecimalToScaled(text.trim(), 100, 'weight') * BP_PER_HUNDREDTH
   } catch {
     return undefined
   }
@@ -132,6 +169,10 @@ export function parseGuardSettings(texts: GuardSettingsTexts, autoRecord: boolea
     lock_level_bp: readPercent(texts.lockLevel),
     rollover_minute: readClock(texts.rollover),
     max_adds: readWhole(texts.maxAdds),
+    ctx_with_bp: readWeight(texts.ctxWith),
+    ctx_range_bp: readWeight(texts.ctxRange),
+    ctx_against_bp: readWeight(texts.ctxAgainst),
+    news_weight_bp: readWeight(texts.newsWeight),
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: GuardSettingsRefusals = {}

@@ -20,7 +20,7 @@ import { accountOnPage, todayAndYesterday } from './journal-api.ts'
  */
 const FACTS = dayFacts({
   day: '2026-10-12', cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
-  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null },
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [],
 })
 
 test('a day with no terminal is not offered a review: the reason is shown and nothing is written', async ({ page }) => {

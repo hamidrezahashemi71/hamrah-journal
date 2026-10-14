@@ -111,6 +111,11 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
             <TextArea id={id} aria-describedby={describedBy} invalid={invalid} rows={2} value={form.description} data-setup-field="description" onChange={(event) => { change({ ...form, description: event.target.value }) }} />
           )}
         </Field>
+        <Field label={words.rrMin} hint={words.rrMinHint} {...(problems.rrMin === true ? { error: words.rrMinError } : {})}>
+          {({ id, describedBy, invalid }) => (
+            <TextInput id={id} aria-describedby={describedBy} invalid={invalid} inputMode="decimal" dir="ltr" value={form.rrMin} placeholder="1.00" data-setup-field="rr-min" onChange={(event) => { change({ ...form, rrMin: event.target.value }) }} />
+          )}
+        </Field>
         <label className={styles.tick}>
           <input type="checkbox" checked={form.ownExitPlan} data-setup-field="own-exit" onChange={(event) => { change({ ...form, ownExitPlan: event.target.checked }) }} />
           <span>{words.ownExit}</span>

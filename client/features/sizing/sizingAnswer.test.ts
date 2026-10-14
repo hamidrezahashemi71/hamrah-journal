@@ -40,7 +40,7 @@ const SECOND = { allowed_risk_minor: 50_000, room_before_minor: 200_000 }
 
 const ask = (more: Partial<SizingInput> = {}) => sizingAnswer({
   budget: budgetOf(0), sizing: sizingOf(), symbol: 'XAUUSD', direction: 'LONG', instrument: GOLD,
-  entryScaled: 415_000, stopScaled: 414_000, targetScaled: null, fixedExitPlan: false, ...more,
+  entryScaled: 415_000, stopScaled: 414_000, targetScaled: null, fixedExitPlan: false, setupRrMinHundredths: null, weightBp: 10_000, ...more,
 })
 
 describe('the addendum’s worked example, as the panel answers it', () => {
@@ -48,6 +48,7 @@ describe('the addendum’s worked example, as the panel answers it', () => {
     expect(ask({ sizing: sizingOf([], PAID) })).toEqual({
       leg: 1, room_minor: 200_000, allowed_minor: 100_000, q_hundredths: 50, blocked: [],
       size: { state: 'sized', volume_lots_hundredths: 98, risk_minor: 98_000, cost_known: true }, rr_hundredths: null, rr: null,
+      rr_min: { hundredths: 200, source: 'account' },
     })
   })
 
@@ -173,5 +174,37 @@ describe('the R:R of the target he typed', () => {
 
   it('is still said when the entry is not allowed: the figure is his target’s, not a size', () => {
     expect(ask({ budget: budgetOf(0, 'active'), targetScaled: 417_500 })).toMatchObject({ blocked: ['profit-lock'], rr_hundredths: 250 })
+  })
+})
+
+/**
+ * CTX-1 (D-560): the panel's w is w_ctx × w_news — 15c's halving is already in `per_trade_minor`. By hand, 1,000.00
+ * allowed over a 10.00 stop is 1.00 lot; × 0.50 is 0.50 lot with no commission known. With 7.00 a lot paid the costs
+ * must fit 500.00: 0.50 costs 500.00 + 2 × 3.50 = 507.00, too much; 0.49 costs 490.00 + 2 × 3.43 = 496.86 — 0.49 lot.
+ */
+describe('a weighted size', () => {
+  it('halves the lots at a weight of 0.50, the distance alone', () => {
+    expect(ask({ weightBp: 5_000 }).size).toEqual({ state: 'sized', volume_lots_hundredths: 50, risk_minor: 50_000, cost_known: false })
+  })
+
+  it('fits the commissions inside the weighted allowance, never the unweighted one', () => {
+    expect(ask({ weightBp: 5_000, sizing: sizingOf([], PAID) }).size).toEqual({ state: 'sized', volume_lots_hundredths: 49, risk_minor: 49_000, cost_known: true })
+  })
+
+  it('sizes nothing while the weight is not read — the allowed risk is still said', () => {
+    expect(ask({ weightBp: null })).toMatchObject({ allowed_minor: 100_000, size: { state: 'waiting' } })
+  })
+})
+
+/** CTX-1 item 4: the setup version's own least R:R stands in for the account's; advisory, never a block. */
+describe('the minimum R:R, by its source', () => {
+  it('compares with the setup’s own minimum when the version names one', () => {
+    expect(ask({ setupRrMinHundredths: 100, targetScaled: 416_000 })).toMatchObject({ rr_hundredths: 100, rr: 'ok', rr_min: { hundredths: 100, source: 'setup' } })
+    expect(ask({ setupRrMinHundredths: 300, targetScaled: 417_500 })).toMatchObject({ rr_hundredths: 250, rr: 'below', rr_min: { hundredths: 300, source: 'setup' }, blocked: [] })
+  })
+
+  it('falls back to the account’s, and to none', () => {
+    expect(ask({ targetScaled: 416_000 })).toMatchObject({ rr: 'below', rr_min: { hundredths: 200, source: 'account' } })
+    expect(ask({ sizing: sizingOf([], { rr_min_hundredths: null }), targetScaled: 416_000 })).toMatchObject({ rr: 'ok', rr_min: null })
   })
 })

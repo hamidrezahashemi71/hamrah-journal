@@ -64,7 +64,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId }: ExportDeps & { e
     day,
     markdown: dayMarkdown({
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
-      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups,
+      cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts,
       review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
     csv: tradesCsv(trades, account.currency, input.setups),

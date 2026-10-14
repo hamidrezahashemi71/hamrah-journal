@@ -97,6 +97,9 @@ const SENTENCES: Record<RuleId, Say> = {
   R22: (alert, read) => `${read.text('currency')} ${read.text('event')} in ${String(alert.step)} min - at ${read.brokerClock('at_broker_unix')} broker time`,
   R23: (_alert, read) => `news window - ${read.text('currency')} ${read.text('event')} at ${read.brokerClock('at_broker_unix')} broker time`,
   R24: (alert, read) => `${read.symbol} ${alert.measured.side === 'bid' ? 'bid' : 'ask'} ${read.price('quote_scaled')} reached your alert at ${read.price('level_scaled')}`,
+  // CTX-1: a fill against the day's context, over base x the context weight; and a fill with no context (level 1, never pushed).
+  R25: (alert, read) => `${read.symbol} ${alert.measured.direction === 'SHORT' ? 'short' : 'long'} ${read.lots('volume_lots_hundredths')} lot against the day's ${String(alert.measured.context ?? '?').toLowerCase()} context - the context allows ${read.lots('allowed_lots_hundredths')}`,
+  R26: (alert, read) => `${read.symbol} ${alert.measured.direction === 'SHORT' ? 'short' : 'long'} opened with no day context set`,
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

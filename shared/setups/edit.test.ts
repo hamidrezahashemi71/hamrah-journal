@@ -17,7 +17,7 @@ import { isSetupInUse, planSetupEdit, sameChecklist, withItemIds } from './edit.
  * turned a case below red.
  */
 const SP2L = SETUPS_BEFORE_0029[0] as Setup
-const asTyped: SetupInput = { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, checklist: SP2L.checklist }
+const asTyped: SetupInput = { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, checklist: SP2L.checklist }
 const IN_USE = true
 const FREE = false
 
@@ -38,6 +38,7 @@ describe('a version no card names', () => {
     ['its version label', { version: '1.0b' }],
     ['its description', { description: 'Breakout after a base.' }],
     ['its exit-plan flag', { own_exit_plan: 0 as const }],
+    ['its least R:R (CTX-1)', { rr_min_hundredths: 100 }],
     ['an item removed', { checklist: fewer }],
     ['an item added', { checklist: longer }],
     ['an item reworded', { checklist: reworded }],
@@ -55,6 +56,7 @@ describe('a version a card names', () => {
 
   it.each([
     ['its exit-plan flag', { own_exit_plan: 0 as const }],
+    ['its least R:R (CTX-1)', { rr_min_hundredths: 100 }],
     ['an item removed', { checklist: fewer }],
     ['an item added', { checklist: longer }],
     ['an item reworded', { checklist: reworded }],

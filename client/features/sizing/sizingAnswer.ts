@@ -30,6 +30,13 @@ export interface SizingInput {
   readonly targetScaled: number | null
   /** The setup he chose has its own exit plan (SP2L, `shared/setups`): a first leg under the minimum R:R is then information only. */
   readonly fixedExitPlan: boolean
+  /** The chosen setup version's own least R:R (CTX-1): it stands in for the account's; null — the account's is the minimum. */
+  readonly setupRrMinHundredths: number | null
+  /**
+   * w_ctx × w_news (CTX-1, D-560) — never w_dd: `per_trade_minor` is already halved by rule 15c. Null while the
+   * weight's inputs are not read: nothing is sized, rather than an unweighted size.
+   */
+  readonly weightBp: number | null
 }
 
 export type Size =
@@ -51,8 +58,10 @@ export interface SizingAnswer {
   readonly blocked: readonly Blocked[]
   readonly size: Size
   readonly rr_hundredths: number | null
-  /** `below`: a first leg under the account's minimum. `below-fixed-plan`: the same, said as information. */
+  /** `below`: a first leg under the minimum. `below-fixed-plan`: the same, said as information. */
   readonly rr: 'ok' | 'below' | 'below-fixed-plan' | null
+  /** The minimum it is compared with, and whose: the setup version's own, else the account's (owner's ruling). */
+  readonly rr_min: { readonly hundredths: number; readonly source: 'setup' | 'account' } | null
 }
 
 export function sizingAnswer(input: SizingInput): SizingAnswer {
@@ -81,7 +90,9 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
   const rr_hundredths = input.entryScaled === null || input.stopScaled === null || input.targetScaled === null
     ? null
     : plannedRrHundredths(input.entryScaled, input.stopScaled, input.targetScaled)
-  const below = leg === 1 && rr_hundredths !== null && sizing.rr_min_hundredths !== null && rr_hundredths < sizing.rr_min_hundredths
+  const rr_min = input.setupRrMinHundredths !== null ? { hundredths: input.setupRrMinHundredths, source: 'setup' as const }
+    : sizing.rr_min_hundredths !== null ? { hundredths: sizing.rr_min_hundredths, source: 'account' as const } : null
+  const below = leg === 1 && rr_hundredths !== null && rr_min !== null && rr_hundredths < rr_min.hundredths
 
   return {
     leg, room_minor, allowed_minor,
@@ -90,6 +101,7 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
     size: sizeOf(input, blocked.length > 0 ? null : allowed_minor),
     rr_hundredths,
     rr: rr_hundredths === null ? null : below ? (input.fixedExitPlan ? 'below-fixed-plan' : 'below') : 'ok',
+    rr_min,
   }
 }
 
@@ -98,8 +110,8 @@ function sizeOf(input: SizingInput, allowedMinor: number | null): Size {
   const { instrument, entryScaled, stopScaled, direction } = input
   if (instrument === null || entryScaled === null || stopScaled === null) return { state: 'waiting' }
   if (direction === 'LONG' ? stopScaled >= entryScaled : stopScaled <= entryScaled) return { state: 'stop-side' }
-  if (allowedMinor === null) return { state: 'waiting' }
-  const sized = sizeLeg(instrument, entryScaled, stopScaled, allowedMinor, input.sizing.commissions[input.symbol] ?? null)
+  if (allowedMinor === null || input.weightBp === null) return { state: 'waiting' }
+  const sized = sizeLeg(instrument, entryScaled, stopScaled, allowedMinor, input.sizing.commissions[input.symbol] ?? null, input.weightBp)
   return sized.ok
     ? { state: 'sized', volume_lots_hundredths: sized.volume_lots_hundredths, risk_minor: sized.risk_actual_minor, cost_known: sized.cost_known }
     : { state: 'too-small' }

@@ -50,7 +50,7 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null, calendar: 'fresh', price_unjudged: [],
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 
 /** The addendum's account (5L-B1): 100,000.00 at day start, budget 2,000.00, 496.00 used, the lock still waiting. */

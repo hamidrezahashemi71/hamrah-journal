@@ -248,7 +248,7 @@ describe('the guard’s memory is what already fired', () => {
 
   it('says which rules it could not judge, and still judges the rest', () => {
     const blind = evaluate(facts({ today: 'unread', history: null, settings: { max_trades_per_day: 3, allowed_from_minute: 0, allowed_to_minute: 60 } }), [])
-    expect(blind.unavailable).toEqual(['R1', 'R2', 'R4', 'R5', 'R6', 'R7', 'R8', 'R10', 'R12', 'R17'])
+    expect(blind.unavailable).toEqual(['R1', 'R2', 'R4', 'R5', 'R6', 'R7', 'R8', 'R10', 'R12', 'R17', 'R25', 'R26'])
     expect(blind.figures).toBeNull()
   })
 

@@ -33,7 +33,7 @@ const LATER = '2026-10-28T09:00:00+03:30'
 const [CLAUDE, CHATGPT] = AI_SOURCES_BEFORE_0029.map((source) => source.id) as [string, string]
 const BLSH_ID = '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1b'
 const GEMINI_ID = '7f1c2f4e-6b7a-4d3e-8a91-2c5d7e9f0a1c'
-const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
+const BLSH: SetupInput = { name: 'BLSH', version: '1', description: 'Buy low, sell high.', own_exit_plan: 0, rr_min_hundredths: null, checklist: [{ wording: 'خرید در کف' }, { wording: 'حجم طبق پلن است' }] }
 
 let temp: TempDb
 beforeEach(() => {
@@ -195,7 +195,7 @@ describe('a backup from before 0029', () => {
     const stored = olderBackupOf({})
     temp.db.prepare('DELETE FROM cards').run()
     // No card names it now — and still a shorter checklist is a new version, not an edit of the one the file answers.
-    expect(saveSetup(temp.db, 'SP2L@1.0', { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, checklist: SETUPS_BEFORE_0029[0]?.checklist.slice(0, 5) ?? [] }, () => crypto.randomUUID(), LATER))
+    expect(saveSetup(temp.db, 'SP2L@1.0', { name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, checklist: SETUPS_BEFORE_0029[0]?.checklist.slice(0, 5) ?? [] }, () => crypto.randomUUID(), LATER))
       .toEqual({ edit: { how: 'refused', reason: 'needs-a-new-version-label' } })
 
     restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, stored.name)

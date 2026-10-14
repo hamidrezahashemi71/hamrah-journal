@@ -17,6 +17,8 @@ export interface AccountChildCounts {
   reviews: number
   /** His price alerts (0032): they go with the account too. */
   price_alerts: number
+  /** His day-context calls (0033): every one he made, and they go with the account. */
+  contexts: number
 }
 
 export interface AccountInput {

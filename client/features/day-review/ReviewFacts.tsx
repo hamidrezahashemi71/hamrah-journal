@@ -1,12 +1,14 @@
 import type { ReactNode } from 'react'
 
-import type { AnalysisSource, DayFacts } from '../../../shared/schemas/day-review.ts'
+import type { AnalysisSource, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import { ltr } from '../../app/locale/isolate.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Money } from '../../design/index.ts'
 import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { formatRr } from '../cards/risk/format.ts'
 import { clockTimeSeconds } from '../cards/time.ts'
+import { historyLine } from '../day-context/history.ts'
+import { DAY_CONTEXT_WORDS } from '../day-context/locale/index.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
 
@@ -19,9 +21,10 @@ import styles from './DayReview.module.css'
  * - **A figure that was not logged reads «ثبت نشده»** (§59 question 6) — never a zero, never a dash that could be read as one.
  * - Colour is profit's and loss's alone (D-031): the net takes it, nothing else here does.
  */
-export function ReviewFacts({ facts, currency }: { facts: DayFacts; currency: string }) {
+export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; currency: string }) {
   const words = useWords(DAY_REVIEW_WORDS).facts
   const tags = useWords(REVIEW_WORDS)
+  const contexts = useWords(DAY_CONTEXT_WORDS).context
   const { trades, process, risk, plans, time } = facts
   const money = (minor: number | null): ReactNode => (minor === null ? words.notMeasured : <Money minor={minor} currency={currency} />)
   const of = (count: number): ReactNode => words.of(count, process.n)
@@ -29,6 +32,10 @@ export function ReviewFacts({ facts, currency }: { facts: DayFacts; currency: st
   return (
     <dl className={styles.facts} data-review-facts>
       <Row label={words.trades}>{words.tradesLine(trades.n, trades.closed_n)}</Row>
+      {/* v2 (CTX-1) froze the day's context with every change; a v1 snapshot predates it and shows no row. */}
+      {facts.facts_version === 2 && (
+        <Row label={words.context}>{facts.context.changes.length === 0 ? words.contextUnset : historyLine(facts.context.changes, contexts)}</Row>
+      )}
       {trades.net_minor !== null && (
         <Row label={words.net}>
           <Money minor={Math.abs(trades.net_minor)} currency={currency} signed={trades.net_minor !== 0} tone={trades.net_minor < 0 ? 'loss' : trades.net_minor > 0 ? 'profit' : 'plain'} />

@@ -1,0 +1,94 @@
+/*
+ * «کانتکست روز», under the month row and before the balance tile: one compact line he reads in passing — the three
+ * calls as a segmented control, the pressed one filled. Colour says the direction the way the rest of the journal
+ * does (profit / loss tokens); the range is neutral. The pressed state is also aria-pressed, so it is never colour alone.
+ */
+.context {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.label {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.choices {
+  display: inline-flex;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.choice {
+  border: 0;
+  border-inline-start: 1px solid var(--border-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  padding: 2px var(--space-2);
+  cursor: pointer;
+}
+
+.choice:first-child {
+  border-inline-start: 0;
+}
+
+.choice:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.choice:disabled {
+  cursor: default;
+}
+
+.choice[aria-pressed='true'] {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  background: var(--bg-raised);
+}
+
+.UP[aria-pressed='true'] {
+  color: var(--profit);
+}
+
+.DOWN[aria-pressed='true'] {
+  color: var(--loss);
+}
+
+.unset,
+.history {
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.noteRow {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.note {
+  width: 14rem;
+  max-width: 100%;
+  font: inherit;
+  padding: 2px var(--space-2);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+
+.error {
+  color: var(--loss);
+  font-size: var(--text-xs);
+}

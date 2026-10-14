@@ -1,0 +1,40 @@
+/* The weight's terms, under the size: small and dense — read in passing, beside the lots it explains. */
+.breakdown {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.factors {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-3);
+}
+
+.risk,
+.total {
+  color: var(--text-primary);
+}
+
+.total {
+  font-weight: var(--weight-medium);
+}
+
+.muted {
+  color: var(--text-faint);
+}
+
+.reminder {
+  color: var(--text-primary);
+}
+
+.failed {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}

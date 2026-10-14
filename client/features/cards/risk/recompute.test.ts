@@ -498,3 +498,51 @@ describe('derive', () => {
     expect(derived.riskActualMinor).not.toBe(10_000)
   })
 })
+
+/**
+ * CTX-1 (D-560): the calculator's weight joins the one floor. 1% of $10,000 over a 1.00 stop is
+ * 10,000 × 100 × 100 / (100 × 10,000) = 100 hundredths = 1.00 lot; × 0.50 = 0.50; × 0.25 = 0.25.
+ */
+describe('a weighted size', () => {
+  const weighted = (weightBp: number | null): RiskContext => ({ ...CONTEXT, weightBp })
+
+  it.each([
+    { w: 10_000, lots: 100 },
+    { w: 5_000, lots: 50 },
+    { w: 2_500, lots: 25 },
+  ])('sizes 1% over a 1.00 stop at $lots hundredths when w is $w bp', ({ w, lots }) => {
+    expect(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, weighted(w)).volumeLotsHundredths).toBe(lots)
+  })
+
+  it('weighs typed money as it weighs a percentage', () => {
+    const draft = applyEdit(seeded(), { field: 'RISK_MONEY', riskMinor: 10_000 }, weighted(5_000))
+    expect(draft.volumeLotsHundredths).toBe(50)
+  })
+
+  it('sizes nothing while the weight is not known — never a moment of an unweighted size', () => {
+    expect(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, weighted(null)).volumeLotsHundredths).toBeNull()
+  })
+
+  /**
+   * `data-integrity-reviewer` (CTX-1): a volume he types is his. Under w = 0.50, 1.00 lot over a 1.00 stop risks 1.00%,
+   * so the base recorded is 2.00% — and the next price edit, which keeps the distance, sizes 2.00% × 0.50 = 1.00 lot
+   * again, never 0.50.
+   */
+  it('keeps a volume he typed: the recorded base is its risk over w, so no edit weighs it twice', () => {
+    const typed = applyEdit(seeded(), { field: 'VOLUME', volumeLotsHundredths: 100 }, weighted(5_000))
+    expect(typed.riskPctBp).toBe(200)
+    expect(applyEdit(typed, { field: 'ENTRY', entryScaled: ENTRY + 50 }, weighted(5_000)).volumeLotsHundredths).toBe(100)
+  })
+
+  it('says why there is no size when the weight takes it below the minimum lot', () => {
+    // 0.01% of 10,000.00 is 1.00 over a 1.00 stop: 0.01 lot unweighted, 0.005 at w = 0.50 — below the minimum.
+    const tiny = applyEdit(seeded(), { field: 'RISK_PCT', riskPctBp: 1 }, weighted(5_000))
+    expect(tiny.volumeLotsHundredths).toBeNull()
+    expect(derive(tiny, weighted(5_000)).refusal).toBe('BELOW_MIN_LOT')
+    expect(derive(tiny, weighted(null)).refusal).toBeNull()
+  })
+
+  it('leaves a card form, which names no weight, at 1.00', () => {
+    expect(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT).volumeLotsHundredths).toBe(100)
+  })
+})

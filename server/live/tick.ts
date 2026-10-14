@@ -17,6 +17,7 @@ import { createExcursionLook } from '../http/excursion-pass.ts'
 import { accountBoundTo } from '../repository/accounts.ts'
 import { listAlertsOfBrokerDay, recordAlert } from '../repository/alert-events.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
+import { listDayContexts } from '../repository/day-contexts.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listKnownLegs, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
@@ -164,6 +165,7 @@ export function createGuard(deps: GuardDeps): Guard {
       legs: listKnownLegs(deps.db, account.id, broker_day, snapshot.positions.map((position) => positionIdOf(position))),
       trades: read === null || split === null ? new Map() : recording.reasons(account, read, split.today.deals.filter((deal) => sideOfDeal(deal.entry) === 'closing')),
       scenarios: listScenarioPositions(deps.db, account.id), // tickets only: which positions two either/or plans lead to (R20)
+      contexts: listDayContexts(deps.db, account.id, broker_day), // his calls of the day, judged by fill time (R25, R26)
     }
 
     const fired: Fired[] = listAlertsOfBrokerDay(deps.db, account.id, broker_day).map((alert) => ({
@@ -210,6 +212,7 @@ export function createGuard(deps: GuardDeps): Guard {
       reader,
       calendar: deps.news?.calendar() ?? 'none',
       price_unjudged: deps.prices?.unjudged() ?? [],
+      weights: { news_active: deps.news?.active() ?? null, drawdown_active: evaluation.drawdown?.active ?? null },
     }
     // Last, after the alerts are stored and handed on, so a slow bars read never delays the judging: a position
     // closed today takes how far it went, read once per change of MetaTrader's state (EXIT-PRICE part 2, D-477).

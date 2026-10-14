@@ -69,13 +69,13 @@ export function initialDraft(direction: Direction = 'LONG'): RiskDraft {
 
 /** The volume that holds a given budget, or null where `shared/risk.ts` refuses to produce one. */
 function volumeFor(draft: RiskDraft, budgetMinor: number, context: RiskContext): number | null {
-  if (draft.entryScaled === null || draft.stopScaled === null) return null
+  if (draft.entryScaled === null || draft.stopScaled === null || context.weightBp === null) return null
 
   const sized = sizeForRisk({
     instrument: context.instrument,
     entryScaled: draft.entryScaled,
     stopScaled: draft.stopScaled,
-    riskBudgetMinor: budgetMinor,
+    riskBudgetMinor: budgetMinor, weightBp: context.weightBp,
   })
   return sized.ok ? sized.volume_lots_hundredths : null
 }
@@ -209,7 +209,7 @@ export function applyEdit(draft: RiskDraft, edit: RiskEdit, context: RiskContext
       // The volume itself is a fact and is kept regardless; only the percentage it works out to
       // needs a balance to be a percentage *of*.
       if (risked === null || context.balanceMinor === null) return next
-      return { ...next, riskPctBp: riskPctBpOf(risked, context.balanceMinor) }
+      return { ...next, riskPctBp: riskPctBpOf(risked, context.balanceMinor, context.weightBp) } // the base, under a weight (CTX-1)
     }
 
     // "volume recomputes; prices untouched" — for both ways of saying the same thing.
@@ -280,13 +280,13 @@ function refusalFor(draft: RiskDraft, context: RiskContext): RiskRefusal | null 
   if (draft.volumeLotsHundredths !== null) return null
   // Not a refusal. "This trade cannot be taken at this risk" is a claim about the stop, and saying
   // it because the balance has not arrived would be a confident answer to a question not yet asked.
-  if (context.balanceMinor === null) return null
+  if (context.balanceMinor === null || context.weightBp === null) return null
 
   const sized = sizeForRisk({
     instrument: context.instrument,
     entryScaled: draft.entryScaled,
     stopScaled: draft.stopScaled,
-    riskBudgetMinor: riskBudgetMinor(draft.riskPctBp, context.balanceMinor),
+    riskBudgetMinor: riskBudgetMinor(draft.riskPctBp, context.balanceMinor), weightBp: context.weightBp,
   })
   return sized.ok ? null : sized.reason
 }

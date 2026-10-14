@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { IsoInstantSchema } from './primitives.ts'
+import { IsoInstantSchema, RrMinHundredthsSchema } from './primitives.ts'
 
 /**
  * **A setup, as he defines it on the Settings page** — migration 0029, session SET-1 (D-505 …). One row is one
@@ -66,6 +66,12 @@ const SetupShape = z.strictObject({
   description: SetupDescriptionSchema,
   /** **The setup fixes its own exits**, so a first leg under the account's minimum R:R is information, never a warning (D-454). */
   own_exit_plan: FlagSchema,
+  /**
+   * **The version's own least R:R**, hundredths (CTX-1, 0033, D-560): shown beside the computed R:R in place of the
+   * account's, never a block. Null: it names none, and the account's is shown. Defaults to null for a backup from
+   * before 0033, which restores as that migration would have left it.
+   */
+  rr_min_hundredths: RrMinHundredthsSchema.nullable().default(null),
   /** Null while he trades it. Retired, it leaves every picker and stays readable on the cards that name it. */
   retired_at: IsoInstantSchema.nullable(),
   created_at: IsoInstantSchema,
@@ -98,6 +104,7 @@ export const SetupInputSchema = z.strictObject({
   version: SetupVersionSchema,
   description: SetupDescriptionSchema,
   own_exit_plan: FlagSchema,
+  rr_min_hundredths: RrMinHundredthsSchema.nullable(),
   checklist: z.array(z.strictObject({ item_id: ChecklistItemIdSchema.optional(), wording: ChecklistWordingSchema })).max(CHECKLIST_ITEMS_MAX),
 })
 export type SetupInput = z.infer<typeof SetupInputSchema>

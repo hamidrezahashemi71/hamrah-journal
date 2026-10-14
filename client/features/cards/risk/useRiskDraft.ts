@@ -3,14 +3,14 @@ import { useState } from 'react'
 import type { InstrumentSpec } from '../../../../shared/risk.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { CardSeed } from '../kinds/types.ts'
-import { parsePositiveScaled, parseRiskMoneyMinor } from './format.ts'
-import { editFor } from './editFor.ts'
+import { parsePositiveScaled } from './format.ts'
+import { editFor, replayOf } from './editFor.ts'
 import { applyEdit, derive, initialDraft, settleMoneyRequest } from './recompute.ts'
 import { placeEntryKeepingStop } from './quoteEntry.ts'
 import { draftFromTexts, openingDraft, pricesFromTexts } from './draftFrom.ts'
 import { shownTextsOf, textsFor, type TextOwnership } from './texts.ts'
 import { applyUnpriced } from './unpriced.ts'
-import type { Direction, RiskContext, RiskDerived, RiskDraft, RiskEdit } from './types.ts'
+import type { Direction, RiskContext, RiskDerived, RiskDraft } from './types.ts'
 
 /**
  * The risk form's state: one `RiskDraft` of integers, and the text of each box beside it.
@@ -112,15 +112,21 @@ interface UseRiskDraftOptions {
   readonly balanceMinor: number | null
   /** The saved card being edited, or a new card's seed (`record.ts`), or undefined for a blank one. */
   readonly card: Card | CardSeed | undefined
+  /** The size's weight for a direction, the calculator's alone (`RiskContext.weightBp`, CTX-1): absent 1.00, null not known yet. */
+  readonly weightOf?: (direction: Direction) => number | null
 }
 
-export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOptions): RiskForm {
+
+export function useRiskDraft({ instrument, balanceMinor, card, weightOf }: UseRiskDraftOptions): RiskForm {
   // No instrument, no scale, and no stand-in (D-305): this was `?? HUNDREDTHS_SCALE`, the VOLUME scale,
   // equal to gold's price scale by coincidence and unreachable while a default instrument always existed.
   const scale = instrument?.price_scale ?? null
-  const context: RiskContext | null = instrument === null ? null : { instrument, balanceMinor }
+  const opening: RiskContext | null = instrument === null ? null : { instrument, balanceMinor }
 
-  const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, context))
+  const [draft, setDraft] = useState<RiskDraft>(() => openingDraft(card, opening))
+  // The weight is the direction's (CTX-1), so it is read after the draft: a flip re-weighs on the next render.
+  const weightBp = weightOf?.(draft.direction)
+  const context: RiskContext | null = opening === null ? null : { ...opening, weightBp }
   // The boxes' text needs only the balance, which is known with or without an instrument (D-305).
   const balance = { balanceMinor }
   const [texts, setTexts] = useState<RiskTexts>(() => textsFor(openingDraft(card, context), scale, balance))
@@ -150,6 +156,19 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
    * restored draft left it blank, and a form opened before the instruments arrived never filled it in.
    */
   const shownTexts = shownTextsOf({ texts, owned, moneyTyped, draft, scale, context: balance })
+
+  // CTX-1: the weight moved — a direction flipped, a context set, a news window opened — so the size follows by the
+  // same replay a new balance gets. Only the size's boxes are rewritten: a price he is typing is left as it is.
+  const [weighedBy, setWeighedBy] = useState(weightBp)
+  if (weighedBy !== weightBp) {
+    setWeighedBy(weightBp)
+    if (context !== null) {
+      const reweighed = applyEdit(draft, replayOf(draft, shownTexts.riskMoney), context)
+      const fresh = textsFor(reweighed, context.instrument.price_scale, context)
+      setDraft(reweighed)
+      setTexts((current) => ({ ...current, volume: fresh.volume, riskPct: fresh.riskPct }))
+    }
+  }
 
   function apply(field: RiskFieldName, text: string): void {
     setMoneyTyped(field === 'riskMoney')
@@ -221,14 +240,9 @@ export function useRiskDraft({ instrument, balanceMinor, card }: UseRiskDraftOpt
       if (instrument === null) return
       setMoneyTyped(false)
       own('RISK')
-      const next: RiskContext = { instrument, balanceMinor: nextBalanceMinor }
-      const typedMoneyMinor = parseRiskMoneyMinor(shownTexts.riskMoney)
+      const next: RiskContext = { instrument, balanceMinor: nextBalanceMinor, weightBp }
       // §11's own rows, replayed against the new balance: the one he typed stays, the size moves.
-      const edit: RiskEdit =
-        draft.riskInputMode === 'MONEY' && typedMoneyMinor !== null
-          ? { field: 'RISK_MONEY', riskMinor: typedMoneyMinor }
-          : { field: 'RISK_PCT', riskPctBp: draft.riskPctBp }
-      const rebased = applyEdit(draft, edit, next)
+      const rebased = applyEdit(draft, replayOf(draft, shownTexts.riskMoney), next)
       setDraft(rebased)
       setTexts(textsFor(rebased, instrument.price_scale, next))
     },

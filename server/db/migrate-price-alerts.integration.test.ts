@@ -52,10 +52,10 @@ const alertRow = (accountId: string, over: Record<string, unknown> = {}) => ({
 })
 
 describe('0032 on a journal that already exists', () => {
-  it('is the one after 0031, and the last', () => {
+  it('is the one after 0031, and the one before 0033', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0031_day_reviews.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0033_day_contexts.sql')
   })
 
   /** 0032 alters no table: every account and every card reads back byte for byte, and the three new tables start empty. */

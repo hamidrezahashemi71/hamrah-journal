@@ -89,3 +89,17 @@ export function currenciesOf(symbol: string): string[] {
   if (letters === undefined) return []
   return [letters.slice(0, 3), letters.slice(3, 6)].filter((code, index, all) => CALENDAR_CURRENCIES.has(code) && all.indexOf(code) === index)
 }
+
+/** w_news's window: a high-impact release within this many minutes either side of now (CTX-1, D-560). A constant by the scope ruling, not a setting. */
+export const NEWS_WEIGHT_WINDOW_MINUTES = 30
+
+/**
+ * **The currencies with a high-impact release within ±`windowMinutes` of now** — what w_news is read from (D-560).
+ * Every release in the file counts, one he marked «نادیده» too: that is about being warned, and the weight is about
+ * the size. The EA writes high-impact releases only, so nothing is filtered by impact here. Pure.
+ */
+export function activeCurrencies(events: readonly Pick<CalendarEvent, 'at_unix' | 'currency'>[], brokerNow: number, windowMinutes: number): string[] {
+  const window = windowMinutes * 60
+  const active = events.filter((event) => Math.abs(event.at_unix - brokerNow) <= window).map((event) => event.currency)
+  return [...new Set(active)].sort()
+}

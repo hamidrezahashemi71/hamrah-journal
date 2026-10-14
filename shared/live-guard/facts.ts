@@ -1,3 +1,4 @@
+import type { ContextCall } from '../day-context/alignment.ts'
 import type { InstrumentSpec } from '../risk.ts'
 import type { AlertLevel, Measured } from '../schemas/alert-event.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
@@ -72,6 +73,11 @@ export interface GuardFacts {
    * it is a figure (D-388).
    */
   readonly scenarios: readonly ScenarioPositions[]
+  /**
+   * **This broker day's context calls, in the order he made them** (CTX-1, `day_contexts`) — what R25 and R26 judge a
+   * fill against: the call in force at its fill time, never the day's last. Empty: he has made none yet.
+   */
+  readonly contexts: readonly ContextCall[]
 }
 
 /** One either/or group: for each of its plans that leads to any position, those positions' numbers. */
@@ -114,9 +120,10 @@ export interface ClosedHistory {
  * could not take, is written by the tick's look over the pictures (`server/live/shots.ts`), and is not judged either.
  * R22 and R23 (5L-D), a high-impact release ahead and its window, are written by the tick's look over the recorder's
  * calendar (`server/live/news.ts`); R24, a price he set an alert on, by its look over the quotes (`server/live/prices.ts`).
+ * R25 and R26 (CTX-1), a fill against the day's context and a fill with none, are the engine's again.
  */
 export const RULE_IDS = [
-  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24',
+  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26',
 ] as const
 
 /** The ids the engine does not judge: written by the tick's recording, never by `GUARD_RULES`. */

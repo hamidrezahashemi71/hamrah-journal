@@ -1,3 +1,4 @@
+import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
 import { SetupInputSchema, type Setup, type SetupInput } from '../../../../shared/schemas/setup.ts'
 
 /**
@@ -20,20 +21,33 @@ export interface SetupFormState {
   readonly version: string
   readonly description: string
   readonly ownExitPlan: boolean
+  /** The version's own least R:R as typed — `1.00`; empty is none, and the account's stands (CTX-1). */
+  readonly rrMin: string
   readonly items: readonly FormItem[]
   readonly nextKey: number
 }
 
 /** The form for a new setup, or for one that exists — exactly what its row holds. */
-export function openingForm(setup: Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'checklist'> | null): SetupFormState {
+export function openingForm(setup: Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'rr_min_hundredths' | 'checklist'> | null): SetupFormState {
   const items = (setup?.checklist ?? []).map((item, key) => ({ key, item_id: item.item_id, wording: item.wording }))
   return {
     name: setup?.name ?? '',
     version: setup?.version ?? '',
     description: setup?.description ?? '',
     ownExitPlan: setup?.own_exit_plan === 1,
+    rrMin: setup === null || setup.rr_min_hundredths === null ? '' : formatScaled(setup.rr_min_hundredths, 100),
     items,
     nextKey: items.length,
+  }
+}
+
+/** `1.00` → 100; empty → null (none); anything else → undefined, which `formProblems` refuses at its box. */
+function readRrMin(text: string): number | null | undefined {
+  if (text.trim() === '') return null
+  try {
+    return parseDecimalToScaled(text.trim(), 100, 'R:R')
+  } catch {
+    return undefined
   }
 }
 
@@ -71,6 +85,7 @@ export function formInput(state: SetupFormState): SetupInput {
     version: state.version.trim(),
     description: state.description.trim(),
     own_exit_plan: state.ownExitPlan ? 1 : 0,
+    rr_min_hundredths: readRrMin(state.rrMin) ?? null,
     checklist: state.items
       .map((item) => ({ ...(item.item_id === undefined ? {} : { item_id: item.item_id }), wording: item.wording.trim() }))
       .filter((item) => item.wording !== ''),
@@ -78,15 +93,17 @@ export function formInput(state: SetupFormState): SetupInput {
 }
 
 /** The boxes that would be refused, by the schema the server judges with — never a second copy of its rules. */
-export type SetupFormProblems = Partial<Record<'name' | 'version' | 'description' | 'checklist', true>>
+export type SetupFormProblems = Partial<Record<'name' | 'version' | 'description' | 'rrMin' | 'checklist', true>>
 
 export function formProblems(state: SetupFormState): SetupFormProblems {
   const parsed = SetupInputSchema.safeParse(formInput(state))
-  if (parsed.success) return {}
-  const problems: SetupFormProblems = {}
+  // An unreadable minimum is sent as none by `formInput`, so it is refused here, before any save can send it.
+  const problems: SetupFormProblems = readRrMin(state.rrMin) === undefined ? { rrMin: true } : {}
+  if (parsed.success) return problems
   for (const issue of parsed.error.issues) {
     const field = issue.path[0]
     if (field === 'name' || field === 'version' || field === 'description' || field === 'checklist') problems[field] = true
+    if (field === 'rr_min_hundredths') problems.rrMin = true
   }
   return problems
 }

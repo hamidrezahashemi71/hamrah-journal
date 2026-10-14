@@ -49,7 +49,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
   it('answers the day’s alerts oldest first, beside what the guard is doing', async () => {
     const watching: GuardStatus = {
       state: 'watching', account_id: 'someone', login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12',
-      unavailable: ['R8'], unpriced: ['US500'], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null, calendar: 'fresh', price_unjudged: [],
+      unavailable: ['R8'], unpriced: ['US500'], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'silent', recorded_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
       budget: {
         budget_minor: 20_100, halved: false, used: { state: 'known', open_risk_minor: 5_035, used_minor: 15_085 },
         lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },
@@ -103,6 +103,7 @@ describe('the guard’s thresholds', () => {
     const mine = {
       no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
       budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3, auto_record: 0,
+      ctx_with_bp: 10_000, ctx_range_bp: 6_000, ctx_against_bp: 2_500, news_weight_bp: 0,
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
@@ -121,6 +122,8 @@ describe('the guard’s thresholds', () => {
     ['a profit lock with a trigger and no level', { ...DEFAULT_GUARD_SETTINGS, lock_level_bp: null }],
     ['a lock level above its trigger', { ...DEFAULT_GUARD_SETTINGS, lock_trigger_bp: 100, lock_level_bp: 150 }],
     ['an end of day that is no minute of a day', { ...DEFAULT_GUARD_SETTINGS, rollover_minute: 1_440 }],
+    ['a weight above 1.00', { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 10_001 }],
+    ['a weight switched off with a null — a weight is always a number', { ...DEFAULT_GUARD_SETTINGS, news_weight_bp: null }],
   ])('refuses %s, and keeps what was there', async (_name, body) => {
     const { account, put } = journal()
     expect((await put(account.id, body)).status).toBe(400)

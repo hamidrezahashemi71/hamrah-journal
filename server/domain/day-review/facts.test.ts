@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import { DayFactsSchema } from '../../../shared/schemas/day-review.ts'
+import { DayFactsSchema, StoredDayFactsSchema } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { INSTANT, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../../test-support/fixtures.ts'
 import { dayFacts, factsDiffer } from './facts.ts'
@@ -16,7 +16,7 @@ const DAY = '2026-10-12'
 const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
 
 const setup = (id: string, items: readonly string[]): Setup => ({
-  id, name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, retired_at: null, created_at: INSTANT, updated_at: INSTANT,
+  id, name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT,
   checklist: items.map((item_id) => ({ item_id, wording: `item ${item_id}` })),
 })
 
@@ -24,7 +24,7 @@ const setup = (id: string, items: readonly string[]): Setup => ({
 const input = (over: Partial<DayReviewInput> = {}): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [setup('SP2L@1.0', ['1', '2'])], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [],
-  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, ...over,
+  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], ...over,
 })
 
 const trade = (over: Partial<Card> = {}): Card => makeTradeCard(ACCOUNT, { day: DAY, ...over })
@@ -186,9 +186,23 @@ describe('whether a day has changed since its snapshot', () => {
   const frozen = dayFacts(input({ cards: [one] }))
 
   it('is no for the same day computed again, whatever order its keys come in', () => {
-    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, facts_version: frozen.facts_version })) as typeof frozen
+    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, facts_version: frozen.facts_version })) as typeof frozen
     expect(factsDiffer(frozen, dayFacts(input({ cards: [one] })))).toBe(false)
     expect(factsDiffer(frozen, reordered)).toBe(false)
+  })
+
+  /** CTX-1 (D-562): a v1 snapshot, stored before the day had a context, is compared with what v1 held. */
+  it('is no for a v1 snapshot of the same day — a new version alone changes no reviewed day', () => {
+    const v1 = JSON.parse(JSON.stringify({ ...frozen, facts_version: 1, context: undefined })) as unknown
+    expect(StoredDayFactsSchema.parse(v1).facts_version).toBe(1)
+    expect(factsDiffer(StoredDayFactsSchema.parse(v1), dayFacts(input({ cards: [one] })))).toBe(false)
+  })
+
+  it('is yes when the day’s context calls differ from the ones frozen', () => {
+    const call = { context: 'DOWN' as const, set_at: `${DAY}T08:10:00+03:30`, note: '' }
+    expect(factsDiffer(frozen, dayFacts(input({ cards: [one], contexts: [call] })))).toBe(true)
+    expect(dayFacts(input({ contexts: [call, { ...call, context: 'RANGE', set_at: `${DAY}T09:43:00+03:30` }] })).context)
+      .toEqual({ changes: [call, { ...call, context: 'RANGE', set_at: `${DAY}T09:43:00+03:30` }], final: 'RANGE' })
   })
 
   /** `data-integrity-reviewer`: his allowed hours are a setting of today, and an AI's name is one he may change. */

@@ -18,11 +18,11 @@ describe('opening the form', () => {
     const form = openingForm(SP2L)
     expect(form).toMatchObject({ name: 'SP2L', version: '1.0', description: '', ownExitPlan: true })
     expect(form.items.map((item) => item.item_id)).toEqual(['1', '2', '3', '4', '5', '6', '7', '8'])
-    expect(formInput(form)).toEqual({ name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, checklist: SP2L?.checklist })
+    expect(formInput(form)).toEqual({ name: 'SP2L', version: '1.0', description: '', own_exit_plan: 1, rr_min_hundredths: null, checklist: SP2L?.checklist })
   })
 
   it('is empty for a new setup, with no exit plan and no item', () => {
-    expect(formInput(openingForm(null))).toEqual({ name: '', version: '', description: '', own_exit_plan: 0, checklist: [] })
+    expect(formInput(openingForm(null))).toEqual({ name: '', version: '', description: '', own_exit_plan: 0, rr_min_hundredths: null, checklist: [] })
   })
 })
 
@@ -77,5 +77,21 @@ describe('what would be refused', () => {
     expect(formProblems({ ...named, version: 'x'.repeat(13) })).toEqual({ version: true })
     expect(formProblems({ ...named, description: 'x'.repeat(281) })).toEqual({ description: true })
     expect(formProblems(typeItem(addItem(named), 0, 'x'.repeat(121)))).toEqual({ checklist: true })
+  })
+})
+
+/** CTX-1: a version's own least R:R — `1.00` is 100 hundredths, empty is none, and nothing else is sent. */
+describe('the least R:R of a version', () => {
+  const typed = (rrMin: string) => ({ ...openingForm(null), name: 'BLSH', version: '1.1', rrMin })
+  it('reads 1.00 as 100 and shows 100 back as 1.00', () => {
+    expect(formInput(typed('1')).rr_min_hundredths).toBe(100)
+    expect(openingForm({ name: 'BLSH', version: '1.1', description: '', own_exit_plan: 0, rr_min_hundredths: 150, checklist: [] }).rrMin).toBe('1.50')
+  })
+  it('takes an empty box as none — the account’s minimum stands', () => {
+    expect(formInput(typed(' ')).rr_min_hundredths).toBeNull()
+    expect(formProblems(typed(''))).toEqual({})
+  })
+  it.each(['0', '0.00', 'one', '1.005', '-1'])('refuses %s at its own box', (text) => {
+    expect(formProblems(typed(text))).toEqual({ rrMin: true })
   })
 })

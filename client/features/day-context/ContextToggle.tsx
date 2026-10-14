@@ -1,0 +1,90 @@
+import { useState, type KeyboardEvent } from 'react'
+
+import { currentContext } from '../../../shared/day-context/alignment.ts'
+import { CONTEXT_NOTE_MAX, type DayContext, type DayContextValue } from '../../../shared/schemas/day-context.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { Button } from '../../design/index.ts'
+import { setDayContext } from './api.ts'
+import { historyLine } from './history.ts'
+import { DAY_CONTEXT_WORDS } from './locale/index.ts'
+import { useDayContext } from './useDayContext.ts'
+import styles from './ContextToggle.module.css'
+
+const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
+
+/**
+ * **«کانتکست روز» beside the balance tile** (CTX-1, D-559): صعودی / نزولی / رنج, one press and an optional reason.
+ *
+ * - **Unset is a state of its own** — «تعیین نشده», weighted 1.00 and said beside every size — never a default call.
+ * - **A change is a second call**: the earlier stays, and the day's calls read as a line «نزولی 08:10 → رنج 09:43».
+ * - **Only the current day takes one** (the server judges, `refused`): a past day shows its calls, and no buttons.
+ * - Esc leaves the note only while it is empty (rule UX-2); Enter sets it.
+ */
+export function ContextToggle({ accountId, day }: { accountId: string; day: string }) {
+  const words = useWords(DAY_CONTEXT_WORDS)
+  const calls = useDayContext(accountId, day)
+  const [choosing, setChoosing] = useState<DayContextValue | null>(null)
+  const [note, setNote] = useState('')
+  const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
+
+  const rows: readonly DayContext[] = calls.data?.rows ?? []
+  const current = currentContext(rows)
+  const editable = calls.data !== null && calls.data.refused === null
+
+  async function save(context: DayContextValue): Promise<void> {
+    setState('saving')
+    try {
+      await setDayContext(accountId, day, { context, note: note.trim() })
+      setChoosing(null)
+      setNote('')
+      setState('idle')
+    } catch {
+      setState('failed')
+    }
+  }
+
+  function onNoteKey(event: KeyboardEvent<HTMLInputElement>): void {
+    if (event.key === 'Enter' && choosing !== null) { event.preventDefault(); void save(choosing) }
+    if (event.key === 'Escape' && note === '') { event.stopPropagation(); setChoosing(null) }
+  }
+
+  return (
+    <div className={styles.context} data-day-context={current?.context ?? 'UNSET'}>
+      <span className={styles.label}>{words.title}</span>
+      <div className={styles.choices} role="group" aria-label={words.title}>
+        {CHOICES.map((choice) => (
+          <button
+            key={choice} type="button" className={`${styles.choice} ${styles[choice]}`}
+            aria-pressed={current?.context === choice} disabled={!editable || state === 'saving'}
+            data-context-choice={choice}
+            onClick={() => { setChoosing(choice); setState('idle') }}
+          >
+            {words.context[choice]}
+          </button>
+        ))}
+      </div>
+      {current === null && <span className={styles.unset}>{words.unset}</span>}
+      {rows.length > 1 && (
+        <span className={styles.history} data-context-history>
+          {historyLine(rows, words.context)}
+        </span>
+      )}
+      {current !== null && current.note !== '' && <span className={styles.history} dir="auto">{current.note}</span>}
+      {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span className={styles.history}>{words.pastDay}</span>}
+      {calls.data?.refused === 'NO_CLOCK' && <span className={styles.history} data-context-no-clock>{words.noClock}</span>}
+      {choosing !== null && (
+        <span className={styles.noteRow}>
+          <input
+            className={styles.note} dir="auto" autoFocus maxLength={CONTEXT_NOTE_MAX} placeholder={words.note} aria-label={words.note}
+            value={note} onChange={(event) => { setNote(event.target.value) }} onKeyDown={onNoteKey} data-context-note
+          />
+          <Button size="sm" variant="primary" disabled={state === 'saving'} onClick={() => { void save(choosing) }}>
+            {words.set} {words.context[choosing]}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setChoosing(null); setNote('') }}>{words.cancel}</Button>
+        </span>
+      )}
+      {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
+    </div>
+  )
+}

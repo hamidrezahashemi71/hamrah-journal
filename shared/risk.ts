@@ -113,10 +113,14 @@ export function riskBudgetMinor(riskPctBp: number, balanceMinor: number): number
   return Math.round(exact(riskPctBp * balanceMinor, 'risk budget') / BASIS_POINTS)
 }
 
-/** The percentage a given amount of money is of the account, in basis points. */
-export function riskPctBpOf(riskMinor: number, balanceMinor: number): number {
+/**
+ * The percentage a given amount of money is of the account, in basis points. With a weight `w` (CTX-1), the **base**
+ * percentage that `base × w` puts that money at risk — so a volume he typed is not weighted a second time.
+ */
+export function riskPctBpOf(riskMinor: number, balanceMinor: number, weightBp?: number | null): number {
   if (balanceMinor === 0) return 0
-  return Math.round(exact(riskMinor * BASIS_POINTS, 'risk percentage') / balanceMinor)
+  const actual = Math.round(exact(riskMinor * BASIS_POINTS, 'risk percentage') / balanceMinor)
+  return weightBp === undefined || weightBp === null || weightBp === 0 ? actual : Math.round(exact(actual * BASIS_POINTS, 'base percentage') / weightBp)
 }
 
 interface PositionInput {
@@ -160,14 +164,16 @@ export function riskForVolumeMinor(
  *                              ───────────────────────────────────────  ÷ lot_step ) × lot_step
  *                              distance_scaled × value_per_unit_minor
  *
+ * With a weight `w` (basis points, default 1.00) the volume is `floor(… × w ÷ lot_step) × lot_step` (D-560).
+ *
  * **It floors, and never rounds** (§5 rule 1). Rounding up would exceed the very budget this exists
  * to hold, quietly, in the direction that costs money — so the test table contains a case where
  * rounding to nearest would go up and breach the cap while flooring does not.
  */
 export function sizeForRisk(
-  input: PositionInput & { readonly riskBudgetMinor: number },
+  input: PositionInput & { readonly riskBudgetMinor: number; readonly weightBp?: number | undefined },
 ): Sizing {
-  const { instrument, entryScaled, stopScaled, riskBudgetMinor: budgetMinor } = input
+  const { instrument, entryScaled, stopScaled, riskBudgetMinor: budgetMinor, weightBp = BASIS_POINTS } = input
   assertSpec(instrument)
 
   const distance = stopDistanceScaled(entryScaled, stopScaled)
@@ -181,8 +187,12 @@ export function sizeForRisk(
   )
   const denominator = exact(distance * instrument.value_per_unit_minor, 'volume denominator')
 
-  // Floor to the step in one division rather than two, so there is no intermediate to round twice.
-  const steps = Math.floor(numerator / exact(denominator * instrument.lot_step, 'volume divisor'))
+  // Floor to the step in one division rather than two, so there is no intermediate to round twice. The weight
+  // (CTX-1, D-560) joins that one division — round_down_to_step(base_lots × w), never a rounded budget floored again —
+  // in BigInt, because ×10000 carries EURUSD's numerator past 2^53.
+  if (!Number.isInteger(weightBp) || weightBp < 0 || weightBp > BASIS_POINTS) throw new Error(`weight must be 0 … 10000 bp, got ${String(weightBp)}`)
+  const divisor = exact(denominator * instrument.lot_step, 'volume divisor')
+  const steps = Number((BigInt(numerator) * BigInt(weightBp)) / (BigInt(divisor) * BigInt(BASIS_POINTS)))
   const volumeLotsHundredths = steps * instrument.lot_step
 
   if (volumeLotsHundredths < instrument.min_lot) return { ok: false, reason: 'BELOW_MIN_LOT' }

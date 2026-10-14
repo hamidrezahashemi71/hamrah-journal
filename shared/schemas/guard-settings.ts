@@ -30,9 +30,15 @@ export const GUARD_BOUNDS = {
   lock_trigger_bp: { min: 1, max: 10_000 },
   lock_level_bp: { min: 1, max: 10_000 },
   max_adds: { min: 0, max: 10 },
+  ctx_with_bp: { min: 0, max: 10_000 },
+  ctx_range_bp: { min: 0, max: 10_000 },
+  ctx_against_bp: { min: 0, max: 10_000 },
+  news_weight_bp: { min: 0, max: 10_000 },
 } as const
 
 const within = (bounds: { readonly min: number; readonly max: number }) => z.int().min(bounds.min).max(bounds.max).nullable()
+/** A weight is always some number — 1.00 is how "no weighting" is said — so never null (0033's NOT NULL). */
+const weight = (bounds: { readonly min: number; readonly max: number }) => z.int().min(bounds.min).max(bounds.max)
 
 const fields = {
   /** R3: an open position with no stop for this long. */
@@ -60,7 +66,16 @@ const fields = {
    * (5L-B, spec §3 L-B). 1 is on, 0 is off — a switch, so never null. Stored as the integer SQLite holds.
    */
   auto_record: z.union([z.literal(0), z.literal(1)]),
+  /** CTX-1 (D-560): the size's weight when the position is with the day's context, in a range, or against it. */
+  ctx_with_bp: weight(GUARD_BOUNDS.ctx_with_bp),
+  ctx_range_bp: weight(GUARD_BOUNDS.ctx_range_bp),
+  ctx_against_bp: weight(GUARD_BOUNDS.ctx_against_bp),
+  /** CTX-1 (D-560): the size's weight within ±30 minutes of a high-impact release on one of the symbol's currencies. */
+  news_weight_bp: weight(GUARD_BOUNDS.news_weight_bp),
 }
+
+/** His v1 rule (owner's brief, 2026-10-14): 1.00 · 0.75 · 0.50, and 0.50 near the news — read as `BUDGET_DEFAULTS` is: by the defaults, by a row that predates 0033, and by 0033's SQL. */
+const WEIGHT_DEFAULTS = { ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000 } as const
 
 /** On unless he switches it off (owner's brief, 2026-10-11) — read by the defaults, by a row that predates 0022, and by 0022's SQL. */
 const AUTO_RECORD_DEFAULT = 1
@@ -93,8 +108,8 @@ const LOCK = { message: 'the profit lock needs both its trigger and a level no h
 export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
- * The stored row — what a backup carries. **The four budget fields, `max_adds` and `auto_record` default here and only
- * here**: a backup taken before 0020 (or 0021, or 0022) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
+ * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record` and the four weights default
+ * here and only here**: a backup taken before 0020 (or 0021, 0022, 0033) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
  * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
  */
 export const GuardSettingsRowSchema = z
@@ -107,6 +122,10 @@ export const GuardSettingsRowSchema = z
     rollover_minute: fields.rollover_minute.default(BUDGET_DEFAULTS.rollover_minute),
     max_adds: fields.max_adds.default(MAX_ADDS_DEFAULT),
     auto_record: fields.auto_record.default(AUTO_RECORD_DEFAULT),
+    ctx_with_bp: fields.ctx_with_bp.default(WEIGHT_DEFAULTS.ctx_with_bp),
+    ctx_range_bp: fields.ctx_range_bp.default(WEIGHT_DEFAULTS.ctx_range_bp),
+    ctx_against_bp: fields.ctx_against_bp.default(WEIGHT_DEFAULTS.ctx_against_bp),
+    news_weight_bp: fields.news_weight_bp.default(WEIGHT_DEFAULTS.news_weight_bp),
     updated_at: IsoInstantSchema,
   })
   .refine(hoursAreAWindow, HOURS_MESSAGE)
@@ -130,4 +149,5 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   ...BUDGET_DEFAULTS,
   max_adds: MAX_ADDS_DEFAULT,
   auto_record: AUTO_RECORD_DEFAULT,
+  ...WEIGHT_DEFAULTS,
 }

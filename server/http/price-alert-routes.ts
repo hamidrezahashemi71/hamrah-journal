@@ -1,7 +1,6 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 
-import { brokerDayOfUnix, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { approachFrom, refusalAtSetting, type Refusal } from '../../shared/price-alerts/judge.ts'
 import { decimalProblem, parsePriceToScaled } from '../../shared/price.ts'
@@ -11,6 +10,7 @@ import { PriceAlertInputSchema, type PriceAlert } from '../../shared/schemas/pri
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { accountBrokerDay } from './account-broker-day.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getCard } from '../repository/cards.ts'
 import { getInstrument } from '../repository/instruments.ts'
@@ -32,13 +32,6 @@ import type { QuoteSource } from '../terminal/quote-source.ts'
 export type PriceAlertRefusal = Refusal | 'unknown-symbol' | 'bad-price' | 'no-clock' | 'not-armable'
 
 export function priceAlertRoutes({ db, quotes, now, newId }: { db: Db; quotes: QuoteSource; now: () => Date; newId: () => string }) {
-  /** The account's broker day now, by its last measured clock — null when it was never measured. */
-  function brokerDayOf(account: Account, instant: Date): string | null {
-    if (account.mt5_account_number === null) return null
-    const offset = clockBasis(listOffsetsFor(db, account.id, account.mt5_account_number), null)?.storedFrom?.offset_minutes
-    return offset === undefined ? null : brokerDayOfUnix(brokerNowUnix(instant, offset))
-  }
-
   async function priceNow(account: Account, symbol: string, scale: number, instant: Date, signal: AbortSignal): Promise<PresentQuote | null> {
     if (account.mt5_account_number === null) return null
     const reading = await quotes.readQuote(symbol, signal)
@@ -68,7 +61,7 @@ export function priceAlertRoutes({ db, quotes, now, newId }: { db: Db; quotes: Q
       if (input.card_id !== null && getCard(db, input.card_id)?.account_id !== account.id) return c.json({ error: 'not found' } as const, 404)
 
       const instant = now()
-      const brokerDay = brokerDayOf(account, instant)
+      const brokerDay = accountBrokerDay(db, account, instant)
       if (brokerDay === null) return refuse('no-clock')
       const quote = await priceNow(account, input.symbol, definition.price_scale, instant, c.req.raw.signal)
       if (quote !== null) {
@@ -95,7 +88,7 @@ export function priceAlertRoutes({ db, quotes, now, newId }: { db: Db; quotes: Q
       if (alert.state === 'armed') return refuse('not-armable')
 
       const instant = now()
-      const brokerDay = brokerDayOf(account, instant)
+      const brokerDay = accountBrokerDay(db, account, instant)
       if (brokerDay === null) return refuse('no-clock')
       const quote = await priceNow(account, alert.symbol, alert.price_scale, instant, c.req.raw.signal)
       if (quote !== null) {

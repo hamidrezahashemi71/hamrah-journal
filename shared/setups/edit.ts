@@ -11,7 +11,7 @@ import { SP2L_1_0_ID } from '../settings-before-0029.ts'
  *   checklist — every item, wording and place — stay as they were when the card was written, because the statistics
  *   will compare trades taken under one version.
  *   - Changing only the **description** is a correction, and is saved in place.
- *   - Changing the checklist or the exit-plan flag saves a **new version**: a new row with a new version label
+ *   - Changing the checklist, the exit-plan flag or its least R:R (CTX-1) saves a **new version**: a new row with a new version label
  *     (`SP2L v1.1`), and the old one untouched. A new label is therefore required, and must differ from the old.
  *   - Changing only the name or the version label of a version in use is refused: that is renaming history.
  *
@@ -24,7 +24,7 @@ export type SetupEdit =
   | { readonly how: 'new-version' }
   | { readonly how: 'refused'; readonly reason: 'needs-a-new-version-label' | 'renames-a-version-in-use' }
 
-type Compared = Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'checklist'>
+type Compared = Pick<Setup, 'name' | 'version' | 'description' | 'own_exit_plan' | 'rr_min_hundredths' | 'checklist'>
 
 /**
  * **Whether a version is "in use", and so never edited.** A card names it — or it is `SP2L@1.0`, the one setup that
@@ -45,7 +45,7 @@ export function sameChecklist(before: readonly ChecklistItem[], after: SetupInpu
 
 export function planSetupEdit(current: Compared, inUse: boolean, input: SetupInput): SetupEdit {
   const relabelled = current.name !== input.name || current.version !== input.version
-  const rules = current.own_exit_plan !== input.own_exit_plan || !sameChecklist(current.checklist, input.checklist)
+  const rules = current.own_exit_plan !== input.own_exit_plan || current.rr_min_hundredths !== input.rr_min_hundredths || !sameChecklist(current.checklist, input.checklist)
   const described = current.description !== input.description
 
   if (!relabelled && !rules && !described) return { how: 'unchanged' }

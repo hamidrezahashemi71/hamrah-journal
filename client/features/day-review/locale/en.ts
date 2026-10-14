@@ -74,6 +74,9 @@ const en = {
     accuracyLine: (plans: number, filled: number, target: number, stop: number, undecided: number): ReactNode =>
       sentence('plans ', ltr(String(plans)), ' · filled ', ltr(String(filled)), ' · target ', ltr(String(target)), ' · stop ', ltr(String(stop)), ' · undecided ', ltr(String(undecided))),
     time: 'Entries',
+    /** CTX-1, §63: the day's context as the review froze it. */
+    context: 'Day context',
+    contextUnset: 'Not set',
     timeLine: (inside: number, outside: number): ReactNode => sentence('inside allowed hours ', ltr(String(inside)), ' · outside ', ltr(String(outside))),
     noHours: 'no allowed hours set',
   },

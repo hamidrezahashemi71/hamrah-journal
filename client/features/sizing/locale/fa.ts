@@ -20,6 +20,7 @@ const words: Words<typeof en> = {
   rr: (rr: string): ReactNode => sentence(ltr(`R:R ${rr}`)),
   rrBelow: (minimum: string): ReactNode => sentence('کمتر از حداقلِ شما (', ltr(minimum), ').'),
   rrBelowFixedPlan: (minimum: string): ReactNode => sentence('کمتر از حداقلِ شما (', ltr(minimum), ') — این ستاپ برنامهٔ خروج خودش را دارد.'),
+  rrMin: (minimum: string, source: 'setup' | 'account'): ReactNode => sentence('حداقل ', ltr(minimum), source === 'setup' ? ' (ستاپ)' : ' (حساب)'),
   blocked: {
     'no-budget': 'برای این حساب سقف ریسک روزانه گذاشته نشده، پس چیزی برای محاسبهٔ حجم نیست.',
     'risk-unknown': 'ریسک مصرف‌شدهٔ امروز نامشخص است، پس باقی‌مانده هم نامشخص است.',

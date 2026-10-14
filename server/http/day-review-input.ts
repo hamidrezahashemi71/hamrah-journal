@@ -5,6 +5,7 @@ import { listAllAiSources } from '../repository/ai-sources.ts'
 import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
 import { listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay } from '../repository/cards.ts'
+import { listDayContexts } from '../repository/day-contexts.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
@@ -56,5 +57,6 @@ export function readDayReviewInput(db: Db, accountId: string, day: string): DayR
     alerts: listAlertsOfBrokerDay(db, accountId, day),
     lock: getLockDay(db, accountId, day),
     settings: getGuardSettings(db, accountId),
+    contexts: listDayContexts(db, accountId, day),
   }
 }

@@ -5,6 +5,7 @@ import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled, parseDecimalToScaled } from '../../../shared/price.ts'
+import { riskPctBpOf } from '../../../shared/risk.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import { hasOwnExitPlan, pickableSetups } from '../../../shared/setups/index.ts'
@@ -14,6 +15,8 @@ import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { setupName } from '../cards/kinds/trade/review/setupName.ts'
 import { useSettingsLists } from '../settings/lists.ts'
 import { formatLots } from '../cards/risk/format.ts'
+import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
+import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { SIZING_WORDS } from './locale/index.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
@@ -38,8 +41,12 @@ const EXAMPLE_PRICE = 4150
  * symbol at two scales, so a size is only as right as the definition it came from. An account that defines nothing
  * yet is told where to define a symbol, in place of boxes that could price nothing.
  */
-export function SizingPanel({ budget, sizing, instruments, accountName, currency }: {
+export function SizingPanel({ budget, sizing, instruments, accountName, currency, weights, balanceAtDayStartMinor }: {
   budget: BudgetStatus | null
+  /** What w is read from (CTX-1), gathered by the strip — this folder fetches nothing. */
+  weights: WeightInputs
+  /** What «ریسک پایه» is a percentage of: the guard's balance at the broker day's start. */
+  balanceAtDayStartMinor: number | null
   /** Null when today's deals were not read: then nothing is sized, and the panel says so. */
   sizing: SizingStatus | null
   /** This account's definitions — never another's (`definitionFor` refuses a list that spans two). */
@@ -62,6 +69,9 @@ export function SizingPanel({ budget, sizing, instruments, accountName, currency
   const review = useWords(REVIEW_WORDS)
   const [setup, setSetup] = useState('')
   const fixedExitPlan = hasOwnExitPlan(setups, setup === '' ? null : setup)
+  const setupRrMinHundredths = setups.find((one) => one.id === setup)?.rr_min_hundredths ?? null
+  // w_ctx × w_news — 15c's halving is already in the per-trade limit, so it is shown and not applied (owner's ruling).
+  const weight = symbol === '' ? null : weightFor(weights, { direction, symbol, drawdown: 'in-limit' })
 
   const instrument = definitionFor(instruments, symbol)
   /** `null` for an empty box, `undefined` for one that does not read as a price of this symbol. */
@@ -135,8 +145,9 @@ export function SizingPanel({ budget, sizing, instruments, accountName, currency
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>
       ) : symbol === '' ? null : (
         <Answer
-          answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan })}
+          answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan, setupRrMinHundredths, weightBp: weight?.applied_bp ?? null })}
           sizing={sizing} priced={instrument !== null} maxLot={instrument?.max_lot ?? null} money={money}
+          breakdown={(allowed) => <WeightBreakdown weight={weight} inputs={weights} baseRiskBp={allowed === null || balanceAtDayStartMinor === null ? null : riskPctBpOf(allowed, balanceAtDayStartMinor)} />}
         />
       )}
       {budget?.lock?.state === 'active' && sizing !== null && <LockStops stops={sizing.lock_stops} />}
@@ -165,8 +176,10 @@ function Source({ instrument, accountName, money }: { instrument: Instrument; ac
   )
 }
 
-function Answer({ answer, sizing, priced, maxLot, money }: {
+function Answer({ answer, sizing, priced, maxLot, money, breakdown }: {
   answer: ReturnType<typeof sizingAnswer>
+  /** The weight's terms, under the lots — given the allowed risk they weigh. */
+  breakdown: (allowedMinor: number | null) => ReactNode
   sizing: SizingStatus
   priced: boolean
   /** The broker's largest order, in hundredths of a lot — null when the definition holds none. Said, never enforced. */
@@ -176,13 +189,15 @@ function Answer({ answer, sizing, priced, maxLot, money }: {
   const words = useWords(SIZING_WORDS)
   const { size } = answer
   const ratio = (hundredths: number): string => formatScaled(hundredths, 100)
-  const minimum = sizing.rr_min_hundredths === null ? '' : ratio(sizing.rr_min_hundredths)
+  const minimum = answer.rr_min === null ? '' : ratio(answer.rr_min.hundredths)
   const facts: { key: string; text: ReactNode }[] = [
     ...(answer.leg === null ? [] : [{ key: 'leg', text: words.leg(String(answer.leg)) }]),
     ...(answer.allowed_minor === null ? [] : [{ key: 'allowed', text: words.allowed(money(answer.allowed_minor)) }]),
     ...(size.state === 'sized' ? [{ key: 'lots', text: words.lots(formatLots(size.volume_lots_hundredths), money(size.risk_minor)) }] : []),
     ...(answer.q_hundredths === null ? [] : [{ key: 'q', text: words.q(ratio(answer.q_hundredths)) }]),
     ...(answer.rr_hundredths === null ? [] : [{ key: 'rr', text: words.rr(ratio(answer.rr_hundredths)) }]),
+    // The least R:R beside it, and whose: the setup version's own, else the account's (CTX-1). Advisory, never a block.
+    ...(answer.rr_hundredths === null || answer.rr_min === null ? [] : [{ key: 'rr-min', text: words.rrMin(minimum, answer.rr_min.source) }]),
   ]
   const blocked = answer.blocked.map((reason) => ({ reason, text: reason === 'max-adds' ? words.maxAdds(String(sizing.max_adds ?? '')) : words.blocked[reason] }))
   const sizeNote = !priced ? words.noInstrument : size.state === 'stop-side' ? words.stopSide : size.state === 'too-small' ? words.tooSmall
@@ -196,6 +211,7 @@ function Answer({ answer, sizing, priced, maxLot, money }: {
         </p>
       )}
       {/* A first leg under his minimum R:R: a flag — or, for a setup with its own exit plan, the same fact as plain information. */}
+      {breakdown(answer.allowed_minor)}
       {answer.rr === 'below' && <p className={styles.blocked} role="status" data-sizing-rr="below">{words.rrBelow(minimum)}</p>}
       {answer.rr === 'below-fixed-plan' && <p className={styles.note} data-sizing-rr="below-fixed-plan">{words.rrBelowFixedPlan(minimum)}</p>}
       {blocked.map(({ reason, text }) => <p key={reason} className={styles.blocked} role="status" data-sizing-blocked={reason}>{text}</p>)}

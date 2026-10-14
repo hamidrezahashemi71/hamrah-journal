@@ -16,13 +16,13 @@ import { aliasOf, daysBetween, folderOf, maskLogin, nameWithoutLogin } from './n
 
 const ACCOUNT = testId('account')
 const DAY = '2026-10-12'
-const SETUP: Setup = { id: 'SP2L@1.0', name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, retired_at: null, created_at: INSTANT, updated_at: INSTANT, checklist: [] }
+const SETUP: Setup = { id: 'SP2L@1.0', name: 'SP2L', version: '1.0', description: '', own_exit_plan: 0, rr_min_hundredths: null, retired_at: null, created_at: INSTANT, updated_at: INSTANT, checklist: [] }
 const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
 
 const input = (over: Partial<DayReviewInput>): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [SETUP], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [], alerts: [], lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, ...over,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], ...over,
 })
 
 describe('the names an export is filed by', () => {
@@ -141,7 +141,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
 
@@ -162,6 +162,20 @@ describe('day.md', () => {
     expect(text).toContain('- Profit lock: not measured.')
     expect(text).toContain('- Daily budget: not measured; most of it used: not measured; most open risk: not measured; balance at day start: not measured.')
     expect(text).toContain('- Analysis accuracy — no analysis: plans 1, filled 1, reached target 0, hit stop 1, undecided 0.')
+  })
+
+  /** CTX-1: the day's context and every change of it, with its time and his reason; the frozen block says the final call. */
+  it('says the day had no context, and a day with calls lists each in order', () => {
+    expect(text).toContain('## Day context\n\nNot set: he gave this day no context, so no position was weighted by one.')
+    expect(text).toContain('- Day context: not set (calls n=0).')
+    const calls = [
+      { context: 'DOWN' as const, set_at: `${DAY}T08:10:00+03:30`, note: 'زیر سقف دیروز' },
+      { context: 'RANGE' as const, set_at: `${DAY}T09:43:00+03:30`, note: '' },
+    ]
+    const withCalls = dayMarkdown({ ...base, contexts: calls })
+    expect(withCalls).toContain('The day ended as range. Every call he made, in order (n=2):')
+    expect(withCalls).toContain(`- down, set ${DAY}T08:10:00+03:30 — his reason: زیر سقف دیروز\n- range, set ${DAY}T09:43:00+03:30\n`)
+    expect(withCalls.indexOf('## Day context')).toBeLessThan(withCalls.indexOf('## Review'))
   })
 
   it('lists every card in time order with its own text, prices at the instrument’s scale, and plan against execution', () => {

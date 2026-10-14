@@ -1,6 +1,7 @@
 import type { Hono } from 'hono'
 
 import type { Db } from '../db/connection.ts'
+import { DAY_CONTEXT_PATH, dayContextRoutes } from '../http/day-context-routes.ts'
 import { mountLive } from '../http/live-routes.ts'
 import { PRICE_ALERTS_PATH, priceAlertRoutes } from '../http/price-alert-routes.ts'
 import { TELEGRAM_PATH, telegramRoutes } from '../http/telegram-routes.ts'
@@ -64,6 +65,8 @@ export function mountLiveGuard({ app, db, mediaRoot, secretsRoot, env, connector
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ store, send }))
+  // The day's context the sizing reads (CTX-1): mounted whether the loop runs or not — the calculator sizes by it too.
+  app.route(DAY_CONTEXT_PATH, dayContextRoutes({ db, now: () => new Date(), newId }))
   if (on) startGuardLoop(guard)
   return on
 }

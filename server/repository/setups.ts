@@ -21,7 +21,7 @@ export class SetupRefused extends WriteRefused {
   override name = 'SetupRefused'
 }
 
-const COLUMNS = 'id, name, version, description, own_exit_plan, retired_at, created_at, updated_at'
+const COLUMNS = 'id, name, version, description, own_exit_plan, rr_min_hundredths, retired_at, created_at, updated_at'
 
 /** Cards that name a setup, deleted ones too: a deleted card is restored whole (D-218), so it holds its setup still. */
 const IN_USE = '(SELECT COUNT(*) FROM cards c WHERE c.setup_id = setups.id)' // cards-visibility: counted whole, on purpose
@@ -60,7 +60,7 @@ export function listAllSetups(db: Db): Setup[] {
 /** A setup as it is, by a create or a restore: the row, then its items in their order. Through the schema first. */
 export function putBackSetup(db: Db, setup: Setup): Setup {
   const row = SetupSchema.parse(setup)
-  db.prepare(`INSERT INTO setups (${COLUMNS}) VALUES (@id, @name, @version, @description, @own_exit_plan, @retired_at, @created_at, @updated_at)`).run(row)
+  db.prepare(`INSERT INTO setups (${COLUMNS}) VALUES (@id, @name, @version, @description, @own_exit_plan, @rr_min_hundredths, @retired_at, @created_at, @updated_at)`).run(row)
   const insert = db.prepare('INSERT INTO setup_checklist_items (setup_id, item_id, position, wording) VALUES (?, ?, ?, ?)')
   row.checklist.forEach((item, position) => insert.run(row.id, item.item_id, position, item.wording))
   return row
@@ -124,8 +124,8 @@ export function saveSetup(db: Db, id: string, input: SetupInput, newId: () => st
       assertNameFree(db, input, id)
       // Read before the items go: the ids this version holds now are among those a new line may not take.
       const before = [...lineageItemIds(db, current.name), ...lineageItemIds(db, input.name)]
-      db.prepare('UPDATE setups SET name = ?, version = ?, description = ?, own_exit_plan = ?, updated_at = ? WHERE id = ?')
-        .run(input.name, input.version, input.description, input.own_exit_plan, at, id)
+      db.prepare('UPDATE setups SET name = ?, version = ?, description = ?, own_exit_plan = ?, rr_min_hundredths = ?, updated_at = ? WHERE id = ?')
+        .run(input.name, input.version, input.description, input.own_exit_plan, input.rr_min_hundredths, at, id)
       db.prepare('DELETE FROM setup_checklist_items WHERE setup_id = ?').run(id)
       const insert = db.prepare('INSERT INTO setup_checklist_items (setup_id, item_id, position, wording) VALUES (?, ?, ?, ?)')
       withItemIds(input.checklist, before, own).forEach((item, position) => insert.run(id, item.item_id, position, item.wording))

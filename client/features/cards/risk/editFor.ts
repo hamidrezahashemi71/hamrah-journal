@@ -1,5 +1,5 @@
 import { HUNDREDTHS_SCALE, parsePositiveScaled, parseRiskMoneyMinor, parseRiskPctBp } from './format.ts'
-import type { RiskEdit } from './types.ts'
+import type { RiskDraft, RiskEdit } from './types.ts'
 import type { RiskFieldName } from './useRiskDraft.ts'
 
 /**
@@ -28,4 +28,10 @@ export function editFor(field: RiskFieldName, text: string, scale: number | null
     case 'riskMoney':
       return { field: 'RISK_MONEY', riskMinor: parseRiskMoneyMinor(text) ?? 0 }
   }
+}
+
+/** §11's own replay of the risk he asked for — his typed money if he typed some, else the percentage. */
+export function replayOf(draft: RiskDraft, riskMoneyText: string): RiskEdit {
+  const typedMoneyMinor = parseRiskMoneyMinor(riskMoneyText)
+  return draft.riskInputMode === 'MONEY' && typedMoneyMinor !== null ? { field: 'RISK_MONEY', riskMinor: typedMoneyMinor } : { field: 'RISK_PCT', riskPctBp: draft.riskPctBp }
 }

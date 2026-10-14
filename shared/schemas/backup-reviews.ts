@@ -1,3 +1,4 @@
+import type { DayContext } from './day-context.ts'
 import type { DayReview, DayReviewSnapshot } from './day-review.ts'
 
 type Issue = { message: string; path: (string | number)[] }
@@ -41,5 +42,22 @@ export function reviewIssues(reviews: readonly DayReview[], snapshots: readonly 
     }
   })
 
+  return issues
+}
+
+/**
+ * **His day-context calls, checked the same way** (0033, CTX-1): an id once (the table's primary key), and each call of
+ * an account the file holds. Several calls of one day are the table's design — a change is a second row — not damage.
+ */
+export function contextIssues(contexts: readonly DayContext[], accountIds: ReadonlySet<string>): Issue[] {
+  const issues: Issue[] = []
+  const ids = new Set<string>()
+  contexts.forEach((call, index) => {
+    if (ids.has(call.id)) issues.push({ path: ['day_contexts', index, 'id'], message: `day_contexts contains ${call.id} twice — this backup is damaged` })
+    ids.add(call.id)
+    if (!accountIds.has(call.account_id)) {
+      issues.push({ path: ['day_contexts', index, 'account_id'], message: `the context of ${call.day} belongs to account ${call.account_id}, which is not in this backup` })
+    }
+  })
   return issues
 }

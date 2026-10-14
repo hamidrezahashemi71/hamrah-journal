@@ -15,6 +15,8 @@ const words = {
   rr: (rr: string): ReactNode => `R:R ${rr}`,
   rrBelow: (minimum: string): ReactNode => `Below your minimum of ${minimum}.`,
   rrBelowFixedPlan: (minimum: string): ReactNode => `Below your minimum of ${minimum} — this setup has its own exit plan.`,
+  /** CTX-1, §63: the minimum beside the computed R:R, and whose it is. */
+  rrMin: (minimum: string, source: 'setup' | 'account'): ReactNode => `minimum ${minimum} (${source === 'setup' ? 'setup' : 'account'})`,
   blocked: {
     'no-budget': 'No daily risk budget is set on this account, so there is nothing to size from.',
     'risk-unknown': 'The risk used today is unknown, so what is left is too.',

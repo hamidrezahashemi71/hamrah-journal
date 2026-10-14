@@ -31,7 +31,7 @@ const NOW = new Date('2026-10-27T10:00:00+03:30')
 const DAY = '2026-10-12'
 const FACTS = dayFacts({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
-  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null },
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [],
 })
 
 const reviewOf = (accountId: string, over: Partial<DayReview> = {}): DayReview => ({

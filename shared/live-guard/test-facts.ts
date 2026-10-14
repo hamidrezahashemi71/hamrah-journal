@@ -16,6 +16,9 @@ import type { Alert, Fired, GuardFacts } from './facts.ts'
  */
 export const DAY_START = brokerMidnight('2026-10-12')
 export const NOON = DAY_START + 12 * 3600
+
+/** A broker time as the instant it was, on this fixture's broker clock (UTC+3, `brokerOffsetMinutes: 180`). */
+export const instantOfBroker = (brokerTimeUnix: number): string => new Date((brokerTimeUnix - 180 * 60) * 1000).toISOString()
 export const SOD_BALANCE_MINOR = 1_000_000
 
 export const GOLD: InstrumentSpec = { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }
@@ -70,6 +73,8 @@ export function facts(overrides: {
   trades?: GuardFacts['trades']
   /** The account's either/or groups, as position numbers (R20). */
   scenarios?: GuardFacts['scenarios']
+  /** The day's context calls (R25, R26). By default one RANGE call at the day's start: no case of R1–R24 is about it. */
+  contexts?: GuardFacts['contexts']
   now?: number
 } = {}): GuardFacts {
   // The baseline day, spelled out: no deals, nothing paid in, nothing floating. A case overrides what it is about.
@@ -101,6 +106,7 @@ export function facts(overrides: {
     legs: overrides.legs ?? [],
     trades: overrides.trades ?? new Map(),
     scenarios: overrides.scenarios ?? [],
+    contexts: overrides.contexts ?? [{ context: 'RANGE', set_at: instantOfBroker(DAY_START) }],
   }
 }
 

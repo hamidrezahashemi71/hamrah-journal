@@ -1,0 +1,49 @@
+import type { DayContextValue } from '../schemas/day-context.ts'
+
+/**
+ * **How a position stands to the day's context** (CTX-1, D-559). Pure.
+ *
+ *   WITH     LONG on an UP day, SHORT on a DOWN day
+ *   RANGE    any direction on a RANGE day
+ *   AGAINST  LONG on a DOWN day, SHORT on an UP day
+ *   UNSET    the day had no context when it was filled — weighted 1.00, and R26's subject
+ */
+export type Alignment = 'WITH' | 'RANGE' | 'AGAINST' | 'UNSET'
+
+export function alignmentOf(direction: 'LONG' | 'SHORT', context: DayContextValue | null): Alignment {
+  if (context === null) return 'UNSET'
+  if (context === 'RANGE') return 'RANGE'
+  return (direction === 'LONG') === (context === 'UP') ? 'WITH' : 'AGAINST'
+}
+
+/** A call as the fill-time rule needs it: what, and when. */
+export interface ContextCall {
+  readonly context: DayContextValue
+  readonly set_at: string
+}
+
+/**
+ * **The context in force at an instant** — the latest call made at or before it, or null when none was made yet. A
+ * fill is judged against this, never against the day's final call: a LONG filled at 09:42 on a day turned نزولی → رنج
+ * at 09:43 was filled against the context, and stays so.
+ *
+ * `calls` are one day's, in the order they were made (the table's `set_at`, then `rowid`); two calls at one instant
+ * resolve to the later-made.
+ */
+export function contextAt<C extends ContextCall>(calls: readonly C[], atMs: number): C | null {
+  let found: C | null = null
+  let foundMs = Number.NEGATIVE_INFINITY
+  for (const call of calls) {
+    const ms = Date.parse(call.set_at)
+    if (ms <= atMs && ms >= foundMs) {
+      found = call
+      foundMs = ms
+    }
+  }
+  return found
+}
+
+/** The day's context as it stands now — its latest call. */
+export function currentContext<C extends ContextCall>(calls: readonly C[]): C | null {
+  return contextAt(calls, Number.POSITIVE_INFINITY)
+}

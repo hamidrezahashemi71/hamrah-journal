@@ -258,6 +258,45 @@ describe('sizeForRisk', () => {
   })
 })
 
+/**
+ * **The weight, w** (CTX-1, D-560): `round_down_to_step(base_lots × w)` — one floor of the exact quotient, never the
+ * base floored first and weighted after. Hand-computed:
+ *
+ *   XAUUSD ×100   $6.90 over 1.00: base = 690 × 100 × 100 / (100 × 10,000) = 6.9 steps; × 0.75 = 5.175 → 5
+ *                 (flooring first would give 6 × 0.75 = 4.5 → 4 — the case this table exists for)
+ *   XAUUSD ×1000  $100 over 4.710 (3 decimals): base = 10,000 × 1000 × 100 / (4710 × 10,000) = 21.23; × 0.50 → 10;
+ *                 × 0.25 → 5.3 → 5; realised 4710 × 10 × 10,000 / 100,000 = 4,710 and 2,355
+ *   EURUSD ×100000  $100 over 0.00200: base = 10,000 × 100,000 × 100 / (200 × 10,000,000) = 50; × 0.50 → 25
+ *   EURUSD, $1,000,000 budget: numerator 1e15 × 5000 passes 2^53 — exact in BigInt: base 500,000; × 0.50 → 250,000
+ *   step 0.10: base 21.23 × 0.50 = 10.6 → 10 (one step); × 0.40 = 8.49 → 0 steps → below the minimum lot
+ */
+describe('sizeForRisk with a weight', () => {
+  const GOLD_3: InstrumentSpec = { ...XAUUSD, price_scale: 1000 }
+  const GOLD_STEP_10: InstrumentSpec = { ...XAUUSD, lot_step: 10, min_lot: 10 }
+
+  it.each([
+    { name: 'XAUUSD ×100, 0.75: one exact floor', instrument: XAUUSD, entry: 439_412, stop: 439_312, budget: 690, w: 7_500, lots: 5, risk: 500 },
+    { name: 'XAUUSD ×100, 1.00 is the unweighted size', instrument: XAUUSD, entry: 439_412, stop: 439_312, budget: 690, w: 10_000, lots: 6, risk: 600 },
+    { name: 'XAUUSD ×1000, 0.50', instrument: GOLD_3, entry: 4_394_125, stop: 4_389_415, budget: 10_000, w: 5_000, lots: 10, risk: 4_710 },
+    { name: 'XAUUSD ×1000, 0.25', instrument: GOLD_3, entry: 4_394_125, stop: 4_389_415, budget: 10_000, w: 2_500, lots: 5, risk: 2_355 },
+    { name: 'EURUSD ×100000, 0.50', instrument: EURUSD, entry: 108_500, stop: 108_300, budget: 10_000, w: 5_000, lots: 25, risk: 5_000 },
+    { name: 'EURUSD past 2^53, 0.50', instrument: EURUSD, entry: 108_500, stop: 108_300, budget: 100_000_000, w: 5_000, lots: 250_000, risk: 50_000_000 },
+    { name: 'a 0.10 step, 0.50', instrument: GOLD_STEP_10, entry: 439_412, stop: 438_941, budget: 10_000, w: 5_000, lots: 10, risk: 4_710 },
+  ])('$name', ({ instrument, entry, stop, budget, w, lots, risk }) => {
+    expect(sizeForRisk({ instrument, entryScaled: entry, stopScaled: stop, riskBudgetMinor: budget, weightBp: w }))
+      .toEqual({ ok: true, volume_lots_hundredths: lots, risk_actual_minor: risk })
+  })
+
+  it('refuses a weighted size below the minimum lot rather than rounding it up', () => {
+    expect(sizeForRisk({ instrument: GOLD_STEP_10, entryScaled: 439_412, stopScaled: 438_941, riskBudgetMinor: 10_000, weightBp: 4_000 }))
+      .toEqual({ ok: false, reason: 'BELOW_MIN_LOT' })
+  })
+
+  it.each([-1, 10_001, 2_500.5])('throws on a weight of %s bp — never a silent size', (w) => {
+    expect(() => sizeForRisk({ instrument: XAUUSD, entryScaled: 439_412, stopScaled: 438_941, riskBudgetMinor: 10_000, weightBp: w })).toThrow(/weight/)
+  })
+})
+
 describe('riskPctBpOf', () => {
   it.each([
     { minor: 10_000, bp: 100 },

@@ -23,7 +23,8 @@ import { settingsIssues } from '../settings-before-0029.ts'
 import { SetupSchema } from './setup.ts'
 import { DeletedTicketSchema } from './deleted-ticket.ts'
 import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
-import { reviewIssues } from './backup-reviews.ts'
+import { contextIssues, reviewIssues } from './backup-reviews.ts'
+import { DayContextSchema } from './day-context.ts'
 import { DayReviewSchema, DayReviewSnapshotSchema } from './day-review.ts'
 import { NewsIgnoreSchema } from './news-ignore.ts'
 import { PriceAlertSchema } from './price-alert.ts'
@@ -119,6 +120,12 @@ const BackupShapeSchema = z.strictObject({
   price_alerts: z.array(PriceAlertSchema).optional(),
   news_ignores: z.array(NewsIgnoreSchema).optional(),
   telegram_sends: z.array(TelegramSendSchema).optional(),
+  /**
+   * **His day-context calls** (0033, CTX-1): optional likewise, and cascading with the account. In the order they were
+   * written, so two calls of one instant keep which was the later. A file from before 0033 holds none, and the journal
+   * is replaced as it was (D-541's ruling, as 0032 followed it).
+   */
+  day_contexts: z.array(DayContextSchema).optional(),
 })
 
 /**
@@ -148,6 +155,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of definitionIssues(backup.instruments, backup.instrument_confirmation_history ?? [], backup.cards, accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of reviewIssues(backup.day_reviews ?? [], backup.day_review_snapshots ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
+  for (const issue of contextIssues(backup.day_contexts ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0033
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of liveExtraIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0032
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })

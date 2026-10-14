@@ -11,7 +11,8 @@ import {
 } from './accounts.ts'
 import { createCardImage } from './card-images.ts'
 import { createCard } from './cards.ts'
-import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
+import { addDayContext } from './day-contexts.ts'
+import { INSTANT, makeAccount, makeCard, makeImage, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
 let temp: TempDb
@@ -330,13 +331,27 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard)
     createCardImage(temp.db, makeImage(otherCard.id))
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0 })
+  })
+
+  /** Rule 6 (CTX-1): his day-context calls are his own, every one of them — a change of the day's call is a second. */
+  it('counts every day-context call of the account, and none of another’s', () => {
+    const [mine, theirs] = [makeAccount(), makeAccount()]
+    createAccount(temp.db, mine)
+    createAccount(temp.db, theirs)
+    const call = (accountId: string, context: 'UP' | 'RANGE') => addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: '2026-10-14', context, set_at: INSTANT, note: '' })
+    call(mine.id, 'UP')
+    call(mine.id, 'RANGE')
+    call(theirs.id, 'UP')
+    expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ contexts: 2 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ contexts: 2 })
+    expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ contexts: 1 })
   })
 
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0 })
   })
 })
 

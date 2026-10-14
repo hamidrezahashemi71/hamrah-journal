@@ -107,10 +107,14 @@ export type LegSizing = Sizing & { readonly cost_known: boolean }
  *
  * With no opening deal on the symbol to read a commission from, the lots are sized on the distance alone and
  * `cost_known` says so: nothing is made up for a symbol he has never traded.
+ *
+ * With the panel's weight w (CTX-1, D-560) the distance alone is `round_down_to_step(base × w)` — `sizeForRisk`'s one
+ * floor — and the costs must fit the weighted allowance, floored so it is never above `allowed × w`.
  */
-export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopScaled: number, allowedMinor: number, reference: CommissionReference | null): LegSizing {
+export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopScaled: number, allowedMinor: number, reference: CommissionReference | null, weightBp = 10_000): LegSizing {
   const position = { instrument, entryScaled, stopScaled }
-  const uncosted = sizeForRisk({ ...position, riskBudgetMinor: allowedMinor })
+  const uncosted = sizeForRisk({ ...position, riskBudgetMinor: allowedMinor, weightBp })
+  const capMinor = Math.floor((allowedMinor * weightBp) / 10_000)
   if (reference === null) return { ...uncosted, cost_known: false }
   if (!uncosted.ok) return { ...uncosted, cost_known: true }
 
@@ -118,9 +122,9 @@ export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopSca
   // Per hundredth of a lot: distance × value / (scale × 100) to the stop, and 2 × paid / volume in commissions.
   const toStop = exact(Math.abs(entryScaled - stopScaled) * instrument.value_per_unit_minor * reference.volume_lots_hundredths, 'sized distance')
   const inCommissions = exact(2 * reference.paid_minor * instrument.price_scale * 100, 'sized commission')
-  const numerator = exact(allowedMinor * instrument.price_scale * 100 * reference.volume_lots_hundredths, 'sized numerator')
+  const numerator = exact(capMinor * instrument.price_scale * 100 * reference.volume_lots_hundredths, 'sized numerator')
   let steps = Math.min(Math.floor(uncosted.volume_lots_hundredths / instrument.lot_step), Math.floor(numerator / exact((toStop + inCommissions) * instrument.lot_step, 'sized divisor')))
-  while (steps > 0 && costs(steps * instrument.lot_step) > allowedMinor) steps -= 1
+  while (steps > 0 && costs(steps * instrument.lot_step) > capMinor) steps -= 1
 
   const volume = steps * instrument.lot_step
   if (volume < instrument.min_lot) return { ok: false, reason: 'BELOW_MIN_LOT', cost_known: true }

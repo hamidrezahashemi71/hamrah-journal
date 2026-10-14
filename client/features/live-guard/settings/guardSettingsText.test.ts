@@ -16,6 +16,7 @@ import { parseGuardSettings, textsOf, type GuardSettingsTexts } from './guardSet
 const DEFAULTS: GuardSettingsTexts = {
   noStopSeconds: '60', revengeMinutes: '15', drawdownMax: '3.00', maxTrades: '', allowedFrom: '', allowedTo: '',
   budget: '2.00', lockTrigger: '2.00', lockLevel: '1.00', rollover: '', maxAdds: '2',
+  ctxWith: '1.00', ctxRange: '0.75', ctxAgainst: '0.50', newsWeight: '0.50',
 }
 const typed = (overrides: Partial<GuardSettingsTexts>) => parseGuardSettings({ ...DEFAULTS, ...overrides }, true)
 
@@ -31,6 +32,7 @@ describe('the stored thresholds as text', () => {
     const mine = {
       no_stop_seconds: 45, revenge_minutes: 1_440, max_trades_per_day: 1_000, allowed_from_minute: 1_320, allowed_to_minute: 120, drawdown_max_bp: 10_000,
       budget_bp: 150, lock_trigger_bp: 10_000, lock_level_bp: 1, rollover_minute: 0, max_adds: 10, auto_record: 0 as const,
+      ctx_with_bp: 9_500, ctx_range_bp: 0, ctx_against_bp: 2_500, news_weight_bp: 10_000,
     }
     expect(parseGuardSettings(textsOf(mine), false)).toEqual({ ok: true, settings: mine })
     expect(parseGuardSettings(textsOf(DEFAULT_GUARD_SETTINGS), true)).toEqual({ ok: true, settings: DEFAULT_GUARD_SETTINGS })
@@ -44,6 +46,25 @@ describe('the stored thresholds as text', () => {
   })
 })
 
+/** CTX-1 (D-560): a weight is typed as he says it — `0.75` — and is never off, so an empty box is refused, not zero. */
+describe('the size’s weights', () => {
+  it('reads 0.75 as 7500 bp, 0 and 1 included, with no float on the way', () => {
+    expect(typed({ ctxRange: '0.6', ctxAgainst: '0', ctxWith: '1' })).toMatchObject({ ok: true, settings: { ctx_range_bp: 6_000, ctx_against_bp: 0, ctx_with_bp: 10_000 } })
+  })
+  it.each([
+    ['empty — a weight is never off', { newsWeight: '' }, 'newsWeight'],
+    ['above 1.00', { ctxWith: '1.05' }, 'ctxWith'],
+    ['negative', { ctxAgainst: '-0.5' }, 'ctxAgainst'],
+    ['a third decimal', { ctxRange: '0.755' }, 'ctxRange'],
+    ['a word', { ctxRange: 'half' }, 'ctxRange'],
+  ])('refuses a weight %s, at its own box', (_label, texts, box) => {
+    expect(typed(texts)).toEqual({ ok: false, refused: { [box]: true } })
+  })
+  it('shows a weight finer than a hundredth floored, as it would be saved', () => {
+    expect(textsOf({ ...DEFAULT_GUARD_SETTINGS, ctx_range_bp: 6_234 }).ctxRange).toBe('0.62')
+  })
+})
+
 describe('what he types', () => {
   it('takes an empty box as "off", never as zero', () => {
     expect(typed({ noStopSeconds: '', revengeMinutes: ' ', drawdownMax: '' })).toEqual({
@@ -51,6 +72,7 @@ describe('what he types', () => {
       settings: {
         no_stop_seconds: null, revenge_minutes: null, max_trades_per_day: null, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: null,
         budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2, auto_record: 1,
+        ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000,
       },
     })
     expect(typed({ budget: '', lockTrigger: ' ', lockLevel: '' })).toMatchObject({ ok: true, settings: { budget_bp: null, lock_trigger_bp: null, lock_level_bp: null } })
@@ -123,7 +145,7 @@ describe('what he types', () => {
   it('never hands on something the schema would refuse', () => {
     const samples = ['', '0', '1', '60', '3600', '3601', '1440', '1441', '1000', '1001', '0.01', '100', '100.01', '09:00', '9:00', '23:59', '24:00', 'x']
     for (const a of samples) for (const b of samples) {
-      const parsed = parseGuardSettings({ noStopSeconds: a, revengeMinutes: b, drawdownMax: a, maxTrades: b, allowedFrom: a, allowedTo: b, budget: b, lockTrigger: a, lockLevel: b, rollover: a, maxAdds: b }, true)
+      const parsed = parseGuardSettings({ noStopSeconds: a, revengeMinutes: b, drawdownMax: a, maxTrades: b, allowedFrom: a, allowedTo: b, budget: b, lockTrigger: a, lockLevel: b, rollover: a, maxAdds: b, ctxWith: a, ctxRange: b, ctxAgainst: a, newsWeight: b }, true)
       if (parsed.ok) expect(GuardSettingsSchema.safeParse(parsed.settings).success).toBe(true)
       else expect(Object.keys(parsed.refused).length).toBeGreaterThan(0)
     }

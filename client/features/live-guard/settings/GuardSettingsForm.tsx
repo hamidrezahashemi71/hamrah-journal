@@ -7,6 +7,7 @@ import { Button, Field, StepperInput, TextInput } from '../../../design/index.ts
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { readGuardSettings, saveGuardSettings } from '../api.ts'
 import { LIVE_GUARD_WORDS } from '../locale/index.ts'
+import { SuggestionButtons } from '../../day-context/SuggestionButtons.tsx'
 import { maskClock } from './clockMask.ts'
 import { parseGuardSettings, STEP_OF, textsOf, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
 import styles from './GuardSettingsForm.module.css'
@@ -102,6 +103,11 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
         {box('lockLevel', words.lockLevel, words.lockLevelHint, words.lockLevelError, '1.00', 'decimal')}
         {box('rollover', words.rollover, words.rolloverHint, words.rolloverError, '', 'clock')}
         {box('maxAdds', words.maxAdds, words.maxAddsHint, words.maxAddsError, '2', 'numeric')}
+        {box('ctxWith', words.ctxWith, words.ctxWithHint, words.weightError, '1.00', 'decimal')}
+        {box('ctxRange', words.ctxRange, words.ctxRangeHint, words.weightError, '0.75', 'decimal')}
+        {box('ctxAgainst', words.ctxAgainst, words.ctxAgainstHint, words.weightError, '0.50', 'decimal')}
+        {box('newsWeight', words.newsWeight, words.newsWeightHint, words.weightError, '0.50', 'decimal')}
+        <SuggestionButtons accountId={accountId} onFill={type} />
       </div>
       <label className={styles.tick}>
         <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked); setState({ phase: 'idle' }) }} />

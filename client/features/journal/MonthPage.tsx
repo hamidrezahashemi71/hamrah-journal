@@ -135,7 +135,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       </Toolbar>
 
       <MonthHeader
-        month={month}
+        month={month} day={day ?? today}
         view={view}
         reconciliation={data.reconciliation} clockChanges={data.clockChanges}
         account={account.data}

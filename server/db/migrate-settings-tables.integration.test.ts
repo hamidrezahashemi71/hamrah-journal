@@ -127,8 +127,8 @@ function apply0029(): void {
 }
 
 /**
- * The migrations after 0029, for the one case that reads cards through the repository: its column list is today's, and
- * a journal stopped at 0029 has not got 0030's three yet. What 0029 did to each card is not touched by a later file.
+ * The migrations after 0029, for the cases that read cards or setups through the repository: its column lists are
+ * today's, and a journal stopped at 0029 has not got 0030's three or 0033's one yet. What 0029 did to each card is not touched by a later file.
  */
 function applyTheRest(): void {
   for (const file of ALL.filter((one) => one > MIGRATION)) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
@@ -193,6 +193,9 @@ describe('0029 on a journal that already exists', () => {
   /** The two halves of one rule must be one rule: what the migration made of the journal, and what a restore makes of an old backup. */
   it('agrees with the code that reads a backup from before it: the same seeds, and the same name for every card', () => {
     apply0029()
+    // The setups are read through the repository, whose columns are today's: 0033 adds a least R:R, NULL on every row
+    // 0029 wrote, and touches nothing else of them (`applyTheRest`'s reason, for setups as for cards).
+    applyTheRest()
     // The rows 0029 wrote ARE the constants the restore uses — id for id, word for word, stamp for stamp.
     expect(listAllSetups(journal)).toEqual([...SETUPS_BEFORE_0029].sort((a, b) => (a.id < b.id ? -1 : 1)))
     for (const setup of listAllSetups(journal)) expect(SetupSchema.safeParse(setup).success, setup.id).toBe(true)

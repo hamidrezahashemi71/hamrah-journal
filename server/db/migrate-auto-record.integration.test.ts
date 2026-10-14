@@ -10,7 +10,7 @@ import { listRemovedTickets } from '../repository/card-batch.ts'
 import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently, restoreCard } from '../repository/deleted-cards.ts'
 import { listAllDeletedTickets } from '../repository/deleted-tickets.ts'
-import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
+import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 import { cardBefore0023, INSTANT, makeAccount, makeCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -86,7 +86,8 @@ describe('0022 on a journal that already exists', () => {
     expect(migrateDeliberately(journal, scratch)).toEqual([MIGRATION])
 
     expect(listAccounts(journal)).toEqual(before)
-    expect(listAllGuardSettings(journal)).toEqual([{ ...thresholds, auto_record: 1 }])
+    // Raw SQL: the repository names 0033's columns, and a journal at 0022 does not have them yet.
+    expect(journal.prepare('SELECT * FROM account_guard_settings').all()).toEqual([{ ...thresholds, auto_record: 1 }])
     expect(cards).toHaveLength(2)
     expect(allCards()).toEqual(cards)
     expect(listAllDeletedTickets(journal)).toEqual([])
@@ -100,7 +101,7 @@ describe('0022 on a journal that already exists', () => {
     insert(journal, 'account_guard_settings', { account_id: account.id, updated_at: INSTANT })
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     migrateDeliberately(journal, scratch)
-    expect(getGuardSettings(journal, account.id).auto_record).toBe(DEFAULT_GUARD_SETTINGS.auto_record)
+    expect(journal.prepare('SELECT auto_record FROM account_guard_settings').get()).toEqual({ auto_record: DEFAULT_GUARD_SETTINGS.auto_record })
     expect(DEFAULT_GUARD_SETTINGS.auto_record).toBe(1)
   })
 })

@@ -1,0 +1,76 @@
+import { expect, test } from '@playwright/test'
+
+import { pick } from './form-cases.ts'
+import { blur, dialogClosed, openADay } from './helpers.ts'
+
+/**
+ * **«کانتکست روز» and the size it weights** (CTX-1, D-559, D-560). The arithmetic is `shared/risk.ts`'s and
+ * `shared/day-context/weights.ts`'s, held by their hand-computed tables; this spec holds what they cannot: the header
+ * takes a call and its reason, a change is a second call with both times shown, and the calculator's size follows the
+ * call in force — with every term of w on screen.
+ *
+ * By hand: 1.00% of 10,000.00 over a 5.00 stop is 10,000 × 100 × 100 / (500 × 10,000) = 20 hundredths, 0.20 lot. A
+ * long on a down day is against it (× 0.50) → 0.10 lot, 0.50%; on a range day × 0.75 → 0.15 lot, 0.75%. The guard does
+ * not run in a test, so the news and the drawdown are «unknown» and weigh 1.00 — said, not hidden.
+ */
+test('the day takes a call and a change of it, and the calculator sizes by the call in force', async ({ page }) => {
+  await openADay(page, 'Day context')
+  const header = page.locator('header[data-sticky-bar]')
+  const toggle = header.locator('[data-day-context]')
+  await expect(toggle).toHaveAttribute('data-day-context', 'UNSET')
+  await expect(toggle).toContainText('Not set')
+
+  // A call, with his reason: the choice opens one line for it, and Enter sets it.
+  await toggle.getByRole('button', { name: 'Down' }).click()
+  await toggle.locator('[data-context-note]').fill('below yesterday’s high')
+  await toggle.locator('[data-context-note]').press('Enter')
+  await expect(toggle).toHaveAttribute('data-day-context', 'DOWN')
+  await expect(toggle.getByRole('button', { name: 'Down' })).toHaveAttribute('aria-pressed', 'true')
+  await expect(toggle).toContainText('below yesterday’s high')
+
+  async function sized(): Promise<{ volume: string; breakdown: ReturnType<typeof page.locator> }> {
+    await blur(page)
+    await page.keyboard.press('c')
+    const dialog = page.getByRole('dialog')
+    const box = (label: string) => dialog.getByLabel(label, { exact: true })
+    await pick(page, 'Symbol', 'XAUUSD')
+    await box('Entry').fill('4394.12')
+    await box('Stop').fill('4389.12')
+    const breakdown = dialog.locator('[data-weight-breakdown]')
+    await expect(breakdown).not.toHaveAttribute('data-weight-breakdown', 'loading')
+    return { volume: await box('Volume (lots)').inputValue(), breakdown }
+  }
+
+  const against = await sized()
+  expect(against.volume).toBe('0.10')
+  await expect(against.breakdown).toHaveAttribute('data-weight-breakdown', '5000')
+  await expect(against.breakdown.locator('[data-weight-factor="ctx"]')).toContainText('×0.50')
+  await expect(against.breakdown.locator('[data-weight-factor="ctx"]')).toContainText('against the context')
+  await expect(against.breakdown.locator('[data-weight-factor="news"]')).toContainText('unknown')
+  await expect(against.breakdown).toContainText('Base risk 1.00%')
+  await expect(against.breakdown.locator('[data-weighted-risk]')).toHaveText('0.50%')
+  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await dialogClosed(page)
+
+  // A change is a second call: the earlier stays, and the day reads as both, each at its time.
+  await toggle.getByRole('button', { name: 'Range' }).click()
+  await toggle.locator('[data-context-note]').press('Enter')
+  await expect(toggle).toHaveAttribute('data-day-context', 'RANGE')
+  await expect(toggle.locator('[data-context-history]')).toHaveText(/^Down \d\d:\d\d → Range \d\d:\d\d$/)
+
+  const range = await sized()
+  expect(range.volume).toBe('0.15')
+  await expect(range.breakdown.locator('[data-weighted-risk]')).toHaveText('0.75%')
+})
+
+test('a day with no call sizes at 1.00 and says so beside the size', async ({ page }) => {
+  await openADay(page, 'Day context unset')
+  await blur(page)
+  await page.keyboard.press('c')
+  const dialog = page.getByRole('dialog')
+  await pick(page, 'Symbol', 'XAUUSD')
+  await dialog.getByLabel('Entry', { exact: true }).fill('4394.12')
+  await dialog.getByLabel('Stop', { exact: true }).fill('4389.12')
+  await expect(dialog.getByLabel('Volume (lots)', { exact: true })).toHaveValue('0.20')
+  await expect(dialog.locator('[data-context-reminder]')).toHaveText('Day context not set — weight 1.00.')
+})

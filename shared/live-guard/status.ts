@@ -78,4 +78,10 @@ export type GuardStatus =
       readonly calendar: 'none' | 'stale' | 'fresh'
       /** Symbols of armed price alerts the guard could not check on its last look: no usable quote (5L-D). */
       readonly price_unjudged: readonly string[]
+      /**
+       * What the size's weight reads from MetaTrader (CTX-1, D-560): the currencies with a high-impact release within
+       * ±30 minutes (null — the calendar is not fresh, «نامعلوم»), and whether rule 15c's drawdown is active (null —
+       * the history or today's deals were not read).
+       */
+      readonly weights: { readonly news_active: readonly string[] | null; readonly drawdown_active: boolean | null }
     }

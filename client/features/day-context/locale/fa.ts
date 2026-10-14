@@ -1,0 +1,39 @@
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/** §63 — PROPOSED, awaiting the owner's ruling. */
+const words: Words<typeof en> = {
+  title: 'کانتکست روز',
+  context: { UP: 'صعودی', DOWN: 'نزولی', RANGE: 'رنج' },
+  unset: 'تعیین نشده',
+  note: 'چرا؟ (اختیاری)',
+  set: 'ثبت',
+  cancel: 'انصراف',
+  pastDay: 'فقط کانتکست روز جاری را می‌توان تعیین کرد.',
+  noClock: 'هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید.',
+  saveError: 'ذخیره نشد — دوباره امتحان کنید.',
+  suggestion: {
+    bucket: { RANGE: 'رنج', AGAINST: 'خلاف کانتکست' },
+    offer: (bucket: string, weight: string, n: string): string => `پیشنهاد از آمار برای ${bucket}: ${weight} (n=${n})`,
+  },
+  weight: {
+    baseRisk: 'ریسک پایه',
+    weightedRisk: 'ریسک وزنی',
+    ctx: 'کانتکست',
+    news: 'خبر',
+    drawdown: 'افت سرمایه',
+    total: 'وزن',
+    alignment: { WITH: 'هم‌جهت با کانتکست', RANGE: 'روز رنج', AGAINST: 'خلاف کانتکست', UNSET: 'کانتکست تعیین نشده' },
+    newsNone: 'خبری نزدیک نیست',
+    newsEvent: (currencies: string): string => `خبر پراهمیت ${currencies} تا 30 دقیقه`,
+    newsUnknown: 'نامعلوم — تقویم خوانده نشده',
+    drawdownOff: 'در افت سرمایه نیست',
+    drawdownOn: 'در افت سرمایه (قانون 15c)',
+    drawdownInside: 'در سقف هر معامله اعمال شده',
+    drawdownUnknown: 'نامعلوم — نگهبان نمی‌خواند',
+    unsetReminder: 'کانتکست روز تعیین نشده — وزن 1.00.',
+    unknownWeights: 'وزن‌ها خوانده نشد — تا خوانده نشوند حجمی داده نمی‌شود.',
+  },
+}
+
+export default words

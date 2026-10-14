@@ -94,6 +94,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_price_alerts_1: 'price_alerts.id — the 0032 loop, one id once',
   sqlite_autoindex_news_ignores_1: 'one mark per (account, release) — the 0032 loop',
   sqlite_autoindex_telegram_sends_1: 'telegram_sends.alert_id, one send per alert — the 0032 loop',
+  // 0033 (CTX-1). In `journal.json`, pre-flighted by `contextIssues` (backup-reviews.ts); a day's several calls are its design.
+  sqlite_autoindex_day_contexts_1: 'day_contexts.id — the context loop, one id once',
 }
 
 function uniqueIndexes(): string[] {

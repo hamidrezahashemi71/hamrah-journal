@@ -163,6 +163,16 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >
 > **Still OUT, unchanged**: statistics, analytics, charts, equity curves and win rates — anything computed ACROSS
 > days. The weekly review (§7) that will read these snapshots is its own session and its own ruling.
+>
+> **CTX-1 (owner's brief, 2026-10-14; D-559…D-563)** — «کانتکست روز» and the size's weight:
+> - **IN**: one call per account per broker day (up / down / range), every change kept; a weight
+>   `w = w_ctx × w_news × w_dd` on every size the calculator and the sizing panel give, each term shown; a setup
+>   version's own least R:R beside the computed R:R (advisory); R25 and R26; the context in the review's snapshot, the
+>   AI export and the backups.
+> - **The one exception to "Still OUT" above, and its fence (scope-warden, binding):** v2 *computes* one suggested
+>   weight per bucket from his closed trades — and answers that weight and the two counts that gate it (20 a bucket),
+>   nothing else. No page, chart, win rate, expectancy, R-distribution or interval; no display of an achieved rate; never
+>   applied automatically. Everything else in "Still OUT" stays out.
 
 ### The advisory-only rule — the one home of this rule
 

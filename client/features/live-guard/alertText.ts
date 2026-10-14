@@ -63,6 +63,8 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
   const risk = numberOf(measured, 'risk_minor')
   const legRisk = risk === null ? MISSING : `${formatMinor(risk + (numberOf(measured, 'exit_cost_minor') ?? 0))} ${currency}`
 
+  const contextName = (value: unknown): string => (value === 'UP' || value === 'DOWN' || value === 'RANGE' ? words.dayContext[value] : MISSING)
+
   const sentences: Record<string, () => ReactNode> = {
     R1: () => words.rule.R1(String(alert.step), money('day_pnl_minor'), money('limit_minor')),
     R2: () => words.rule.R2(symbol, figure('volume_lots_hundredths', formatLots)),
@@ -97,6 +99,9 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R22: () => words.rule.R22(textOf(measured, 'currency'), textOf(measured, 'event'), String(alert.step), local('at_broker_unix', 0), broker('at_broker_unix')),
     R23: () => words.rule.R23(textOf(measured, 'currency'), textOf(measured, 'event'), local('at_broker_unix', 0), local('at_broker_unix', NEWS_WINDOW_AFTER_MINUTES * 60)),
     R24: () => words.rule.R24(symbol, measured.side === 'bid' ? 'Bid' : 'Ask', price('quote_scaled'), price('level_scaled'), typeof measured.note === 'string' ? measured.note : null),
+    // CTX-1: against the day's context, over base × w_ctx; and a fill on a day with no context.
+    R25: () => words.rule.R25(symbol, measured.direction === 'SHORT' ? words.side.SHORT : words.side.LONG, contextName(measured.context), figure('volume_lots_hundredths', formatLots), figure('allowed_lots_hundredths', formatLots)),
+    R26: () => words.rule.R26(symbol, measured.direction === 'SHORT' ? words.side.SHORT : words.side.LONG),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }

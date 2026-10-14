@@ -7,6 +7,7 @@ import type { LiveReading, LiveSnapshot } from '../../shared/schemas/live.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { createAccount } from '../repository/accounts.ts'
+import { addDayContext } from '../repository/day-contexts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { createCard } from '../repository/cards.ts'
@@ -125,6 +126,8 @@ beforeEach(() => {
   temp = makeTempDb()
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, daily_loss_max_bp: 200, risk_pct_max_bp: 100, rr_min_hundredths: ACCOUNT_RR_MIN })).id
   saveGuardSettings(temp.db, accountId, NOT_RECORDING, INSTANT)
+  // CTX-1: a range day from the broker's midnight, so R25 and R26 have nothing to say and each case reads its own rules.
+  addDayContext(temp.db, { id: testId('ctx'), account_id: accountId, day: '2026-10-06', context: 'RANGE', set_at: new Date((MIDNIGHT - 3 * 3_600) * 1000).toISOString(), note: '' })
   now = NOW
   live = { state: 'present', snapshot: LIVE }
   history = { state: 'present', snapshot: HISTORY }
@@ -174,6 +177,8 @@ describe('a tick', () => {
       unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null,
       // 5L-D: no calendar file and no news pass on this guard, no price alert armed.
       calendar: 'none', price_unjudged: [],
+      // CTX-1: no news pass, so w_news is «نامعلوم»; a 10,050 loss on a 1,005,000 peak is under R8's 3%.
+      weights: { news_active: null, drawdown_active: false },
       budget: { budget_minor: 20_100, halved: false, used: unknown, lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: unknown } },
       // 5L-B2: the one open position is a pyramid's first leg, not at break-even — and not sized, while it has no stop.
       sizing: {
@@ -692,7 +697,7 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     await guard.tick()
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15'], day_pnl_minor: null, budget: null })
+    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15', 'R25', 'R26'], day_pnl_minor: null, budget: null })
     expect(readHistory).toHaveBeenCalledTimes(1)
 
     now = new Date(NOW.getTime() + RETRY_FAILED_READ_MS)
@@ -712,7 +717,7 @@ describe('what the guard does not judge from', () => {
     const guard = guardOn()
     await guard.tick()
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15'], day_pnl_minor: null, budget: null })
+    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15', 'R25', 'R26'], day_pnl_minor: null, budget: null })
   })
 
   it('never takes another login’s deals for this account’s', async () => {
@@ -742,7 +747,7 @@ describe('what the guard does not judge from', () => {
     await guard.tick()
     // R1 would have fired at 75% from −91.35 − 9.50 realized and −9.15 still floating; it must not.
     expect(stored().map((alert) => alert.rule)).toEqual(['R3'])
-    expect(guard.status()).toMatchObject({ state: 'watching', day_pnl_minor: null, unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15'] })
+    expect(guard.status()).toMatchObject({ state: 'watching', day_pnl_minor: null, unavailable: ['R1', 'R2', 'R4', 'R5', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R15', 'R25', 'R26'] })
 
     // The next tick's snapshot has caught up: flat, at the new balance. It reads at once, not a minute later.
     live = { state: 'present', snapshot: { account: { ...LIVE.account, balance_minor: 995_865 - 950, equity_minor: 995_865 - 950 }, positions: [] } }

@@ -1,4 +1,5 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import type { DayContext } from '../../../shared/schemas/day-context.ts'
 import { holdsScenario } from '../../../shared/card-kinds/link.ts'
 import type { AiSource } from '../../../shared/schemas/ai-source.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
@@ -42,6 +43,8 @@ export interface DayReviewInput {
   readonly alerts: readonly AlertEvent[]
   readonly lock: ProfitLockDay | null
   readonly settings: Pick<GuardSettings, 'allowed_from_minute' | 'allowed_to_minute'>
+  /** The day's context calls, in the order he made them (CTX-1, `day_contexts`). */
+  readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

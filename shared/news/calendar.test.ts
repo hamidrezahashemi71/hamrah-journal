@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ROOT } from '../source-files.ts'
 
-import { CALENDAR_HEADER, calendarFileOf, currenciesOf, parseCalendar } from './calendar.ts'
+import { CALENDAR_HEADER, NEWS_WEIGHT_WINDOW_MINUTES, activeCurrencies, calendarFileOf, currenciesOf, parseCalendar } from './calendar.ts'
 
 const file = (...lines: string[]): string => `${[`${CALENDAR_HEADER},1792000000`, ...lines].join('\r\n')}\r\n`
 const NFP = 'v1,1001,840030016,1792069800,USD,nonfarm-payrolls,Nonfarm Payrolls,end'
@@ -76,5 +76,20 @@ describe('the recorder EA’s side of the calendar file', () => {
   it('reads the calendar with the three calendar functions, and keeps only high-impact releases with an exact time', () => {
     expect(source).toMatch(/CalendarValueHistory\(values,/)
     expect(source).toContain('event.importance != CALENDAR_IMPORTANCE_HIGH || event.time_mode != CALENDAR_TIMEMODE_DATETIME')
+  })
+})
+
+/**
+ * CTX-1 (D-560): w_news reads the currencies with a high-impact release within ±30 minutes of now — the edges included,
+ * a minute beyond them not. R22 and R23 do not read this: their own windows are `news-alerts.ts`'s, unchanged.
+ */
+describe('activeCurrencies', () => {
+  const NOW = 1_760_000_000
+  const at = (minutes: number, currency: string) => ({ at_unix: NOW + minutes * 60, currency })
+  it('takes a release from 30 minutes before to 30 minutes after, each currency once, sorted', () => {
+    expect(activeCurrencies([at(-30, 'USD'), at(30, 'EUR'), at(0, 'USD')], NOW, NEWS_WEIGHT_WINDOW_MINUTES)).toEqual(['EUR', 'USD'])
+  })
+  it('leaves out a release a minute outside either edge', () => {
+    expect(activeCurrencies([at(-31, 'USD'), at(31, 'EUR')], NOW, NEWS_WEIGHT_WINDOW_MINUTES)).toEqual([])
   })
 })
