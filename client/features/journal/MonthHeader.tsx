@@ -96,7 +96,7 @@ export function MonthHeader({ month, day, view, reconciliation, clockChanges, ac
       */}
       {/* «کانتکست روز» beside the balance tile (CTX-1): every size the calculator and the panel give is weighted by it. */}
       {account !== null && <ContextToggle accountId={account.id} day={day} />}
-      <div className={styles.balance}>
+      <div className={styles.balance} data-balance-tile>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
         <span className={styles.balanceLabel} dir="auto">{account?.name ?? words.balance}</span>
         <span className={styles.balanceRow}>

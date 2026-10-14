@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NewsDay, NewsDayEvent } from '../../../shared/news/news-days.ts'
-import { laterToday, newsLines } from './newsDay.ts'
+import { laterToday, newsLines, newsPlan } from './newsDay.ts'
 
 /** WRAP-2 item 2: the strip, the tooltip and the weight row read the day's releases on his clock. */
 const DAY = '2026-10-15'
@@ -25,6 +25,51 @@ describe('newsLines', () => {
     expect(newsLines(known(release('1', '16:00', { ignored: true })))).toEqual([])
     expect(newsLines({ state: 'unknown' })).toEqual([])
     expect(newsLines(undefined)).toEqual([])
+  })
+})
+
+describe('newsPlan (BUG-1, D-568)', () => {
+  const at = (hhmm: string, day = DAY): number => Date.parse(`${day}T${hhmm}:00+03:30`)
+  const named = (value_id: string, name: string, hhmm: string): NewsDayEvent => release(value_id, hhmm, { name })
+  const six = known(
+    named('1', 'Retail Sales', '16:00'), named('2', 'Core Retail Sales', '16:00'), named('3', 'PPI', '16:00'),
+    named('4', 'Philly Fed', '16:00'), named('5', 'Initial Jobless Claims', '16:00'), named('6', 'EIA Crude Oil Stocks Change', '18:30'),
+  )
+
+  it('is the next release in full, the other five behind the toggle, and the day grouped by minute in file order', () => {
+    const plan = newsPlan(six, at('12:00'))
+    expect(plan?.next).toEqual({ name: 'Retail Sales', currency: 'USD', local: '16:00', broker: '15:30', flatBy: '15:45', past: false })
+    expect(plan?.others).toBe(5)
+    expect(plan?.groups).toEqual([
+      { local: '16:00', names: ['Retail Sales', 'Core Retail Sales', 'PPI', 'Philly Fed', 'Initial Jobless Claims'], past: false },
+      { local: '18:30', names: ['EIA Crude Oil Stocks Change'], past: false },
+    ])
+  })
+
+  it('counts a release at exactly now as under way: the next is the one after it, and its minute is muted', () => {
+    const plan = newsPlan(six, at('16:00'))
+    expect(plan?.next.name).toBe('EIA Crude Oil Stocks Change')
+    expect(plan?.others).toBe(5)
+    expect(plan?.groups.map((group) => group.past)).toEqual([true, false])
+  })
+
+  it('once every release has passed is the last one, muted, with nothing to open', () => {
+    expect(newsPlan(six, at('18:31'))).toEqual({
+      next: { name: 'EIA Crude Oil Stocks Change', currency: 'USD', local: '18:30', broker: '18:00', flatBy: '18:15', past: true }, others: 0, groups: [],
+    })
+  })
+
+  it('has no toggle for one release, and is null for a day with none', () => {
+    expect(newsPlan(known(release('1', '16:00')), at('12:00'))?.others).toBe(0)
+    expect(newsPlan(known(), at('12:00'))).toBeNull()
+    expect(newsPlan({ state: 'unknown' }, at('12:00'))).toBeNull()
+    expect(newsPlan(undefined, at('12:00'))).toBeNull()
+  })
+
+  it('never merges the same HH:MM on two of his dates', () => {
+    const next = '2026-10-16'
+    const twoDates = known(release('1', '23:00'), release('2', '23:00', { at: `${next}T23:00:00+03:30` }))
+    expect(newsPlan(twoDates, at('12:00'))?.groups.map((group) => group.names.length)).toEqual([1, 1])
   })
 })
 

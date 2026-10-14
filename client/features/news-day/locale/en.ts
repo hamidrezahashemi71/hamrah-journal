@@ -1,5 +1,5 @@
 /**
- * A news day (WRAP-2 item 2, D-565) — `FARSI_COPY_REVIEW.md` §64, PROPOSED. Times are his clock first, the broker's
+ * A news day (WRAP-2 item 2, D-565) — `FARSI_COPY_REVIEW.md` §64, APPROVED; §65 (BUG-1) PROPOSED. Times are his clock first, the broker's
  * beside it; the flat-or-breakeven time is the existing rule, 15 minutes before, said as advice.
  */
 const en = {
@@ -10,6 +10,10 @@ const en = {
   /** The strip under the balance tile, on a news day only. */
   plan: 'News plan',
   planLine: (name: string, local: string, flatBy: string): string => `${name} · ${local} · ${flatBy} flat or breakeven`,
+  /** The strip's toggle, collapsed or open (BUG-1, §65): the releases besides the next one. */
+  more: (count: number): string => `and ${String(count)} more`,
+  /** One minute's releases on one line, once the strip is open (BUG-1, §65). */
+  planGroup: (local: string, names: readonly string[]): string => `${local} · ${names.join(', ')}`,
   /** The size's news row before the ±30-minute window opens (item 2d). */
   later: (local: string): string => `News today at ${local} — weight 1.00 for now`,
 }

@@ -83,5 +83,59 @@ test('«برنامهٔ خبر» under the balance says each release at his time 
 
   const strip = page.locator('header[data-sticky-bar] [data-news-plan]')
   await expect(strip).toContainText('برنامهٔ خبر')
-  await expect(strip.locator('[data-news-plan-line]')).toHaveText(['CPI · 16:00 · 15:45 ببند یا سربه‌سر'])
+  await expect(strip.locator('[data-news-plan-next]')).toHaveText('CPI · 16:00 · 15:45 ببند یا سربه‌سر')
+  await expect(strip.locator('[data-news-plan-toggle]')).toHaveCount(0)
+})
+
+/**
+ * BUG-1 (D-568): with one release the strip was short enough to sit in the tile's flex row and collide with it. It is
+ * always its own full-width line under the tile, at phone width and at desktop.
+ */
+for (const width of [390, 1280]) {
+  test.describe(`at ${String(width)} px`, () => {
+    test.use({ viewport: { width, height: 800 } })
+
+    test('one release: the strip is a full-width block under the balance tile, never beside it', async ({ page }) => {
+      const { today } = todayAndYesterday()
+      await answerNews(page, () => ({ [today]: { state: 'known', events: [release(today, '1', 'CPI', '16:00')] } }))
+      const accountId = await accountByApi(page, `News strip ${String(width)}`, NO_RULES)
+      await openDayOf(page, accountId, today)
+
+      const header = page.locator('header[data-sticky-bar]')
+      const strip = header.locator('[data-news-plan]')
+      await expect(strip).toBeVisible()
+      const tile = await header.locator('[data-balance-tile]').boundingBox()
+      const box = await strip.boundingBox()
+      const content = await header.evaluate((el) => {
+        const style = getComputedStyle(el)
+        return el.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight)
+      })
+      expect(box?.y ?? -1).toBeGreaterThanOrEqual((tile?.y ?? Infinity) + (tile?.height ?? 0) - 1)
+      expect(box?.width ?? 0).toBeGreaterThanOrEqual(0.95 * content)
+    })
+  })
+}
+
+test('six releases: collapsed to the next one with «و 5 رویداد دیگر», opened grouped by minute', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  await page.clock.setFixedTime(new Date(`${today}T12:00:00+03:30`))
+  const names = ['Retail Sales', 'Core Retail Sales', 'PPI', 'Philly Fed', 'Initial Jobless Claims']
+  const events = [...names.map((name, i) => release(today, String(i + 1), name, '16:00')), release(today, '6', 'EIA Crude Oil Stocks Change', '18:30')]
+  await answerNews(page, () => ({ [today]: { state: 'known', events } }))
+  const accountId = await accountByApi(page, 'News six', NO_RULES)
+  await openDayOf(page, accountId, today)
+
+  const strip = page.locator('header[data-sticky-bar] [data-news-plan]')
+  await expect(strip.locator('[data-news-plan-next]')).toHaveText('Retail Sales · 16:00 · 15:45 ببند یا سربه‌سر')
+  await expect(strip.locator('[data-news-plan-line]')).toHaveCount(0)
+  const toggle = strip.locator('[data-news-plan-toggle]')
+  await expect(toggle).toHaveText('و 5 رویداد دیگر')
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false')
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('aria-expanded', 'true')
+  await expect(strip.locator('[data-news-plan-line]')).toHaveText([
+    '16:00 · Retail Sales، Core Retail Sales، PPI، Philly Fed، Initial Jobless Claims',
+    '18:30 · EIA Crude Oil Stocks Change',
+  ])
 })

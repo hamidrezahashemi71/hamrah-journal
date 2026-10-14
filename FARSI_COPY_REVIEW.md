@@ -2569,7 +2569,7 @@ and `client/features/accounts/locale/fa.ts`.
 no Farsi line holds a Latin w — the English readout keeps `w`, its formula's own letter. Q4: the confirmation now counts
 the **days** with a context (`COUNT(DISTINCT day)`), a day changed twice counted once (D-564…D-567's session).
 
-## 64. Telegram's language and the news day (WRAP-2, D-564…D-567) — **PROPOSED, awaiting the owner's ruling**
+## 64. Telegram's language and the news day (WRAP-2, D-564…D-567) — **APPROVED by the owner, 2026-10-14** (his rulings in BUG-1's brief: Q1 approved; Q2 his time first, then the release — «16:00 CPI (USD) — 15:30 ساعت بروکر», as built; Q3 approved)
 
 «زبان پیام‌ها», «زبان فعلی اپ», «خبر», «برنامهٔ خبر» and «ببند یا سربه‌سر» are **his own words** from the brief; everything
 else is proposed. Release names stay as MetaTrader gives them, in Latin; every time stays Latin, his first and the broker's
@@ -2581,9 +2581,9 @@ are in `client/features/settings/telegram/locale/fa.ts`, `client/features/live-g
 |---|---|---|---|
 | telegram `language` — his words | Settings → Telegram, the three choices' title | Message language | زبان پیام‌ها |
 | telegram `appLanguage` — his words | the first of the three choices; the other two are named in their own script (`LANGUAGE_NAMES`), as the language menu names them | The app's current language | زبان فعلی اپ |
-| live-guard `telegramTest` — **PROPOSED** | «تست ارسال»'s message, in the chosen language | Hamrah journal - test message. Alerts of the levels you chose will arrive here. | ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند. |
+| live-guard `telegramTest` — **APPROVED** | «تست ارسال»'s message, in the chosen language | Hamrah journal - test message. Alerts of the levels you chose will arrive here. | ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند. |
 | news-day `badge` — his word | beside the date; on a tab, in its label | News / News ×2 | خبر / خبر ×2 |
-| news-day `tooltip` — **PROPOSED** | the badge's tooltip, one line per release | 16:00 CPI (USD) — 15:30 broker time | 16:00 CPI (USD) — 15:30 ساعت بروکر |
+| news-day `tooltip` — **APPROVED** (Q2) | the badge's tooltip, one line per release | 16:00 CPI (USD) — 15:30 broker time | 16:00 CPI (USD) — 15:30 ساعت بروکر |
 | news-day `plan` — his words | the strip under the balance tile | News plan | برنامهٔ خبر |
 | news-day `planLine` — his words | one release in the strip | CPI · 16:00 · 15:45 flat or breakeven | CPI · 16:00 · 15:45 ببند یا سربه‌سر |
 | news-day `later` — his words | the size's news row before its window opens | News today at 16:00 — weight 1.00 for now | خبر امروز ساعت 16:00 — وزن فعلاً 1.00 |
@@ -2596,3 +2596,17 @@ or `unknown — the recorder's calendar does not cover this day.`
 2. The tooltip «16:00 CPI (USD) — 15:30 ساعت بروکر»: his time first, then the release — or the release first?
 3. On a day tab «خبر ×2» does not fit beside the date (a tab is a sixteenth of the column): the tab shows the amber top
    edge, and «خبر ×2» is in its tooltip and beside the date above the day. Is that enough on the tab?
+
+## 65. «برنامهٔ خبر», collapsed and grouped (BUG-1, D-568) — **PROPOSED, awaiting the owner's ruling**
+
+The strip is collapsed to the next release, in §64's `planLine`, with a toggle for the rest; open, the day's releases one
+line per minute, past ones muted. The toggle's words are **his own** from the brief; the group line's shape is his example,
+its joiner (the Persian comma «، ») is proposed. In `client/features/news-day/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| news-day `more` — his words | the strip's toggle, the same words open or closed | and 5 more | و 5 رویداد دیگر |
+| news-day `planGroup` — **PROPOSED** | one minute's releases, once the strip is open | 16:00 · Retail Sales, Core Retail Sales, PPI | 16:00 · Retail Sales، Core Retail Sales، PPI |
+
+**The question:**
+1. The names in a group joined by «، » — or by « · », as the rest of the strip is?

@@ -17,8 +17,13 @@
   cursor: help;
 }
 
-/* «برنامهٔ خبر» under the balance tile: one compact line per release. */
+/*
+ * «برنامهٔ خبر» under the balance tile. `flex-basis: 100%` is the fix of BUG-1 (D-568): in the header's wrapping row a
+ * one-release strip was short enough to share the tile's line and collide with it; now it always takes a line of its own.
+ */
 .plan {
+  flex-basis: 100%;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -26,18 +31,25 @@
   margin-block-start: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .planTitle {
   color: var(--news);
 }
 
+/* Open: one line per minute, under the next release. */
 .planLines {
+  flex-basis: 100%;
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1) var(--space-3);
+  flex-direction: column;
+  gap: var(--space-1);
   margin: 0;
   padding: 0;
   list-style: none;
-  font-variant-numeric: tabular-nums;
+}
+
+/* A release whose minute has come: still readable, no longer what to act on. */
+.past {
+  color: var(--text-faint);
 }
