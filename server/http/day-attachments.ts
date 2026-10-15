@@ -1,11 +1,13 @@
 import { closedParts } from '../../shared/closed-part.ts'
 import { exitSlippages } from '../../shared/exit-slippage.ts'
+import { movesByPosition } from '../../shared/level-moves/timeline.ts'
 import { mistakeProposals } from '../../shared/mistakes/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { listAlertsNaming } from '../repository/alert-events.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { listInstruments } from '../repository/instruments.ts'
+import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 
@@ -25,6 +27,8 @@ import { listSettledCards, listSettlingCards } from '../repository/settling-card
  *   derived here from stored facts and stored nowhere. The card it settles may be on another day: one more query.
  * - `closed_parts`: "1.65 of 3.30" for every card on screen that closed only a part of the trade it settles (UX-5,
  *   D-498) — the same cards and the same parents as the slippage, keyed the same way, and stored nowhere either.
+ * - `level_moves`: each position's stored stop and target moves (STOP-HIST-1, D-571), keyed by its ticket, in time
+ *   order — what the #trade card draws under its stop, open or closed.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -45,5 +49,8 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
 
   const closed_parts = closedParts([...dayCards, ...settling], settled)
 
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts }
+  // Each position's stop and target moves (STOP-HIST-1), keyed by its ticket — the card draws them, open or closed.
+  const level_moves = movesByPosition(listLevelMoves(db, accountId, positions))
+
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves }
 }

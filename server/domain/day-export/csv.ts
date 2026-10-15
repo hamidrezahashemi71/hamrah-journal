@@ -1,9 +1,10 @@
 import { formatMinorForInput } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { AnalysisSource, TradeFact } from '../../../shared/schemas/day-review.ts'
+import type { AnalysisSource, TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { getSetup, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
+import { movesCell } from './moves-text.ts'
 
 const HUNDREDTHS = 100
 /** Excel reads a UTF-8 file as UTF-8 only when it starts with this; without it his Farsi tags arrive as mojibake. */
@@ -12,11 +13,12 @@ export const BOM = '﻿'
 export const CSV_COLUMNS = [
   'opened_at', 'closed_at', 'symbol', 'side', 'lots', 'entry', 'stop', 'target', 'avg_exit', 'state', 'net', 'currency', 'r', 'mfe_r', 'mae_r',
   'exit_efficiency_pct', 'setup', 'setup_from_leg_1', 'from_plan', 'followed_plan', 'mistakes', 'analysis_source', 'pyramid', 'leg',
+  'sl_moves', 'tp_moves', // STOP-HIST-1 (D-572): appended, so every column before keeps its place
 ] as const
 
 /** One position of the day, with everything the row is written from. */
 export interface CsvTrade {
-  readonly fact: TradeFact
+  readonly fact: TradeFactV4
   readonly card: Card
   /** The symbol's price scale on this account, or null when the account does not define it: no price is then written. */
   readonly priceScale: number | null
@@ -27,7 +29,7 @@ export interface CsvTrade {
 /**
  * **`trades.csv` — one row per position** (AI export, D-542): UTF-8 with a BOM, Latin numerals, `\r\n` rows.
  *
- * Every figure is the one the review's facts hold (`TradeFact`), so the file cannot disagree with `day.md` or with the
+ * Every figure is the one the review's facts hold (`TradeFactV4`), so the file cannot disagree with `day.md` or with the
  * card. **A figure that does not exist is an empty cell — never a zero**: an open trade has no net, a trade with no
  * stop when set has no R. Money has no thousands separator and no currency in the cell; the currency has its own
  * column. Nothing here is a float: each cell is an integer printed at its scale.
@@ -47,6 +49,7 @@ function rowOf({ fact, card, priceScale, closedAt }: CsvTrade, currency: string,
     hundredths(fact.r_hundredths), hundredths(fact.mfe_r_hundredths), hundredths(fact.mae_r_hundredths), hundredths(fact.exit_efficiency_bp),
     setupName(setups, fact.setup_id), fact.setup_id === null ? '' : yesNo(fact.setup_inherited), yesNo(fact.from_plan), fact.adherence ?? '',
     fact.mistake_tags.join(' '), sourceText(fact.analysis_source), fact.pyramid_id ?? '', fact.leg_index === null ? '' : String(fact.leg_index),
+    movesCell(fact.moves, 'SL'), movesCell(fact.moves, 'TP'),
   ]
 }
 

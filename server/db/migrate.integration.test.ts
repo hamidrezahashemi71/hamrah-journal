@@ -58,6 +58,7 @@ describe('migrations', () => {
       'instruments',
       'news_ignores', // 0032
       'plan_closures', // 0015
+      'position_level_moves', // 0034
       'price_alerts', // 0032
       'profit_lock_days', // 0021
       'pyramid_legs', // 0021
@@ -107,9 +108,11 @@ describe('migrations', () => {
       'idx_day_contexts_day', // 0033
       'idx_day_review_snapshots_review', // 0031
       'idx_images_card',
+      'idx_level_moves_position', // 0034
       'idx_price_alerts_account', // 0032
       'idx_pyramid_legs_day', // 0021
       'idx_setups_name_version', // 0029
+      'uq_level_move', // 0034
     ])
   })
 

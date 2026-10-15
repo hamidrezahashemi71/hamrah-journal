@@ -40,6 +40,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  *   that were not in force. The snapshot keeps the hours it was taken under.
  * - `news` (WRAP-2) — the calendar is MetaTrader's, not his: it rolls out of the recorder's range after five weeks and
  *   is unknown while the recorder is off, and neither is an edit of the day.
+ * - each trade's `moves` (STOP-HIST-1) — the recorder's lines of a stop he moved, kept as the live guard reads them and
+ *   by the owner's backfill: one arriving after the review is MetaTrader's record reaching the journal, not his edit.
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   // A snapshot of an older version is compared with what that version held (CTX-1): a v1 snapshot has no context, and
@@ -47,11 +49,11 @@ export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   if (stored.facts_version === 1) {
     return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined }) // JSON drops the undefined key
   }
-  if (stored.facts_version === 2) return canonical(stored) !== canonical({ ...now, facts_version: 2 }) // `news` is not an edit, below
-  return canonical(stored) !== canonical(now)
+  // v2 and v3: what they hold that v4 adds — `news`, each trade's `moves` — is not an edit, below.
+  return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version })
 }
 
-const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news'])
+const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves'])
 
 /** JSON with every object's keys in one order, so two equal facts are one string whatever order they were built in. */
 function canonical(value: unknown): string {

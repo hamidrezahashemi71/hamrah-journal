@@ -2,7 +2,8 @@ import { tradeExcursion } from '../../../shared/excursion.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { withinHours } from '../../../shared/live-guard/r6-r7-openings.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { ChecklistState, DayFacts, TradeFact } from '../../../shared/schemas/day-review.ts'
+import { levelTimeline } from '../../../shared/level-moves/timeline.ts'
+import type { ChecklistState, DayFacts, LevelMoveFact, TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import { checklistOf, effectiveSetup } from '../../../shared/setups/index.ts'
 import { tradeOutcome } from '../../../shared/trade-outcome.ts'
 import { analysisSourceOf, isTrade, type DayReviewInput } from './input.ts'
@@ -30,8 +31,9 @@ export function tradeFacts(input: DayReviewInput): DayFacts['trades'] {
   }
 }
 
-function tradeFact(card: Card, input: DayReviewInput): TradeFact {
-  const outcome = tradeOutcome(card, input.settling.filter((one) => one.settles_card_id === card.id), definitionFor(input.instruments, card.symbol) ?? undefined)
+function tradeFact(card: Card, input: DayReviewInput): TradeFactV4 {
+  const instrument = definitionFor(input.instruments, card.symbol)
+  const outcome = tradeOutcome(card, input.settling.filter((one) => one.settles_card_id === card.id), instrument ?? undefined)
   const excursion = tradeExcursion(card)
   const firstLeg = card.pyramid_id === null ? null : (input.firstLegs.find((leg) => leg.mt5_ticket === card.pyramid_id && leg.id !== card.id) ?? null)
   const setup = effectiveSetup(card.setup_id, firstLeg?.setup_id ?? null)
@@ -59,7 +61,21 @@ function tradeFact(card: Card, input: DayReviewInput): TradeFact {
     from_plan: card.from_plan_card_id !== null,
     analysis_source: analysisSourceOf(plan, input),
     in_window: inWindow(card.occurred_at, input.settings),
+    moves: instrument === null ? [] : movesOf(card, input, instrument.price_scale),
   }
+}
+
+/**
+ * **Its stop and target moves, as the card draws them** (STOP-HIST-1, D-572) — `levelTimeline`'s steps after the initial
+ * value, the gap step included, so the review and the card cannot disagree. None without a definition to scale them by.
+ */
+function movesOf(card: Card, input: DayReviewInput, priceScale: number): LevelMoveFact[] {
+  const moves = card.mt5_position_ticket === null ? [] : (input.levelMoves[card.mt5_position_ticket] ?? [])
+  return (['SL', 'TP'] as const).flatMap((level) =>
+    levelTimeline({ trade: card, moves, level, priceScale }).filter((step) => !step.initial).map((step) => ({
+      level, broker_time: step.broker_time, price_scaled: step.price_scaled, price_scale: priceScale, widened: step.widened, gap: step.gap,
+    })),
+  )
 }
 
 /**

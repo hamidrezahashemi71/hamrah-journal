@@ -50,10 +50,10 @@ const contextRow = (accountId: string, over: Record<string, unknown> = {}) => ({
 })
 
 describe('0033 on a journal that already exists', () => {
-  it('is the one after 0032, and the last', () => {
+  it('is the one after 0032, and the one before 0034', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0032_price_alerts_news_telegram.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0034_position_level_moves.sql')
   })
 
   it('keeps every account and card, starts day_contexts empty, and gives a saved guard row his v1 weights', () => {

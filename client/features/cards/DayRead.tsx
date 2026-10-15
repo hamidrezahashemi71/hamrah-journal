@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import type { PlanProposal } from '../../../shared/card-kinds/plan-proposal.ts'
 import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
+import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
@@ -10,6 +11,7 @@ import { PlanLinksContext } from '../plan-link/planLinks.ts'
 import { ScenariosContext } from '../scenarios/scenarios.ts'
 import { ClosedPartsContext, ExitSlippagesContext, NO_PARTS, NO_SLIPPAGE } from './broker-facts/exitFacts.ts'
 import { MistakeOffersContext } from './kinds/trade/review/MistakeProposals.tsx'
+import { LevelMovesContext, NO_MOVES } from './kinds/trade/stops/levelMoves.ts'
 import { DayCardsContext } from './dayCards.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
 
@@ -32,7 +34,7 @@ const NO_GROUPS: readonly ScenarioMember[] = []
 export function DayRead({ day, planLinks, scenarios, children }: {
   day: {
     readonly cards: readonly Card[]; readonly settlements: Settlements; readonly mistake_proposals: readonly MistakeProposal[]
-    readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts
+    readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts; readonly level_moves?: LevelMovesByPosition
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
@@ -49,7 +51,10 @@ export function DayRead({ day, planLinks, scenarios, children }: {
             {/* Each stop or target fill's slippage (EXIT-PRICE part 1): derived by the day read, for the result and the outcome line. */}
             <ExitSlippagesContext value={day?.exit_slippage ?? NO_SLIPPAGE}>
               {/* And the part of its trade each close closed, when it was only a part (UX-5): derived by the same read. */}
-              <ClosedPartsContext value={day?.closed_parts ?? NO_PARTS}>{children}</ClosedPartsContext>
+              <ClosedPartsContext value={day?.closed_parts ?? NO_PARTS}>
+                {/* Each position's stop and target moves (STOP-HIST-1), for the #trade card's history line. */}
+                <LevelMovesContext value={day?.level_moves ?? NO_MOVES}>{children}</LevelMovesContext>
+              </ClosedPartsContext>
             </ExitSlippagesContext>
           </MistakeOffersContext>
         </PlanLinksContext>

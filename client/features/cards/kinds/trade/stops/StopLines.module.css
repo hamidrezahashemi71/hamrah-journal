@@ -25,3 +25,40 @@
   color: var(--text-secondary);
   font-style: italic;
 }
+
+/* The stop and target history (STOP-HIST-1): one row, its steps inline; a widening in the muted red of a loss. */
+.steps {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+  align-items: baseline;
+}
+
+.step {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+}
+
+.arrow {
+  color: var(--text-secondary);
+}
+
+.widened {
+  color: var(--loss);
+}
+
+.more {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.more:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

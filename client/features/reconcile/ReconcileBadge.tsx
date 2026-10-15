@@ -35,12 +35,12 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
   if (answer === null) return null
 
   if (answer.state === 'reconciled') {
-    return <span className={styles.reconciled} role="status" data-reconcile="reconciled">{words.reconciled}</span>
+    return <span className={`${styles.oneLine} ${styles.reconciled}`} ref={(element) => { titleFromText(element) }} role="status" data-reconcile="reconciled">{words.reconciled}</span>
   }
   if (answer.state === 'unavailable') {
     const why = unavailableText(answer.unavailable, words.unavailable)
     return why === null ? null : (
-      <span className={styles.unavailable} role="status" data-reconcile="unavailable">
+      <span className={`${styles.oneLine} ${styles.unavailable}`} ref={(element) => { titleFromText(element) }} role="status" data-reconcile="unavailable">
         {words.cannot} · {why}
       </span>
     )
@@ -49,7 +49,7 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
   const money = (minor: number): string => `${formatMinor(minor)} ${account.currency}`
   return (
     <span className={styles.differs}>
-      <span role="status" data-reconcile="differs" data-reconcile-difference={answer.difference_minor}>
+      <span className={styles.oneLine} ref={(element) => { titleFromText(element) }} role="status" data-reconcile="differs" data-reconcile-difference={answer.difference_minor}>
         {words.differs(signedAmount(answer.difference_minor, account.currency))}
       </span>
       <Button variant="ghost" size="sm" data-sync-missing onClick={() => { setOpen(true) }}>{words.syncMissing}</Button>
@@ -61,6 +61,15 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
       </Dialog>
     </span>
   )
+}
+
+/**
+ * **The badge's whole sentence as its tooltip** (BUG-2 leftover, STOP-HIST-1 item 6): it is one line inside the balance
+ * tile and cut with an ellipsis when the tile is narrow, so the text it cut is a hover away. Read off what was rendered,
+ * so the tooltip cannot say something the badge does not — an inline ref, so it is read again on every render.
+ */
+function titleFromText(element: HTMLElement | null): void {
+  if (element !== null) element.title = element.textContent
 }
 
 /** What to say for each way the balance could not be read — or nothing, for an account bound to no login. */

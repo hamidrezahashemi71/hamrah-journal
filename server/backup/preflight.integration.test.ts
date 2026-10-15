@@ -96,6 +96,9 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_telegram_sends_1: 'telegram_sends.alert_id, one send per alert — the 0032 loop',
   // 0033 (CTX-1). In `journal.json`, pre-flighted by `contextIssues` (backup-reviews.ts); a day's several calls are its design.
   sqlite_autoindex_day_contexts_1: 'day_contexts.id — the context loop, one id once',
+  // 0034 (STOP-HIST-1). In `journal.json`, pre-flighted by `levelMoveIssues` (backup-reviews.ts).
+  sqlite_autoindex_position_level_moves_1: 'position_level_moves.id — the move loop, one id once',
+  uq_level_move: 'one row per (account, position, stamp, kind, level), a NULL level one value — the move loop',
 }
 
 function uniqueIndexes(): string[] {

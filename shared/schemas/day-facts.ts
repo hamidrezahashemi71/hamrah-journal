@@ -3,7 +3,8 @@ import { z } from 'zod'
 import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { AlertLevelSchema } from './alert-event.ts'
 import { ContextNoteSchema, DayContextValueSchema } from './day-context.ts'
-import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, SymbolSchema } from './primitives.ts'
+import { LevelKindSchema, LevelPriceScaleSchema } from './level-move.ts'
+import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, ScaledPriceSchema, SymbolSchema } from './primitives.ts'
 import { SetupIdSchema } from './setup.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
 
@@ -15,8 +16,9 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **v1** (DAY-REVIEW-1, D-541): every snapshot taken before CTX-1. Parsed on every read and in every backup, forever.
  * - **v2** (CTX-1, D-562): v1 and the day's context — every call he made, in order, and the one it ended on.
  * - **v3** (WRAP-2, D-566): v2 and whether it was a news day — «روز خبر: CPI 16:00» — as the calendar read it then.
+ * - **v4** (STOP-HIST-1, D-572): v3 and, on each trade, its stop and target moves as the card showed them then.
  */
-export const DAY_FACTS_VERSION = 3
+export const DAY_FACTS_VERSION = 4
 
 const Count = z.int().nonnegative()
 
@@ -178,13 +180,39 @@ export const NewsFactSchema = z.discriminatedUnion('state', [
 export type NewsFact = z.infer<typeof NewsFactSchema>
 
 /** v3: v2 and the day's news. */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV3Schema = z.strictObject({
   ...DayFactsV2Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(3),
   news: NewsFactSchema,
+})
+export type DayFactsV3 = z.infer<typeof DayFactsV3Schema>
+
+/**
+ * One step of a position's stop or target after its initial value (STOP-HIST-1): the level, at its own scale, and the
+ * broker's minute it moved — or `gap`, a move only the pair at close knows of, with no time. Null price: removed.
+ */
+export const LevelMoveFactSchema = z.strictObject({
+  level: LevelKindSchema,
+  broker_time: BrokerTimeSchema.nullable(),
+  price_scaled: ScaledPriceSchema.nullable(),
+  price_scale: LevelPriceScaleSchema,
+  widened: z.boolean(),
+  gap: z.boolean(),
+})
+export type LevelMoveFact = z.infer<typeof LevelMoveFactSchema>
+
+/** v4's row: v1's and the moves, SL steps then TP steps, each in time order. Empty when the level never moved. */
+export const TradeFactV4Schema = z.strictObject({ ...TradeFactSchema.shape, moves: z.array(LevelMoveFactSchema) })
+export type TradeFactV4 = z.infer<typeof TradeFactV4Schema>
+
+/** v4: v3 with each trade's stop and target moves. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV3Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  trades: z.strictObject({ ...DayFactsV1Schema.shape.trades.shape, rows: z.array(TradeFactV4Schema) }),
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
-export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsSchema])
+export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsSchema])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

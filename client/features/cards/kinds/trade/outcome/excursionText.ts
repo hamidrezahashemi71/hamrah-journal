@@ -17,6 +17,9 @@ const BP_PER_PERCENT = 100
 
 const signed = (value: number, magnitude: string): string => `${value < 0 ? '−' : value > 0 ? '+' : ''}${magnitude}`
 
+/** Hundredths of R as the outcome line prints them — `+0.37R`, `−1.20R`, `0.00R` — shared by the stop history (STOP-HIST-1). */
+export const signedR = (hundredths: number): string => signed(hundredths, `${formatRr(Math.abs(hundredths))}${R}`)
+
 export interface ExcursionTexts {
   readonly mfe: string
   readonly mae: string
@@ -27,7 +30,7 @@ export interface ExcursionTexts {
 export function excursionTexts(excursion: TradeExcursion, priceScale: number): ExcursionTexts {
   const { mfe_r_hundredths: mfeR, mae_r_hundredths: maeR, exit_efficiency_bp: efficiencyBp } = excursion
   const move = (moveScaled: number, r: number | null): string =>
-    r === null ? signed(moveScaled, formatScaled(Math.abs(moveScaled), priceScale)) : signed(r, `${formatRr(Math.abs(r))}${R}`)
+    r === null ? signed(moveScaled, formatScaled(Math.abs(moveScaled), priceScale)) : signedR(r)
   return {
     mfe: move(excursion.mfe_move_scaled, mfeR),
     mae: move(excursion.mae_move_scaled, maeR),

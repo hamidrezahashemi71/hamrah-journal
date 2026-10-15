@@ -18,6 +18,18 @@ const words = {
   stop: 'SL',
   target: 'TP',
   units: { h: 'h', min: 'min', s: 's' },
+  /**
+   * The stop and target history (STOP-HIST-1) — `FARSI_COPY_REVIEW.md` §67, **PROPOSED**. Oldest first in the full list,
+   * the arrow pointing to the later value in the reading direction; the compact line shows the latest alone.
+   */
+  history: { SL: 'SL moves', TP: 'TP moves' },
+  removed: 'removed',
+  notRecorded: 'not recorded',
+  widened: 'widened',
+  locked: 'locked',
+  arrow: '→',
+  all: (count: number) => `all ${String(count)}`,
+  less: 'less',
 }
 
 export default words

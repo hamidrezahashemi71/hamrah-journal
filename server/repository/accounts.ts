@@ -157,7 +157,7 @@ export function setAccountArchived(db: Db, id: string, archivedAt: string | null
  *
  * **Not counted, on purpose** (D-351; D-390 for 0018's two): the clock's measurements, a plan's closure, the live guard's
  * thresholds and its fired alerts go with the account by cascade too — and, since 0027, its instrument definitions and their
- * history (D-491, D-494). None is something he wrote: each is a reading of the broker, part of a card already counted,
+ * history (D-491, D-494), and since 0034 the recorder's stop and target moves (STOP-HIST-1, D-571). None is something he wrote: each is a reading of the broker, part of a card already counted,
  * or a setting of the account itself. Rule 6 counts what he would lose of his own — so his daily reviews are counted (0031),
  * his price alerts (0032) and the days he gave a context (0033), counted in days — a day changed twice is one day (§63 Q4) — never the releases he set aside («نادیده»), a calendar mark.
  */

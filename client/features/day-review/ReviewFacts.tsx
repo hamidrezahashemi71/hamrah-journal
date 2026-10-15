@@ -36,8 +36,8 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
       {facts.facts_version !== 1 && (
         <Row label={words.context} name="context">{facts.context.changes.length === 0 ? words.contextUnset : historyLine(facts.context.changes, contexts)}</Row>
       )}
-      {/* v3 (WRAP-2) froze the day's news: «روز خبر: CPI 16:00», his time. Unknown is said so, never as no news. */}
-      {facts.facts_version === 3 && (
+      {/* v3 (WRAP-2) froze the day's news, and every version since: «روز خبر: CPI 16:00», his time. Unknown is said so. */}
+      {'news' in facts && (
         <Row label={words.news} name="news">
           {facts.news.state === 'unknown'
             ? words.newsUnknown

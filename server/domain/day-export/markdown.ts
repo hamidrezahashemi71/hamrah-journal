@@ -5,10 +5,11 @@ import { formatMinorForInput } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
-import type { DayReview, DayReviewSnapshot, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
+import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { setupName, sourceText } from './csv.ts'
+import { movesLine } from './moves-text.ts'
 
 const HUNDREDTHS = 100
 const NOT_MEASURED = 'not measured'
@@ -32,6 +33,8 @@ export interface DayExport {
   readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
   /** The day's news as the calendar reads it now (WRAP-2) — the header's line, beside the frozen one in the review. */
   readonly news: NewsFact
+  /** Each trade's stop and target moves, by card id — the facts' own rows, computed now as the cards are (STOP-HIST-1). */
+  readonly moves: Readonly<Record<string, readonly LevelMoveFact[]>>
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
@@ -130,8 +133,8 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     `- Entries: ${time.window === null ? 'no allowed hours set' : `inside allowed hours ${String(time.inside_n)}, outside ${String(time.outside_n)}`}.`,
     // v2 (CTX-1) froze the day's context too; a v1 snapshot predates it and says nothing of one.
     ...(facts.facts_version === 1 ? [] : [`- Day context: ${facts.context.final === null ? 'not set' : CONTEXT_WORDS[facts.context.final]} (calls n=${String(facts.context.changes.length)}).`]),
-    // v3 (WRAP-2) froze the day's news; an older snapshot says nothing of it.
-    ...(facts.facts_version === 3 ? [`- ${newsLine(facts.news)}`] : []),
+    // v3 (WRAP-2) froze the day's news, and every version since; an older snapshot says nothing of it.
+    ...('news' in facts ? [`- ${newsLine(facts.news)}`] : []),
   ]
 }
 
@@ -171,6 +174,7 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...(card.scenario_label === null ? [] : [`Scenario: ${card.scenario_label}`]),
     ...(card.setup_id === null ? [] : [`Setup: ${setupName(input.setups, card.setup_id)}`]),
     ...(card.pyramid_id === null ? [] : [`Pyramid ${card.pyramid_id}, leg ${String(card.leg_index)}`]),
+    ...(['SL', 'TP'] as const).flatMap((kind) => { const line = movesLine(input.moves[card.id] ?? [], kind); return line === null ? [] : [line] }),
     ...(plan === null ? [] : [`Plan against execution: ${planAgainst(plan, card, price)}`]),
     ...(card.plan_adherence === null ? [] : [`Followed the plan: ${card.plan_adherence}`]),
     ...(card.mistake_tags === null ? [] : [`Mistake tags: ${card.mistake_tags.join(', ')}`]),

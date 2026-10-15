@@ -177,6 +177,14 @@ function ratio(signedScaled: number, factor: number, divisor: number): number {
 }
 
 /**
+ * A move over the distance to the stop when set, in hundredths of R — rounded half away from zero, never `-0`, and
+ * null when there is no distance to measure by. The one rule the outcome line and the stop/target history share.
+ */
+export function rHundredthsOf(moveScaled: number, stopDistanceScaled: number): number | null {
+  return stopDistanceScaled === 0 ? null : ratio(moveScaled, HUNDREDTHS, stopDistanceScaled)
+}
+
+/**
  * **Derived on every read, from the card as it stands** (D-476). He may correct the entry or the stop when set
  * afterwards; the levels stay what the market did, and these follow his correction.
  *
@@ -191,7 +199,7 @@ export function tradeExcursion(trade: ExcursionTrade): TradeExcursion | null {
   const mfeMoveScaled = inHisFavour(trade.mfe_price_scaled)
   const maeMoveScaled = inHisFavour(trade.mae_price_scaled)
   const stopDistanceScaled = stop === null ? 0 : Math.abs(entry - stop)
-  const inR = (moveScaled: number): number | null => (stopDistanceScaled === 0 ? null : ratio(moveScaled, HUNDREDTHS, stopDistanceScaled))
+  const inR = (moveScaled: number): number | null => rHundredthsOf(moveScaled, stopDistanceScaled)
 
   return {
     mfe_move_scaled: mfeMoveScaled,

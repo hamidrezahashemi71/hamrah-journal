@@ -24,7 +24,7 @@ const setup = (id: string, items: readonly string[]): Setup => ({
 const input = (over: Partial<DayReviewInput> = {}): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [setup('SP2L@1.0', ['1', '2'])], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [],
-  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, ...over,
+  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, levelMoves: {}, ...over,
 })
 
 const trade = (over: Partial<Card> = {}): Card => makeTradeCard(ACCOUNT, { day: DAY, ...over })
@@ -181,9 +181,34 @@ describe('a day’s facts', () => {
   })
 })
 
+describe('a trade’s stop and target moves', () => {
+  /**
+   * The fixture's long: entry 4394.12, stop when set 4389.41, target 4403.54. The recorder saw the stop moved to
+   * 4391.00 at 12:31 and the target to 4405.00 at 12:40; the pair at close says the stop ended at 4394.12 — a move it
+   * never saw.
+   */
+  it('freeze each step as the card draws it, SL then TP, the unrecorded step with no time', () => {
+    const card = trade({ mt5_position_ticket: 'POSITION:7', close_stop_scaled: 439_412 })
+    const levelMoves = { 'POSITION:7': [
+      { level: 'SL' as const, broker_time: `${DAY}T12:31:00`, price_scale: 100, to_scaled: 439_100 },
+      { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scale: 100, to_scaled: 440_500 },
+    ] }
+    const facts = dayFacts(input({ cards: [card], levelMoves }))
+    expect(DayFactsSchema.parse(facts)).toEqual(facts)
+    expect(facts.trades.rows[0]?.moves).toEqual([
+      { level: 'SL', broker_time: `${DAY}T12:31:00`, price_scaled: 439_100, price_scale: 100, widened: false, gap: false },
+      { level: 'SL', broker_time: null, price_scaled: 439_412, price_scale: 100, widened: false, gap: true },
+      { level: 'TP', broker_time: `${DAY}T12:40:00`, price_scaled: 440_500, price_scale: 100, widened: true, gap: false },
+    ])
+    expect(dayFacts(input({ cards: [trade()] })).trades.rows[0]?.moves).toEqual([])
+  })
+})
+
 describe('whether a day has changed since its snapshot', () => {
-  const one = trade({ plan_adherence: 'YES' })
+  const one = trade({ plan_adherence: 'YES', mt5_position_ticket: 'POSITION:14178684' })
   const frozen = dayFacts(input({ cards: [one] }))
+  /** The facts as a version before v4 held them: no `moves` on any row (STOP-HIST-1). */
+  const beforeMoves = JSON.parse(JSON.stringify(frozen, (key, value: unknown) => (key === 'moves' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
 
   it('is no for the same day computed again, whatever order its keys come in', () => {
     const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, facts_version: frozen.facts_version })) as typeof frozen
@@ -193,16 +218,31 @@ describe('whether a day has changed since its snapshot', () => {
 
   /** CTX-1 (D-562): a v1 snapshot, stored before the day had a context, is compared with what v1 held. */
   it('is no for a v1 snapshot of the same day — a new version alone changes no reviewed day', () => {
-    const v1 = JSON.parse(JSON.stringify({ ...frozen, facts_version: 1, context: undefined, news: undefined })) as unknown
+    const v1 = JSON.parse(JSON.stringify({ ...beforeMoves, facts_version: 1, context: undefined, news: undefined })) as unknown
     expect(StoredDayFactsSchema.parse(v1).facts_version).toBe(1)
     expect(factsDiffer(StoredDayFactsSchema.parse(v1), dayFacts(input({ cards: [one] })))).toBe(false)
   })
 
   /** WRAP-2 (D-566): a v2 snapshot, stored before the day had its news, is compared with what v2 held. */
   it('is no for a v2 snapshot of the same day', () => {
-    const v2 = JSON.parse(JSON.stringify({ ...frozen, facts_version: 2, news: undefined })) as unknown
+    const v2 = JSON.parse(JSON.stringify({ ...beforeMoves, facts_version: 2, news: undefined })) as unknown
     expect(StoredDayFactsSchema.parse(v2).facts_version).toBe(2)
     expect(factsDiffer(StoredDayFactsSchema.parse(v2), dayFacts(input({ cards: [one] })))).toBe(false)
+  })
+
+  /** STOP-HIST-1 (D-572): a v3 snapshot, stored before trades carried their moves, is compared with what v3 held. */
+  it('is no for a v3 snapshot of the same day — and refuses a v3 row that carries moves', () => {
+    const v3 = JSON.parse(JSON.stringify({ ...beforeMoves, facts_version: 3 })) as unknown
+    expect(StoredDayFactsSchema.parse(v3).facts_version).toBe(3)
+    expect(factsDiffer(StoredDayFactsSchema.parse(v3), dayFacts(input({ cards: [one] })))).toBe(false)
+    expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 3 }).success).toBe(false)
+  })
+
+  /** The recorder's lines reach the journal when the guard reads them, or by his backfill: not his edit of the day. */
+  it('is no when only a trade’s stop moves have arrived since', () => {
+    const moved = { 'POSITION:14178684': [{ level: 'SL' as const, broker_time: `${DAY}T12:31:00`, price_scale: 100, to_scaled: 439_100 }] }
+    expect(dayFacts(input({ cards: [one], levelMoves: moved })).trades.rows[0]?.moves).toHaveLength(1)
+    expect(factsDiffer(frozen, dayFacts(input({ cards: [one], levelMoves: moved })))).toBe(false)
   })
 
   /** The calendar is MetaTrader's, and rolls out of the recorder's range: a day whose news now reads otherwise is not edited. */
@@ -216,7 +256,7 @@ describe('whether a day has changed since its snapshot', () => {
     const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
-    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(3)
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(4)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {

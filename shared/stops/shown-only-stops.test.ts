@@ -37,6 +37,9 @@ const ALLOWED: Readonly<Record<string, string>> = {
   // The one file that computes from them (EXIT-PRICE part 1, D-462), and what it computes is neither risk, R:R nor
   // money: a price difference between an exit and the level it was a fill of. Shown, stored nowhere.
   'shared/exit-slippage.ts': 'slippage — the exit price against the stop or target at close; a price difference, never risk, R or money',
+  // STOP-HIST-1 (D-571): compared with the last recorded move, and drawn as the «ثبت نشده» step when they differ. The R
+  // beside each step is its distance over the stop when set — the trade's risk, R and R:R stay trade-outcome.ts's.
+  'shared/level-moves/timeline.ts': 'the stop history\'s last word — equal to the last move, or a step the recorder missed; never the trade\'s risk or R',
 }
 
 /**

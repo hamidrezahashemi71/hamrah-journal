@@ -10,6 +10,7 @@ import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listAllAiSources } from '../repository/ai-sources.ts'
 import { listAllDayContexts } from '../repository/day-contexts.ts'
+import { listAllLevelMoves } from '../repository/level-moves.ts'
 import { listAllDayReviews, listAllSnapshots } from '../repository/day-reviews.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listAllPushes } from '../repository/alert-pushes.ts'
@@ -82,6 +83,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     news_ignores: listAllNewsIgnores(db),
     telegram_sends: listAllTelegramSends(db),
     day_contexts: listAllDayContexts(db),
+    position_level_moves: listAllLevelMoves(db), // 0034
   })
 }
 

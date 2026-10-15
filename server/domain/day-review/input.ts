@@ -1,4 +1,5 @@
 import { getCardKind } from '../../../shared/card-kinds/index.ts'
+import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
 import { holdsScenario } from '../../../shared/card-kinds/link.ts'
@@ -48,6 +49,8 @@ export interface DayReviewInput {
   readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
   /** The day's news, as the recorder's calendar reads it now (WRAP-2). */
   readonly news: NewsDay
+  /** Each of the day's positions' stop and target moves, keyed by ticket (STOP-HIST-1, `position_level_moves`). */
+  readonly levelMoves: LevelMovesByPosition
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

@@ -1,3 +1,4 @@
+import { movesByPosition } from '../../shared/level-moves/timeline.ts'
 import { UNKNOWN_NEWS_DAY, type NewsDay } from '../../shared/news/news-days.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
@@ -9,6 +10,7 @@ import { listCardsByDay } from '../repository/cards.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
+import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
 import { getLockDay } from '../repository/pyramid-facts.ts'
 import { listRecordedFrom } from '../repository/recorded-cards.ts'
@@ -60,5 +62,6 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     settings: getGuardSettings(db, accountId),
     contexts: listDayContexts(db, accountId, day),
     news,
+    levelMoves: movesByPosition(listLevelMoves(db, accountId, named(trades.map((trade) => trade.mt5_position_ticket)))),
   }
 }

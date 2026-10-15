@@ -2625,3 +2625,27 @@ muted line. Both Farsi lines are **his own**, from BUG-2's brief; the English is
 **The question:**
 1. «امروز خبر مهمی نیست» also shows on a past day with no release, where «امروز» is not that day. Keep it, or say
    «خبر مهمی نیست» on every day?
+
+## 67. The stop and target history on a #trade card (STOP-HIST-1, D-571) — **PROPOSED, awaiting the owner's ruling**
+
+Under «حد ضرر اولیه», each move of the stop and then of the target, while the position is open and after it closes.
+Compact, the latest value alone; «همه (n)» opens the whole list, oldest first, joined by «←» as in the brief's own
+example. Prices, times and R stay Latin. «قفل» and «گشاد شد» and «ثبت نشده» are **his own** words from the brief; the
+rest is proposed. In `client/features/cards/kinds/trade/stops/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| stops `history.SL` — **PROPOSED** | the label of the stop's history line | SL moves | جابه‌جایی حد ضرر |
+| stops `history.TP` — **PROPOSED** | the label of the target's history line | TP moves | جابه‌جایی حد سود |
+| stops `locked` — his words | before the R of a stop past the entry | locked +0.37R | قفل +0.37R |
+| stops `widened` — his words | before how far a step moved away from the entry, in the muted red | widened −0.20R | گشاد شد −0.20R |
+| stops `notRecorded` — his words | in place of the time, on the step only the pair at close knows of (the EA was off) | (not recorded) | (ثبت نشده) |
+| stops `removed` — **PROPOSED** | in place of the price, when a line removed the stop or the target | removed | حذف شد |
+| stops `all` — **PROPOSED** | the toggle, closed | all 4 | همه (4) |
+| stops `less` — **PROPOSED** | the toggle, open | less | کمتر |
+
+**The questions:**
+1. A target moved further out is "away from the entry" too, so it reads «گشاد شد +0.31R» in the muted red — your brief
+   says "Same for TP". Keep the red on a target, or show a target's moves in plain ink?
+2. A stop still on the losing side of the entry, moved toward it, shows its R bare («−0.66R») — no word. Want one
+   («کاهش ریسک»)?

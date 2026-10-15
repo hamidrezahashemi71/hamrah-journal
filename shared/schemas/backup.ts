@@ -23,9 +23,10 @@ import { settingsIssues } from '../settings-before-0029.ts'
 import { SetupSchema } from './setup.ts'
 import { DeletedTicketSchema } from './deleted-ticket.ts'
 import { ProfitLockDaySchema, PyramidLegSchema } from './pyramid-facts.ts'
-import { contextIssues, reviewIssues } from './backup-reviews.ts'
+import { contextIssues, levelMoveIssues, reviewIssues } from './backup-reviews.ts'
 import { DayContextSchema } from './day-context.ts'
 import { DayReviewSchema, DayReviewSnapshotSchema } from './day-review.ts'
+import { LevelMoveSchema } from './level-move.ts'
 import { NewsIgnoreSchema } from './news-ignore.ts'
 import { PriceAlertSchema } from './price-alert.ts'
 import { TelegramSendSchema } from './telegram-send.ts'
@@ -126,6 +127,11 @@ const BackupShapeSchema = z.strictObject({
    * is replaced as it was (D-541's ruling, as 0032 followed it).
    */
   day_contexts: z.array(DayContextSchema).optional(),
+  /**
+   * **Every stop and target move of a position** (0034, STOP-HIST-1): optional likewise, and cascading with the
+   * account. In the order they were written. A file from before 0034 holds none, and the journal is replaced as it was.
+   */
+  position_level_moves: z.array(LevelMoveSchema).optional(),
 })
 
 /**
@@ -156,6 +162,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of settingsIssues(backup.setups, backup.ai_sources, backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of reviewIssues(backup.day_reviews ?? [], backup.day_review_snapshots ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of contextIssues(backup.day_contexts ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0033
+  for (const issue of levelMoveIssues(backup.position_level_moves ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0034
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of liveExtraIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0032
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })

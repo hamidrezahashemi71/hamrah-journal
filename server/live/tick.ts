@@ -28,6 +28,7 @@ import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
 import { cacheKey, createDealsCache } from './deals-cache.ts'
+import { createLevelMoveLook } from './level-moves.ts'
 import { createRecording } from './recording.ts'
 import type { NewsPass } from './news.ts'
 import type { PricePass } from './prices.ts'
@@ -56,6 +57,7 @@ import { createStopMoves } from './stop-moves.ts'
  *   5L-B2): the room a leg was sized in and the peak of a locked day cannot be rebuilt afterwards.
  * - **The broker day's deals become `#trade` and `#result` cards** (`recording.ts`, 5L-B; spec §1.5 and §3 L-B) —
  *   through the day sync's own proposal and plan, unless the account's switch is off.
+ * - **The recorder's SL/TP lines are kept** (`level-moves.ts`, STOP-HIST-1) — each move of a position, once.
  * - **The recorder's chart pictures go onto their cards** (`shots.ts`, 5L-C); a picture it could not take is R21.
  * - **The recorder's calendar is R22/R23 and his price alerts R24** (`news.ts`, `prices.ts`, 5L-D).
  *
@@ -68,7 +70,7 @@ export interface GuardDeps {
   readonly terminal: Pick<TerminalSource, 'readHistory'>
   /** The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2); absent, nothing is read. */
   readonly bars?: BarsSource
-  /** The recorder's event files, for R16 alone. */
+  /** The recorder's event files: R16's evidence, and the SL/TP moves the cards show (STOP-HIST-1). */
   readonly stops: Pick<StopFileSource, 'readRecorderFiles'>
   readonly now: () => Date
   readonly newId: () => string
@@ -97,6 +99,10 @@ export function createGuard(deps: GuardDeps): Guard {
   const stopMoves = createStopMoves(deps.stops)
   const excursions = createExcursionLook({ db: deps.db, bars: deps.bars ?? NO_BARS, ...(deps.report === undefined ? {} : { report: deps.report }) })
   const recording = createRecording({
+    db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
+  })
+
+  const keepMoves = createLevelMoveLook({
     db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
   })
 
@@ -149,6 +155,13 @@ export function createGuard(deps: GuardDeps): Guard {
       account, snapshot: read, brokerDay: broker_day, recorder: files.entries, now,
       signature: [cacheKey(snapshot), ...snapshot.positions.map((position) => String(position.stop_scaled)), String(files.atMs)].join('|'),
     })
+    // STOP-HIST-1: every SL/TP line of today's and the open positions, kept once per read of the files.
+    if (files.entries !== null) {
+      keepMoves({
+        accountId: account.id, login, entries: files.entries, readAtMs: files.atMs, dayStartUnix, at: nowIsoWithOffset(now),
+        openTickets: new Set(snapshot.positions.map((position) => position.ticket)),
+      })
+    }
     const facts: GuardFacts = {
       brokerNowUnix: brokerNow,
       dayStartUnix,

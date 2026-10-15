@@ -24,7 +24,7 @@ const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_pe
 const input = (over: Partial<DayReviewInput>): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [SETUP], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [], alerts: [], lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, ...over,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, levelMoves: {}, ...over,
 })
 
 describe('the names an export is filed by', () => {
@@ -110,13 +110,25 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,`,
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,`,
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,`)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,`)
+  })
+
+  /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
+  it('lists a position’s stop and target moves in the last two columns, in time order', () => {
+    const moved = makeTradeCard(ACCOUNT, { day: DAY, mt5_position_ticket: 'POSITION:7', close_stop_scaled: 439_412 })
+    const levelMoves = { 'POSITION:7': [
+      { level: 'SL' as const, broker_time: `${DAY}T12:31:00`, price_scale: 100, to_scaled: 439_100 },
+      { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scale: 100, to_scaled: null },
+    ] }
+    const fact = dayFacts(input({ cards: [moved], levelMoves })).trades.rows[0] as CsvTrade['fact']
+    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    expect(row.split(',').slice(-2)).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
   })
 
   it('never writes a cell Excel would run as a formula — and leaves a negative figure as it is', () => {
@@ -143,7 +155,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, moves: {}, review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
 
@@ -205,6 +217,19 @@ describe('day.md', () => {
     expect(text).toContain('- Net: -9.42 USD')
     expect(text).toContain('- Exit price: 4389.41 (STOP)')
     expect(text).toContain('خسته بودم.')
+  })
+
+  /** STOP-HIST-1 (D-572): under the position, its stop and target moves — the facts' own steps, the broker's clock. */
+  it('lists a trade’s stop and target moves under its position, and nothing for one that never moved', () => {
+    const moves = { [trade.id]: [
+      { level: 'SL' as const, broker_time: `${DAY}T12:31:00`, price_scaled: 438_500, price_scale: 100, widened: true, gap: false },
+      { level: 'SL' as const, broker_time: null, price_scaled: 439_412, price_scale: 100, widened: false, gap: true },
+      { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scaled: 440_500, price_scale: 100, widened: true, gap: false },
+    ] }
+    const moved = dayMarkdown({ ...base, moves })
+    expect(moved).toContain(`- Stop moves (broker time): 4385.00 at 12:31:00 (away from entry) → 4394.12 not recorded${EOL}`)
+    expect(moved).toContain(`- Target moves (broker time): 4405.00 at 12:40:00 (away from entry)${EOL}`)
+    expect(text).not.toContain('moves (broker time)')
   })
 
   it('names an image by its file inside the package, and holds no path outside it', () => {

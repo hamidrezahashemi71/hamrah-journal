@@ -1,5 +1,6 @@
 import type { DayContext } from './day-context.ts'
 import type { DayReview, DayReviewSnapshot } from './day-review.ts'
+import type { LevelMove } from './level-move.ts'
 
 type Issue = { message: string; path: (string | number)[] }
 
@@ -57,6 +58,28 @@ export function contextIssues(contexts: readonly DayContext[], accountIds: Reado
     ids.add(call.id)
     if (!accountIds.has(call.account_id)) {
       issues.push({ path: ['day_contexts', index, 'account_id'], message: `the context of ${call.day} belongs to account ${call.account_id}, which is not in this backup` })
+    }
+  })
+  return issues
+}
+
+/**
+ * **The stop and target moves, checked the same way** (0034, STOP-HIST-1): an id once (the primary key), one row per
+ * position, stamp, level (SL or TP) and price (`uq_level_move`, a removal's NULL level counting as one value), and each of an
+ * account the file holds.
+ */
+export function levelMoveIssues(moves: readonly LevelMove[], accountIds: ReadonlySet<string>): Issue[] {
+  const issues: Issue[] = []
+  const ids = new Set<string>()
+  const keys = new Set<string>()
+  moves.forEach((move, index) => {
+    if (ids.has(move.id)) issues.push({ path: ['position_level_moves', index, 'id'], message: `position_level_moves contains ${move.id} twice — this backup is damaged` })
+    ids.add(move.id)
+    const key = [move.account_id, move.position_ticket, move.broker_time, move.level, String(move.to_scaled)].join('/')
+    if (keys.has(key)) issues.push({ path: ['position_level_moves', index], message: `the ${move.level} move of ${move.position_ticket} at ${move.broker_time} is in this backup twice — it is damaged` })
+    keys.add(key)
+    if (!accountIds.has(move.account_id)) {
+      issues.push({ path: ['position_level_moves', index, 'account_id'], message: `the move of ${move.position_ticket} belongs to account ${move.account_id}, which is not in this backup` })
     }
   })
   return issues

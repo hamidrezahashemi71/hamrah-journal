@@ -117,6 +117,7 @@ test('⚠ by his five deals, every cause named; one “sync what’s missing” 
   const badge = page.locator('[data-reconcile]')
   await expect(badge).toHaveAttribute('data-reconcile', 'differs')
   await expect(badge).toHaveText(`⚠ Off from MetaTrader by -185.39 USD`)
+  await expect(badge).toHaveAttribute('title', `⚠ Off from MetaTrader by -185.39 USD`)
 
   await page.getByRole('button', { name: RECONCILE_EN.syncMissing }).click()
   const dialog = page.getByRole('dialog', { name: RECONCILE_EN.title })
@@ -143,6 +144,30 @@ test('cannot reconcile when no connector answers — never ✅', async ({ page }
   await expect(badge).toHaveAttribute('data-reconcile', 'unavailable')
   await expect(badge).toContainText(RECONCILE_EN.cannot)
   await expect(badge).toContainText(RECONCILE_EN.unavailable.connector)
+})
+
+/**
+ * **One line inside the balance tile, the whole sentence its tooltip** (BUG-2's leftover, STOP-HIST-1 item 6): at a
+ * phone's width the longest badge — ⚠ and the difference, with «sync what's missing» beside it — is cut with an
+ * ellipsis, never wrapped onto a second line that would move the rows under the tile. The button stays whole.
+ */
+test('stays one line inside the tile at a phone’s width, and says the whole of itself on hover', async ({ page }, info) => {
+  await page.setViewportSize({ width: 320, height: 900 })
+  const login = loginFor(info)
+  const accountId = await accountBoundTo(page, login)
+  await serve(page, accountId, login)
+  await openDayOf(page, accountId, DAY)
+  const badge = page.locator('[data-reconcile]')
+  await expect(badge).toHaveAttribute('data-reconcile', 'differs')
+  await expect(badge).toHaveAttribute('title', `⚠ Off from MetaTrader by -185.39 USD`)
+  const button = page.getByRole('button', { name: RECONCILE_EN.syncMissing })
+  const [text, sync, tile] = [await badge.boundingBox(), await button.boundingBox(), await page.locator('[data-balance-tile]').boundingBox()]
+  expect(text !== null && sync !== null && tile !== null, 'laid out').toBe(true)
+  if (text === null || sync === null || tile === null) return
+  // One row: the text and the button share a line — the text's middle is inside the button's height.
+  const middle = text.y + text.height / 2
+  expect(middle > sync.y && middle < sync.y + sync.height, 'the text and the button on one line').toBe(true)
+  for (const box of [text, sync]) expect(box.x >= tile.x - 1 && box.x + box.width <= tile.x + tile.width + 1, 'inside the tile').toBe(true)
 })
 
 test.describe('in Farsi', () => {

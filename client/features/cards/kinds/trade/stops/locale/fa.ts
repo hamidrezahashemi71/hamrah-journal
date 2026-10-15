@@ -19,6 +19,15 @@ const words: Words<typeof en> = {
   stop: 'حد ضرر',
   target: 'حد سود',
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
+  // §67 — PROPOSED, awaiting his ruling (STOP-HIST-1). «قفل» and «گشاد شد» and «ثبت نشده» are his words from the brief.
+  history: { SL: 'جابه‌جایی حد ضرر', TP: 'جابه‌جایی حد سود' },
+  removed: 'حذف شد',
+  notRecorded: 'ثبت نشده',
+  widened: 'گشاد شد',
+  locked: 'قفل',
+  arrow: '←',
+  all: (count: number) => `همه (${String(count)})`,
+  less: 'کمتر',
 }
 
 export default words
