@@ -138,8 +138,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
       <MonthHeader
         month={month} day={day ?? today} news={news[day ?? today]}
-        view={view}
-        reconciliation={data.reconciliation} clockChanges={data.clockChanges}
+        view={view} reconciliation={data.reconciliation}
         account={account.data}
         onSynced={reloadAfterWrite}
         currency={currency}
@@ -191,6 +190,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
           onRecord={startRecording} onClosureChange={reloadAfterWrite}
           onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
+          clockChanges={data.clockChanges}
           // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the
           // day (SYNC-1, D-442). Off a day tab it has no day to act on. A link made by its one-time question (D-244)
           // was just written, so the account is re-read rather than asked about again.

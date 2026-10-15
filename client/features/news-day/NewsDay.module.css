@@ -18,20 +18,34 @@
 }
 
 /*
- * «برنامهٔ خبر» under the balance tile. `flex-basis: 100%` is the fix of BUG-1 (D-568): in the header's wrapping row a
- * one-release strip was short enough to share the tile's line and collide with it; now it always takes a line of its own.
+ * «برنامهٔ خبر» under the balance tile, the header's fourth row (BUG-1, D-568; BUG-2, D-569). A grid, never a wrap: the
+ * title, the next release taking what is left and cut short in it, the toggle. Its height is reserved — the collapsed
+ * strip's, whose toggle is a 26 px `sm` button — so a day with no release, or an unknown calendar, holds the same line
+ * and the calendar under the header never shifts. Only the open list grows it, and only while he has it open.
  */
 .plan {
-  flex-basis: 100%;
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
+  min-block-size: 26px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
   gap: var(--space-1) var(--space-3);
-  margin-block-start: var(--space-1);
   font-size: var(--text-sm);
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
+}
+
+.next {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* No release, or no calendar: one muted line where the plan would be. */
+.placeholder {
+  grid-column: 1 / -1;
+  color: var(--text-faint);
 }
 
 .planTitle {
@@ -40,7 +54,7 @@
 
 /* Open: one line per minute, under the next release. */
 .planLines {
-  flex-basis: 100%;
+  grid-column: 1 / -1;
   display: flex;
   flex-direction: column;
   gap: var(--space-1);

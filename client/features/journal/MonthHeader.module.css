@@ -1,7 +1,9 @@
 /*
- * It wraps (13a). Inside the 600px column the month, its Jalali label and a six-figure balance can outgrow one
- * line; the balance then drops to its own line rather than being squeezed — a balance that loses a digit is a
- * wrong number on screen (CardShell's rail note says the same about the rail).
+ * **Four named rows, always present, in one order at every width** (BUG-2, D-569) — the month, «کانتکست روز», the
+ * balance tile, «برنامهٔ خبر». It was one wrapping flex row (13a), and what landed on which line followed the length of
+ * the day's context history: the toggle beside the tile one day, on a line of its own the next, and the calendar under
+ * the header moving with it. A grid of fixed rows has nothing to wrap. The tile still has a row to itself, so a
+ * six-figure balance is never squeezed — a balance that loses a digit is a wrong number on screen.
  */
 /*
  * **It sticks** (day 17 §1). The balance and the month row scroll away on a long day, which is exactly when they
@@ -18,15 +20,20 @@
   inset-block-start: 0;
   z-index: 1;
   background: var(--bg-page);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-4);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'nav'
+    'context'
+    'tile'
+    'news';
+  row-gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
 }
 
 .monthNav {
+  grid-area: nav;
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -47,14 +54,28 @@
   color: var(--text-secondary);
 }
 
+/* The call's row: as tall as the toggle before the account has loaded too, so its arrival moves nothing. */
+.contextRow {
+  grid-area: context;
+  min-width: 0;
+  min-block-size: 26px;
+}
+
 /* The balance sits at the trailing edge, above where the rail runs, so the eye finds it in the
    same column it will read the running balance in. */
 .balance {
+  grid-area: tile;
+  justify-self: end;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 0;
-  margin-inline-start: auto;
+}
+
+/* «برنامهٔ خبر»: always a row (BUG-2) — its plan, or one muted line saying why there is none. */
+.newsRow {
+  grid-area: news;
+  min-width: 0;
 }
 
 .balanceLabel {

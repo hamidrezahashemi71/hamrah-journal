@@ -1,13 +1,11 @@
 import type { Ref } from 'react'
 
-import type { ClockChange } from '../../../shared/clock-history.ts'
 import type { Reconciliation } from '../../../shared/reconcile/reconcile.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
 
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
-import { ClockNotice } from '../clock-notice/ClockNotice.tsx'
 import { ContextToggle } from '../day-context/ContextToggle.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
@@ -26,8 +24,12 @@ import styles from './MonthHeader.module.css'
  * **It sticks** (day 17 §1): the balance and the month row stay on screen down a long day, which is when the
  * number he is trading against matters most.
  *
- * It takes a `ref` so `MonthPage` can measure how tall it is — it wraps, so its height is not a constant — and park
- * the day's own sticky controls directly beneath it (§4).
+ * **Four fixed rows, always present** (BUG-2, D-569): the month, «کانتکست روز», the balance tile, «برنامهٔ خبر». No
+ * row's place or height follows what the day holds — the calendar under it never moves — save the news strip opened
+ * and a call's reason line while he types it, both his own doing. The broker-clock notice is the day panel's since.
+ *
+ * It takes a `ref` so `MonthPage` can measure how tall it is and park the day's own sticky controls directly beneath
+ * it (§4).
  */
 interface MonthHeaderProps {
   month: string
@@ -36,20 +38,18 @@ interface MonthHeaderProps {
   view: Resource<MonthView>
   /** The balance against MetaTrader's (23B-2), with the account its "sync what's missing" acts on — null until it loads. */
   reconciliation: Resource<Reconciliation>
-  /** A change of the broker's clock not yet dismissed — said once, under the balance (23B-4). */
-  clockChanges: Resource<readonly ClockChange[]>
   account: Account | null
   onSynced: () => void
   currency: string
   onShiftMonth: (delta: number) => void
   onToday: () => void
-  /** The day's news (WRAP-2): «برنامهٔ خبر» under the tile on a news day; nothing otherwise. */
+  /** The day's news (WRAP-2): «برنامهٔ خبر» under the tile — its plan, or a muted line saying why there is none (BUG-2). */
   news?: NewsDay | undefined
   /** Measured by `MonthPage`, so the day's controls know where the header ends (§4). */
   ref?: Ref<HTMLElement>
 }
 
-export function MonthHeader({ month, day, view, reconciliation, clockChanges, account, onSynced, currency, onShiftMonth, onToday, news, ref }: MonthHeaderProps) {
+export function MonthHeader({ month, day, view, reconciliation, account, onSynced, currency, onShiftMonth, onToday, news, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
   const performance = view.data?.performance ?? null
 
@@ -94,8 +94,8 @@ export function MonthHeader({ month, day, view, reconciliation, clockChanges, ac
         important derived number in the app must not look like it is still thinking when it has
         actually given up.
       */}
-      {/* «کانتکست روز» beside the balance tile (CTX-1): every size the calculator and the panel give is weighted by it. */}
-      {account !== null && <ContextToggle accountId={account.id} day={day} />}
+      {/* «کانتکست روز» on a row of its own above the tile (CTX-1, BUG-2): every size the calculator and the panel give is weighted by it. */}
+      <div className={styles.contextRow}>{account !== null && <ContextToggle accountId={account.id} day={day} />}</div>
       <div className={styles.balance} data-balance-tile>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
         <span className={styles.balanceLabel} dir="auto">{account?.name ?? words.balance}</span>
@@ -130,8 +130,7 @@ export function MonthHeader({ month, day, view, reconciliation, clockChanges, ac
         )}
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
-      <NewsPlan day={news} />
-      {account !== null && <ClockNotice changes={clockChanges} accountId={account.id} />}
+      <div className={styles.newsRow}><NewsPlan day={news} /></div>
     </header>
   )
 }

@@ -2610,3 +2610,18 @@ its joiner (the Persian comma «، ») is proposed. In `client/features/news-day
 
 **The question:**
 1. The names in a group joined by «، » — or by « · », as the rest of the strip is?
+
+## 66. «برنامهٔ خبر» on a day without a plan (BUG-2, D-569) — **PROPOSED, awaiting the owner's ruling**
+
+The strip's row is always there now, so the calendar under the header never shifts. On a day with no plan it is one
+muted line. Both Farsi lines are **his own**, from BUG-2's brief; the English is proposed. In
+`client/features/news-day/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| news-day `quiet` — his words | the strip's row, the calendar known and no high-impact release on his currencies | No major news today | امروز خبر مهمی نیست |
+| news-day `unknown` — his words | the strip's row, the calendar unknown for the day (or not read) | News calendar unavailable | تقویم خبر در دسترس نیست |
+
+**The question:**
+1. «امروز خبر مهمی نیست» also shows on a past day with no release, where «امروز» is not that day. Keep it, or say
+   «خبر مهمی نیست» on every day?

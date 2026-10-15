@@ -49,7 +49,8 @@ test('a news day says «خبر ×2» beside its date, marks its tab, and lists t
   await expect(tabOf(page, today)).toHaveAttribute('data-news-day', '2')
 })
 
-test('a day whose calendar is unknown carries no badge, no tab mark, no border and no strip', async ({ page }) => {
+// Since BUG-2 (D-569) the strip's row is always there: on an unknown day it says so, in place of the plan.
+test('a day whose calendar is unknown carries no badge, no tab mark and no border, and its strip says the calendar is unavailable', async ({ page }) => {
   const { today } = todayAndYesterday()
   await answerNews(page, () => ({ [today]: { state: 'unknown' } }))
   const accountId = await accountByApi(page, 'Unknown calendar', NO_RULES)
@@ -58,7 +59,8 @@ test('a day whose calendar is unknown carries no badge, no tab mark, no border a
   await expect(panel(page).locator('[data-news-badge]')).toHaveCount(0)
   await expect(page.locator('[role="tab"][data-news-day]')).toHaveCount(0)
   await expect(panel(page)).not.toHaveAttribute('data-news-day')
-  await expect(page.locator('[data-news-plan]')).toHaveCount(0)
+  await expect(page.locator('header[data-sticky-bar] [data-news-plan]')).toHaveAttribute('data-news-plan', 'unknown')
+  await expect(page.locator('header[data-sticky-bar] [data-news-plan]')).toHaveText('تقویم خبر در دسترس نیست')
 })
 
 test('the 2 px amber top edge is on the news day’s view only', async ({ page }) => {

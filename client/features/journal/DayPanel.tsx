@@ -1,5 +1,6 @@
 import type { ComponentPropsWithRef, ReactNode, Ref } from 'react'
 
+import type { ClockChange } from '../../../shared/clock-history.ts'
 import type { DayLimitCheck } from '../../../shared/day-limit.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardKindId } from '../../../shared/card-kinds/types.ts'
@@ -14,6 +15,7 @@ import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
 import type { CardDeletion } from '../cards/deletion/useCardDeletion.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
+import { ClockNotice } from '../clock-notice/ClockNotice.tsx'
 import { CarryOver } from '../day-review/CarryOver.tsx'
 import { DayReview } from '../day-review/DayReview.tsx'
 import type { DayView, MonthView } from './api.ts'
@@ -88,6 +90,11 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   onClosureChange: () => void
   /** The day sync's control, handed to the day's bar (23A-2; the only one since SYNC-1). Absent when there is no day. */
   sync?: ReactNode
+  /**
+   * The broker's clock moved — said once (23B-4), first in the panel, day or no day. It was under the balance until
+   * BUG-2 (D-569): a row there only while it is up moved the calendar under the header.
+   */
+  clockChanges: Resource<readonly ClockChange[]>
 }
 
 export function DayPanel({
@@ -112,6 +119,7 @@ export function DayPanel({
   onRecord,
   onClosureChange,
   sync,
+  clockChanges,
   onStepDay,
   news,
   ...panel
@@ -124,6 +132,7 @@ export function DayPanel({
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
+      <ClockNotice changes={clockChanges} accountId={accountId} />
       {day !== null && (
         <DayControls
           folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}

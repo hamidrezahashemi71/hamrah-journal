@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react'
+import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import { currentContext } from '../../../shared/day-context/alignment.ts'
 import { CONTEXT_NOTE_MAX, type DayContext, type DayContextValue } from '../../../shared/schemas/day-context.ts'
@@ -19,6 +19,9 @@ const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
  * - **A change is a second call**: the earlier stays, and the day's calls read as a line «نزولی 08:10 → رنج 09:43».
  * - **Only the current day takes one** (the server judges, `refused`): a past day shows its calls, and no buttons.
  * - Esc leaves the note only while it is empty (rule UX-2); Enter sets it.
+ * - **One line, never wrapping** (BUG-2, D-569): whatever follows the choices — unset, the calls, the reason, why a day
+ *   takes none, a failed save — shares one status line, cut with an ellipsis and whole in its tooltip. Only the reason
+ *   being typed takes a second line, while he types it (owner, 2026-10-15).
  */
 export function ContextToggle({ accountId, day }: { accountId: string; day: string }) {
   const words = useWords(DAY_CONTEXT_WORDS)
@@ -63,15 +66,14 @@ export function ContextToggle({ accountId, day }: { accountId: string; day: stri
           </button>
         ))}
       </div>
-      {current === null && <span className={styles.unset}>{words.unset}</span>}
-      {rows.length > 1 && (
-        <span className={styles.history} data-context-history>
-          {historyLine(rows, words.context)}
-        </span>
-      )}
-      {current !== null && current.note !== '' && <span className={styles.history} dir="auto">{current.note}</span>}
-      {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span className={styles.history}>{words.pastDay}</span>}
-      {calls.data?.refused === 'NO_CLOCK' && <span className={styles.history} data-context-no-clock>{words.noClock}</span>}
+      <StatusLine>
+        {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
+        {current === null && <span>{words.unset}</span>}
+        {rows.length > 1 && <span data-context-history>{historyLine(rows, words.context)}</span>}
+        {current !== null && current.note !== '' && <bdi dir="auto">{current.note}</bdi>}
+        {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span>{words.pastDay}</span>}
+        {calls.data?.refused === 'NO_CLOCK' && <span data-context-no-clock>{words.noClock}</span>}
+      </StatusLine>
       {choosing !== null && (
         <span className={styles.noteRow}>
           <input
@@ -84,7 +86,19 @@ export function ContextToggle({ accountId, day }: { accountId: string; day: stri
           <Button size="sm" variant="ghost" onClick={() => { setChoosing(null); setNote('') }}>{words.cancel}</Button>
         </span>
       )}
-      {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
     </div>
+  )
+}
+
+/** The status parts on one line, « · » between them; the line's tooltip is its whole text, however much is cut. */
+function StatusLine({ children }: { children: ReactNode[] }) {
+  const parts = children.filter((part) => part !== false && part !== null && part !== undefined)
+  return (
+    <span
+      className={styles.status} data-context-status
+      ref={(element) => { if (element !== null) element.title = element.textContent }}
+    >
+      {parts.map((part, index) => <Fragment key={index}>{index > 0 && ' · '}{part}</Fragment>)}
+    </span>
   )
 }

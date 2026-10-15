@@ -2,10 +2,13 @@
  * «کانتکست روز», under the month row and before the balance tile: one compact line he reads in passing — the three
  * calls as a segmented control, the pressed one filled. Colour says the direction the way the rest of the journal
  * does (profit / loss tokens); the range is neutral. The pressed state is also aria-pressed, so it is never colour alone.
+ *
+ * A grid, never a wrap (BUG-2, D-569): the label, the choices, and the status taking what is left and cut short in it.
+ * The reason line is the one second row, and only while he is typing it.
  */
 .context {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
   align-items: center;
   gap: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
@@ -65,20 +68,27 @@
   color: var(--loss);
 }
 
-.unset,
-.history {
+/* Everything after the choices, on one line: cut with an ellipsis, whole in its tooltip. */
+.status {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   color: var(--text-faint);
   font-size: var(--text-xs);
 }
 
 .noteRow {
-  display: inline-flex;
+  grid-column: 1 / -1;
+  display: flex;
   align-items: center;
   gap: var(--space-1);
+  min-width: 0;
 }
 
 .note {
   width: 14rem;
+  min-width: 0;
   max-width: 100%;
   font: inherit;
   padding: 2px var(--space-2);

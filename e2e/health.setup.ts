@@ -68,7 +68,14 @@ test('the API answering this run is the test one, writing to the test journal', 
   request,
   baseURL,
 }) => {
-  const response = await request.get('/api/health')
+  // `webServer` waits for Vite only. The API starts by migrating the journal just emptied (~2 s), and a warm Vite is
+  // up in ~0.3 s — so the first ask can meet a proxy with nothing behind it (BUG-2's session, 2026-10-15). Asked again
+  // until an answer comes; *whose* answer it is stays the assertions' below, unchanged.
+  let response = await request.get('/api/health')
+  for (const waitUntil = Date.now() + 30_000; !response.ok() && Date.now() < waitUntil;) {
+    await new Promise((resolve) => setTimeout(resolve, 250))
+    response = await request.get('/api/health')
+  }
 
   expect(
     response.ok(),
