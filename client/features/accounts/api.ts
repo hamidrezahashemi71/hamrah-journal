@@ -21,6 +21,8 @@ export interface AccountChildCounts {
   contexts: number
   /** The reminders on its notes (0035), done ones too: they go with the account (rule 6). */
   reminders: number
+  /** His tags (0036), archived ones too: they are the account's, and go with it (rule 6, FIELD-1D plan dialog Q4). */
+  tags: number
 }
 
 export interface AccountInput {

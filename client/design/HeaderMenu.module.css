@@ -1,0 +1,91 @@
+/*
+ * A card header's «…» menu (FIELD-1D, D-595). The trigger sits beside the chevron and is drawn like it — always there,
+ * quiet until pointed at (scope-warden: one rule, no hover-only mode). The menu is `SelectMenu`'s list, so the two read
+ * as one family. Semantic tokens and logical properties only (`palette-use.test.ts`, `logical-properties.test.ts`).
+ */
+
+.trigger {
+  align-self: center;
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.5rem;
+  min-block-size: 1.5rem;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: none;
+  color: var(--text-faint);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: 1;
+  cursor: pointer;
+  transition: color var(--motion-fast) var(--ease-out), border-color var(--motion-fast) var(--ease-out);
+}
+
+.trigger:hover,
+.trigger[data-state='open'] {
+  color: var(--text-primary);
+  border-color: var(--border-control);
+}
+
+.content {
+  z-index: 30;
+  min-inline-size: 12rem;
+  /* Never wider than a phone's screen less its two gutters. */
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+  max-block-size: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.label {
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 28px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  text-decoration: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-highlighted] {
+  background: var(--bg-surface);
+}
+
+.item[data-disabled] {
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.tick {
+  flex: none;
+  inline-size: 1em;
+  text-align: center;
+}
+
+.note {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.separator {
+  block-size: 1px;
+  margin-block: var(--space-1);
+  background: var(--border);
+}

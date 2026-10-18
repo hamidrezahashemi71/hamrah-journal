@@ -11,8 +11,10 @@ import { BOM } from '../domain/day-export/csv.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage } from '../repository/card-images.ts'
-import { createCard } from '../repository/cards.ts'
+import { setStarred } from '../repository/card-star.ts'
+import { createCard, listCardsByDay } from '../repository/cards.ts'
 import { listAllDayReviews } from '../repository/day-reviews.ts'
+import { createTag, setCardTags } from '../repository/tags.ts'
 import { listenFetchable } from '../test-support/fetchable-port.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -106,6 +108,22 @@ describe('the AI export of a day', () => {
     for (const leak of [String(LOGIN), temp.mediaRoot, temp.dataRoot, root, image.file_path, '..']) expect(text.includes(leak), leak).toBe(false)
     // The journal's own file is where it was: the package holds a copy.
     expect(fs.existsSync(path.join(temp.mediaRoot, image.file_path))).toBe(true)
+  })
+
+  /** FIELD-1D (D-597): his tags and ★ as they read now — the CSV's last two columns, day.md's heading. */
+  it('carries a trade’s tags and its star into trades.csv and day.md', async () => {
+    const { exportRange, read, account } = await journal()
+    // The day's trade is the card its result settles — found without naming a kind (ARCHITECTURE.md §3).
+    const day = listCardsByDay(temp.db, account.id, DAY)
+    const trade = day.find((card) => day.some((other) => other.settles_card_id === card.id))
+    if (trade === undefined) throw new Error('the journal above holds a settled trade')
+    const news = createTag(temp.db, account.id, '00000000-0000-4000-8000-0000000000a1', { name: 'news', colour: 'blue', emoji: '📰' }, NEXT_MORNING.toISOString())
+    const aplus = createTag(temp.db, account.id, '00000000-0000-4000-8000-0000000000a2', { name: 'A+', colour: 'gold', emoji: null }, NEXT_MORNING.toISOString())
+    setCardTags(temp.db, trade.id, [aplus.id, news.id], NEXT_MORNING.toISOString())
+    setStarred(temp.db, trade.id, true)
+    await exportRange(DAY, DAY)
+    expect(read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.endsWith(',📰 news، A+,Y')).toBe(true)
+    expect(read('FeneFX-6938', DAY, 'day.md')).toContain('### 10:05 #trade ★ [📰 news] [A+]')
   })
 
   it('exports an unreviewed day too, saying so — and stores nothing for it', async () => {

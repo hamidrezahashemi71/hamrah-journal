@@ -1,10 +1,11 @@
 import { z } from 'zod'
 
 import { CARD_KINDS, CardKindIdSchema } from '../card-kinds/index.ts'
-import { assertAuthorship, AUTHORSHIP_COLUMNS, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
+import { assertAuthorship, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
+import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
-import { assertExcursionIsWhole, EXCURSION_COLUMNS, EXCURSION_PAYLOAD } from './excursion-facts.ts'
-import { assertExitPriceHasItsScale, EXIT_FACT_COLUMNS, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
+import { assertExcursionIsWhole, EXCURSION_PAYLOAD } from './excursion-facts.ts'
+import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -22,7 +23,8 @@ import {
   VolumeLotsSchema,
 } from './primitives.ts'
 import { LegIndexSchema, PyramidIdSchema } from './pyramid-facts.ts'
-import { SCENARIO_COLUMNS, SCENARIO_PAYLOAD } from './scenario.ts'
+import { SCENARIO_PAYLOAD } from './scenario.ts'
+import { FlagSchema } from './setup.ts'
 import { TicketSchema } from './terminal.ts'
 import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from './trade-review.ts'
 
@@ -168,50 +170,14 @@ export const CardRowSchema = z.strictObject({
   ...EXCURSION_PAYLOAD, // how far a closed #trade went for and against him — 0026 (`excursion-facts.ts`)
   ...AUTHORSHIP_PAYLOAD, // who wrote an #analysis or a #note, and where a pasted one came from — 0025 (`card-authorship.ts`)
 
+  /** ★ — 0036, FIELD-1D. Common to every kind, his alone: not a card edit (no `updated_at`), never in a patch (D-594). 0/1 as the table holds it, as a setup's flag (`FlagSchema`). */
+  starred: FlagSchema.default(0),
+
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
 })
-
-/**
- * The columns whose legality depends on the kind. Everything else is common to every card.
- * If a fifth kind introduces another such column, it is added here and to that kind's
- * payload schema — nowhere else.
- */
-const KIND_CONDITIONAL_COLUMNS = [
-  'timeframe',
-  'profit_minor',
-  'loss_minor',
-  'symbol',
-  'direction',
-  'entry_price_scaled',
-  'stop_price_scaled',
-  'target_price_scaled',
-  'volume_lots_hundredths',
-  'risk_input_mode',
-  'risk_pct_bp',
-  'balance_at_plan_minor',
-  'plan_source',
-  'from_plan_card_id',
-  'settles_card_id',
-  'mt5_ticket',
-  'commission_minor',
-  'swap_minor',
-  'mt5_broker_time',
-  'amount_minor',
-  'stop_source',
-  'stop_set_broker_time',
-  'startup_stop_scaled',
-  'startup_target_scaled',
-  'close_stop_scaled',
-  'close_target_scaled',
-  'pyramid_id',
-  'leg_index',
-  'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags', 'mt5_position_ticket',
-  ...SCENARIO_COLUMNS,
-  ...EXIT_FACT_COLUMNS, ...AUTHORSHIP_COLUMNS, ...EXCURSION_COLUMNS,
-] as const
 
 export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   const payloadShape = CARD_KINDS[row.kind].schema.shape

@@ -95,8 +95,8 @@ describe('trades.csv', () => {
   const result = makeResultCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: closed.id, loss_minor: 942 })
   const facts = dayFacts(input({ cards: [closed, open], settling: [result] }))
   const rows: CsvTrade[] = [
-    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at },
-    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null },
+    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [] },
+    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [] },
   ]
   const csv = tradesCsv(rows, 'USD', [SETUP])
   const lines = csv.slice(BOM.length).trimEnd().split('\r\n')
@@ -110,13 +110,13 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,`,
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N`,
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,`)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N`)
   })
 
   /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
@@ -127,8 +127,19 @@ describe('trades.csv', () => {
       { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scale: 100, to_scaled: null },
     ] }
     const fact = dayFacts(input({ cards: [moved], levelMoves })).trades.rows[0] as CsvTrade['fact']
-    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
-    expect(row.split(',').slice(-2)).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
+    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [] }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    expect(row.split(',').slice(-4, -2)).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
+  })
+
+  /** FIELD-1D (D-597): his own tags, joined by «، » in his order with their emoji, and ★ — appended after the moves. */
+  it('carries a position’s tags and its star in the last two columns', () => {
+    const starred = { ...rows[0] as CsvTrade, card: { ...closed, starred: 1 as const }, tags: ['📰 news', 'A+'] }
+    const row = tradesCsv([starred], 'USD', [SETUP]).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    expect(row.split(',').slice(-2)).toEqual(['📰 news، A+', 'Y'])
+    expect(CSV_COLUMNS.slice(-2)).toEqual(['tags', 'starred'])
+    // A tag he named like a formula is written as text, as every cell is.
+    const formula = tradesCsv([{ ...starred, tags: ['=1+1'] }], 'USD', [SETUP])
+    expect(formula).toContain(",'=1+1,Y")
   })
 
   it('never writes a cell Excel would run as a formula — and leaves a negative figure as it is', () => {
@@ -155,7 +166,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, moves: {}, review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, moves: {}, tags: {}, review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
 
@@ -230,6 +241,15 @@ describe('day.md', () => {
     expect(moved).toContain(`- Stop moves (broker time): 4385.00 at 12:31:00 (away from entry) → 4394.12 not recorded${EOL}`)
     expect(moved).toContain(`- Target moves (broker time): 4405.00 at 12:40:00 (away from entry)${EOL}`)
     expect(text).not.toContain('moves (broker time)')
+  })
+
+  /** FIELD-1D (D-597): ★ and his tags after a card's heading, in his order; a card with neither keeps its bare heading. */
+  it('marks a starred card and its tags after its heading', () => {
+    const marked = dayMarkdown({ ...base, cards: [plan, { ...trade, starred: 1 }, result, note], tags: { [trade.id]: ['📰 news', 'A+'], [note.id]: ['tired'] } })
+    expect(marked).toContain(`### 10:05 #trade ★ [📰 news] [A+]${EOL}`)
+    expect(marked).toContain(`### 11:00 #note [tired]${EOL}`)
+    expect(marked).toContain(`### 09:50 #plan${EOL}`)
+    expect(text).not.toContain('★')
   })
 
   it('names an image by its file inside the package, and holds no path outside it', () => {

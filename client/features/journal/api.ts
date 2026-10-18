@@ -7,6 +7,7 @@ import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
+import type { Tag } from '../../../shared/schemas/tag.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -69,6 +70,10 @@ export interface DayView {
   closed_parts?: ClosedParts
   /** Each position's stop and target moves, keyed by its ticket (STOP-HIST-1, D-571); absent from an older server. */
   level_moves?: LevelMovesByPosition
+  /** Each card's own tags, as ids in his order, keyed by card id; a card with none has no key (FIELD-1D, D-593). */
+  tags?: Record<string, string[]>
+  /** The account's every tag, archived ones too — the chips' names and colours, the picker's and the filter's lists. */
+  tag_list?: Tag[]
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

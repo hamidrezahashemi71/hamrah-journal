@@ -9,7 +9,7 @@ import styles from '../shared.module.css'
  * Chart reading. The timeframe is the one piece of metadata worth the space in the header — and, on a reading an AI
  * wrote, the badge that says so (UX-4), which the folded row therefore shows too.
  */
-export function AnalysisView({ card, definition, actions, dateNote, media, fold }: CardViewProps) {
+export function AnalysisView({ card, definition, actions, dateNote, media, fold, marks }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -19,6 +19,7 @@ export function AnalysisView({ card, definition, actions, dateNote, media, fold 
       dateNote={dateNote}
       media={media}
       fold={fold}
+      marks={marks}
       meta={metaWithAuthor(card, card.timeframe)}
     >
       {card.body !== '' && (

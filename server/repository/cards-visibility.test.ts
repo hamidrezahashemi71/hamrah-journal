@@ -43,7 +43,7 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/cards.ts#listAllCards': 'the backup export: without deleted cards a restore would destroy them',
   'server/repository/cards.ts#getMaxSortIndex': 'a restored card keeps its index, so a card written since must count it',
   'server/repository/deleted-cards.ts#getCardInAnyState': "restoreCard's answer, and a restore's check of a link to a deleted plan",
-  'server/repository/accounts.ts#countAccountChildren': 'deleting the account destroys deleted cards too; the true count includes them',
+  'server/repository/account-child-counts.ts#countAccountChildren': 'deleting the account destroys deleted cards too; the true count includes them',
   'server/repository/accounts.ts#countJournal': 'a restore replaces deleted cards too, and the backup side of the dialog counts them',
   'server/repository/accounts.ts#deleteAccount': "a deleted card's image files go with its account",
   // SET-1 (0029): "is this in use?" counts what the foreign key counts — a deleted card is restored whole, so it still names both.

@@ -169,7 +169,7 @@ describe('the pass', () => {
     await tick()
     expect((await only()).reminder).toMatchObject({ status: 'fired', late: false, telegram_state: 'sent', telegram_attempts: 1 })
     expect(send).toHaveBeenCalledTimes(1)
-    expect(send.mock.calls[0]?.[1]).toBe(`🔔 یادآور · NFP at 16:30 — no new entries\n${ORIGIN}/#/accounts/${accountId}/2026-10?day=2026-10-18`)
+    expect(send.mock.calls[0]?.[1]).toBe(`🔔 یادآوری · NFP at 16:30 — no new entries\n${ORIGIN}/#/accounts/${accountId}/2026-10?day=2026-10-18`)
     await tick()
     expect(send).toHaveBeenCalledTimes(1)
   })

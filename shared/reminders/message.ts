@@ -7,11 +7,12 @@ import { monthHash } from '../routes-hash.ts'
  * this computer's journal, so it opens on this PC only. In the language his Telegram setting chose.
  *
  * The two words live here, beside the message, not in a client locale: the server builds it and imports no client
- * module for it (scope-warden's ruling). `FARSI_COPY_REVIEW.md` §70, PROPOSED.
+ * module for it (scope-warden's ruling). `FARSI_COPY_REVIEW.md` §70, **APPROVED 2026-10-18**: the message says
+ * «یادآوری» (his ruling); the feature itself stays «یادآور».
  */
 export const REMINDER_MESSAGE_WORDS: Record<AppLanguage, { readonly reminder: string; readonly late: string }> = {
   en: { reminder: 'Reminder', late: 'late' },
-  fa: { reminder: 'یادآور', late: 'دیرکرد' },
+  fa: { reminder: 'یادآوری', late: 'دیرکرد' },
 }
 
 export function reminderMessage(input: {

@@ -83,7 +83,7 @@ const words = {
   /** «ساکت کردن امروز» (FIELD-1C, §70): this rule and subject go to Telegram no more until the broker day ends. */
   muteToday: {
     mute: 'Mute today',
-    muted: 'Muted today',
+    muted: 'Muted until the day ends',
     hint: 'Stop sending this alert to Telegram until the broker day ends. It is still shown here.',
     undoHint: 'Send this alert to Telegram again.',
     notSent: (count: number): string => (count === 1 ? '1 message not sent to Telegram' : `${String(count)} messages not sent to Telegram`),

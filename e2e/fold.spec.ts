@@ -187,8 +187,10 @@ test('the chevron is a keyboard control that says what it controls', async ({ pa
   await unfoldAll(page) // a day opens folded since day 17 §5; these specs are about what an OPEN card does
   const note = row(page, '#note')
 
-  // Reached by Tab, straight after the card's own actions.
+  // Reached by Tab, straight after the card's own actions and its «…» menu (FIELD-1D, D-595: the menu sits before the chevron).
   await note.getByRole('button', { name: 'Delete' }).focus()
+  await page.keyboard.press('Tab')
+  await expect(note.locator('[data-card-menu]')).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(chevron(note)).toBeFocused()
   await expect(chevron(note)).toHaveAccessibleName('Fold card')

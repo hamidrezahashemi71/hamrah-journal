@@ -35,6 +35,8 @@ export interface DayExport {
   readonly news: NewsFact
   /** Each trade's stop and target moves, by card id — the facts' own rows, computed now as the cards are (STOP-HIST-1). */
   readonly moves: Readonly<Record<string, readonly LevelMoveFact[]>>
+  /** His tags on each card, as they read (`tagLabel`), in his order, by card id — read now (FIELD-1D, D-597). */
+  readonly tags: Readonly<Record<string, readonly string[]>>
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
@@ -152,12 +154,18 @@ export function newsLine(news: NewsFact): string {
 function cardSection(card: Card, input: DayExport): string[] {
   const facts = cardFacts(card, input)
   return [
-    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}`,
+    `### ${card.occurred_at.slice(11, 16)} ${getCardKind(card.kind).hashtag}${marks(card, input)}`,
     '',
     ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
     ...(card.body.trim() === '' ? [] : [card.body.trim(), '']),
     ...(input.images[card.id] ?? []).flatMap((file) => [`![](images/${file})`, '']),
   ]
+}
+
+/** ★ when he starred it, then his tags as `[tag]` in his order — nothing for a card with neither (FIELD-1D, D-597). */
+function marks(card: Card, input: DayExport): string {
+  const tags = (input.tags[card.id] ?? []).map((label) => `[${label}]`)
+  return [...(card.starred === 1 ? ['★'] : []), ...tags].map((mark) => ` ${mark}`).join('')
 }
 
 /** What a card's columns say, asked column by column — so a kind that gains a column gains a line, and none is named. */

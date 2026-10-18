@@ -6,6 +6,7 @@ import {
 } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
+import { countAccountChildren, type AccountChildCounts } from './account-child-counts.ts'
 import { WriteRefused } from './refusals.ts'
 
 /**
@@ -31,11 +32,12 @@ import { WriteRefused } from './refusals.ts'
  * tests are deterministic without a mock and the impurity stays at the edge.
  */
 
+// Moved to a file of its own (FIELD-1D) to keep this one under its ceiling; its callers still import it from here.
+export { countAccountChildren, type AccountChildCounts } from './account-child-counts.ts'
+
 const COLUMNS =
   'id, name, account_type, broker, currency, opened_on, initial_balance_minor, ' +
   'risk_pct_max_bp, rr_min_hundredths, daily_loss_max_bp, mt5_account_number, archived_at, created_at, updated_at'
-
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number }
 
 /**
  * **Another journal account is already this broker account** (D-244, migration 0009).
@@ -150,30 +152,6 @@ export function setAccountArchived(db: Db, id: string, archivedAt: string | null
       : 'UPDATE accounts SET archived_at = COALESCE(archived_at, @archivedAt) WHERE id = @id'
   const info = db.prepare(sql).run(archivedAt === null ? { id } : { id, archivedAt })
   return info.changes === 0 ? null : getAccount(db, id)
-}
-
-/**
- * What a delete confirmation must be able to state truthfully (SPEC.md §5).
- *
- * **Not counted, on purpose** (D-351; D-390 for 0018's two): the clock's measurements, a plan's closure, the live guard's
- * thresholds and its fired alerts go with the account by cascade too — and, since 0027, its instrument definitions and their
- * history (D-491, D-494), and since 0034 the recorder's stop and target moves (STOP-HIST-1, D-571). None is something he wrote: each is a reading of the broker, part of a card already counted,
- * or a setting of the account itself. Rule 6 counts what he would lose of his own — so his daily reviews are counted (0031),
- * his price alerts (0032) and the days he gave a context (0033), counted in days — a day changed twice is one day (§63 Q4) — never the releases he set aside («نادیده»), a calendar mark.
- * Since 0035 the reminders on his notes, done ones too (FIELD-1C) — never a Telegram skip or a day's mute: the guard's doing.
- */
-export function countAccountChildren(db: Db, id: string): AccountChildCounts {
-  const counts: unknown = db
-    .prepare(
-      `SELECT (SELECT COUNT(*) FROM cards WHERE account_id = @id) AS cards,
-              (SELECT COUNT(*) FROM card_images i JOIN cards c ON c.id = i.card_id WHERE c.account_id = @id) AS images,
-              (SELECT COUNT(*) FROM day_reviews WHERE account_id = @id) AS reviews,
-              (SELECT COUNT(*) FROM price_alerts WHERE account_id = @id) AS price_alerts,
-              (SELECT COUNT(DISTINCT day) FROM day_contexts WHERE account_id = @id) AS contexts,
-              (SELECT COUNT(*) FROM reminders r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id) AS reminders`,
-    )
-    .get({ id })
-  return counts as AccountChildCounts
 }
 
 /** What the whole journal holds, for a restore confirmation to state before it replaces it. */

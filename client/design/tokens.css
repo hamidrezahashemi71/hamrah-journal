@@ -154,6 +154,18 @@
   --compliance-within: var(--olive);
   /* The news-day mark: the day view's 2 px top edge, and the «خبر» badge's text and outline (WRAP-2). */
   --news: var(--amber);
+  /* His tags' eight chip colours (FIELD-1D, D-596): a chip's border and dot, never its text — the palette's own hues and
+     the kind accents, so a tag never brings a new colour to the page. Held to 3:1 on every ground by `tokens.test.ts`. */
+  --tag-jade: var(--jade);
+  --tag-clay: var(--clay);
+  --tag-olive: var(--olive);
+  --tag-gold: var(--gold);
+  --tag-blue: #8aa6c8;
+  --tag-teal: #7db3b5;
+  --tag-violet: #b49ac7;
+  --tag-slate: #a5a9b3;
+  /* ★ on a starred card (FIELD-1D): the palette's gold, its own name so a theme can deepen it. */
+  --star: var(--gold);
 
   /* The focus ring is the off-white, not an accent: keeping it neutral protects the rule that
      profit and loss are the only saturated colours, and off-white on ink is the most visible
@@ -322,6 +334,16 @@
   --loss: var(--clay-deep);
   --compliance-within: var(--olive-deep);
   --news: var(--amber-deep);
+  /* The chip colours, deepened for paper as the kinds are — the same hues, each 3:1 or more on every ground. */
+  --tag-jade: var(--jade-deep);
+  --tag-clay: var(--clay-deep);
+  --tag-olive: var(--olive-deep);
+  --tag-gold: #7a5a1e;
+  --tag-blue: #3a5c86;
+  --tag-teal: #2c6b6d;
+  --tag-violet: #5c4a80;
+  --tag-slate: #545b69;
+  --star: var(--tag-gold);
 
   /* Dark ink on paper, for the same reason the dark theme's ring is off-white on ink: the most
      visible neutral available, so the ring never has to borrow an accent. */

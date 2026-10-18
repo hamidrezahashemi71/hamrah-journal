@@ -25,7 +25,7 @@ import styles from '../shared.module.css'
  * Between the two, while the order is still his to place, the order strip (WRAP-1 item 4b): the figures in MetaTrader's
  * order, each a copy target.
  */
-export function PlanView({ card, definition, actions, dateNote, media, fold, instruments, currency, closure }: CardViewProps) {
+export function PlanView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, closure }: CardViewProps) {
   const review = useWords(REVIEW_WORDS)
   const { setups } = useSettingsLists()
   return (
@@ -37,6 +37,7 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, ins
       dateNote={dateNote}
       media={media}
       fold={fold}
+      marks={marks}
       meta={card.timeframe ?? undefined}
     >
       <PositionSummary

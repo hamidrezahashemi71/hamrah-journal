@@ -31,6 +31,7 @@ import { listAllTelegramSends } from '../repository/telegram-sends.ts'
 import { listAllReminders } from '../repository/reminders.ts'
 import { listAllTelegramPrefs } from '../repository/telegram-prefs.ts'
 import { listAllTelegramMutes, listAllTelegramSkips } from '../repository/telegram-skips.ts'
+import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
  * Taking a backup.
  *
@@ -91,6 +92,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     telegram_skips: listAllTelegramSkips(db),
     telegram_prefs: listAllTelegramPrefs(db),
     telegram_mutes_today: listAllTelegramMutes(db),
+    tags: listAllTags(db), // 0036
+    card_tags: listAllCardTags(db),
   })
 }
 

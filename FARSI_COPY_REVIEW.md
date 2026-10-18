@@ -2741,7 +2741,7 @@ guard's R10, R11 and max-adds hint, the day sync's add row, the trade review's �
 say «پله» (FIELD-1C applied it; §43's rows are marked). 2 — keep the two lines apart, as built. 3 — the age wording stands.
 Nothing else changed.
 
-## 70. Telegram hygiene and reminders on a #note (FIELD-1C, D-583…D-590) — **PROPOSED, awaiting the owner's ruling**
+## 70. Telegram hygiene and reminders on a #note (FIELD-1C, D-583…D-590) — **APPROVED by the owner, 2026-10-18** (his rulings in FIELD-1D's brief, applied in D-592: Q1 R5 «ورود زود پس از زیان» and R17 «کار ناتمام معامله», the other names as proposed; Q2 the Telegram message says «یادآوری», the feature stays «یادآور»; Q3 the sidebar lists the OPEN account's reminders only; Q4 the pressed badge reads «ساکت تا پایان روز»)
 
 **His own words from the brief** are marked so; the rest is proposed. «تلگرام», «سطح», «ساعت بروکر» and the rules' own
 words are §61's and the alerts' (§41–§63); «یادآور», «دیرکرد» and «ارسال نشد» are his. Rule ids, times and figures stay
@@ -2755,7 +2755,7 @@ message's two words — the server builds it, so they live beside it, not in a c
 | key | where | English | Farsi |
 |---|---|---|---|
 | `mute` — his words | the line's button, off | Mute today | ساکت کردن امروز |
-| `muted` — **PROPOSED** | the same button, pressed: the badge | Muted today | امروز ساکت |
+| `muted` — his words | the same button, pressed: the badge | Muted until the day ends | ساکت تا پایان روز |
 | `hint` — **PROPOSED** | its tooltip, off | Stop sending this alert to Telegram until the broker day ends. It is still shown here. | تا پایان روز بروکر، این هشدار به تلگرام فرستاده نمی‌شود. اینجا همچنان نشان داده می‌شود. |
 | `undoHint` — **PROPOSED** | its tooltip, pressed | Send this alert to Telegram again. | این هشدار دوباره به تلگرام فرستاده شود. |
 | `notSent(n)` — his words | a run's tooltip | 4 messages not sent to Telegram | 4 پیام به تلگرام فرستاده نشد |
@@ -2779,8 +2779,8 @@ The rules' short names (`rules`), each after its Latin id — **all PROPOSED**:
 | R1 | Daily loss | ضرر روزانه | R14 | Before the day ends | پیش از پایان روز |
 | R2 | Entry after the daily limit | ورود بعد از سقف ضرر روزانه | R15 | Day start | شروع روز |
 | R3 | No stop | بدون حد ضرر | R16 | Stop moved away | دور شدن حد ضرر |
-| R4 | Risk per trade | ریسک هر معامله | R17 | Trade still to do | کار ماندهٔ معامله |
-| R5 | Entry soon after a loss | ورود زود بعد از ضرر | R18 | Day summary | جمع‌بندی روز |
+| R4 | Risk per trade | ریسک هر معامله | R17 | Trade still to do | کار ناتمام معامله — his |
+| R5 | Entry soon after a loss | ورود زود پس از زیان — his | R18 | Day summary | جمع‌بندی روز |
 | R6 | Trades per day | تعداد معامله‌های روز | R19 | Automatic recording | ثبت خودکار |
 | R7 | Outside your hours | بیرون از ساعت‌های مجاز | R20 | Both alternatives open | دو سناریوی جایگزین باز |
 | R8 | Drawdown | افت سرمایه | R21 | Chart picture | تصویر چارت |
@@ -2813,7 +2813,7 @@ The rules' short names (`rules`), each after its Latin id — **all PROPOSED**:
 | `unsent` — his words | the bell, the sidebar | not sent to Telegram | ارسال نشد |
 | `bell(t)` — **PROPOSED** | the bell's tooltip | Reminder at 14:30 | یادآور ساعت 14:30 |
 | `notification` — **PROPOSED** | the browser notification's title | Hamrah — reminder | همراه — یادآور |
-| message — **PROPOSED** (`shared/reminders/message.ts`) | the Telegram message | 🔔 Reminder · Check the NFP plan (late) + the day's link | 🔔 یادآور · Check the NFP plan (دیرکرد) + پیوند روز |
+| message — **PROPOSED** (`shared/reminders/message.ts`) | the Telegram message | 🔔 Reminder · Check the NFP plan (late) + the day's link — «یادآوری», his word | 🔔 یادآوری · Check the NFP plan (دیرکرد) + پیوند روز |
 
 **The delete confirmations** (rule 6) — **PROPOSED**: the account's «این کار 3 یادآور را هم حذف می‌کند.» (It also deletes
 3 reminders.); a destroyed card's «یادآورش هم حذف می‌شود.» (Its reminder is deleted too.)
@@ -2824,3 +2824,61 @@ The rules' short names (`rules`), each after its Latin id — **all PROPOSED**:
 2. The Telegram message's word: «یادآور» or «یادآوری»?
 3. The sidebar lists the reminders of **every** account, soonest first — or only the open account's?
 4. «امروز ساکت» for the pressed badge — or «ساکت تا پایان روز»?
+
+## 71. His own tags, ★, and the day's filter (FIELD-1D, D-593…D-598) — **PROPOSED, awaiting the owner's ruling**
+
+**His own words from the brief** are marked so; the rest is proposed. «حساب», «تنظیمات», «ذخیره» and the save words are
+approved words of earlier sections. Tag names, emoji and figures are his and stay as typed; «N از M» keeps Latin digits.
+In `client/features/tags/locale/fa.ts`, `client/features/card-filter/locale/fa.ts` and
+`client/features/accounts/locale/fa.ts` (`tags`, the account's delete line).
+
+**On a card's header** (`tags`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `star` · `unstar` — **PROPOSED** | ★'s name, unpressed · pressed | Star this card · Remove the star | ستاره زدن به این کارت · برداشتن ستاره |
+| `starError` — **PROPOSED** | ★'s tooltip, a save that failed | The star was not saved. | ستاره ذخیره نشد. |
+| `menu` — **PROPOSED** | the «…» button's name | More | بیشتر |
+| `menuTags` — his word | the menu's heading | Tags | برچسب‌ها |
+| `archived` — **PROPOSED** | beside an archived tag still on the card | archived | بایگانی‌شده |
+| `manage` — **PROPOSED** | the menu's link to Settings | Manage tags… | مدیریت برچسب‌ها… |
+| `noTags` — **PROPOSED** | the menu, no tags yet | No tags yet — make them in Settings → Tags. | هنوز برچسبی ندارید — در تنظیمات ← برچسب‌ها بسازید. |
+| `saveError` — **PROPOSED** | the menu, a tick that failed | The tags were not saved. | برچسب‌ها ذخیره نشد. |
+
+**Settings → «برچسب‌ها»** (`tags`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` — his word | the section | Tags | برچسب‌ها |
+| `intro` — **PROPOSED** | under it | Your own labels for any card, beside its hashtag — several per card. Archive a tag to hide it from the menu; the cards that carry it keep it. | برچسب‌های خودتان برای هر کارت، کنار هشتگش — چند تا روی یک کارت. برچسبی را که بایگانی کنید از منو پنهان می‌شود و روی کارت‌هایی که دارندش می‌ماند. |
+| `account` · `noAccount` — **PROPOSED** | the account box · none yet | Account · Make an account first: tags belong to one. | حساب · اول یک حساب بسازید: هر برچسب مال یک حساب است. |
+| `name` · `nameHint` · `colour` · `emoji` — **PROPOSED** | the fields | Name · Up to 20 characters. · Colour · Emoji (optional) | نام · حداکثر 20 نویسه. · رنگ · ایموجی (اختیاری) |
+| `add` · `edit` · `cancel` — **PROPOSED** | the buttons | Add tag · Edit · Cancel | افزودن برچسب · ویرایش · انصراف |
+| `archive` · `restore` · `archivedList` — **PROPOSED** | a row's button · the list below | Archive · Restore · Archived | بایگانی · بازگردانی · بایگانی‌شده‌ها |
+| `empty` — **PROPOSED** | no tags yet (UX rule 8) | No tags yet. Add the first one above. | هنوز برچسبی ندارید. اولی را بالا اضافه کنید. |
+| `nameTaken` — **PROPOSED** | a name already used | There is already a tag with that name (archived ones count too — restore it instead). | برچسبی با این نام هست (بایگانی‌شده‌ها هم حساب‌اند — به‌جایش همان را بازگردانید). |
+| `nameProblem` · `emojiProblem` — **PROPOSED** | a field that does not read | Enter a name of 1 to 20 characters, with no space at either end. · An emoji is a few characters at most. | نامی بین 1 تا 20 نویسه وارد کنید، بی فاصله در دو سرش. · ایموجی حداکثر چند نویسه است. |
+| `error` · `loadError` — **PROPOSED** | a save or a read that failed | The tag was not saved. · The tags could not be read. | برچسب ذخیره نشد. · برچسب‌ها خوانده نشد. |
+| `colours` — **PROPOSED** | the colour box, in order | Green · Red · Olive · Gold · Blue · Teal · Violet · Grey | سبز · قرمز · زیتونی · طلایی · آبی · فیروزه‌ای · بنفش · خاکستری |
+
+**The day's filter** (`card-filter`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `button` — his word | beside the fold buttons | Filter | فیلتر |
+| `count(n, m)` — his words | on the button while a filter is on | 3 of 7 | 3 از 7 |
+| `hint` — **PROPOSED** | the button's tooltip | Show only some of this day's cards. The review, the export and the sync still see every card. | فقط بعضی از کارت‌های این روز نشان داده شود. مرور روز، خروجی و همگام‌سازی همچنان همهٔ کارت‌ها را می‌بینند. |
+| `kinds` · `tags` — **PROPOSED** | the two groups' legends (the kinds are their hashtags) | Card type · Tag | نوع کارت · برچسب |
+| `untagged` · `starred` — his words | the ticks | No tag · Starred | بدون برچسب · ستاره‌دار |
+| `clear` — his words | the panel's button | Clear filter | پاک کردن فیلتر |
+| `kept` — **PROPOSED** | the tooltip of a card shown faint (plan dialog Q3) | Does not match the filter — shown because you just changed it. | با فیلتر جور نیست — چون همین حالا تغییرش دادید نشان داده می‌شود. |
+
+**The account's delete confirmation** (rule 6, plan dialog Q4) — **PROPOSED**: «این کار 3 برچسب را هم حذف می‌کند.» (It also
+deletes 3 tags.)
+
+**The questions:**
+1. «برچسب» already names a **mistake** tag (§48 «برچسب «دور کردن حد ضرر»», §59 «برچسبی نخورده»). Keep it for his own
+   tags too, or another word for one of the two (for example «تگ»)?
+2. ★: «ستاره زدن به این کارت» / «برداشتن ستاره», and «ستاره‌دار» in the filter — right?
+3. «بایگانی» / «بازگردانی» / «بایگانی‌شده» for archive, restore and archived — or his own?
+4. The faint card's line, «با فیلتر جور نیست — چون همین حالا تغییرش دادید نشان داده می‌شود.» — right, or shorter?

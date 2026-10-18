@@ -104,6 +104,13 @@ const SYNC_ONLY_STOPS = {
  */
 const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
 
+/**
+ * **★ is not in a card's body** (FIELD-1D, D-594): one click on its own route, and not a card edit — no `updated_at`.
+ * Out of the create and the patch alike, so no save of the form can set or clear it; the repository's UPDATE leaves the
+ * column out too, so that is not a property of who calls (D-087).
+ */
+const STAR = { starred: true } as const
+
 export const CreateCardInputSchema = CardRowSchema.omit({
   id: true,
   sort_index: true,
@@ -125,6 +132,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   ...EXIT_FACTS,
   ...COPY_ORIGIN,
   ...EXCURSION,
+  ...STAR,
 }).partial({
   day: true,
   occurred_at: true,
@@ -203,6 +211,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   ...EXIT_FACTS,
   ...COPY_ORIGIN,
   ...EXCURSION,
+  ...STAR,
 })).extend(CARD_REMINDER)
 
 /**

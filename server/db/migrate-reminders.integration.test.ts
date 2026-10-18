@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { createCard } from '../repository/cards.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
+import { insertCardBefore0036 } from '../test-support/cards-before-0026.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -56,15 +57,16 @@ const alertRow = (accountId: string) => ({
 })
 
 describe('0035 on a journal that already exists', () => {
-  it('is the one after 0034, and the last', () => {
+  // "And the last" moved to 0036's own test when 0036 arrived (FIELD-1D).
+  it('is the one after 0034', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0034_position_level_moves.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all).toContain(MIGRATION)
   })
 
   it('keeps every account and card, and starts its four tables empty', () => {
     const account = createAccount(journal, makeAccount())
-    createCard(journal, makeCard(account.id, { kind: 'NOTE', timeframe: null }))
+    insertCardBefore0036(journal, makeCard(account.id, { kind: 'NOTE', timeframe: null }))
     const everything = (): unknown[] => [listAccounts(journal), journal.prepare('SELECT * FROM cards ORDER BY id').all()]
     const before = everything()
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))

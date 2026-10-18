@@ -196,6 +196,24 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   said, never dropped. A reminder is **not an alert**: not in `alert_events`, the day review, day.md or any count.
 > - **Still OUT**: reminders on any other kind; a calendar of reminders; anything the reminder or a mute does to a
 >   trade, an order or the guard's own rules.
+>
+> **FIELD-1D (owner's brief and plan-dialog rulings, 2026-10-18; D-593…D-600)** — his own tags, a star, and a filter for
+> the day's cards. Journal-side only: no recorder, no connector, nothing placed. One migration, 0036.
+> "Tags beyond the four fixed hashtags" in **Explicitly OUT** above, and D-449's "not a tag editor", are changed **for
+> owner tags only**; D-472's cut of a filter on the day is lifted **for this filter only**.
+> - **IN**: Settings → «برچسب‌ها», per account — create, rename, recolour (eight chip colours of the palette), an
+>   optional emoji, archive and restore; a name of 20 characters at most, once per account whatever its capitals.
+>   **No delete**: an archived tag leaves the pickers and stays on the cards that carry it.
+> - **IN**: on any card, a «…» menu in its header to tick his tags on and off (several per card), shown as chips on the
+>   header, folded or not; a ★ toggle on every card. **Neither is a card edit** — no `updated_at`, no revision until
+>   FIELD-1E says otherwise.
+> - **IN**: «فیلتر» beside the fold buttons — by kind, by tag (with «بدون برچسب»), «ستاره‌دار»; OR within a group, AND
+>   across; «N از M»; remembered per browser; «پاک کردن فیلتر». **A view aid only**: the day review, the export and the
+>   sync preview read every card. Exports carry the tags and the star (`trades.csv` columns, `day.md` marks); backups
+>   carry `tags`, `card_tags` and `starred`.
+> - **Still OUT**: any statistic by owner tag or by star; owner tags standing in for setups (§7's «tagged trades» still
+>   means a setup) or for mistake tags; tags on accounts; reordering tags; a filter on any screen but the day; moving
+>   the card's other actions into its «…» menu.
 
 ### The advisory-only rule — the one home of this rule
 

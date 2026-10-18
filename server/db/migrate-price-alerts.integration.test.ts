@@ -8,6 +8,7 @@ import { createAccount, deleteAccount, listAccounts } from '../repository/accoun
 import { recordAlert } from '../repository/alert-events.ts'
 import { createCard } from '../repository/cards.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
+import { insertCardBefore0036 } from '../test-support/cards-before-0026.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -61,7 +62,7 @@ describe('0032 on a journal that already exists', () => {
   /** 0032 alters no table: every account and every card reads back byte for byte, and the three new tables start empty. */
   it('keeps every account and every card exactly as they were, and starts the three new tables empty', () => {
     const account = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 }))
-    createCard(journal, makeCard(account.id))
+    insertCardBefore0036(journal, makeCard(account.id))
     const everything = (): unknown[] => [listAccounts(journal), journal.prepare('SELECT * FROM cards ORDER BY id').all()]
     const before = everything()
 

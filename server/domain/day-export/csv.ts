@@ -14,6 +14,7 @@ export const CSV_COLUMNS = [
   'opened_at', 'closed_at', 'symbol', 'side', 'lots', 'entry', 'stop', 'target', 'avg_exit', 'state', 'net', 'currency', 'r', 'mfe_r', 'mae_r',
   'exit_efficiency_pct', 'setup', 'setup_from_leg_1', 'from_plan', 'followed_plan', 'mistakes', 'analysis_source', 'pyramid', 'leg',
   'sl_moves', 'tp_moves', // STOP-HIST-1 (D-572): appended, so every column before keeps its place
+  'tags', 'starred', // FIELD-1D (D-597): his own tags, joined by «، », and ★ as Y/N — appended likewise
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -24,6 +25,8 @@ export interface CsvTrade {
   readonly priceScale: number | null
   /** When the last card settling it was filed — null while it is open. */
   readonly closedAt: string | null
+  /** His tags on the card, as they read (`tagLabel`), in his order — read now, as the cards are: never a frozen fact. */
+  readonly tags: readonly string[]
 }
 
 /**
@@ -39,7 +42,7 @@ export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups:
   return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 
-function rowOf({ fact, card, priceScale, closedAt }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
+function rowOf({ fact, card, priceScale, closedAt, tags }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
   const price = (scaled: number | null): string => (scaled === null || priceScale === null ? '' : formatScaled(scaled, priceScale))
   const hundredths = (value: number | null): string => (value === null ? '' : formatScaled(value, HUNDREDTHS))
   return [
@@ -49,7 +52,7 @@ function rowOf({ fact, card, priceScale, closedAt }: CsvTrade, currency: string,
     hundredths(fact.r_hundredths), hundredths(fact.mfe_r_hundredths), hundredths(fact.mae_r_hundredths), hundredths(fact.exit_efficiency_bp),
     setupName(setups, fact.setup_id), fact.setup_id === null ? '' : yesNo(fact.setup_inherited), yesNo(fact.from_plan), fact.adherence ?? '',
     fact.mistake_tags.join(' '), sourceText(fact.analysis_source), fact.pyramid_id ?? '', fact.leg_index === null ? '' : String(fact.leg_index),
-    movesCell(fact.moves, 'SL'), movesCell(fact.moves, 'TP'),
+    movesCell(fact.moves, 'SL'), movesCell(fact.moves, 'TP'), tags.join('، '), yesNo(card.starred === 1),
   ]
 }
 

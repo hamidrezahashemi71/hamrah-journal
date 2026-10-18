@@ -316,6 +316,7 @@ const STRUCTURAL: Record<string, string> = {
   sort_index: 'server-owned position in the day (D-027)',
   created_at: 'audit',
   updated_at: 'audit',
+  starred: 'his ★, a toggle on the card header, never a field of the form (0036, D-594)',
 }
 
 /** Declared columns that are deliberately not a field, per kind. */

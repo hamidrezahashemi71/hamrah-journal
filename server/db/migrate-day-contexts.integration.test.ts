@@ -6,9 +6,9 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
+import { insertCardBefore0036 } from '../test-support/cards-before-0026.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
@@ -58,7 +58,7 @@ describe('0033 on a journal that already exists', () => {
 
   it('keeps every account and card, starts day_contexts empty, and gives a saved guard row his v1 weights', () => {
     const account = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 }))
-    createCard(journal, makeCard(account.id))
+    insertCardBefore0036(journal, makeCard(account.id))
     journal.prepare('INSERT INTO account_guard_settings (account_id, drawdown_max_bp, updated_at) VALUES (?, 300, ?)').run(account.id, INSTANT)
     const everything = (): unknown[] => [listAccounts(journal), journal.prepare('SELECT * FROM cards ORDER BY id').all()]
     const before = everything()

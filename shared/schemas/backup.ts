@@ -30,6 +30,7 @@ import { LevelMoveSchema } from './level-move.ts'
 import { NewsIgnoreSchema } from './news-ignore.ts'
 import { PriceAlertSchema } from './price-alert.ts'
 import { hygieneIssues } from './backup-hygiene.ts'
+import { TAG_BACKUP_SHAPE, tagIssues } from './backup-tags.ts'
 import { ReminderSchema } from './reminder.ts'
 import { TelegramMuteSchema, TelegramPrefsRowSchema, TelegramSkipSchema } from './telegram-prefs.ts'
 import { TelegramSendSchema } from './telegram-send.ts'
@@ -145,6 +146,7 @@ const BackupShapeSchema = z.strictObject({
   telegram_skips: z.array(TelegramSkipSchema).optional(),
   telegram_prefs: z.array(TelegramPrefsRowSchema).optional(),
   telegram_mutes_today: z.array(TelegramMuteSchema).optional(),
+  ...TAG_BACKUP_SHAPE, // his tags and the cards that carry them (0036, FIELD-1D) — `backup-tags.ts`
 })
 
 /**
@@ -180,6 +182,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of liveExtraIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0032
   const alertIds = new Set((backup.alert_events ?? []).map((alert) => alert.id))
   for (const issue of hygieneIssues(backup, accountIds, cardIds, alertIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0035
+  for (const issue of tagIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0036
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)
 

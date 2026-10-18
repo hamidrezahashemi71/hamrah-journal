@@ -105,6 +105,10 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_telegram_skips_1: 'telegram_skips.alert_id, one skip per alert — the 0035 loop',
   sqlite_autoindex_telegram_mutes_today_1: 'one mute per (account, broker day, rule, subject) — the 0035 loop',
   uq_level_move: 'one row per (account, position, stamp, kind, level), a NULL level one value — the move loop',
+  // 0036 (FIELD-1D). Both tables are in `journal.json`, pre-flighted by `tagIssues` (backup-tags.ts).
+  sqlite_autoindex_tags_1: 'tags.id — the tag loop, one id once',
+  uq_tags_account_name: 'one tag per (account, name), whatever its capitals — the tag loop, by foldTagName',
+  sqlite_autoindex_card_tags_1: 'one row per (card, tag) — the tag loop',
 }
 
 function uniqueIndexes(): string[] {

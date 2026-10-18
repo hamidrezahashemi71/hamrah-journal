@@ -3,6 +3,7 @@ import path from 'node:path'
 import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExportAnswer } from '../../shared/schemas/day-review.ts'
+import { tagLabel } from '../../shared/schemas/tag.ts'
 import type { Db } from '../db/connection.ts'
 import { tradesCsv, type CsvTrade } from '../domain/day-export/csv.ts'
 import { dayMarkdown } from '../domain/day-export/markdown.ts'
@@ -12,6 +13,7 @@ import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
+import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import { readDayReviewInput } from './day-review-input.ts'
 import { newsDayOf } from './news-day-routes.ts'
@@ -46,6 +48,10 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
   const priceScaleOf = (symbol: string | null): number | null => definitionFor(input.instruments, symbol)?.price_scale ?? null
 
   const stored = listImagesByCards(db, input.cards.map((card) => card.id))
+  // His tags as they read now (FIELD-1D, D-597) — like the cards, never a frozen fact; a view's filter never reaches here.
+  const labels = new Map(listTags(db, account.id).map((tag) => [tag.id, tagLabel(tag)]))
+  const byCard = listTagIdsByCards(db, input.cards.map((card) => card.id))
+  const tags = Object.fromEntries(Object.entries(byCard).map(([cardId, ids]) => [cardId, ids.flatMap((id) => labels.get(id) ?? [])]))
   const images: PackageImage[] = []
   const named: Record<string, string[]> = {}
   for (const card of input.cards) {
@@ -60,7 +66,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) return []
     const closedAt = input.settling.filter((one) => one.settles_card_id === card.id).at(-1)?.occurred_at ?? null
-    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt }]
+    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [] }]
   })
 
   return writeDayPackage(exportRoot, mediaRoot, {
@@ -69,7 +75,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
     markdown: dayMarkdown({
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, news: facts.news,
-      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])),
+      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags,
       review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
     csv: tradesCsv(trades, account.currency, input.setups),

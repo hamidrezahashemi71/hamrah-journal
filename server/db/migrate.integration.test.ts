@@ -49,6 +49,7 @@ describe('migrations', () => {
       'alert_pushes', // 0019
       'broker_clock_offsets', // 0015
       'card_images',
+      'card_tags', // 0036
       'cards',
       'day_contexts', // 0033
       'day_review_snapshots', // 0031
@@ -66,6 +67,7 @@ describe('migrations', () => {
       'schema_migrations',
       'setup_checklist_items', // 0029
       'setups', // 0029
+      'tags', // 0036
       'telegram_mutes_today', // 0035
       'telegram_prefs', // 0035
       'telegram_sends', // 0032
@@ -99,6 +101,7 @@ describe('migrations', () => {
     expect(indexes).toEqual([
       'idx_accounts_mt5',
       'idx_alert_events_day', // 0018
+      'idx_card_tags_tag', // 0036
       'idx_cards_account_day',
       'idx_cards_analysis', // 0030
       'idx_cards_author_source', // 0029
@@ -119,6 +122,7 @@ describe('migrations', () => {
       'idx_setups_name_version', // 0029
       'uq_level_move', // 0034
       'uq_reminder_open_per_card', // 0035
+      'uq_tags_account_name', // 0036
     ])
   })
 

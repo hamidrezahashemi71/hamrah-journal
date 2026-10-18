@@ -16,7 +16,7 @@ import styles from './View.module.css'
  * header: what it was, and the broker's ticket — the same bare number his History tab shows (D-325); then his own text
  * and screenshots (23B-5, D-360).
  */
-export function BalanceOperationView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold }: CardViewProps) {
+export function BalanceOperationView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold, marks }: CardViewProps) {
   const words = useWords(BALANCE_KIND_WORDS)
   const amount = card.amount_minor
   return (
@@ -29,6 +29,7 @@ export function BalanceOperationView({ card, definition, balanceAfterMinor, acti
       dateNote={dateNote}
       media={media}
       fold={fold}
+      marks={marks}
       amount={amount === null ? undefined : <Money minor={amount} signed />}
       balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
     >

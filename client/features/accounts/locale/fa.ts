@@ -93,6 +93,8 @@ const fa = {
     // APPROVED (FARSI_COPY_REVIEW §63 Q4, 2026-10-14): counted in days.
     contexts: (count: number): ReactNode => sentence(strong(`${String(count)} روز`), ' کانتکست دارند؛ این کار آن‌ها را هم حذف می‌کند.'),
     reminders: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} یادآور`), ' را هم حذف می‌کند.'),
+    // PROPOSED (FARSI_COPY_REVIEW §71).
+    tags: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} برچسب`), ' را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

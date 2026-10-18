@@ -14,6 +14,7 @@ import { createCard } from './cards.ts'
 import { addDayContext } from './day-contexts.ts'
 import { deleteCard as softDeleteCard } from './deleted-cards.ts'
 import { setReminderOfCard, writeReminder } from './reminders.ts'
+import { createTag, updateTag } from './tags.ts'
 import { INSTANT, makeAccount, makeCard, makeImage, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
@@ -333,7 +334,7 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard)
     createCardImage(temp.db, makeImage(otherCard.id))
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
   })
 
   /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
@@ -370,10 +371,23 @@ describe('countAccountChildren', () => {
     expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ reminders: 1 })
   })
 
+  it('counts his tags, archived ones too, and none of another’s (FIELD-1D, rule 6)', () => {
+    const [mine, theirs] = [makeAccount(), makeAccount()]
+    createAccount(temp.db, mine)
+    createAccount(temp.db, theirs)
+    const news = createTag(temp.db, mine.id, testId('tag'), { name: 'news', colour: 'jade', emoji: null }, INSTANT)
+    createTag(temp.db, mine.id, testId('tag'), { name: 'A+', colour: 'gold', emoji: null }, INSTANT)
+    updateTag(temp.db, news.id, { archived: true }, INSTANT)
+    createTag(temp.db, theirs.id, testId('tag'), { name: 'news', colour: 'jade', emoji: null }, INSTANT)
+    expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ tags: 2 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ tags: 2 })
+    expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ tags: 1 })
+  })
+
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
   })
 })
 

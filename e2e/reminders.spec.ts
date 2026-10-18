@@ -33,7 +33,7 @@ test('a reminder set in a new note’s form is saved with it: the bell, the side
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Reminder form', NO_RULES)
   await openDayOf(page, accountId, today)
-  // The sidebar lists every account's reminders, and this run's other tests leave theirs: this note's line is the one.
+  // The sidebar lists the open account's reminders (§70 Q3); its own words still name this note's line.
   const sidebar = page.locator('[data-sidebar-reminders]')
   const item = sidebar.locator('[data-reminder-item]').filter({ hasText: `Check the NFP plan before 16:30 ${accountId.slice(0, 8)}` })
   await expect(item).toHaveCount(0)
@@ -102,4 +102,22 @@ test('a browser that does not allow notifications shows none, and the dialog say
   await page.locator('[data-discard="close"]').click()
   await expect(dialog).toHaveCount(0)
   expect(await shown(page)).toEqual([])
+})
+
+test('the sidebar lists the open account’s reminders only (§70 Q3)', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const held = await accountByApi(page, 'Reminder held', NO_RULES)
+  const other = await accountByApi(page, 'Reminder other', NO_RULES)
+  const body = `Held by one account ${held.slice(0, 8)}`
+  const note = await aNote(page, held, today, body)
+  const due = new Date(Date.now() + 3_600_000).toISOString()
+  const set = await page.request.put(`/api/reminders/card/${note}`, { data: { due_at: due, repeat: 'none', channels: { browser: false, telegram: true } } })
+  expect(set.status()).toBe(200)
+  const item = page.locator('[data-sidebar-reminders] [data-reminder-item]').filter({ hasText: body })
+
+  await openDayOf(page, other, today)
+  await expect(page.locator('[data-sidebar-reminders]')).toBeVisible()
+  await expect(item).toHaveCount(0)
+  await openDayOf(page, held, today)
+  await expect(item).toHaveCount(1)
 })

@@ -11,7 +11,7 @@ import styles from '../shared.module.css'
  * Anything else worth keeping. No chart, no money — the header holds only the badge of a note an AI wrote (UX-4), and,
  * since FIELD-1C, the bell of its reminder: when it rings next.
  */
-export function NoteView({ card, definition, actions, dateNote, media, fold }: CardViewProps) {
+export function NoteView({ card, definition, actions, dateNote, media, fold, marks }: CardViewProps) {
   const reminded = useReminders().ofCard(card.id) !== null
   const author = metaWithAuthor(card, null)
   return (
@@ -23,6 +23,7 @@ export function NoteView({ card, definition, actions, dateNote, media, fold }: C
       dateNote={dateNote}
       media={media}
       fold={fold}
+      marks={marks}
       meta={reminded ? <>{author}{author !== undefined && ' '}<ReminderBell cardId={card.id} /></> : author}
     >
       {card.body !== '' && (

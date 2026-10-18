@@ -60,7 +60,19 @@ interface CardShellProps {
    * the text and screenshots away and leaves the header and `summary` — the line that still says what the card is.
    */
   fold?: CardFold | undefined
+  /**
+   * **His marks on a card** (FIELD-1D, D-595): its ★, its tags' chips and the «…» menu that sets them. Built by the list,
+   * placed by the kind — `actions`' threading (D-040) — and drawn the same on a folded card, since the header stays.
+   */
+  marks?: CardMarks | undefined
   children: ReactNode
+}
+
+/** What a card's header carries of his own marks: the star before the hashtag, the chips after the meta, the menu before the chevron. */
+export interface CardMarks {
+  star: ReactNode
+  chips: ReactNode
+  menu: ReactNode
 }
 
 /**
@@ -76,7 +88,7 @@ export interface CardFold {
   label: string
 }
 
-export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, children }: CardShellProps) {
+export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
   const body = (
@@ -101,14 +113,18 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
             `#` is a neutral character the paragraph moves to the end: `#plan` read `plan#`. `<bdi dir="ltr">`
             isolates it and adds no character to the text (D-155).
           */}
+          {marks?.star}
           <span className={styles.hashtag}>
             <bdi dir="ltr">{kind.hashtag}</bdi>
           </span>
           {meta !== undefined && <span className={styles.meta}>{meta}</span>}
+          {marks?.chips}
         </span>
         {amount !== undefined && <span className={styles.amount}>{amount}</span>}
         <span className={styles.trailing}>
           {actions !== undefined && <span className={styles.actions} data-card-actions>{actions}</span>}
+          {/* After the actions, before the chevron: on every card, so Edit and Delete move by its width alike (D-362). */}
+          {marks?.menu}
           {/*
             A real <button> (Radix renders one), which is what keeps a press on it from opening the card:
             `OWN_CLICK_SELECTOR` ignores every button (D-208). The header around it still opens the card.

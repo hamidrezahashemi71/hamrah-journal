@@ -10,6 +10,7 @@ import { listInstruments } from '../repository/instruments.ts'
 import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
+import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 
 /**
  * **What rides along with a day's cards** — one query each for the whole day, never one per card (an N+1 that grows
@@ -29,6 +30,8 @@ import { listSettledCards, listSettlingCards } from '../repository/settling-card
  *   D-498) — the same cards and the same parents as the slippage, keyed the same way, and stored nowhere either.
  * - `level_moves`: each position's stored stop and target moves (STOP-HIST-1, D-571), keyed by its ticket, in time
  *   order — what the #trade card draws under its stop, open or closed.
+ * - `tags` and `tag_list`: each card's own tags as ids in his order, and the account's every tag, archived ones too —
+ *   a chip on a card needs an archived tag's name and colour, the picker and the filter its active ones (FIELD-1D, D-593).
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -52,5 +55,6 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   // Each position's stop and target moves (STOP-HIST-1), keyed by its ticket — the card draws them, open or closed.
   const level_moves = movesByPosition(listLevelMoves(db, accountId, positions))
 
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves }
+  const tags = listTagIdsByCards(db, ids)
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId) }
 }

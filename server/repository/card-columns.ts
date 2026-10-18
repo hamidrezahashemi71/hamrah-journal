@@ -70,6 +70,7 @@ export const COLUMN_NAMES = [
   'scenario_group_id',
   'scenario_label',
   'analysis_card_id',
+  'starred', // 0036
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

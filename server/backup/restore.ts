@@ -12,6 +12,7 @@ import { putBackClosure } from '../repository/plan-closures.ts'
 import { takeBackup } from './export.ts'
 import { putBackAccounts } from './restore-accounts.ts'
 import { putBackGuardRows } from './restore-guard.ts'
+import { putBackTagRows } from './restore-tags.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
@@ -214,6 +215,7 @@ function restoreStoredBackup(
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
       // The live guard's rows (0018 onward): the file's own only, as the cards are — all went with the accounts above.
       putBackGuardRows(db, journal)
+      putBackTagRows(db, journal) // his tags, then the cards' (0036)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

@@ -8,18 +8,20 @@ import { Button } from '../../design/index.ts'
 import { monthOf } from '../journal/month.ts'
 import { doneReminder, snoozeReminder } from './api.ts'
 import { REMINDER_WORDS } from './locale/index.ts'
+import { remindersOfAccount } from './ofAccount.ts'
 import { useReminders } from './RemindersProvider.tsx'
 import styles from './Reminders.module.css'
 import { whenLabel } from './when.ts'
 
 /**
- * **«یادآورها» in the sidebar** (FIELD-1C): every open reminder, soonest first — when, and the note's first line — with
+ * **«یادآورها» in the sidebar** (FIELD-1C): the open account's open reminders (§70 Q3, D-592), soonest first — when, and the note's first line — with
  * «10 دقیقه بعد» on one that has rung and «انجام شد» on every one. A press on the line opens the note's day. Done ones are hidden, kept. Empty, it says
  * where a reminder is set (UX rule 8).
  */
-export function SidebarReminders() {
+export function SidebarReminders({ accountId }: { accountId: string | null }) {
   const words = useWords(REMINDER_WORDS)
-  const { list, replace } = useReminders()
+  const { list: every, replace } = useReminders()
+  const list = remindersOfAccount(every, accountId)
   const [busy, setBusy] = useState<string | null>(null)
   const today = localDay()
 

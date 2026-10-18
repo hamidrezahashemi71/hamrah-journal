@@ -104,7 +104,8 @@ const words: Words<typeof en> = {
   news: { ignore: 'نادیده', ignored: 'نادیده گرفته شد — دوباره هشدار بده' },
   muteToday: {
     mute: 'ساکت کردن امروز',
-    muted: 'امروز ساکت',
+    // §70 — his ruling (FIELD-1D's brief, 2026-10-18).
+    muted: 'ساکت تا پایان روز',
     hint: 'تا پایان روز بروکر، این هشدار به تلگرام فرستاده نمی‌شود. اینجا همچنان نشان داده می‌شود.',
     undoHint: 'این هشدار دوباره به تلگرام فرستاده شود.',
     notSent: (count: number): string => `${String(count)} پیام به تلگرام فرستاده نشد`,

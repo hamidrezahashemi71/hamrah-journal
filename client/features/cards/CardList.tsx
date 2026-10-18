@@ -13,6 +13,9 @@ import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
 import { ReminderButton } from '../reminders/ReminderButton.tsx'
+import { StarToggle } from '../tags/StarToggle.tsx'
+import { TagChips } from '../tags/TagChips.tsx'
+import { TagMenu } from '../tags/TagMenu.tsx'
 import { CardActions } from './CardActions.tsx'
 import { clickOpensCard } from './cardClick.ts'
 import { CopyCardButton } from './copy/CopyCardButton.tsx'
@@ -67,6 +70,13 @@ interface CardListProps {
   /** The day's closures (23B-5), and what to re-read after a withdrawal or a reopen — the same as after any write. */
   closures: readonly PlanClosure[]
   onClosureChange: () => void
+  /**
+   * Cards the day's filter would hide, drawn only because he changed them in this view (FIELD-1D, plan dialog Q3) — faint,
+   * and saying why, until the day or the filter changes. The filter decides; this list only draws what it was handed.
+   */
+  kept?: ReadonlySet<string> | undefined
+  /** Said on a kept card's row. */
+  keptHint?: string | undefined
 }
 
 export function CardList({
@@ -82,6 +92,8 @@ export function CardList({
   onRecord,
   closures,
   onClosureChange,
+  kept,
+  keptHint,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
 
@@ -108,7 +120,9 @@ export function CardList({
           return (
             <li
               key={card.id}
-              className={styles.item}
+              className={kept?.has(card.id) === true ? `${styles.item} ${styles.kept}` : styles.item}
+              data-filter-kept={kept?.has(card.id) === true ? '' : undefined}
+              title={kept?.has(card.id) === true ? keptHint : undefined}
               // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
               // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
               onClick={(event) => {
@@ -130,6 +144,8 @@ export function CardList({
                   summary: <><Summary card={card} />{closure}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
+                // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
+                marks={{ star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} /> }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
                 actions={

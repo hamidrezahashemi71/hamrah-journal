@@ -44,7 +44,7 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
           profit_minor: input.profit_minor ?? null,
           loss_minor: input.loss_minor ?? null,
           balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-          deleted_at: null, settles_card_id: null, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
+          deleted_at: null, settles_card_id: null, starred: 0, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
           sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
           id: newId(),
           created_at: at,

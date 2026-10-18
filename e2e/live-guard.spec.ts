@@ -390,7 +390,7 @@ test('a run the gate held back counts its unsent messages, and its line mutes fo
   await expect(toggle).toHaveText('Mute today')
   await toggle.click()
   await expect(toggle).toHaveAttribute('data-mute-today', 'on')
-  await expect(toggle).toHaveText('Muted today')
+  await expect(toggle).toHaveText('Muted until the day ends')
   await expect(toggle).toHaveAttribute('aria-pressed', 'true')
   // The press acted for the line, and did not open the run.
   await expect(page.locator('[data-alert-run="R13a"] [data-alert]').first()).toBeHidden()

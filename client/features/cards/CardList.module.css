@@ -13,6 +13,11 @@
   cursor: pointer;
 }
 
+/* Shown only because he just changed it — the day's filter would hide it (FIELD-1D, plan dialog Q3). Faint, still readable. */
+.kept {
+  opacity: 0.6;
+}
+
 /* CardShell draws a bottom rule on every row; the last one would double up with the container. */
 .list > li:last-child > * {
   border-bottom: none;

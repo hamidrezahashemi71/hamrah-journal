@@ -106,6 +106,8 @@ const en = {
     contexts: (count: number): ReactNode => sentence(createElement('strong', null, describe(count, 'day')), count === 1 ? ' has a day context; it is deleted too.' : ' have a day context; they are deleted too.'),
     /** FIELD-1C — `FARSI_COPY_REVIEW.md` §70, PROPOSED: the reminders on its notes (rule 6). */
     reminders: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'reminder')), '.'),
+    /** FIELD-1D — `FARSI_COPY_REVIEW.md` §71, PROPOSED: his tags, archived ones too (rule 6). */
+    tags: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'tag')), '.'),
     error: 'Could not delete the account.',
   },
 }

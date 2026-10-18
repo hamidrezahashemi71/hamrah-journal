@@ -23,6 +23,7 @@ const SHOWN_ONLY = /\b(?:startup|close)_(?:stop|target)_scaled\b/
 /** The files allowed to name them, and what each does with them. Never a file that computes risk, R:R or money. */
 const ALLOWED: Readonly<Record<string, string>> = {
   'shared/schemas/card.ts': 'the row',
+  'shared/schemas/card-kind-columns.ts': 'the row\'s kind-conditional columns, moved out of card.ts whole (FIELD-1D)',
   'shared/schemas/card-input.ts': 'kept out of every request',
   'shared/schemas/card-rules.ts': 'a price needs its symbol (0003\'s rule) — a check, no arithmetic',
   'shared/card-kinds/trade.ts': 'the kind declares them',

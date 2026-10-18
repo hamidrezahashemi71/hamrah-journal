@@ -26,7 +26,26 @@ export const CARD_COLUMNS_OF_0030: readonly string[] = ['scenario_group_id', 'sc
 
 /** A card as the table holds it **before migration 0030**, for the migration tests that stop at 0029 or earlier. */
 export function cardBefore0030(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0030.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0036(card)).filter(([column]) => !CARD_COLUMNS_OF_0030.includes(column)))
+}
+
+/** 0036's one (FIELD-1D): ★. */
+export const CARD_COLUMNS_OF_0036: readonly string[] = ['starred']
+
+/** A card as the table holds it **before migration 0036**, for the migration tests that stop at 0035 or earlier. */
+export function cardBefore0036(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0036.includes(column)))
+}
+
+/**
+ * **A card written into a journal that stops at 0030…0035** — the migration tests that build a journal one migration
+ * short and then apply theirs. The repository's `createCard` names every column of today, so it cannot write there.
+ * Raw, as the table held it; a fixture's two JSON columns are null.
+ */
+export function insertCardBefore0036(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: object): void {
+  const row = cardBefore0036(card)
+  const columns = Object.keys(row)
+  db.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
 }
 
 /** A card as the table holds it **before migration 0028**, for the migration tests that stop at 0026 or 0027. */

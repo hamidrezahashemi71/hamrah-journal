@@ -6,7 +6,7 @@ import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import type { UpdateCardInput } from '../../../../shared/schemas/card-input.ts'
-import type { CardFold } from '../../../design/index.ts'
+import type { CardFold, CardMarks } from '../../../design/index.ts'
 import type { CardSummaryProps } from '../fold/CardSummary.tsx'
 
 /**
@@ -59,6 +59,8 @@ export interface CardViewProps {
    * Threaded like `actions`: the View places it and never reads it.
    */
   fold?: CardFold | undefined
+  /** His ★, his tags' chips and the «…» menu (FIELD-1D) — built by the list, handed straight to `CardShell`, like `fold`. */
+  marks?: CardMarks | undefined
 }
 
 /**

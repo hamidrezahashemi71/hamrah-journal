@@ -8,9 +8,8 @@ import { definitionsOfAnOlderBackup } from '../../shared/definitions-before-0027
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import { AI_SOURCES_BEFORE_0029 } from '../../shared/settings-before-0029.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { rowOfCard } from '../repository/card-columns.ts'
-import { listAllCards } from '../repository/cards.ts'
-import { cardBefore0030 } from '../test-support/cards-before-0026.ts'
+import { cardOfRow, rowOfCard } from '../repository/card-columns.ts'
+import { cardBefore0030, cardBefore0036 } from '../test-support/cards-before-0026.ts'
 import { makeAccount, makeCard, makeImage, makeResultCard, makeTradeCard, POSITION } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -33,6 +32,9 @@ import { MIGRATIONS_DIR } from './migrate.ts'
  * clause left out of `scenario_label_is_a_line`; its two space clauses left out; `analysis_card_id` declared without
  * `ON DELETE SET NULL` — fifteen.
  */
+/** Every card through the row schema, read from a journal at 0030 — ★ (0036, a later column) at its default. */
+const readBack = (db: Db): Card[] => db.prepare('SELECT * FROM cards').all().map((row) => cardOfRow({ ...(row as object), starred: 0 }))
+
 const MIGRATION = '0030_plan_scenarios.sql'
 const ALL = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
 const BEFORE = ALL.filter((file) => file < MIGRATION)
@@ -146,7 +148,7 @@ describe('0030 on a journal that already exists', () => {
     expect(before.columns).toHaveLength(55)
     expect(names).toEqual([...before.columns, ...NEW_COLUMNS])
     // And every one reads back through the row schema as the card it was.
-    expect(listAllCards(journal).map((card) => card.id).sort()).toEqual(CARDS.map((card) => card.id).sort())
+    expect(readBack(journal).map((card) => card.id).sort()).toEqual(CARDS.map((card) => card.id).sort())
   })
 
   it('rebuilds `cards` with every CHECK, reference and index it had — the setup’s one renamed, the scenario’s six and two indexes added', () => {
@@ -212,7 +214,8 @@ describe('0030 on a journal that already exists', () => {
 describe('what 0030 lets a card hold', () => {
   const GROUP = '5c3e0000-0000-4000-8000-000000000001'
   const refusedBy = (constraint: string): RegExp => new RegExp(`CHECK constraint failed: ${constraint}`)
-  const put = (card: Card): void => { insert(journal, 'cards', rowOfCard(card)) }
+  // As a journal at 0030 holds it: today's row less the columns of later migrations (0036's ★).
+  const put = (card: Card): void => { insert(journal, 'cards', cardBefore0036(rowOfCard(card))) }
   const isRow = (card: Card): boolean => CardSchema.safeParse(card).success
 
   beforeEach(() => { apply0030() })
@@ -221,7 +224,7 @@ describe('what 0030 lets a card hold', () => {
     const grouped = makeCard(ACCOUNT.id, { kind: 'PLAN', body: 'Buy the pullback.', ...POSITION, setup_id: 'SP2L@1.0', scenario_group_id: GROUP, scenario_label: 'Buy pullback', analysis_card_id: analysis.id })
     expect(isRow(grouped)).toBe(true)
     put(grouped)
-    expect(listAllCards(journal).find((card) => card.id === grouped.id)).toEqual(grouped)
+    expect(readBack(journal).find((card) => card.id === grouped.id)).toEqual(grouped)
   })
 
   it.each([

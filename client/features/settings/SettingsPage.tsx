@@ -4,6 +4,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Toolbar } from '../../design/index.ts'
 import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
 import { LiveQuoteSection } from './live-quote/LiveQuoteSection.tsx'
+import { TagsSection } from '../tags/settings/TagsSection.tsx'
 import { useSettingsLists } from './lists.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
@@ -37,6 +38,8 @@ export function SettingsPage() {
       <div className={styles.body}>
         <SetupsSection />
         <AiSourcesSection />
+        {/* FIELD-1D: his own tags — an account's, unlike the two lists above; the section picks which account. */}
+        <TagsSection />
         {/* 5L-D part C: the third alert transport — the journal's own, not any one account's. */}
         <TelegramSection />
         {/* FIELD-1C: which rules go to Telegram, and the minutes before the same alert goes again — journal rows. */}

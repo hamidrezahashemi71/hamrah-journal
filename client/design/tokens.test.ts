@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
 import { CARD_KIND_LIST } from '../../shared/card-kinds/index.ts'
+import { TAG_COLOURS } from '../../shared/schemas/tag.ts'
 import { contrastRatio, paletteOf, readTokenSheet, resolveColour, saturation, themedTokenNames, type ThemeName } from './token-sheet.ts'
 
 /**
@@ -108,6 +109,21 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
    * of a raw ink value in a component; once the colour is a token that changes with the theme, the floor
    * has to be written down or the light theme can break it silently.
    */
+  /**
+   * **His tags' eight chip colours** (FIELD-1D, D-596): a chip's border and dot, never its text (which stays
+   * `--text-primary`) — so the non-text floor of SC 1.4.11, 3:1, on every ground a card sits on, in both themes.
+   */
+  describe('every chip colour of the tag palette', () => {
+    it.each(TAG_COLOURS.flatMap((key) => ['--bg-page', '--bg-surface', '--bg-raised'].map((ground) => ({ key, ground }))))('--tag-$key is at least 3:1 on $ground', ({ key, ground }) => {
+      expect(resolveColour(properties, `--tag-${key}`), `--tag-${key} must resolve to a colour`).toMatch(/^#[0-9a-f]{6}$/i)
+      expect(contrastRatio(colour(`--tag-${key}`), colour(ground))).toBeGreaterThanOrEqual(3)
+    })
+
+    it.each(['--bg-page', '--bg-surface', '--bg-raised'])('★ on a starred card is at least 3:1 on %s', (ground) => {
+      expect(contrastRatio(colour('--star'), colour(ground))).toBeGreaterThanOrEqual(3)
+    })
+  })
+
   describe('the tokens a second theme moved out of the components', () => {
     it.each(['--bg-page', '--bg-surface', '--bg-raised'])('the focus ring is at least 3:1 on %s', (ground) => {
       expect(contrastRatio(colour('--focus-ring'), colour(ground))).toBeGreaterThanOrEqual(3)

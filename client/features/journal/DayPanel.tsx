@@ -9,7 +9,11 @@ import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { Button } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { FilterControl } from '../card-filter/FilterControl.tsx'
+import { FILTER_WORDS } from '../card-filter/locale/index.ts'
+import { useCardFilter } from '../card-filter/useCardFilter.ts'
 import { CardList } from '../cards/CardList.tsx'
+import { DayTagsContext } from '../tags/dayTags.ts'
 import { PasteCardButton } from '../cards/copy/PasteCardButton.tsx'
 import { DeleteDayCards } from '../cards/deletion/DeleteDayCards.tsx'
 import { DeletedCards } from '../cards/deletion/DeletedCards.tsx'
@@ -134,6 +138,9 @@ export function DayPanel({
   const common = useWords(COMMON_WORDS)
   // A sideways swipe moves one day (WRAP-1 item 7) — the same navigation as ← / →.
   const swipe = useDaySwipe(onStepDay)
+  // The day's filter (FIELD-1D, D-598): the account's, across days — a view aid; what is not drawn is still the day's.
+  const filter = useCardFilter(accountId, day, dayView.data)
+  const filterWords = useWords(FILTER_WORDS)
 
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
@@ -146,6 +153,7 @@ export function DayPanel({
           folds={folds} pickerRef={pickerRef} disabled={dayView.loading} stickyOffset={stickyOffset} onPick={onPick} sync={sync}
           // Keyed by the place, so what one day's paste said is not still showing on the next (UX-4).
           paste={<PasteCardButton key={`${accountId}/${day}`} accountId={accountId} day={day} onPasted={onClosureChange} />}
+          filter={<FilterControl filter={filter} tags={dayView.data?.tag_list ?? []} />}
           deleteAll={
             dayView.data !== null && (
               <DeleteDayCards accountId={accountId} day={day} cards={dayView.data.cards} deletion={deletion} />
@@ -188,8 +196,11 @@ export function DayPanel({
       {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
 
       {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
+        <DayTagsContext.Provider value={{ list: dayView.data.tag_list ?? [], byCard: dayView.data.tags ?? {}, changed: onClosureChange }}>
         <CardList
-          cards={dayView.data.cards}
+          cards={filter.day === null ? dayView.data.cards : filter.day.shown.map((one) => one.card)}
+          kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
+          keptHint={filterWords.kept}
           images={dayView.data.images}
           balances={dayView.data.balances}
           currency={currency}
@@ -202,6 +213,7 @@ export function DayPanel({
           closures={dayView.data.closures}
           onClosureChange={onClosureChange}
         />
+        </DayTagsContext.Provider>
       )}
 
       {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on

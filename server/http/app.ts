@@ -2,10 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { ZodError } from 'zod'
 
-import {
-  CreateAccountInputSchema,
-  UpdateAccountInputSchema,
-} from '../../shared/schemas/account.ts'
+import { CreateAccountInputSchema, UpdateAccountInputSchema } from '../../shared/schemas/account.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import type { BuildIdentity } from '../build-id.ts'
@@ -29,6 +26,7 @@ import { deletedCardRoutes } from './deleted-cards.ts'
 import { planRoutes } from './plans.ts'
 import { reminderRoutes } from './reminder-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
+import { tagRoutes } from './tag-routes.ts'
 import { healthRoutes } from './health.ts'
 import {
   ImageOrderSchema,
@@ -239,6 +237,8 @@ export function createApp({
     .route('/api', settingsRoutes({ db, now, newId }))
     /** His #note reminders: the sidebar's list, set, snooze and done — `reminder-routes.ts` (FIELD-1C, D-587). */
     .route('/api', reminderRoutes({ db, now, newId }))
+    /** His tags, a card's tags and its ★ — none of them a card edit — `tag-routes.ts` (FIELD-1D, D-593, D-594). */
+    .route('/api', tagRoutes({ db, now, newId }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

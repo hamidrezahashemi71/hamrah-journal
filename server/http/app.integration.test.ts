@@ -156,6 +156,7 @@ describe('accounts', () => {
       price_alerts: 0,
       contexts: 0,
       reminders: 0,
+      tags: 0,
     })
   })
 
@@ -165,7 +166,7 @@ describe('accounts', () => {
 
     const response = await app.request(`/api/accounts/${accountId}`, { method: 'DELETE' })
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ cards: 1, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
+    expect(await response.json()).toEqual({ cards: 1, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
 
     expect((await app.request(`/api/accounts/${accountId}`)).status).toBe(404)
     expect(await (await app.request('/api/accounts')).json()).toEqual([])
@@ -376,7 +377,8 @@ describe('cards', () => {
 // The six stop columns are the day sync's (0017, D-375): a create body may not carry them either. Nor a result's
 // three exit facts (0024, D-460) and a trade's four excursion figures (0026, D-475), which are MetaTrader's. Nor a
 // plan's either/or group (0030), which only the scenario route writes.
-const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
+// `starred` (0036) is in no request body: ★ has its own route (D-594).
+const SERVER_OWNED = ['id', 'sort_index', 'created_at', 'updated_at', 'balance_at_plan_minor', 'deleted_at', 'settles_card_id', 'mt5_position_ticket', 'scenario_group_id', 'starred', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS]
 
 /** A legal create body for any kind, built from that kind's own schema and stripped of the above. */
 function createBodyFor(accountId: string, definition: CardKindDefinition): Record<string, unknown> {
