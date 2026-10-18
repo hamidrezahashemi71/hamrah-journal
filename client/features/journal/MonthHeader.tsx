@@ -1,4 +1,4 @@
-import type { Ref } from 'react'
+import { useState, type Ref } from 'react'
 
 import type { Reconciliation } from '../../../shared/reconcile/reconcile.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
@@ -9,6 +9,7 @@ import type { Resource } from '../../app/useResource.ts'
 import { ContextToggle } from '../day-context/ContextToggle.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
+import { readBalanceShown, writeBalanceShown } from './balanceShown.ts'
 import { jalaliDayLabel, jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
@@ -49,9 +50,18 @@ interface MonthHeaderProps {
   ref?: Ref<HTMLElement>
 }
 
+/** What a hidden figure reads as (FIELD-1A item 4): the same in both languages, and no hint of its length. */
+const HIDDEN = '••••'
+
 export function MonthHeader({ month, day, view, reconciliation, account, onSynced, currency, onShiftMonth, onToday, news, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
   const performance = view.data?.performance ?? null
+  // The eye (D-576): this browser's choice, shown unless it said otherwise. The badge and the news row are not figures.
+  const [shown, setShown] = useState(() => readBalanceShown(() => window.localStorage))
+  const toggleShown = (): void => {
+    writeBalanceShown(() => window.localStorage, !shown)
+    setShown(!shown)
+  }
 
   return (
     <header className={styles.header} ref={ref} data-sticky-bar>
@@ -98,11 +108,24 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
       <div className={styles.contextRow}>{account !== null && <ContextToggle accountId={account.id} day={day} />}</div>
       <div className={styles.balance} data-balance-tile>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
-        <span className={styles.balanceLabel} dir="auto">{account?.name ?? words.balance}</span>
+        <span className={styles.titleRow}>
+          <span className={styles.balanceLabel} dir="auto">{account?.name ?? words.balance}</span>
+          <button
+            type="button"
+            className={styles.eye}
+            aria-pressed={!shown}
+            aria-label={shown ? words.hideBalance : words.showBalance}
+            title={shown ? words.hideBalance : words.showBalance}
+            data-balance-eye
+            onClick={toggleShown}
+          >
+            <EyeIcon open={shown} />
+          </button>
+        </span>
         <span className={styles.balanceRow}>
           <span className={styles.balanceValue}>
             {view.data !== null ? (
-              <Money minor={view.data.balance_minor} currency={currency} currencyAs="symbol" />
+              shown ? <Money minor={view.data.balance_minor} currency={currency} currencyAs="symbol" /> : <span data-balance-hidden>{HIDDEN}</span>
             ) : view.error !== null ? (
               <span className={styles.unavailable}>{words.unavailable}</span>
             ) : (
@@ -110,19 +133,19 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
             )}
           </span>
           {performance !== null && performance.change_bp !== null && (
-            <span className={`${styles.change} ${styles[changeTone(performance.change_bp)]} tabular`} dir="ltr" title={words.change} data-account-change>
-              {signedPercent(performance.change_bp)}
+            <span className={`${styles.change} ${shown ? styles[changeTone(performance.change_bp)] : styles.plain} tabular`} dir="ltr" title={words.change} data-account-change>
+              {shown ? signedPercent(performance.change_bp) : HIDDEN}
             </span>
           )}
         </span>
         {performance !== null && account !== null && (
           <>
             <span className={styles.line}>
-              {words.start} <Money minor={account.initial_balance_minor} currency={currency} currencyAs="symbol" />
+              {words.start} {shown ? <Money minor={account.initial_balance_minor} currency={currency} currencyAs="symbol" /> : HIDDEN}
             </span>
-            <span className={styles.line} title={words.peakOn(performance.peak_day, jalaliDayLabel(performance.peak_day))} data-account-drawdown>
-              {words.fromPeak} <Money minor={performance.drawdown_minor} currency={currency} currencyAs="symbol" />
-              {performance.drawdown_bp !== null && (
+            <span className={styles.line} {...(shown ? { title: words.peakOn(performance.peak_day, jalaliDayLabel(performance.peak_day)) } : {})} data-account-drawdown>
+              {words.fromPeak} {shown ? <Money minor={performance.drawdown_minor} currency={currency} currencyAs="symbol" /> : HIDDEN}
+              {shown && performance.drawdown_bp !== null && (
                 <span className="tabular" dir="ltr">{' · '}{plainPercent(performance.drawdown_bp)}</span>
               )}
             </span>
@@ -132,5 +155,19 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
       </div>
       <div className={styles.newsRow}><NewsPlan day={news} /></div>
     </header>
+  )
+}
+
+/**
+ * The eye beside the tile's title (D-576): open while the figures show, struck through while they are hidden. Drawn
+ * here, as `ThemeIcon` is, rather than an icon dependency; `aria-hidden`, since the button is named for its press.
+ */
+function EyeIcon({ open }: { open: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      {!open && <path d="M4 20 20 4" />}
+    </svg>
   )
 }

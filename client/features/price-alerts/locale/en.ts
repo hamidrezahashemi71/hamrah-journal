@@ -34,6 +34,8 @@ const words = {
     'bad-price': 'Enter a price like 3358.40, at this symbol’s decimals.',
     'no-clock': 'The broker’s clock has not been measured for this account yet: sync a day from MetaTrader first.',
     'not-armable': 'It is already active.',
+    /** FIELD-1A (D-575) — §68, **PROPOSED**. */
+    'not-expirable': 'It is no longer active.',
   },
   list: 'Price alerts',
   noSymbols: 'This account defines no symbol yet, so no price alert can be set.',
@@ -49,6 +51,9 @@ const words = {
   removeBody: (what: string): ReactNode => `The alert at ${what} is deleted. Its alerts already fired stay in the day’s log.`,
   removeError: 'Could not delete the alert.',
   rearmError: 'Could not arm the alert again.',
+  /** FIELD-1A (D-575) — §68, **PROPOSED**. */
+  expire: 'Expire',
+  expireError: 'Could not expire the alert.',
 }
 
 export default words

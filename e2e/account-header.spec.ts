@@ -84,3 +84,37 @@ test('a new high reads 0.00% from the peak', async ({ page }) => {
   await expect(tile.locator('[data-account-change]')).toHaveText('+5.30%')
   await expect(tile.locator('[data-account-drawdown]')).toContainText('0.00%')
 })
+
+/**
+ * **The eye** (FIELD-1A item 4, D-576): the balance, its change and the two lines under it read «••••», this browser
+ * remembers it across a reload, and the tile is as tall hidden as shown — the header's rows never move (BUG-2).
+ */
+test('the eye hides the figures, keeps the tile its height, and this browser remembers it', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await anAccountInFarsi(page, 'Header tile eye')
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 530_317, loss_minor: 0 })
+  await openDayOf(page, accountId, today)
+
+  const tile = page.locator('[data-balance-tile]')
+  const eye = tile.locator('[data-balance-eye]')
+  await expect(tile).toContainText('$105,303.17')
+  await expect(eye).toHaveAttribute('aria-pressed', 'false')
+  const shownHeight = (await tile.boundingBox())?.height
+
+  await eye.click()
+  await expect(eye).toHaveAttribute('aria-pressed', 'true')
+  await expect(tile.locator('[data-balance-hidden]')).toHaveText('••••')
+  await expect(tile.locator('[data-account-change]')).toHaveText('••••')
+  await expect(tile).toContainText('شروع از ••••')
+  await expect(tile.locator('[data-account-drawdown]')).toContainText('از سقف ••••')
+  await expect(tile.locator('[data-account-drawdown]')).not.toHaveAttribute('title', /.+/)
+  for (const figure of ['$105,303.17', '$100,000.00', '+5.30%']) await expect(tile).not.toContainText(figure)
+  expect((await tile.boundingBox())?.height, 'the tile is as tall hidden as shown').toBe(shownHeight)
+
+  await page.reload()
+  await expect(tile.locator('[data-balance-hidden]'), 'remembered by this browser').toHaveText('••••')
+
+  await eye.click()
+  await expect(tile).toContainText('$105,303.17')
+  await expect(tile.locator('[data-account-change]')).toHaveText('+5.30%')
+})

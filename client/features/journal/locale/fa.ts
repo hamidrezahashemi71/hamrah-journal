@@ -4,6 +4,9 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
+/** §68 — PROPOSED (FIELD-1A, D-573): the trades that closed on a day. */
+const trades = (closed: number): string => (closed === 0 ? 'بدون معامله' : `${String(closed)} معامله`)
+
 /**
  * Approved by the owner in `FARSI_COPY_REVIEW.md` §1 (D-162), and `dayLimit` in §14. The Latin month label sits inside a Farsi
  * sentence, so it is isolated — the sentence runs right to left around a figure that reads left to right.
@@ -24,10 +27,14 @@ const fa = {
     start: 'شروع از',
     fromPeak: 'از سقف',
     peakOn: (day: string, jalali: string): string => `سقف: پایان ${day} (${jalali})`,
+    /** §68 — PROPOSED (FIELD-1A, D-576). */
+    hideBalance: 'پنهان کردن موجودی',
+    showBalance: 'نمایش موجودی',
   },
   days: {
     label: 'روزها',
-    tab: (day: string, count: number): string => `${day}، ${String(count)} کارت`,
+    tab: (day: string, closed: number): string => `${day}، ${trades(closed)}`,
+    trades,
   },
   dayLimit: {
     under: (loss: string, limit: string): ReactNode =>

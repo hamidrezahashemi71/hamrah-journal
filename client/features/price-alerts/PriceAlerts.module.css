@@ -39,6 +39,11 @@
   border-inline-start-color: var(--border-control-hover);
 }
 
+/* An expired alert stays in the list, muted (D-575): it is judged no more, and it reads as past. */
+.row[data-price-alert='expired'] {
+  opacity: 0.6;
+}
+
 .level {
   font-weight: 600;
 }

@@ -56,9 +56,17 @@
   opacity: 0.55;
 }
 
-.count {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
+/*
+ * A day with a closed trade, tinted by its net (FIELD-1A item 1, D-573): the money colours, faint enough that the
+ * number stays the thing read. Declared before `.selected`, which replaces the background on the chosen day; today's
+ * rule and the news edge are inset shadows, so they sit over the tint untouched.
+ */
+.profit {
+  background: color-mix(in srgb, var(--profit) 16%, transparent);
+}
+
+.loss {
+  background: color-mix(in srgb, var(--loss) 16%, transparent);
 }
 
 /*
@@ -77,10 +85,6 @@
 .selected {
   background: var(--bg-raised);
   border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.selected .count {
   color: var(--text-primary);
 }
 

@@ -50,7 +50,7 @@ export { useCalculatorOpen } from './calculatorRequests.ts'
  * whole card form it never read (see `PositionFieldsSource`).
  *
  * No draft either: nothing here is a record — it is a question, and closing the dialog is how he says he
- * has his answer. It is still closed only on purpose: «بستن», ×, or Esc while the boxes are empty (D-538).
+ * has his answer. It is still closed only on purpose: «بستن», ×, or Esc — the last two asking first once he has typed (D-574).
  *
  * ## The one way out that leads to a card (PLAN-1)
  *
@@ -119,7 +119,7 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
     quote: fresh?.quote ?? null,
     setEntry: risk.placeEntry,
   })
-  /** A box of the position, typed in by him: from here on the quote fills nothing, and Esc closes nothing (D-538). */
+  /** A box of the position, typed in by him: from here on the quote fills nothing, and Esc and × ask before closing (D-574). */
   const typeIn: typeof risk.setText = (field, text) => {
     entry.typed()
     risk.setText(field, text)
@@ -149,10 +149,9 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
     <Dialog
       open
       title={words.title}
-      // A click beside it never closes it, and Esc only while he has typed no price or size (D-538) — what the quote
-      // put there is not his. It saves nothing, but half a calculation is work.
-      dismiss="explicit"
-      escapeWhen={() => entry.untouched}
+      // Esc and × ask first once he has typed a price or size (D-574) — what the quote put there is not his. It saves
+      // nothing, but half a calculation is work.
+      dirty={() => !entry.untouched}
       onClose={onClose}
       footer={
         <>

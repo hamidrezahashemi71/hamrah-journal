@@ -9,7 +9,7 @@ import { Button, Dialog } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { REFRESH_MS } from '../live-guard/useAlerts.ts'
-import { deletePriceAlert, readPriceAlerts, rearmPriceAlert } from './api.ts'
+import { deletePriceAlert, expirePriceAlert, readPriceAlerts, rearmPriceAlert, type SetOutcome } from './api.ts'
 import { PRICE_ALERT_WORDS } from './locale/index.ts'
 import { PriceAlertDialog } from './PriceAlertDialog.tsx'
 import styles from './PriceAlerts.module.css'
@@ -20,7 +20,8 @@ const DIRECTION_MARK = { up: '↑', down: '↓', either: '↕' } as const
 /**
  * **His price alerts on today's tab** (5L-D part B): the «هشدار قیمت» button, then one dense row per alert — symbol,
  * which way, the level, his note, and its state: «فعال», «فعال شد» with the time and the price that reached it, or
- * «منقضی». A fired or expired alert can be armed again; any can be deleted, after a question.
+ * «منقضی‌شده», muted. An armed one can be ended by him («منقضی کردن», D-575); a fired or expired one can be armed
+ * again; any can be deleted, after a question.
  *
  * Today only: an alert is about the price from now on, and a past day's tab is a record. While one is armed the list
  * is read again on the guard's own beat, so «فعال شد» appears without a reload.
@@ -41,14 +42,15 @@ export function PriceAlerts({ accountId, instruments }: { accountId: string; ins
     return () => { window.clearInterval(timer) }
   }, [armed, reload])
 
-  async function rearm(alert: PriceAlert): Promise<void> {
+  /** One press that changes an alert's state — armed again, or ended — with a refusal said under the list. */
+  async function change(send: () => Promise<SetOutcome>, failed: string): Promise<void> {
     setError(null)
     try {
-      const outcome = await rearmPriceAlert(accountId, alert.id)
+      const outcome = await send()
       if (outcome.state === 'refused') setError(String(words.refused[outcome.reason]))
       reload()
     } catch (cause: unknown) {
-      setError(errorText(cause, words.rearmError))
+      setError(errorText(cause, failed))
     }
   }
 
@@ -71,7 +73,8 @@ export function PriceAlerts({ accountId, instruments }: { accountId: string; ins
                 {alert.multi_day === 1 && <span className={styles.hint}> · {words.multiDayMark}</span>}
               </span>
               <span className={styles.actions}>
-                {alert.state !== 'armed' && <Button size="sm" variant="ghost" data-price-alert-rearm onClick={() => { void rearm(alert) }}>{words.rearm}</Button>}
+                {alert.state === 'armed' && <Button size="sm" variant="ghost" data-price-alert-expire onClick={() => { void change(() => expirePriceAlert(accountId, alert.id), words.expireError) }}>{words.expire}</Button>}
+                {alert.state !== 'armed' && <Button size="sm" variant="ghost" data-price-alert-rearm onClick={() => { void change(() => rearmPriceAlert(accountId, alert.id), words.rearmError) }}>{words.rearm}</Button>}
                 <Button size="sm" variant="ghost" data-price-alert-remove onClick={() => { setRemoving(alert) }}>{words.remove}</Button>
               </span>
             </li>

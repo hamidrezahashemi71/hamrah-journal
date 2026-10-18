@@ -78,6 +78,30 @@
   min-width: 0;
 }
 
+/* The title and its eye on one line, no taller than the title alone, so the tile's row keeps its height (BUG-2). */
+.titleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: 1lh;
+  font-size: var(--text-xs);
+}
+
+.eye {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.eye:hover {
+  color: var(--text-primary);
+}
+
 .balanceLabel {
   font-size: var(--text-xs);
   color: var(--text-secondary);

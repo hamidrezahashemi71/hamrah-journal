@@ -160,6 +160,14 @@ export async function blur(page: Page): Promise<void> {
  * `locator('dialog')` is a CSS query, so it counts attached elements whether visible or not, and
  * reaching zero means React has committed the unmount.
  */
+/**
+ * **The question a modal with unsaved edits asks on Esc or ×** (D-574) — a modal of its own, stacked on the one asking,
+ * so `page.getByRole('dialog')` matches two while it is open.
+ */
+export function discardPrompt(page: Page) {
+  return page.getByRole('dialog', { name: COMMON_EN.discard.title })
+}
+
 export async function dialogClosed(page: Page): Promise<void> {
   await expect(page.locator('dialog')).toHaveCount(0)
 }

@@ -331,7 +331,7 @@ export function CardFormFrame({
       {definition.hasImages ? (
         <ImageDropZone
           onFiles={addFiles}
-          onReject={() => { setImageNotice('notAnImage') }}
+          onReject={setImageNotice}
           notice={imageNotice}
         >
           <ImageStrip

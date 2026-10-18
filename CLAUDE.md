@@ -116,9 +116,10 @@ failed regardless of how clean the code is.
 
 1. **`Ctrl+V` pastes a screenshot from the clipboard straight into a card.** The single most
    important feature. He screenshots TradingView all day.
-2. **Keyboard-first.** `N` new card, `1/2/3/4` pick the kind, `Ctrl+Enter` save. `Esc` closes a form
-   **only while nothing is in it**; with anything typed it does nothing, and a click beside a form never
-   closes it — Cancel / «بستن» is the way out (owner's ruling, 2026-10-13, D-538).
+2. **Keyboard-first.** `N` new card, `1/2/3/4` pick the kind, `Ctrl+Enter` save. `Esc` and the × at the top
+   close every modal; **while it holds unsaved edits they ask «تغییرات ذخیره نشده — بسته شود؟» first**, and
+   «بستن» keeps a card's draft. A click beside a modal never closes it (owner's ruling, 2026-10-18, D-574,
+   replacing D-538).
 3. **Time auto-filled** from the system clock on create, still editable.
 4. **Nothing is lost.** Drafts survive a reload; a failed save keeps the text on screen.
 5. **Farsi is first-class.** `dir="auto"` on every text field so Persian and English align correctly

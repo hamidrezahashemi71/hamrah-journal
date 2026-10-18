@@ -161,7 +161,7 @@ export function useCardDraft({
   const fingerprint = draftFingerprint(content)
   const baselineFingerprint = draftFingerprint(baseline)
 
-  // The same comparison answers the dialog's question — may `Esc` close this form? (`formUntouched.ts`, D-538).
+  // The same comparison answers the dialog's question — do `Esc` and × ask first? (`formUntouched.ts`, D-574).
   const untouched = useContext(FormUntouchedContext)
   useEffect(() => {
     if (untouched !== null) untouched.current = fingerprint === baselineFingerprint
@@ -181,6 +181,13 @@ export function useCardDraft({
     const timer = setTimeout(() => { persist() }, WRITE_DELAY_MS)
     return () => { clearTimeout(timer) }
   }, [fingerprint, baselineFingerprint, key])
+
+  /**
+   * **Written once more as the form goes** (FIELD-1A, `data-integrity-reviewer`): `Esc` → «بستن» or Cancel pressed
+   * inside the debounce would otherwise unmount the form with its last keystrokes unwritten — the timer above is
+   * cleared, not run. A saved card skips it (`clear` set `saved`), so a stale draft never outlives its save.
+   */
+  useEffect(() => () => { persist() }, [])
 
   return {
     prompt,

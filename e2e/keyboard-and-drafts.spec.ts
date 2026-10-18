@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-import { blur, dialogClosed, openADay } from './helpers.ts'
+import { blur, dialogClosed, discardPrompt, openADay } from './helpers.ts'
 
 /**
  * Day 9's two features, in a real browser — because neither can be proven anywhere else.
@@ -231,13 +231,12 @@ test.describe('drafts survive a reload', () => {
   })
 
   /**
-   * **A form with something in it is closed only on purpose** (owner's ruling, 2026-10-13, D-538). An empty one still
-   * closes on Esc (the tests above); once he has typed, Esc does nothing — pressed twice, because a browser lets the
-   * second through when only the first is refused — and a click beside the form never closes it, typed in or not.
-   * Cancel closes it, and what he typed is still his draft. Red first, against this spec alone: with the form's
-   * `escapeWhen` taken out, the first Esc closed it.
+   * **A form with something in it is closed only on purpose** (owner's ruling, 2026-10-18, D-574, replacing D-538). An
+   * empty one still closes on Esc (the tests above); once he has typed, Esc and × ask «Unsaved changes — close?» —
+   * a second Esc is «Keep editing», because a reflexive pair of presses must lose nothing — and a click beside the
+   * form never closes it, typed in or not. «Close» on the question, like Cancel, closes it and keeps the draft.
    */
-  test('Esc and a click beside it do nothing once he has typed, and Cancel keeps the draft', async ({ page }) => {
+  test('Esc and × ask once he has typed, a click beside it does nothing, and closing keeps the draft', async ({ page }) => {
     await openADay(page, 'Dismiss on purpose')
     const form = page.getByRole('dialog')
     const note = page.getByLabel('Note', { exact: true })
@@ -250,10 +249,23 @@ test.describe('drafts survive a reload', () => {
 
     await note.fill('بازار رنج است')
     await page.mouse.click(5, 5)
+    await expect(discardPrompt(page)).toHaveCount(0)
     await page.keyboard.press('Escape')
+    await expect(discardPrompt(page)).toBeVisible()
     await page.keyboard.press('Escape')
+    await expect(discardPrompt(page)).toHaveCount(0)
     await expect(form).toBeVisible()
     await expect(note).toHaveValue('بازار رنج است')
+
+    // × asks the same question; «Close» closes, and what he typed is still his draft — at once, with no wait for the
+    // draft's debounce: the form writes it as it goes.
+    await note.fill('بازار رنج است، بستم')
+    await form.locator('[data-dialog-close]').click()
+    await discardPrompt(page).getByRole('button', { name: 'Close' }).click()
+    await dialogClosed(page)
+    await blur(page)
+    await page.keyboard.press('5')
+    await expect(note).toHaveValue('بازار رنج است، بستم')
 
     // Emptied again, it is an empty form again — and Esc is the cancel it always was.
     await note.fill('')

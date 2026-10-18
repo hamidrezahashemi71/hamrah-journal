@@ -1,5 +1,8 @@
 import type { ReactNode } from 'react'
 
+/** The trades that closed on a day — a tab's tooltip, after the date, and its accessible name (D-573). */
+const trades = (closed: number): string => (closed === 0 ? 'No trades' : closed === 1 ? '1 trade' : `${String(closed)} trades`)
+
 /**
  * The month page, its header and the day strip — `FARSI_COPY_REVIEW.md` §1. Byte-identical to what the
  * components said before 12b-2: the English e2e suite selects by these strings.
@@ -23,11 +26,16 @@ const en = {
     start: 'Started at',
     fromPeak: 'From peak',
     peakOn: (day: string, jalali: string): string => `Peak: end of ${day} (${jalali})`,
+    /** The tile's eye (FIELD-1A, D-576) — §68, **PROPOSED**. */
+    hideBalance: 'Hide balance',
+    showBalance: 'Show balance',
   },
   days: {
     label: 'Days',
-    /** A tab's accessible name: "9 Sep, 1 card". */
-    tab: (day: string, count: number): string => `${day}, ${count === 1 ? '1 card' : `${String(count)} cards`}`,
+    /** A tab's accessible name: "9 Sep, 1 trade" — the trades that closed on the day (D-573). */
+    tab: (day: string, closed: number): string => `${day}, ${trades(closed)}`,
+    /** A tab's tooltip, after the date (§68). */
+    trades,
   },
   /**
    * The daily loss limit (14, D-205). Figures arrive formatted. Today is advice, before the next trade; a past day

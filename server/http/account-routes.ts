@@ -3,7 +3,8 @@ import { Hono } from 'hono'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { countAccountChildren, getAccount, setAccountArchived } from '../repository/accounts.ts'
-import { countCardsByDayInMonth } from '../repository/cards.ts'
+import { monthDayTally } from '../domain/month-tally.ts'
+import { countCardsByDayInMonth, listBalanceAffectingCards } from '../repository/cards.ts'
 import { accountBalanceMinor, accountPerformanceOf } from './account-balance.ts'
 
 /**
@@ -23,13 +24,22 @@ export function accountRoutes({ db, now }: { db: Db; now: () => Date }) {
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
       return c.json(countAccountChildren(db, id))
     })
-    /** The month page: a tab per day with its card count, plus the account balance and its header figures (D-558). */
+    /**
+     * The month page: a tab per day with its card count, its closed trades and its net (D-573), plus the account
+     * balance and its header figures (D-558).
+     */
     .get('/accounts/:id/months/:month', (c) => {
       const account = getAccount(db, c.req.param('id'))
       if (account === null) return c.json({ error: 'not found' } as const, 404)
 
       const month = c.req.param('month')
-      return c.json({ month, days: countCardsByDayInMonth(db, account.id, month), balance_minor: accountBalanceMinor(db, account), performance: accountPerformanceOf(db, account) })
+      const marks = monthDayTally(listBalanceAffectingCards(db, account.id), month)
+      const days = countCardsByDayInMonth(db, account.id, month).map((entry) => ({
+        ...entry,
+        closed_n: marks.get(entry.day)?.closed_n ?? 0,
+        net_minor: marks.get(entry.day)?.net_minor ?? null,
+      }))
+      return c.json({ month, days, balance_minor: accountBalanceMinor(db, account), performance: accountPerformanceOf(db, account) })
     })
     .post('/accounts/:id/archive', (c) => {
       const account = setAccountArchived(db, c.req.param('id'), nowIsoWithOffset(now()))

@@ -9,6 +9,12 @@ const en = {
   tryAgain: 'Try again',
   cancel: 'Cancel',
   close: 'Close',
+  /** A modal with unsaved edits, asked on Esc or × (FIELD-1A, D-574) — `FARSI_COPY_REVIEW.md` §68, **PROPOSED**. */
+  discard: {
+    title: 'Unsaved changes — close?',
+    close: 'Close',
+    keepEditing: 'Keep editing',
+  },
   backToAccounts: 'Back to accounts',
   somethingWrong: 'Something went wrong.',
   /**

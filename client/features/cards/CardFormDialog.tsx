@@ -170,21 +170,20 @@ export function CardFormDialog({
   /** Whether the form still holds only what it opened with — reported by its draft (`formUntouched.ts`). */
   const untouched = useRef(true)
   /**
-   * **`Esc` closes only a new card's form with nothing in it yet** (owner's ruling, 2026-10-13, D-538: "Esc closes
-   * only when every box is empty, otherwise it does nothing"). A form opened with values — a card being edited, a
-   * trade recorded from a plan, a plan made from the calculator — is never empty, so there Cancel is the way out.
-   * The time a new card opens with is the clock's, not his, and does not count.
+   * **`Esc` and × ask first once he has changed anything** (owner's ruling, 2026-10-18, D-574 — superseding D-538's
+   * "does nothing"). Changed means against what the form opened with — a card being edited, a trade recorded from a
+   * plan, a plan from the calculator all open with values that are not his edits. The time a new card opens with is
+   * the clock's and does not count. «بستن» is Cancel: the draft is kept (UX rule 4).
    */
-  const mayEscape = (): boolean => card === undefined && seed === undefined && written === null && untouched.current
+  const dirty = (): boolean => !untouched.current
 
   return (
     <Dialog
       open
       title={title}
-      // This dialog holds work. A click beside it must not discard the entry and the screenshots
-      // pasted into it — and the draft cannot rescue the screenshots, only the words.
-      dismiss="explicit"
-      escapeWhen={mayEscape}
+      // This dialog holds work: a click beside it never closes it (D-574), and the draft cannot rescue the
+      // screenshots pasted into it, only the words.
+      dirty={dirty}
       onClose={handleClose}
     >
       {/* The frame's "Add Plan" needs the label in the page's language; see `kindLabel.ts`. */}

@@ -100,9 +100,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   }
 
   // Derived during render, not copied into state by an effect (`rerender-derived-state-no-effect`).
-  const counts = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry.count]))
+  const written = new Map((view.data?.days ?? []).map((entry) => [entry.day, entry]))
   const today = localDay()
-  const total = [...counts.values()].reduce((sum, count) => sum + count, 0)
+  const total = [...written.values()].reduce((sum, entry) => sum + entry.count, 0)
   const currency = account.data?.currency ?? 'USD'
   const thresholds = thresholdsOf(account.data)
   const instrumentRows = instruments.data ?? NO_INSTRUMENTS
@@ -160,7 +160,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
       <DayTabs
         month={month}
-        counts={counts}
+        days={written}
         selected={day}
         today={today}
         // Before the counts land every day looks blank, which is indistinguishable from a month

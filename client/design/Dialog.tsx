@@ -1,6 +1,9 @@
-import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import { useWords } from '../app/locale/useWords.ts'
+import { Button } from './Button.tsx'
 import styles from './Dialog.module.css'
+import { COMMON_WORDS } from './locale/index.ts'
 
 /**
  * A modal, on the native `<dialog>` element.
@@ -9,9 +12,13 @@ import styles from './Dialog.module.css'
  * for free — every one of which a hand-rolled modal gets wrong on the first attempt, and three
  * of which are invisible until someone tries to use the app by keyboard. Zero dependencies.
  *
- * The only wiring needed is to keep React's `open` prop and the element's own state in step,
- * to report the `Esc` key back up as a close — and, for a modal with boxes, to hold `Esc` while
- * any of them has something in it (`escapeWhen`).
+ * The only wiring needed is to keep React's `open` prop and the element's own state in step, and to
+ * own the two ways out — `Esc` and the × at the top — so that a modal holding unsaved work asks first.
+ *
+ * **Every modal closes on `Esc` and on ×; one with unsaved edits asks «بستن؟» first** (owner's ruling,
+ * 2026-10-18, FIELD-1A item 2, D-574 — superseding D-538's "`Esc` does nothing"). A click beside a modal
+ * still never closes it. «بستن» on the prompt is the caller's `onClose`, exactly as its Cancel is — a card
+ * form keeps its draft either way; «ادامهٔ ویرایش» puts him back where he was.
  */
 interface DialogProps {
   open: boolean
@@ -34,24 +41,16 @@ interface DialogProps {
   label?: string
   onClose: () => void
   /**
-   * How this dialog may be dismissed. An explicit variant rather than a boolean prop, per
-   * `composition-patterns` — `dismissible={false}` would not say *which* way out it removes.
-   *
-   * - `backdrop` — a click outside closes it. Right for a confirmation, where the whole content
-   *   is a question and clicking away is plainly "no".
-   * - `explicit` — only a control inside, or `Esc` when `escapeWhen` allows it. Right for anything
-   *   holding work: a stray click beside the card form used to throw away the note he had typed
-   *   *and* the screenshots he had pasted, which are the expensive half.
+   * **Whether it holds unsaved edits right now** (D-574) — asked at the keypress or the click, so it reads the boxes
+   * as they are. While it answers yes, `Esc` and × ask «تغییرات ذخیره نشده — بسته شود؟» before closing. Absent: never
+   * dirty — a confirmation, the screenshot viewer — so `Esc` and × close at once.
    */
-  dismiss?: 'backdrop' | 'explicit'
+  dirty?: () => boolean
   /**
-   * **Whether `Esc` may close it right now** (owner's ruling, 2026-10-13, D-538 — replacing "Esc is a
-   * cancel he meant"). Every modal with boxes passes it: `Esc` closes only while every box is empty, and
-   * otherwise does nothing at all — no prompt, no half-close. A reflexive `Esc` — to leave a menu, to
-   * dismiss a tooltip — threw away a calculation as surely as the stray click did. Asked at the keypress,
-   * so it reads the boxes as they are. Absent: `Esc` closes, as a confirmation's should.
+   * Whether the × is drawn — an explicit variant, not a boolean (rule 12). `shown` on every modal; `none` only on the
+   * «بسته شود؟» question itself, where a × beside «بستن» would read as "yes, close" when it means "keep editing" (D-574).
    */
-  escapeWhen?: () => boolean
+  closeButton?: 'shown' | 'none'
   /**
    * How wide, as an explicit variant (11d).
    *
@@ -71,24 +70,21 @@ export function Dialog({
   title,
   label,
   onClose,
-  dismiss = 'backdrop',
-  escapeWhen,
+  dirty,
+  closeButton = 'shown',
   size = 'standard',
   onKeyDown,
   children,
   footer,
 }: DialogProps) {
-  const escapeHeld = (): boolean => escapeWhen !== undefined && !escapeWhen()
+  const common = useWords(COMMON_WORDS)
+  const [asking, setAsking] = useState(false)
+  const requestClose = (): void => {
+    if (dirty?.() === true) setAsking(true)
+    else onClose()
+  }
   const ref = useRef<HTMLDialogElement>(null)
   const headingId = useId()
-
-  useEffect(() => {
-    const element = ref.current
-    if (element === null) return
-
-    if (open && !element.open) element.showModal()
-    if (!open && element.open) element.close()
-  }, [open])
 
   /**
    * **Give focus back to whatever opened this.**
@@ -99,32 +95,52 @@ export function Dialog({
    * deleting anything left the keyboard user at the top of the document, with the toolbar, the
    * month navigation and up to 31 day tabs to tab back through.
    *
-   * Runs once per mount, and captures before `showModal()` has moved anything. The
+   * Runs once per mount, and captures before `showModal()` or an `autoFocus` has moved anything. The
    * `document.contains` guard is load-bearing: after a save the day list re-renders, so the row's
    * Edit button that opened this may no longer exist — focusing a detached node silently does
    * nothing and leaves focus on `<body>` anyway, which is no worse than before but worth not
    * pretending about.
    */
-  useEffect(() => {
-    const opener = document.activeElement
+  // Captured in the first render, before anything of this dialog's commit can move focus: a form's `autoFocus` focuses
+  // its first box during the commit, and `showModal()` in the effect below — so a capture in an effect had the opener
+  // from inside the dialog. Invisible while `Esc` was the element's own close, which restores focus natively; since
+  // D-574 every close is an unmount, and this is the only restore there is.
+  const [opener] = useState(() => document.activeElement)
+  useEffect(() => () => {
+    if (opener instanceof HTMLElement && document.contains(opener)) opener.focus()
+  }, [opener])
 
-    return () => {
-      if (opener instanceof HTMLElement && document.contains(opener)) opener.focus()
-    }
-  }, [])
+  useEffect(() => {
+    const element = ref.current
+    if (element === null) return
+
+    if (open && !element.open) element.showModal()
+    if (!open && element.open) element.close()
+  }, [open])
 
   return (
     <dialog
       ref={ref}
       className={`${styles.dialog} ${size === 'viewer' ? styles.viewer : ''}`}
       onKeyDown={(event) => {
-        // Held at the key as well as at `cancel` below: Chromium lets a second `Esc` in a row close a dialog whose
-        // first `cancel` was refused, and a key that never becomes a close request cannot be counted.
-        if (event.key === 'Escape' && escapeHeld()) event.preventDefault()
+        if (event.key === 'Escape') {
+          // A key a box inside already took (its own `Esc`) is not a close. Radix's menus stop theirs before it
+          // gets here (D-149).
+          const taken = event.defaultPrevented
+          // The element never closes itself: held at the key, so no `cancel` follows — Chromium lets a second `Esc`
+          // in a row through a refused `cancel` (D-538's finding). Stopped, so a prompt stacked inside this one
+          // answers its own `Esc` and the modal under it never hears it.
+          event.preventDefault()
+          event.stopPropagation()
+          if (!taken) requestClose()
+          return
+        }
         onKeyDown?.(event)
       }}
       onCancel={(event) => {
-        if (escapeHeld()) event.preventDefault()
+        // A close request that did not come through the key above (a platform's own back gesture): the same question.
+        event.preventDefault()
+        requestClose()
       }}
       // Pointing at the heading rather than repeating it: `aria-label` duplicating a visible `<h2>`
       // is announced twice. `label` is the fallback for a title whose nodes have no readable text
@@ -135,22 +151,63 @@ export function Dialog({
       // Fires for Esc as well as for close(), so the parent's state cannot drift out of step
       // with the element's.
       onClose={onClose}
-      // A click on the backdrop lands on the dialog element itself, never on its contents.
-      onClick={
-        dismiss === 'backdrop'
-          ? (event) => {
-              if (event.target === ref.current) onClose()
-            }
-          : undefined
-      }
+      // No click handler: a click beside a modal never closes it, a confirmation's included (D-574, D-538).
     >
       <div className={styles.panel}>
         <h2 className={styles.title} id={headingId}>
           {title}
         </h2>
-        <div className={styles.body}>{children}</div>
+        {children !== null && <div className={styles.body}>{children}</div>}
         {footer !== undefined && <div className={styles.footer}>{footer}</div>}
+        {/*
+          Last in the tree, first on the screen: the grid puts it at the top, on the start side, and `sticky` keeps it
+          there while the body scrolls. Last so the native focus step still lands on the form's first box, or on a
+          confirmation's first button, as it always has — and the Tab order reaches it after Save.
+        */}
+        {closeButton === 'shown' && (
+          <button type="button" className={styles.close} aria-label={common.close} title={common.close} data-dialog-close onClick={requestClose}>
+            ×
+          </button>
+        )}
       </div>
+      {asking && (
+        <DiscardPrompt
+          onKeep={() => { setAsking(false) }}
+          onDiscard={() => {
+            setAsking(false)
+            onClose()
+          }}
+        />
+      )}
     </dialog>
+  )
+}
+
+/**
+ * **«تغییرات ذخیره نشده — بسته شود؟»** (D-574): the question a dirty modal asks before `Esc` or × closes it. A modal of
+ * its own, stacked on the one asking — never dirty, and with no × of its own, so its `Esc` means «ادامهٔ ویرایش». Focus returns to the
+ * box he was in when it closes (the `Dialog` above restores its opener).
+ */
+function DiscardPrompt({ onKeep, onDiscard }: { onKeep: () => void; onDiscard: () => void }) {
+  const words = useWords(COMMON_WORDS).discard
+  return (
+    <Dialog
+      open
+      title={words.title}
+      closeButton="none"
+      onClose={onKeep}
+      footer={
+        <>
+          <Button variant="secondary" onClick={onKeep} data-discard="keep">
+            {words.keepEditing}
+          </Button>
+          <Button variant="danger" onClick={onDiscard} data-discard="close">
+            {words.close}
+          </Button>
+        </>
+      }
+    >
+      {null}
+    </Dialog>
   )
 }

@@ -535,12 +535,30 @@ describe('the month view', () => {
     expect(await (await app.request(`/api/accounts/${accountId}/months/2026-09`)).json()).toEqual({
       month: '2026-09',
       days: [
-        { day: '2026-09-01', count: 1 },
-        { day: '2026-09-09', count: 2 },
+        { day: '2026-09-01', count: 1, closed_n: 0, net_minor: null },
+        { day: '2026-09-09', count: 2, closed_n: 0, net_minor: null },
       ],
       balance_minor: 1_000_000,
       performance: { change_minor: 0, change_bp: 0, drawdown_minor: 0, drawdown_bp: 0, peak_day: '2026-09-01' },
     })
+  })
+
+  /** FIELD-1A (D-573): a tab's closed trades and its net — the day's own, a deleted result not in it. */
+  it('carries the closed trades and the net of each day, leaving a deleted result out', async () => {
+    const accountId = await createAccount()
+    await post('/api/cards', { account_id: accountId, kind: 'RESULT', day: '2026-09-02', profit_minor: 20_000, loss_minor: 0 })
+    await post('/api/cards', { account_id: accountId, kind: 'RESULT', day: '2026-09-02', profit_minor: 0, loss_minor: 3_000 })
+    await post('/api/cards', { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 0, loss_minor: 5_000 })
+    const deleted = (await (await post('/api/cards', { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 90_000, loss_minor: 0 })).json()) as { id: string }
+    expect((await app.request(`/api/cards/${deleted.id}`, { method: 'DELETE' })).status).toBeLessThan(300)
+    await post('/api/cards', { account_id: accountId, kind: 'NOTE', day: '2026-09-04' })
+
+    const { days } = (await (await app.request(`/api/accounts/${accountId}/months/2026-09`)).json()) as { days: unknown[] }
+    expect(days).toEqual([
+      { day: '2026-09-02', count: 2, closed_n: 2, net_minor: 17_000 },
+      { day: '2026-09-03', count: 1, closed_n: 1, net_minor: -5_000 },
+      { day: '2026-09-04', count: 1, closed_n: 0, net_minor: null },
+    ])
   })
 
   /** HEADER-1 (D-558): a deposit moves the balance and neither the change since the start nor the fall from the high. */

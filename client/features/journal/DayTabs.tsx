@@ -2,6 +2,8 @@ import * as Tabs from '@radix-ui/react-tabs'
 import type { ReactElement } from 'react'
 
 import { useWords } from '../../app/locale/useWords.ts'
+import type { DayCount } from './api.ts'
+import { jalaliDayLabel } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
@@ -12,8 +14,10 @@ import styles from './DayTabs.module.css'
  * A tab for every calendar day of the month — not only the days with entries.
  *
  * The gaps are information in a journal: they are the days he did not log, and hiding them would
- * hide the thing worth noticing. So days with cards are bright and carry a count, empty days are
- * dim but still present and still selectable, and today is marked.
+ * hide the thing worth noticing. So days with cards are bright, empty days are dim but still present
+ * and still selectable, and today is marked. A day with a closed trade is tinted by its net — the profit
+ * colour or the loss colour, faint — and its tooltip says the date and how many trades closed (D-573);
+ * the card count that sat beside the number is gone (FIELD-1A item 1).
  *
  * **A real tablist, on `@radix-ui/react-tabs`** (12a, punch-list B1). The hand-rolled strip moved the
  * selection on an arrow but left focus behind on a tab that had just become `tabIndex={-1}`, had no
@@ -31,15 +35,19 @@ import styles from './DayTabs.module.css'
  */
 const NO_NEWS: Readonly<Record<string, NewsDay>> = {}
 
+/** Tooltip lines are joined by a line break; a code point, so no tool that writes this file can mangle an escape. */
+const LINE_BREAK = String.fromCharCode(10)
+
 interface DayTabsProps {
   month: string
-  counts: Map<string, number>
+  /** The month's days with cards: their count, closed trades and net (D-573). */
+  days: ReadonlyMap<string, DayCount>
   selected: string | null
   today: string
   /**
    * The month's counts have not arrived yet.
    *
-   * Without this, a month in flight was pixel-identical to a month with nothing in it: `counts` is
+   * Without this, a month in flight was pixel-identical to a month with nothing in it: `days` is
    * an empty Map either way, so every tab drew as a blank day and then quietly filled in. "I have
    * not logged anything this month" and "the page has not loaded" are very different statements,
    * and the tabs were making the first one on no evidence.
@@ -55,7 +63,7 @@ interface DayTabsProps {
   children: ReactElement
 }
 
-export function DayTabs({ month, counts, selected, today, loading = false, onSelect, news = NO_NEWS, children }: DayTabsProps) {
+export function DayTabs({ month, days: written, selected, today, loading = false, onSelect, news = NO_NEWS, children }: DayTabsProps) {
   const days = daysOfMonth(month)
   const words = useWords(JOURNAL_WORDS).days
   const newsMark = useNewsMark()
@@ -71,7 +79,10 @@ export function DayTabs({ month, counts, selected, today, loading = false, onSel
         loop={false}
       >
         {days.map((day) => {
-          const count = counts.get(day) ?? 0
+          const entry = written.get(day)
+          const count = entry?.count ?? 0
+          const closed = entry?.closed_n ?? 0
+          const net = entry?.net_minor ?? null
           // A tab is a sixteenth of the column: «خبر ×2» does not fit beside the date, so the tab carries the day view's
           // own mark — the amber top edge — and the badge's words in its label and tooltip (D-567).
           const mark = newsMark(news[day])
@@ -80,14 +91,17 @@ export function DayTabs({ month, counts, selected, today, loading = false, onSel
             <Tabs.Trigger
               key={day}
               value={day}
-              // "9 Sep, 1 card" — the label the row list already uses, and the right plural. The raw
-              // ISO date read as digit soup, and every day announced "0 cards" or "1 cards".
-              aria-label={mark === null ? words.tab(shortDayLabel(day), count) : `${words.tab(shortDayLabel(day), count)} · ${mark.badge}`}
-              title={mark?.title}
+              // "9 Sep, 1 trade" — the date as the row list writes it, and the trades that closed on it (D-573).
+              // The raw ISO date read as digit soup.
+              aria-label={mark === null ? words.tab(shortDayLabel(day), closed) : `${words.tab(shortDayLabel(day), closed)} · ${mark.badge}`}
+              // The date in both calendars and the trades; a news day's releases below, one per line.
+              title={[`${shortDayLabel(day)} (${jalaliDayLabel(day)}) · ${words.trades(closed)}`, mark?.title].filter(Boolean).join(LINE_BREAK)}
               data-news-day={mark?.count}
+              data-day-net={net === null || net === 0 ? undefined : net > 0 ? 'profit' : 'loss'}
               className={[
                 styles.tab,
                 count > 0 ? styles.written : styles.blank,
+                net === null || net === 0 ? '' : net > 0 ? styles.profit : styles.loss,
                 day === selected ? styles.selected : '',
                 day === today ? styles.today : '',
                 mark === null ? '' : styles.news,
@@ -96,7 +110,6 @@ export function DayTabs({ month, counts, selected, today, loading = false, onSel
                 .join(' ')}
             >
               <span className="tabular">{dayNumber(day)}</span>
-              {count > 0 && <span className={styles.count}>{count}</span>}
             </Tabs.Trigger>
           )
         })}

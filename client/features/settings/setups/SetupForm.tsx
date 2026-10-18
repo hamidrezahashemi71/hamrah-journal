@@ -24,7 +24,8 @@ type Refusal = Extract<SetupEdit, { how: 'refused' }>['reason']
  * under the old label, or renaming a version in use, is refused in words under the box concerned. The server decides
  * again when it is sent, and its answer is shown the same way.
  *
- * A save that fails keeps everything typed (UX rule 4). `Ctrl+Enter` saves and `Esc` cancels, as on a card.
+ * A save that fails keeps everything typed (UX rule 4). `Ctrl+Enter` saves; `Esc` cancels, asking first once he has
+ * changed anything (D-574), as on a card.
  */
 export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | null; onClose: () => void; onSaved: () => void }) {
   const words = useWords(SETTINGS_WORDS).form
@@ -77,9 +78,8 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
       open
       title={title}
       onClose={onClose}
-      dismiss="explicit"
-      // Esc closes only a new setup with nothing typed yet (D-538); a version being edited is never empty.
-      escapeWhen={() => setup === null && form.name === '' && form.version === '' && form.description === '' && form.items.every((item) => item.wording === '')}
+      // Esc and × ask first once anything differs from what the form opened with (D-574).
+      dirty={() => JSON.stringify(input) !== JSON.stringify(formInput(openingForm(setup)))}
       onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void save() }}
       footer={
         <>

@@ -14,7 +14,7 @@ import { accountBrokerDay } from './account-broker-day.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getCard } from '../repository/cards.ts'
 import { getInstrument } from '../repository/instruments.ts'
-import { createPriceAlert, deletePriceAlert, getPriceAlert, listPriceAlerts, rearmPriceAlert } from '../repository/price-alerts.ts'
+import { createPriceAlert, deletePriceAlert, expirePriceAlert, getPriceAlert, listPriceAlerts, rearmPriceAlert } from '../repository/price-alerts.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 
 /**
@@ -29,7 +29,7 @@ import type { QuoteSource } from '../terminal/quote-source.ts'
  *   set all the same, and its side is learned on the guard's first look.
  * - Nothing here fires anything: the guard's tick does (`server/live/prices.ts`).
  */
-export type PriceAlertRefusal = Refusal | 'unknown-symbol' | 'bad-price' | 'no-clock' | 'not-armable'
+export type PriceAlertRefusal = Refusal | 'unknown-symbol' | 'bad-price' | 'no-clock' | 'not-armable' | 'not-expirable'
 
 export function priceAlertRoutes({ db, quotes, now, newId }: { db: Db; quotes: QuoteSource; now: () => Date; newId: () => string }) {
   async function priceNow(account: Account, symbol: string, scale: number, instant: Date, signal: AbortSignal): Promise<PresentQuote | null> {
@@ -97,6 +97,17 @@ export function priceAlertRoutes({ db, quotes, now, newId }: { db: Db; quotes: Q
       }
       const seen = quote === null ? null : approachFrom(alert.direction, alert.price_scaled, quote)
       rearmPriceAlert(db, alert.id, brokerDay, seen === null || seen === 'at-level' ? null : seen)
+      return c.json(getPriceAlert(db, alert.id))
+    })
+    /**
+     * «منقضی کردن» (D-575): an armed alert ended by him — judged no more, kept in the list. One that already fired or
+     * expired is refused, never rewritten: a fired alert keeps its facts.
+     */
+    .post('/accounts/:id/:alertId/expire', (c) => {
+      const account = getAccount(db, c.req.param('id'))
+      const alert = getPriceAlert(db, c.req.param('alertId'))
+      if (account === null || alert === null || alert.account_id !== account.id) return c.json({ error: 'not found' } as const, 404)
+      if (expirePriceAlert(db, account.id, alert.id) === 0) return c.json({ refused: 'not-expirable' satisfies PriceAlertRefusal } as const, 409)
       return c.json(getPriceAlert(db, alert.id))
     })
     .delete('/accounts/:id/:alertId', (c) => {

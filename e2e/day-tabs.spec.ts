@@ -1,6 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
+import { accountByApi, openDayOf } from './account-api.ts'
 import { openADay } from './helpers.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **The day strip is a real tablist** — punch-list B1 (M2 + M3), six sessions old when it closed on 12a.
@@ -131,4 +133,68 @@ test('the strip is one tab stop, and a digit pressed on a tab still opens its ki
   await page.keyboard.press('1')
   await expect(page.getByRole('dialog')).toBeVisible()
   await expect(page.getByLabel('Entry')).toBeVisible()
+})
+
+/**
+ * **A day's money on its tab** (FIELD-1A item 1, D-573): no card count beside the number any more; the tooltip is the
+ * date in both calendars and the trades that closed on it; a day with a closed trade is tinted by its net — faint
+ * profit or faint loss — and a day with none has no tint at all. The net is the day header's own (`month-tally.test.ts`).
+ */
+test.describe('a day tab tinted by its net', () => {
+  const tab = (page: Page, label: string) => strip(page).getByRole('tab', { name: new RegExp(`^${label},`) })
+  const background = (target: ReturnType<typeof tab>) => target.evaluate((element) => getComputedStyle(element).backgroundColor)
+
+  test('a profit day, a loss day and a day with no closed trade', async ({ page }) => {
+    const accountId = await accountByApi(page, 'Tab tint', { risk_pct_max_bp: null, rr_min_hundredths: null })
+    await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 5_000, loss_minor: 0 })
+    await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 0, loss_minor: 1_000 })
+    await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-04', profit_minor: 0, loss_minor: 2_000 })
+    await postCard(page, { account_id: accountId, kind: 'NOTE', day: '2026-09-05', body: 'No trade today' })
+    await openDayOf(page, accountId, '2026-09-10')
+
+    const profit = tab(page, '3 Sep')
+    const loss = tab(page, '4 Sep')
+    const quiet = tab(page, '5 Sep')
+    await expect(profit).toHaveAttribute('data-day-net', 'profit')
+    await expect(loss).toHaveAttribute('data-day-net', 'loss')
+    await expect(quiet).not.toHaveAttribute('data-day-net', /.+/)
+
+    // The count beside the number is gone: two results and one note, and each tab reads its day alone.
+    await expect(profit).toHaveText('3')
+    await expect(quiet).toHaveText('5')
+
+    await expect(profit).toHaveAttribute('title', /^3 Sep \(\d+ \S+\) · 2 trades$/)
+    await expect(loss).toHaveAttribute('title', /^4 Sep \(.+\) · 1 trade$/)
+    await expect(quiet).toHaveAttribute('title', /^5 Sep \(.+\) · No trades$/)
+
+    const tints = { profit: await background(profit), loss: await background(loss), quiet: await background(quiet) }
+    expect(tints.quiet, 'no closed trade, no tint').toBe('rgba(0, 0, 0, 0)')
+    expect(tints.profit).not.toBe(tints.quiet)
+    expect(tints.loss).not.toBe(tints.quiet)
+    expect(tints.profit).not.toBe(tints.loss)
+  })
+
+  test('today, selected, keeps the selected look over its tint', async ({ page }) => {
+    const { today } = todayAndYesterday()
+    const accountId = await accountByApi(page, 'Tab tint today', { risk_pct_max_bp: null, rr_min_hundredths: null })
+    await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 5_000, loss_minor: 0 })
+    await openDayOf(page, accountId, today)
+
+    // The only day with a trade on it, so its name finds it whichever day is selected.
+    const todayTab = strip(page).getByRole('tab', { name: /, 1 trade$/ })
+    await expect(todayTab).toHaveAttribute('aria-selected', 'true')
+    await expect(todayTab).toHaveAttribute('data-day-net', 'profit')
+    await expect(todayTab).toHaveAttribute('title', /· 1 trade$/)
+    const selectedTinted = await background(todayTab)
+
+    // Another day of the month, blank: selected, it shows the plain selected look — the same as today's just now.
+    const other = strip(page).getByRole('tab').nth(today.endsWith('-01') ? 1 : 0)
+    await other.click()
+    await expect(other).toHaveAttribute('aria-selected', 'true')
+    // Polled: the tab eases its background in (`--motion-fast`), and a read mid-way is neither colour.
+    await expect.poll(() => background(other), { message: 'selection wins over the tint' }).toBe(selectedTinted)
+    // And today, no longer selected, shows its tint.
+    await expect(todayTab).toHaveAttribute('aria-selected', 'false')
+    await expect.poll(() => background(todayTab)).not.toBe(selectedTinted)
+  })
 })

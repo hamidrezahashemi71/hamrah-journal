@@ -11,6 +11,8 @@ const fa = {
   drop: {
     hint: (keys: ReactNode): ReactNode => sentence('اسکرین‌شات را با ', keys, ' پیست کنید، یا اینجا رها کنید.'),
     add: 'افزودن تصویر',
+    /** §68 — PROPOSED (FIELD-1A, D-577). */
+    paste: 'چسباندن تصویر',
   },
   strip: {
     adding: 'در حال افزودن…',
@@ -32,6 +34,8 @@ const fa = {
     stillSaving: 'کارت در حال ذخیره است، پس آن اسکرین‌شات اضافه نشد. بعد از ذخیره دوباره اضافه‌اش کنید.',
     stillAdding: 'یک اسکرین‌شات هنوز در حال افزودن است.',
     attach: 'آن تصویر پیوست نشد.',
+    /** §68 — PROPOSED (FIELD-1A, D-577). */
+    clipboardDenied: 'دسترسی به کلیپ‌بورد داده نشد',
   },
 } satisfies Words<typeof en>
 

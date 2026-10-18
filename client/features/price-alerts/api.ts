@@ -31,6 +31,11 @@ export async function rearmPriceAlert(accountId: string, alertId: string): Promi
   return outcomeOf(await routes.accounts[':id'][':alertId'].rearm.$post({ param: { id: accountId, alertId } }))
 }
 
+/** «منقضی کردن» (D-575): a refusal — it fired or expired meanwhile — is an answer, as on the re-arm. */
+export async function expirePriceAlert(accountId: string, alertId: string): Promise<SetOutcome> {
+  return outcomeOf(await routes.accounts[':id'][':alertId'].expire.$post({ param: { id: accountId, alertId } }))
+}
+
 export async function deletePriceAlert(accountId: string, alertId: string): Promise<void> {
   const response = await routes.accounts[':id'][':alertId'].$delete({ param: { id: accountId, alertId } })
   if (!response.ok) await unwrap<unknown>(response)

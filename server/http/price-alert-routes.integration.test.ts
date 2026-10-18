@@ -102,6 +102,30 @@ describe('re-arming and deleting', () => {
     expect(await response.json()).toMatchObject({ state: 'armed', armed_count: 2, fired_at: null, fired_quote_scaled: null, approach: 'from_below' })
   })
 
+  /** FIELD-1A item 3 (D-575). */
+  it('expires an armed alert of the account, and refuses one that fired or already expired', async () => {
+    const alert = (await set({ price: '3360.00' })).body as PriceAlert
+    const expire = (account = accountId, id = alert.id) => routes().request(`/accounts/${account}/${id}/expire`, { method: 'POST' })
+    const other = createAccount(temp.db, makeAccount()).id
+    expect((await expire(other)).status).toBe(404)
+    expect(getPriceAlert(temp.db, alert.id)?.state).toBe('armed')
+
+    const response = await expire()
+    expect(response.status).toBe(200)
+    expect(await response.json()).toMatchObject({ id: alert.id, state: 'expired', armed_count: 1, fired_at: null })
+    const again = await expire()
+    expect({ status: again.status, body: await again.json() }).toEqual({ status: 409, body: { refused: 'not-expirable' } })
+
+    // Armed again on purpose (the owner's ruling), it can be expired again.
+    expect((await routes().request(`/accounts/${accountId}/${alert.id}/rearm`, { method: 'POST' })).status).toBe(200)
+    expect((await expire()).status).toBe(200)
+
+    const firedOne = (await set({ price: '3370.00' })).body as PriceAlert
+    markPriceAlertFired(temp.db, firedOne.id, '2026-10-14T12:30:00+03:30', 337_000)
+    expect((await expire(accountId, firedOne.id)).status).toBe(409)
+    expect(getPriceAlert(temp.db, firedOne.id)).toMatchObject({ state: 'fired', fired_quote_scaled: 337_000 })
+  })
+
   it('deletes an alert of the account, and only of the account', async () => {
     const { body } = await set()
     const alert = body as PriceAlert

@@ -2,7 +2,7 @@ import { createContext, useRef, useState, type DragEvent, type ReactNode } from 
 
 import { useWords } from '../../../app/locale/useWords.ts'
 import { Button } from '../../../design/index.ts'
-import { carriesFiles, imageFilesFrom, imageFilesFromList, type ImageNotice } from './clipboard.ts'
+import { carriesFiles, clipboardReader, imageFilesFrom, imageFilesFromList, readClipboardImages, type ImageNotice } from './clipboard.ts'
 import { IMAGES_WORDS } from './locale/index.ts'
 import styles from './ImageDropZone.module.css'
 
@@ -28,8 +28,8 @@ export const ImageZoneContext = createContext<{ focusPicker: () => void } | null
  */
 interface ImageDropZoneProps {
   onFiles: (files: File[]) => void
-  /** Something arrived that was not an image. The frame owns the message; paste reaches it too. */
-  onReject: () => void
+  /** Something arrived that was not an image, or the clipboard could not be read. The frame owns the message; paste reaches it too. */
+  onReject: (notice: ImageNotice) => void
   /** The refusal to show, or null. Rendered here because this is where the images are. */
   notice?: ImageNotice | null
   /** The image strip, so the drop target and what it holds are one region. */
@@ -43,6 +43,15 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
   const [over, setOver] = useState(false)
   // One object for the life of the zone, so the strip does not re-render because this one did.
   const [zone] = useState(() => ({ focusPicker: () => { addImage.current?.focus() } }))
+  // Read once: whether this page may read the clipboard does not change while the form is open (D-577).
+  const [clipboard] = useState(() => clipboardReader(window))
+
+  /** «چسباندن تصویر»: what is on the clipboard, down the picker's own path — or the refusal, said in the zone. */
+  async function pasteFromClipboard(reader: Pick<Clipboard, 'read'>): Promise<void> {
+    const read = await readClipboardImages(reader)
+    if (read.state === 'files') onFiles([...read.files])
+    else onReject(read.state === 'denied' ? 'clipboardDenied' : 'notAnImage')
+  }
 
   /**
    * **`preventDefault` first, unconditionally — before any test of what was dropped.**
@@ -62,7 +71,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
 
     const files = imageFilesFrom(event.dataTransfer.items)
     if (files.length === 0) {
-      onReject()
+      onReject('notAnImage')
       return
     }
 
@@ -94,16 +103,23 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
             </bdi>,
           )}
         </p>
-        <Button
-          ref={addImage}
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            picker.current?.click()
-          }}
-        >
-          {words.drop.add}
-        </Button>
+        <span className={styles.actions}>
+          {clipboard !== null && (
+            <Button variant="secondary" size="sm" data-paste-image onClick={() => { void pasteFromClipboard(clipboard) }}>
+              {words.drop.paste}
+            </Button>
+          )}
+          <Button
+            ref={addImage}
+            variant="secondary"
+            size="sm"
+            onClick={() => {
+              picker.current?.click()
+            }}
+          >
+            {words.drop.add}
+          </Button>
+        </span>
         {/* The picker itself is never shown: the styled Button is the control, and this is the
             file input it drives. `hidden` rather than display:none via CSS so it stays out of
             the tab order without a second rule to remember. */}
@@ -123,7 +139,7 @@ export function ImageDropZone({ onFiles, onReject, notice, children }: ImageDrop
             event.target.value = ''
 
             if (files.length === 0) {
-              onReject()
+              onReject('notAnImage')
               return
             }
             onFiles(files)

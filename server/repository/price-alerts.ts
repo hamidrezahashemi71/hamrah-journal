@@ -61,6 +61,16 @@ export function expireDayAlerts(db: Db, accountId: string, brokerDay: string): n
 }
 
 /**
+ * «منقضی کردن» (FIELD-1A item 3, D-575): he ends an armed alert himself. The state a day alert reaches at its broker
+ * day's end, so it is judged no more, kept in the list, and can be armed again on purpose. **Only an armed alert**:
+ * a fired one has its facts, which the CHECK keeps to the fired state — and `markPriceAlertFired` asks the same
+ * `state = 'armed'`, so of an expiry and a firing in the same instant exactly one takes the row.
+ */
+export function expirePriceAlert(db: Db, accountId: string, id: string): number {
+  return db.prepare(`UPDATE price_alerts SET state = 'expired' WHERE id = ? AND account_id = ? AND state = 'armed'`).run(id, accountId).changes
+}
+
+/**
  * Armed again, from today: the next firing is a new step. An `either` alert learns its side again from the price as
  * it is now; a one-sided alert keeps its own. The fired facts are cleared, as the CHECK requires of an armed alert.
  */

@@ -2649,3 +2649,32 @@ rest is proposed. In `client/features/cards/kinds/trade/stops/locale/fa.ts`.
    says "Same for TP". Keep the red on a target, or show a target's moves in plain ink?
 2. A stop still on the losing side of the entry, moved toward it, shows its R bare («−0.66R») — no word. Want one
    («کاهش ریسک»)?
+
+## 68. Field notes, quick wins: the calendar, closing a modal, ending an alert, the balance's eye, pasting an image (FIELD-1A, D-573…D-577) — **PROPOSED, awaiting the owner's ruling**
+
+The words of your brief are used as you wrote them. Two differ from the line in `HAMRAH_PROMPT_QUEUE.md`, and the
+brief's are the ones here: the question is «… بسته شود؟» (the queue has «… بستن؟»), and an ended alert reads
+«منقضی‌شده» (the queue has no new word, and the list said «منقضی», §61). Figures and dates stay Latin.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| journal `days.trades` — **PROPOSED** | a day tab's tooltip, after the date; and its name | 2 trades / 1 trade / No trades | 2 معامله / بدون معامله |
+| common `discard.title` — your words | the question on `Esc` or × while a modal holds unsaved edits | Unsaved changes — close? | تغییرات ذخیره نشده — بسته شود؟ |
+| common `discard.close` — your words | the question's button that closes (a card keeps its draft) | Close | بستن |
+| common `discard.keepEditing` — your words | the question's other button | Keep editing | ادامهٔ ویرایش |
+| common `close` — §1, unchanged | the name and tooltip of the × on every modal | Close | بستن |
+| priceAlerts `expire` — your words | the button on an active alert | Expire | منقضی کردن |
+| priceAlerts `state.expired` — your words, **changed from «منقضی» (§61)** | an ended alert's state in the list, muted | Expired | منقضی‌شده |
+| priceAlerts `refused.not-expirable` — **PROPOSED** | under the list, when it fired or ended meanwhile | It is no longer active. | این هشدار دیگر فعال نیست. |
+| priceAlerts `expireError` — **PROPOSED** | under the list, when the request failed | Could not expire the alert. | هشدار منقضی نشد. |
+| journal `header.hideBalance` — **PROPOSED** | the eye's name and tooltip while the figures show | Hide balance | پنهان کردن موجودی |
+| journal `header.showBalance` — **PROPOSED** | the eye's name and tooltip while they are hidden | Show balance | نمایش موجودی |
+| images `drop.paste` — your words | the button beside «افزودن تصویر» | Paste image | چسباندن تصویر |
+| images `notice.clipboardDenied` — your words | the one line when the browser would not let the clipboard be read | Clipboard access was not given. | دسترسی به کلیپ‌بورد داده نشد |
+
+A hidden figure reads «••••» in both languages: a mark, not a word.
+
+**The questions:**
+1. The tooltip counts «2 معامله» with no plural ending, as Farsi counts. Right, or «2 معاملهٔ بسته»?
+2. «منقضی‌شده» replaces «منقضی» for every ended alert, whether you ended it or its day did. Keep one word for both?
+3. The × on a modal is named «بستن», the same word as the question's button that closes. Fine, or «بستن پنجره» for the ×?

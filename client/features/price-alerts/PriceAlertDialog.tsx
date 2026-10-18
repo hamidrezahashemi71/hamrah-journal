@@ -20,7 +20,7 @@ import styles from './PriceAlerts.module.css'
  * - **The level is checked as he types**, at the instrument's scale and with no float (`decimalProblem`) — the same
  *   rule the server applies when it is sent. The server also reads the price now and refuses a level already passed;
  *   that refusal is said under the box, and what he typed stays (UX rule 4).
- * - A modal with boxes (D-538): no click beside it closes it, and `Esc` only while every box is empty. `Ctrl+Enter` sets it.
+ * - A modal with boxes (D-574): no click beside it closes it, and `Esc` or × asks first once a box holds anything. `Ctrl+Enter` sets it.
  */
 export function PriceAlertDialog({ accountId, instruments, symbol, cardId, onClose, onSet }: {
   accountId: string
@@ -69,8 +69,8 @@ export function PriceAlertDialog({ accountId, instruments, symbol, cardId, onClo
       open
       title={words.title}
       onClose={onClose}
-      dismiss="explicit"
-      escapeWhen={() => form.price === '' && form.note === ''}
+      // A typed level or note is his; Esc and × ask before dropping it (D-574).
+      dirty={() => form.price !== '' || form.note !== ''}
       onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) void save() }}
       footer={
         <>

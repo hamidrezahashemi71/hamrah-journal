@@ -7,6 +7,12 @@ const fa = {
   tryAgain: 'دوباره امتحان کنید',
   cancel: 'انصراف',
   close: 'بستن',
+  /** FIELD-1A — §68، پیشنهادی (D-574). */
+  discard: {
+    title: 'تغییرات ذخیره نشده — بسته شود؟',
+    close: 'بستن',
+    keepEditing: 'ادامهٔ ویرایش',
+  },
   backToAccounts: 'بازگشت به حساب‌ها',
   somethingWrong: 'مشکلی پیش آمد.',
   /** Approved by the owner in planning, 13b — `ظاهر` for the theme, `روشن`/`تیره` for its two settings. */

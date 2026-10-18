@@ -11,7 +11,8 @@ import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { ignoreNews } from '../repository/news-ignores.ts'
-import { createPriceAlert, deletePriceAlert, getPriceAlert, rearmPriceAlert } from '../repository/price-alerts.ts'
+import { riskFacts } from '../domain/day-review/risk.ts'
+import { createPriceAlert, deletePriceAlert, expirePriceAlert, getPriceAlert, rearmPriceAlert } from '../repository/price-alerts.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -205,6 +206,42 @@ describe('R24 — his price alerts against MetaTrader’s quote (5L-D part B)', 
     await guardOn().tick()
     expect(fired('R24')).toEqual([])
     expect(deliver.mock.calls.flatMap(([input]) => input.fired.map((one) => one.rule))).not.toContain('R24')
+  })
+
+  /** FIELD-1A item 3 (D-575): «منقضی کردن» — judged no more, and not in the day review's risk block. */
+  it('fires nothing for an alert he expired, even with the price at its level, and the review counts none', async () => {
+    const alert = armed()
+    expect(expirePriceAlert(temp.db, accountId, alert.id)).toBe(1)
+    quote = { bid_scaled: LEVEL - 10, ask_scaled: LEVEL + 10 }
+    await guardOn().tick()
+    expect(fired('R24')).toEqual([])
+    expect(readQuote, 'an expired alert is not even asked a quote for').not.toHaveBeenCalled()
+    expect(getPriceAlert(temp.db, alert.id)).toMatchObject({ state: 'expired', fired_at: null, fired_quote_scaled: null })
+    // The guard logs its other rules in the same tick (the calendar's state); the review's R24 row is what is asked.
+    expect(riskFacts({ alerts: listAllAlerts(temp.db), lock: null }).alerts.filter((row) => row.rule === 'R24')).toEqual([])
+  })
+
+  it('fires nothing for an alert he expired while the quotes were being read', async () => {
+    const alert = armed()
+    readQuote.mockImplementationOnce((symbol) => {
+      expirePriceAlert(temp.db, accountId, alert.id)
+      return Promise.resolve({ state: 'present', quote: { symbol, price_scale: 100, bid_scaled: LEVEL - 10, ask_scaled: LEVEL + 10, quote_time: BROKER_NOW, account_login: LOGIN, server: 'FeneFX-Server' } })
+    })
+    await guardOn().tick()
+    expect(fired('R24')).toEqual([])
+    expect(getPriceAlert(temp.db, alert.id)?.state).toBe('expired')
+  })
+
+  it('keeps what an alert fired before he re-armed and expired it, in the log and in the review', async () => {
+    const alert = armed()
+    quote = { bid_scaled: LEVEL - 10, ask_scaled: LEVEL + 10 }
+    const guard = guardOn()
+    await guard.tick()
+    rearmPriceAlert(temp.db, alert.id, '2026-10-06', null)
+    expect(expirePriceAlert(temp.db, accountId, alert.id)).toBe(1)
+    await guard.tick()
+    expect(fired('R24').map((one) => one.step)).toEqual([1])
+    expect(riskFacts({ alerts: listAllAlerts(temp.db), lock: null }).alerts.filter((row) => row.rule === 'R24')).toMatchObject([{ rule: 'R24', n: 1 }])
   })
 
   it('expires an alert of one day when its broker day ends, and keeps a «چندروزه» one', async () => {

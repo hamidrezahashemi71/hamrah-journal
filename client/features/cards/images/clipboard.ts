@@ -48,6 +48,51 @@ export function imageFilesFromList(files: FileList | null): File[] {
 }
 
 /**
+ * **«چسباندن تصویر» — the clipboard read on a press** (FIELD-1A item 5, D-577), for where `Ctrl+V` is not at hand: the
+ * phone's keyboard, a hand on the mouse. The asynchronous Clipboard API, which a browser offers only in a secure
+ * context — `localhost` on his own machine, never the plain `http://` the phone reaches the journal through over the
+ * LAN. Null there, and the button is not drawn; the file picker beside it stays.
+ *
+ * Takes the window as an argument rather than reading the global, so the test can hand it both kinds of page.
+ */
+export interface ClipboardScope {
+  readonly isSecureContext: boolean
+  readonly navigator: { readonly clipboard?: { readonly read?: Clipboard['read'] } }
+}
+
+export function clipboardReader(scope: ClipboardScope): Pick<Clipboard, 'read'> | null {
+  const read = scope.navigator.clipboard?.read
+  if (!scope.isSecureContext || read === undefined) return null
+  return { read: () => read.call(scope.navigator.clipboard) }
+}
+
+/**
+ * What one press read: the images on it, as files the picker would have handed over — or that there were none, or
+ * that the browser refused (he said no to its question, or said no before). The files then take the picker's own
+ * path, so where they are stored, their thumbnail, their order and the export cannot differ (D-577).
+ */
+export type ClipboardImages =
+  | { readonly state: 'files'; readonly files: readonly File[] }
+  | { readonly state: 'none' }
+  | { readonly state: 'denied' }
+
+export async function readClipboardImages(clipboard: Pick<Clipboard, 'read'>): Promise<ClipboardImages> {
+  try {
+    const files: File[] = []
+    for (const [index, item] of (await clipboard.read()).entries()) {
+      const type = item.types.find((one) => one.startsWith('image/'))
+      if (type === undefined) continue
+      const blob = await item.getType(type)
+      files.push(new File([blob], `clipboard-${String(index + 1)}.${type.slice('image/'.length)}`, { type }))
+    }
+    return files.length === 0 ? { state: 'none' } : { state: 'files', files }
+  } catch (cause: unknown) {
+    // `NotAllowedError` is the browser's no — his answer, or the page not focused. Anything else read nothing usable.
+    return cause instanceof DOMException && cause.name === 'NotAllowedError' ? { state: 'denied' } : { state: 'none' }
+  }
+}
+
+/**
  * Which refusal the image area shows. The sentences are the images locale's `notice.*` (12b-3); this names the
  * two situations, so the form that notices one never holds a language's text.
  *
@@ -57,5 +102,6 @@ export function imageFilesFromList(files: FileList | null): File[] {
  *   stays the authority: this is the client saying the same thing sooner, not a second rule.
  * - **`stillSaving`** — a screenshot arrived while the card was saving. The save has already taken its list, so
  *   the file is refused out loud rather than shown in a strip it would silently not be saved from (D-137).
+ * - **`clipboardDenied`** — «چسباندن تصویر» was pressed and the browser would not let the clipboard be read (D-577).
  */
-export type ImageNotice = 'notAnImage' | 'stillSaving'
+export type ImageNotice = 'notAnImage' | 'stillSaving' | 'clipboardDenied'

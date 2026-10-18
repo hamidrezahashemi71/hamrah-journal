@@ -53,7 +53,7 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
         {words.differs(signedAmount(answer.difference_minor, account.currency))}
       </span>
       <Button variant="ghost" size="sm" data-sync-missing onClick={() => { setOpen(true) }}>{words.syncMissing}</Button>
-      <Dialog open={open} title={words.title} onClose={() => { setOpen(false) }} dismiss="explicit">
+      <Dialog open={open} title={words.title} onClose={() => { setOpen(false) }}>
         <p className={styles.note}>{words.figures(money(answer.journal_minor), money(answer.mt5_minor))}</p>
         <ReconcileCauses differs={answer} currency={account.currency} />
         {/* `onBound` is the page's re-read too: a difference is only shown for a linked account, so nothing is linked from here. */}

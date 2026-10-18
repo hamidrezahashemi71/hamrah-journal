@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import type { AiSourceInUse } from '../shared/schemas/ai-source.ts'
 import type { SetupInUse } from '../shared/schemas/setup.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { dialogClosed } from './helpers.ts'
+import { dialogClosed, discardPrompt } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -51,14 +51,18 @@ test('a setup is defined, used on a trade, changed into a new version without to
 
   // --- A new setup: a name, a version, two lines — the second moved above the first with its button.
   await page.locator('[data-setup-add]').click()
-  // Empty, Esc closes it; with a name typed neither Esc nor a click beside it does (D-538).
+  // Empty, Esc closes it; with a name typed a click beside it does nothing and Esc asks first — the second Esc is
+  // «Keep editing» (D-574).
   await page.keyboard.press('Escape')
   await dialogClosed(page)
   await page.locator('[data-setup-add]').click()
   await box(page, 'Name').fill(name)
   await page.mouse.click(5, 5)
+  await expect(discardPrompt(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await expect(discardPrompt(page)).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(discardPrompt(page)).toHaveCount(0)
   await expect(box(page, 'Name')).toHaveValue(name)
   await box(page, 'Version').fill('1')
   await dialog(page).locator('[data-setup-item-add]').click()

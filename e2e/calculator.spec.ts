@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { blur, dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { blur, dialogClosed, discardPrompt, openADay, unfoldAll } from './helpers.ts'
 
 /**
  * **The scratch calculator answers "what size?" and saves nothing.** Part 4 §18.
@@ -54,15 +54,19 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   await expect(volume).toHaveValue('0.19')
   await expect(dialog.getByText('190.00 USD · 0.95%')).toBeVisible()
 
-  // --- A calculation in the boxes is closed only on purpose (D-538): not by a click beside it, not by Esc — twice.
+  // --- A calculation in the boxes is closed only on purpose (D-574): never by a click beside it, and Esc asks first —
+  // a second Esc is «Keep editing», so a reflexive pair of presses still loses nothing.
   await page.mouse.click(5, 5)
+  await expect(discardPrompt(page)).toHaveCount(0)
   await page.keyboard.press('Escape')
+  await expect(discardPrompt(page)).toBeVisible()
   await page.keyboard.press('Escape')
+  await expect(discardPrompt(page)).toHaveCount(0)
   await expect(dialog).toBeVisible()
   await expect(box('Entry')).toHaveValue('4394.12')
   await expect(box('Stop')).toHaveValue('4384.12')
   await expect(volume).toHaveValue('0.19')
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await dialog.getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
 
   // Nothing was written: no card on the day, no plan in the strip.
@@ -227,10 +231,9 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   await expect(box('Volume (lots)')).not.toHaveValue(sizedAtBid)
   await expect(box('Volume (lots)')).not.toHaveValue('')
 
-  // --- He has typed here, so Esc does nothing; «Close» closes. Nothing was written anywhere.
+  // --- He has typed here, so Esc asks; «Close» on the question closes it. Nothing was written anywhere.
   await page.keyboard.press('Escape')
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await discardPrompt(page).getByRole('button', { name: 'Close' }).click()
   await dialogClosed(page)
   await expect(page.locator('ol > li')).toHaveCount(0)
 
@@ -269,9 +272,12 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   await expect(line).toContainText('above Bid')
   await expect(box('Entry')).toHaveValue('4396.30')
   await expect(box('Stop')).toHaveValue('4390.00')
+  // A stop of his own: Esc asks, and «Keep editing» leaves every box as it was.
   await page.keyboard.press('Escape')
-  await expect(dialog).toBeVisible()
-  await dialog.getByRole('button', { name: 'Close' }).click()
+  await discardPrompt(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(discardPrompt(page)).toHaveCount(0)
+  await expect(box('Stop')).toHaveValue('4390.00')
+  await dialog.getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
 })
 
@@ -324,15 +330,15 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
 
   // --- Nothing was written by the press. Cancelled, nothing exists — and the calculator kept its numbers.
   await expect(cards).toHaveCount(0)
-  // The form holds the calculation, so neither a click beside it nor Esc closes it (D-538) — nor the calculator under it.
+  // A click beside the two never closes either (D-574). The form holds only what the press put there — none of it his
+  // edit — so Esc closes it at once; the calculator under it never heard that Esc and keeps its numbers.
   await page.mouse.click(5, 5)
-  await page.keyboard.press('Escape')
-  await page.keyboard.press('Escape')
   await expect(form).toHaveCount(1)
   await expect(inForm('Entry')).toHaveValue('4394.12')
-  await expect(calculator).toHaveCount(1)
-  await form.getByRole('button', { name: 'Cancel' }).click()
+  await page.keyboard.press('Escape')
   await expect(form).toHaveCount(0)
+  await expect(calculator).toHaveCount(1)
+  await expect(discardPrompt(page)).toHaveCount(0)
   await expect(cards).toHaveCount(0)
   await expect(strip.getByText(/^Nothing open/)).toBeVisible()
   await expect(inCalculator('Entry')).toHaveValue('4394.12')
@@ -364,7 +370,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await expect(form).toHaveCount(0)
   await expect(cards).toHaveCount(2)
 
-  await calculator.getByRole('button', { name: 'Close' }).click()
+  await calculator.getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
   await unfoldAll(page)
 

@@ -9,7 +9,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
 import { createCard } from '../repository/cards.ts'
 import { ignoreNews, listAllNewsIgnores } from '../repository/news-ignores.ts'
-import { createPriceAlert, deletePriceAlert, listAllPriceAlerts, markPriceAlertFired } from '../repository/price-alerts.ts'
+import { createPriceAlert, deletePriceAlert, expirePriceAlert, getPriceAlert, listAllPriceAlerts, markPriceAlertFired, rearmPriceAlert } from '../repository/price-alerts.ts'
 import { listAllTelegramSends, openTelegramSend } from '../repository/telegram-sends.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -73,6 +73,20 @@ describe('0032 across a restore', () => {
     // Pending when it was backed up: restored as failed, never sent days late (`data-integrity-reviewer`).
     expect(listAllTelegramSends(temp.db)).toEqual([{ ...send, state: 'failed', attempts: 2, next_at: null, error: 'restored from a backup before it was sent' }])
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  /** FIELD-1A (D-575, `data-integrity-reviewer`): an alert he ended comes back ended, not armed. */
+  it('brings an expired alert back expired', () => {
+    const { account, price, backUp, restore } = journal()
+    expect(expirePriceAlert(temp.db, account.id, price.id)).toBe(1)
+    const expired = getPriceAlert(temp.db, price.id)
+    const { name } = backUp()
+    rearmPriceAlert(temp.db, price.id, '2026-10-15', null)
+
+    restore(name)
+
+    expect(expired).toMatchObject({ state: 'expired', fired_at: null })
+    expect(listAllPriceAlerts(temp.db)).toEqual([expired])
   })
 
   /** A backup from before 0032 holds none of the three, and the journal is replaced as that file was (D-541's rule). */

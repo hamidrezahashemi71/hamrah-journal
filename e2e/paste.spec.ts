@@ -120,3 +120,62 @@ test('pasting text into the body still pastes text', async ({ page, context }) =
   await expect(body).toHaveValue('نیویورک بسته شد')
   await expect(page.locator('form img')).toHaveCount(0)
 })
+
+/**
+ * **«چسباندن تصویر»** (FIELD-1A item 5, D-577): the clipboard read on a press, for where `Ctrl+V` is not at hand. The
+ * first case is the real API — a real PNG written to the browser's clipboard, read back by the button — and the image
+ * then takes the picker's own path, so it is saved and served exactly as a pasted one.
+ */
+test('«Paste image» reads a screenshot off the clipboard into a #note, as a pasted one', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+  await openADay(page, 'Paste button')
+
+  await page.getByRole('button', { name: '#note' }).click()
+  await page.getByLabel('Note', { exact: true }).fill('یک نمودار از کلیپ‌بورد')
+  await page.evaluate(async (base64) => {
+    const bytes = Uint8Array.from(atob(base64), (character) => character.charCodeAt(0))
+    await navigator.clipboard.write([new ClipboardItem({ 'image/png': new Blob([bytes], { type: 'image/png' }) })])
+  }, PNG_BASE64)
+
+  await page.locator('[data-paste-image]').click()
+  await expect(page.locator('form img')).toHaveCount(1)
+  await page.getByRole('button', { name: 'Add Note' }).click()
+  await expect(page.getByRole('dialog')).toBeHidden()
+
+  await page.reload()
+  await unfoldAll(page)
+  const stored = page.locator('ol li img').first()
+  await expect(stored).toHaveAttribute('src', /^\/media\/\d{4}\/\d{2}\//)
+  await expect.poll(async () => stored.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0)
+})
+
+test('Ctrl+V into a #note body attaches the screenshot, as it does on an #analysis', async ({ page }) => {
+  await openADay(page, 'Paste into note')
+  await page.getByRole('button', { name: '#note' }).click()
+  await pasteImage(page, 'textarea')
+  await expect(page.locator('form img')).toHaveCount(1)
+})
+
+test('a refused clipboard is said in one line, and nothing is added', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator.clipboard, 'read', { configurable: true, value: () => Promise.reject(new DOMException('denied', 'NotAllowedError')) })
+  })
+  await openADay(page, 'Paste button denied')
+  await page.getByRole('button', { name: '#note' }).click()
+
+  await page.locator('[data-paste-image]').click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toHaveText('Clipboard access was not given.')
+  await expect(page.locator('form img')).toHaveCount(0)
+})
+
+/** The phone reaches the journal over plain http, where a browser offers no clipboard read: the picker is the way. */
+test('with no clipboard read in this browser, the button is not drawn and the picker stays', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(Clipboard.prototype, 'read', { configurable: true, value: undefined })
+  })
+  await openADay(page, 'Paste button absent')
+  await page.getByRole('button', { name: '#analysis' }).click()
+
+  await expect(page.getByRole('dialog').getByRole('button', { name: 'Add image' })).toBeVisible()
+  await expect(page.locator('[data-paste-image]')).toHaveCount(0)
+})

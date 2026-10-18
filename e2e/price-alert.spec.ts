@@ -1,7 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 import type { PriceAlert, PriceAlertInput } from '../shared/schemas/price-alert.ts'
-import { openADay } from './helpers.ts'
+import { discardPrompt, openADay } from './helpers.ts'
 import { accountOnPage } from './journal-api.ts'
 
 /**
@@ -33,6 +33,14 @@ async function stubAlerts(page: Page, refuse: string | null = null): Promise<Pri
     alerts.push(alert)
     return route.fulfill({ status: 201, json: alert })
   })
+  // «منقضی کردن» (D-575), as the server does it: an armed alert becomes expired, anything else is refused.
+  await page.route('**/api/price-alerts/accounts/*/*/expire', async (route: Route) => {
+    const index = alerts.findIndex((alert) => route.request().url().includes(`/${alert.id}/expire`))
+    const alert = alerts[index]
+    if (alert?.state !== 'armed') return route.fulfill({ status: 409, json: { refused: 'not-expirable' } })
+    alerts[index] = { ...alert, state: 'expired' }
+    return route.fulfill({ json: alerts[index] })
+  })
   return sent
 }
 
@@ -60,6 +68,31 @@ test('sets a price alert from the day view, and lists it as active', async ({ pa
   expect(accountId).not.toBe('')
 })
 
+/** FIELD-1A item 3 (D-575): that an expired alert never fires is `news-prices.integration.test.ts`'s; this is the list. */
+test('an active alert can be expired: it stays in the list, muted, and can be armed again', async ({ page }) => {
+  await stubAlerts(page)
+  await openADay(page, 'Price alert expire')
+
+  await page.locator('[data-price-alert-open]').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Symbol', { exact: true }).selectOption('XAUUSD')
+  await dialog.getByLabel('Price', { exact: true }).fill('3360.00')
+  await dialog.locator('[data-price-alert-save]').click()
+  await expect(dialog).toHaveCount(0)
+
+  const armed = page.locator('[data-price-alert="armed"]')
+  await expect(armed.locator('[data-price-alert-rearm]')).toHaveCount(0)
+  await armed.locator('[data-price-alert-expire]').click()
+
+  const expired = page.locator('[data-price-alert="expired"]')
+  await expect(expired).toContainText('XAUUSD ↑ 3360.00')
+  await expect(expired).toContainText('Expired')
+  await expect(expired.locator('[data-price-alert-expire]'), 'an expired alert cannot be expired again').toHaveCount(0)
+  await expect(expired.locator('[data-price-alert-rearm]')).toBeVisible()
+  expect(Number(await expired.evaluate((row) => getComputedStyle(row).opacity)), 'muted').toBeLessThan(1)
+  await expect(page.locator('[data-price-alert="armed"]')).toHaveCount(0)
+})
+
 test('a refusal is said under the price, and what was typed stays', async ({ page }) => {
   await stubAlerts(page, 'already-above')
   await openADay(page, 'Price refused')
@@ -72,9 +105,11 @@ test('a refusal is said under the price, and what was typed stays', async ({ pag
   await expect(dialog.getByRole('alert')).toHaveText('The Ask is already at or above this price.')
   await expect(dialog.getByLabel('Price', { exact: true })).toHaveValue('3300.00')
 
-  // A modal with a box filled (D-538): Esc does nothing; Cancel is the way out.
+  // A modal with a box filled (D-574): Esc asks first, and «Keep editing» keeps the price; Cancel is the way out.
   await page.keyboard.press('Escape')
-  await expect(dialog).toBeVisible()
+  await discardPrompt(page).getByRole('button', { name: 'Keep editing' }).click()
+  await expect(discardPrompt(page)).toHaveCount(0)
+  await expect(dialog.getByLabel('Price', { exact: true })).toHaveValue('3300.00')
   await dialog.getByRole('button', { name: 'Cancel' }).click()
   await expect(dialog).toHaveCount(0)
 })

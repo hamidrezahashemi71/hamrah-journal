@@ -49,7 +49,7 @@ test('the day takes a call and a change of it, and the calculator sizes by the c
   await expect(against.breakdown.locator('[data-weight-factor="news"]')).toContainText('unknown')
   await expect(against.breakdown).toContainText('Base risk 1.00%')
   await expect(against.breakdown.locator('[data-weighted-risk]')).toHaveText('0.50%')
-  await page.getByRole('dialog').getByRole('button', { name: 'Close' }).click()
+  await page.getByRole('dialog').getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
 
   // A change is a second call: the earlier stays, and the day reads as both, each at its time.

@@ -13,6 +13,9 @@ import { unwrap } from '../../app/useResource.ts'
 export interface DayCount {
   day: string
   count: number
+  /** The day's closed trades, and its net — null with none closed: the tab's tooltip and tint (D-573). */
+  closed_n: number
+  net_minor: number | null
 }
 
 export interface MonthView {
