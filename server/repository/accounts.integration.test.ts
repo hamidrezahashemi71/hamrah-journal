@@ -12,6 +12,8 @@ import {
 import { createCardImage } from './card-images.ts'
 import { createCard } from './cards.ts'
 import { addDayContext } from './day-contexts.ts'
+import { deleteCard as softDeleteCard } from './deleted-cards.ts'
+import { setReminderOfCard, writeReminder } from './reminders.ts'
 import { INSTANT, makeAccount, makeCard, makeImage, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 
@@ -331,7 +333,7 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard)
     createCardImage(temp.db, makeImage(otherCard.id))
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
   })
 
   /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
@@ -349,10 +351,29 @@ describe('countAccountChildren', () => {
     expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ contexts: 1 })
   })
 
+  /** Rule 6 (FIELD-1C): the reminders on his notes go with the account — done ones too, and those of a note in the bin. */
+  it('counts the reminders of the account’s cards, done and binned ones too, and none of another’s', () => {
+    const [mine, theirs] = [makeAccount(), makeAccount()]
+    createAccount(temp.db, mine)
+    createAccount(temp.db, theirs)
+    const note = (accountId: string) => createCard(temp.db, makeCard(accountId, { kind: 'NOTE', timeframe: null })).id
+    const input = { due_at: INSTANT, repeat: 'none' as const, channels: { browser: true, telegram: false } }
+    const [first, second, other] = [note(mine.id), note(mine.id), note(theirs.id)]
+    const done = setReminderOfCard(temp.db, first, input, INSTANT, () => testId('rem'))
+    writeReminder(temp.db, { ...done, status: 'done' }, 'pending')
+    setReminderOfCard(temp.db, first, input, INSTANT, () => testId('rem'))
+    setReminderOfCard(temp.db, second, input, INSTANT, () => testId('rem'))
+    softDeleteCard(temp.db, second, INSTANT)
+    setReminderOfCard(temp.db, other, input, INSTANT, () => testId('rem'))
+    expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ reminders: 3 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ reminders: 3 })
+    expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ reminders: 1 })
+  })
+
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
   })
 })
 

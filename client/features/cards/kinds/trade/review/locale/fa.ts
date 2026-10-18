@@ -7,7 +7,7 @@ import type en from './en.ts'
 /**
  * `FARSI_COPY_REVIEW.md` §48 — its seven questions **RULED by the owner, 2026-10-11**: «بدون ستاپ (به تشخیص خودم)»,
  * checklist lines that read for a long and a short alike, R17 as one list (the live guard's locale), «تا حدی»,
- * «بیش‌معامله‌گری» for overtrading, and the two blanks as proposed. The rows he was not asked about are still PROPOSED. Reused: «ستاپ» (§43), «پلن», «حد ضرر», «ساعت‌های مجاز» (§41), «افزایش حجم» and «لِگ» (§43); «بله» / «نه» are
+ * «بیش‌معامله‌گری» for overtrading, and the two blanks as proposed. The rows he was not asked about are still PROPOSED. Reused: «ستاپ» (§43), «پلن», «حد ضرر», «ساعت‌های مجاز» (§41), «افزایش حجم» and «پله» (§43, «لِگ» until §69); «بله» / «نه» are
  * his checklist's own. Setup names, `M15`, `EGAP`, `FVG`, `Follow-through`, rule ids and figures stay Latin.
  */
 const words: Words<typeof en> = {
@@ -15,7 +15,7 @@ const words: Words<typeof en> = {
     label: 'ستاپ',
     blank: 'انتخاب نشده',
     none: 'بدون ستاپ (به تشخیص خودم)',
-    inherited: 'از لِگ 1',
+    inherited: 'از پلهٔ 1',
   },
   checklist: { title: 'چک‌لیست ورود' },
   answer: { YES: 'بله', NO: 'نه', PARTLY: 'تا حدی', blank: 'پاسخ داده نشده' },

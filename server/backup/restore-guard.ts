@@ -7,7 +7,10 @@ import { putBackGuardSettings } from '../repository/guard-settings.ts'
 import { putBackNewsIgnore } from '../repository/news-ignores.ts'
 import { putBackPriceAlert } from '../repository/price-alerts.ts'
 import { putBackLeg, putBackLockDay } from '../repository/pyramid-facts.ts'
+import { putBackReminder } from '../repository/reminders.ts'
+import { clearTelegramPrefs, putBackTelegramPrefs } from '../repository/telegram-prefs.ts'
 import { putBackTelegramSend } from '../repository/telegram-sends.ts'
+import { putBackTelegramMute, putBackTelegramSkip } from '../repository/telegram-skips.ts'
 
 /**
  * **The live guard's rows, put back by a restore** (0018 onward) — moved out of `restore.ts` whole when 5L-D's three
@@ -31,4 +34,22 @@ export function putBackGuardRows(db: Db, journal: Backup): void {
   for (const row of journal.deleted_card_tickets ?? []) putBackDeletedTicket(db, row)
   for (const alert of journal.price_alerts ?? []) putBackPriceAlert(db, alert)
   for (const row of journal.news_ignores ?? []) putBackNewsIgnore(db, row)
+  putBackHygieneRows(db, journal)
+}
+
+/**
+ * **0035's rows** (FIELD-1C): a skip after its alert, a mute after its account, a reminder after its card — all went with
+ * their accounts a moment ago. A reminder's Telegram send still pending is put back as «ارسال نشد», as an alert's is:
+ * restored, it would go out now, late. A reminder whose time passed rings once, late, on the next tick — it is his, and
+ * nothing he set is dropped. His Telegram settings are replaced only by a file that holds them (D-584).
+ */
+function putBackHygieneRows(db: Db, journal: Backup): void {
+  for (const skip of journal.telegram_skips ?? []) putBackTelegramSkip(db, skip)
+  for (const mute of journal.telegram_mutes_today ?? []) putBackTelegramMute(db, mute)
+  for (const reminder of journal.reminders ?? []) {
+    putBackReminder(db, reminder.telegram_state === 'pending' ? { ...reminder, telegram_state: 'failed', telegram_next_at: null } : reminder)
+  }
+  if (journal.telegram_prefs === undefined) return
+  clearTelegramPrefs(db)
+  for (const row of journal.telegram_prefs) putBackTelegramPrefs(db, row)
 }

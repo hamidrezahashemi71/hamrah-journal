@@ -56,10 +56,11 @@ const insert = (db: Db, row: Record<string, unknown>): void => {
 const count = (db: Db): number => (db.prepare('SELECT COUNT(*) AS n FROM position_level_moves').get() as { n: number }).n
 
 describe('0034 on a journal that already exists', () => {
-  it('is the one after 0033, and the last', () => {
+  // "And the last" moved to 0035's own test when 0035 arrived (FIELD-1C).
+  it('is the one after 0033', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0033_day_contexts.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0033_day_contexts.sql')
   })
 
   it('keeps every account and card, and starts the table empty', () => {

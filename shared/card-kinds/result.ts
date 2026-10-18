@@ -58,6 +58,7 @@ export const resultKind = {
   /** A result is money: a second card would move the balance by it again. */
   copy: 'never',
   priceAlert: 'none',
+  reminder: 'none',
   /**
    * Its net: profit, less loss. **Never its own commission or swap** — they are already inside that net (D-223),
    * and counting them again would charge the exit deal's costs twice.

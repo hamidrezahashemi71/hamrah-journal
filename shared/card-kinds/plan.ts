@@ -85,6 +85,7 @@ export const planKind = {
   /** A plan may hold a pending order's ticket, and a trade is recorded from it: one intention, one card. */
   copy: 'never',
   priceAlert: 'offered',
+  reminder: 'none',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

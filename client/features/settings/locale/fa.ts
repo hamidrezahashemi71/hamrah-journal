@@ -8,7 +8,7 @@ import type en from './en.ts'
  * `FARSI_COPY_REVIEW.md` §54 (SET-1) — «تنظیمات» is the owner's own word, from the session's brief, and its four
  * questions were **RULED by him, 2026-10-12**: «نام‌های AI», «کنار گذاشتن» / «کنارگذاشته», «ورژن» for a version and for
  * its label, «پیش‌فرض برنامه». The rows he was not asked about follow those words and are still PROPOSED. Reused from approved sections: «ستاپ» (§43), «چک‌لیست ورود» (§48), «کارت», «حذف»,
- * «لِگ» (§43), «برنامهٔ خروج» (§43's «این ستاپ برنامهٔ خروج خودش را دارد»). `#analysis`, `#note`, `R:R` and every count
+ * «پله» (§43, «لِگ» until §69), «برنامهٔ خروج» (§43's «این ستاپ برنامهٔ خروج خودش را دارد»). `#analysis`, `#note`, `R:R` and every count
  * stay Latin and isolated; a setup's or a source's own name runs in its own direction.
  */
 const fa: Words<typeof en> = {
@@ -43,7 +43,7 @@ const fa: Words<typeof en> = {
     rrMinHint: 'اختیاری، مثلاً 1.00. به‌جای حداقل حساب کنار R:R محاسبه‌شده نشان داده می‌شود؛ هیچ‌وقت جلوی چیزی را نمی‌گیرد.',
     rrMinError: 'R:R بزرگ‌تر از 0 وارد کنید، مثلاً 1.00 — یا خالی بگذارید تا حداقل حساب به کار رود.',
     ownExit: 'برنامهٔ خروج خودش را دارد',
-    ownExitHint: 'در این صورت لِگ اولی که زیر حداقل R:R حساب باشد فقط به‌عنوان اطلاع نشان داده می‌شود، نه هشدار.',
+    ownExitHint: 'در این صورت پلهٔ اولی که زیر حداقل R:R حساب باشد فقط به‌عنوان اطلاع نشان داده می‌شود، نه هشدار.',
     checklist: 'چک‌لیست ورود',
     checklistHint: 'هر خط یک مورد؛ طوری بنویسید که هم برای خرید خوانده شود هم برای فروش. روی معامله به هر کدام بله یا نه جواب می‌دهید.',
     checklistError: 'هر خط حداکثر 120 نویسه است.',

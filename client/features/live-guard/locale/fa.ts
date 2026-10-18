@@ -17,7 +17,7 @@ import type en from './en.ts'
  * «پایان روز بروکر» (rollover). His two changes: the phone's is «نوتیفیکیشن تلفن» (§41's follow-up), and an account
  * with no recorder reads «بدون ثبت‌کننده», its reason clause dropped.
  * §43 — **APPROVED by the owner, 2026-10-11** (5L-B's dialog), around the four words he ruled before it: «پیرامید»
- * (a pyramid), «لِگ» (a leg), «افزایش حجم» (an add), and «سربه‌سر» for break-even, from §14. His one change here: R11 reads
+ * (a pyramid), «پله» (a leg — «لِگ» until §69, 2026-10-18), «افزایش حجم» (an add), and «سربه‌سر» for break-even, from §14. His one change here: R11 reads
  * «که طبق فرمول مجاز است».
  * §44 — PROPOSED (5L-B), around the two he ruled: «دلیل» (the reason he writes) and «ثبت خودکار معامله‌ها» (the switch).
  */
@@ -41,9 +41,9 @@ const words: Words<typeof en> = {
     R9: (used: string, budget: string): ReactNode =>
       sentence('ریسک مصرف‌شدهٔ امروز ', ltr(used), ' است — بیشتر از سقف ریسک روزانهٔ شما (', ltr(budget), ').'),
     R10: (symbol: string, leg: string): ReactNode =>
-      sentence(ltr(symbol), ': لِگ ', ltr(leg), ' باز شد در حالی که لِگ قبلی هنوز سربه‌سر نشده است.'),
+      sentence(ltr(symbol), ': پلهٔ ', ltr(leg), ' باز شد در حالی که پلهٔ قبلی هنوز سربه‌سر نشده است.'),
     R11: (symbol: string, leg: string, risk: string, allowed: string): ReactNode =>
-      sentence(ltr(symbol), ': ریسک لِگ ', ltr(leg), ' ', ltr(risk), ' است — بیشتر از ', ltr(allowed), ' که طبق فرمول مجاز است.'),
+      sentence(ltr(symbol), ': ریسک پلهٔ ', ltr(leg), ' ', ltr(risk), ' است — بیشتر از ', ltr(allowed), ' که طبق فرمول مجاز است.'),
     R12: (symbol: string, adds: string, max: string): ReactNode =>
       sentence(ltr(symbol), ': افزایش حجم ', ltr(adds), ' — حداکثر شما ', ltr(max), ' است.'),
     R13: (pnl: string, level: string): ReactNode =>
@@ -102,6 +102,13 @@ const words: Words<typeof en> = {
   telegramTest: 'ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند.',
   // «نادیده» is his own word (2026-10-14).
   news: { ignore: 'نادیده', ignored: 'نادیده گرفته شد — دوباره هشدار بده' },
+  muteToday: {
+    mute: 'ساکت کردن امروز',
+    muted: 'امروز ساکت',
+    hint: 'تا پایان روز بروکر، این هشدار به تلگرام فرستاده نمی‌شود. اینجا همچنان نشان داده می‌شود.',
+    undoHint: 'این هشدار دوباره به تلگرام فرستاده شود.',
+    notSent: (count: number): string => `${String(count)} پیام به تلگرام فرستاده نشد`,
+  },
   side: { LONG: 'خرید', SHORT: 'فروش' },
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
   guard: {
@@ -181,7 +188,7 @@ const words: Words<typeof en> = {
     rolloverHint: 'به ساعت سرور بروکر، مثلاً 23:55 یا 00:00. تا وقتی آن را نسنجیده‌اید غیرفعال است.',
     rolloverError: 'ساعت را مثل 23:55 وارد کنید.',
     maxAdds: 'حداکثر افزایش حجم در هر پیرامید',
-    maxAddsHint: '2 یعنی سه لِگ. خانهٔ خالی یعنی این قانون غیرفعال است.',
+    maxAddsHint: '2 یعنی سه پله. خانهٔ خالی یعنی این قانون غیرفعال است.',
     maxAddsError: 'عدد صحیحی بین 0 و 10 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن قانون خالی بگذارید.',
     ctxWith: 'وزن حجم هم‌جهت با کانتکست روز',
     ctxWithHint: 'خرید در روز صعودی، فروش در روز نزولی. 1.00 یعنی حجم کامل.',

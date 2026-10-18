@@ -98,6 +98,12 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_day_contexts_1: 'day_contexts.id — the context loop, one id once',
   // 0034 (STOP-HIST-1). In `journal.json`, pre-flighted by `levelMoveIssues` (backup-reviews.ts).
   sqlite_autoindex_position_level_moves_1: 'position_level_moves.id — the move loop, one id once',
+  // 0035 (FIELD-1C). All four tables are in `journal.json`, pre-flighted by `hygieneIssues` (backup-hygiene.ts);
+  // `telegram_prefs` keys on `INTEGER PRIMARY KEY` — the rowid, no index — and its one row is checked there too.
+  sqlite_autoindex_reminders_1: 'reminders.id — the 0035 loop, one id once',
+  uq_reminder_open_per_card: 'one open reminder per card — the 0035 loop, keyed on a card for every one not done',
+  sqlite_autoindex_telegram_skips_1: 'telegram_skips.alert_id, one skip per alert — the 0035 loop',
+  sqlite_autoindex_telegram_mutes_today_1: 'one mute per (account, broker day, rule, subject) — the 0035 loop',
   uq_level_move: 'one row per (account, position, stamp, kind, level), a NULL level one value — the move loop',
 }
 

@@ -19,6 +19,8 @@ export interface AccountChildCounts {
   price_alerts: number
   /** The days he gave a context (0033), a day changed twice counted once (§63 Q4); every call goes with the account. */
   contexts: number
+  /** The reminders on its notes (0035), done ones too: they go with the account (rule 6). */
+  reminders: number
 }
 
 export interface AccountInput {

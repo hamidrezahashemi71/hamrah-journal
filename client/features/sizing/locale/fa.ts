@@ -6,7 +6,7 @@ import type en from './en.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §43 — **APPROVED by the owner, 2026-10-11** (5L-B's dialog), around the words he ruled before
- * it: «حجم ورود بعدی» (the panel's heading), «پیرامید», «لِگ» (since §69, 2026-10-18: «پله», his ruling — one word everywhere), «افزایش حجم». His one change here: the stops «نگه می‌دارند»
+ * it: «حجم ورود بعدی» (the panel's heading), «پیرامید», «پله» (since §69, 2026-10-18 — «لِگ» before; his ruling: one word everywhere), «افزایش حجم». His one change here: the stops «نگه می‌دارند»
  * the profit lock, as the lock's own line says. `costUnknown` is §44's, approved 2026-10-11. From approved sections: «سقف ریسک روزانه», «ریسک مصرف‌شده»,
  * «باقی‌مانده», «حفظ سود», «معاملهٔ تازه باز نکنید» (§42), «حد ضرر», «سربه‌سر» (§14), «ژورنال», «نماد». Figures stay Latin.
  */

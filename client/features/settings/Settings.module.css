@@ -206,3 +206,25 @@
   padding: 0;
   border: 0;
 }
+
+/*
+ * Telegram's rules (FIELD-1C): twenty-eight ticks in dense columns — scanned, not read (UX rule 9). The rule's id leads
+ * each, Latin and in the secondary colour, so a rule is found by its R-code as the day view names it.
+ */
+.rules {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rules > legend {
+  margin-block-end: var(--space-2);
+}
+
+.ruleId {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

@@ -80,6 +80,14 @@ const words = {
   telegramTest: 'Hamrah journal - test message. Alerts of the levels you chose will arrive here.',
   /** «نادیده» on a release's row (5L-D): no more warnings about it today — and the way back. */
   news: { ignore: 'Ignore', ignored: 'Ignored — warn again' },
+  /** «ساکت کردن امروز» (FIELD-1C, §70): this rule and subject go to Telegram no more until the broker day ends. */
+  muteToday: {
+    mute: 'Mute today',
+    muted: 'Muted today',
+    hint: 'Stop sending this alert to Telegram until the broker day ends. It is still shown here.',
+    undoHint: 'Send this alert to Telegram again.',
+    notSent: (count: number): string => (count === 1 ? '1 message not sent to Telegram' : `${String(count)} messages not sent to Telegram`),
+  },
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },
   guard: {

@@ -19,6 +19,7 @@ export const noteKind = {
   entry: 'form',
   copy: 'whole',
   priceAlert: 'none',
+  reminder: 'offered',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

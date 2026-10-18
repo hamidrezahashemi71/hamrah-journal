@@ -8,6 +8,7 @@ import { BackupsPage } from '../features/backup/BackupsPage.tsx'
 import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
 import { CardClipboardContext, useCardClipboardState } from '../features/cards/copy/cardClipboard.ts'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
+import { RemindersProvider } from '../features/reminders/RemindersProvider.tsx'
 import { SettingsListsProvider } from '../features/settings/SettingsListsProvider.tsx'
 import { SettingsPage } from '../features/settings/SettingsPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
@@ -105,6 +106,8 @@ export function App() {
       <CardClipboardContext value={cardClipboard}>
       {/* The setups and AI sources, read once for every page that names one (SET-1) — and again after a restore. */}
       <SettingsListsProvider journal={restores}>
+      {/* His open #note reminders, for the sidebar, a note's bell and the browser's notification (FIELD-1C). */}
+      <RemindersProvider journal={restores}>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -145,6 +148,7 @@ export function App() {
         )}
       </div>
       </div>
+      </RemindersProvider>
       </SettingsListsProvider>
       </CardClipboardContext>
       </CalculatorRequests>

@@ -29,6 +29,9 @@ import { DayReviewSchema, DayReviewSnapshotSchema } from './day-review.ts'
 import { LevelMoveSchema } from './level-move.ts'
 import { NewsIgnoreSchema } from './news-ignore.ts'
 import { PriceAlertSchema } from './price-alert.ts'
+import { hygieneIssues } from './backup-hygiene.ts'
+import { ReminderSchema } from './reminder.ts'
+import { TelegramMuteSchema, TelegramPrefsRowSchema, TelegramSkipSchema } from './telegram-prefs.ts'
 import { TelegramSendSchema } from './telegram-send.ts'
 
 /**
@@ -132,6 +135,16 @@ const BackupShapeSchema = z.strictObject({
    * account. In the order they were written. A file from before 0034 holds none, and the journal is replaced as it was.
    */
   position_level_moves: z.array(LevelMoveSchema).optional(),
+  /**
+   * **His #note reminders, and what kept an alert from Telegram** (0035, FIELD-1C): optional likewise. Reminders cascade
+   * with their cards, skips with their alerts, mutes with their accounts. `telegram_prefs` is the journal's one row, or
+   * none when he never saved one: a file that holds the key replaces his settings; a file from before 0035 leaves
+   * them standing, as a file from before 0029 leaves his setups (D-584). The bot token is still in none of them.
+   */
+  reminders: z.array(ReminderSchema).optional(),
+  telegram_skips: z.array(TelegramSkipSchema).optional(),
+  telegram_prefs: z.array(TelegramPrefsRowSchema).optional(),
+  telegram_mutes_today: z.array(TelegramMuteSchema).optional(),
 })
 
 /**
@@ -165,6 +178,8 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of levelMoveIssues(backup.position_level_moves ?? [], accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0034
   const cardIds = new Set(backup.cards.map((card) => card.id))
   for (const issue of liveExtraIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0032
+  const alertIds = new Set((backup.alert_events ?? []).map((alert) => alert.id))
+  for (const issue of hygieneIssues(backup, accountIds, cardIds, alertIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0035
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)
 

@@ -66,13 +66,13 @@ describe('GET /api/live/accounts/:id/alerts', () => {
     openPush(temp.db, { ...unsent, alert_id: yesterday.id })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
     expect(answer.status).toBe(200)
-    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], ignored_news: [], guard: watching })
+    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching })
   })
 
   it('answers no alerts and the guard’s state for a quiet day', async () => {
     const { app, account } = journal({ state: 'absent', reason: 'terminal' })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
-    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' } })
+    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' } })
   })
 
   it('never answers another account’s alerts', async () => {
@@ -156,5 +156,36 @@ describe('«نادیده» on a high-impact release (5L-D)', () => {
     const { app, account } = journal()
     expect((await ignore(app, account.id, 'NFP', 'PUT')).status).toBe(404)
     expect((await ignore(app, testId('ghost'), '1001', 'PUT')).status).toBe(404)
+  })
+})
+
+describe('«ساکت کردن امروز» on an alert’s line (FIELD-1C, D-585)', () => {
+  const mute = (app: ReturnType<typeof journal>['app'], alertId: string, method: 'PUT' | 'DELETE') =>
+    app.request(`/api/live/alerts/${alertId}/mute-today`, { method })
+  const read = async (app: ReturnType<typeof journal>['app'], accountId: string) =>
+    ((await (await app.request(`/api/live/accounts/${accountId}/alerts?day=2026-10-12`)).json()) as { muted_today: unknown[] }).muted_today
+
+  it('mutes the stored alert’s rule and subject for its broker day, answers it with the day’s alerts, and undoes it', async () => {
+    const { app, account, fire } = journal()
+    const alert = fire({ rule: 'R13a', subject: '' })
+    expect(await (await mute(app, alert.id, 'PUT')).json()).toEqual({ muted_today: [{ broker_day: '2026-10-12', rule: 'R13a', subject: '' }] })
+    expect(await (await mute(app, alert.id, 'PUT')).json()).toEqual({ muted_today: [{ broker_day: '2026-10-12', rule: 'R13a', subject: '' }] })
+    expect(await read(app, account.id)).toEqual([{ broker_day: '2026-10-12', rule: 'R13a', subject: '' }])
+    expect(await (await mute(app, alert.id, 'DELETE')).json()).toEqual({ muted_today: [] })
+    expect(await read(app, account.id)).toEqual([])
+  })
+
+  it('answers each mute with its broker day, so a tab holding two broker days says which lines are muted', async () => {
+    const { app, account, fire } = journal()
+    const before = fire({ rule: 'R13a', subject: '', broker_day: '2026-10-11', broker_time: '2026-10-11T23:50:00' })
+    fire({ rule: 'R13a', subject: '', step: 1 })
+    await mute(app, before.id, 'PUT')
+    expect(await read(app, account.id)).toEqual([{ broker_day: '2026-10-11', rule: 'R13a', subject: '' }])
+  })
+
+  it('refuses an alert the journal does not hold', async () => {
+    const { app } = journal()
+    expect((await mute(app, testId('ghost'), 'PUT')).status).toBe(404)
+    expect((await mute(app, testId('ghost'), 'DELETE')).status).toBe(404)
   })
 })

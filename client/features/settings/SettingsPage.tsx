@@ -8,6 +8,7 @@ import { useSettingsLists } from './lists.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
 import { TelegramSection } from './telegram/TelegramSection.tsx'
+import { TelegramRulesSection } from './telegram-rules/TelegramRulesSection.tsx'
 import styles from './Settings.module.css'
 
 /**
@@ -38,6 +39,8 @@ export function SettingsPage() {
         <AiSourcesSection />
         {/* 5L-D part C: the third alert transport — the journal's own, not any one account's. */}
         <TelegramSection />
+        {/* FIELD-1C: which rules go to Telegram, and the minutes before the same alert goes again — journal rows. */}
+        <TelegramRulesSection />
         {/* FIELD-1B: how often an open #trade card reads the price once pressed — this browser's, not the journal's. */}
         <LiveQuoteSection />
       </div>

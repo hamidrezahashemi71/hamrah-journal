@@ -62,10 +62,14 @@ describe('migrations', () => {
       'price_alerts', // 0032
       'profit_lock_days', // 0021
       'pyramid_legs', // 0021
+      'reminders', // 0035
       'schema_migrations',
       'setup_checklist_items', // 0029
       'setups', // 0029
+      'telegram_mutes_today', // 0035
+      'telegram_prefs', // 0035
       'telegram_sends', // 0032
+      'telegram_skips', // 0035
     ])
   })
 
@@ -111,8 +115,10 @@ describe('migrations', () => {
       'idx_level_moves_position', // 0034
       'idx_price_alerts_account', // 0032
       'idx_pyramid_legs_day', // 0021
+      'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
       'uq_level_move', // 0034
+      'uq_reminder_open_per_card', // 0035
     ])
   })
 

@@ -24,6 +24,7 @@ import { createTelegramDelivery } from './telegram-delivery.ts'
 import { createTelegramSend, createTelegramStore } from './telegram.ts'
 import { createGuard } from './tick.ts'
 import { createToast } from './toast.ts'
+import { createReminderPass } from '../reminders/pass.ts'
 
 export interface LiveGuardWiring {
   readonly app: Hono
@@ -42,6 +43,8 @@ export interface LiveGuardWiring {
   readonly bars: BarsSource
   readonly stops: StopFileSource
   readonly newId: () => string
+  /** Where this journal is opened — a reminder's Telegram message links to its note's day there (FIELD-1C). */
+  readonly origin: string
   /** The day's first backup, as a write through the app takes it (5L-B, D-212). */
   readonly afterWrite: () => void
 }
@@ -51,9 +54,14 @@ export interface LiveGuardWiring {
  * ~250-line rule (WRAP-1). The one thing in the process that reads MetaTrader on a timer, by the owner's ruling of
  * 2026-10-08 for the live features only. It reads, judges and stores alerts; it never trades and blocks nothing.
  * Mounted beside `createApp` for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
- * Answers whether the loop runs, which the start-up lines print.
+ * Answers whether the guard runs, which the start-up lines print.
+ *
+ * **One loop, two passes** (FIELD-1C, D-588): the same tick first rings the #note reminders that are due — whether or
+ * not a guard runs, since a Telegram reminder rings whenever the journal service runs — then, when it is on, the guard.
+ * Still one timer (`loop.ts`), still no tick over another; a reminder pass that throws is reported and the guard's tick
+ * still runs.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, afterWrite }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -73,11 +81,22 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices })
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
-  app.route(TELEGRAM_PATH, telegramRoutes({ store, send, appLanguage }))
+  app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
   // The day's context the sizing reads (CTX-1): mounted whether the loop runs or not — the calculator sizes by it too.
   app.route(DAY_CONTEXT_PATH, dayContextRoutes({ db, now: () => new Date(), newId }))
   // Which days are news days (WRAP-2): the calendar file read, whether the loop runs or not.
   app.route(NEWS_DAYS_PATH, newsDayRoutes({ db, calendar }))
-  if (on) startGuardLoop(guard)
+  // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.
+  const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
+  startGuardLoop({
+    tick: async () => {
+      try {
+        reminders.tick(new Date())
+      } catch (cause: unknown) {
+        console.error(cause)
+      }
+      if (on) await guard.tick()
+    },
+  })
   return on
 }

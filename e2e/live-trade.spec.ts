@@ -82,7 +82,7 @@ async function liveDay(page: Page, name: string, guard: 'watching' | 'off' = 'wa
     return route.fulfill({ json: terminal.position })
   })
   await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({
-    json: { alerts: [], pushes: [], telegram: [], ignored_news: [], guard: guard === 'off' ? { state: 'off' } : watching(accountId, today) },
+    json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: guard === 'off' ? { state: 'off' } : watching(accountId, today) },
   }))
   await page.clock.install()
   await openDayOf(page, accountId, today)

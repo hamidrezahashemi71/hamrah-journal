@@ -220,8 +220,8 @@ describe('the images, rows and files', () => {
     writeFile(image.thumb_path ?? '')
     deleteCard(temp.db, card.id, DELETED_AT)
 
-    expect(countAccountChildren(temp.db, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0 })
-    expect(deleteAccount(temp.db, temp.mediaRoot, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0 })
+    expect(countAccountChildren(temp.db, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0 })
     expect(listFilesRecursively(temp.mediaRoot)).toEqual([])
   })
 })

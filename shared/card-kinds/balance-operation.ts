@@ -36,6 +36,7 @@ export const balanceOperationKind = {
   /** A deposit or a withdrawal is the broker's, and money. */
   copy: 'never',
   priceAlert: 'none',
+  reminder: 'none',
   /** The amount, with its own sign: it is what the broker's balance moved by. */
   balanceTerms: [{ column: 'amount_minor', sign: 1, whenAbsent: 'refuse' }],
   /** **Nothing** (D-340): a deposit is not a gain and a withdrawal is not a loss. */

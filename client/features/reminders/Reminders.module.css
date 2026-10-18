@@ -1,0 +1,131 @@
+/*
+ * «یادآور» (FIELD-1C): the fields in a note's form and in the dialog, the bell on a note, and the sidebar's list —
+ * dense, like the journal it sits in (UX rule 9). The tokens are the design system's; no colour of its own.
+ */
+.fields {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.when {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  font-size: var(--text-sm);
+}
+
+.choices > legend {
+  margin-block-end: var(--space-1);
+  color: var(--text-secondary);
+}
+
+.tick {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-1);
+}
+
+.note,
+.problem {
+  margin: 0;
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.problem {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+/* The bell on a note's header: quiet, a fact about the card. */
+.bell {
+  display: inline-flex;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.mark {
+  font-weight: 600;
+}
+
+/* The sidebar's list. */
+.list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: grid;
+  gap: 2px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+
+.item:hover {
+  background: var(--bg-hover);
+}
+
+.open {
+  display: flex;
+  gap: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  min-width: 0;
+}
+
+.due {
+  flex: none;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.line {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buttons {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.heading {
+  margin: var(--space-3) 0 var(--space-1);
+  padding: 0 var(--space-2);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.empty {
+  margin: 0;
+  padding: 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}

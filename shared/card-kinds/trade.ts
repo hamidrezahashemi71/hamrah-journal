@@ -150,6 +150,7 @@ export const tradeKind = {
   /** An execution is one execution: a second card would hold its ticket and count its costs twice. */
   copy: 'never',
   priceAlert: 'none',
+  reminder: 'none',
   /**
    * **Its own commission and swap move the balance** (R-b, owner's ruling, D-312). They are money that left the
    * account at the entry, and a `#result` carries only its exit deal's net, so without these the derived

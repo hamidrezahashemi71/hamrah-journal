@@ -4,6 +4,7 @@ import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
+import type { MutedToday, TelegramSkip } from '../../../shared/schemas/telegram-prefs.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { LiveAppType } from '../../../server/http/live-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
@@ -22,6 +23,10 @@ export interface AlertsAnswer {
   pushes: AlertPush[]
   /** What became of each alert sent to Telegram (5L-D part C). */
   telegram: TelegramSend[]
+  /** The alerts the gate kept from Telegram, and why (FIELD-1C) — counted on a collapsed line. */
+  telegram_skips: TelegramSkip[]
+  /** The rules and subjects he muted for the rest of their broker day — «ساکت کردن امروز» (FIELD-1C). */
+  muted_today: MutedToday[]
   /** The high-impact releases he marked «نادیده» on this account (5L-D). */
   ignored_news: string[]
   guard: GuardStatus
@@ -42,6 +47,13 @@ export async function setNewsIgnored(accountId: string, valueId: string, brokerD
   const route = live.accounts[':id'].news[':valueId'].ignore
   const param = { id: accountId, valueId }
   return unwrap<{ ignored_news: string[] }>(ignored ? await route.$put({ param, json: { broker_day: brokerDay } }) : await route.$delete({ param }))
+}
+
+/** «ساکت کردن امروز» on this alert's line, or taken back. Answers the day tab's mutes. */
+export async function setMutedToday(alertId: string, muted: boolean): Promise<{ muted_today: MutedToday[] }> {
+  const route = live.alerts[':alertId']['mute-today']
+  const param = { alertId }
+  return unwrap<{ muted_today: MutedToday[] }>(muted ? await route.$put({ param }) : await route.$delete({ param }))
 }
 
 export async function readAlerts(accountId: string, day: string, signal: AbortSignal): Promise<AlertsAnswer> {

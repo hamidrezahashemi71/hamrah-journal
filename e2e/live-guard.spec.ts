@@ -5,6 +5,8 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../shared/schemas/alert-push.ts'
+import type { MutedToday, TelegramSkip } from '../shared/schemas/telegram-prefs.ts'
+import type { TelegramSend } from '../shared/schemas/telegram-send.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { loss, postCard, todayAndYesterday } from './journal-api.ts'
 
@@ -39,11 +41,14 @@ const theAlerts = (accountId: string, day: string): AlertEvent[] => [
   alertOf(accountId, day, 4, { rule: 'R2', level: 3, subject: 'POSITION:386900001', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10 } }),
 ]
 
-async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus, pushes: AlertPush[] = []): Promise<{ asked: () => number }> {
+/** The Telegram side of the answer (FIELD-1C): read at every answer, so a test may change it between two reads. */
+interface TelegramSide { telegram: TelegramSend[]; telegram_skips: TelegramSkip[]; muted_today: MutedToday[] }
+
+async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus, pushes: AlertPush[] = [], side?: TelegramSide): Promise<{ asked: () => number }> {
   let asked = 0
   await page.route('**/api/live/accounts/*/alerts*', async (route: Route) => {
     asked += 1
-    await route.fulfill({ json: { alerts, pushes, telegram: [], ignored_news: [], guard } })
+    await route.fulfill({ json: { alerts, pushes, telegram: side?.telegram ?? [], telegram_skips: side?.telegram_skips ?? [], muted_today: side?.muted_today ?? [], ignored_news: [], guard } })
   })
   return { asked: () => asked }
 }
@@ -255,7 +260,7 @@ test('a card written behind the page appears without a reload, once the guard sa
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Guard records', NO_RULES)
   let guard: GuardStatus = watching(accountId, today)
-  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], ignored_news: [], guard } }))
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
   await openDayOf(page, accountId, today)
   await expect(page.locator('[data-guard="watching"]')).toBeVisible()
 
@@ -350,6 +355,61 @@ test('an alert that was not pushed breaks a run of repeats and stays in sight', 
   await expect(alone).toHaveCount(1)
   await expect(alone).toBeVisible()
   await expect(alone).toContainText('12:13R13a')
+})
+
+/**
+ * **The Telegram gate on the screen** (FIELD-1C, D-585, D-586): the run of R13a his screenshot had — one sent, four held
+ * back as repeats — says so on its line's tooltip, and «ساکت کردن امروز» on that line mutes it for the broker day, shows
+ * the badge, and undoes it from the same place. Every row stays in the page throughout: the screen never hides an alert.
+ */
+test('a run the gate held back counts its unsent messages, and its line mutes for today and undoes it', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard telegram', NO_RULES)
+  const alerts = [1, 2, 3, 4, 5].map((number) =>
+    alertOf(accountId, today, number, { rule: 'R13a', level: 2, subject: '', step: number, measured: { secured_minor: 61_200, lock_level_minor: 100_000, open_positions: 1 } }))
+  const [first, ...rest] = alerts as [AlertEvent, ...AlertEvent[]]
+  const side: TelegramSide = {
+    telegram: [{ alert_id: first.id, state: 'sent', attempts: 1, next_at: null, error: null, updated_at: first.occurred_at }],
+    telegram_skips: rest.map((alert) => ({ alert_id: alert.id, reason: 'repeat' as const, skipped_at: alert.occurred_at })),
+    muted_today: [],
+  }
+  const presses: string[] = []
+  await page.route('**/api/live/alerts/*/mute-today', async (route: Route) => {
+    presses.push(`${route.request().method()} ${route.request().url().split('/alerts/')[1] ?? ''}`)
+    side.muted_today = route.request().method() === 'PUT' ? [{ broker_day: first.broker_day, rule: 'R13a', subject: '' }] : []
+    await route.fulfill({ json: { muted_today: side.muted_today } })
+  })
+  await answerAlerts(page, alerts, watching(accountId, today), [], side)
+  await openDayOf(page, accountId, today)
+
+  const summary = page.locator('[data-alert-run="R13a"] summary')
+  await expect(summary).toHaveAttribute('title', '4 messages not sent to Telegram')
+  await expect(summary).toHaveAttribute('data-telegram-not-sent', '4')
+
+  const toggle = summary.locator('[data-mute-today]')
+  await expect(toggle).toHaveText('Mute today')
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('data-mute-today', 'on')
+  await expect(toggle).toHaveText('Muted today')
+  await expect(toggle).toHaveAttribute('aria-pressed', 'true')
+  // The press acted for the line, and did not open the run.
+  await expect(page.locator('[data-alert-run="R13a"] [data-alert]').first()).toBeHidden()
+  expect(presses).toEqual([`PUT ${first.id}/mute-today`])
+
+  await toggle.click()
+  await expect(toggle).toHaveAttribute('data-mute-today', 'off')
+  expect(presses).toEqual([`PUT ${first.id}/mute-today`, `DELETE ${first.id}/mute-today`])
+  await expect(page.locator('[data-alert-strip] [data-alert]')).toHaveCount(5)
+})
+
+/** A line that never reached Telegram — its level not chosen, or no Telegram — offers no mute. */
+test('a line that never reached Telegram has no mute button', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard no telegram', NO_RULES)
+  await answerAlerts(page, theAlerts(accountId, today), watching(accountId, today))
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-alert-strip] [data-alert]')).toHaveCount(4)
+  await expect(page.locator('[data-mute-today]')).toHaveCount(0)
 })
 
 test.describe('in Farsi', () => {

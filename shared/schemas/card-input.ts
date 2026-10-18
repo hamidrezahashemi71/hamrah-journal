@@ -6,6 +6,7 @@ import { CardRowSchema } from './card.ts'
 import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import { patchOf } from './patch.ts'
+import { ReminderInputSchema } from './reminder.ts'
 
 /**
  * **What a client may SEND**, as against what the table holds — `card.ts` is the row, this is the
@@ -95,6 +96,14 @@ const SYNC_ONLY_STOPS = {
  * one would be a number the app never computed sitting in the denominator of every risk percentage
  * that card ever shows. Written once, on create — which is why it is absent from the patch too.
  */
+/**
+ * **A #note's «یادآور», saved with the card** (FIELD-1C, plan dialog Q4, D-590): one request, one transaction — the card
+ * and its reminder are written together or not at all. Absent leaves the card's reminder as it is; null ends it
+ * («انجام شد», kept); a reminder sets it. Refused on a kind the registry does not offer it for (`offersReminder`).
+ * Not a column: the route takes it out before the card is written.
+ */
+const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
+
 export const CreateCardInputSchema = CardRowSchema.omit({
   id: true,
   sort_index: true,
@@ -123,7 +132,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   body: true,
   profit_minor: true,
   loss_minor: true,
-}).refine((input) => CARD_KINDS[input.kind].entry === 'form', {
+}).extend(CARD_REMINDER).refine((input) => CARD_KINDS[input.kind].entry === 'form', {
   // A kind only a sync writes (the `#balance` kind, 23B-4) has no form, so no request may create one (owner's ruling).
   path: ['kind'],
   message: 'this kind is written by a sync only',
@@ -194,7 +203,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   ...EXIT_FACTS,
   ...COPY_ORIGIN,
   ...EXCURSION,
-}))
+})).extend(CARD_REMINDER)
 
 /**
  * **The type of what a client SENDS — `z.input`, not `z.infer`.**

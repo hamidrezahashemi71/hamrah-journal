@@ -3,6 +3,10 @@ import { Hono } from 'hono'
 
 import { z } from 'zod'
 
+import { TelegramPrefsInputSchema } from '../../shared/schemas/telegram-prefs.ts'
+import { nowIsoWithOffset } from '../../shared/time.ts'
+import type { Db } from '../db/connection.ts'
+import { getTelegramPrefs, saveTelegramPrefs } from '../repository/telegram-prefs.ts'
 import { AppLanguageSchema, TelegramSettingsInputSchema, telegramView, type TelegramSettings } from '../../shared/schemas/telegram-settings.ts'
 import type { AppLanguageStore } from '../live/app-language.ts'
 import type { TelegramSend, TelegramStore } from '../live/telegram.ts'
@@ -14,8 +18,11 @@ import { languageOf, telegramTestLine } from '../live/telegram-text.ts'
  * **The token goes in and never comes out**: every answer is `telegramView`, which holds its last four characters and
  * nothing more. An empty token in a save keeps the one stored, so the page never has to hold it to change a level.
  */
-export function telegramRoutes({ store, send, appLanguage }: { store: TelegramStore; send: TelegramSend; appLanguage: AppLanguageStore }) {
+export function telegramRoutes({ db, now, store, send, appLanguage }: { db: Db; now: () => Date; store: TelegramStore; send: TelegramSend; appLanguage: AppLanguageStore }) {
   return new Hono()
+    /** Which rules never go to Telegram, and the dedupe window (FIELD-1C, D-584) — in the database, so backups carry them. */
+    .get('/prefs', (c) => c.json(getTelegramPrefs(db)))
+    .put('/prefs', zValidator('json', TelegramPrefsInputSchema), (c) => c.json(saveTelegramPrefs(db, c.req.valid('json'), nowIsoWithOffset(now()))))
     .get('/', (c) => c.json(telegramView(store.read())))
     .put('/', zValidator('json', TelegramSettingsInputSchema), (c) => {
       const input = c.req.valid('json')

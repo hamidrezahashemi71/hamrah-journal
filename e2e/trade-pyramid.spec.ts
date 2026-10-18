@@ -108,7 +108,7 @@ test.describe('in Farsi', () => {
   test('the leg line and the form’s two boxes read in Farsi with his words', async ({ page }) => {
     await twoLegs(page, 'Pyramid fa')
     const line = rowOf(page, 'Leg Bravo').locator('[data-pyramid-line]')
-    await expect(line).toContainText('پیرامید · لِگ')
+    await expect(line).toContainText('پیرامید · پلهٔ')
     await expect(line.locator('bdi')).toHaveText(['2'])
 
     await rowOf(page, 'Leg Bravo').getByRole('button', { name: 'ویرایش' }).click()
@@ -116,6 +116,6 @@ test.describe('in Farsi', () => {
     await expect(form.locator('[data-pyramid]')).toHaveValue('DEAL:900000001')
     await expect(form.locator('[data-pyramid] option').nth(1)).toHaveText('این معامله شروع آن است')
     await expect(form.locator('[data-pyramid-leg]')).toHaveValue('2')
-    await expect(form.getByText('1 یعنی لِگ اول، 2 یعنی اولین افزایش حجم.')).toBeVisible()
+    await expect(form.getByText('1 یعنی پلهٔ اول، 2 یعنی اولین افزایش حجم.')).toBeVisible()
   })
 })

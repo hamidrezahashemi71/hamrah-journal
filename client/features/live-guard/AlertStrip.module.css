@@ -82,8 +82,24 @@
  * «نادیده» on a release's row (5L-D): a quiet text button at the row's end, never louder than the sentence. The row's
  * grid gains a fourth column only where a toggle is.
  */
-.alert:has(> .toggle) {
+.alert:has(> .actions > .toggle) {
   grid-template-columns: auto auto 1fr auto;
+}
+
+/* A line's buttons, side by side in the fourth cell; an empty one takes no cell. */
+.actions {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+
+.actions:empty {
+  display: none;
+}
+
+/* «امروز ساکت»: the small muted badge — pressed, quieter than the line, never a colour (D-140). */
+.toggle.muted[aria-pressed='true'] {
+  border-style: dashed;
+  color: var(--text-secondary);
 }
 
 .toggle {

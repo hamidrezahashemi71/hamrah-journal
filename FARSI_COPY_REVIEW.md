@@ -1458,7 +1458,7 @@ stands beside the Windows one. `guard.noRecorder` now reads «این حساب ن
 نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.» The three `push.*` rows already said «به تلفن شما» and are unchanged.
 
 
-## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **APPROVED by the owner, 2026-10-11** (applied in 5L-B) — the sizing panel's four «لِگ» rows (`leg`, `earlier-leg`, `pyramid-unknown`, `allowed-unknown`) *changed, §69*: «پله», his ruling of 2026-10-18
+## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **APPROVED by the owner, 2026-10-11** (applied in 5L-B) — the sizing panel's four «لِگ» rows (`leg`, `earlier-leg`, `pyramid-unknown`, `allowed-unknown`) *changed, §69*: «پله», his ruling of 2026-10-18 — **and every other «لِگ» row below *changed, §69 Q1*: «پله» everywhere** (R10, R11, the max-adds hint, the trade's pyramid select, leg box and line, the day sync's add row; and the review's «از پلهٔ 1», §48, and Settings' own-exit hint, §54) — FIELD-1C applied it, 2026-10-18
 
 Shipped marked PROPOSED, as every section after the review has been — **around four words he ruled in the plan dialog
 (2026-10-11), which are not re-asked**: «پیرامید» for a *pyramid*, «لِگ» for a *leg*, «افزایش حجم» for an *add*, and
@@ -2681,7 +2681,7 @@ A hidden figure reads «••••» in both languages: a mark, not a word.
 
 **His answers (2026-10-18):** 1 — «2 معامله», no «بسته». 2 — yes, «منقضی‌شده» for both. 3 — the × stays «بستن». All as built; no code changed.
 
-## 69. Live price, live risk and the next add, in an open #trade card (FIELD-1B, D-578…D-581) — **PROPOSED, awaiting the owner's ruling**
+## 69. Live price, live risk and the next add, in an open #trade card (FIELD-1B, D-578…D-581) — **APPROVED by the owner, 2026-10-18** (his rulings in FIELD-1C's brief: Q1 «پله» everywhere; Q2 the two MetaTrader lines kept apart; Q3 «(12 ثانیه پیش)» stands)
 
 Under the trade's own lines, after «قیمت لحظه‌ای» is pressed. **His own words** from the brief and the plan dialog are
 marked so; the rest is proposed. `Bid`, `Ask` and `R` stay as MetaTrader and the journal name them; figures stay Latin;
@@ -2735,3 +2735,92 @@ panel's own sentences (§43, §44, §63), unchanged.
 2. A quote MetaTrader cannot give for this card (another account, a closed market) is said apart from an unreachable
    MetaTrader. Keep the two lines, or one line for both?
 3. The age reads «(12 ثانیه پیش)», «(1 دقیقه 5 ثانیه پیش)» past a minute. Fine?
+
+**His answers (2026-10-18, FIELD-1C's brief):** 1 — «پله» everywhere: the #trade card's pyramid line, form and hint, the
+guard's R10, R11 and max-adds hint, the day sync's add row, the trade review's «از پلهٔ 1» and Settings' own-exit hint now
+say «پله» (FIELD-1C applied it; §43's rows are marked). 2 — keep the two lines apart, as built. 3 — the age wording stands.
+Nothing else changed.
+
+## 70. Telegram hygiene and reminders on a #note (FIELD-1C, D-583…D-590) — **PROPOSED, awaiting the owner's ruling**
+
+**His own words from the brief** are marked so; the rest is proposed. «تلگرام», «سطح», «ساعت بروکر» and the rules' own
+words are §61's and the alerts' (§41–§63); «یادآور», «دیرکرد» and «ارسال نشد» are his. Rule ids, times and figures stay
+Latin. In `client/features/live-guard/locale/fa.ts` (`muteToday`), `client/features/settings/telegram-rules/locale/fa.ts`,
+`client/features/reminders/locale/fa.ts`, `client/features/accounts/locale/fa.ts` (`reminders`),
+`client/features/cards/deletion/locale/fa.ts` (`permanent.reminders`) and `shared/reminders/message.ts` (the Telegram
+message's two words — the server builds it, so they live beside it, not in a client locale: `scope-warden`).
+
+**On the day view's alert lines** (`muteToday`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `mute` — his words | the line's button, off | Mute today | ساکت کردن امروز |
+| `muted` — **PROPOSED** | the same button, pressed: the badge | Muted today | امروز ساکت |
+| `hint` — **PROPOSED** | its tooltip, off | Stop sending this alert to Telegram until the broker day ends. It is still shown here. | تا پایان روز بروکر، این هشدار به تلگرام فرستاده نمی‌شود. اینجا همچنان نشان داده می‌شود. |
+| `undoHint` — **PROPOSED** | its tooltip, pressed | Send this alert to Telegram again. | این هشدار دوباره به تلگرام فرستاده شود. |
+| `notSent(n)` — his words | a run's tooltip | 4 messages not sent to Telegram | 4 پیام به تلگرام فرستاده نشد |
+
+**Settings → Telegram's rules** (`telegram-rules`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` — **PROPOSED** | the section | Telegram: which alerts, how often | تلگرام: کدام هشدارها، هر چند وقت |
+| `intro` — **PROPOSED** | under it | Turning a rule off here stops only its Telegram message. The alert is still stored, shown on the day, and sent to Windows and the phone. | خاموش کردن یک قانون اینجا فقط پیام تلگرامش را قطع می‌کند. هشدار همچنان ثبت می‌شود، در روز نشان داده می‌شود و به ویندوز و تلفن می‌رود. |
+| `send` — his words | the ticks' legend | Send to Telegram | ارسال به تلگرام |
+| `repeat` — **PROPOSED** | the minutes box | Same alert again after (minutes) | تکرار همان هشدار پس از (دقیقه) |
+| `repeatHint` — **PROPOSED** | under it | The same alert for the same position — or the account — goes to Telegram once in this time, unless its figure changed. Level 3 always goes. 0 sends every one. | همان هشدار برای همان پوزیشن — یا حساب — در این مدت یک بار به تلگرام می‌رود، مگر رقمش عوض شده باشد. سطح 3 همیشه می‌رود. 0 یعنی همه فرستاده شوند. |
+| `repeatError` — **PROPOSED** | a box that does not read | Enter a whole number of minutes from 0 to 1440, like 30. | یک عدد صحیح دقیقه بین 0 و 1440 وارد کنید، مثلاً 30. |
+| `save` · `saving` · `saved` · `saveError` · `loadError` | | Save · Saving… · Saved. · Not saved. · These settings could not be read. | ذخیره · در حال ذخیره… · ذخیره شد. · ذخیره نشد. · این تنظیمات خوانده نشد. |
+
+The rules' short names (`rules`), each after its Latin id — **all PROPOSED**:
+
+| id | English | Farsi | id | English | Farsi |
+|---|---|---|---|---|---|
+| R1 | Daily loss | ضرر روزانه | R14 | Before the day ends | پیش از پایان روز |
+| R2 | Entry after the daily limit | ورود بعد از سقف ضرر روزانه | R15 | Day start | شروع روز |
+| R3 | No stop | بدون حد ضرر | R16 | Stop moved away | دور شدن حد ضرر |
+| R4 | Risk per trade | ریسک هر معامله | R17 | Trade still to do | کار ماندهٔ معامله |
+| R5 | Entry soon after a loss | ورود زود بعد از ضرر | R18 | Day summary | جمع‌بندی روز |
+| R6 | Trades per day | تعداد معامله‌های روز | R19 | Automatic recording | ثبت خودکار |
+| R7 | Outside your hours | بیرون از ساعت‌های مجاز | R20 | Both alternatives open | دو سناریوی جایگزین باز |
+| R8 | Drawdown | افت سرمایه | R21 | Chart picture | تصویر چارت |
+| R9 | Daily risk budget | سقف ریسک روزانه | R22 | News ahead | خبر پیش رو |
+| R10 | Add before break-even | افزایش حجم پیش از سربه‌سر | R23 | News window | بازهٔ خبر |
+| R11 | Risk of an add | ریسک پله | R24 | Price alert — his word | هشدار قیمت |
+| R12 | Max adds | حداکثر افزایش حجم | R25 | Against the day's context | خلاف کانتکست روز |
+| R13 | Profit lock | حفظ سود | R26 | No day context | بدون کانتکست روز |
+| R13a | Stops below the profit lock | حد ضررها زیر حفظ سود | R13b | Entry after the profit lock | ورود بعد از حفظ سود |
+
+**«یادآور» on a #note** (`reminders`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `button` / `title` — his word | the card's bell, the dialog | Reminder | یادآور |
+| `buttonHint` — **PROPOSED** | the bell's tooltip | Be reminded of this note later — in this browser, on Telegram, or both. | بعداً این یادداشت یادآوری شود — در همین مرورگر، در تلگرام، یا هر دو. |
+| `on` — **PROPOSED** | the form's tick | Remind me | یادآوری شود |
+| `date` · `time` · `timeHint` — **PROPOSED** | the fields | Date · Time · 24-hour, like 14:30 — your own clock. | تاریخ · ساعت · 24 ساعته، مثل 14:30 — به ساعت خودتان. |
+| `repeat` · `repeats` — **PROPOSED** | the choices | Repeat · Once / Every day / Weekdays (Mon–Fri) | تکرار · یک بار / هر روز / روزهای کاری (دوشنبه تا جمعه) |
+| `channels` · `browser` · `telegram` — **PROPOSED** | the channels | Remind me by · Browser notification · Telegram | یادآوری با · اعلان مرورگر · تلگرام |
+| `browserNote` — **PROPOSED** | under the browser tick | A browser notification comes only while the journal is open in this browser. | اعلان مرورگر فقط وقتی می‌آید که ژورنال در همین مرورگر باز باشد. |
+| `browserDenied` — **PROPOSED** | the same, the browser refused | This browser does not allow notifications, so only Telegram can remind you of it. | این مرورگر اجازهٔ اعلان نمی‌دهد، پس فقط تلگرام آن را یادآوری می‌کند. |
+| `problem.time` · `.past` · `.channel` — **PROPOSED** | a save refused | Enter a date and a time like 14:30. · That time has passed — choose a later one. · Choose at least one: the browser or Telegram. | تاریخ و ساعتی مثل 14:30 وارد کنید. · این زمان گذشته است — زمان دیرتری انتخاب کنید. · دست‌کم یکی را انتخاب کنید: مرورگر یا تلگرام. |
+| `save` · `saving` · `remove` · `error` — **PROPOSED** | the dialog | Save · Saving… · Remove the reminder · The reminder was not saved. | ذخیره · در حال ذخیره… · حذف یادآور · یادآور ذخیره نشد. |
+| `list` — his words | the sidebar's heading | Reminders | یادآورها |
+| `empty` — **PROPOSED** | the sidebar, none | No reminders. On a #note, press «Reminder». | یادآوری ندارید. روی یک #note، «یادآور» را بزنید. |
+| `snooze` — his words | the sidebar | 10 min later | 10 دقیقه بعد |
+| `done` — **PROPOSED** | the sidebar | Done | انجام شد |
+| `late` — his word | the bell, the sidebar, the message | late | دیرکرد |
+| `unsent` — his words | the bell, the sidebar | not sent to Telegram | ارسال نشد |
+| `bell(t)` — **PROPOSED** | the bell's tooltip | Reminder at 14:30 | یادآور ساعت 14:30 |
+| `notification` — **PROPOSED** | the browser notification's title | Hamrah — reminder | همراه — یادآور |
+| message — **PROPOSED** (`shared/reminders/message.ts`) | the Telegram message | 🔔 Reminder · Check the NFP plan (late) + the day's link | 🔔 یادآور · Check the NFP plan (دیرکرد) + پیوند روز |
+
+**The delete confirmations** (rule 6) — **PROPOSED**: the account's «این کار 3 یادآور را هم حذف می‌کند.» (It also deletes
+3 reminders.); a destroyed card's «یادآورش هم حذف می‌شود.» (Its reminder is deleted too.)
+
+**The questions:**
+1. The rules' short names above — right, or his own for any of them? (R5 «ورود زود بعد از ضرر» and R17 «کار ماندهٔ
+   معامله» are the least certain.)
+2. The Telegram message's word: «یادآور» or «یادآوری»?
+3. The sidebar lists the reminders of **every** account, soonest first — or only the open account's?
+4. «امروز ساکت» for the pressed badge — or «ساکت تا پایان روز»?

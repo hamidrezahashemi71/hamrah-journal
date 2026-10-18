@@ -195,6 +195,7 @@ function LossLines({ loss, cards }: { loss: PermanentLoss; cards: Card[] }) {
               )}
             </>
           )}
+      {loss.reminders > 0 && <p className={styles.line} data-reminders-line>{words.reminders(loss.reminders)}</p>}
       {movesBalance && <p className={styles.line}>{words.balance}</p>}
       <p className={styles.line} data-backups-line>
         {oldest === null

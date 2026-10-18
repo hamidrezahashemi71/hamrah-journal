@@ -3,17 +3,17 @@ import type { ReactNode } from 'react'
 import { formatMinor } from '../../../shared/money.ts'
 import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
-import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
-import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
+import { Actions, AlertRow, AlertSentence } from './AlertRow.tsx'
 import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
 import { collapseRepeats, sameAs, textOfNode } from './collapse.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
+import { MuteTodayToggle } from './MuteTodayToggle.tsx'
 import { NewsToggle } from './NewsToggle.tsx'
 import { useRecorded } from './recorded.ts'
 import { useDayGuard } from './dayGuard.tsx'
@@ -34,7 +34,9 @@ import styles from './AlertStrip.module.css'
  *   risk used is not known, why — and the profit lock's state. An account judged from the connector alone says so.
  * - **Today, the sizing panel as a fold** (5L-B2, `features/sizing/`): what the next entry may risk, from the same status.
  * - **Consecutive repeats of one alert are one row** (`collapse.ts`, PLAN-1): `22:21–22:25 · R13a ×5` and the sentence
- *   once, opening to the five rows. Display only — every row is still in the page, and nothing is written.
+ *   once, opening to the five rows. Display only — every row is still in the page, and nothing is written. Its tooltip
+ *   counts the rows the Telegram gate held back (FIELD-1C): «4 پیام به تلگرام فرستاده نشد».
+ * - **«ساکت کردن امروز» on a line that reached Telegram** (FIELD-1C, `MuteTodayToggle`), beside «نادیده».
  * - **Nothing at all** when this process runs no guard and the day has no alerts.
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
@@ -66,11 +68,15 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const budget = live ? budgetLines(data.guard, accountId, words, currency) : []
   const pushes = new Map(data.pushes.map((push) => [push.alert_id, push]))
   const sends = new Map(data.telegram.map((send) => [send.alert_id, send]))
+  const skipped = new Set(data.telegram_skips.map((skip) => skip.alert_id))
   const ignored = new Set(data.ignored_news)
   const lookouts = live ? lookoutLines(data.guard, accountId, words) : []
+  const mute = (alert: AlertEvent) => (
+    <MuteTodayToggle alert={alert} muted={data.muted_today} reachedTelegram={sends.has(alert.id) || skipped.has(alert.id)} words={words} onChanged={reload} />
+  )
   const row = (alert: AlertEvent) => (
     <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} send={sends.get(alert.id)} words={words} currency={currency}
-      action={<NewsToggle alert={alert} accountId={accountId} ignored={ignored} words={words} onChanged={reload} />} />
+      action={<><NewsToggle alert={alert} accountId={accountId} ignored={ignored} words={words} onChanged={reload} />{mute(alert)}</>} />
   )
 
   return (
@@ -108,13 +114,16 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
             const [first, last] = [run[0], run.at(-1)]
             if (first === undefined || last === undefined) return null
             if (run.length === 1) return row(first)
+            const notSent = run.filter((alert) => skipped.has(alert.id)).length
             return (
               <li key={first.id} data-alert-run={first.rule} data-alert-run-count={run.length}>
                 <details className={styles.run}>
-                  <summary className={styles.alert} data-alert-level={first.level}>
+                  <summary className={styles.alert} data-alert-level={first.level} data-telegram-not-sent={notSent}
+                    title={notSent === 0 ? undefined : words.muteToday.notSent(notSent)}>
                     <time className={styles.time} dir="ltr">{clockTime(first.occurred_at)}–{clockTime(last.occurred_at)}</time>
                     <span className={styles.rule} dir="ltr">{first.rule} ×{run.length}</span>
                     <AlertSentence alert={first} words={words} currency={currency} />
+                    <Actions>{mute(first)}</Actions>
                   </summary>
                   <ul className={styles.alerts}>
                     {run.map(row)}
@@ -127,42 +136,6 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       )}
     </section>
   )
-}
-
-/**
- * One alert as its row: when, which rule, and the figures — with the mark of one that did not reach his phone or
- * Telegram, and the row's own action (5L-D: «نادیده» on a release).
- */
-function AlertRow({ alert, push, send, words, currency, action }: {
-  alert: AlertEvent; push: AlertPush | undefined; send: TelegramSend | undefined; words: Words<typeof en>; currency: string; action: ReactNode
-}) {
-  const unsent = [pushNote(push, words), telegramNote(send, words)].filter((note) => note !== null)
-  return (
-    <li className={styles.alert} data-alert={alert.rule} data-alert-level={alert.level}>
-      <time className={styles.time} dir="ltr">{clockTime(alert.occurred_at)}</time>
-      <span className={styles.rule} dir="ltr">{alert.rule}</span>
-      <AlertSentence alert={alert} words={words} currency={currency} unsent={unsent.length === 0 ? null : <>{unsent.map((note, index) => <span key={index}>{index > 0 ? ' ' : ''}{note}</span>)}</>} />
-      {action}
-    </li>
-  )
-}
-
-/** An alert's sentence and what follows it — the same words on a row and on the line that stands for a run of them. */
-function AlertSentence({ alert, words, currency, unsent = null }: { alert: AlertEvent; words: Words<typeof en>; currency: string; unsent?: ReactNode }) {
-  return (
-    <span className={styles.text}>
-      {alertText(alert, words, currency)}
-      {alertNotes(alert, words, currency).map((note, index) => (
-        <span key={index} className={styles.note}> {note}</span>
-      ))}
-      <Unsent note={unsent} />
-    </span>
-  )
-}
-
-/** An alert that did not reach his phone says so, in the row's own weight: it is a fact about the alert, not a colour. */
-function Unsent({ note }: { note: ReactNode }) {
-  return note === null ? null : <span className={styles.unsent} data-push="unsent"> {note}</span>
 }
 
 /**

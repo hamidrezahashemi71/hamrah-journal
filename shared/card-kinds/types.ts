@@ -86,6 +86,11 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly priceAlert: 'offered' | 'none'
   /**
+   * **Whether a card of this kind can remind him later** (FIELD-1C, D-587). `offered`: «یادآور» on the card and in its
+   * form, and the server keeps one open reminder for it; `none`: neither. Only a #note, by the owner's brief.
+   */
+  readonly reminder: 'offered' | 'none'
+  /**
    * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
    * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a
    * `#trade` its own commission and swap, which until then the journal stored and left out of the balance it

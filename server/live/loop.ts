@@ -8,11 +8,12 @@ import type { Guard } from './tick.ts'
  * - **A tick never overlaps the one before it.** A slow MetaTrader read skips the ticks it runs through, so reads
  *   cannot pile up behind the connector's lock.
  * - **A tick that throws is reported and the loop goes on.** The guard must survive one bad answer.
- * - **Never started by a test.** Only `main.ts` calls this, and not when `HAMRAH_LIVE_GUARD=off`.
+ * - **Never started by a test.** Only `mount.ts` calls this, from `main.ts`. Since FIELD-1C (D-588) it runs whenever the
+ *   journal service runs: its tick rings the #note reminders, and — unless `HAMRAH_LIVE_GUARD=off` — the guard's.
  */
 export const TICK_MS = 5000
 
-export function startGuardLoop(guard: Guard, intervalMs: number = TICK_MS, report: (cause: unknown) => void = console.error): () => void {
+export function startGuardLoop(guard: Pick<Guard, 'tick'>, intervalMs: number = TICK_MS, report: (cause: unknown) => void = console.error): () => void {
   let running = false
   const timer = setInterval(() => {
     if (running) return

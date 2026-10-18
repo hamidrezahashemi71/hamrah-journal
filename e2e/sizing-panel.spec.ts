@@ -38,7 +38,7 @@ const watching = (accountId: string, day: string, budget: BudgetStatus | null, s
 })
 
 async function answerGuard(page: Page, guard: GuardStatus): Promise<void> {
-  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], ignored_news: [], guard } }))
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
 }
 
 /** The panel, opened, with gold picked. `type` fills one of its three price boxes. */

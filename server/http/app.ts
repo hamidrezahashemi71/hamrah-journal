@@ -6,8 +6,7 @@ import {
   CreateAccountInputSchema,
   UpdateAccountInputSchema,
 } from '../../shared/schemas/account.ts'
-import { CreateCardInputSchema, NO_RECORDED_STOPS, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
-import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
+import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { DailyBackup } from '../backup/daily.ts'
 import type { BuildIdentity } from '../build-id.ts'
 import { BackupRefused } from '../backup/refusal.ts'
@@ -22,12 +21,13 @@ import { openingBalanceCards } from '../../shared/reconcile/opening-balance-card
 import * as cards from '../repository/cards.ts'
 import * as instruments from '../repository/instruments.ts'
 import { listAccountsWithBalance } from './account-balance.ts'
-import { balanceAtPlan } from './balance-at-plan.ts'
 import { backupRoutes } from './backups.ts'
+import { cardWriteRoutes } from './card-write-routes.ts'
 import { clockNoticeRoutes } from './clock-notice.ts'
 import { accountRoutes } from './account-routes.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
 import { planRoutes } from './plans.ts'
+import { reminderRoutes } from './reminder-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
 import { healthRoutes } from './health.ts'
 import {
@@ -225,60 +225,8 @@ export function createApp({
       })
     })
 
-    /**
-     * The position columns ride in on the spread rather than being named one by one, which is
-     * what keeps a column added in a future migration out of this route entirely: they are
-     * already parsed, already defaulted to null by `CardRowSchema`, and this layer holds no rules
-     * about them. Only the four the server owns or defaults are written out below.
-     */
-    .post('/api/cards', zValidator('json', CreateCardInputSchema), (c) => {
-      const input = c.req.valid('json')
-      const at = stamp()
-      const day = input.day ?? localDay(now())
-
-      const card = cards.createCard(db, {
-        ...input,
-        day,
-        occurred_at: input.occurred_at ?? at,
-        timeframe: input.timeframe ?? null,
-        body: input.body ?? '',
-        profit_minor: input.profit_minor ?? null,
-        loss_minor: input.loss_minor ?? null,
-        balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-        deleted_at: null, settles_card_id: null, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
-        sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
-        id: newId(),
-        created_at: at,
-        updated_at: at,
-      })
-      return c.json(card, 201)
-    })
-
-    /**
-     * Patch a card. Moving one to another day re-positions it at the END of that day
-     * (SPEC.md §5) — otherwise it would keep the index it held in its old day and collide with
-     * whatever already sits there.
-     */
-    .patch('/api/cards/:id', zValidator('json', UpdateCardInputSchema), (c) => {
-      const id = c.req.param('id')
-      const patch = c.req.valid('json')
-
-      const current = cards.getCard(db, id)
-      if (current === null) return c.json(notFound, 404)
-
-      const movedTo = patch.day !== undefined && patch.day !== current.day ? patch.day : null
-      const withPosition: cards.CardUpdate =
-        movedTo === null
-          ? patch
-          : {
-              ...patch,
-              sort_index: nextSortIndex(cards.getMaxSortIndex(db, current.account_id, movedTo)),
-            }
-
-      const updated = cards.updateCard(db, id, withPosition, stamp())
-      return updated === null ? c.json(notFound, 404) : c.json(updated)
-    })
-
+    /** Writing a card — and a #note's reminder with it, in one transaction — `card-write-routes.ts` (FIELD-1C). */
+    .route('/api', cardWriteRoutes({ db, now, newId }))
     /** Deleting a card (and its counts), restoring it, and a day's deleted cards — `deleted-cards.ts` (14e, D-218). */
     .route('/api', deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }))
     /** The one-time notice that the broker's clock moved — `clock-notice.ts` (23B-4). */
@@ -289,6 +237,8 @@ export function createApp({
     .route('/api', accountRoutes({ db, now }))
     /** The Settings page's two lists, setups and AI sources — `settings-routes.ts` (SET-1, 0029). */
     .route('/api', settingsRoutes({ db, now, newId }))
+    /** His #note reminders: the sidebar's list, set, snooze and done — `reminder-routes.ts` (FIELD-1C, D-587). */
+    .route('/api', reminderRoutes({ db, now, newId }))
 
     /**
      * Attach an image to a card. The competitive claim of the whole app runs through here

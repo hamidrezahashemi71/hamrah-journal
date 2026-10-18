@@ -90,6 +90,7 @@ const fa = {
     settledByDeleted: (count: number): ReactNode =>
       sentence(ltr(String(count)), ' کارت نتیجهٔ حذف‌شده هم مال همین معامله است؛ اگر بازگردانی شود، بدون این پیوند برمی‌گردد.'),
     balance: 'موجودی تغییر نمی‌کند: از وقتی این کارت را حذف کردید، دیگر در آن حساب نمی‌شود.',
+    reminders: (count: number): string => (count === 1 ? 'یادآورش هم حذف می‌شود.' : `${String(count)} یادآورش هم حذف می‌شوند.`),
     // Proposed for the owner's ruling — `FARSI_COPY_REVIEW.md` §21 (day 17 §3).
     manyTitle: (count: number): string => `${count} کارت برای همیشه حذف شوند؟`,
     manyImages: (cards: number, images: number): ReactNode =>

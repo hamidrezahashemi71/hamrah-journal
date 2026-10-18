@@ -104,6 +104,8 @@ const en = {
     priceAlerts: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'price alert')), '.'),
     /** The days he gave a context (0033), counted in days — a day changed twice is one (§63 Q4). */
     contexts: (count: number): ReactNode => sentence(createElement('strong', null, describe(count, 'day')), count === 1 ? ' has a day context; it is deleted too.' : ' have a day context; they are deleted too.'),
+    /** FIELD-1C — `FARSI_COPY_REVIEW.md` §70, PROPOSED: the reminders on its notes (rule 6). */
+    reminders: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'reminder')), '.'),
     error: 'Could not delete the account.',
   },
 }

@@ -184,6 +184,18 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Display only, stored nowhere.** No card, result, leg, guard row or figure the journal derives reads any of it. The
 >   card's recorded risk and R stay on the stop when set (D-299, Addendum B §3). Not in the toolbar, not on a plan, not
 >   on a closed trade, and not in any statistic or aggregate: "Still OUT" above is unchanged.
+>
+> **FIELD-1C (owner's brief and plan-dialog rulings, 2026-10-18; D-583…D-590)** — Telegram hygiene, and reminders on a
+> `#note`. Journal-side only: no recorder change, no connector change, nothing placed.
+> - **IN**: per rule, «ارسال به تلگرام» on or off in Settings; «ساکت کردن امروز» on an alert's line, to the broker
+>   day's end; the same alert to Telegram at most once in N minutes (default 30) unless its figure changed, level 3
+>   exempt. Every one of them holds back the **Telegram message only** — the alert is stored, shown, toasted and pushed
+>   as before, and a held-back message is counted on its line.
+> - **IN**: «یادآور» on a `#note` — a time on his clock, once / daily / weekdays (Mon–Fri), by the browser and/or
+>   Telegram; snooze 10 min and done in the sidebar's «یادآورها»; the bell on the note; late («دیرکرد») and «ارسال نشد»
+>   said, never dropped. A reminder is **not an alert**: not in `alert_events`, the day review, day.md or any count.
+> - **Still OUT**: reminders on any other kind; a calendar of reminders; anything the reminder or a mute does to a
+>   trade, an order or the guard's own rules.
 
 ### The advisory-only rule — the one home of this rule
 

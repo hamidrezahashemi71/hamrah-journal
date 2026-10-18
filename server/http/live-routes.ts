@@ -9,10 +9,11 @@ import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { listAlertsOfDay } from '../repository/alert-events.ts'
+import { getAlert, listAlertsOfDay } from '../repository/alert-events.ts'
 import { listPushesOfDay } from '../repository/alert-pushes.ts'
 import { ignoreNews, listIgnoredNews, unignoreNews } from '../repository/news-ignores.ts'
 import { listTelegramSendsOfDay } from '../repository/telegram-sends.ts'
+import { listMutedTodayOfDay, listTelegramSkipsOfDay, muteToday, unmuteToday } from '../repository/telegram-skips.ts'
 import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
 
 /**
@@ -33,10 +34,28 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       const { day } = c.req.valid('query')
       // `pushes`: what became of each level-2 and level-3 alert on its way to his phone (0019). A level-1 alert has none.
       // `telegram`: the same for Telegram (0032), and `ignored_news` the releases he marked «نادیده» (5L-D).
+      // `telegram_skips` the alerts the gate held back, and `muted_today` the lines he muted for their broker day (FIELD-1C).
       return c.json({
         alerts: listAlertsOfDay(db, id, day), pushes: listPushesOfDay(db, id, day), telegram: listTelegramSendsOfDay(db, id, day),
+        telegram_skips: listTelegramSkipsOfDay(db, id, day), muted_today: listMutedTodayOfDay(db, id, day),
         ignored_news: listIgnoredNews(db, id), guard: status(),
       })
+    })
+    /**
+     * «ساکت کردن امروز» (FIELD-1C, D-585): this alert's rule and subject go to Telegram no more until its broker day ends.
+     * The key is read from the stored alert, never from the page. Answers the day tab's mutes, as the alerts read does.
+     */
+    .put('/alerts/:alertId/mute-today', (c) => {
+      const alert = getAlert(db, c.req.param('alertId'))
+      if (alert === null) return c.json({ error: 'not found' } as const, 404)
+      muteToday(db, alert, nowIsoWithOffset(now()))
+      return c.json({ muted_today: listMutedTodayOfDay(db, alert.account_id, alert.day) })
+    })
+    .delete('/alerts/:alertId/mute-today', (c) => {
+      const alert = getAlert(db, c.req.param('alertId'))
+      if (alert === null) return c.json({ error: 'not found' } as const, 404)
+      unmuteToday(db, alert)
+      return c.json({ muted_today: listMutedTodayOfDay(db, alert.account_id, alert.day) })
     })
     /** «نادیده»: R22 and R23 say nothing more about this release (5L-D). The broker day is the release's, for reading. */
     .put('/accounts/:id/news/:valueId/ignore', zValidator('json', z.strictObject({ broker_day: LocalDaySchema })), (c) => {

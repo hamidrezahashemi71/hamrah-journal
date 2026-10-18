@@ -1,3 +1,4 @@
+import { monthHash } from '../../shared/routes-hash.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { isMonth } from '../features/journal/month.ts'
 
@@ -69,12 +70,9 @@ export function parseRoute(hash: string): Route {
   return { name: 'month', accountId, month, day }
 }
 
-/** The inverse: build a hash for a route. The only place URLs are assembled. */
+/** The inverse: build a hash for a route. The only place URLs are assembled — a day's through `shared/routes-hash.ts`, which a reminder's message uses too. */
 export function routeToHash(route: Route): string {
-  if (route.name === 'month') {
-    const suffix = route.day === null ? '' : `?day=${route.day}`
-    return `#/accounts/${route.accountId}/${route.month}${suffix}`
-  }
+  if (route.name === 'month') return monthHash(route.accountId, route.month, route.day)
   if (route.name === 'terminal') return '#/terminal'
   if (route.name === 'archived') return '#/archived'
   if (route.name === 'backups') return '#/backups'

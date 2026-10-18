@@ -9,6 +9,7 @@ import type { Db } from '../db/connection.ts'
 import * as accounts from '../repository/accounts.ts'
 import { countImagesByCard } from '../repository/card-images.ts'
 import { getCard } from '../repository/cards.ts'
+import { countRemindersOfCard } from '../repository/reminders.ts'
 import {
   countLinkedCards,
   countSettlingCards,
@@ -124,6 +125,7 @@ export function deletedCardRoutes({ db, now, newId, mediaRoot, backupsRoot }: De
         images: countImagesByCard(db, id),
         linked: countLinkedCards(db, id),
         settled: countSettlingCards(db, id),
+        reminders: countRemindersOfCard(db, id),
         backups: backupsHoldingCard(backupsRoot, id),
       })
     })

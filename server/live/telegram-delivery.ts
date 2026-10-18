@@ -4,7 +4,18 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nameWithoutLogin } from '../domain/day-export/names.ts'
 import { getAccount } from '../repository/accounts.ts'
-import { countTelegramTry, dueTelegramSends, markTelegramFailed, markTelegramSent, openMissingTelegramSends, openTelegramSend } from '../repository/telegram-sends.ts'
+import { telegramGate } from '../../shared/live-guard/notify/telegram-gate.ts'
+import { getTelegramPrefs } from '../repository/telegram-prefs.ts'
+import {
+  countTelegramTry,
+  dueTelegramSends,
+  lastTelegramSentOfKey,
+  listAlertsAwaitingTelegram,
+  markTelegramFailed,
+  markTelegramSent,
+  openTelegramSend,
+} from '../repository/telegram-sends.ts'
+import { isMutedToday, recordTelegramSkip } from '../repository/telegram-skips.ts'
 import type { AppLanguageStore } from './app-language.ts'
 import type { TelegramSend, TelegramStore } from './telegram.ts'
 import { languageOf, telegramLine } from './telegram-text.ts'
@@ -15,6 +26,8 @@ import { languageOf, telegramLine } from './telegram-text.ts'
  *
  * - **Only an alert stored on this tick is opened**, and only of a level he chose (default 2 and 3): turning Telegram
  *   on never sends the day's older alerts.
+ * - **Each one passes the gate first** (FIELD-1C, D-586): a rule he muted, a line he muted for today, or the same figure
+ *   again inside his window is recorded as a skip instead — never silently — and level 3 is never held back as a repeat.
  * - **The request is not awaited.** A slow proxy holds nothing up: the toast and the queue are written on this tick
  *   whatever Telegram does.
  * - **A try is counted before it goes out** (`telegram_sends`), with its retry's time ten seconds on. A failed first try
@@ -55,15 +68,38 @@ export function createTelegramDelivery(deps: {
     return [`Hamrah L${String(level)} - ${name}`, ...alerts.map((alert) => telegramLine(alert, language, account.currency))].join('\n')
   }
 
+  /** The sentence the message would carry, in English whatever he reads it in: a change of language is not a new figure. */
+  function figureOf(alert: AlertEvent): string {
+    const account = getAccount(deps.db, alert.account_id)
+    return telegramLine(alert, 'en', account?.currency ?? '')
+  }
+
+  /** A send or a skip for each alert that has neither, oldest first, so a repeat inside one tick sees the one before it. */
+  function decide(alerts: readonly AlertEvent[], at: string): void {
+    const prefs = getTelegramPrefs(deps.db)
+    const ordered = [...alerts].sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at) || a.id.localeCompare(b.id))
+    for (const alert of ordered) {
+      const last = lastTelegramSentOfKey(deps.db, alert)
+      const verdict = telegramGate(
+        { rule: alert.rule, level: alert.level, occurredUnix: Math.floor(Date.parse(alert.occurred_at) / 1000), figure: figureOf(alert) },
+        prefs,
+        isMutedToday(deps.db, alert),
+        last === null ? null : { occurredUnix: Math.floor(Date.parse(last.occurred_at) / 1000), figure: figureOf(last) },
+      )
+      if (verdict === 'send') openTelegramSend(deps.db, alert.id, at)
+      else recordTelegramSkip(deps.db, alert.id, verdict, at)
+    }
+  }
+
   return {
     deliver({ fired, now }) {
       const settings = deps.store.read()
       if (settings === null) return
       const at = nowIsoWithOffset(now)
       const nowUnix = Math.floor(now.getTime() / 1000)
-      for (const alert of fired) if (settings.levels.includes(alert.level)) openTelegramSend(deps.db, alert.id, at)
-      // And any recent one a stopped process left without its row — a minute back, never the day (as the pushes do).
-      openMissingTelegramSends(deps.db, settings.levels, nowUnix - MISSING_WITHIN_SECONDS, at)
+      decide(fired.filter((alert) => settings.levels.includes(alert.level)), at)
+      // And any recent one a stopped process left undecided — a minute back, never the day (as the pushes do).
+      decide(listAlertsAwaitingTelegram(deps.db, settings.levels, nowUnix - MISSING_WITHIN_SECONDS), at)
 
       const due = dueTelegramSends(deps.db, nowUnix).filter(({ send }) => !inFlight.has(send.alert_id))
       const byAccount = new Map<string, { alerts: AlertEvent[]; tries: Map<string, number> }>()

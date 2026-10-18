@@ -28,6 +28,9 @@ import { newestBackup, readBackupJournal, writeBackup, type StoredBackup } from 
 import { listAllNewsIgnores } from '../repository/news-ignores.ts'
 import { listAllPriceAlerts } from '../repository/price-alerts.ts'
 import { listAllTelegramSends } from '../repository/telegram-sends.ts'
+import { listAllReminders } from '../repository/reminders.ts'
+import { listAllTelegramPrefs } from '../repository/telegram-prefs.ts'
+import { listAllTelegramMutes, listAllTelegramSkips } from '../repository/telegram-skips.ts'
 /**
  * Taking a backup.
  *
@@ -84,6 +87,10 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     telegram_sends: listAllTelegramSends(db),
     day_contexts: listAllDayContexts(db),
     position_level_moves: listAllLevelMoves(db), // 0034
+    reminders: listAllReminders(db), // 0035
+    telegram_skips: listAllTelegramSkips(db),
+    telegram_prefs: listAllTelegramPrefs(db),
+    telegram_mutes_today: listAllTelegramMutes(db),
   })
 }
 

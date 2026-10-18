@@ -1,0 +1,105 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { accountByApi, openDayOf } from './account-api.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+
+/**
+ * **«یادآور» on a #note** (FIELD-1C, D-587…D-590), against the real server: its loop runs the reminder pass in a test
+ * run too (the guard's half is off, D-386), so a reminder set two seconds ahead really rings. The browser's
+ * Notification is a stand-in recording what it was asked to show — whether it was allowed is the test's to say.
+ */
+const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+
+/** The page's Notification, replaced before any script runs: `granted` or `denied`, and every one shown, kept. */
+async function notifications(page: Page, permission: 'granted' | 'denied'): Promise<void> {
+  await page.addInitScript((answer) => {
+    const shown: [string, string][] = []
+    Object.assign(window, { __shown: shown })
+    class Stand {
+      static permission = answer
+      static requestPermission = (): Promise<string> => Promise.resolve(answer)
+      constructor(title: string, options: { body: string }) { shown.push([title, options.body]) }
+    }
+    Object.defineProperty(window, 'Notification', { value: Stand, configurable: true })
+  }, permission)
+}
+const shown = (page: Page): Promise<[string, string][]> => page.evaluate(() => (window as unknown as { __shown: [string, string][] }).__shown)
+
+async function aNote(page: Page, accountId: string, day: string, body: string): Promise<string> {
+  return (await postCard(page, { account_id: accountId, kind: 'NOTE', day, body })).id
+}
+
+test('a reminder set in a new note’s form is saved with it: the bell, the sidebar, no snooze before it rings, and done', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Reminder form', NO_RULES)
+  await openDayOf(page, accountId, today)
+  // The sidebar lists every account's reminders, and this run's other tests leave theirs: this note's line is the one.
+  const sidebar = page.locator('[data-sidebar-reminders]')
+  const item = sidebar.locator('[data-reminder-item]').filter({ hasText: `Check the NFP plan before 16:30 ${accountId.slice(0, 8)}` })
+  await expect(item).toHaveCount(0)
+
+  await page.locator('body').click({ position: { x: 1, y: 1 } })
+  await page.keyboard.press('5')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Note').fill(`Check the NFP plan before 16:30 ${accountId.slice(0, 8)}\nand the rest`)
+  await dialog.locator('[data-reminder-on]').check()
+  await dialog.locator('[data-reminder-telegram]').uncheck()
+  await page.keyboard.press('Control+Enter')
+  await expect(dialog).toHaveCount(0)
+
+  await expect(page.locator('[data-reminder-bell="pending"]')).toHaveCount(1)
+  await expect(item).toHaveCount(1)
+  await expect(item).not.toContainText('and the rest')
+
+  // Not rung yet: there is nothing to snooze, and its own time stands (the reviewer's finding).
+  await expect(item.locator('[data-reminder-snooze]')).toHaveCount(0)
+  await item.locator('[data-reminder-done]').click()
+  await expect(item).toHaveCount(0)
+  await expect(page.locator('[data-reminder-bell]')).toHaveCount(0)
+})
+
+test('a reminder rings in the browser once — allowed — and not again on a reload', async ({ page }) => {
+  await notifications(page, 'granted')
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Reminder rings', NO_RULES)
+  // Its own words: the other browser projects run this test on the same journal, and the sidebar lists every account's.
+  const body = `Move the stop to break-even ${accountId.slice(0, 8)}`
+  const note = await aNote(page, accountId, today, body)
+  await openDayOf(page, accountId, today)
+  const due = new Date(Date.now() + 2_000).toISOString()
+  const set = await page.request.put(`/api/reminders/card/${note}`, { data: { due_at: due, repeat: 'none', channels: { browser: true, telegram: false } } })
+  expect(set.status()).toBe(200)
+  // The page reads its list again on being shown; here, on a reload, which also arms its one timer.
+  await page.reload()
+
+  await expect.poll(() => shown(page), { timeout: 20_000 }).toEqual([['Hamrah — reminder', body]])
+  await expect(page.locator('[data-reminder-bell="fired"]')).toHaveCount(1)
+  // Rung, it can be snoozed from the sidebar — ten minutes on — and the bell says so.
+  const item = page.locator('[data-sidebar-reminders] [data-reminder-item]').filter({ hasText: body })
+  await item.locator('[data-reminder-snooze]').click()
+  await expect(item).toHaveAttribute('data-reminder-item', 'snoozed')
+  await expect(page.locator('[data-reminder-bell="snoozed"]')).toHaveCount(1)
+
+  await page.reload()
+  await expect(page.locator('[data-reminder-bell="snoozed"]')).toHaveCount(1)
+  await page.waitForTimeout(1_000)
+  expect(await shown(page)).toEqual([])
+})
+
+test('a browser that does not allow notifications shows none, and the dialog says so', async ({ page }) => {
+  await notifications(page, 'denied')
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Reminder denied', NO_RULES)
+  await aNote(page, accountId, today, 'Denied')
+  await openDayOf(page, accountId, today)
+  await page.locator('[data-card-reminder]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-reminder-browser-note="denied"]')).toBeVisible()
+  // Esc on an unchanged reminder closes at once; one ticked differently asks first (D-574).
+  await dialog.locator('[data-reminder-repeat="daily"]').check()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('[data-discard="keep"]')).toBeVisible()
+  await page.locator('[data-discard="close"]').click()
+  await expect(dialog).toHaveCount(0)
+  expect(await shown(page)).toEqual([])
+})

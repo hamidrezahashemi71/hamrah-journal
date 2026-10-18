@@ -13,6 +13,7 @@ import { readLastAccount } from '../landing.ts'
 import { APP_WORDS } from '../locale/index.ts'
 import { useWords } from '../locale/useWords.ts'
 import { routeToHash, type Route } from '../routes.ts'
+import { SidebarReminders } from '../../features/reminders/SidebarReminders.tsx'
 import { navigate } from '../useRoute.ts'
 import { useResource } from '../useResource.ts'
 import { sectionOf, type Section } from './sectionOf.ts'
@@ -123,6 +124,8 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, draw
         <Item section="backups" current={section} href="#/backups" label={backup.title} />
         <Item section="settings" current={section} href="#/settings" label={settings.title} />
       </ul>
+      {/* His open reminders, soonest first (FIELD-1C): read once above every page, so this is always the same list. */}
+      <SidebarReminders />
     </nav>
       </div>
     </>

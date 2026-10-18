@@ -94,6 +94,8 @@ const en = {
         ' to this trade; if restored, it comes back without this link.',
       ),
     balance: 'The balance does not change: it stopped counting this card when you deleted it.',
+    /** FIELD-1C — §70, PROPOSED: its reminders go with it (rule 6). */
+    reminders: (count: number): string => (count === 1 ? 'Its reminder is deleted too.' : `Its ${String(count)} reminders are deleted too.`),
     /** The same dialog, speaking for a selection (day 17 §3). */
     manyTitle: (count: number): string => `Delete ${String(count)} cards permanently?`,
     manyImages: (cards: number, images: number): ReactNode =>

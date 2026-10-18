@@ -285,7 +285,16 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
       row: ({ row }) => row.exit_price_scaled,
     },
   ],
-  NOTE: [asIs('Note', 'body'), ...AUTHOR],
+  NOTE: [
+    asIs('Note', 'body'),
+    ...AUTHOR,
+    /**
+     * **«یادآوری شود» (FIELD-1C, D-590)** records no column of the card: a reminder is a row of `reminders`, written in
+     * the card's transaction. Unticked, nothing is recorded, which is what this compares; a ticked box would read here
+     * as a disagreement — rightly, since this table is the card's row — and its own path is `reminders.spec.ts`'s.
+     */
+    { key: 'Remind me', columns: [], screen: (text) => (text === 'true' ? 'a reminder' : null), row: () => null },
+  ],
   /**
    * **Edited for his text only** (23B-5, D-360): a `#balance` card is written by a sync, and its form edits the body. The
    * broker's three facts are a read-out, never a box — compared here like a trade's, and **not `optional`**: a synced

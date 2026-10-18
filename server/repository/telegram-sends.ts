@@ -19,20 +19,41 @@ export function openTelegramSend(db: Db, alertId: string, at: string): boolean {
 }
 
 /**
- * **A send row for every recent alert of the chosen levels that has none** — asked of the table, as the phone's pushes
- * are (`openMissingPushes`), so a process that died between storing an alert and opening its send leaves nothing
- * behind (`data-integrity-reviewer`). "Recent" is the caller's, and short: turning Telegram on never sends the day.
+ * **Every recent alert of the chosen levels that has neither a send nor a skip** — asked of the table, as the phone's
+ * pushes are (`openMissingPushes`), so a process that died between storing an alert and deciding its send leaves
+ * nothing behind (`data-integrity-reviewer`), and an alert the gate held back is never back-filled (D-586). "Recent" is
+ * the caller's, and short: turning Telegram on never sends the day. Oldest first, so a repeat sees the one before it.
  */
-export function openMissingTelegramSends(db: Db, levels: readonly number[], sinceUnix: number, at: string): number {
-  if (levels.length === 0) return 0
-  return db
+export function listAlertsAwaitingTelegram(db: Db, levels: readonly number[], sinceUnix: number): AlertEvent[] {
+  if (levels.length === 0) return []
+  const rows: { id: string }[] = db
     .prepare(
-      `INSERT INTO telegram_sends (${COLUMNS})
-       SELECT a.id, 'pending', 0, @at, NULL, @at FROM alert_events a
-        WHERE a.level IN (${levels.map((level) => String(Math.trunc(level))).join(', ')}) AND unixepoch(a.occurred_at) >= @sinceUnix
-          AND NOT EXISTS (SELECT 1 FROM telegram_sends t WHERE t.alert_id = a.id)`,
+      `SELECT a.id FROM alert_events a
+        WHERE a.level IN (${levels.map((level) => String(Math.trunc(level))).join(', ')}) AND unixepoch(a.occurred_at) >= ?
+          AND NOT EXISTS (SELECT 1 FROM telegram_sends t WHERE t.alert_id = a.id)
+          AND NOT EXISTS (SELECT 1 FROM telegram_skips s WHERE s.alert_id = a.id)
+        ORDER BY unixepoch(a.occurred_at, 'subsec'), a.id`,
     )
-    .run({ at, sinceUnix }).changes
+    .all(sinceUnix) as { id: string }[]
+  return rows.flatMap(({ id }) => {
+    const alert = getAlert(db, id)
+    return alert === null ? [] : [alert]
+  })
+}
+
+/**
+ * **The newest alert of this account, rule and subject that went to Telegram, or is on its way** — what a repeat is
+ * measured against (D-586). A failed send is not one: the next alert of the key goes.
+ */
+export function lastTelegramSentOfKey(db: Db, key: Pick<AlertEvent, 'account_id' | 'rule' | 'subject'>): AlertEvent | null {
+  const row = db
+    .prepare(
+      `SELECT a.id FROM alert_events a JOIN telegram_sends t ON t.alert_id = a.id
+        WHERE a.account_id = ? AND a.rule = ? AND a.subject = ? AND t.state IN ('pending', 'sent')
+        ORDER BY unixepoch(a.occurred_at, 'subsec') DESC, a.id DESC LIMIT 1`,
+    )
+    .get(key.account_id, key.rule, key.subject) as { id: string } | undefined
+  return row === undefined ? null : getAlert(db, row.id)
 }
 
 /** The sends of one account whose time has come, with their alerts, oldest first. */

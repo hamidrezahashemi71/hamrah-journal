@@ -48,6 +48,8 @@ const UNFILTERED: Readonly<Record<string, string>> = {
   'server/repository/accounts.ts#deleteAccount': "a deleted card's image files go with its account",
   // SET-1 (0029): "is this in use?" counts what the foreign key counts — a deleted card is restored whole, so it still names both.
   'server/repository/setups.ts#IN_USE': 'a deleted card still names its setup: the version it names must not be edited, and the count says so',
+  // FIELD-1C (0035): the message of a ring that already happened on a live note; filed in the bin since, its retry still goes.
+  'server/repository/reminders.ts#noteOfRing': 'a ring happened while the note was live; its retry is not taken back by the bin',
   'server/repository/ai-sources.ts#IN_USE': 'a deleted card still names its AI source: the table refuses the delete, and the count agrees with it',
 }
 

@@ -182,7 +182,7 @@ describe('the token goes nowhere but the request', () => {
     delivery.deliver({ fired: [], now })
     await settle()
 
-    const routes = telegramRoutes({ store, send, appLanguage })
+    const routes = telegramRoutes({ db: temp.db, now: () => now, store, send, appLanguage })
     const answersOfRoutes = [
       await (await routes.request('/')).text(),
       await (await routes.request('/', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: '', chat_id: '987654321', proxy_url: '', levels: [2], language: 'en' }) })).text(),
@@ -235,7 +235,7 @@ ${FARSI_R24}`)
     await settle()
     expect(lastText()).toContain(FARSI_R24)
 
-    const routes = telegramRoutes({ store, send, appLanguage })
+    const routes = telegramRoutes({ db: temp.db, now: () => now, store, send, appLanguage })
     const report = async (language: string) => routes.request('/app-language', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ language }) })
     expect((await report('en')).status).toBe(200)
     delivery.deliver({ fired: [alert(2)], now })
@@ -259,7 +259,7 @@ ${FARSI_R24}`)
 
   it('sends «تست ارسال» in the language he chose', async () => {
     store.write({ ...SETTINGS, language: 'fa' })
-    await telegramRoutes({ store, send, appLanguage }).request('/test', { method: 'POST' })
+    await telegramRoutes({ db: temp.db, now: () => now, store, send, appLanguage }).request('/test', { method: 'POST' })
     expect(lastText()).toBe('ژورنال همراه — پیام آزمایشی. هشدارهای سطح‌هایی که انتخاب کرده‌اید اینجا می‌رسند.')
   })
 })
