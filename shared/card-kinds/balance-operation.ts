@@ -27,6 +27,7 @@ export const balanceOperationKind = {
   id: 'BALANCE',
   hashtag: '#balance',
   label: 'Balance',
+  bodyLabel: 'note',
   accent: 'kind-balance',
   schema: BalanceOperationPayloadSchema,
   /** His screenshots, like every kind's (owner's ruling, 23B-5, D-360). */

@@ -113,14 +113,18 @@ async function journal(bars: BarsSource | undefined, login: number = HIS_LOGIN) 
     })
   }
   const trade = (ticket: string): Card | undefined => listCardsByDay(temp.db, account.id, DAY).find((card) => card.mt5_ticket === ticket)
-  /** Everything money or R is read from, as text: the month, and the day with its settlements. */
+  /**
+   * Everything money or R is read from, as text: the month, and the day with its settlements. Not the cards' history
+   * (`revision_counts`, FIELD-1E): an excursion filled is rightly a sync revision, and the tests say so on their own.
+   */
   const money = async (): Promise<string> => {
     const month = (await (await app.request(`/api/accounts/${account.id}/months/2026-10`)).json()) as Record<string, unknown>
     const day = (await (await app.request(`/api/accounts/${account.id}/days/${DAY}`)).json()) as { cards: Card[] } & Record<string, unknown>
     const strip = (card: Card) => ({ ...card, ...BLANK, updated_at: '' })
-    return JSON.stringify({ month, day: { ...day, cards: day.cards.map(strip) } })
+    return JSON.stringify({ month, day: { ...day, revision_counts: undefined, cards: day.cards.map(strip) } })
   }
-  return { app, account, source, sync, trade, money }
+  const history = async (): Promise<unknown> => ((await (await app.request(`/api/accounts/${account.id}/days/${DAY}`)).json()) as { revision_counts: unknown }).revision_counts
+  return { app, account, source, sync, trade, money, history }
 }
 
 describe('the day sync’s confirm', () => {
@@ -139,7 +143,7 @@ describe('the day sync’s confirm', () => {
   it('answers 201 with every card written when the connector is from before /bars — and a later confirm fills them', async () => {
     let answer: BarsReading | null = { state: 'absent', reason: 'route' }
     const bars = barsOf(HIS_BARS, () => answer)
-    const { sync, trade, money } = await journal(bars)
+    const { sync, trade, money, history } = await journal(bars)
     expect((await sync()).status).toBe(201)
     expect(figuresOf(trade(SMALL.ticket))).toEqual(BLANK)
     expect(figuresOf(trade(BIG.ticket))).toEqual(BLANK)
@@ -150,8 +154,10 @@ describe('the day sync’s confirm', () => {
     expect((await sync()).status).toBe(201)
     expect(figuresOf(trade(SMALL.ticket))).toEqual(SMALL_READ)
     expect(figuresOf(trade(BIG.ticket))).toEqual(BIG_READ)
-    // The balance, the day's P/L and every settlement, byte for byte: the four columns are the only thing that moved.
+    // The balance, the day's P/L and every settlement, byte for byte: the four columns are the only thing that moved —
+    // and each trade's history says so, one sync revision apiece (FIELD-1E).
     expect(await money()).toBe(before)
+    expect(await history()).toEqual({ [trade(SMALL.ticket)?.id ?? '']: 1, [trade(BIG.ticket)?.id ?? '']: 1 })
   })
 
   /**

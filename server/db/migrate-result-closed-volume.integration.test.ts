@@ -110,7 +110,7 @@ describe('0028 on a journal that already exists', () => {
 describe('what the closing deal closed, at the table', () => {
   it('goes in with a create and comes back exactly', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeResultCard(account.id, { ...FIRST_HALF, profit_minor: 26_400 }))
+    const card = createCard(temp.db, makeResultCard(account.id, { ...FIRST_HALF, profit_minor: 26_400 }), { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
     expect(listAllCards(temp.db)).toEqual([card])
     expect(volumeOf(temp.db, card.id)).toBe(165)
@@ -118,10 +118,10 @@ describe('what the closing deal closed, at the table', () => {
 
   it('never lets a patch move it', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeResultCard(account.id, { ...FIRST_HALF, profit_minor: 26_400 }))
+    const card = createCard(temp.db, makeResultCard(account.id, { ...FIRST_HALF, profit_minor: 26_400 }), { by: 'owner' })
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
     const forged = { body: 'edited', closed_volume_lots_hundredths: 330 } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ body: 'edited', closed_volume_lots_hundredths: 165 })
+    expect(updateCard(temp.db, card.id, forged, INSTANT, { by: 'owner' })).toMatchObject({ body: 'edited', closed_volume_lots_hundredths: 165 })
     expect(volumeOf(temp.db, card.id)).toBe(165)
   })
 })
@@ -165,42 +165,42 @@ describe('the fill of a result already in the journal', () => {
 
   it('writes each blank result its own deal’s volume, once, and moves updated_at', () => {
     const account = createAccount(temp.db, makeAccount())
-    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }))
-    const second = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: SECOND_HALF.mt5_ticket }))
-    expect(fillClosedVolumes(temp.db, account.id, fills, LATER)).toBe(2)
+    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }), { by: 'owner' })
+    const second = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: SECOND_HALF.mt5_ticket }), { by: 'owner' })
+    expect(fillClosedVolumes(temp.db, account.id, fills, LATER, { by: 'sync' })).toBe(2)
     expect(getCard(temp.db, first.id)).toEqual({ ...first, closed_volume_lots_hundredths: 165, updated_at: LATER })
     expect(getCard(temp.db, second.id)).toEqual({ ...second, closed_volume_lots_hundredths: 165, updated_at: LATER })
     // A second read of the same deals writes nothing at all.
-    expect(fillClosedVolumes(temp.db, account.id, fills, '2026-10-13T09:00:00+03:30')).toBe(0)
+    expect(fillClosedVolumes(temp.db, account.id, fills, '2026-10-13T09:00:00+03:30', { by: 'sync' })).toBe(0)
     expect(getCard(temp.db, first.id)?.updated_at).toBe(LATER)
   })
 
   it('never overwrites a volume a result holds, even when the deal now says another', () => {
     const account = createAccount(temp.db, makeAccount())
-    const held = createCard(temp.db, makeResultCard(account.id, { ...FIRST_HALF }))
-    expect(fillClosedVolumes(temp.db, account.id, [{ ticket: FIRST_HALF.mt5_ticket, closed_volume_lots_hundredths: 330 }], LATER)).toBe(0)
+    const held = createCard(temp.db, makeResultCard(account.id, { ...FIRST_HALF }), { by: 'owner' })
+    expect(fillClosedVolumes(temp.db, account.id, [{ ticket: FIRST_HALF.mt5_ticket, closed_volume_lots_hundredths: 330 }], LATER, { by: 'sync' })).toBe(0)
     expect(getCard(temp.db, held.id)).toEqual(held)
   })
 
   it('writes nothing onto a trade, a typed result, a deleted result, or another account’s result', () => {
     const account = createAccount(temp.db, makeAccount())
     const elsewhere = createAccount(temp.db, makeAccount({ name: 'Another' }))
-    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }))
-    const typed = createCard(temp.db, makeResultCard(account.id))
-    const deleted = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: SECOND_HALF.mt5_ticket }))
+    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }), { by: 'owner' })
+    const typed = createCard(temp.db, makeResultCard(account.id), { by: 'owner' })
+    const deleted = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: SECOND_HALF.mt5_ticket }), { by: 'owner' })
     deleteCard(temp.db, deleted.id, INSTANT)
-    const theirs = createCard(temp.db, makeResultCard(elsewhere.id, { mt5_ticket: 'DEAL:12600003' }))
+    const theirs = createCard(temp.db, makeResultCard(elsewhere.id, { mt5_ticket: 'DEAL:12600003' }), { by: 'owner' })
     const all = [...fills, { ticket: 'DEAL:12600003', closed_volume_lots_hundredths: 50 }]
-    expect(fillClosedVolumes(temp.db, account.id, all, LATER)).toBe(0)
+    expect(fillClosedVolumes(temp.db, account.id, all, LATER, { by: 'sync' })).toBe(0)
     for (const card of [trade, typed, theirs]) expect(getCard(temp.db, card.id)).toEqual(card)
     expect(getCardInAnyState(temp.db, deleted.id)?.closed_volume_lots_hundredths).toBeNull()
   })
 
   it('refuses a volume the table would refuse, and writes none of the list', () => {
     const account = createAccount(temp.db, makeAccount())
-    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }))
-    createCard(temp.db, makeResultCard(account.id, { mt5_ticket: SECOND_HALF.mt5_ticket }))
-    expect(() => fillClosedVolumes(temp.db, account.id, [...fills.slice(0, 1), { ticket: SECOND_HALF.mt5_ticket, closed_volume_lots_hundredths: 0 }], LATER)).toThrow()
+    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }), { by: 'owner' })
+    createCard(temp.db, makeResultCard(account.id, { mt5_ticket: SECOND_HALF.mt5_ticket }), { by: 'owner' })
+    expect(() => fillClosedVolumes(temp.db, account.id, [...fills.slice(0, 1), { ticket: SECOND_HALF.mt5_ticket, closed_volume_lots_hundredths: 0 }], LATER, { by: 'sync' })).toThrow()
     expect(getCard(temp.db, first.id)).toEqual(first)
   })
 })
@@ -215,9 +215,9 @@ describe('the pass a sync runs over the deals it read', () => {
 
   it('fills the closing deals’ results and never reads an opening deal as a close', () => {
     const account = createAccount(temp.db, makeAccount({ mt5_account_number: 96_938 }))
-    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }))
+    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }), { by: 'owner' })
     // A result that (wrongly) held the opening deal's ticket would be given the whole 3.30 if the side were not asked.
-    const opening = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: 'DEAL:12500001' }))
+    const opening = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: 'DEAL:12500001' }), { by: 'owner' })
     expect(fillClosedVolumesOf(temp.db, account, { login: 96_938, deals: DEALS }, NOW)).toBe(1)
     expect(volumeOf(temp.db, first.id)).toBe(165)
     expect(volumeOf(temp.db, opening.id)).toBeNull()
@@ -225,7 +225,7 @@ describe('the pass a sync runs over the deals it read', () => {
 
   it('writes nothing when the deals were read from another login than the account is bound to', () => {
     const account = createAccount(temp.db, makeAccount({ mt5_account_number: 53_196_379 }))
-    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }))
+    const first = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }), { by: 'owner' })
     expect(fillClosedVolumesOf(temp.db, account, { login: 96_938, deals: DEALS }, NOW)).toBe(0)
     expect(fillClosedVolumesOf(temp.db, { ...account, mt5_account_number: null }, { login: 96_938, deals: DEALS }, NOW)).toBe(0)
     expect(volumeOf(temp.db, first.id)).toBeNull()
@@ -233,7 +233,7 @@ describe('the pass a sync runs over the deals it read', () => {
 
   it('reports and answers 0, never throwing, when a deal carries a volume that cannot be written', () => {
     const account = createAccount(temp.db, makeAccount({ mt5_account_number: 96_938 }))
-    createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }))
+    createCard(temp.db, makeResultCard(account.id, { mt5_ticket: FIRST_HALF.mt5_ticket }), { by: 'owner' })
     const reported: unknown[] = []
     expect(fillClosedVolumesOf(temp.db, account, { login: 96_938, deals: [deal(FIRST_HALF.mt5_ticket, 'OUT', 0)] }, NOW, (cause) => reported.push(cause))).toBe(0)
     expect(reported).toHaveLength(1)

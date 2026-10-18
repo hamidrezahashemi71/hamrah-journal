@@ -7,6 +7,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import { useWords } from '../../app/locale/useWords.ts'
+import { CardHistory } from '../card-history/CardHistory.tsx'
 import { shortDayLabel } from '../journal/month.ts'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
@@ -77,6 +78,8 @@ interface CardListProps {
   kept?: ReadonlySet<string> | undefined
   /** Said on a kept card's row. */
   keptHint?: string | undefined
+  /** How many saves changed each card after its creation (FIELD-1E) — a card with none draws no history. */
+  revisionCounts?: Readonly<Record<string, number>> | undefined
 }
 
 export function CardList({
@@ -94,6 +97,7 @@ export function CardList({
   onClosureChange,
   kept,
   keptHint,
+  revisionCounts,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
 
@@ -116,6 +120,7 @@ export function CardList({
           const closed = closures.find((one) => one.card_id === card.id)
           // Read by scanning (UX rule 9): a closed plan says so folded too — the summary while folded, the body while open.
           const closure = closed === undefined ? undefined : <ClosureLine closure={closed} onChanged={onClosureChange} />
+          const edits = revisionCounts?.[card.id] ?? 0
 
           return (
             <li
@@ -178,6 +183,8 @@ export function CardList({
                   ? { dateNote: shortDayLabel(instantDateOf(card.occurred_at, card.day)) }
                   : {})}
               />
+              {/* Its edit history at its foot, on every kind alike, while the card is open — none for a card never changed (FIELD-1E). */}
+              {!folded && edits > 0 && <CardHistory card={card} count={edits} images={images[card.id] ?? []} instruments={instruments} />}
             </li>
           )
         })}

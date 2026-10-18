@@ -124,7 +124,7 @@ describe('price_alerts, at the table', () => {
   it('goes with its account, and loses only the link when its card is removed', () => {
     const account = createAccount(temp.db, makeAccount())
     const card = makeCard(account.id)
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
     const row = alertRow(account.id, { card_id: card.id })
     insert(temp.db, 'price_alerts', row)
     temp.db.prepare('DELETE FROM cards WHERE id = ?').run(card.id)

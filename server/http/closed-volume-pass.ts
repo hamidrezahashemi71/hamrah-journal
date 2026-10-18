@@ -28,7 +28,7 @@ export function fillClosedVolumesOf(
     const fills = read.deals
       .filter((deal) => sideOfDeal(deal.entry) === 'closing')
       .map((deal) => ({ ticket: deal.ticket, closed_volume_lots_hundredths: deal.volume_lots_hundredths }))
-    return fills.length === 0 ? 0 : fillClosedVolumes(db, account.id, fills, nowIsoWithOffset(now))
+    return fills.length === 0 ? 0 : fillClosedVolumes(db, account.id, fills, nowIsoWithOffset(now), { by: 'sync' })
   } catch (cause: unknown) {
     report(cause)
     return 0

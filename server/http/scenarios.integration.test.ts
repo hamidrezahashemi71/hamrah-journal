@@ -178,7 +178,7 @@ describe('the positions each alternative leads to', () => {
   }
   /** A trade recorded from a plan, with the position its opening deal opened — written as the day sync writes it. */
   const recordedFrom = (accountId: string, plan: Card, position: number): Card =>
-    createCard(temp.db, makeTradeCard(accountId, { from_plan_card_id: plan.id, mt5_ticket: `DEAL:${String(position + 1)}`, mt5_position_ticket: `POSITION:${String(position)}`, deleted_at: null }))
+    createCard(temp.db, makeTradeCard(accountId, { from_plan_card_id: plan.id, mt5_ticket: `DEAL:${String(position + 1)}`, mt5_position_ticket: `POSITION:${String(position)}`, deleted_at: null }), { by: 'owner' })
 
   it('is nothing for a group whose plans lead to no position, or of which only one does', async () => {
     const { account, sell } = await pair()
@@ -271,7 +271,7 @@ describe('what the scenario route refuses, as a 400 with its sentence', () => {
 
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
     const byHand = { body: 'edited', scenario_group_id: forged } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, sell.id, byHand, '2026-10-13T13:00:00+03:30')).toMatchObject({ body: 'edited', scenario_group_id: group })
+    expect(updateCard(temp.db, sell.id, byHand, '2026-10-13T13:00:00+03:30', { by: 'owner' })).toMatchObject({ body: 'edited', scenario_group_id: group })
     expect(getCard(temp.db, sell.id)?.scenario_group_id).toBe(group)
   })
 })

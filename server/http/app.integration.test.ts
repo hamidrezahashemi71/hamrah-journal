@@ -157,6 +157,7 @@ describe('accounts', () => {
       contexts: 0,
       reminders: 0,
       tags: 0,
+      revisions: 0,
     })
   })
 
@@ -166,7 +167,7 @@ describe('accounts', () => {
 
     const response = await app.request(`/api/accounts/${accountId}`, { method: 'DELETE' })
     expect(response.status).toBe(200)
-    expect(await response.json()).toEqual({ cards: 1, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(await response.json()).toEqual({ cards: 1, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0 })
 
     expect((await app.request(`/api/accounts/${accountId}`)).status).toBe(404)
     expect(await (await app.request('/api/accounts')).json()).toEqual([])
@@ -240,9 +241,9 @@ describe('cards', () => {
     const at = (time: string, ticket: number) => ({
       day: '2026-10-06', occurred_at: `2026-10-06T${time}+03:30`, amount_minor: 50_000, mt5_ticket: `DEAL:${String(ticket)}`, mt5_broker_time: '2026-10-06T09:00:00',
     })
-    const before = createCard(temp.db, makeCardOfKind(accountId, balanceKind, at('09:38:11', 400_000_001)))
-    createCard(temp.db, makeTradeCard(accountId, { day: '2026-10-06', occurred_at: '2026-10-06T12:05:33+03:30' }))
-    createCard(temp.db, makeCardOfKind(accountId, balanceKind, at('16:31:40', 400_000_002)))
+    const before = createCard(temp.db, makeCardOfKind(accountId, balanceKind, at('09:38:11', 400_000_001)), { by: 'owner' })
+    createCard(temp.db, makeTradeCard(accountId, { day: '2026-10-06', occurred_at: '2026-10-06T12:05:33+03:30' }), { by: 'owner' })
+    createCard(temp.db, makeCardOfKind(accountId, balanceKind, at('16:31:40', 400_000_002)), { by: 'owner' })
     const read = (await (await app.request(`/api/accounts/${accountId}`)).json()) as { opening_balance_cards: Card[] }
     expect(read.opening_balance_cards.map((card) => card.id)).toEqual([before.id])
   })
@@ -250,7 +251,7 @@ describe('cards', () => {
   /** Owner's ruling, 23B-5 (D-360): his text on any kind — the broker's facts on a synced deposit stay as MetaTrader wrote them. */
   it('takes his text on a card only a sync writes, and refuses a change to its amount or its time', async () => {
     const accountId = await createAccount()
-    const synced = createCard(temp.db, makeCardOfKind(accountId, CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition))
+    const synced = createCard(temp.db, makeCardOfKind(accountId, CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition), { by: 'owner' })
     const dayOf = async () => ((await (await app.request(`/api/accounts/${accountId}/days/${synced.day}`)).json()) as { cards: Card[] }).cards
 
     for (const change of [{ amount_minor: synced.amount_minor === 1 ? 2 : 1 }, { occurred_at: '2026-10-07T09:00:00+03:30' }]) {
@@ -342,7 +343,7 @@ describe('cards', () => {
     expect(await bare.json()).toEqual({ images: 0 })
 
     for (const index of [0, 1, 2]) {
-      createCardImage(temp.db, makeImage(id, { sort_index: index }))
+      createCardImage(temp.db, makeImage(id, { sort_index: index }), { by: 'owner' })
     }
     expect(await (await app.request(`/api/cards/${id}/counts`)).json()).toEqual({ images: 3 })
 
@@ -572,7 +573,7 @@ describe('the month view', () => {
     const balanceKind = CARD_KIND_LIST.find((kind) => kind.entry === 'sync-only') as CardKindDefinition
     createCard(temp.db, makeCardOfKind(accountId, balanceKind, {
       day: '2026-09-03', occurred_at: '2026-09-03T12:00:00+03:30', amount_minor: 50_000, mt5_ticket: 'DEAL:400000009', mt5_broker_time: '2026-09-03T08:30:00',
-    }))
+    }), { by: 'owner' })
 
     // 10,000.00 + 200.00 − 50.00 + a 500.00 deposit. Change: 150.00 / 10,000.00 = 1.50%.
     // Peak: +200.00 at the end of 09-02; fall: 50.00 / 10,200.00 = 0.4901…% → 49 bp.
@@ -661,7 +662,7 @@ describe('the day view and the balance', () => {
     const accountId = await createAccount()
     const trade = createCard(
       temp.db,
-      makeTradeCard(accountId, { mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: 0 }),
+      makeTradeCard(accountId, { mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: 0 }), { by: 'owner' },
     )
 
     expect(await readBalance(accountId)).toBe(999_993)
@@ -682,7 +683,7 @@ describe('the day view and the balance', () => {
    */
   it('lists each account with its balance now, equal to its month header', async () => {
     const accountId = await createAccount()
-    createCard(temp.db, makeTradeCard(accountId, { mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: -2 }))
+    createCard(temp.db, makeTradeCard(accountId, { mt5_ticket: 'DEAL:341997839', commission_minor: -7, swap_minor: -2 }), { by: 'owner' })
     await post('/api/cards', { account_id: accountId, kind: 'RESULT', profit_minor: 0, loss_minor: 413 })
 
     const listed = (await (await app.request('/api/accounts')).json()) as { id: string; initial_balance_minor: number; balance_minor: number }[]
@@ -695,7 +696,7 @@ describe('the day view and the balance', () => {
   /** Only the day sync may set a result's trade (D-334): the create route refuses the column outright. */
   it('refuses a #result that names the trade it settles', async () => {
     const accountId = await createAccount()
-    const trade = createCard(temp.db, makeTradeCard(accountId))
+    const trade = createCard(temp.db, makeTradeCard(accountId), { by: 'owner' })
     const response = await post('/api/cards', {
       account_id: accountId, kind: 'RESULT', profit_minor: 100, loss_minor: 0, settles_card_id: trade.id,
     })

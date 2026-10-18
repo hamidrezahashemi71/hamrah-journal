@@ -201,6 +201,7 @@ export function DayPanel({
           cards={filter.day === null ? dayView.data.cards : filter.day.shown.map((one) => one.card)}
           kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
           keptHint={filterWords.kept}
+          revisionCounts={dayView.data.revision_counts}
           images={dayView.data.images}
           balances={dayView.data.balances}
           currency={currency}

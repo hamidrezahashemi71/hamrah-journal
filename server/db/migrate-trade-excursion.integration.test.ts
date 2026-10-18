@@ -122,7 +122,7 @@ describe('a reading, at the table', () => {
     const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET, ...READ }), 'as-recorded')
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
     const forged = { body: 'edited', mfe_price_scaled: 450_000, mae_price_scaled: 430_000, avg_exit_price_scaled: 449_000, excursion_timeframe: null } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ body: 'edited', ...READ })
+    expect(updateCard(temp.db, card.id, forged, INSTANT, { by: 'owner' })).toMatchObject({ body: 'edited', ...READ })
     expect(getCard(temp.db, card.id)).toMatchObject(READ)
   })
 })
@@ -130,37 +130,37 @@ describe('a reading, at the table', () => {
 describe('the fill', () => {
   it('writes all four into a blank trade, once, and moves nothing else but updated_at', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }))
-    expect(fillExcursions(temp.db, [{ id: card.id, ticket: TICKET, facts: READ }], LATER)).toBe(1)
+    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }), { by: 'owner' })
+    expect(fillExcursions(temp.db, [{ id: card.id, ticket: TICKET, facts: READ }], LATER, { by: 'sync' })).toBe(1)
     expect(getCard(temp.db, card.id)).toEqual({ ...card, ...READ, updated_at: LATER })
   })
 
   it('never replaces a reading already there: the first one is the record', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }))
-    fillExcursions(temp.db, [{ id: card.id, ticket: TICKET, facts: READ }], LATER)
+    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }), { by: 'owner' })
+    fillExcursions(temp.db, [{ id: card.id, ticket: TICKET, facts: READ }], LATER, { by: 'sync' })
     const second: ExcursionFacts = { mfe_price_scaled: 450_000, mae_price_scaled: 430_000, avg_exit_price_scaled: 449_000, excursion_timeframe: 'M1' }
-    expect(fillExcursions(temp.db, [{ id: card.id, ticket: TICKET, facts: second }], INSTANT)).toBe(0)
+    expect(fillExcursions(temp.db, [{ id: card.id, ticket: TICKET, facts: second }], INSTANT, { by: 'sync' })).toBe(0)
     expect(getCard(temp.db, card.id)).toEqual({ ...card, ...READ, updated_at: LATER })
   })
 
   it('writes nothing onto a card that holds another ticket, a card with no ticket, or a card that is not a trade', () => {
     const account = createAccount(temp.db, makeAccount())
-    const other = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:999' }))
-    const typed = createCard(temp.db, makeTradeCard(account.id))
+    const other = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:999' }), { by: 'owner' })
+    const typed = createCard(temp.db, makeTradeCard(account.id), { by: 'owner' })
     const result = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: TICKET }), 'as-recorded')
     const fills = [other, typed, result].map((card) => ({ id: card.id, ticket: TICKET, facts: READ }))
-    expect(fillExcursions(temp.db, fills, LATER)).toBe(0)
+    expect(fillExcursions(temp.db, fills, LATER, { by: 'sync' })).toBe(0)
     for (const card of [other, typed, result]) expect(getCard(temp.db, card.id)).toEqual(card)
   })
 
   it('refuses a reading that is not whole or not a price, and writes none of the list', () => {
     const account = createAccount(temp.db, makeAccount())
-    const good = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }))
-    const bad = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:2' }))
+    const good = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: TICKET }), { by: 'owner' })
+    const bad = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:2' }), { by: 'owner' })
     for (const facts of [{ ...READ, mae_price_scaled: 0 }, { ...READ, excursion_timeframe: 'M5' }, { ...READ, body: 'ridden in' }, { mfe_price_scaled: 440_180 }]) {
       const fills = [{ id: good.id, ticket: TICKET, facts: READ }, { id: bad.id, ticket: 'DEAL:2', facts: facts as ExcursionFacts }]
-      expect(() => fillExcursions(temp.db, fills, LATER)).toThrow()
+      expect(() => fillExcursions(temp.db, fills, LATER, { by: 'sync' })).toThrow()
     }
     // One transaction: the good row before the bad one was rolled back with it.
     expect(getCard(temp.db, good.id)).toEqual(good)
@@ -169,9 +169,9 @@ describe('the fill', () => {
   /** UX-5 (D-497): the backfill that filled deleted trades is gone. Red-proof: the fill without its `visible('live')`. */
   it('does not write a trade he deleted', () => {
     const account = createAccount(temp.db, makeAccount())
-    const deleted = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:3' }))
+    const deleted = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:3' }), { by: 'owner' })
     deleteCard(temp.db, deleted.id, LATER)
-    expect(fillExcursions(temp.db, [{ id: deleted.id, ticket: 'DEAL:3', facts: READ }], LATER)).toBe(0)
+    expect(fillExcursions(temp.db, [{ id: deleted.id, ticket: 'DEAL:3', facts: READ }], LATER, { by: 'sync' })).toBe(0)
     expect(getCardInAnyState(temp.db, deleted.id)).toMatchObject({ mfe_price_scaled: null, excursion_timeframe: null })
   })
 })

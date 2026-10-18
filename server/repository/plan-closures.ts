@@ -2,6 +2,8 @@ import { isClosable } from '../../shared/card-kinds/link.ts'
 import { reopenRefusal, withdrawalRefusal } from '../../shared/plan-closure.ts'
 import { PlanClosureSchema, type BrokerClosure, type PlanClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
+import { PLAN_CLOSURE_FIELD } from '../../shared/card-revisions/fields.ts'
+import { appendRevision, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
 import { getCard, WriteRefused } from './cards.ts'
 
@@ -56,18 +58,18 @@ export function closedPlanIds(db: Db, accountId: string): string[] {
  * **The broker ended the order this plan holds** — written by a sync's confirm, inside its transaction. The plan must be
  * live, a plan, and hold exactly the order named: evidence about one order is never written onto a card about another.
  */
-export function insertBrokerClosure(db: Db, closure: Omit<BrokerClosure, 'source'>): PlanClosure {
+export function insertBrokerClosure(db: Db, closure: Omit<BrokerClosure, 'source'>, written: WrittenBy): PlanClosure {
   const card = getCard(db, closure.card_id)
   if (card === null || card.deleted_at !== null) throw new ClosureRefused(`the plan ${closure.card_id} is not in the journal`)
   if (!isClosable(card.kind)) throw new ClosureRefused(`${closure.card_id} is not a plan, and only a plan is closed`)
   if (card.mt5_ticket !== closure.order_ticket) {
     throw new ClosureRefused(`the plan ${closure.card_id} holds ${card.mt5_ticket ?? 'no ticket'}, not ${closure.order_ticket}`)
   }
-  return insert(db, { ...closure, source: 'BROKER' })
+  return db.transaction(() => closed(db, insert(db, { ...closure, source: 'BROKER' }), written))()
 }
 
 /** "I withdrew this plan" (spec §6): only on a live plan holding no ticket, not closed, with no trade recorded from it. */
-export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: string }): PlanClosure {
+export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: string }, written: WrittenBy): PlanClosure {
   const card = getCard(db, cardId)
   if (card === null) throw new ClosureRefused(`the plan ${cardId} is not in the journal`)
   const recorded = db
@@ -75,17 +77,30 @@ export function withdrawPlan(db: Db, cardId: string, ids: { id: string; at: stri
     .get(cardId) !== undefined
   const refusal = withdrawalRefusal({ ...card, closed: getClosure(db, cardId) !== null, recorded })
   if (refusal !== null) throw new ClosureRefused(refusal)
-  return insert(db, {
+  const row: PlanClosure = {
     id: ids.id, card_id: cardId, source: 'WITHDRAWN', order_ticket: null, order_state: null, broker_time: null,
     closed_at: ids.at, created_at: ids.at,
-  })
+  }
+  return db.transaction(() => closed(db, insert(db, row), written))()
 }
 
 /** "Reopen": undoes his own withdrawal, never a broker closure (`reopenRefusal`). */
-export function reopenPlan(db: Db, cardId: string): void {
+export function reopenPlan(db: Db, cardId: string, written: WrittenBy, at: string): void {
   const refusal = reopenRefusal(getClosure(db, cardId))
   if (refusal !== null) throw new ClosureRefused(refusal)
-  db.prepare("DELETE FROM plan_closures WHERE card_id = ? AND source = 'WITHDRAWN'").run(cardId)
+  db.transaction(() => {
+    db.prepare("DELETE FROM plan_closures WHERE card_id = ? AND source = 'WITHDRAWN'").run(cardId)
+    appendRevision(db, { cardId, written, at, changes: [{ field: PLAN_CLOSURE_FIELD, from: 'WITHDRAWN', to: null }] })
+  })()
+}
+
+/**
+ * **A plan's closure is a line of its history** (FIELD-1E, owner's answer to Q3): `plan_closure` from open to the
+ * closure's source, by the broker (`sync`) or by him (`owner`). Appended beside the insert, in one transaction with it.
+ */
+function closed(db: Db, closure: PlanClosure, written: WrittenBy): PlanClosure {
+  appendRevision(db, { cardId: closure.card_id, written, at: closure.created_at, changes: [{ field: PLAN_CLOSURE_FIELD, from: null, to: closure.source }] })
+  return closure
 }
 
 /** A backup's closure, put back as it was — after its card, inside the restore's transaction. */

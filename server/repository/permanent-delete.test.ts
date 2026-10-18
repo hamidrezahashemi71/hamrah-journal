@@ -46,7 +46,7 @@ const MEDIA_UNLINKERS: Readonly<Record<string, { calls: number; why: string }>> 
   'server/repository/card-images.ts#deleteCardImage': { calls: 1, why: 'one image removed from a live card' },
   'server/repository/accounts.ts#deleteAccount': { calls: 1, why: 'an account and everything under it' },
   'server/backup/restore.ts#restoreStoredBackup': { calls: 2, why: 'the files the replaced journal used, or a failed restore copied' },
-  'server/http/app.ts#createApp': { calls: 1, why: 'an upload whose row failed: the files it just wrote' },
+  'server/http/card-image-routes.ts#cardImageRoutes': { calls: 1, why: 'an upload whose row failed: the files it just wrote (moved out of app.ts whole, FIELD-1E)' },
   'server/http/card-copy.ts#copyCard': { calls: 1, why: 'a paste that failed part-way: the copies it just wrote, never a source file (UX-4)' },
   'server/live/shots.ts#createShotPass': { calls: 1, why: 'a chart picture whose row failed: the file it just wrote under media/ (5L-C, D-547)' },
 }

@@ -66,7 +66,7 @@ async function journal() {
     createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
       day: DAY, occurred_at: '2026-10-06T15:48:00+03:30', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 419_597,
       volume_lots_hundredths: 20, stop_price_scaled: null, target_price_scaled: null, ...overrides,
-    }))
+    }), { by: 'owner' })
   const preview = async (): Promise<DaySyncAnswer> =>
     (await (await app.request(`/api/terminal/day-sync?day=${DAY}&account=${account.id}`)).json()) as DaySyncAnswer
   const apply = (fingerprint: string | null, choices: { ticked?: string[]; closed?: string[] }) =>
@@ -155,11 +155,11 @@ describe('"I withdrew this plan"', () => {
     expect((await withdraw(typed.id)).status).toBe(201)
     expect(await (await withdraw(typed.id)).json()).toEqual({ error: 'this plan is already closed' })
 
-    const trade = createCard(temp.db, makeTradeCard(account.id, { day: DAY }))
+    const trade = createCard(temp.db, makeTradeCard(account.id, { day: DAY }), { by: 'owner' })
     expect(await (await withdraw(trade.id)).json()).toEqual({ error: 'only a plan can be withdrawn' })
 
     const recorded = plan()
-    createCard(temp.db, makeTradeCard(account.id, { day: DAY, from_plan_card_id: recorded.id }))
+    createCard(temp.db, makeTradeCard(account.id, { day: DAY, from_plan_card_id: recorded.id }), { by: 'owner' })
     expect(await (await withdraw(recorded.id)).json()).toEqual({ error: 'a trade is already recorded from this plan' })
   })
 

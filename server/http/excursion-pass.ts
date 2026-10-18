@@ -68,7 +68,7 @@ async function pass(deps: ExcursionPassDeps, { account, login, deals, closings, 
   for (const outcome of outcomes) if (outcome.facts === null && outcome.reason === 'reading-failed') (deps.report ?? console.error)(new Error(`excursion of ${outcome.card.mt5_ticket ?? outcome.card.id}: ${outcome.detail ?? ''}`))
   const fills: ExcursionFill[] = outcomes.flatMap((outcome) =>
     outcome.facts === null || outcome.card.mt5_ticket === null ? [] : [{ id: outcome.card.id, ticket: outcome.card.mt5_ticket, facts: outcome.facts }])
-  return fills.length === 0 ? 0 : fillExcursions(deps.db, fills, nowIsoWithOffset(now))
+  return fills.length === 0 ? 0 : fillExcursions(deps.db, fills, nowIsoWithOffset(now), { by: 'sync' })
 }
 
 /**

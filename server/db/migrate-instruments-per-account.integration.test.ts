@@ -275,7 +275,7 @@ describe('0027 on a journal that already exists', () => {
     try {
       for (const account of ACCOUNTS) createAccount(born.db, account)
       for (const account of CARRIED_TO) for (const row of carriedTo(account.id)) insert(born.db, 'instruments', row)
-      for (const card of CARDS) createCard(born.db, card)
+      for (const card of CARDS) createCard(born.db, card, { by: 'owner' })
       for (const image of IMAGES) insert(born.db, 'card_images', image)
 
       const migrated = createApp({ db: journal, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, now: () => NOW })
@@ -388,14 +388,14 @@ describe('0027 on a journal that already exists', () => {
     apply0027()
     applyTheRest()
 
-    expect(() => createCard(journal, makeTradeCard(NOTES_ONLY.id, on))).toThrow(/FOREIGN KEY constraint failed/)
+    expect(() => createCard(journal, makeTradeCard(NOTES_ONLY.id, on), { by: 'owner' })).toThrow(/FOREIGN KEY constraint failed/)
     expect(() => { insert(journal, 'cards', { ...makeCard(EMPTY.id, { ...on, kind: 'PLAN' }), symbol: 'XAUUSD' }) }).toThrow(/FOREIGN KEY constraint failed/)
-    expect(() => createCard(journal, makeCard(NOTES_ONLY.id, { ...on, kind: 'NOTE', timeframe: null }))).not.toThrow()
+    expect(() => createCard(journal, makeCard(NOTES_ONLY.id, { ...on, kind: 'NOTE', timeframe: null }), { by: 'owner' })).not.toThrow()
     // …while an account the rows were carried to prices a new card exactly as it did yesterday.
-    expect(() => createCard(journal, makeTradeCard(ALPARI_2.id, on))).not.toThrow()
+    expect(() => createCard(journal, makeTradeCard(ALPARI_2.id, on), { by: 'owner' })).not.toThrow()
     // And a symbol defined only on ANOTHER account is not this account's to name.
     insert(journal, 'instruments', { ...carriedTo(NOTES_ONLY.id)[1], symbol: 'EURUSD' })
-    expect(() => createCard(journal, makeTradeCard(ALPARI_2.id, { ...on, symbol: 'EURUSD' }))).toThrow(/FOREIGN KEY constraint failed/)
+    expect(() => createCard(journal, makeTradeCard(ALPARI_2.id, { ...on, symbol: 'EURUSD' }), { by: 'owner' })).toThrow(/FOREIGN KEY constraint failed/)
   })
 
   it('removes an account’s definitions and their history with the account, and nobody else’s', () => {

@@ -1,7 +1,7 @@
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -13,6 +13,7 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * his price alerts (0032) and the days he gave a context (0033), counted in days — a day changed twice is one day (§63 Q4) — never the releases he set aside («نادیده»), a calendar mark.
  * Since 0035 the reminders on his notes, done ones too (FIELD-1C) — never a Telegram skip or a day's mute: the guard's doing.
  * Since 0036 his tags, archived ones too (FIELD-1D, plan dialog Q4) — never a card's tag: a label on a card already counted.
+ * Since 0037 the cards' edit history, counted in saves after the creation (FIELD-1E, his brief) — revision 0 is the card.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -23,7 +24,8 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(*) FROM price_alerts WHERE account_id = @id) AS price_alerts,
               (SELECT COUNT(DISTINCT day) FROM day_contexts WHERE account_id = @id) AS contexts,
               (SELECT COUNT(*) FROM reminders r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id) AS reminders,
-              (SELECT COUNT(*) FROM tags WHERE account_id = @id) AS tags`,
+              (SELECT COUNT(*) FROM tags WHERE account_id = @id) AS tags,
+              (SELECT COUNT(*) FROM card_revisions r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id AND r.seq > 0) AS revisions`,
     )
     .get({ id })
   return counts as AccountChildCounts

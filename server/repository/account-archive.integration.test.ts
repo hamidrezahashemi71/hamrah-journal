@@ -80,8 +80,8 @@ describe('the stamp', () => {
 describe('what stays', () => {
   it('moves no card, no image row and no binding', () => {
     const account = createAccount(temp.db, makeAccount({ mt5_account_number: 53_080_421 }))
-    const card = createCard(temp.db, makeCard(account.id))
-    createCardImage(temp.db, makeImage(card.id))
+    const card = createCard(temp.db, makeCard(account.id), { by: 'owner' })
+    createCardImage(temp.db, makeImage(card.id), { by: 'owner' })
 
     setAccountArchived(temp.db, account.id, ARCHIVED_AT)
 

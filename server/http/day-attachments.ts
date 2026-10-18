@@ -6,6 +6,7 @@ import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { listAlertsNaming } from '../repository/alert-events.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
+import { countRevisionsByCards } from '../repository/card-revisions.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
@@ -32,6 +33,8 @@ import { listTagIdsByCards, listTags } from '../repository/tags.ts'
  *   order — what the #trade card draws under its stop, open or closed.
  * - `tags` and `tag_list`: each card's own tags as ids in his order, and the account's every tag, archived ones too —
  *   a chip on a card needs an archived tag's name and colour, the picker and the filter its active ones (FIELD-1D, D-593).
+ * - `revision_counts`: how many saves changed each card after its creation — the «تاریخچهٔ ویرایش (N)» a card shows; a
+ *   card with none has no key, and shows nothing (FIELD-1E, D-606). The history itself is read when opened.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -56,5 +59,5 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   const level_moves = movesByPosition(listLevelMoves(db, accountId, positions))
 
   const tags = listTagIdsByCards(db, ids)
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId) }
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids) }
 }

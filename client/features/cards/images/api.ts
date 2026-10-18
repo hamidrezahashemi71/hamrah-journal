@@ -1,3 +1,4 @@
+import { revisionOf } from '../../../../shared/card-revisions/header.ts'
 import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import { ClientRefusal } from '../../../app/errors.ts'
 import { api } from '../../../app/rpc.ts'
@@ -13,7 +14,13 @@ import { finalOrder, planCommit, type PendingImage, type StagedImage } from './s
  * integration tests cover the route itself.
  */
 
-export async function uploadCardImage(cardId: string, pending: PendingImage): Promise<CardImage> {
+/** The image written, and the revision it landed in — the next of the same save joins it (FIELD-1E, D-604). */
+export interface UploadedImage {
+  image: CardImage
+  revision: number | null
+}
+
+export async function uploadCardImage(cardId: string, pending: PendingImage, revision: number | null = null): Promise<UploadedImage> {
   const form = new FormData()
   form.append('file', pending.file)
   if (pending.thumbnail !== null) {
@@ -23,6 +30,7 @@ export async function uploadCardImage(cardId: string, pending: PendingImage): Pr
   if (pending.width > 0) form.append('width', String(pending.width))
   if (pending.height > 0) form.append('height', String(pending.height))
   form.append('original_name', pending.file.name)
+  if (revision !== null) form.append('revision_id', String(revision))
 
   const response = await fetch(`/api/cards/${cardId}/images`, { method: 'POST', body: form })
   if (!response.ok) {
@@ -32,7 +40,7 @@ export async function uploadCardImage(cardId: string, pending: PendingImage): Pr
     if (body?.error !== undefined) throw new Error(body.error)
     throw ClientRefusal.of(IMAGES_WORDS, (words) => words.notice.attach)
   }
-  return (await response.json()) as CardImage
+  return { image: (await response.json()) as CardImage, revision: revisionOf(response.headers) ?? revision }
 }
 
 /**
@@ -43,10 +51,12 @@ export async function uploadCardImage(cardId: string, pending: PendingImage): Pr
  * image that is already gone. Treating that as an error would make the retry impossible to
  * complete — and the desired state, which is "this image is not on the card", already holds.
  */
-export async function deleteCardImage(id: string): Promise<void> {
-  const response = await api.api.images[':id'].$delete({ param: { id } })
-  if (response.status === 404) return
+export async function deleteCardImage(id: string, revision: number | null = null): Promise<number | null> {
+  const query = revision === null ? {} : { revision_id: String(revision) }
+  const response = await api.api.images[':id'].$delete({ param: { id }, query })
+  if (response.status === 404) return revision
   await unwrap(response)
+  return revisionOf(response.headers) ?? revision
 }
 
 export async function reorderCardImages(cardId: string, ids: string[]): Promise<CardImage[]> {
@@ -81,16 +91,21 @@ export async function commitImages(
   staged: readonly StagedImage[],
   original: readonly CardImage[],
   onUploaded: (key: string, image: CardImage) => void,
+  saveRevision: number | null = null,
 ): Promise<void> {
   const commit = planCommit(staged, original)
+  // Each request names the save's revision and answers with the one it landed in, for the next (FIELD-1E, D-604).
+  let revision = saveRevision
 
   for (const id of commit.deletedIds) {
-    await deleteCardImage(id)
+    revision = await deleteCardImage(id, revision)
   }
 
   const uploadedIds = new Map<string, string>()
   for (const pending of commit.uploads) {
-    const image = await uploadCardImage(cardId, pending)
+    const uploaded = await uploadCardImage(cardId, pending, revision)
+    revision = uploaded.revision
+    const image = uploaded.image
     uploadedIds.set(pending.key, image.id)
     onUploaded(pending.key, image)
   }

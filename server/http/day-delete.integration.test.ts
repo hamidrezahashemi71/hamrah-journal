@@ -196,7 +196,7 @@ describe('what the confirmation counts', () => {
     await aCard({ ...trade, day: DAY })
     await aCard({ ...trade, day: DAY_BEFORE })
     const note = await aCard({ account_id: accountId, kind: 'NOTE', body: 'With a screenshot' })
-    createCardImage(temp.db, makeImage(note.id))
+    createCardImage(temp.db, makeImage(note.id), { by: 'owner' })
 
     const counts = await countsOf(accountId, DAY)
     expect(counts.ids).toHaveLength(3)
@@ -226,7 +226,7 @@ describe('what a delete keeps', () => {
     const accountId = await anAccount('Prop challenge')
     const card = await aCard({ account_id: accountId, kind: 'NOTE', body: 'With a screenshot' })
     const image = makeImage(card.id)
-    createCardImage(temp.db, image)
+    createCardImage(temp.db, image, { by: 'owner' })
     for (const relative of [image.file_path, image.thumb_path ?? '']) {
       const absolute = path.join(temp.mediaRoot, relative)
       fs.mkdirSync(path.dirname(absolute), { recursive: true })

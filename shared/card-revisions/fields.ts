@@ -1,0 +1,47 @@
+import type { Card } from '../schemas/card.ts'
+
+/**
+ * **Which of a card's columns its history watches** (FIELD-1E, D-603). Every column of `cards` is in exactly one of the
+ * two lists below — `fields.test.ts` fails on a column in neither, so a column added by a later migration cannot slip
+ * past the history unnoticed: whoever adds it decides, here, which list it joins.
+ *
+ * **Not watched** — bookkeeping, or a fact with its own way of being told:
+ * - `id`, `account_id`, `kind`, `created_at`: written once and never changed (`NEVER_UPDATED`);
+ * - `updated_at`, `sort_index`: the server's own, moved by every write and by a day move;
+ * - `deleted_at`: the bin has its own list and its own restore (14e) — owner's ruling, write-path table;
+ * - `starred`: ★ is not a card edit (D-594);
+ * - `balance_at_plan_minor`: the balance frozen when the plan was written, never edited;
+ * - `scenario_group_id`: the either/or pairing, set by its own press (owner's ruling, write-path table).
+ *
+ * Everything else is watched, his columns and the broker facts a sync fills alike.
+ */
+export const UNTRACKED_FIELDS = [
+  'id', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'balance_at_plan_minor',
+  'scenario_group_id',
+] as const satisfies readonly (keyof Card)[]
+
+export const TRACKED_FIELDS = [
+  'day', 'occurred_at', 'timeframe', 'body', 'profit_minor', 'loss_minor', 'symbol', 'direction', 'entry_price_scaled',
+  'stop_price_scaled', 'target_price_scaled', 'volume_lots_hundredths', 'risk_input_mode', 'risk_pct_bp', 'plan_source',
+  'from_plan_card_id', 'settles_card_id', 'mt5_ticket', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'amount_minor',
+  'stop_source', 'stop_set_broker_time', 'startup_stop_scaled', 'startup_target_scaled', 'close_stop_scaled',
+  'close_target_scaled', 'pyramid_id', 'leg_index', 'setup_id', 'checklist_answers', 'plan_adherence', 'mistake_tags',
+  'mt5_position_ticket', 'exit_price_scaled', 'exit_price_scale', 'exit_reason', 'author', 'author_source_id',
+  'copied_from_account', 'copied_from_day', 'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled',
+  'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
+] as const satisfies readonly (keyof Card)[]
+
+export type TrackedField = (typeof TRACKED_FIELDS)[number]
+
+/**
+ * **A plan's closure is a line of its history, though it is not a column** (owner's answer to Q3): the broker ending
+ * the order (`sync`), and his «پس گرفتن» and its reopening (`owner`). Its values are `plan_closures.source` — `BROKER`,
+ * `WITHDRAWN` — and null for an open plan.
+ */
+export const PLAN_CLOSURE_FIELD = 'plan_closure'
+
+/** The columns SQLite holds as JSON text (0023) — compared as values, written into the history as their object or list. */
+export const JSON_FIELDS = ['checklist_answers', 'mistake_tags'] as const satisfies readonly TrackedField[]
+
+/** The one watched instant: two spellings of one moment (`+03:30` and `Z`) are not a change. */
+export const INSTANT_FIELDS = ['occurred_at'] as const satisfies readonly TrackedField[]

@@ -7,6 +7,7 @@ import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
+import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
 
 /**
@@ -73,15 +74,24 @@ export { WriteRefused } from './refusals.ts'
  * Which plans a new card's link may point at: `'live'` for anything written now — recording from a plan he has
  * deleted is refused — and `'as-recorded'` for a restore, whose trades may point at plans deleted since (D-218).
  */
-export type LinkTargets = 'live' | 'as-recorded'
+export type LinkTargets = 'live' | AsRecorded
 
-export function createCard(db: Db, card: Card, links: LinkTargets = 'live'): Card {
+/**
+ * Who writes a new card (FIELD-1E, D-602): an actor, whose write is the card's revision 0 — or a restore putting a row
+ * back as the file recorded it, which appends nothing: the file's own history goes back after it (`restore-revisions.ts`).
+ */
+export function createCard(db: Db, card: Card, written: WrittenBy | AsRecorded): Card {
+  const links: LinkTargets = written === AS_RECORDED ? AS_RECORDED : 'live'
   const row = CardSchema.parse(card)
   assertLinkAllowed(db, row, links)
   assertDrawnAllowed(db, row, links)
   assertTicketFree(db, row)
   assertSettingsKnown(db, row)
-  db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(rowOfCard(row))
+  // The row and its revision 0 in one transaction — a savepoint inside a caller's (better-sqlite3 nests them).
+  db.transaction(() => {
+    db.prepare(`INSERT INTO cards (${COLUMNS}) VALUES (${COLUMN_PLACEHOLDERS})`).run(rowOfCard(row))
+    if (written !== AS_RECORDED) appendRevision(db, { card: row, written, at: row.created_at, before: null })
+  })()
   return row
 }
 
@@ -193,12 +203,13 @@ export function getMaxSortIndex(db: Db, accountId: string, day: string): number 
  */
 export type CardUpdate = UpdateCardInput & { sort_index?: number }
 
-/** Read, merge, validate the whole row, then write — see updateAccount. */
+/** Read, merge, validate the whole row, then write — see updateAccount — and append what changed (FIELD-1E, D-602). */
 export function updateCard(
   db: Db,
   id: string,
   patch: CardUpdate,
   updatedAt: string,
+  written: WrittenBy,
 ): Card | null {
   const current = refuseRecordedStopEdit(refuseSyncOnlyEdit(getCard(db, id), patch), patch)
   if (current === null) return null
@@ -220,7 +231,10 @@ export function updateCard(
   // The one link a patch may move (0030): judged when it moves, against a live card. One left as it was is not re-judged.
   if (next.analysis_card_id !== current.analysis_card_id) assertDrawnAllowed(db, next, 'live')
 
-  db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
+  db.transaction(() => {
+    db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
+    appendRevision(db, { card: next, written, at: updatedAt, before: current })
+  })()
 
   return next
 }

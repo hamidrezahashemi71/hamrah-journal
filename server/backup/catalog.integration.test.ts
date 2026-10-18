@@ -39,7 +39,7 @@ function threeDays(): { accountId: string; names: string[] } {
   const account = createAccount(temp.db, makeAccount())
   const names: string[] = []
   for (const [index, at] of [MONDAY, TUESDAY, WEDNESDAY].entries()) {
-    createCard(temp.db, makeCard(account.id, { body: `card ${String(index + 1)}` }))
+    createCard(temp.db, makeCard(account.id, { body: `card ${String(index + 1)}` }), { by: 'owner' })
     names.push(takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, at, index === 0 ? 'manual' : 'daily').backup.name)
   }
   return { accountId: account.id, names }

@@ -8,6 +8,7 @@ import type { Fired } from '../../shared/live-guard/facts.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { deleteCardImage, listImagesByCard } from '../repository/card-images.ts'
+import { listRevisions } from '../repository/card-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
 import { makeAccount, makeResultCard, makeTradeCard } from '../test-support/fixtures.ts'
@@ -61,7 +62,7 @@ function pass() {
 }
 const put = (name: string, bytes: Buffer | string = PNG): void => { fs.writeFileSync(path.join(shots, name), bytes) }
 const inFolder = (): string[] => fs.readdirSync(shots).sort()
-const trade = () => createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: `DEAL:${String(ENTRY_DEAL)}` }))
+const trade = () => createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: `DEAL:${String(ENTRY_DEAL)}` }), { by: 'owner' })
 
 describe('a picture becomes an ordinary image of its card', () => {
   it('is attached once, with its file under media, and taken out of the folder', () => {
@@ -85,8 +86,22 @@ describe('a picture becomes an ordinary image of its card', () => {
     expect(listImagesByCard(temp.db, card.id)).toHaveLength(2)
   })
 
+  /** FIELD-1E (scope-warden): a burst of pictures is one line of the card's history by «سامانه», never one line each. */
+  it('writes one revision by system for the pictures one look attaches to a card, and another for the next look', () => {
+    const card = trade()
+    const { look } = pass()
+    look()
+    put(`${String(LOGIN)}-${String(ENTRY_DEAL)}-M1-entry.png`)
+    put(`${String(LOGIN)}-${String(ENTRY_DEAL)}-M5-entry.png`)
+    look()
+    put(`${String(LOGIN)}-${String(ENTRY_DEAL)}-M1-exit.png`)
+    look()
+    const revisions = listRevisions(temp.db, card.id)
+    expect(revisions.map((revision) => [revision.seq, revision.actor, revision.images_added.length])).toEqual([[2, 'system', 1], [1, 'system', 2], [0, 'owner', 0]])
+  })
+
   it('goes to the #result of an exit deal by its ticket', () => {
-    const result = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: `DEAL:${String(EXIT_DEAL)}` }))
+    const result = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: `DEAL:${String(EXIT_DEAL)}` }), { by: 'owner' })
     const { look } = pass()
     look()
     put(`${String(LOGIN)}-${String(EXIT_DEAL)}-M5-exit.png`)
@@ -115,7 +130,7 @@ describe('a picture becomes an ordinary image of its card', () => {
     put(`${String(LOGIN)}-${String(ENTRY_DEAL)}-M1-entry.png`)
     look()
     const [image] = listImagesByCard(temp.db, card.id)
-    expect(deleteCardImage(temp.db, temp.mediaRoot, image?.id ?? '')).toBe(true)
+    expect(deleteCardImage(temp.db, temp.mediaRoot, image?.id ?? '', { by: 'owner' }, '2026-01-01T00:00:00.000Z')).toBe(true)
     look()
     expect(listImagesByCard(temp.db, card.id)).toEqual([])
   })

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { DayReview, DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { DEFAULT_EXPORT_ROOT, resolveExportRoot } from '../../db/paths.ts'
@@ -95,8 +96,8 @@ describe('trades.csv', () => {
   const result = makeResultCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: closed.id, loss_minor: 942 })
   const facts = dayFacts(input({ cards: [closed, open], settling: [result] }))
   const rows: CsvTrade[] = [
-    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [] },
-    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [] },
+    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [], revisions: 0 },
+    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [], revisions: 0 },
   ]
   const csv = tradesCsv(rows, 'USD', [SETUP])
   const lines = csv.slice(BOM.length).trimEnd().split('\r\n')
@@ -110,13 +111,13 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N`,
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0`,
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N`)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0`)
   })
 
   /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
@@ -127,16 +128,16 @@ describe('trades.csv', () => {
       { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scale: 100, to_scaled: null },
     ] }
     const fact = dayFacts(input({ cards: [moved], levelMoves })).trades.rows[0] as CsvTrade['fact']
-    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [] }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
-    expect(row.split(',').slice(-4, -2)).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
+    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [], revisions: 0 }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    expect(row.split(',').slice(-5, -3)).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
   })
 
   /** FIELD-1D (D-597): his own tags, joined by «، » in his order with their emoji, and ★ — appended after the moves. */
   it('carries a position’s tags and its star in the last two columns', () => {
     const starred = { ...rows[0] as CsvTrade, card: { ...closed, starred: 1 as const }, tags: ['📰 news', 'A+'] }
     const row = tradesCsv([starred], 'USD', [SETUP]).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
-    expect(row.split(',').slice(-2)).toEqual(['📰 news، A+', 'Y'])
-    expect(CSV_COLUMNS.slice(-2)).toEqual(['tags', 'starred'])
+    expect(row.split(',').slice(-3, -1)).toEqual(['📰 news، A+', 'Y'])
+    expect(CSV_COLUMNS.slice(-3, -1)).toEqual(['tags', 'starred'])
     // A tag he named like a formula is written as text, as every cell is.
     const formula = tradesCsv([{ ...starred, tags: ['=1+1'] }], 'USD', [SETUP])
     expect(formula).toContain(",'=1+1,Y")
@@ -153,6 +154,15 @@ describe('trades.csv', () => {
     const named = tradesCsv([{ ...rows[0] as CsvTrade, fact: { ...(rows[0] as CsvTrade).fact, analysis_source: { how: 'ai', source_id: null, name: 'Claude, "Opus"' } } }], 'USD', [SETUP])
     expect(named).toContain('"AI: Claude, ""Opus"""')
   })
+
+  /** FIELD-1E (D-607): how many saves changed the trade's card after its creation — the last column, appended after ★. */
+  it('counts a position’s edits beyond its creation in the last column', () => {
+    const edited = { ...rows[0] as CsvTrade, revisions: 3 }
+    const row = tradesCsv([edited], 'USD', [SETUP]).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    expect(row.split(',').at(-1)).toBe('3')
+    expect(CSV_COLUMNS.at(-1)).toBe('revisions')
+    expect(lines[1]?.split(',').at(-1)).toBe('0')
+  })
 })
 
 describe('day.md', () => {
@@ -166,7 +176,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, moves: {}, tags: {}, review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, localTime: (at) => `L${at.slice(0, 16)}`, review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
 
@@ -250,6 +260,24 @@ describe('day.md', () => {
     expect(marked).toContain(`### 11:00 #note [tired]${EOL}`)
     expect(marked).toContain(`### 09:50 #plan${EOL}`)
     expect(text).not.toContain('★')
+  })
+
+  /** FIELD-1E (D-607, Q6): each save after the creation, in order — local time, who, field names in Farsi, never a value. */
+  it('writes a card’s «تاریخچهٔ تغییرات» — time, actor and field names only — and nothing for a card never changed', () => {
+    const at = (seq: number, actor: CardRevision['actor'], changes: CardRevision['changes'], images: Pick<CardRevision, 'images_added' | 'images_removed'> = { images_added: [], images_removed: [] }): CardRevision => ({
+      id: seq + 1, card_id: trade.id, at: `2026-10-12T0${String(seq)}:00:00.000Z`, actor, changes, seq, ...images,
+    })
+    const revisions = { [trade.id]: [
+      at(2, 'sync', [{ field: 'commission_minor', from: null, to: -700 }]),
+      at(0, 'owner', [{ field: 'body', from: null, to: 'ورود با شکست' }]),
+      at(1, 'owner', [{ field: 'stop_price_scaled', from: 438_500, to: 439_000 }, { field: 'body', from: 'ورود', to: 'ورود با شکست — خیلی زود' }], { images_added: [{ path: 'm/a.png', name: 'chart.png' }], images_removed: [] }),
+    ] }
+    const written = dayMarkdown({ ...base, revisions })
+    expect(written).toContain(`#### تاریخچهٔ تغییرات${EOL}${EOL}- L2026-10-12T01:00 · دستی · حد ضرر، توضیحات، تصویر اضافه شد${EOL}- L2026-10-12T02:00 · همگام‌سازی · کمیسیون${EOL}`)
+    expect(written).not.toContain('439000')
+    expect(written).not.toContain('خیلی زود')
+    expect(written.match(/تاریخچهٔ تغییرات/g)).toHaveLength(1)
+    expect(dayMarkdown({ ...base, revisions: { [note.id]: [at(0, 'owner', [])] } })).not.toContain('تاریخچهٔ تغییرات')
   })
 
   it('names an image by its file inside the package, and holds no path outside it', () => {

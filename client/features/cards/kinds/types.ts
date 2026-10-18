@@ -86,8 +86,11 @@ export type CardWriteInput = CardPayload & { day: string; occurred_at: string }
  * dialog open with everything still on screen (UX rule 4).
  *
  * It resolves immediately for a kind whose `hasImages` is false; the caller never asks.
+ *
+ * `revision` is the one the card save answered with (null when it changed no column): the uploads and removals send
+ * it, so the whole save is one line of the card's history (FIELD-1E, Q2, D-604).
  */
-export type AttachImages = (cardId: string) => Promise<void>
+export type AttachImages = (cardId: string, revision: number | null) => Promise<void>
 
 /**
  * What every card Form is handed — the writing counterpart of `CardViewProps`.

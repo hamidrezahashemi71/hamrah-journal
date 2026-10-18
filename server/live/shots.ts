@@ -8,6 +8,7 @@ import { nextSortIndex } from '../domain/ordering.ts'
 import { deleteMediaFiles, MAX_UPLOAD_BYTES, mediaRelativePath, writeMediaFile } from '../media/storage.ts'
 import { listTicketedCards } from '../repository/card-batch.ts'
 import { createCardImage, getMaxImageSortIndex, listImagesByCard } from '../repository/card-images.ts'
+import { latestRevisionId } from '../repository/card-revisions.ts'
 import type { ShotFiles } from './shot-files.ts'
 
 /**
@@ -75,8 +76,11 @@ export function createShotPass(deps: ShotPassDeps): ShotPass {
     return false
   }
 
-  /** True when a row was written. */
-  function attach(card: Card, shot: ShotName): boolean {
+  /**
+   * True when a row was written. **A burst is one line of the history** (FIELD-1E, scope-warden): the shots one look
+   * attaches to one card share a revision by `system` — the first starts it, the rest join it by its id (`joins`).
+   */
+  function attach(card: Card, shot: ShotName, joins: Map<string, number | null>): boolean {
     const size = files.size(shot.name)
     if (size > MAX_UPLOAD_BYTES) return (once(shot.name, `${String(size)} bytes`), false)
     if (size < PNG_SIGNATURE.length + PNG_END.length) return incomplete(shot.name)
@@ -95,7 +99,8 @@ export function createShotPass(deps: ShotPassDeps): ShotPass {
         createCardImage(db, {
           id, card_id: card.id, file_path: filePath, thumb_path: null, original_name: shot.name, mime_type: 'image/png',
           byte_size: bytes.byteLength, width: null, height: null, sort_index: nextSortIndex(getMaxImageSortIndex(db, card.id)), created_at: at,
-        })
+        }, { by: 'system', join: joins.get(card.id) ?? null })
+        joins.set(card.id, latestRevisionId(db, card.id))
       } catch (cause: unknown) {
         deleteMediaFiles(deps.mediaRoot, [filePath])
         throw cause
@@ -132,11 +137,12 @@ export function createShotPass(deps: ShotPassDeps): ShotPass {
       const pictures = shots.filter((shot) => shot.file === 'picture')
       const cards = pictures.length === 0 ? new Map<string, Card>() : new Map(listTicketedCards(db, account.id).map((card) => [card.mt5_ticket, card]))
       let attached = 0
+      const joins = new Map<string, number | null>()
       for (const shot of pictures) {
         const card = cards.get(shotTicket(shot))
         if (card === undefined) continue
         try {
-          if (attach(card, shot)) attached += 1
+          if (attach(card, shot, joins)) attached += 1
         } catch (cause: unknown) {
           report(cause)
         }

@@ -10,6 +10,7 @@ import { migrateDeliberately } from '../test-support/migrate.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard, getCard } from '../repository/cards.ts'
 import { createCardImage } from '../repository/card-images.ts'
+import { AS_RECORDED } from '../repository/card-revisions.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { makeAccount, makeCard, makeImage } from '../test-support/fixtures.ts'
 import { makeTempDb, migrationVersions, type TempDb } from '../test-support/temp-db.ts'
@@ -102,9 +103,9 @@ CREATE INDEX idx_cards_account_day ON cards(account_id, day, sort_index);
 /** One account, one card, two screenshots — the smallest journal a rebuild can destroy. */
 function seedJournal(): { cardId: string } {
   const account = createAccount(temp.db, makeAccount())
-  const card = createCard(temp.db, makeCard(account.id))
-  createCardImage(temp.db, makeImage(card.id, { sort_index: 0 }))
-  createCardImage(temp.db, makeImage(card.id, { sort_index: 1 }))
+  const card = createCard(temp.db, makeCard(account.id), { by: 'owner' })
+  createCardImage(temp.db, makeImage(card.id, { sort_index: 0 }), { by: 'owner' })
+  createCardImage(temp.db, makeImage(card.id, { sort_index: 1 }), { by: 'owner' })
   return { cardId: card.id }
 }
 
@@ -247,10 +248,11 @@ describe('the real migrations, applied to a journal that already exists', () => 
     const card = makeCard(account.id, { kind: 'TRADE', timeframe: 'M5' })
     insertLegacyCard(legacy, card)
 
-    // `card_images` has never changed shape, so its repository still fits the old table.
+    // `card_images` has never changed shape, so its repository still fits the old table — written as a restore writes it,
+    // since the old schema has no history (0037) to append to.
     const images = [
-      createCardImage(legacy, makeImage(card.id, { sort_index: 0 })).id,
-      createCardImage(legacy, makeImage(card.id, { sort_index: 1 })).id,
+      createCardImage(legacy, makeImage(card.id, { sort_index: 0 }), AS_RECORDED).id,
+      createCardImage(legacy, makeImage(card.id, { sort_index: 1 }), AS_RECORDED).id,
     ]
 
     seeded = { account: account.id, card, images }

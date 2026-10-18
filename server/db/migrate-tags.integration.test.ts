@@ -52,10 +52,10 @@ const tagRow = (accountId: string, over: Record<string, unknown> = {}) => ({
 })
 
 describe('0036 on a journal that already exists', () => {
-  it('is the one after 0035, and the last', () => {
+  it('is the one after 0035', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0035_reminders_telegram_hygiene.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe(BEFORE.at(-1))
   })
 
   it('keeps every account and card, reads every card unstarred, and starts its two tables empty', () => {
@@ -121,7 +121,7 @@ describe('tags, at the table', () => {
 describe('card_tags and cards.starred, at the table', () => {
   const setup = (): { card: string; tag: string } => {
     const accountId = createAccount(temp.db, makeAccount()).id
-    const card = createCard(temp.db, makeCard(accountId, { kind: 'NOTE', timeframe: null })).id
+    const card = createCard(temp.db, makeCard(accountId, { kind: 'NOTE', timeframe: null }), { by: 'owner' }).id
     const row = tagRow(accountId)
     insert(temp.db, 'tags', row)
     return { card, tag: row.id }

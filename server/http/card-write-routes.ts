@@ -7,8 +7,10 @@ import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import * as cards from '../repository/cards.ts'
+import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
+import { setRevisionHeader } from './revision-header.ts'
 
 /**
  * **Writing a card: create and patch** — moved out of `app.ts` whole when a #note's reminder, saved with its card in
@@ -49,10 +51,12 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
           id: newId(),
           created_at: at,
           updated_at: at,
-        })
+        }, BY_OWNER)
         applyCardReminder(db, created, reminder, now(), newId)
         return created
       })()
+      // Its revision 0, for the save's images to join (FIELD-1E, D-604).
+      setRevisionHeader(c, latestRevisionId(db, card.id))
       return c.json(card, 201)
     })
 
@@ -78,11 +82,16 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
               sort_index: nextSortIndex(cards.getMaxSortIndex(db, current.account_id, movedTo)),
             }
 
+      const held = latestRevisionId(db, id)
       const updated = db.transaction(() => {
-        const written = cards.updateCard(db, id, withPosition, stamp())
+        const written = cards.updateCard(db, id, withPosition, stamp(), BY_OWNER)
         if (written !== null) applyCardReminder(db, written, reminder, now(), newId)
         return written
       })()
-      return updated === null ? c.json(notFound, 404) : c.json(updated)
+      if (updated === null) return c.json(notFound, 404)
+      // The revision this save wrote, for its images to join; none when it changed no column (D-604).
+      const revision = latestRevisionId(db, id)
+      setRevisionHeader(c, revision === held ? null : revision)
+      return c.json(updated)
     })
 }

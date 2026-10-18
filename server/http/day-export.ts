@@ -4,6 +4,7 @@ import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExportAnswer } from '../../shared/schemas/day-review.ts'
 import { tagLabel } from '../../shared/schemas/tag.ts'
+import { localDateTime } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { tradesCsv, type CsvTrade } from '../domain/day-export/csv.ts'
 import { dayMarkdown } from '../domain/day-export/markdown.ts'
@@ -12,6 +13,7 @@ import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
 import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
+import { listRevisions } from '../repository/card-revisions.ts'
 import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
@@ -62,11 +64,15 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
     }
   }
 
+  // Each card's history (FIELD-1E, D-607): its lines in day.md, and its count of edits in trades.csv.
+  const revisions = Object.fromEntries(input.cards.map((card) => [card.id, listRevisions(db, card.id)]))
+  const edits = (cardId: string): number => (revisions[cardId] ?? []).filter((revision) => revision.seq > 0).length
+
   const trades: CsvTrade[] = facts.trades.rows.flatMap((fact) => {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) return []
     const closedAt = input.settling.filter((one) => one.settles_card_id === card.id).at(-1)?.occurred_at ?? null
-    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [] }]
+    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id) }]
   })
 
   return writeDayPackage(exportRoot, mediaRoot, {
@@ -75,7 +81,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
     markdown: dayMarkdown({
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, news: facts.news,
-      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags,
+      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, localTime: localDateTime,
       review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
     csv: tradesCsv(trades, account.currency, input.setups),

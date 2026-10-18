@@ -139,14 +139,15 @@ export function CardFormDialog({
      */
     const link = source === undefined ? {} : { from_plan_card_id: source.id }
 
-    const saved =
+    const { card: saved, revision } =
       existingId === null || existingId === undefined
         ? await createCard({ ...input, ...link, account_id: accountId, kind: kindId })
         : await updateCard(existingId, input)
 
     setWritten(saved.id)
 
-    await attachImages(saved.id)
+    // The save's revision travels with its images, so the whole save is one line of the history (FIELD-1E, D-604).
+    await attachImages(saved.id, revision)
     onSaved(saved.id)
   }
 

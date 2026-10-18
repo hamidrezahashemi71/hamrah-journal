@@ -42,7 +42,7 @@ async function set(over: Partial<PriceAlertInput> = {}, account = accountId) {
 describe('setting a price alert', () => {
   it('stores the level at the instrument’s scale, armed on the broker’s day, with the card it was set from', async () => {
     const card = makeCard(accountId)
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
     const { status, body } = await set({ note: 'سقف دیروز', card_id: card.id, multi_day: true })
     expect(status).toBe(201)
     expect(body).toMatchObject({
@@ -84,7 +84,7 @@ describe('setting a price alert', () => {
   it('refuses a note longer than sixty characters, and a card of another account', async () => {
     expect((await set({ note: 'x'.repeat(61) })).status).toBe(400)
     const foreign = makeCard(createAccount(temp.db, makeAccount()).id)
-    createCard(temp.db, foreign)
+    createCard(temp.db, foreign, { by: 'owner' })
     expect((await set({ card_id: foreign.id })).status).toBe(404)
   })
 })

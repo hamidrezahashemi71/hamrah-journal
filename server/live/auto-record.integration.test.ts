@@ -401,7 +401,7 @@ describe('R17 — write the reason', () => {
   it('is silent when he wrote the reason and named the setup while the trade was open', async () => {
     const guard = guardOn()
     await seen(guard, AT_ENTRY)
-    updateCard(temp.db, cardOf(TRADE).id, { body: 'Breakout of the Asian high, retest held.', setup_id: 'SP2L@1.0' }, INSTANT)
+    updateCard(temp.db, cardOf(TRADE).id, { body: 'Breakout of the Asian high, retest held.', setup_id: 'SP2L@1.0' }, INSTANT, { by: 'owner' })
     await seen(guard, AT_CLOSE)
     expect(alertsOf('R17')).toEqual([])
     expect(cardOf(TRADE).body).toBe('Breakout of the Asian high, retest held.')
@@ -410,7 +410,7 @@ describe('R17 — write the reason', () => {
   it('asks for the setup of a trade whose reason is written, and names the plan answer beside it', async () => {
     const guard = guardOn()
     await seen(guard, AT_ENTRY)
-    updateCard(temp.db, cardOf(TRADE).id, { body: 'Breakout of the Asian high, retest held.' }, INSTANT)
+    updateCard(temp.db, cardOf(TRADE).id, { body: 'Breakout of the Asian high, retest held.' }, INSTANT, { by: 'owner' })
     await seen(guard, AT_CLOSE)
     expect(alertsOf('R17').map((alert) => alert.measured.missing)).toEqual(['setup+adherence'])
   })
@@ -425,7 +425,7 @@ describe('R17 — write the reason', () => {
     const his = {
       setup_id: 'SP2L@1.0', checklist_answers: { 1: 'YES', 3: 'NO' }, plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'],
     } as const
-    updateCard(temp.db, cardOf(TRADE).id, { ...his, checklist_answers: { ...his.checklist_answers }, mistake_tags: [...his.mistake_tags] }, INSTANT)
+    updateCard(temp.db, cardOf(TRADE).id, { ...his, checklist_answers: { ...his.checklist_answers }, mistake_tags: [...his.mistake_tags] }, INSTANT, { by: 'owner' })
     await seen(guard, AT_PARTIAL)
     await seen(guard, AT_CLOSE)
     expect(cardOf(TRADE)).toMatchObject({ ...his, mt5_position_ticket: `POSITION:${String(POSITION)}` })
@@ -472,7 +472,7 @@ describe('a #plan beside the entry', () => {
   const planned = (more: Partial<Card>): Card => createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, {
     day: DAY, occurred_at: '2026-10-06T11:20:00+03:30', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_000, stop_price_scaled: 413_000,
     target_price_scaled: null, volume_lots_hundredths: 10, body: 'Buy the retest.', ...more,
-  }))
+  }), { by: 'owner' })
   const tradeCard = (): Card => cardOf(TRADE)
   /** The Buy Limit that became the position: set up at 10:00, filled at 11:00 by the opening deal's own order. */
   const PENDING: DayOrder = {
@@ -697,7 +697,7 @@ describe('R18 — the day that ended', () => {
   it('counts a trade whose reason he wrote as written, and says nothing of a day with no deal', async () => {
     const guard = guardOn()
     await seen(guard, AT_ENTRY)
-    updateCard(temp.db, cardOf(TRADE).id, { body: 'A reason.' }, INSTANT)
+    updateCard(temp.db, cardOf(TRADE).id, { body: 'A reason.' }, INSTANT, { by: 'owner' })
     await seen(guard, AT_CLOSE)
     await seen(guard, { ...AT_CLOSE, now: nowAt(at(24, 5)) })
     expect(alertsOf('R18')).toMatchObject([{ measured: { trades: 1, without_reason: 0 } }])

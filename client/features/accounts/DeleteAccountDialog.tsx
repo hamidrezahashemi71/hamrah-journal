@@ -95,6 +95,7 @@ export function DeleteAccountDialog({
           {counts.data.contexts > 0 && <p className={styles.line} data-delete-contexts>{words.contexts(counts.data.contexts)}</p>}
           {counts.data.reminders > 0 && <p className={styles.line} data-delete-reminders>{words.reminders(counts.data.reminders)}</p>}
           {counts.data.tags > 0 && <p className={styles.line} data-delete-tags>{words.tags(counts.data.tags)}</p>}
+          {counts.data.revisions > 0 && <p className={styles.line} data-delete-revisions>{words.revisions(counts.data.revisions)}</p>}
           <p className={styles.warning}>{common.delete.cannotUndo}</p>
         </>
       )}

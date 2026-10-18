@@ -54,11 +54,11 @@ const balance = (): number => currentBalance(OPENING, listBalanceAffectingCards(
 const ids = (cards: readonly { id: string }[]): string[] => cards.map((card) => card.id)
 
 function aPlan() {
-  return createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN))
+  return createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN), { by: 'owner' })
 }
 
 function aTradeFrom(planId: string) {
-  return createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: planId }))
+  return createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: planId }), { by: 'owner' })
 }
 
 function writeFile(relativePath: string): void {
@@ -77,9 +77,9 @@ describe('the balance, in both directions', () => {
    * Without the second: 1,000,000 + 25,000 + 1,025 = 1,026,025, and the running column is 1,025,000 then 1,026,025.
    */
   it('moves when a #result is deleted, and comes back when it is restored', () => {
-    createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T10:00:00+03:30', profit_minor: 25_000 }))
-    const doomed = createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T12:00:00+03:30', loss_minor: 7_550 }))
-    createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T14:00:00+03:30', profit_minor: 1_025 }))
+    createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T10:00:00+03:30', profit_minor: 25_000 }), { by: 'owner' })
+    const doomed = createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T12:00:00+03:30', loss_minor: 7_550 }), { by: 'owner' })
+    createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T14:00:00+03:30', profit_minor: 1_025 }), { by: 'owner' })
     expect(balance()).toBe(1_018_475)
 
     deleteCard(temp.db, doomed.id, DELETED_AT)
@@ -96,9 +96,9 @@ describe('the balance, in both directions', () => {
 
 describe('what a page reads does not include a deleted card', () => {
   it('is absent from the card, the day, the month and the day-tab counts — and back after a restore', () => {
-    const kept = createCard(temp.db, makeCard(accountId, { day: DAY }))
-    const gone = createCard(temp.db, makeCard(accountId, { day: DAY, sort_index: 1 }))
-    const alone = createCard(temp.db, makeCard(accountId, { day: '2026-09-10' }))
+    const kept = createCard(temp.db, makeCard(accountId, { day: DAY }), { by: 'owner' })
+    const gone = createCard(temp.db, makeCard(accountId, { day: DAY, sort_index: 1 }), { by: 'owner' })
+    const alone = createCard(temp.db, makeCard(accountId, { day: '2026-09-10' }), { by: 'owner' })
 
     deleteCard(temp.db, gone.id, DELETED_AT)
     deleteCard(temp.db, alone.id, DELETED_AT)
@@ -116,9 +116,9 @@ describe('what a page reads does not include a deleted card', () => {
   })
 
   it('lists a day’s deleted cards, and only that day’s', () => {
-    const gone = createCard(temp.db, makeCard(accountId, { day: DAY }))
-    createCard(temp.db, makeCard(accountId, { day: DAY, sort_index: 1 }))
-    const elsewhere = createCard(temp.db, makeCard(accountId, { day: '2026-09-10' }))
+    const gone = createCard(temp.db, makeCard(accountId, { day: DAY }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: DAY, sort_index: 1 }), { by: 'owner' })
+    const elsewhere = createCard(temp.db, makeCard(accountId, { day: '2026-09-10' }), { by: 'owner' })
     deleteCard(temp.db, gone.id, DELETED_AT)
     deleteCard(temp.db, elsewhere.id, DELETED_AT)
 
@@ -126,9 +126,9 @@ describe('what a page reads does not include a deleted card', () => {
   })
 
   it('cannot be edited — the patch finds no card', () => {
-    const gone = createCard(temp.db, makeCard(accountId))
+    const gone = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     deleteCard(temp.db, gone.id, DELETED_AT)
-    expect(updateCard(temp.db, gone.id, { body: 'edited while deleted' }, DELETED_AT)).toBeNull()
+    expect(updateCard(temp.db, gone.id, { body: 'edited while deleted' }, DELETED_AT, { by: 'owner' })).toBeNull()
     expect(getCardInAnyState(temp.db, gone.id)?.body).toBe(gone.body)
   })
 })
@@ -183,7 +183,7 @@ describe('the link from a trade to its plan', () => {
     deleteCard(temp.db, plan.id, DELETED_AT)
 
     const fresh = makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: plan.id })
-    expect(() => createCard(temp.db, fresh)).toThrow(CardLinkRefused)
+    expect(() => createCard(temp.db, fresh, { by: 'owner' })).toThrow(CardLinkRefused)
     expect(getCardInAnyState(temp.db, fresh.id)).toBeNull()
 
     expect(createCard(temp.db, fresh, 'as-recorded').from_plan_card_id).toBe(plan.id)
@@ -192,10 +192,10 @@ describe('the link from a trade to its plan', () => {
 
 describe('the images, rows and files', () => {
   it('keeps every image row and every file through a delete, and the card has them all after a restore', () => {
-    const card = createCard(temp.db, makeCard(accountId))
+    const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     const images = [makeImage(card.id), makeImage(card.id, { sort_index: 1 })]
     for (const image of images) {
-      createCardImage(temp.db, image)
+      createCardImage(temp.db, image, { by: 'owner' })
       writeFile(image.file_path)
       writeFile(image.thumb_path ?? '')
     }
@@ -213,22 +213,22 @@ describe('the images, rows and files', () => {
 
   /** The one delete that is still real takes deleted cards with it — rows and files — and says so first. */
   it('goes with its account, and the account’s count included it', () => {
-    const card = createCard(temp.db, makeCard(accountId))
+    const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     const image = makeImage(card.id)
-    createCardImage(temp.db, image)
+    createCardImage(temp.db, image, { by: 'owner' })
     writeFile(image.file_path)
     writeFile(image.thumb_path ?? '')
     deleteCard(temp.db, card.id, DELETED_AT)
 
-    expect(countAccountChildren(temp.db, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
-    expect(deleteAccount(temp.db, temp.mediaRoot, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(countAccountChildren(temp.db, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 1 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, accountId)).toEqual({ cards: 1, images: 1, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 1 })
     expect(listFilesRecursively(temp.mediaRoot)).toEqual([])
   })
 })
 
 describe('the mark itself', () => {
   it('records the instant given, and a restore clears it without touching updated_at', () => {
-    const card = createCard(temp.db, makeCard(accountId))
+    const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     deleteCard(temp.db, card.id, DELETED_AT)
     expect(getCardInAnyState(temp.db, card.id)?.deleted_at).toBe(DELETED_AT)
 
@@ -236,7 +236,7 @@ describe('the mark itself', () => {
   })
 
   it('answers null for a second delete, for restoring a live card, and for a card that does not exist', () => {
-    const card = createCard(temp.db, makeCard(accountId))
+    const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     expect(restoreCard(temp.db, card.id)).toBeNull()
     expect(deleteCard(temp.db, card.id, DELETED_AT)).toBe(0)
     expect(deleteCard(temp.db, card.id, '2026-09-17T09:00:00+03:30')).toBeNull()
@@ -248,21 +248,21 @@ describe('the mark itself', () => {
   it.each(['yesterday', '5', '2026-09-16', '2026-09-16 10:00', '2026-09-16T10:00:00', '2026-09-16T99:00:00+03:30'])(
     'is refused at the table: %s is not an instant with its offset',
     (value) => {
-      const card = createCard(temp.db, makeCard(accountId))
+      const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
       const write = temp.db.prepare('UPDATE cards SET deleted_at = ? WHERE id = ?')
       expect(() => write.run(value, card.id)).toThrow(/CHECK constraint failed/)
     },
   )
 
   it.each([DELETED_AT, '2026-09-16T18:10:00.123Z', '2026-09-16T10:00:00-05:00'])('is accepted at the table: %s', (value) => {
-    const card = createCard(temp.db, makeCard(accountId))
+    const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     temp.db.prepare('UPDATE cards SET deleted_at = ? WHERE id = ?').run(value, card.id)
     expect(getCardInAnyState(temp.db, card.id)?.deleted_at).toBe(value)
   })
 
   /** A card written after one was deleted goes after it, so restoring the deleted one collides with nothing. */
   it('keeps the deleted card’s place in the day', () => {
-    const gone = createCard(temp.db, makeCard(accountId, { day: DAY, sort_index: 3 }))
+    const gone = createCard(temp.db, makeCard(accountId, { day: DAY, sort_index: 3 }), { by: 'owner' })
     deleteCard(temp.db, gone.id, DELETED_AT)
     expect(getMaxSortIndex(temp.db, accountId, DAY)).toBe(3)
   })
@@ -291,7 +291,7 @@ describe('a backup and a restore', () => {
 
   /** D-086's reason, a fourth time: a backup from before 0007 has no `deleted_at` key and must still restore. */
   it('restores a backup from before the soft delete existed, with every card live', () => {
-    const card = createCard(temp.db, makeCard(accountId))
+    const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, AT)
 
     const [folder] = fs.readdirSync(temp.backupsRoot)

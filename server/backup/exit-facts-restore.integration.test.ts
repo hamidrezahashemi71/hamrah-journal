@@ -35,10 +35,10 @@ afterEach(() => {
 describe('a result’s exit facts across a restore', () => {
   it('are in the backup, and come back exactly — what changed after the backup is gone', () => {
     const account = createAccount(temp.db, makeAccount())
-    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340' }))
-    const stopped = createCard(temp.db, makeResultCard(account.id, { ...STOPPED, settles_card_id: trade.id, sort_index: 1 }))
-    const taken = createCard(temp.db, makeResultCard(account.id, { ...TAKEN, sort_index: 2 }))
-    const typed = createCard(temp.db, makeResultCard(account.id, { profit_minor: 4_200, sort_index: 3 }))
+    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340' }), { by: 'owner' })
+    const stopped = createCard(temp.db, makeResultCard(account.id, { ...STOPPED, settles_card_id: trade.id, sort_index: 1 }), { by: 'owner' })
+    const taken = createCard(temp.db, makeResultCard(account.id, { ...TAKEN, sort_index: 2 }), { by: 'owner' })
+    const typed = createCard(temp.db, makeResultCard(account.id, { profit_minor: 4_200, sort_index: 3 }), { by: 'owner' })
 
     const exported = exportJournal(temp.db, NOW).cards
     expect(exported.find((card) => card.id === stopped.id)).toMatchObject({ exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: 'STOP' })
@@ -61,7 +61,7 @@ describe('a result’s exit facts across a restore', () => {
 
   it('reads a backup from before 0024, whose cards have none of the three, and restores them blank', () => {
     const account = createAccount(temp.db, makeAccount())
-    const result = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: 'DEAL:342133428', loss_minor: 18_937 }))
+    const result = createCard(temp.db, makeResultCard(account.id, { mt5_ticket: 'DEAL:342133428', loss_minor: 18_937 }), { by: 'owner' })
     const journal = exportJournal(temp.db, NOW)
     const before0024 = { ...journal, cards: journal.cards.map((card) => Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0024.includes(column)))) }
     expect(Object.keys(before0024.cards[0] ?? {})).not.toContain('exit_price_scaled')
@@ -73,7 +73,7 @@ describe('a result’s exit facts across a restore', () => {
 
   it('refuses a backup whose result holds a price with no scale, or an exit fact with no ticket — damaged, said by name', () => {
     const account = createAccount(temp.db, makeAccount())
-    createCard(temp.db, makeResultCard(account.id, STOPPED))
+    createCard(temp.db, makeResultCard(account.id, STOPPED), { by: 'owner' })
     const journal = exportJournal(temp.db, NOW)
     const messagesOf = (cards: unknown[]): string[] => {
       const parsed = BackupSchema.safeParse({ ...journal, cards })
@@ -101,7 +101,7 @@ describe('a trade’s excursion across a restore', () => {
   it('is in the backup, and comes back exactly — what changed after the backup is gone', () => {
     const account = createAccount(temp.db, makeAccount())
     const read = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340', ...READ }), 'as-recorded')
-    const open = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342046468', sort_index: 1 }))
+    const open = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342046468', sort_index: 1 }), { by: 'owner' })
 
     const exported = exportJournal(temp.db, NOW).cards
     expect(exported.find((card) => card.id === read.id)).toMatchObject(READ)
@@ -121,7 +121,7 @@ describe('a trade’s excursion across a restore', () => {
 
   it('reads a backup from before 0026, whose cards have none of the four, and restores them blank', () => {
     const account = createAccount(temp.db, makeAccount())
-    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340' }))
+    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342074340' }), { by: 'owner' })
     const journal = exportJournal(temp.db, NOW)
     const before0026 = { ...journal, cards: journal.cards.map((card) => Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0026.includes(column)))) }
     expect(Object.keys(before0026.cards[0] ?? {})).not.toContain('mfe_price_scaled')

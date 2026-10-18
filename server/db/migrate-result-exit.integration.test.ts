@@ -96,7 +96,7 @@ describe('0024 on a journal that already exists', () => {
 describe('what the closing deal said, at the table', () => {
   it('goes in with a create and comes back exactly', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeResultCard(account.id, { ...HIS, loss_minor: 1_806 }))
+    const card = createCard(temp.db, makeResultCard(account.id, { ...HIS, loss_minor: 1_806 }), { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
     expect(listAllCards(temp.db)).toEqual([card])
     expect(temp.db.prepare(`SELECT ${NEW.join(', ')} FROM cards WHERE id = ?`).get(card.id)).toEqual({
@@ -106,10 +106,10 @@ describe('what the closing deal said, at the table', () => {
 
   it('never lets a patch move any of the three', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeResultCard(account.id, { ...HIS, loss_minor: 1_806 }))
+    const card = createCard(temp.db, makeResultCard(account.id, { ...HIS, loss_minor: 1_806 }), { by: 'owner' })
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
     const forged = { body: 'edited', exit_price_scaled: 416_073, exit_price_scale: 1000, exit_reason: 'OTHER' } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ body: 'edited', exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: 'STOP' })
+    expect(updateCard(temp.db, card.id, forged, INSTANT, { by: 'owner' })).toMatchObject({ body: 'edited', exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: 'STOP' })
     expect(getCard(temp.db, card.id)).toMatchObject({ exit_price_scaled: 416_098, exit_price_scale: 100, exit_reason: 'STOP' })
   })
 })

@@ -109,7 +109,7 @@ describe('0025 on a journal that already exists', () => {
 describe('an author and an origin, at the table', () => {
   it('go in with a create and come back exactly', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeCard(account.id, { ...BY_AI, ...COPIED }))
+    const card = createCard(temp.db, makeCard(account.id, { ...BY_AI, ...COPIED }), { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
     expect(listAllCards(temp.db)).toEqual([card])
     expect(temp.db.prepare(`SELECT ${NOW.join(', ')} FROM cards WHERE id = ?`).get(card.id)).toEqual({ ...BY_AI, ...COPIED })
@@ -117,18 +117,18 @@ describe('an author and an origin, at the table', () => {
 
   it('lets a patch change the author and its source, and never where the card was copied from', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeCard(account.id, { ...BY_AI, ...COPIED }))
+    const card = createCard(temp.db, makeCard(account.id, { ...BY_AI, ...COPIED }), { by: 'owner' })
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
     const forged = { author: null, author_source_id: null, copied_from_account: 'Somewhere else', copied_from_day: '2026-01-01' } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ author: null, author_source_id: null, ...COPIED })
+    expect(updateCard(temp.db, card.id, forged, INSTANT, { by: 'owner' })).toMatchObject({ author: null, author_source_id: null, ...COPIED })
     expect(getCard(temp.db, card.id)).toMatchObject({ author: null, author_source_id: null, ...COPIED })
   })
 
   /** AI → mine with the source left behind is refused in words, by the schema, before the table's CHECK is met. */
   it('refuses a patch that clears the author and leaves its source', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeCard(account.id, BY_AI))
-    expect(() => updateCard(temp.db, card.id, { author: null }, INSTANT)).toThrow(/a source names an AI/)
+    const card = createCard(temp.db, makeCard(account.id, BY_AI), { by: 'owner' })
+    expect(() => updateCard(temp.db, card.id, { author: null }, INSTANT, { by: 'owner' })).toThrow(/a source names an AI/)
     expect(getCard(temp.db, card.id)).toMatchObject(BY_AI)
   })
 })

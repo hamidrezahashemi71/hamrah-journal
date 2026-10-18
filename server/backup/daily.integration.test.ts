@@ -264,7 +264,7 @@ describe('a backup that fails never fails the write', () => {
   it('keeps the card when a screenshot is missing from disk, and says so once', async () => {
     const accountId = await createAccount()
     const card = (await (await writeNote(accountId, 'has an image')).json()) as { id: string }
-    createCardImage(temp.db, makeImage(card.id)) // a row whose files were never written
+    createCardImage(temp.db, makeImage(card.id), { by: 'owner' }) // a row whose files were never written
 
     clock = onDay(1)
     const response = await writeNote(accountId, 'the trade he is recording')
@@ -301,7 +301,7 @@ describe('a backup that fails never fails the write', () => {
   it('reports the failure on the list, and stops once the button has backed the day up', async () => {
     const accountId = await createAccount()
     const card = (await (await writeNote(accountId, 'x')).json()) as { id: string }
-    const image = createCardImage(temp.db, makeImage(card.id))
+    const image = createCardImage(temp.db, makeImage(card.id), { by: 'owner' })
 
     clock = onDay(1)
     await writeNote(accountId, 'y')
@@ -319,7 +319,7 @@ describe('a backup that fails never fails the write', () => {
   it('stops reporting it once the button has backed up on any later day', async () => {
     const accountId = await createAccount()
     const card = (await (await writeNote(accountId, 'x')).json()) as { id: string }
-    const image = createCardImage(temp.db, makeImage(card.id))
+    const image = createCardImage(temp.db, makeImage(card.id), { by: 'owner' })
     clock = onDay(1)
     await writeNote(accountId, 'y')
     expect((await send('DELETE', `/api/images/${image.id}`)).status).toBe(200) // day 1 is settled: no retry

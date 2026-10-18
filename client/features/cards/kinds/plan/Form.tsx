@@ -120,8 +120,8 @@ export function PlanForm({
        * plan too (`scenario-group.ts`). It rides the same step the screenshots do, so a refusal keeps the dialog open
        * with everything on screen, and the retry is an update of the card already written (UX rule 4).
        */
-      onSubmit={(input, attachImages) => onSubmit(input, async (cardId) => {
-        await attachImages(cardId)
+      onSubmit={(input, attachImages) => onSubmit(input, async (cardId, revision) => {
+        await attachImages(cardId, revision)
         const alternative = alternativeToSend(extras, alternativeShown(scenarios.members, card?.id))
         if (alternative !== undefined) await setScenario(cardId, alternative)
       })}

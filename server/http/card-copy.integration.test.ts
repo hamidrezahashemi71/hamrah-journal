@@ -253,7 +253,7 @@ describe('POST /api/cards/:id/copy — what it refuses, leaving nothing behind',
    */
   it.each(CARD_KIND_LIST.filter((kind) => !isCopyable(kind.id)).map((kind) => [kind.hashtag, kind] as const))('refuses a %s card', async (hashtag, kind) => {
     const from = await account('Alpari demo')
-    const source = insertCard(temp.db, makeCardOfKind(from.id, kind))
+    const source = insertCard(temp.db, makeCardOfKind(from.id, kind), { by: 'owner' })
 
     const response = await paste(source.id, from.id, '2026-10-12')
 
@@ -384,8 +384,8 @@ describe('a paste moves no money', () => {
   it('leaves the balance, the running balances and the day’s loss figures exactly as they were, in both accounts', async () => {
     const { from, to, source } = await sourceWithTwoImages()
     for (const one of [from, to]) {
-      const trade = insertCard(temp.db, makeTradeCard(one.id, { day: '2026-10-12', commission_minor: -700, swap_minor: 0, mt5_ticket: `DEAL:${one === from ? '1' : '2'}00` }))
-      insertCard(temp.db, makeResultCard(one.id, { day: '2026-10-12', loss_minor: 18_937, settles_card_id: trade.id, sort_index: 1 }))
+      const trade = insertCard(temp.db, makeTradeCard(one.id, { day: '2026-10-12', commission_minor: -700, swap_minor: 0, mt5_ticket: `DEAL:${one === from ? '1' : '2'}00` }), { by: 'owner' })
+      insertCard(temp.db, makeResultCard(one.id, { day: '2026-10-12', loss_minor: 18_937, settles_card_id: trade.id, sort_index: 1 }), { by: 'owner' })
     }
     const figures = async () => {
       const read = async (url: string): Promise<Record<string, unknown>> => (await (await app.request(url)).json()) as Record<string, unknown>

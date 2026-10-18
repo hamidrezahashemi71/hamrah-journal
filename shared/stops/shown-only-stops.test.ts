@@ -28,6 +28,8 @@ const ALLOWED: Readonly<Record<string, string>> = {
   'shared/schemas/card-rules.ts': 'a price needs its symbol (0003\'s rule) — a check, no arithmetic',
   'shared/card-kinds/trade.ts': 'the kind declares them',
   'server/repository/card-columns.ts': 'the column list',
+  'shared/card-revisions/fields.ts': 'the history’s watched columns — a list of names, no arithmetic (FIELD-1E)',
+  'shared/card-revisions/labels.ts': 'the history’s names for them — words, no arithmetic (FIELD-1E)',
   'server/repository/card-stops.ts': 'the blank-only write',
   'server/test-support/fixtures.ts': 'test rows',
   'shared/day-sync/proposal.ts': 'the stop row\'s columns',

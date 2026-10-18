@@ -72,8 +72,8 @@ async function journal({ terminal = 0, now = NEXT_MORNING, clock = 'measured' }:
     recordOffset(temp.db, { account_id: account.id, login: LOGIN, broker_day: '2026-10-10', offset_minutes: 180, measured_at: '2026-10-10T12:00:00+03:30' })
   }
   // One trade of the day, closed at a loss of 9.42 — its whole risk, so −1.00 R — and the journal's balance moves with it.
-  const trade = createCard(temp.db, makeTradeCard(account.id, { day: DAY, plan_adherence: 'YES' }))
-  createCard(temp.db, makeResultCard(account.id, { day: DAY, settles_card_id: trade.id, loss_minor: 942 }))
+  const trade = createCard(temp.db, makeTradeCard(account.id, { day: DAY, plan_adherence: 'YES' }), { by: 'owner' })
+  createCard(temp.db, makeResultCard(account.id, { day: DAY, settles_card_id: trade.id, loss_minor: 942 }), { by: 'owner' })
   const journalMinor = INITIAL - 942
 
   let url = 'http://127.0.0.1:9'

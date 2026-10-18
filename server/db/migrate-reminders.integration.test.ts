@@ -80,7 +80,7 @@ describe('0035 on a journal that already exists', () => {
 describe('reminders, at the table', () => {
   const card = (): string => {
     const account = createAccount(temp.db, makeAccount())
-    return createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null })).id
+    return createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null }), { by: 'owner' }).id
   }
   const raw = (over: Record<string, unknown>): void => {
     insert(temp.db, 'reminders', reminderRow(card(), over))
@@ -130,8 +130,8 @@ describe('reminders, at the table', () => {
 
   it('goes with its card, and with its account', () => {
     const account = createAccount(temp.db, makeAccount())
-    const first = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null }))
-    const second = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null }))
+    const first = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null }), { by: 'owner' })
+    const second = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null }), { by: 'owner' })
     insert(temp.db, 'reminders', reminderRow(first.id))
     insert(temp.db, 'reminders', reminderRow(second.id))
     temp.db.prepare('DELETE FROM cards WHERE id = ?').run(first.id)

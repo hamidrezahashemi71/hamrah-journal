@@ -5,6 +5,7 @@ import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS } from './card-columns.ts'
 import { fillBlanks, inheritPlanSetup, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
+import { latestRevisionId, type WrittenBy } from './card-revisions.ts'
 import { createCard, getCard } from './cards.ts'
 import { listDestroyedTickets } from './deleted-tickets.ts'
 import { insertBrokerClosure } from './plan-closures.ts'
@@ -14,6 +15,9 @@ import { visible } from './card-visibility.ts'
  * One write of the day sync: a new card, a card he typed with its blanks filled (23B-1, D-323), or a plan closed by the
  * broker's order state (23B-5, D-359) — the closure's `created_at` is the write's own.
  */
+/** Every write of the batch is the sync's (FIELD-1E, D-602). */
+const BY_SYNC: WrittenBy = { by: 'sync' }
+
 export type SyncWrite =
   | { readonly create: Card }
   | { readonly fill: BlankFill }
@@ -34,14 +38,17 @@ export type SyncWrite =
  *
  * Order is the caller's and it matters: a `#trade` recorded from a `#plan` of the same sync is written after it,
  * because its link must point at a row that exists.
+ *
+ * **Every write here is the sync's in the history** (FIELD-1E, D-602) — both callers are a sync, his confirmed preview
+ * and the automatic recording; a card it creates is revision 0 by `sync`, a fill or a closure a revision by `sync`.
  */
 export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updatedAt: string): Card[] {
   const write = db.transaction((all: readonly SyncWrite[]) =>
     all.flatMap((one): Card[] => {
       if ('create' in one) return [createdWithItsPlanSetup(db, one.create)]
-      if ('fill' in one) return [fillBlanks(db, one.fill, updatedAt)]
-      if ('stops' in one) return [fillStops(db, one.stops, updatedAt)]
-      insertBrokerClosure(db, { ...one.close, created_at: updatedAt })
+      if ('fill' in one) return [fillBlanks(db, one.fill, updatedAt, BY_SYNC)]
+      if ('stops' in one) return [fillStops(db, one.stops, updatedAt, BY_SYNC)]
+      insertBrokerClosure(db, { ...one.close, created_at: updatedAt }, BY_SYNC)
       return []
     }),
   )
@@ -50,11 +57,13 @@ export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updated
 
 /**
  * A card the sync writes already linked to a plan — the fill of a pending order — takes that plan's setup in the same
- * transaction (D-536): the link is set by the INSERT, so `fillBlanks` never sees it.
+ * transaction (D-536): the link is set by the INSERT, so `fillBlanks` never sees it. The setup joins the card's revision 0:
+ * it is part of how the sync wrote the card, not a later edit of it.
  */
 function createdWithItsPlanSetup(db: Db, card: Card): Card {
-  const created = createCard(db, card)
-  if (created.from_plan_card_id === null || !inheritPlanSetup(db, created.id, created.updated_at)) return created
+  const created = createCard(db, card, BY_SYNC)
+  const join = { ...BY_SYNC, join: latestRevisionId(db, created.id) }
+  if (created.from_plan_card_id === null || !inheritPlanSetup(db, created.id, created.updated_at, join)) return created
   return getCard(db, created.id) ?? created
 }
 

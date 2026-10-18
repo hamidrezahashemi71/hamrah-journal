@@ -33,12 +33,12 @@ function journal() {
   })
   const account = createAccount(temp.db, makeAccount({ opened_on: OPENED, initial_balance_minor: 1_000_000 }))
   const trade = (accountId = account.id, overrides: Partial<Card> = {}): Card =>
-    createCard(temp.db, makeTradeCard(accountId, { day: OPENED, occurred_at: '2026-10-07T21:10:00+03:30', ...overrides }))
+    createCard(temp.db, makeTradeCard(accountId, { day: OPENED, occurred_at: '2026-10-07T21:10:00+03:30', ...overrides }), { by: 'owner' })
   const result = (settles: Card, overrides: Partial<Card> = {}): Card =>
     createCard(temp.db, makeResultCard(settles.account_id, {
       day: CLOSED, occurred_at: '2026-10-08T12:47:03+03:30', mt5_broker_time: '2026-10-08T12:17:03',
       settles_card_id: settles.id, loss_minor: 420, ...overrides,
-    }))
+    }), { by: 'owner' })
   const settlementsOn = async (day: string, accountId = account.id) =>
     ((await (await app.request(`/api/accounts/${accountId}/days/${day}`)).json()) as { settlements: Record<string, Card[]> })
       .settlements

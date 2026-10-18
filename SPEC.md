@@ -214,6 +214,23 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: any statistic by owner tag or by star; owner tags standing in for setups (§7's «tagged trades» still
 >   means a setup) or for mistake tags; tags on accounts; reordering tags; a filter on any screen but the day; moving
 >   the card's other actions into its «…» menu.
+>
+> **FIELD-1E (owner's brief and plan-dialog rulings, 2026-10-18; D-601…D-609)** — an edit history for every card.
+> Journal-side only: no recorder, no connector, nothing placed. One migration, 0037. "Undo history" in **Explicitly
+> OUT** above is changed **for a read-only history only** (scope-warden's wording): it records what changed, when, and
+> who or what changed it. **It never restores a previous value** — no undo, no revert, no «بازگردانی این نسخه», no
+> diff applied back. The exception holds only while the history stays read-only.
+> - **IN**: `card_revisions` — one row per save that changed something, appended by the repository inside the write's
+>   own transaction, for every kind; revision 0 at the creation; actors «دستی» (owner), «همگام‌سازی» (sync),
+>   «بازیابی» (restore) and «سامانه» (system: the 0037 backfill and the automatic screenshots). Tags, ★, reminders,
+>   the bin, an image reorder and a plan's either/or pairing are **not** revisions. A plan's closure is.
+> - **IN**: a collapsed «تاریخچهٔ ویرایش (N)» at the foot of a card some save changed, read when opened, newest first:
+>   time, actor badge, one line per field — its form's label, `from → to`, long text cut at 120 characters with the
+>   whole in a tooltip — and image lines («تصویر اضافه شد» with its thumbnail, «تصویر حذف شد» with its name).
+> - **IN**: `day.md` — a «تاریخچهٔ تغییرات» per changed card (time, actor, field names, no values); `trades.csv` — a
+>   `revisions` column; backups carry the table; the account's delete counts the edits.
+> - **Still OUT**: restoring, comparing or applying any revision; statistics over the history; a history of tags,
+>   stars or reminders; a history screen beyond the card's own accordion.
 
 ### The advisory-only rule — the one home of this rule
 

@@ -143,6 +143,7 @@ export const tradeKind = {
   id: 'TRADE',
   hashtag: '#trade',
   label: 'Trade',
+  bodyLabel: 'notes',
   accent: 'kind-trade',
   schema: TradePayloadSchema,
   hasImages: true,

@@ -51,11 +51,11 @@ async function journal(exportTo: 'folder' | 'nowhere' | 'a-file' = 'folder') {
   const account = createAccount(temp.db, makeAccount({ name: 'FeneFX-96938', mt5_account_number: LOGIN, opened_on: '2026-10-01', initial_balance_minor: INITIAL }))
   recordOffset(temp.db, { account_id: account.id, login: LOGIN, broker_day: '2026-10-08', offset_minutes: 180, measured_at: '2026-10-08T12:00:00+03:30' })
 
-  const trade = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: `${DAY}T10:05:00+03:30`, body: 'ورود با شکست' }))
-  createCard(temp.db, makeResultCard(account.id, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: trade.id, loss_minor: 942 }))
-  createCard(temp.db, makeCard(account.id, { day: OTHER_DAY, occurred_at: `${OTHER_DAY}T09:00:00+03:30`, body: 'یک تحلیل قدیمی' }))
+  const trade = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: `${DAY}T10:05:00+03:30`, body: 'ورود با شکست' }), { by: 'owner' })
+  createCard(temp.db, makeResultCard(account.id, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: trade.id, loss_minor: 942 }), { by: 'owner' })
+  createCard(temp.db, makeCard(account.id, { day: OTHER_DAY, occurred_at: `${OTHER_DAY}T09:00:00+03:30`, body: 'یک تحلیل قدیمی' }), { by: 'owner' })
   // A chart on the trade: a row, and a real file where the row says it is.
-  const image = createCardImage(temp.db, makeImage(trade.id))
+  const image = createCardImage(temp.db, makeImage(trade.id), { by: 'owner' })
   fs.mkdirSync(path.dirname(path.join(temp.mediaRoot, image.file_path)), { recursive: true })
   fs.writeFileSync(path.join(temp.mediaRoot, image.file_path), 'png bytes')
 
@@ -122,7 +122,7 @@ describe('the AI export of a day', () => {
     setCardTags(temp.db, trade.id, [aplus.id, news.id], NEXT_MORNING.toISOString())
     setStarred(temp.db, trade.id, true)
     await exportRange(DAY, DAY)
-    expect(read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.endsWith(',📰 news، A+,Y')).toBe(true)
+    expect(read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').slice(-3)).toEqual(['📰 news، A+', 'Y', '1'])
     expect(read('FeneFX-6938', DAY, 'day.md')).toContain('### 10:05 #trade ★ [📰 news] [A+]')
   })
 

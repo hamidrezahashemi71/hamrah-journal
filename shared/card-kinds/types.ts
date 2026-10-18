@@ -57,6 +57,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
   /** Fixed, rendered, never typed by the user and never stored (SPEC.md §3). */
   readonly hashtag: `#${string}`
   readonly label: string
+  /**
+   * **Which of the form's words names this kind's text box** (FIELD-1E, D-606) — «متن» (`entry`), «یادداشت» (`note`)
+   * or «توضیحات» (`notes`), as each kind's form already labels `body`. A key, never the words: they are the copy
+   * layer's (`shared/card-revisions/labels.ts`), so the history and `day.md` say what the form says.
+   */
+  readonly bodyLabel: 'entry' | 'note' | 'notes'
   /** A design-token *name*, never a colour value — day 4 owns what it resolves to. */
   readonly accent: string
   /** The Zod schema for this kind's payload: the fields beyond the common card columns. */

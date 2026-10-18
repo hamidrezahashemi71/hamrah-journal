@@ -3,7 +3,9 @@ import { EXCURSION_COLUMNS, ExcursionFactsSchema, type ExcursionFacts } from '..
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS } from './card-columns.ts'
+import { appendRevision, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
+import { getCard } from './cards.ts'
 
 /**
  * **The one write that puts an excursion on a `#trade`** (EXIT-PRICE part 2, D-475) — after the position's last exit,
@@ -35,7 +37,7 @@ export interface ExcursionFill {
 }
 
 /** One transaction for the whole list. Returns how many cards were written — a card already filled counts as none. */
-export function fillExcursions(db: Db, fills: readonly ExcursionFill[], updatedAt: string): number {
+export function fillExcursions(db: Db, fills: readonly ExcursionFill[], updatedAt: string, written: WrittenBy): number {
   const write = db.prepare(
     `UPDATE cards SET mfe_price_scaled = @mfe_price_scaled, mae_price_scaled = @mae_price_scaled,
             avg_exit_price_scaled = @avg_exit_price_scaled, excursion_timeframe = @excursion_timeframe, updated_at = @updatedAt
@@ -44,12 +46,17 @@ export function fillExcursions(db: Db, fills: readonly ExcursionFill[], updatedA
         AND ${visible('live')}`,
   )
   return db.transaction((): number => {
-    let written = 0
+    let count = 0
     for (const one of fills) {
       // Through the schema first: a figure the table would refuse is a refusal here, by name, before anything is written.
-      written += write.run({ id: one.id, ticket: one.ticket, updatedAt, ...ExcursionFactsSchema.parse(one.facts) }).changes
+      const facts = ExcursionFactsSchema.parse(one.facts)
+      const before = getCard(db, one.id)
+      const changed = write.run({ id: one.id, ticket: one.ticket, updatedAt, ...facts }).changes
+      const after = changed === 1 ? getCard(db, one.id) : null
+      if (before !== null && after !== null) appendRevision(db, { card: after, written, at: updatedAt, before })
+      count += changed
     }
-    return written
+    return count
   })()
 }
 

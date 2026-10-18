@@ -126,15 +126,15 @@ describe('the v2 suggestion', () => {
   it('counts each closed trade by the call in force at its fill, and offers nothing below the gate', async () => {
     const id = measuredAccount()
     const closed = (clock: string) => {
-      const trade = createCard(temp.db, makeTradeCard(id, { day: '2026-10-14', occurred_at: `2026-10-14T${clock}+03:30` }))
-      createCard(temp.db, makeResultCard(id, { day: '2026-10-14', occurred_at: `2026-10-14T${clock}+03:30`, settles_card_id: trade.id, loss_minor: 942 }))
+      const trade = createCard(temp.db, makeTradeCard(id, { day: '2026-10-14', occurred_at: `2026-10-14T${clock}+03:30` }), { by: 'owner' })
+      createCard(temp.db, makeResultCard(id, { day: '2026-10-14', occurred_at: `2026-10-14T${clock}+03:30`, settles_card_id: trade.id, loss_minor: 942 }), { by: 'owner' })
     }
     closed('08:00:00') // before any call: in no bucket
     instant = new Date('2026-10-14T05:00:00Z') // 08:30 in Tehran, 08:00 at the broker
     await routes().request(`/accounts/${id}/days/2026-10-14`, json({ context: 'UP', note: '' }))
     closed('09:00:00')
     closed('09:10:00')
-    createCard(temp.db, makeTradeCard(id, { day: '2026-10-14', occurred_at: '2026-10-14T09:20:00+03:30' })) // still open: no R
+    createCard(temp.db, makeTradeCard(id, { day: '2026-10-14', occurred_at: '2026-10-14T09:20:00+03:30' }), { by: 'owner' }) // still open: no R
 
     const answer = (await (await routes().request(`/accounts/${id}/suggestion`)).json()) as Answer
     expect(answer.RANGE).toMatchObject({ n_bucket: 0, n_with: 2, offered: false })

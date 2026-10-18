@@ -2,6 +2,7 @@ import type { BlankFillColumn } from '../../shared/day-sync/proposal.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
 import { assertLinkAllowed, assertTicketFree, CardLinkRefused } from './card-refusals.ts'
+import { appendRevision, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
 import { getCard } from './cards.ts'
 
@@ -24,7 +25,12 @@ export interface BlankFill {
   readonly values: Partial<Record<BlankFillColumn, string | number>>
 }
 
-export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
+/** The columns, the setup and the revision in one transaction of its own — a savepoint inside a caller's (FIELD-1E). */
+export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string, written: WrittenBy): Card {
+  return db.transaction(() => fillBlanksNow(db, fill, updatedAt, written))()
+}
+
+function fillBlanksNow(db: Db, fill: BlankFill, updatedAt: string, written: WrittenBy): Card {
   const current = getCard(db, fill.card_id)
   if (current === null) throw new CardLinkRefused(`the card ${fill.card_id} this row was to be linked to is no longer in the journal`)
 
@@ -53,9 +59,12 @@ export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
       throw new CardLinkRefused(`the card ${fill.card_id} could not take ${String(value)}`)
     }
   }
+  const filled = getCard(db, fill.card_id) ?? next
+  // One revision for the fill, and the plan's setup joins it (FIELD-1E, D-602): the link and its carry-over are one write.
+  const revision = appendRevision(db, { card: filled, written, at: updatedAt, before: current })
   // Only the write that sets the link carries the plan's setup with it: a card linked before keeps what it had.
-  if (blanks.some(([column]) => column === 'from_plan_card_id')) inheritPlanSetup(db, fill.card_id, updatedAt)
-  return getCard(db, fill.card_id) ?? next
+  if (blanks.some(([column]) => column === 'from_plan_card_id')) inheritPlanSetup(db, fill.card_id, updatedAt, { by: written.by, join: revision })
+  return getCard(db, fill.card_id) ?? filled
 }
 
 /**
@@ -75,7 +84,12 @@ export function fillBlanks(db: Db, fill: BlankFill, updatedAt: string): Card {
  *
  * Returns whether the trade took one.
  */
-export function inheritPlanSetup(db: Db, tradeId: string, updatedAt: string): boolean {
+export function inheritPlanSetup(db: Db, tradeId: string, updatedAt: string, written: WrittenBy): boolean {
+  return db.transaction(() => inheritPlanSetupNow(db, tradeId, updatedAt, written))()
+}
+
+function inheritPlanSetupNow(db: Db, tradeId: string, updatedAt: string, written: WrittenBy): boolean {
+  const before = getCard(db, tradeId)
   const info = db
     .prepare(
       `UPDATE cards AS trade SET setup_id = plan.setup_id, updated_at = ?
@@ -86,6 +100,9 @@ export function inheritPlanSetup(db: Db, tradeId: string, updatedAt: string): bo
           AND ${visible('live', 'trade')} AND ${visible('live', 'plan')}`,
     )
     .run(updatedAt, tradeId)
+  const after = info.changes === 1 ? getCard(db, tradeId) : null
+  // Joins the revision of the write that set the link, when the caller names it (`fillBlanks`, a sync's creation).
+  if (before !== null && after !== null) appendRevision(db, { card: after, written, at: updatedAt, before })
   return info.changes === 1
 }
 
@@ -99,9 +116,9 @@ export function inheritPlanSetup(db: Db, tradeId: string, updatedAt: string): bo
  *
  * A card that is deleted, or not there, takes nothing — and that is said: a 201 that did not link is the defect.
  */
-export function linkTradeToPlan(db: Db, cardId: string, planId: string, updatedAt: string): Card {
+export function linkTradeToPlan(db: Db, cardId: string, planId: string, updatedAt: string, written: WrittenBy): Card {
   const link = db.transaction((): Card => {
-    const card = fillBlanks(db, { card_id: cardId, values: { from_plan_card_id: planId } }, updatedAt)
+    const card = fillBlanks(db, { card_id: cardId, values: { from_plan_card_id: planId } }, updatedAt, written)
     if (card.from_plan_card_id !== planId) throw new CardLinkRefused(`the card ${cardId} is not in the journal, so it was not linked`)
     return card
   })

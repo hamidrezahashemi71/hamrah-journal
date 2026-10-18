@@ -13,6 +13,7 @@ export const noteKind = {
   id: 'NOTE',
   hashtag: '#note',
   label: 'Note',
+  bodyLabel: 'note',
   accent: 'kind-note',
   schema: NotePayloadSchema,
   hasImages: true,

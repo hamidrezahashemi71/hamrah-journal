@@ -33,7 +33,7 @@ afterEach(() => {
 /** One trade the sync wrote, deleted and then destroyed. */
 function destroyed(ticket = 'DEAL:342040905') {
   const account = createAccount(temp.db, makeAccount())
-  const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: ticket }))
+  const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: ticket }), { by: 'owner' })
   deleteCard(temp.db, card.id, AT)
   deleteCardPermanently(temp.db, temp.mediaRoot, card.id)
   return { account, row: { account_id: account.id, kind: 'TRADE' as const, mt5_ticket: ticket, card_id: card.id, deleted_at: AT } }
@@ -45,7 +45,7 @@ describe('a destroyed card’s ticket across a restore', () => {
     expect(exportJournal(temp.db, NOW).deleted_card_tickets).toEqual([row])
     const name = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup.name
 
-    const later = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040999' }))
+    const later = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040999' }), { by: 'owner' })
     deleteCard(temp.db, later.id, AT)
     deleteCardPermanently(temp.db, temp.mediaRoot, later.id)
     expect(listAllDeletedTickets(temp.db)).toHaveLength(2)

@@ -143,7 +143,7 @@ describe('a destroyed card’s ticket', () => {
 
   it('is kept by the destroy, with the card’s kind, its id and the instant he deleted it — and is what a sync is told', () => {
     const account = createAccount(temp.db, makeAccount())
-    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040905' }))
+    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040905' }), { by: 'owner' })
     deleteCard(temp.db, trade.id, AT)
     expect(listAllDeletedTickets(temp.db)).toEqual([]) // a deleted card is still its own record
     expect(listRemovedTickets(temp.db, account.id)).toMatchObject([{ id: trade.id, mt5_ticket: 'DEAL:342040905', deleted_at: AT }])
@@ -155,14 +155,14 @@ describe('a destroyed card’s ticket', () => {
 
   it('is not kept for a card with no ticket, for a live card the destroy refuses, or for a card he restored', () => {
     const account = createAccount(temp.db, makeAccount())
-    const note = createCard(temp.db, makeCard(account.id))
+    const note = createCard(temp.db, makeCard(account.id), { by: 'owner' })
     deleteCard(temp.db, note.id, AT)
     deleteCardPermanently(temp.db, temp.mediaRoot, note.id)
 
-    const live = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040906' }))
+    const live = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040906' }), { by: 'owner' })
     expect(deleteCardPermanently(temp.db, temp.mediaRoot, live.id)).toBeNull()
 
-    const back = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040907' }))
+    const back = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040907' }), { by: 'owner' })
     deleteCard(temp.db, back.id, AT)
     restoreCard(temp.db, back.id)
 
@@ -175,7 +175,7 @@ describe('a destroyed card’s ticket', () => {
     const account = createAccount(temp.db, makeAccount())
     const later = '2026-10-13T09:00:00+03:30'
     const ids = [AT, later].map((deletedAt) => {
-      const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040905' }))
+      const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040905' }), { by: 'owner' })
       deleteCard(temp.db, card.id, deletedAt)
       deleteCardPermanently(temp.db, temp.mediaRoot, card.id)
       return card.id

@@ -148,7 +148,7 @@ describe('two steps, never one', () => {
     const accountId = await anAccount()
     const trade = await aCard({ account_id: accountId, kind: 'TRADE' })
     const result = (profit: number) =>
-      createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.RESULT, { day: DAY, profit_minor: profit, loss_minor: 0, settles_card_id: trade.id }))
+      createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.RESULT, { day: DAY, profit_minor: profit, loss_minor: 0, settles_card_id: trade.id }), { by: 'owner' })
     const live = result(500)
     const gone = result(200)
     await send('DELETE', `/api/cards/${gone.id}`)

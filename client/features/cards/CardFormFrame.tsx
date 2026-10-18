@@ -211,7 +211,7 @@ export function CardFormFrame({
        * throws, nothing has closed, and the catch below still has the strip to show.
        */
       const attachImages: AttachImages = definition.hasImages
-        ? (cardId) => commitImages(cardId, staged, images, media.markUploaded)
+        ? (cardId, revision) => commitImages(cardId, staged, images, media.markUploaded, revision)
         : () => Promise.resolve()
 
       await onSubmit({ ...payload, day: when.day, occurred_at: occurredAt }, attachImages)

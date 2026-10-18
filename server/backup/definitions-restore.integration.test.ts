@@ -86,9 +86,9 @@ function hisJournal() {
   confirmFromFill(temp.db, alpari.id, 'XAUUSD', HIS_FILL, '2026-10-06T14:45:00+03:30')
 
   // 4187.692 against a stop of 4182.982, at the new broker's scale; and the fixture's two-decimal long on Alpari.
-  const threeDecimal = createCard(temp.db, makeTradeCard(fenefx.id, { entry_price_scaled: 4_187_692, stop_price_scaled: 4_182_982, target_price_scaled: 4_197_112 }))
-  const twoDecimal = createCard(temp.db, makeTradeCard(alpari.id))
-  const note = createCard(temp.db, makeCard(idle.id, { kind: 'NOTE', timeframe: null }))
+  const threeDecimal = createCard(temp.db, makeTradeCard(fenefx.id, { entry_price_scaled: 4_187_692, stop_price_scaled: 4_182_982, target_price_scaled: 4_197_112 }), { by: 'owner' })
+  const twoDecimal = createCard(temp.db, makeTradeCard(alpari.id), { by: 'owner' })
+  const note = createCard(temp.db, makeCard(idle.id, { kind: 'NOTE', timeframe: null }), { by: 'owner' })
   return { fenefx, alpari, idle, read, cards: [threeDecimal, twoDecimal, note] }
 }
 
@@ -182,11 +182,11 @@ describe('a backup taken before 0027 — a journal.json with no instruments key'
     // …with evidence on one of them that an older backup never carried (D-271b), so its absence afterwards is asserted.
     confirmFromFill(temp.db, priced.id, 'XAUUSD', HIS_FILL, '2026-10-06T14:45:00+03:30')
     const cards = [
-      createCard(temp.db, makeTradeCard(priced.id)),
-      createCard(temp.db, makeCard(priced.id, { kind: 'NOTE', timeframe: null, sort_index: 1 })),
-      createCard(temp.db, makeTradeCard(index.id, { symbol: 'US30', entry_price_scaled: 515_509, stop_price_scaled: 515_000, target_price_scaled: 516_412, volume_lots_hundredths: 1 })),
-      createCard(temp.db, makeTradeCard(deletedOnly.id, { deleted_at: '2026-10-07T09:00:00+03:30' })),
-      createCard(temp.db, makeCard(idle.id, { kind: 'NOTE', timeframe: null })),
+      createCard(temp.db, makeTradeCard(priced.id), { by: 'owner' }),
+      createCard(temp.db, makeCard(priced.id, { kind: 'NOTE', timeframe: null, sort_index: 1 }), { by: 'owner' }),
+      createCard(temp.db, makeTradeCard(index.id, { symbol: 'US30', entry_price_scaled: 515_509, stop_price_scaled: 515_000, target_price_scaled: 516_412, volume_lots_hundredths: 1 }), { by: 'owner' }),
+      createCard(temp.db, makeTradeCard(deletedOnly.id, { deleted_at: '2026-10-07T09:00:00+03:30' }), { by: 'owner' }),
+      createCard(temp.db, makeCard(idle.id, { kind: 'NOTE', timeframe: null }), { by: 'owner' }),
     ]
     const name = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup.name
     rewriteStored(name, before0027)

@@ -30,7 +30,7 @@ beforeEach(() => {
   const account = makeAccount()
   createAccount(temp.db, account)
   const card = makeCard(account.id)
-  createCard(temp.db, card)
+  createCard(temp.db, card, { by: 'owner' })
   cardId = card.id
 })
 
@@ -41,7 +41,7 @@ afterEach(() => {
 describe('createCardImage / listImagesByCard', () => {
   it('round-trips every column unchanged', () => {
     const image = makeImage(cardId)
-    createCardImage(temp.db, image)
+    createCardImage(temp.db, image, { by: 'owner' })
     expect(getCardImage(temp.db, image.id)).toEqual(image)
   })
 
@@ -49,9 +49,9 @@ describe('createCardImage / listImagesByCard', () => {
     const third = makeImage(cardId, { sort_index: 2 })
     const first = makeImage(cardId, { sort_index: 0 })
     const second = makeImage(cardId, { sort_index: 1 })
-    createCardImage(temp.db, third)
-    createCardImage(temp.db, first)
-    createCardImage(temp.db, second)
+    createCardImage(temp.db, third, { by: 'owner' })
+    createCardImage(temp.db, first, { by: 'owner' })
+    createCardImage(temp.db, second, { by: 'owner' })
 
     expect(listImagesByCard(temp.db, cardId).map((image) => image.id)).toEqual([
       first.id,
@@ -61,7 +61,7 @@ describe('createCardImage / listImagesByCard', () => {
   })
 
   it('refuses an image whose card does not exist — the foreign key is live', () => {
-    expect(() => createCardImage(temp.db, makeImage(makeCard('x').id))).toThrow(/FOREIGN KEY/)
+    expect(() => createCardImage(temp.db, makeImage(makeCard('x').id), { by: 'owner' })).toThrow(/FOREIGN KEY/)
   })
 })
 
@@ -75,10 +75,10 @@ describe('countImagesByCard', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
     const sibling = makeCard(account.id)
-    createCard(temp.db, sibling)
+    createCard(temp.db, sibling, { by: 'owner' })
 
-    for (const index of [0, 1, 2]) createCardImage(temp.db, makeImage(cardId, { sort_index: index }))
-    createCardImage(temp.db, makeImage(sibling.id))
+    for (const index of [0, 1, 2]) createCardImage(temp.db, makeImage(cardId, { sort_index: index }), { by: 'owner' })
+    createCardImage(temp.db, makeImage(sibling.id), { by: 'owner' })
 
     expect(countImagesByCard(temp.db, cardId)).toBe(3)
     expect(countImagesByCard(temp.db, sibling.id)).toBe(1)
@@ -91,10 +91,10 @@ describe('countImagesByCard', () => {
 
   it('drops back to zero once the images are deleted', () => {
     const image = makeImage(cardId)
-    createCardImage(temp.db, image)
+    createCardImage(temp.db, image, { by: 'owner' })
     expect(countImagesByCard(temp.db, cardId)).toBe(1)
 
-    deleteCardImage(temp.db, temp.mediaRoot, image.id)
+    deleteCardImage(temp.db, temp.mediaRoot, image.id, { by: 'owner' }, '2026-01-01T00:00:00.000Z')
     expect(countImagesByCard(temp.db, cardId)).toBe(0)
   })
 })
@@ -103,14 +103,14 @@ describe('deleteCardImage', () => {
   it('removes the row, the file and the thumbnail, and re-indexes the siblings with no gap', () => {
     const images = [0, 1, 2].map((index) => makeImage(cardId, { sort_index: index }))
     for (const image of images) {
-      createCardImage(temp.db, image)
+      createCardImage(temp.db, image, { by: 'owner' })
       writeMediaFile(temp.mediaRoot, image.file_path)
       writeMediaFile(temp.mediaRoot, image.thumb_path ?? '')
     }
     expect(listFilesRecursively(temp.mediaRoot)).toHaveLength(6)
 
     const [first, middle, last] = images
-    expect(deleteCardImage(temp.db, temp.mediaRoot, middle!.id)).toBe(true)
+    expect(deleteCardImage(temp.db, temp.mediaRoot, middle!.id, { by: 'owner' }, '2026-01-01T00:00:00.000Z')).toBe(true)
 
     // The row is gone, both of its files are gone, and the survivors keep their files.
     expect(getCardImage(temp.db, middle!.id)).toBeNull()
@@ -131,30 +131,30 @@ describe('deleteCardImage', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
     const sibling = makeCard(account.id)
-    createCard(temp.db, sibling)
+    createCard(temp.db, sibling, { by: 'owner' })
     void otherCard
 
     const mine = [0, 1].map((index) => makeImage(cardId, { sort_index: index }))
-    for (const image of mine) createCardImage(temp.db, image)
+    for (const image of mine) createCardImage(temp.db, image, { by: 'owner' })
 
     const theirs = makeImage(sibling.id, { sort_index: 7 })
-    createCardImage(temp.db, theirs)
+    createCardImage(temp.db, theirs, { by: 'owner' })
 
-    deleteCardImage(temp.db, temp.mediaRoot, mine[0]!.id)
+    deleteCardImage(temp.db, temp.mediaRoot, mine[0]!.id, { by: 'owner' }, '2026-01-01T00:00:00.000Z')
 
     expect(getCardImage(temp.db, theirs.id)?.sort_index).toBe(7)
   })
 
   it('tolerates a file that is already missing — the crash-between-steps case', () => {
     const image = makeImage(cardId)
-    createCardImage(temp.db, image)
+    createCardImage(temp.db, image, { by: 'owner' })
     // No file on disk at all: this is what a crash between "rows deleted" and "files unlinked"
     // leaves behind. Cleaning up must not throw.
-    expect(deleteCardImage(temp.db, temp.mediaRoot, image.id)).toBe(true)
+    expect(deleteCardImage(temp.db, temp.mediaRoot, image.id, { by: 'owner' }, '2026-01-01T00:00:00.000Z')).toBe(true)
     expect(getCardImage(temp.db, image.id)).toBeNull()
   })
 
   it('returns false for an image that does not exist', () => {
-    expect(deleteCardImage(temp.db, temp.mediaRoot, makeImage(cardId).id)).toBe(false)
+    expect(deleteCardImage(temp.db, temp.mediaRoot, makeImage(cardId).id, { by: 'owner' }, '2026-01-01T00:00:00.000Z')).toBe(false)
   })
 })

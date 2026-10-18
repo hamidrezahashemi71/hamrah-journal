@@ -23,6 +23,8 @@ export interface AccountChildCounts {
   reminders: number
   /** His tags (0036), archived ones too: they are the account's, and go with it (rule 6, FIELD-1D plan dialog Q4). */
   tags: number
+  /** The edits in its cards' history (0037), counted in saves after each card's creation (rule 6, FIELD-1E). */
+  revisions: number
 }
 
 export interface AccountInput {

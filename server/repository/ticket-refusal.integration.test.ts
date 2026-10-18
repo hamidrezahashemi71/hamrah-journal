@@ -43,10 +43,10 @@ describe('filling the same order twice', () => {
    * "already filled" would leave him hunting through the day for a card he may have written hours ago.
    */
   it('refuses the second fill, naming the ticket and the kind', () => {
-    createCard(temp.db, planWithTicket())
+    createCard(temp.db, planWithTicket(), { by: 'owner' })
 
-    expect(() => createCard(temp.db, planWithTicket())).toThrow(CardTicketTaken)
-    expect(() => createCard(temp.db, planWithTicket())).toThrow(/ORDER:375371967 is already on a #plan/)
+    expect(() => createCard(temp.db, planWithTicket(), { by: 'owner' })).toThrow(CardTicketTaken)
+    expect(() => createCard(temp.db, planWithTicket(), { by: 'owner' })).toThrow(/ORDER:375371967 is already on a #plan/)
   })
 
   /**
@@ -62,35 +62,35 @@ describe('filling the same order twice', () => {
    * declared the column. It has: `tradeKind.filledFromTerminal` is `['DEAL']`, and the pair is allowed.
    */
   it('lets a #plan and a #trade hold one ticket, which is what the index is keyed for', () => {
-    createCard(temp.db, planWithTicket())
+    createCard(temp.db, planWithTicket(), { by: 'owner' })
     expect(() =>
-      createCard(temp.db, makeTradeCard(accountId, { mt5_ticket: TICKET })),
+      createCard(temp.db, makeTradeCard(accountId, { mt5_ticket: TICKET }), { by: 'owner' }),
     ).not.toThrow()
   })
 
   /** And the thing the index exists for: one execution cannot become two cards of one kind. */
   it('refuses a second #trade on one deal, naming the ticket and the kind', () => {
     const deal = { mt5_ticket: 'DEAL:341997839' } as const
-    createCard(temp.db, makeTradeCard(accountId, deal))
+    createCard(temp.db, makeTradeCard(accountId, deal), { by: 'owner' })
 
-    expect(() => createCard(temp.db, makeTradeCard(accountId, deal))).toThrow(CardTicketTaken)
-    expect(() => createCard(temp.db, makeTradeCard(accountId, deal))).toThrow(
+    expect(() => createCard(temp.db, makeTradeCard(accountId, deal), { by: 'owner' })).toThrow(CardTicketTaken)
+    expect(() => createCard(temp.db, makeTradeCard(accountId, deal), { by: 'owner' })).toThrow(
       /DEAL:341997839 is already on a #trade/,
     )
   })
 
   it('allows a second account to hold it', () => {
     const other = createAccount(temp.db, makeAccount({ name: 'Live' })).id
-    createCard(temp.db, planWithTicket())
+    createCard(temp.db, planWithTicket(), { by: 'owner' })
     expect(() =>
-      createCard(temp.db, makeCard(other, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET })),
+      createCard(temp.db, makeCard(other, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET }), { by: 'owner' }),
     ).not.toThrow()
   })
 
   /** Hand-written cards are exempt, or the second plan he ever typed would be refused. */
   it('never refuses a card with no ticket', () => {
     for (let i = 0; i < 3; i += 1) {
-      expect(() => createCard(temp.db, planWithTicket(null))).not.toThrow()
+      expect(() => createCard(temp.db, planWithTicket(null), { by: 'owner' })).not.toThrow()
     }
   })
 })
@@ -101,9 +101,9 @@ describe('restoring a card whose ticket was taken while it was deleted', () => {
    * then the deleted card cannot come back, because one execution would be on two live cards of one kind.
    */
   it('refuses the restore, naming the ticket and the kind', () => {
-    const first = createCard(temp.db, planWithTicket())
+    const first = createCard(temp.db, planWithTicket(), { by: 'owner' })
     deleteCard(temp.db, first.id, AT)
-    createCard(temp.db, planWithTicket())
+    createCard(temp.db, planWithTicket(), { by: 'owner' })
 
     expect(() => restoreCard(temp.db, first.id)).toThrow(CardTicketTaken)
     expect(() => restoreCard(temp.db, first.id)).toThrow(/ORDER:375371967 is now on another #plan/)
@@ -113,7 +113,7 @@ describe('restoring a card whose ticket was taken while it was deleted', () => {
 
   /** The ordinary case, which the check must not break: nothing took it, so it comes back. */
   it('restores when the ticket is still free', () => {
-    const card = createCard(temp.db, planWithTicket())
+    const card = createCard(temp.db, planWithTicket(), { by: 'owner' })
     deleteCard(temp.db, card.id, AT)
 
     expect(restoreCard(temp.db, card.id)?.id).toBe(card.id)
@@ -122,7 +122,7 @@ describe('restoring a card whose ticket was taken while it was deleted', () => {
 
   /** A card that was never filled from the terminal restores as it always did. */
   it('restores a hand-written card with no ticket', () => {
-    const card = createCard(temp.db, planWithTicket(null))
+    const card = createCard(temp.db, planWithTicket(null), { by: 'owner' })
     deleteCard(temp.db, card.id, AT)
 
     expect(restoreCard(temp.db, card.id)?.id).toBe(card.id)
@@ -130,7 +130,7 @@ describe('restoring a card whose ticket was taken while it was deleted', () => {
 
   /** Deleting and restoring the *same* card is not a collision with itself. */
   it('does not refuse a card whose only holder is itself', () => {
-    const card = createCard(temp.db, planWithTicket())
+    const card = createCard(temp.db, planWithTicket(), { by: 'owner' })
     deleteCard(temp.db, card.id, AT)
     expect(() => restoreCard(temp.db, card.id)).not.toThrow()
   })
@@ -151,15 +151,15 @@ describe('where a plan came from cannot be patched', () => {
     makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET, plan_source: 'OPEN_POSITION' })
 
   it('cannot be stamped onto a hand-written plan', () => {
-    const typed = createCard(temp.db, planWithTicket(null))
-    updateCard(temp.db, typed.id, { plan_source: 'OPEN_POSITION' } as never, AT)
+    const typed = createCard(temp.db, planWithTicket(null), { by: 'owner' })
+    updateCard(temp.db, typed.id, { plan_source: 'OPEN_POSITION' } as never, AT, { by: 'owner' })
 
     expect(getCard(temp.db, typed.id)?.plan_source).toBeNull()
   })
 
   it('cannot be stripped from a filled one, which would leave a ticket with no source', () => {
-    const card = createCard(temp.db, filled())
-    updateCard(temp.db, card.id, { plan_source: null } as never, AT)
+    const card = createCard(temp.db, filled(), { by: 'owner' })
+    updateCard(temp.db, card.id, { plan_source: null } as never, AT, { by: 'owner' })
 
     const stored = getCard(temp.db, card.id)
     expect(stored?.plan_source).toBe('OPEN_POSITION')
@@ -168,8 +168,8 @@ describe('where a plan came from cannot be patched', () => {
 
   /** The edits he really makes still land — the rule is about provenance, not about the card. */
   it('leaves the rest of the card patchable', () => {
-    const card = createCard(temp.db, filled())
-    updateCard(temp.db, card.id, { body: 'why I took it' }, AT)
+    const card = createCard(temp.db, filled(), { by: 'owner' })
+    updateCard(temp.db, card.id, { body: 'why I took it' }, AT, { by: 'owner' })
 
     const stored = getCard(temp.db, card.id)
     expect(stored?.body).toBe('why I took it')
@@ -180,7 +180,7 @@ describe('where a plan came from cannot be patched', () => {
 describe('who holds a ticket', () => {
   /** Live only: a refusal pointing at a card he cannot see is worse than no refusal at all (D-229). */
   it('does not count a deleted card as holding one', () => {
-    const card = createCard(temp.db, planWithTicket())
+    const card = createCard(temp.db, planWithTicket(), { by: 'owner' })
     expect(cardHoldingTicket(temp.db, accountId, 'PLAN', TICKET)?.id).toBe(card.id)
 
     deleteCard(temp.db, card.id, AT)
@@ -202,7 +202,7 @@ describe('who holds a ticket', () => {
  */
 describe('a deleted card and a live card on one ticket', () => {
   it('lets a deleted card be written when a live card already holds its ticket', () => {
-    createCard(temp.db, planWithTicket())
+    createCard(temp.db, planWithTicket(), { by: 'owner' })
     const deleted = makeCard(accountId, {
       kind: 'PLAN',
       symbol: 'XAUUSD',
@@ -210,13 +210,13 @@ describe('a deleted card and a live card on one ticket', () => {
       deleted_at: AT,
     })
 
-    expect(() => createCard(temp.db, deleted)).not.toThrow()
+    expect(() => createCard(temp.db, deleted, { by: 'owner' })).not.toThrow()
   })
 
   it('still refuses a second LIVE card, in either insertion order', () => {
-    createCard(temp.db, makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET, deleted_at: AT }))
-    expect(() => createCard(temp.db, planWithTicket())).not.toThrow()
-    expect(() => createCard(temp.db, planWithTicket())).toThrow(CardTicketTaken)
+    createCard(temp.db, makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET, deleted_at: AT }), { by: 'owner' })
+    expect(() => createCard(temp.db, planWithTicket(), { by: 'owner' })).not.toThrow()
+    expect(() => createCard(temp.db, planWithTicket(), { by: 'owner' })).toThrow(CardTicketTaken)
   })
 })
 
@@ -247,12 +247,12 @@ describe('a backup that holds a ticket', () => {
     const deleted = createCard(temp.db, makeCard(accountId, {
       id: 'bbbbbbbb-0000-4000-8000-000000000002',
       kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET,
-    }))
+    }), { by: 'owner' })
     deleteCard(temp.db, deleted.id, AT)
     const live = createCard(temp.db, makeCard(accountId, {
       id: 'aaaaaaaa-0000-4000-8000-000000000001',
       kind: 'PLAN', symbol: 'XAUUSD', mt5_ticket: TICKET,
-    }))
+    }), { by: 'owner' })
 
     const before = listAllCards(temp.db)
     expect(before.map((card) => card.id), 'the live card restores first — the order that hits the check')

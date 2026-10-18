@@ -27,8 +27,8 @@ afterEach(() => { temp.cleanup() })
 
 function journal() {
   const account = createAccount(temp.db, makeAccount())
-  const note = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'London open' }))
-  const binned = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'Binned' }))
+  const note = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'London open' }), { by: 'owner' })
+  const binned = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'Binned' }), { by: 'owner' })
   const news = createTag(temp.db, account.id, testId('tag'), { name: 'news', colour: 'blue', emoji: '📰' }, INSTANT)
   const old = createTag(temp.db, account.id, testId('tag'), { name: 'old', colour: 'slate', emoji: null }, INSTANT)
   setCardTags(temp.db, note.id, [news.id, old.id], INSTANT)

@@ -27,7 +27,7 @@ afterEach(() => { temp.cleanup() })
 
 function journal(exportRoot: string | null = path.join(temp.dataRoot, 'exports')) {
   const account = createAccount(temp.db, makeAccount({ name: 'FeneFX-96938', mt5_account_number: 96_938, opened_on: '2026-10-01' }))
-  createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: `${DAY}T10:05:00+03:30` }))
+  createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: `${DAY}T10:05:00+03:30` }), { by: 'owner' })
   const opened: string[] = []
   let ids = 0
   const app = new Hono()

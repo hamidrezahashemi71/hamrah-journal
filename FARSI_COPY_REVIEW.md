@@ -1710,8 +1710,8 @@ The words are in `client/features/cards/kinds/trade/review/locale/fa.ts`, and fo
 | `mistake.OUTSIDE_HOURS` | | Outside my hours | بیرون از ساعت‌های مجاز |
 | `mistake.IGNORED_NEWS` | | Ignored news | نادیده گرفتن خبر |
 | `mistake.ADDED_TO_LOSER` | | Added to a loser | افزایش حجم روی معاملهٔ بازنده |
-| `propose(tag, rule)` | the one-click button on a #trade whose position a guard rule alerted on | Tag “Moved stop away” (R16) | برچسب «دور کردن حد ضرر» (R16) |
-| `proposeError` | beside that button, when the save failed | The tag was not saved. | برچسب ذخیره نشد. |
+| `propose(tag, rule)` | the one-click button on a #trade whose position a guard rule alerted on | Tag “Moved stop away” (R16) | برچسب خطا «دور کردن حد ضرر» (R16) — *changed by §71 Q1* |
+| `proposeError` | beside that button, when the save failed | The tag was not saved. | برچسب خطا ذخیره نشد. — *changed by §71 Q1* |
 | `line.setup(name)` | the small line on a #trade in the day view | Setup SP2L v1.0 | ستاپ SP2L v1.0 |
 | `line.setupInherited(name, from)` | the same, on a leg that takes its first leg's setup — with `setup.inherited` | Setup SP2L v1.0 (from leg 1) | ستاپ SP2L v1.0 (از لِگ 1) |
 | `line.noSetup` | the same, not tagged | Setup — | ستاپ — |
@@ -2377,7 +2377,7 @@ stay Latin. The mistake tags and the three plan answers are §48's own strings, 
 | `facts.setupNamed` | Setup named | ستاپ نام برده شده |
 | `facts.checklist` · `complete` · `incomplete` · `unanswered` | Checklist · complete · not complete · not answered | چک‌لیست · کامل · ناقص · پاسخ داده نشده |
 | `facts.followedPlan` | Followed the plan | طبق پلن |
-| `facts.mistakes` · `noMistakes` | Mistakes · none tagged | اشتباه‌ها · برچسبی نخورده |
+| `facts.mistakes` · `noMistakes` | Mistakes · none tagged | اشتباه‌ها · برچسب خطایی نخورده — *changed by §71 Q1* |
 | `facts.withoutReason` | Without a reason | بدون دلیل |
 | `facts.profitLock` · `lockReached(…)` | Profit lock · reached at … · peak … · last … | حفظ سود · در … فعال شد · اوج … · آخر … |
 | `facts.alerts` · `noAlerts` | Alerts · none logged | هشدارها · ثبت نشده |
@@ -2825,7 +2825,7 @@ The rules' short names (`rules`), each after its Latin id — **all PROPOSED**:
 3. The sidebar lists the reminders of **every** account, soonest first — or only the open account's?
 4. «امروز ساکت» for the pressed badge — or «ساکت تا پایان روز»?
 
-## 71. His own tags, ★, and the day's filter (FIELD-1D, D-593…D-598) — **PROPOSED, awaiting the owner's ruling**
+## 71. His own tags, ★, and the day's filter (FIELD-1D, D-593…D-598) — **APPROVED by the owner, 2026-10-18** (his rulings in FIELD-1E's brief, applied in D-601: Q1 a mistake tag (§48, §59) is «برچسب خطا», his own tags stay «برچسب»; Q2 the star words stand; Q3 «بایگانی» / «بازگردانی» / «بایگانی‌شده» stand; Q4 the faint card's line is «با فیلتر جور نیست — چون الان تغییرش دادید»)
 
 **His own words from the brief** are marked so; the rest is proposed. «حساب», «تنظیمات», «ذخیره» and the save words are
 approved words of earlier sections. Tag names, emoji and figures are his and stay as typed; «N از M» keeps Latin digits.
@@ -2871,7 +2871,7 @@ In `client/features/tags/locale/fa.ts`, `client/features/card-filter/locale/fa.t
 | `kinds` · `tags` — **PROPOSED** | the two groups' legends (the kinds are their hashtags) | Card type · Tag | نوع کارت · برچسب |
 | `untagged` · `starred` — his words | the ticks | No tag · Starred | بدون برچسب · ستاره‌دار |
 | `clear` — his words | the panel's button | Clear filter | پاک کردن فیلتر |
-| `kept` — **PROPOSED** | the tooltip of a card shown faint (plan dialog Q3) | Does not match the filter — shown because you just changed it. | با فیلتر جور نیست — چون همین حالا تغییرش دادید نشان داده می‌شود. |
+| `kept` — **his words** (§71 Q4) | the tooltip of a card shown faint (plan dialog Q3) | Does not match the filter — because you just changed it | با فیلتر جور نیست — چون الان تغییرش دادید |
 
 **The account's delete confirmation** (rule 6, plan dialog Q4) — **PROPOSED**: «این کار 3 برچسب را هم حذف می‌کند.» (It also
 deletes 3 tags.)
@@ -2882,3 +2882,58 @@ deletes 3 tags.)
 2. ★: «ستاره زدن به این کارت» / «برداشتن ستاره», and «ستاره‌دار» in the filter — right?
 3. «بایگانی» / «بازگردانی» / «بایگانی‌شده» for archive, restore and archived — or his own?
 4. The faint card's line, «با فیلتر جور نیست — چون همین حالا تغییرش دادید نشان داده می‌شود.» — right, or shorter?
+
+## 72. A card's edit history (FIELD-1E, D-601…D-608) — **PROPOSED, awaiting the owner's ruling**
+
+**His own words from the brief** are marked so; the rest is proposed. Every field's name is the form's own label, or the
+card's where the form has none — held equal to it by `client/features/card-history/labels-agree.test.ts` — **except the
+rows marked PROPOSED below**, which no form or card names yet. The table is `shared/card-revisions/labels.ts` (read by
+the card and by `day.md`); the accordion's own words are in `client/features/card-history/locale/fa.ts`, the account's
+delete line in `client/features/accounts/locale/fa.ts` (`revisions`). Times and figures stay Latin.
+
+**On the card** (`card-history`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title(n)` — his words | the collapsed line at the card's foot | Edit history (2) | تاریخچهٔ ویرایش (2) |
+| `loading` · `loadError` — **PROPOSED** | while it is read · a read that failed | Reading the history… · The history could not be read. | در حال خواندن تاریخچه… · تاریخچه خوانده نشد. |
+| actor badges — his words | beside each revision's time | By hand · Sync · Restore · System | دستی · همگام‌سازی · بازیابی · سامانه |
+| image lines — his words | a revision's images | Image added · Image removed | تصویر اضافه شد · تصویر حذف شد |
+| empty side — his words | a field that was or became empty | — | — |
+| the arrow | between the two sides | → | ← (the Farsi line reads right to left) |
+
+**Field names no form or card has** — **PROPOSED**:
+
+| field | English | Farsi |
+|---|---|---|
+| `risk_input_mode` (and its values) | Risk entered as (Amount · Percent) | ریسک به (مبلغ · درصد) |
+| `plan_source` (and its values) | Plan source (Pending order · Open position) | منبع پلن (سفارش معلق · پوزیشن باز) |
+| `settles_card_id` | Its trade | معاملهٔ مربوط |
+| `stop_source` | Stop source | منبع حد ضرر |
+| `stop_set_broker_time` | Stop set at (broker) | ساعت ثبت حد ضرر (بروکر) |
+| `close_target_scaled` | Target at close | حد سود هنگام بستن |
+| `mt5_position_ticket` | Position ticket | تیکت پوزیشن |
+| `exit_price_scale` | Exit price scale | مقیاس قیمت خروج |
+| `exit_reason` (and its values) | Exit reason (Stop · Target · Other) | دلیل خروج (حد ضرر · حد سود · دیگر) |
+| `avg_exit_price_scaled` | Average exit | میانگین قیمت خروج |
+| `excursion_timeframe` | MFE/MAE timeframe | تایم‌فریم MFE/MAE |
+| `copied_from_account` · `copied_from_day` | Copied from account · Copied from day | کپی از حساب · کپی از روز |
+| a plan's closure, and an open plan | Plan status · Open | وضعیت پلن · باز |
+
+A closure's two values are the card's own words: «کنار گذاشته شد» (his withdrawal — the plan card's `withdrawn` line) and «در متاتریدر
+بسته شد» (the broker's — its `byBroker` line). The stops seen at startup are the card's two words together: «حد ضرر
+دیده‌شده هنگام روشن شدن ثبت‌کننده».
+
+**In `day.md`**: the heading «تاریخچهٔ تغییرات» — his words — then one line per edit: `2026-10-18 14:32 · دستی · حد ضرر، توضیحات`.
+
+**The account's delete confirmation** (rule 6) — **PROPOSED**: «این کار 12 ویرایش ثبت‌شده در تاریخچهٔ کارت‌ها را هم حذف
+می‌کند.» (It also deletes 12 recorded edits from its cards' history.)
+
+**The questions:**
+1. Your brief says «پس گرفتن» for withdrawing a plan, but the card and its button say «کنار گذاشتن» («این پلن را کنار
+   گذاشتم», «… کنار گذاشته شد»). The history uses the card's word, as you ruled in Q3. Is that right, or should both
+   become «پس گرفتن»?
+2. The thirteen proposed field names above — right, or your own? «وضعیت پلن» for the closure line especially.
+3. The card's own line for the target at close reads «حد ضرر هنگام بستن · حد سود» (STOP-HIST-1). The history says «حد سود
+   هنگام بستن». Should the card's line change to match?
+4. «ویرایش ثبت‌شده» in the account's delete line — right, or «تغییر»?

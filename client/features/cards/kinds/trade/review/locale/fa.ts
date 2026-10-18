@@ -34,8 +34,8 @@ const words: Words<typeof en> = {
     IGNORED_NEWS: 'نادیده گرفتن خبر',
     ADDED_TO_LOSER: 'افزایش حجم روی معاملهٔ بازنده',
   },
-  propose: (tag: string, rule: string): ReactNode => sentence('برچسب «', tag, '» (', ltr(rule), ')'),
-  proposeError: 'برچسب ذخیره نشد.',
+  propose: (tag: string, rule: string): ReactNode => sentence('برچسب خطا «', tag, '» (', ltr(rule), ')'),
+  proposeError: 'برچسب خطا ذخیره نشد.',
   line: {
     setup: (name: string): ReactNode => sentence('ستاپ ', ltr(name)),
     setupInherited: (name: string, from: string): ReactNode => sentence('ستاپ ', ltr(name), ' (', from, ')'),

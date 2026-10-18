@@ -173,10 +173,10 @@ describe('a #trade’s pyramid and leg', () => {
   /** His correction: unlike the ticket and the costs beside them, these two are in the UPDATE. */
   it('is his to correct after the sync wrote it: an update changes both, and can take the trade out of its pyramid', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040950', pyramid_id: 'DEAL:342040905', leg_index: 2 }))
-    updateCard(temp.db, card.id, { pyramid_id: 'DEAL:342040950', leg_index: 1 }, INSTANT)
+    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:342040950', pyramid_id: 'DEAL:342040905', leg_index: 2 }), { by: 'owner' })
+    updateCard(temp.db, card.id, { pyramid_id: 'DEAL:342040950', leg_index: 1 }, INSTANT, { by: 'owner' })
     expect(getCard(temp.db, card.id)).toMatchObject({ pyramid_id: 'DEAL:342040950', leg_index: 1, mt5_ticket: 'DEAL:342040950' })
-    updateCard(temp.db, card.id, { pyramid_id: null, leg_index: null }, INSTANT)
+    updateCard(temp.db, card.id, { pyramid_id: null, leg_index: null }, INSTANT, { by: 'owner' })
     expect(getCard(temp.db, card.id)).toMatchObject({ pyramid_id: null, leg_index: null })
   })
 

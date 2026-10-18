@@ -56,8 +56,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // UX-2: the day read's settling cards would have grown it, so what rides along with a day went to `day-attachments.ts`.
   // SET-1: mounting the Settings routes would have grown it, so the month read went to `account-routes.ts`, beside
   // the account's other reads. Ten lines paid off. FIELD-1C: a #note's reminder, saved with its card, would have grown
-  // it, so the card create and patch routes went to `card-write-routes.ts` whole. Fifty lines paid off.
-  'server/http/app.ts': 358,
+  // it, so the card create and patch routes went to `card-write-routes.ts` whole. Fifty lines paid off. FIELD-1E: the
+  // image routes went to `card-image-routes.ts` whole when the history gave them a revision to join, and `app.ts` came
+  // in at 250 — its debt paid off, and it left this list. An entry removed, never to return.
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
   // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.

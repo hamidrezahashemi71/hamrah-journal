@@ -507,14 +507,14 @@ describe('countCardsPricedBy', () => {
   }
 
   it('counts a live card whose risk is computed from the row', () => {
-    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }), { by: 'owner' })
     expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(1)
   })
 
   /** Deleted cards are on no screen; counting them would overstate the damage while looking precise. */
   it('excludes a deleted card', () => {
-    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
-    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, deleted_at: '2026-10-06T10:00:00+03:30' }))
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }), { by: 'owner' })
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, deleted_at: '2026-10-06T10:00:00+03:30' }), { by: 'owner' })
     expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(1)
   })
 
@@ -523,7 +523,7 @@ describe('countCardsPricedBy', () => {
     ['stop', { stop_price_scaled: null }],
     ['volume', { volume_lots_hundredths: null }],
   ])('excludes a card with no %s, because no money figure is derived from it', (_what, missing) => {
-    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, ...missing }))
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, ...missing }), { by: 'owner' })
     expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(0)
   })
 
@@ -535,12 +535,12 @@ describe('countCardsPricedBy', () => {
    */
   it('cannot be reached by a zero volume: the repository refuses one', () => {
     expect(() =>
-      createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, volume_lots_hundredths: 0 })),
+      createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED, volume_lots_hundredths: 0 }), { by: 'owner' }),
     ).toThrow(/volume_lots_hundredths/)
   })
 
   it('cannot be reached by a zero volume: the database refuses one too', () => {
-    const card = createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
+    const card = createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }), { by: 'owner' })
     expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(1) // the row is really there to be zeroed
 
     expect(() =>
@@ -549,7 +549,7 @@ describe('countCardsPricedBy', () => {
   })
 
   it('excludes a card on another symbol', () => {
-    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }))
+    createCard(temp.db, makeCard(account, { kind: 'PLAN', ...PRICED }), { by: 'owner' })
     expect(countCardsPricedBy(temp.db, account, 'EURUSD')).toBe(0)
   })
 
@@ -561,9 +561,9 @@ describe('countCardsPricedBy', () => {
   it('counts the cards of the definition’s own account, and never another account’s', () => {
     const closed = accountId('closed')
     const current = accountId('current')
-    createCard(temp.db, makeCard(closed, { kind: 'PLAN', ...PRICED }))
-    createCard(temp.db, makeCard(closed, { kind: 'TRADE', ...PRICED }))
-    createCard(temp.db, makeCard(current, { kind: 'TRADE', ...PRICED }))
+    createCard(temp.db, makeCard(closed, { kind: 'PLAN', ...PRICED }), { by: 'owner' })
+    createCard(temp.db, makeCard(closed, { kind: 'TRADE', ...PRICED }), { by: 'owner' })
+    createCard(temp.db, makeCard(current, { kind: 'TRADE', ...PRICED }), { by: 'owner' })
     expect(countCardsPricedBy(temp.db, closed, 'XAUUSD')).toBe(2)
     expect(countCardsPricedBy(temp.db, current, 'XAUUSD')).toBe(1)
     expect(countCardsPricedBy(temp.db, account, 'XAUUSD')).toBe(0)
@@ -645,7 +645,7 @@ describe('defineInstrument', () => {
       expect(listInstruments(bare.db, fenefx)).toEqual([])
       expect(getInstrument(bare.db, fenefx, 'XAUUSD')).toBeNull()
       // …so a card naming a symbol there is refused by the composite foreign key, not priced by someone else's row.
-      expect(() => createCard(bare.db, makeCard(fenefx, { kind: 'PLAN', symbol: 'XAUUSD' }))).toThrow(/FOREIGN KEY constraint failed/)
+      expect(() => createCard(bare.db, makeCard(fenefx, { kind: 'PLAN', symbol: 'XAUUSD' }), { by: 'owner' })).toThrow(/FOREIGN KEY constraint failed/)
     } finally {
       bare.cleanup()
     }

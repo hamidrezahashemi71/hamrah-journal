@@ -7,8 +7,10 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
 import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
+import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { setupName, sourceText } from './csv.ts'
+import { historyLines } from './history-text.ts'
 import { movesLine } from './moves-text.ts'
 
 const HUNDREDTHS = 100
@@ -37,6 +39,9 @@ export interface DayExport {
   readonly moves: Readonly<Record<string, readonly LevelMoveFact[]>>
   /** His tags on each card, as they read (`tagLabel`), in his order, by card id — read now (FIELD-1D, D-597). */
   readonly tags: Readonly<Record<string, readonly string[]>>
+  /** Each card's edit history, by card id, and the local clock its times are read on (FIELD-1E, D-607). */
+  readonly revisions: Readonly<Record<string, readonly CardRevision[]>>
+  readonly localTime: (at: string) => string
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
@@ -159,6 +164,7 @@ function cardSection(card: Card, input: DayExport): string[] {
     ...(facts.length === 0 ? [] : [...facts.map((fact) => `- ${fact}`), '']),
     ...(card.body.trim() === '' ? [] : [card.body.trim(), '']),
     ...(input.images[card.id] ?? []).flatMap((file) => [`![](images/${file})`, '']),
+    ...historyLines(card, input.revisions[card.id] ?? [], input.localTime),
   ]
 }
 

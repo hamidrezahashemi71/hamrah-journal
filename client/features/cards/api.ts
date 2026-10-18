@@ -1,3 +1,4 @@
+import { revisionOf } from '../../../shared/card-revisions/header.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CreateCardInput, UpdateCardInput } from '../../../shared/schemas/card-input.ts'
 import { api } from '../../app/rpc.ts'
@@ -15,8 +16,21 @@ export interface CardChildCounts {
   images: number
 }
 
-export async function createCard(input: CreateCardInput): Promise<Card> {
-  return unwrap<Card>(await api.api.cards.$post({ json: input }))
+/**
+ * A card written, and the revision of its history the write landed in — what the save's images join (FIELD-1E, D-604);
+ * null when a patch changed no column, or from a server that names none.
+ */
+export interface SavedCard {
+  card: Card
+  revision: number | null
+}
+
+async function saved(response: Response): Promise<SavedCard> {
+  return { card: await unwrap<Card>(response), revision: revisionOf(response.headers) }
+}
+
+export async function createCard(input: CreateCardInput): Promise<SavedCard> {
+  return saved(await api.api.cards.$post({ json: input }))
 }
 
 /**
@@ -24,8 +38,8 @@ export async function createCard(input: CreateCardInput): Promise<Card> {
  * server's to assign, and a card that changes `day` is re-indexed to the end of the new day by
  * the PATCH route (D-027).
  */
-export async function updateCard(id: string, input: UpdateCardInput): Promise<Card> {
-  return unwrap<Card>(await api.api.cards[':id'].$patch({ param: { id }, json: input }))
+export async function updateCard(id: string, input: UpdateCardInput): Promise<SavedCard> {
+  return saved(await api.api.cards[':id'].$patch({ param: { id }, json: input }))
 }
 
 /** The true counts, read before a delete is offered — never a generic "are you sure?". */

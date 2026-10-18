@@ -269,7 +269,7 @@ describe('a tick', () => {
     const second = LIVE.positions.map((position) => ({ ...position, ticket: 'POSITION:386000002', direction: 'SHORT' as const, stop_scaled: 416_000 }))
     live = { state: 'present', snapshot: { ...LIVE, positions: [...LIVE.positions, ...second] } }
     const planOn = (account: string, order: number): void => {
-      createCard(temp.db, makeCardOfKind(account, CARD_KINDS.PLAN, { scenario_group_id: group, plan_source: 'PENDING_ORDER', mt5_ticket: `ORDER:${String(order)}` }))
+      createCard(temp.db, makeCardOfKind(account, CARD_KINDS.PLAN, { scenario_group_id: group, plan_source: 'PENDING_ORDER', mt5_ticket: `ORDER:${String(order)}` }), { by: 'owner' })
     }
 
     // The same two orders on ANOTHER account's plans: its groups are not this terminal's.

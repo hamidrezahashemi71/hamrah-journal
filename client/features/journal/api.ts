@@ -74,6 +74,8 @@ export interface DayView {
   tags?: Record<string, string[]>
   /** The account's every tag, archived ones too — the chips' names and colours, the picker's and the filter's lists. */
   tag_list?: Tag[]
+  /** How many saves changed each card after its creation; a card with none has no key (FIELD-1E, D-606). */
+  revision_counts?: Record<string, number>
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

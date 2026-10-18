@@ -60,7 +60,7 @@ const words: Words<typeof en> = {
     unanswered: 'پاسخ داده نشده',
     followedPlan: 'طبق پلن',
     mistakes: 'اشتباه‌ها',
-    noMistakes: 'برچسبی نخورده',
+    noMistakes: 'برچسب خطایی نخورده',
     withoutReason: 'بدون دلیل',
     risk: 'ریسک',
     profitLock: 'حفظ سود',

@@ -49,6 +49,7 @@ describe('migrations', () => {
       'alert_pushes', // 0019
       'broker_clock_offsets', // 0015
       'card_images',
+      'card_revisions', // 0037
       'card_tags', // 0036
       'cards',
       'day_contexts', // 0033
@@ -120,6 +121,7 @@ describe('migrations', () => {
       'idx_pyramid_legs_day', // 0021
       'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
+      'uq_card_revisions_card_seq', // 0037
       'uq_level_move', // 0034
       'uq_reminder_open_per_card', // 0035
       'uq_tags_account_name', // 0036

@@ -29,7 +29,7 @@ const NOW = new Date('2026-10-27T10:00:00+03:30')
 function journal() {
   const account = createAccount(temp.db, makeAccount())
   const card = makeCard(account.id)
-  createCard(temp.db, card)
+  createCard(temp.db, card, { by: 'owner' })
   const price: PriceAlert = {
     id: testId('price'), account_id: account.id, symbol: 'XAUUSD', price_scaled: 335_840, price_scale: 100, direction: 'either', approach: null,
     note: 'سقف دیروز', card_id: card.id, multi_day: 1, state: 'armed', armed_count: 1, armed_broker_day: '2026-10-14', fired_at: null, fired_quote_scaled: null,

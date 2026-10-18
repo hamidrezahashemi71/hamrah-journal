@@ -38,14 +38,14 @@ function journal() {
     createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
       day: '2026-10-06', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 419_597, volume_lots_hundredths: 20,
       stop_price_scaled: null, target_price_scaled: null, ...overrides,
-    }))
+    }), { by: 'owner' })
   const held = plan({ mt5_ticket: BUY_STOP, plan_source: 'PENDING_ORDER' })
   const typed = plan()
   insertBrokerClosure(temp.db, {
     id: BROKER_ID, card_id: held.id, order_ticket: BUY_STOP, order_state: 'CANCELED', broker_time: '2026-10-06T16:33:56',
     closed_at: '2026-10-06T17:03:56+03:30', created_at: AT,
-  })
-  withdrawPlan(temp.db, typed.id, { id: WITHDRAWN_ID, at: AT })
+  }, { by: 'sync' })
+  withdrawPlan(temp.db, typed.id, { id: WITHDRAWN_ID, at: AT }, { by: 'owner' })
   const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup.name
   const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
   return { account, held, typed, backUp, restore }

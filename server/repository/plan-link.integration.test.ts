@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 function aPlan(account = accountId) {
-  return createCard(temp.db, makeCardOfKind(account, CARD_KINDS.PLAN))
+  return createCard(temp.db, makeCardOfKind(account, CARD_KINDS.PLAN), { by: 'owner' })
 }
 
 function aTradeFrom(planId: string, account = accountId) {
@@ -65,7 +65,7 @@ const cardCount = (): number =>
 describe('recording a trade from a plan', () => {
   it('writes the link, and reads it back', () => {
     const plan = aPlan()
-    const trade = createCard(temp.db, aTradeFrom(plan.id))
+    const trade = createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
   })
@@ -77,7 +77,7 @@ describe('recording a trade from a plan', () => {
    */
   it('leaves the plan exactly as it was', () => {
     const plan = aPlan()
-    createCard(temp.db, aTradeFrom(plan.id))
+    createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     expect(getCard(temp.db, plan.id)).toEqual(plan)
   })
@@ -87,11 +87,11 @@ describe('D-091: what a trade may be recorded from', () => {
   it.each(['ANALYSIS', 'TRADE', 'RESULT', 'NOTE'] as const)(
     'refuses a trade recorded from a %s, and writes nothing',
     (kind) => {
-      const target = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS[kind]))
+      const target = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS[kind]), { by: 'owner' })
       const before = cardCount()
 
-      expect(() => createCard(temp.db, aTradeFrom(target.id))).toThrow(CardLinkRefused)
-      expect(() => createCard(temp.db, aTradeFrom(target.id))).toThrow(/can only be recorded from a plan/)
+      expect(() => createCard(temp.db, aTradeFrom(target.id), { by: 'owner' })).toThrow(CardLinkRefused)
+      expect(() => createCard(temp.db, aTradeFrom(target.id), { by: 'owner' })).toThrow(/can only be recorded from a plan/)
       expect(cardCount()).toBe(before)
     },
   )
@@ -102,13 +102,13 @@ describe('D-091: what a trade may be recorded from', () => {
     const theirPlan = aPlan(other.id)
     const before = cardCount()
 
-    expect(() => createCard(temp.db, aTradeFrom(theirPlan.id))).toThrow(/belongs to a different account/)
+    expect(() => createCard(temp.db, aTradeFrom(theirPlan.id), { by: 'owner' })).toThrow(/belongs to a different account/)
     expect(cardCount()).toBe(before)
   })
 
   /** Refused in a sentence before the foreign key gets to refuse it as `SQLITE_CONSTRAINT_FOREIGNKEY`. */
   it('refuses a plan that does not exist, in words', () => {
-    expect(() => createCard(temp.db, aTradeFrom('00000000-0000-4000-8000-00000000dead'))).toThrow(
+    expect(() => createCard(temp.db, aTradeFrom('00000000-0000-4000-8000-00000000dead'), { by: 'owner' })).toThrow(
       /does not exist/,
     )
   })
@@ -123,10 +123,10 @@ describe('the link is written once', () => {
   it('cannot be re-pointed at another plan by a patch', () => {
     const plan = aPlan()
     const otherPlan = aPlan()
-    const trade = createCard(temp.db, aTradeFrom(plan.id))
+    const trade = createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     const sneaky = { from_plan_card_id: otherPlan.id } as unknown as CardUpdate
-    updateCard(temp.db, trade.id, sneaky, '2026-09-10T08:00:00+03:30')
+    updateCard(temp.db, trade.id, sneaky, '2026-09-10T08:00:00+03:30', { by: 'owner' })
 
     expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
   })
@@ -139,11 +139,11 @@ describe('the link is written once', () => {
   it('cannot have its plan patched into another kind', () => {
     // A words-only plan — the case that escaped: with no position columns, a NOTE-shaped row is
     // otherwise perfectly valid, so nothing but write-once `kind` stands in the way.
-    const plan = createCard(temp.db, makeCard(accountId, { kind: 'PLAN', timeframe: null, body: 'Waiting for London.' }))
-    const trade = createCard(temp.db, aTradeFrom(plan.id))
+    const plan = createCard(temp.db, makeCard(accountId, { kind: 'PLAN', timeframe: null, body: 'Waiting for London.' }), { by: 'owner' })
+    const trade = createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     const sneaky = { kind: 'NOTE', timeframe: null } as unknown as CardUpdate
-    const returned = updateCard(temp.db, plan.id, sneaky, '2026-09-10T08:00:00+03:30')
+    const returned = updateCard(temp.db, plan.id, sneaky, '2026-09-10T08:00:00+03:30', { by: 'owner' })
 
     // What is returned is what is stored — not a NOTE the database never holds.
     expect(returned?.kind).toBe('PLAN')
@@ -154,9 +154,9 @@ describe('the link is written once', () => {
 
   it('survives an edit of the trade that says nothing about it', () => {
     const plan = aPlan()
-    const trade = createCard(temp.db, aTradeFrom(plan.id))
+    const trade = createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
-    updateCard(temp.db, trade.id, { body: 'Filled 20 cents worse.' }, '2026-09-10T08:00:00+03:30')
+    updateCard(temp.db, trade.id, { body: 'Filled 20 cents worse.' }, '2026-09-10T08:00:00+03:30', { by: 'owner' })
 
     expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBe(plan.id)
   })
@@ -172,7 +172,7 @@ describe('deleting a plan', () => {
    */
   it('keeps the trade, with its link intact', () => {
     const plan = aPlan()
-    const trade = createCard(temp.db, aTradeFrom(plan.id))
+    const trade = createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     deleteCard(temp.db, plan.id, '2026-09-16T21:40:00+03:30')
 
@@ -190,14 +190,14 @@ describe('the open plans', () => {
 
   it('does not list a plan a trade has been recorded from', () => {
     const plan = aPlan()
-    createCard(temp.db, aTradeFrom(plan.id))
+    createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
     expect(listOpenPlans(temp.db, accountId)).toEqual([])
   })
 
   it('lists it once, however many trades were recorded from it', () => {
     const recorded = aPlan()
-    createCard(temp.db, aTradeFrom(recorded.id))
-    createCard(temp.db, aTradeFrom(recorded.id))
+    createCard(temp.db, aTradeFrom(recorded.id), { by: 'owner' })
+    createCard(temp.db, aTradeFrom(recorded.id), { by: 'owner' })
     const open = aPlan()
 
     expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([open.id])
@@ -206,7 +206,7 @@ describe('the open plans', () => {
   /** Derived, so deleting the trade reopens the plan with nothing to repair. A status column could not. */
   it('lists the plan again when its trade is deleted', () => {
     const plan = aPlan()
-    const trade = createCard(temp.db, aTradeFrom(plan.id))
+    const trade = createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     deleteCard(temp.db, trade.id, '2026-09-16T21:40:00+03:30')
 
@@ -215,7 +215,7 @@ describe('the open plans', () => {
 
   it('drops a deleted plan, and the trade it produced is not a plan', () => {
     const plan = aPlan()
-    createCard(temp.db, aTradeFrom(plan.id))
+    createCard(temp.db, aTradeFrom(plan.id), { by: 'owner' })
 
     deleteCard(temp.db, plan.id, '2026-09-16T21:40:00+03:30')
 
@@ -226,8 +226,8 @@ describe('the open plans', () => {
     const other = makeAccount()
     createAccount(temp.db, other)
     aPlan(other.id)
-    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS))
-    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE))
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS), { by: 'owner' })
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE), { by: 'owner' })
 
     expect(listOpenPlans(temp.db, accountId)).toEqual([])
   })
@@ -253,7 +253,7 @@ describe('the open plans', () => {
    * and listed it offered a button that could only record an empty trade — found in the owner's browser.
    */
   it('does not list a plan that is only words', () => {
-    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, WORDS_ONLY))
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, WORDS_ONLY), { by: 'owner' })
     expect(listOpenPlans(temp.db, accountId)).toEqual([])
   })
 
@@ -262,10 +262,10 @@ describe('the open plans', () => {
    * alone. Neither is a column the SQL could skip without the form and the strip disagreeing.
    */
   it('lists a plan whose only position is a direction, or only a risk percentage', () => {
-    const direction = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { ...WORDS_ONLY, direction: 'SHORT' }))
+    const direction = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { ...WORDS_ONLY, direction: 'SHORT' }), { by: 'owner' })
     const risk = createCard(
       temp.db,
-      makeCardOfKind(accountId, CARD_KINDS.PLAN, { ...WORDS_ONLY, risk_pct_bp: 200, occurred_at: '2026-09-10T09:00:00+03:30' }),
+      makeCardOfKind(accountId, CARD_KINDS.PLAN, { ...WORDS_ONLY, risk_pct_bp: 200, occurred_at: '2026-09-10T09:00:00+03:30' }), { by: 'owner' },
     )
     expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([direction.id, risk.id])
   })
@@ -274,7 +274,7 @@ describe('the open plans', () => {
     const later = aPlan()
     const earlier = createCard(
       temp.db,
-      makeCardOfKind(accountId, CARD_KINDS.PLAN, { occurred_at: '2026-09-09T08:00:00+03:30' }),
+      makeCardOfKind(accountId, CARD_KINDS.PLAN, { occurred_at: '2026-09-09T08:00:00+03:30' }), { by: 'owner' },
     )
 
     expect(listOpenPlans(temp.db, accountId).map((card) => card.id)).toEqual([earlier.id, later.id])

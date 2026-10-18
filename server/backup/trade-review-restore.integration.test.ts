@@ -32,16 +32,16 @@ afterEach(() => {
 describe('a trade’s review across a restore', () => {
   it('is in the backup as values, and comes back exactly — what he changed after the backup is gone', () => {
     const account = createAccount(temp.db, makeAccount())
-    const reviewed = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }))
-    const blank = createCard(temp.db, makeTradeCard(account.id, { sort_index: 1 }))
-    const note = createCard(temp.db, makeCard(account.id, { sort_index: 2 }))
+    const reviewed = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }), { by: 'owner' })
+    const blank = createCard(temp.db, makeTradeCard(account.id, { sort_index: 1 }), { by: 'owner' })
+    const note = createCard(temp.db, makeCard(account.id, { sort_index: 2 }), { by: 'owner' })
 
     const exported = exportJournal(temp.db, NOW).cards.find((card) => card.id === reviewed.id)
     expect(exported).toMatchObject({ ...his, mt5_position_ticket: 'POSITION:7' })
     const name = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup.name
 
-    updateCard(temp.db, reviewed.id, { setup_id: 'NONE', checklist_answers: null, plan_adherence: 'YES', mistake_tags: null }, INSTANT)
-    updateCard(temp.db, blank.id, { mistake_tags: ['OVERSIZED'] }, INSTANT)
+    updateCard(temp.db, reviewed.id, { setup_id: 'NONE', checklist_answers: null, plan_adherence: 'YES', mistake_tags: null }, INSTANT, { by: 'owner' })
+    updateCard(temp.db, blank.id, { mistake_tags: ['OVERSIZED'] }, INSTANT, { by: 'owner' })
 
     restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
 
@@ -53,7 +53,7 @@ describe('a trade’s review across a restore', () => {
 
   it('reads a backup from before 0023, whose cards have none of the five, and restores them blank', () => {
     const account = createAccount(temp.db, makeAccount())
-    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70' }))
+    const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70' }), { by: 'owner' })
     const journal = exportJournal(temp.db, NOW)
     const before0023 = { ...journal, cards: journal.cards.map((card) => Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0023.includes(column)))) }
     expect(Object.keys(before0023.cards[0] ?? {})).not.toContain('setup_id')
@@ -65,7 +65,7 @@ describe('a trade’s review across a restore', () => {
 
   it('refuses a backup whose card answers a checklist its setup does not have — damaged, said by name', () => {
     const account = createAccount(temp.db, makeAccount())
-    createCard(temp.db, makeTradeCard(account.id, asHis()))
+    createCard(temp.db, makeTradeCard(account.id, asHis()), { by: 'owner' })
     const journal = exportJournal(temp.db, NOW)
     const damaged = { ...journal, cards: journal.cards.map((card) => ({ ...card, setup_id: 'NONE' })) }
     const parsed = BackupSchema.safeParse(damaged)

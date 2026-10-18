@@ -12,6 +12,7 @@ import * as accounts from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { listTicketedCards } from '../repository/card-batch.ts'
 import { linkTradeToPlan } from '../repository/card-link.ts'
+import { BY_OWNER } from '../repository/card-revisions.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
 import { listScenarioMembers, setScenario } from '../repository/scenario-groups.ts'
@@ -57,19 +58,19 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
 
     /** "Link to this plan": empty → value, once (`linkTradeToPlan`). A refusal is its sentence, as a 400. */
     .post('/cards/:id/plan-link', zValidator('json', PlanLinkSchema), (c) => {
-      const card = linkTradeToPlan(db, c.req.param('id'), c.req.valid('json').plan_id, nowIsoWithOffset(now()))
+      const card = linkTradeToPlan(db, c.req.param('id'), c.req.valid('json').plan_id, nowIsoWithOffset(now()), BY_OWNER)
       return c.json(card, 201)
     })
 
     /** "I withdrew this plan" (spec §6): a closure of his own, at the moment he says so. */
     .post('/cards/:id/withdrawal', (c) => {
-      const closure = withdrawPlan(db, c.req.param('id'), { id: newId(), at: nowIsoWithOffset(now()) })
+      const closure = withdrawPlan(db, c.req.param('id'), { id: newId(), at: nowIsoWithOffset(now()) }, BY_OWNER)
       return c.json(closure, 201)
     })
 
     /** "Reopen": his withdrawal undone. A broker closure is evidence and is refused. */
     .delete('/cards/:id/withdrawal', (c) => {
-      reopenPlan(db, c.req.param('id'))
+      reopenPlan(db, c.req.param('id'), BY_OWNER, nowIsoWithOffset(now()))
       return c.body(null, 204)
     })
 

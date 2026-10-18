@@ -7,6 +7,8 @@ import { deleteMediaFiles, resolveMediaPath } from '../media/storage.ts'
 import { countJournal, deleteAllAccounts } from '../repository/accounts.ts'
 import { listAllOffsets, putBackOffset } from '../repository/broker-clock-offsets.ts'
 import { createCardImage, listAllCardImages } from '../repository/card-images.ts'
+import { AS_RECORDED } from '../repository/card-revisions.ts'
+import { putBackRevisionRows } from './restore-revisions.ts'
 import { createCard } from '../repository/cards.ts'
 import { putBackClosure } from '../repository/plan-closures.ts'
 import { takeBackup } from './export.ts'
@@ -210,12 +212,13 @@ function restoreStoredBackup(
       const cards = putBackAccounts(db, journal, now) // with its definitions (0027), and the setups and AI sources (0029)
       // 'as-recorded': a live trade may point at a plan he deleted, and that link is what the soft delete keeps (D-218).
       for (const card of linkedCardsLast(cards)) createCard(db, card, 'as-recorded')
-      for (const image of journal.card_images) createCardImage(db, image)
+      for (const image of journal.card_images) createCardImage(db, image, AS_RECORDED)
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
       // The live guard's rows (0018 onward): the file's own only, as the cards are — all went with the accounts above.
       putBackGuardRows(db, journal)
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
+      putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

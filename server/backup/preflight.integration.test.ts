@@ -109,6 +109,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_tags_1: 'tags.id — the tag loop, one id once',
   uq_tags_account_name: 'one tag per (account, name), whatever its capitals — the tag loop, by foldTagName',
   sqlite_autoindex_card_tags_1: 'one row per (card, tag) — the tag loop',
+  // 0037 (FIELD-1E). In `journal.json`, pre-flighted by `revisionIssues` (backup-revisions.ts); `id` is the rowid, no index.
+  uq_card_revisions_card_seq: 'one revision per (card, seq) — the revision loop',
 }
 
 function uniqueIndexes(): string[] {

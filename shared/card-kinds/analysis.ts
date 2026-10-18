@@ -18,6 +18,7 @@ export const analysisKind = {
   id: 'ANALYSIS',
   hashtag: '#analysis',
   label: 'Analysis',
+  bodyLabel: 'entry',
   accent: 'kind-analysis',
   schema: AnalysisPayloadSchema,
   hasImages: true,

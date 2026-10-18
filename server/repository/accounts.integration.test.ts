@@ -324,17 +324,17 @@ describe('countAccountChildren', () => {
 
     const cardA = makeCard(mine.id)
     const cardB = makeCard(mine.id)
-    createCard(temp.db, cardA)
-    createCard(temp.db, cardB)
-    createCardImage(temp.db, makeImage(cardA.id))
-    createCardImage(temp.db, makeImage(cardA.id, { sort_index: 1 }))
-    createCardImage(temp.db, makeImage(cardB.id))
+    createCard(temp.db, cardA, { by: 'owner' })
+    createCard(temp.db, cardB, { by: 'owner' })
+    createCardImage(temp.db, makeImage(cardA.id), { by: 'owner' })
+    createCardImage(temp.db, makeImage(cardA.id, { sort_index: 1 }), { by: 'owner' })
+    createCardImage(temp.db, makeImage(cardB.id), { by: 'owner' })
 
     const otherCard = makeCard(theirs.id)
-    createCard(temp.db, otherCard)
-    createCardImage(temp.db, makeImage(otherCard.id))
+    createCard(temp.db, otherCard, { by: 'owner' })
+    createCardImage(temp.db, makeImage(otherCard.id), { by: 'owner' })
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3 })
   })
 
   /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
@@ -357,7 +357,7 @@ describe('countAccountChildren', () => {
     const [mine, theirs] = [makeAccount(), makeAccount()]
     createAccount(temp.db, mine)
     createAccount(temp.db, theirs)
-    const note = (accountId: string) => createCard(temp.db, makeCard(accountId, { kind: 'NOTE', timeframe: null })).id
+    const note = (accountId: string) => createCard(temp.db, makeCard(accountId, { kind: 'NOTE', timeframe: null }), { by: 'owner' }).id
     const input = { due_at: INSTANT, repeat: 'none' as const, channels: { browser: true, telegram: false } }
     const [first, second, other] = [note(mine.id), note(mine.id), note(theirs.id)]
     const done = setReminderOfCard(temp.db, first, input, INSTANT, () => testId('rem'))
@@ -387,7 +387,7 @@ describe('countAccountChildren', () => {
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0 })
   })
 })
 

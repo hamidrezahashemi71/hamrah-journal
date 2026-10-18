@@ -62,18 +62,18 @@ describe('the columns a sync may fill', () => {
 
   it('leave his four exactly as he set them when a link fills the card’s blanks', () => {
     const account = createAccount(temp.db, makeAccount())
-    const typed = createCard(temp.db, makeTradeCard(account.id, asHis()))
-    const linked = fillBlanks(temp.db, { card_id: typed.id, values: { mt5_ticket: 'DEAL:70', commission_minor: -35, swap_minor: 0, mt5_broker_time: '2026-10-12T11:00:00', mt5_position_ticket: 'POSITION:7' } }, AT)
+    const typed = createCard(temp.db, makeTradeCard(account.id, asHis()), { by: 'owner' })
+    const linked = fillBlanks(temp.db, { card_id: typed.id, values: { mt5_ticket: 'DEAL:70', commission_minor: -35, swap_minor: 0, mt5_broker_time: '2026-10-12T11:00:00', mt5_position_ticket: 'POSITION:7' } }, AT, { by: 'sync' })
     expect(linked).toEqual({ ...typed, mt5_ticket: 'DEAL:70', commission_minor: -35, swap_minor: 0, mt5_broker_time: '2026-10-12T11:00:00', mt5_position_ticket: 'POSITION:7', updated_at: AT })
     expect(getCard(temp.db, typed.id)).toMatchObject(his)
   })
 
   it('leave his four exactly as he set them when the stops are filled, and a position once written is not written again', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7', stop_price_scaled: null, target_price_scaled: null }))
-    const stopped = fillStops(temp.db, { card_id: card.id, ticket: 'DEAL:70', values: { stop_price_scaled: 438_941, stop_source: 'ORDER', stop_set_broker_time: '2026-10-12T11:00:00', target_price_scaled: 440_354 } }, AT)
+    const card = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7', stop_price_scaled: null, target_price_scaled: null }), { by: 'owner' })
+    const stopped = fillStops(temp.db, { card_id: card.id, ticket: 'DEAL:70', values: { stop_price_scaled: 438_941, stop_source: 'ORDER', stop_set_broker_time: '2026-10-12T11:00:00', target_price_scaled: 440_354 } }, AT, { by: 'sync' })
     expect(stopped).toMatchObject({ ...his, stop_price_scaled: 438_941, stop_source: 'ORDER', target_price_scaled: 440_354 })
-    expect(fillBlanks(temp.db, { card_id: card.id, values: { mt5_position_ticket: 'POSITION:8' } }, AT).mt5_position_ticket).toBe('POSITION:7')
+    expect(fillBlanks(temp.db, { card_id: card.id, values: { mt5_position_ticket: 'POSITION:8' } }, AT, { by: 'sync' }).mt5_position_ticket).toBe('POSITION:7')
   })
 })
 
@@ -84,18 +84,18 @@ describe('the columns a sync may fill', () => {
  */
 describe('the setup a plan link carries', () => {
   const planWith = (accountId: string, setupId: string | null) =>
-    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { direction: 'LONG', setup_id: setupId }))
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { direction: 'LONG', setup_id: setupId }), { by: 'owner' })
 
   it('is the only one of his four the link writes, and only into a blank', () => {
     const account = createAccount(temp.db, makeAccount())
     const plan = planWith(account.id, 'SP2L@1.0')
-    const blank = createCard(temp.db, makeTradeCard(account.id))
-    expect(fillBlanks(temp.db, { card_id: blank.id, values: { from_plan_card_id: plan.id } }, AT)).toEqual({
+    const blank = createCard(temp.db, makeTradeCard(account.id), { by: 'owner' })
+    expect(fillBlanks(temp.db, { card_id: blank.id, values: { from_plan_card_id: plan.id } }, AT, { by: 'sync' })).toEqual({
       ...blank, from_plan_card_id: plan.id, setup_id: 'SP2L@1.0', updated_at: AT,
     })
 
-    const decided = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), setup_id: 'NONE', checklist_answers: null }))
-    fillBlanks(temp.db, { card_id: decided.id, values: { from_plan_card_id: plan.id } }, AT)
+    const decided = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), setup_id: 'NONE', checklist_answers: null }), { by: 'owner' })
+    fillBlanks(temp.db, { card_id: decided.id, values: { from_plan_card_id: plan.id } }, AT, { by: 'sync' })
     expect(getCard(temp.db, decided.id)).toMatchObject({ setup_id: 'NONE', plan_adherence: 'PARTLY', mistake_tags: ['CHASED', 'MOVED_STOP'] })
   })
 
@@ -103,8 +103,8 @@ describe('the setup a plan link carries', () => {
     const account = createAccount(temp.db, makeAccount())
     const plan = planWith(account.id, 'SP2L@1.0')
     // Linked by the form, his setup left blank: a later fill of the ticket is not the link, and tags nothing.
-    const linked = createCard(temp.db, makeTradeCard(account.id, { from_plan_card_id: plan.id }))
-    fillBlanks(temp.db, { card_id: linked.id, values: { mt5_ticket: 'DEAL:70', from_plan_card_id: plan.id } }, AT)
+    const linked = createCard(temp.db, makeTradeCard(account.id, { from_plan_card_id: plan.id }), { by: 'owner' })
+    fillBlanks(temp.db, { card_id: linked.id, values: { mt5_ticket: 'DEAL:70', from_plan_card_id: plan.id } }, AT, { by: 'sync' })
     expect(getCard(temp.db, linked.id)).toMatchObject({ mt5_ticket: 'DEAL:70', setup_id: null })
   })
 
@@ -116,13 +116,13 @@ describe('the setup a plan link carries', () => {
   it('is not taken by a pyramid’s later leg, which goes on following leg 1 — leg 1 itself takes it', () => {
     const account = createAccount(temp.db, makeAccount())
     const plan = planWith(account.id, 'SP2L@1.0')
-    const first = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1 }))
-    const second = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2 }))
+    const first = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1 }), { by: 'owner' })
+    const second = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2 }), { by: 'owner' })
 
-    fillBlanks(temp.db, { card_id: second.id, values: { from_plan_card_id: plan.id } }, AT)
+    fillBlanks(temp.db, { card_id: second.id, values: { from_plan_card_id: plan.id } }, AT, { by: 'sync' })
     expect(getCard(temp.db, second.id)).toMatchObject({ from_plan_card_id: plan.id, setup_id: null })
 
-    fillBlanks(temp.db, { card_id: first.id, values: { from_plan_card_id: plan.id } }, AT)
+    fillBlanks(temp.db, { card_id: first.id, values: { from_plan_card_id: plan.id } }, AT, { by: 'sync' })
     expect(getCard(temp.db, first.id)).toMatchObject({ from_plan_card_id: plan.id, setup_id: 'SP2L@1.0' })
     // And what R17 reads for the leg is leg 1's, through the leg's own empty column.
     expect(listNotesByTicket(temp.db, account.id, 'TRADE', ['DEAL:71']).get('DEAL:71')?.has_setup).toBe(true)
@@ -151,8 +151,8 @@ describe('what R17 asks of a card', () => {
 
   it('says, per ticket, whether the reason is written, a setup named and the plan question answered', () => {
     const account = createAccount(temp.db, makeAccount())
-    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', body: '   ' }))
-    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', body: 'Breakout.', setup_id: 'NONE', plan_adherence: 'NO' }))
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', body: '   ' }), { by: 'owner' })
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', body: 'Breakout.', setup_id: 'NONE', plan_adherence: 'NO' }), { by: 'owner' })
     expect(notes(account.id, 'DEAL:70', 'DEAL:71', 'DEAL:99')).toEqual({
       'DEAL:70': { has_reason: false, has_setup: false, has_adherence: false },
       'DEAL:71': { has_reason: true, has_setup: true, has_adherence: true },
@@ -162,9 +162,9 @@ describe('what R17 asks of a card', () => {
   it('counts a leg under its pyramid’s first leg’s setup — until that card is deleted, and never across accounts', () => {
     const account = createAccount(temp.db, makeAccount())
     const other = createAccount(temp.db, makeAccount({ name: 'Another' }))
-    const first = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1, setup_id: 'SP2L@1.0' }))
-    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2 }))
-    createCard(temp.db, makeTradeCard(other.id, { mt5_ticket: 'DEAL:72', pyramid_id: 'DEAL:70', leg_index: 2 }))
+    const first = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', pyramid_id: 'DEAL:70', leg_index: 1, setup_id: 'SP2L@1.0' }), { by: 'owner' })
+    createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', pyramid_id: 'DEAL:70', leg_index: 2 }), { by: 'owner' })
+    createCard(temp.db, makeTradeCard(other.id, { mt5_ticket: 'DEAL:72', pyramid_id: 'DEAL:70', leg_index: 2 }), { by: 'owner' })
     expect(notes(account.id, 'DEAL:71')['DEAL:71']?.has_setup).toBe(true)
     expect(notes(other.id, 'DEAL:72')['DEAL:72']?.has_setup).toBe(false)
 
@@ -196,8 +196,8 @@ describe('the mistakes the guard’s alerts offer, read with a day', () => {
 
   it('offers each measured tag on its card with the day’s read, and stores nothing', () => {
     const account = createAccount(temp.db, makeAccount())
-    const tagged = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7', mistake_tags: ['NO_STOP'] }))
-    const typed = createCard(temp.db, makeTradeCard(account.id))
+    const tagged = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7', mistake_tags: ['NO_STOP'] }), { by: 'owner' })
+    const typed = createCard(temp.db, makeTradeCard(account.id), { by: 'owner' })
     recordAlert(temp.db, alert(account.id, 'R3', 'POSITION:7'))
     recordAlert(temp.db, alert(account.id, 'R16', 'POSITION:7', '2026-10-13'))
     recordAlert(temp.db, alert(account.id, 'R4', '7+8'))

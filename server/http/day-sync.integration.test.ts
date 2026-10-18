@@ -157,7 +157,7 @@ describe('preview, then one confirm', () => {
     const seen = await preview()
     const typed = createCard(temp.db, makeTradeCard(account.id, {
       day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15,
-    }))
+    }), { by: 'owner' })
 
     const response = await apply(seen.fingerprint, OPENINGS)
     expect(response.status).toBe(409)
@@ -209,11 +209,11 @@ describe('an order that is a plan he already wrote, in an either/or group', () =
     const buy = createCard(temp.db, makeCardOfKind(sync.account.id, CARD_KINDS.PLAN, {
       ...EVENING, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 414_000, stop_price_scaled: 413_500, target_price_scaled: 415_000,
       volume_lots_hundredths: 10, scenario_group_id: GROUP, scenario_label: 'Buy pullback', setup_id: 'SP2L@1.0',
-    }))
+    }), { by: 'owner' })
     const sell = createCard(temp.db, makeCardOfKind(sync.account.id, CARD_KINDS.PLAN, {
       ...EVENING, symbol: 'XAUUSD', direction: 'SHORT', entry_price_scaled: 416_000, stop_price_scaled: 416_500, target_price_scaled: 415_000,
       volume_lots_hundredths: 10, scenario_group_id: GROUP, scenario_label: 'Sell high',
-    }))
+    }), { by: 'owner' })
     return { ...sync, buy, sell }
   }
 
@@ -292,7 +292,7 @@ describe('an order that is a plan he already wrote, in an either/or group', () =
 describe('a #plan written after the #trade recorded from its order', () => {
   const recorded = (accountId: string, more: Partial<Card> = {}): Card => createCard(temp.db, makeTradeCard(accountId, {
     day: DAY, occurred_at: '2026-10-06T12:40:00+03:30', mt5_ticket: 'DEAL:900000011', mt5_broker_time: '2026-10-06T12:10:00', body: '', ...more,
-  }))
+  }), { by: 'owner' })
 
   it('fills the trade’s empty plan link in the same write, and the plan is not open', async () => {
     const { account, preview, apply } = await journal(PLAN_AND_TRADE)
@@ -318,7 +318,7 @@ describe('a #plan written after the #trade recorded from its order', () => {
 
   it('never replaces a plan the trade already names', async () => {
     const { account, preview, apply } = await journal(PLAN_AND_TRADE)
-    const his = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-10-05', occurred_at: '2026-10-05T20:00:00+03:30' }))
+    const his = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-10-05', occurred_at: '2026-10-05T20:00:00+03:30' }), { by: 'owner' })
     const trade = recorded(account.id, { from_plan_card_id: his.id })
     const seen = await preview()
     expect(seen.proposal?.ok === true && seen.proposal.plan_links).toEqual([])
@@ -341,7 +341,7 @@ describe('a #plan written after the #trade recorded from its order', () => {
     const { account, preview, apply } = await journal(overnight)
     const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
       day: '2026-10-05', occurred_at: '2026-10-05T23:30:00+03:30', mt5_ticket: 'ORDER:900000010', plan_source: 'PENDING_ORDER',
-    }))
+    }), { by: 'owner' })
     const trade = recorded(account.id, { occurred_at: '2026-10-06T01:30:00+03:30', mt5_broker_time: '2026-10-06T01:00:00' })
     expect(listOpenPlans(temp.db, account.id).map((card) => card.id)).toEqual([plan.id])
 
@@ -367,7 +367,7 @@ describe('a #plan written after the #trade recorded from its order', () => {
       const { account, preview, apply } = await journal(PLAN_AND_TRADE)
       createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
         day: DAY, occurred_at: '2026-10-06T11:30:00+03:30', mt5_ticket: 'ORDER:900000010', plan_source: 'PENDING_ORDER', setup_id: planSetup,
-      }))
+      }), { by: 'owner' })
       const trade = recorded(account.id, { setup_id: tradeSetup })
       const seen = await preview()
       expect((await apply(seen.fingerprint, [])).status).toBe(201)
@@ -398,7 +398,7 @@ describe('a #plan written after the #trade recorded from its order', () => {
     const { account, preview, apply } = await journal(PLAN_AND_TRADE)
     const trade = recorded(account.id)
     const seen = await preview()
-    updateCard(temp.db, trade.id, { body: 'Bought the retest.' }, '2026-10-08T12:05:00+03:30')
+    updateCard(temp.db, trade.id, { body: 'Bought the retest.' }, '2026-10-08T12:05:00+03:30', { by: 'owner' })
 
     expect((await apply(seen.fingerprint, ['ORDER:900000010'])).status).toBe(409)
     expect(getCard(temp.db, trade.id)?.from_plan_card_id).toBeNull()
@@ -412,7 +412,7 @@ describe('the cards are written together or not at all', () => {
    */
   it('leaves nothing behind when the last card is refused', async () => {
     const { account, cards } = await journal()
-    createCard(temp.db, makeTradeCard(account.id, { day: '2026-10-05', mt5_ticket: 'DEAL:3' }))
+    createCard(temp.db, makeTradeCard(account.id, { day: '2026-10-05', mt5_ticket: 'DEAL:3' }), { by: 'owner' })
     const batch = ['DEAL:1', 'DEAL:2', 'DEAL:3'].map((ticket, index) =>
       makeTradeCard(account.id, { day: DAY, mt5_ticket: ticket, sort_index: index }),
     )
@@ -426,7 +426,7 @@ describe('linking a #trade he typed to its deal (R-a, D-311, D-323)', () => {
   const typedFor = (accountId: string, overrides: Partial<Card> = {}) => createCard(temp.db, makeTradeCard(accountId, {
     day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15, body: 'Took the sweep.',
     entry_price_scaled: 416_000, stop_price_scaled: 415_500, target_price_scaled: 417_000, ...overrides,
-  }))
+  }), { by: 'owner' })
 
   it('fills only his card’s blank columns: the ticket, the costs, the stamp — his words, prices and time stay', async () => {
     const { account, preview, apply, cards } = await journal()
@@ -470,10 +470,10 @@ describe('linking a #trade he typed to its deal (R-a, D-311, D-323)', () => {
   /** **A value he typed is never replaced**: the engine leaves it out of what a link fills (D-323). */
   it('keeps a commission he typed, and the link to a plan he chose', async () => {
     const { account, preview, apply } = await journal()
-    const chosen = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: DAY, symbol: 'XAUUSD' }))
+    const chosen = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: DAY, symbol: 'XAUUSD' }), { by: 'owner' })
     createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
       day: DAY, mt5_ticket: 'POSITION:385816903', plan_source: 'OPEN_POSITION', symbol: 'XAUUSD',
-    }))
+    }), { by: 'owner' })
     const typed = typedFor(account.id, { commission_minor: -100, from_plan_card_id: chosen.id })
     const seen = await preview()
     expect((await apply(seen.fingerprint, [], ['DEAL:342074340'])).status).toBe(201)
@@ -485,7 +485,7 @@ describe('linking a #trade he typed to its deal (R-a, D-311, D-323)', () => {
     const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, {
       day: DAY, mt5_ticket: 'POSITION:385816903', plan_source: 'OPEN_POSITION',
       symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 416_000, stop_price_scaled: 415_500, target_price_scaled: 417_000, volume_lots_hundredths: 15,
-    }))
+    }), { by: 'owner' })
     const typed = typedFor(account.id)
     expect(listOpenPlans(temp.db, account.id).map((card) => card.id)).toContain(plan.id)
 
@@ -506,7 +506,7 @@ describe('linking a #trade he typed to its deal (R-a, D-311, D-323)', () => {
 
   it('refuses a linked trade whose plan row of this sync is left out, and writes nothing', async () => {
     const { account, preview, apply, cards } = await journal(PLAN_AND_TRADE)
-    const typed = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: '2026-10-06T12:40:00+03:30', volume_lots_hundredths: 10 }))
+    const typed = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: '2026-10-06T12:40:00+03:30', volume_lots_hundredths: 10 }), { by: 'owner' })
     const seen = await preview()
     expect((await apply(seen.fingerprint, [], ['DEAL:900000011'])).status).toBe(400)
     expect(cards().map((card) => [card.id, card.mt5_ticket])).toEqual([[typed.id, null]])
@@ -532,8 +532,8 @@ describe('linking a #trade he typed to its deal (R-a, D-311, D-323)', () => {
   /** A plan link asked for where he chose another is refused, never dropped as a quiet success. */
   it('refuses a plan link onto a card already recorded from another plan, and writes nothing', async () => {
     const { account } = await journal()
-    const chosen = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: DAY, symbol: 'XAUUSD' }))
-    const other = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: DAY, symbol: 'XAUUSD' }))
+    const chosen = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: DAY, symbol: 'XAUUSD' }), { by: 'owner' })
+    const other = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: DAY, symbol: 'XAUUSD' }), { by: 'owner' })
     const typed = typedFor(account.id, { from_plan_card_id: chosen.id })
     expect(() => applyDaySyncWrites(temp.db, [{ fill: { card_id: typed.id, values: { mt5_ticket: 'DEAL:8', from_plan_card_id: other.id } } }], AT))
       .toThrow(/already recorded from/)
@@ -571,8 +571,8 @@ describe('a deal whose #trade he deleted (D-324)', () => {
 describe('his 10-06 pair: a #plan and a #trade he typed, and the market deal they were (D-326)', () => {
   const pair = (accountId: string) => {
     const position = { symbol: 'XAUUSD', direction: 'LONG' as const, volume_lots_hundredths: 15, entry_price_scaled: 416_000, stop_price_scaled: 415_500, target_price_scaled: 417_000 }
-    const plan = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { day: DAY, occurred_at: '2026-10-06T15:21:00+03:30', ...position }))
-    const trade = createCard(temp.db, makeTradeCard(accountId, { day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', ...position }))
+    const plan = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { day: DAY, occurred_at: '2026-10-06T15:21:00+03:30', ...position }), { by: 'owner' })
+    const trade = createCard(temp.db, makeTradeCard(accountId, { day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', ...position }), { by: 'owner' })
     return { plan, trade }
   }
 
@@ -670,7 +670,7 @@ describe('a #result from each closing deal (23B-1d)', () => {
 
   it('refuses a link on a result row — its twin only unticks it', async () => {
     const { account, preview, apply, cards } = await journal()
-    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: DAY, profit_minor: 519, loss_minor: 0 }))
+    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: DAY, profit_minor: 519, loss_minor: 0 }), { by: 'owner' })
     const seen = await preview()
     expect((await apply(seen.fingerprint, ['DEAL:341997839'], ['DEAL:342001982'])).status).toBe(400)
     expect(cards()).toHaveLength(1)
@@ -682,7 +682,7 @@ describe('a #result from each closing deal (23B-1d)', () => {
    */
   it('leaves the close of a result he typed unticked, so the preview’s own picks count its money once', async () => {
     const { account, preview, apply, cards, balance } = await journal()
-    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: DAY, profit_minor: 519, loss_minor: 0, occurred_at: '2026-10-06T23:10:00+03:30' }))
+    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: DAY, profit_minor: 519, loss_minor: 0, occurred_at: '2026-10-06T23:10:00+03:30' }), { by: 'owner' })
     const seen = await preview()
     if (seen.proposal?.ok !== true) throw new Error('refused')
     const defaults = seen.proposal.rows.filter((row) => row.choice === 'write').map((row) => row.ticket)
@@ -803,7 +803,7 @@ describe('a #result from each closing deal (23B-1d)', () => {
   /** Linked to the `#trade` he typed, the trade row's id is his card's — and the result settles his card. */
   it('settles the #trade he typed when its row is linked to it', async () => {
     const { account, preview, apply, cards } = await journal()
-    const typed = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15 }))
+    const typed = createCard(temp.db, makeTradeCard(account.id, { day: DAY, occurred_at: '2026-10-06T15:22:00+03:30', volume_lots_hundredths: 15 }), { by: 'owner' })
     const seen = await preview()
     expect((await apply(seen.fingerprint, ['DEAL:342133428'], ['DEAL:342074340'])).status).toBe(201)
     expect(cards().find((card) => card.mt5_ticket === 'DEAL:342133428')?.settles_card_id).toBe(typed.id)

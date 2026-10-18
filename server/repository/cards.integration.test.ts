@@ -39,18 +39,18 @@ afterEach(() => {
 describe('createCard / getCard', () => {
   it('round-trips every column unchanged', () => {
     const card = makeCard(accountId)
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
   })
 
   it('round-trips a RESULT card with both money columns', () => {
     const card = makeResultCard(accountId, { profit_minor: 12_500, loss_minor: 0 })
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
   })
 
   it('refuses a card whose account does not exist — the foreign key is live', () => {
-    expect(() => createCard(temp.db, makeCard(makeAccount().id))).toThrow(/FOREIGN KEY/)
+    expect(() => createCard(temp.db, makeCard(makeAccount().id), { by: 'owner' })).toThrow(/FOREIGN KEY/)
   })
 
   /**
@@ -82,7 +82,7 @@ describe('createCard / getCard', () => {
       mt5_ticket: 'POSITION:379336023',
       plan_source: 'OPEN_POSITION',
     })
-    createCard(temp.db, filled)
+    createCard(temp.db, filled, { by: 'owner' })
 
     expect(getCard(temp.db, filled.id)).toEqual(filled)
     // Named individually as well: `toEqual` on the whole row would still pass if BOTH columns were
@@ -94,7 +94,7 @@ describe('createCard / getCard', () => {
   /** A hand-written plan carries neither, and that is what null means here — not "not yet read". */
   it('leaves a hand-written plan with no ticket and no source', () => {
     const typed = makeCard(accountId, { kind: 'PLAN', symbol: 'XAUUSD' })
-    createCard(temp.db, typed)
+    createCard(temp.db, typed, { by: 'owner' })
 
     expect(getCard(temp.db, typed.id)?.mt5_ticket).toBeNull()
     expect(getCard(temp.db, typed.id)?.plan_source).toBeNull()
@@ -108,7 +108,7 @@ describe('createCard / getCard', () => {
    */
   it('round-trips a TRADE carrying a full position', () => {
     const card = makeTradeCard(accountId)
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
   })
 
@@ -122,7 +122,7 @@ describe('createCard / getCard', () => {
    */
   it('round-trips a TRADE with no position on it, which is what a pre-0002 trade is', () => {
     const card = makeCard(accountId, { kind: 'TRADE', timeframe: 'H1', body: 'Long off the low.' })
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
 
     const read = getCard(temp.db, card.id)
     expect(read).toEqual(card)
@@ -132,7 +132,7 @@ describe('createCard / getCard', () => {
 
   it('refuses a TRADE whose stop is on the winning side, before SQLite sees it', () => {
     const card = makeTradeCard(accountId, { stop_price_scaled: 439_500 })
-    expect(() => createCard(temp.db, card)).toThrow(/below the entry/)
+    expect(() => createCard(temp.db, card, { by: 'owner' })).toThrow(/below the entry/)
   })
 })
 
@@ -152,9 +152,9 @@ describe('listCardsByDay', () => {
       body: 'tied-first',
     })
 
-    createCard(temp.db, later)
-    createCard(temp.db, tiedB)
-    createCard(temp.db, tiedA)
+    createCard(temp.db, later, { by: 'owner' })
+    createCard(temp.db, tiedB, { by: 'owner' })
+    createCard(temp.db, tiedA, { by: 'owner' })
 
     expect(listCardsByDay(temp.db, accountId, '2026-09-09').map((card) => card.body)).toEqual([
       'tied-first',
@@ -167,9 +167,9 @@ describe('listCardsByDay', () => {
     const otherAccount = makeAccount()
     createAccount(temp.db, otherAccount)
 
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', body: 'mine' }))
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-10', body: 'next day' }))
-    createCard(temp.db, makeCard(otherAccount.id, { day: '2026-09-09', body: 'theirs' }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', body: 'mine' }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-10', body: 'next day' }), { by: 'owner' })
+    createCard(temp.db, makeCard(otherAccount.id, { day: '2026-09-09', body: 'theirs' }), { by: 'owner' })
 
     expect(listCardsByDay(temp.db, accountId, '2026-09-09').map((card) => card.body)).toEqual(['mine'])
   })
@@ -177,11 +177,11 @@ describe('listCardsByDay', () => {
 
 describe('listCardsByMonth / countCardsByDayInMonth', () => {
   beforeEach(() => {
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-01' }))
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-09' }))
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 1 }))
-    createCard(temp.db, makeCard(accountId, { day: '2026-10-01' }))
-    createCard(temp.db, makeCard(accountId, { day: '2025-09-09' }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-01' }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09' }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 1 }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2026-10-01' }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2025-09-09' }), { by: 'owner' })
   })
 
   it('takes exactly the month asked for — not a neighbouring month or year', () => {
@@ -216,7 +216,7 @@ describe('the SQL order and the domain comparator agree', () => {
       makeCard(accountId, { occurred_at: '2026-09-09T23:30:00+03:30', sort_index: 0 }),
       makeCard(accountId, { occurred_at: '2026-09-09T09:00:00+03:30', sort_index: 5 }),
     ]
-    for (const card of fixture) createCard(temp.db, { ...card, day: '2026-09-09' })
+    for (const card of fixture) createCard(temp.db, { ...card, day: '2026-09-09' }, { by: 'owner' })
 
     const fromSql = listCardsByDay(temp.db, accountId, '2026-09-09').map((card) => card.id)
     const fromDomain = [...fixture].sort(compareCards).map((card) => card.id)
@@ -231,9 +231,9 @@ describe('getMaxSortIndex', () => {
   })
 
   it('is the highest index in that day only', () => {
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 0 }))
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 4 }))
-    createCard(temp.db, makeCard(accountId, { day: '2026-09-10', sort_index: 9 }))
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 0 }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-09', sort_index: 4 }), { by: 'owner' })
+    createCard(temp.db, makeCard(accountId, { day: '2026-09-10', sort_index: 9 }), { by: 'owner' })
 
     expect(getMaxSortIndex(temp.db, accountId, '2026-09-09')).toBe(4)
   })
@@ -241,14 +241,14 @@ describe('getMaxSortIndex', () => {
 
 describe('listBalanceAffectingCards', () => {
   it('returns only the balance-affecting cards, in balance order', () => {
-    createCard(temp.db, makeCard(accountId, { body: 'analysis' }))
+    createCard(temp.db, makeCard(accountId, { body: 'analysis' }), { by: 'owner' })
     createCard(
       temp.db,
       makeResultCard(accountId, {
         occurred_at: '2026-09-09T18:00:00+03:30',
         profit_minor: 500,
         body: 'second',
-      }),
+      }), { by: 'owner' },
     )
     createCard(
       temp.db,
@@ -256,7 +256,7 @@ describe('listBalanceAffectingCards', () => {
         occurred_at: '2026-09-09T10:00:00+03:30',
         profit_minor: 100,
         body: 'first',
-      }),
+      }), { by: 'owner' },
     )
 
     expect(listBalanceAffectingCards(temp.db, accountId).map((card) => card.body)).toEqual([
@@ -279,7 +279,7 @@ describe('listBalanceAffectingCards', () => {
     // One card of every kind the registry declares, built from the kind's own schema so a fifth
     // kind needs nothing added here either.
     for (const kind of CARD_KIND_LIST) {
-      createCard(temp.db, makeCardOfKind(accountId, kind))
+      createCard(temp.db, makeCardOfKind(accountId, kind), { by: 'owner' })
     }
 
     const selected = listBalanceAffectingCards(temp.db, accountId).map((card) => card.kind)
@@ -305,7 +305,7 @@ describe('listBalanceAffectingCards', () => {
    * makes the substitution honest rather than adjacent.
    */
   it('is a legal query, returning nothing, when no kind affects the balance', () => {
-    createCard(temp.db, makeResultCard(accountId))
+    createCard(temp.db, makeResultCard(accountId), { by: 'owner' })
 
     const rows = temp.db
       .prepare('SELECT id FROM cards WHERE account_id = ? AND kind IN ()')
@@ -318,9 +318,9 @@ describe('listBalanceAffectingCards', () => {
 describe('updateCard', () => {
   it('moves a card to another day', () => {
     const card = makeCard(accountId)
-    createCard(temp.db, card)
+    createCard(temp.db, card, { by: 'owner' })
 
-    const moved = updateCard(temp.db, card.id, { day: '2026-09-11' }, '2026-09-11T08:00:00+03:30')
+    const moved = updateCard(temp.db, card.id, { day: '2026-09-11' }, '2026-09-11T08:00:00+03:30', { by: 'owner' })
 
     expect(moved?.day).toBe('2026-09-11')
     expect(listCardsByDay(temp.db, accountId, '2026-09-09')).toEqual([])
@@ -329,13 +329,13 @@ describe('updateCard', () => {
 
   it('refuses a patch that would break the kind-conditional rules, leaving the row untouched', () => {
     const note = makeCard(accountId, { kind: 'NOTE', timeframe: null })
-    createCard(temp.db, note)
+    createCard(temp.db, note, { by: 'owner' })
 
-    expect(() => updateCard(temp.db, note.id, { profit_minor: 500 }, note.updated_at)).toThrow()
+    expect(() => updateCard(temp.db, note.id, { profit_minor: 500 }, note.updated_at, { by: 'owner' })).toThrow()
     expect(getCard(temp.db, note.id)).toEqual(note)
   })
 
   it('returns null for a card that does not exist', () => {
-    expect(updateCard(temp.db, makeCard(accountId).id, { body: 'x' }, '2026-09-10T08:00:00+03:30')).toBeNull()
+    expect(updateCard(temp.db, makeCard(accountId).id, { body: 'x' }, '2026-09-10T08:00:00+03:30', { by: 'owner' })).toBeNull()
   })
 })

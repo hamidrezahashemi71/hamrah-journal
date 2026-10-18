@@ -49,10 +49,10 @@ function journalInUse() {
   const blsh = createSetup(temp.db, BLSH_ID, BLSH, INSTANT)
   const gemini = createAiSource(temp.db, GEMINI_ID, 'Gemini', INSTANT)
   const cards = [
-    createCard(temp.db, makeTradeCard(account.id, { setup_id: BLSH_ID, checklist_answers: { 1: 'YES', 2: 'NO' }, mt5_ticket: 'DEAL:70' })),
-    createCard(temp.db, makeTradeCard(account.id, { setup_id: 'SP2L@1.0', checklist_answers: { 8: 'YES' }, sort_index: 1 })),
-    createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, author: 'AI', author_source_id: GEMINI_ID, sort_index: 2 })),
-    createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 3 })),
+    createCard(temp.db, makeTradeCard(account.id, { setup_id: BLSH_ID, checklist_answers: { 1: 'YES', 2: 'NO' }, mt5_ticket: 'DEAL:70' }), { by: 'owner' }),
+    createCard(temp.db, makeTradeCard(account.id, { setup_id: 'SP2L@1.0', checklist_answers: { 8: 'YES' }, sort_index: 1 }), { by: 'owner' }),
+    createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, author: 'AI', author_source_id: GEMINI_ID, sort_index: 2 }), { by: 'owner' }),
+    createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 3 }), { by: 'owner' }),
   ]
   return { account, blsh, gemini, cards }
 }
@@ -78,7 +78,7 @@ describe('a backup taken since 0029', () => {
     createSetup(temp.db, crypto.randomUUID(), { ...BLSH, name: 'Later', checklist: [] }, LATER)
     updateAiSource(temp.db, CLAUDE, { name: 'Claude Opus', hidden: 1 }, LATER)
     const later = createAiSource(temp.db, crypto.randomUUID(), 'Later AI', LATER)
-    updateCard(temp.db, cards[3]?.id ?? '', { author_source_id: later.id }, LATER)
+    updateCard(temp.db, cards[3]?.id ?? '', { author_source_id: later.id }, LATER, { by: 'owner' })
     expect(listAllSetups(temp.db)).toHaveLength(5)
 
     restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
@@ -126,11 +126,11 @@ describe('a backup from before 0029', () => {
   it('still reads: its cards’ labels become sources by name, whatever the capitals, and the file gains the sources its cards name', () => {
     const account = createAccount(temp.db, makeAccount())
     const [lower, gpt, unknown, unnamed, mine] = [
-      createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE })),
-      createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 1 })),
-      createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 2 })),
-      createCard(temp.db, makeCard(account.id, { author: 'AI', sort_index: 3 })),
-      createCard(temp.db, makeCard(account.id, { sort_index: 4 })),
+      createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE }), { by: 'owner' }),
+      createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 1 }), { by: 'owner' }),
+      createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 2 }), { by: 'owner' }),
+      createCard(temp.db, makeCard(account.id, { author: 'AI', sort_index: 3 }), { by: 'owner' }),
+      createCard(temp.db, makeCard(account.id, { sort_index: 4 }), { by: 'owner' }),
     ] as [Card, Card, Card, Card, Card]
     const stored = olderBackupOf({ [lower.id]: 'claude', [gpt.id]: 'CHATGPT', [unknown.id]: 'Gemini' })
 
@@ -148,7 +148,7 @@ describe('a backup from before 0029', () => {
     const [, sp2lTrade, byGemini, byClaude] = cards as [Card, Card, Card, Card]
     // The older file cannot hold a card naming BLSH — the setup did not exist — so that card is not in it.
     temp.db.prepare('DELETE FROM cards WHERE id = ?').run(cards[0]?.id)
-    const unknown = createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 9 }))
+    const unknown = createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE, sort_index: 9 }), { by: 'owner' })
     const stored = olderBackupOf({ [byGemini.id]: 'GEMINI', [byClaude.id]: 'claude', [unknown.id]: 'Perplexity' })
 
     // Since that backup he hid Gemini and deleted ChatGPT, which no card names.
@@ -179,7 +179,7 @@ describe('a backup from before 0029', () => {
    */
   it('restores a card that named Claude onto the seeded source he has since renamed — the same id, his new name, no second row', () => {
     const account = createAccount(temp.db, makeAccount())
-    const byClaude = createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE }))
+    const byClaude = createCard(temp.db, makeCard(account.id, { author: 'AI', author_source_id: CLAUDE }), { by: 'owner' })
     const stored = olderBackupOf({ [byClaude.id]: 'Claude' })
     updateAiSource(temp.db, CLAUDE, { name: 'Claude Opus' }, LATER)
 
@@ -191,7 +191,7 @@ describe('a backup from before 0029', () => {
 
   it('restores answers to SP2L v1.0’s eight items whatever he has done to his setups since: that version is never edited in place', () => {
     const account = createAccount(temp.db, makeAccount())
-    const answered = createCard(temp.db, makeTradeCard(account.id, { setup_id: 'SP2L@1.0', checklist_answers: { 6: 'YES', 8: 'NO' } }))
+    const answered = createCard(temp.db, makeTradeCard(account.id, { setup_id: 'SP2L@1.0', checklist_answers: { 6: 'YES', 8: 'NO' } }), { by: 'owner' })
     const stored = olderBackupOf({})
     temp.db.prepare('DELETE FROM cards').run()
     // No card names it now — and still a shorter checklist is a new version, not an edit of the one the file answers.

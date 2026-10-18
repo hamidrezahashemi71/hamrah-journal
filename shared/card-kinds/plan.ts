@@ -77,6 +77,7 @@ export const planKind = {
   id: 'PLAN',
   hashtag: '#plan',
   label: 'Plan',
+  bodyLabel: 'notes',
   accent: 'kind-plan',
   schema: PlanPayloadSchema,
   /** A plan is drawn on a chart before it is taken, so it carries screenshots like the rest. */

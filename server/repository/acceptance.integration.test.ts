@@ -60,8 +60,8 @@ describe('1 — deleting an account leaves no row and no file behind', () => {
 
     const cardA = makeCard(account.id)
     const cardB = makeCard(account.id, { sort_index: 1 })
-    createCard(temp.db, cardA)
-    createCard(temp.db, cardB)
+    createCard(temp.db, cardA, { by: 'owner' })
+    createCard(temp.db, cardB, { by: 'owner' })
 
     const images = [
       makeImage(cardA.id, { sort_index: 0 }),
@@ -69,7 +69,7 @@ describe('1 — deleting an account leaves no row and no file behind', () => {
       makeImage(cardB.id, { sort_index: 0 }),
     ]
     for (const image of images) {
-      createCardImage(temp.db, image)
+      createCardImage(temp.db, image, { by: 'owner' })
       writeMediaFile(temp.mediaRoot, image.file_path)
       writeMediaFile(temp.mediaRoot, image.thumb_path ?? '')
     }
@@ -80,7 +80,7 @@ describe('1 — deleting an account leaves no row and no file behind', () => {
     const removed = deleteAccount(temp.db, temp.mediaRoot, account.id)
 
     // The confirmation SPEC §5 requires must have been able to state the true counts.
-    expect(removed).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(removed).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3 })
 
     expect(countRows(temp, 'accounts')).toBe(0)
     expect(countRows(temp, 'cards')).toBe(0)
@@ -96,13 +96,13 @@ describe('1 — deleting an account leaves no row and no file behind', () => {
 
     const doomedCard = makeCard(doomed.id)
     const survivingCard = makeCard(survivor.id)
-    createCard(temp.db, doomedCard)
-    createCard(temp.db, survivingCard)
+    createCard(temp.db, doomedCard, { by: 'owner' })
+    createCard(temp.db, survivingCard, { by: 'owner' })
 
     const doomedImage = makeImage(doomedCard.id)
     const survivingImage = makeImage(survivingCard.id)
     for (const image of [doomedImage, survivingImage]) {
-      createCardImage(temp.db, image)
+      createCardImage(temp.db, image, { by: 'owner' })
       writeMediaFile(temp.mediaRoot, image.file_path)
       writeMediaFile(temp.mediaRoot, image.thumb_path ?? '')
     }
@@ -195,10 +195,10 @@ describe('1 — end to end, through the HTTP routes that actually write the file
 
     // The confirmation SPEC §5 requires, reading real counts — D-048's plumbing, non-zero at last.
     const counts = await app.request(`/api/accounts/${account.id}/counts`)
-    expect(await counts.json()).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(await counts.json()).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3 })
 
     const deleted = await app.request(`/api/accounts/${account.id}`, { method: 'DELETE' })
-    expect(await deleted.json()).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0 })
+    expect(await deleted.json()).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3 })
 
     expect(countRows(temp, 'accounts')).toBe(0)
     expect(countRows(temp, 'cards')).toBe(0)
@@ -219,13 +219,13 @@ describe('2 — deleting a card keeps exactly its own images, and touches nothin
 
     const doomed = makeCard(account.id)
     const sibling = makeCard(account.id, { sort_index: 1 })
-    createCard(temp.db, doomed)
-    createCard(temp.db, sibling)
+    createCard(temp.db, doomed, { by: 'owner' })
+    createCard(temp.db, sibling, { by: 'owner' })
 
     const doomedImages = [makeImage(doomed.id), makeImage(doomed.id, { sort_index: 1 })]
     const siblingImage = makeImage(sibling.id)
     for (const image of [...doomedImages, siblingImage]) {
-      createCardImage(temp.db, image)
+      createCardImage(temp.db, image, { by: 'owner' })
       writeMediaFile(temp.mediaRoot, image.file_path)
       writeMediaFile(temp.mediaRoot, image.thumb_path ?? '')
     }
@@ -270,7 +270,7 @@ describe('3 — editing a Result card moves the balance by exactly the delta', (
       occurred_at: '2026-09-09T14:00:00+03:30',
       profit_minor: 1_025,
     })
-    for (const card of [first, second, third]) createCard(temp.db, card)
+    for (const card of [first, second, third]) createCard(temp.db, card, { by: 'owner' })
 
     const before = listBalanceAffectingCards(temp.db, account.id)
     expect(currentBalance(OPENING, before)).toBe(1_018_475)
@@ -281,7 +281,7 @@ describe('3 — editing a Result card moves the balance by exactly the delta', (
     ])
 
     // Raise the first result from 250.00 to 300.00: a delta of exactly +5,000.
-    updateCard(temp.db, first.id, { profit_minor: 30_000 }, '2026-09-10T08:00:00+03:30')
+    updateCard(temp.db, first.id, { profit_minor: 30_000 }, '2026-09-10T08:00:00+03:30', { by: 'owner' })
 
     const after = listBalanceAffectingCards(temp.db, account.id)
     expect(currentBalance(OPENING, after)).toBe(1_023_475)
@@ -305,8 +305,8 @@ describe('3 — editing a Result card moves the balance by exactly the delta', (
       occurred_at: '2026-09-09T12:00:00+03:30',
       profit_minor: 5_000,
     })
-    createCard(temp.db, kept)
-    createCard(temp.db, removed)
+    createCard(temp.db, kept, { by: 'owner' })
+    createCard(temp.db, removed, { by: 'owner' })
     expect(currentBalance(OPENING, listBalanceAffectingCards(temp.db, account.id))).toBe(1_030_000)
 
     deleteCard(temp.db, removed.id, '2026-09-16T21:40:00+03:30')
@@ -527,13 +527,13 @@ describe('4 — every CHECK constraint rejects the row it targets', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
 
-    expect(() => createCard(temp.db, makeCard(account.id, { timeframe: 'M15' }))).not.toThrow()
-    expect(() => createCard(temp.db, makeCard(account.id, { kind: 'TRADE' }))).not.toThrow()
+    expect(() => createCard(temp.db, makeCard(account.id, { timeframe: 'M15' }), { by: 'owner' })).not.toThrow()
+    expect(() => createCard(temp.db, makeCard(account.id, { kind: 'TRADE' }), { by: 'owner' })).not.toThrow()
     expect(() =>
-      createCard(temp.db, makeResultCard(account.id, { profit_minor: 0, loss_minor: 12_500 })),
+      createCard(temp.db, makeResultCard(account.id, { profit_minor: 0, loss_minor: 12_500 }), { by: 'owner' }),
     ).not.toThrow()
     expect(() =>
-      createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null })),
+      createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null }), { by: 'owner' }),
     ).not.toThrow()
   })
 })

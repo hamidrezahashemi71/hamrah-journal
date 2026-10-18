@@ -40,3 +40,11 @@ export function nowIsoWithOffset(date: Date = new Date()): string {
 
   return `${calendar}T${clock}${sign}${pad(Math.trunc(absolute / 60))}:${pad(absolute % 60)}`
 }
+
+/**
+ * An instant on the local clock, `YYYY-MM-DD HH:MM` — when an edit of a card happened (FIELD-1E, D-607). Local getters,
+ * as `localDay`, so a `…Z` stored at 22:00 UTC reads as the next day's 01:30 in Tehran, as it was for him.
+ */
+export function localDateTime(at: string): string {
+  return nowIsoWithOffset(new Date(at)).slice(0, 16).replace('T', ' ')
+}

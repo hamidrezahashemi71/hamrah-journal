@@ -1,5 +1,6 @@
 import { createServer, type Server } from 'node:http'
 
+import type { Hono } from 'hono'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 
 import type { Card } from '../../shared/schemas/card.ts'
@@ -70,7 +71,7 @@ async function journal(files: StopFileSource = HIS_FILES) {
     day: DAY, occurred_at: '2026-10-06T12:05:33+03:30', mt5_ticket: GOLD_001, entry_price_scaled: 414_674,
     stop_price_scaled: null, target_price_scaled: null, volume_lots_hundredths: 1, commission_minor: -7, swap_minor: 0,
     mt5_broker_time: '2026-10-06T11:35:33', risk_input_mode: null, risk_pct_bp: null,
-  }))
+  }), { by: 'owner' })
   const preview = async (): Promise<DaySyncAnswer> =>
     (await (await app.request(`/api/terminal/day-sync?day=${DAY}&account=${account.id}`)).json()) as DaySyncAnswer
   const apply = (fingerprint: string | null, stopped: string[]) =>
@@ -115,7 +116,7 @@ describe('a card already written takes its stops', () => {
 describe('a value he typed is never replaced', () => {
   it('keeps his stop and target byte for byte, names his stop, and fills only the blank pair at close', async () => {
     const { preview, apply, stopsOf, read, card } = await journal()
-    const typed = updateCard(temp.db, card.id, { stop_price_scaled: 414_000, target_price_scaled: 415_500 }, AT)
+    const typed = updateCard(temp.db, card.id, { stop_price_scaled: 414_000, target_price_scaled: 415_500 }, AT, { by: 'owner' })
     const seen = await preview()
     expect(stopsOf(seen)[0]?.keeps).toEqual([
       { column: 'stop_price_scaled', typed: 414_000 },
@@ -131,11 +132,11 @@ describe('a value he typed is never replaced', () => {
    */
   it('is held by the write itself, not only by what the preview offers', async () => {
     const { card, read } = await journal()
-    updateCard(temp.db, card.id, { stop_price_scaled: 414_000 }, AT)
+    updateCard(temp.db, card.id, { stop_price_scaled: 414_000 }, AT, { by: 'owner' })
     fillStops(temp.db, {
       card_id: card.id, ticket: GOLD_001,
       values: { stop_price_scaled: 414_149, stop_source: 'TERMINAL_LOG', stop_set_broker_time: '2026-10-06T11:38:54', close_stop_scaled: 414_149 },
-    }, AT)
+    }, AT, { by: 'sync' })
     expect(read()).toMatchObject({ stop_price_scaled: 414_000, stop_source: null, stop_set_broker_time: null, close_stop_scaled: 414_149 })
   })
 })
@@ -144,7 +145,7 @@ describe('what is refused, or not offered', () => {
   it('is a 409 when he edits the card between the preview and the confirm', async () => {
     const { preview, apply, read, card } = await journal()
     const seen = await preview()
-    updateCard(temp.db, card.id, { body: 'Long off the Asia low.' }, AT)
+    updateCard(temp.db, card.id, { body: 'Long off the Asia low.' }, AT, { by: 'owner' })
     expect((await apply(seen.fingerprint, [GOLD_001])).status).toBe(409)
     expect(read()?.stop_source).toBeNull()
   })
@@ -171,7 +172,8 @@ describe('what is refused, or not offered', () => {
 })
 
 describe('a stop MetaTrader saw being set is not edited (the domain refusal)', () => {
-  const patchStop = async (app: Awaited<ReturnType<typeof journal>>['app'], id: string, stop: number) =>
+  // Only `request` is needed — the whole app's type is deeper than TypeScript instantiates here (TS2589, FIELD-1E's routes).
+  const patchStop = async (app: Pick<Hono, 'request'>, id: string, stop: number) =>
     app.request(`/api/cards/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ stop_price_scaled: stop }) })
 
   it('refuses a patch that moves a recorded stop, and keeps it', async () => {

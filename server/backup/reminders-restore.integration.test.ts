@@ -35,7 +35,7 @@ afterEach(() => { temp.cleanup() })
 
 function journal() {
   const account = createAccount(temp.db, makeAccount())
-  const note = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'Check the NFP plan' }))
+  const note = createCard(temp.db, makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'Check the NFP plan' }), { by: 'owner' })
   const due = nowIsoWithOffset(new Date(2026, 9, 18, 11, 0))
   const reminder = setReminderOfCard(temp.db, note.id, { due_at: due, repeat: 'none', channels: { browser: true, telegram: true } }, INSTANT, () => testId('rem'))
   const alert: AlertEvent = {

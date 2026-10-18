@@ -182,7 +182,7 @@ describe('sync what is missing', () => {
 
   it('puts each card after the last one already on its own day', async () => {
     const { account, preview, apply, on } = await journal()
-    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.NOTE, { day: '2026-10-06', sort_index: 7 }))
+    createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.NOTE, { day: '2026-10-06', sort_index: 7 }), { by: 'owner' })
     const seen = await preview()
     expect((await apply(seen.fingerprint, ['DEAL:900000001', 'DEAL:900000002'])).status).toBe(201)
     expect(on('2026-10-05').map((card) => card.sort_index)).toEqual([0])
@@ -199,7 +199,7 @@ describe('sync what is missing', () => {
   it('refuses a confirm made against a preview that is no longer true', async () => {
     const { account, preview, apply, on } = await journal()
     const seen = await preview()
-    createCard(temp.db, makeTradeCard(account.id, { day: '2026-10-05', mt5_ticket: 'DEAL:900000001' }))
+    createCard(temp.db, makeTradeCard(account.id, { day: '2026-10-05', mt5_ticket: 'DEAL:900000001' }), { by: 'owner' })
     expect((await apply(seen.fingerprint, ['DEAL:900000002'])).status).toBe(409)
     expect(on('2026-10-06')).toEqual([])
   })
@@ -207,7 +207,7 @@ describe('sync what is missing', () => {
   /** A refusal on the second day's card leaves the first day's unwritten: one confirm is one transaction (§2). */
   it('leaves nothing on the first day when the second day’s card is refused', async () => {
     const { account, on } = await journal()
-    createCard(temp.db, makeTradeCard(account.id, { day: '2026-10-04', mt5_ticket: 'DEAL:2' }))
+    createCard(temp.db, makeTradeCard(account.id, { day: '2026-10-04', mt5_ticket: 'DEAL:2' }), { by: 'owner' })
     const first = makeTradeCard(account.id, { day: '2026-10-05', mt5_ticket: 'DEAL:1' })
     const second = makeTradeCard(account.id, { day: '2026-10-06', mt5_ticket: 'DEAL:2' })
     expect(() => applyDaySyncWrites(temp.db, [{ create: first }, { create: second }], AT)).toThrow(/DEAL:2 is already on a #trade/)
@@ -223,7 +223,7 @@ describe('sync what is missing', () => {
   it('freezes each past day’s starting balance on the trades it writes there, counting what the same confirm adds', async () => {
     const OPEN_10_06 = deal({ ticket: 'DEAL:900000004', order: 900_000_004, position_id: 779, commission_minor: -9, broker_time_unix: MIDNIGHT + 3_600 })
     const { account, preview, apply, on } = await journal({ ...TWO_DAYS, deals: [BEFORE, OPEN, CLOSE, OPEN_10_06] })
-    createCard(temp.db, makeResultCard(account.id, { day: '2026-10-07', occurred_at: '2026-10-07T12:00:00+03:30', profit_minor: 0, loss_minor: 100_000 }))
+    createCard(temp.db, makeResultCard(account.id, { day: '2026-10-07', occurred_at: '2026-10-07T12:00:00+03:30', profit_minor: 0, loss_minor: 100_000 }), { by: 'owner' })
     const seen = await preview()
     expect((await apply(seen.fingerprint, ['DEAL:900000001', 'DEAL:900000002', 'DEAL:900000004'])).status).toBe(201)
 
@@ -243,7 +243,7 @@ describe('sync what is missing', () => {
     const { account, preview, apply, on } = await journal({ ...TWO_DAYS, deals: [BEFORE, OPEN, CLOSE, OPEN_10_06] })
     const typed = createCard(temp.db, makeTradeCard(account.id, {
       day: '2026-10-05', occurred_at: '2026-10-05T12:35:00+03:30', volume_lots_hundredths: 1, mt5_ticket: null, commission_minor: null,
-    }))
+    }), { by: 'owner' })
     const seen = await preview()
     expect(rowsOf(seen).find((row) => row.ticket === 'DEAL:900000001')?.twin?.card_id).toBe(typed.id)
     expect((await apply(seen.fingerprint, ['DEAL:900000004'], ['DEAL:900000001'])).status).toBe(201)

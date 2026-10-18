@@ -2,6 +2,7 @@ import type { StopFillColumn } from '../../shared/day-sync/proposal.ts'
 import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import type { Ticket } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
+import { appendRevision, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
 import { getCard } from './cards.ts'
 import { WriteRefused } from './refusals.ts'
@@ -38,7 +39,12 @@ const ONE_BY_ONE = ['target_price_scaled', 'startup_stop_scaled', 'startup_targe
 /** Every column the stop fill may write — and nothing of his: `owner-columns.integration.test.ts` holds it (session 6). */
 export const STOP_FILL_COLUMNS = [...WHEN_SET, ...ONE_BY_ONE] as const
 
-export function fillStops(db: Db, fill: StopFill, updatedAt: string): Card {
+/** Every column and the revision in one transaction of its own — a savepoint inside a caller's (FIELD-1E). */
+export function fillStops(db: Db, fill: StopFill, updatedAt: string, writer: WrittenBy): Card {
+  return db.transaction(() => fillStopsNow(db, fill, updatedAt, writer))()
+}
+
+function fillStopsNow(db: Db, fill: StopFill, updatedAt: string, writer: WrittenBy): Card {
   const current = getCard(db, fill.card_id)
   if (current?.mt5_ticket !== fill.ticket) {
     throw new StopFillRefused(`the card ${fill.card_id} no longer holds ${fill.ticket}, so its stops are not written`)
@@ -62,5 +68,7 @@ export function fillStops(db: Db, fill: StopFill, updatedAt: string): Card {
     db.prepare(`UPDATE cards SET ${column} = @value, updated_at = @updatedAt WHERE id = @id AND mt5_ticket = @ticket AND ${visible('live')} AND ${column} IS NULL`)
       .run({ id: fill.card_id, ticket: fill.ticket, value: fill.values[column], updatedAt })
   }
-  return getCard(db, fill.card_id) ?? current
+  const after = getCard(db, fill.card_id) ?? current
+  appendRevision(db, { card: after, written: writer, at: updatedAt, before: current })
+  return after
 }

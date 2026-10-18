@@ -16,6 +16,7 @@ import { nextSortIndex } from '../domain/ordering.ts'
 import { copyMediaFile, deleteMediaFiles, MediaFileMissing, mediaRelativePath } from '../media/storage.ts'
 import * as accounts from '../repository/accounts.ts'
 import { createCardImage, listImagesByCard } from '../repository/card-images.ts'
+import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { createCard, getCard, getMaxSortIndex } from '../repository/cards.ts'
 import { WriteRefused } from '../repository/refusals.ts'
 
@@ -111,7 +112,12 @@ export function copyCard(db: Db, mediaRoot: string, { sourceId, accountId, day, 
         written.push(copy.thumb_path)
       }
     }
-    const write = db.transaction(() => ({ card: createCard(db, card), images: pairs.map(({ copy }) => createCardImage(db, copy)) }))
+    // His paste is his card's creation: revision 0 by `owner`, its images joined to it (FIELD-1E, D-604).
+    const write = db.transaction(() => {
+      const created = createCard(db, card, BY_OWNER)
+      const join = { ...BY_OWNER, join: latestRevisionId(db, created.id) }
+      return { card: created, images: pairs.map(({ copy }) => createCardImage(db, copy, join)) }
+    })
     return write()
   } catch (cause: unknown) {
     deleteMediaFiles(mediaRoot, written)

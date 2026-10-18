@@ -51,6 +51,7 @@ export const resultKind = {
   id: 'RESULT',
   hashtag: '#result',
   label: 'Result',
+  bodyLabel: 'entry',
   accent: 'kind-result',
   schema: ResultPayloadSchema,
   hasImages: true,

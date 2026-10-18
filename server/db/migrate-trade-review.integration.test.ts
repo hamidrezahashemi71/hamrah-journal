@@ -94,7 +94,7 @@ describe('what he decides about a trade, at the table', () => {
 
   it('goes in with a create and comes back exactly — the two lists as JSON text in the table', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }))
+    const card = createCard(temp.db, makeTradeCard(account.id, { ...asHis(), mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }), { by: 'owner' })
     expect(getCard(temp.db, card.id)).toEqual(card)
     expect(listAllCards(temp.db)).toEqual([card])
     expect(temp.db.prepare('SELECT checklist_answers, mistake_tags, typeof(mistake_tags) AS held FROM cards WHERE id = ?').get(card.id)).toEqual({
@@ -104,22 +104,22 @@ describe('what he decides about a trade, at the table', () => {
 
   it('goes in with a patch, is cleared by null, and leaves every other column as it was', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }))
-    const answered = updateCard(temp.db, card.id, asHis(), INSTANT)
+    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }), { by: 'owner' })
+    const answered = updateCard(temp.db, card.id, asHis(), INSTANT, { by: 'owner' })
     expect(answered).toEqual({ ...card, ...his })
     expect(getCard(temp.db, card.id)).toEqual({ ...card, ...his })
 
-    const cleared = updateCard(temp.db, card.id, { checklist_answers: null, mistake_tags: null, plan_adherence: null }, INSTANT)
+    const cleared = updateCard(temp.db, card.id, { checklist_answers: null, mistake_tags: null, plan_adherence: null }, INSTANT, { by: 'owner' })
     expect(cleared).toEqual({ ...card, setup_id: 'SP2L@1.0' })
     expect(temp.db.prepare('SELECT checklist_answers, mistake_tags FROM cards WHERE id = ?').get(card.id)).toEqual({ checklist_answers: null, mistake_tags: null })
   })
 
   it('never lets a patch move the position a card’s deal opened', () => {
     const account = createAccount(temp.db, makeAccount())
-    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }))
+    const card = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', mt5_position_ticket: 'POSITION:7' }), { by: 'owner' })
     // Built by hand, past the request schema: the repository's own list is what holds (D-087).
     const forged = { body: 'edited', mt5_position_ticket: 'POSITION:8' } as Parameters<typeof updateCard>[2]
-    expect(updateCard(temp.db, card.id, forged, INSTANT)).toMatchObject({ body: 'edited', mt5_position_ticket: 'POSITION:7' })
+    expect(updateCard(temp.db, card.id, forged, INSTANT, { by: 'owner' })).toMatchObject({ body: 'edited', mt5_position_ticket: 'POSITION:7' })
     expect(getCard(temp.db, card.id)?.mt5_position_ticket).toBe('POSITION:7')
   })
 })

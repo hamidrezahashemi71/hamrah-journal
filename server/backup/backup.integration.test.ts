@@ -42,8 +42,8 @@ afterEach(() => {
 /** An account with one card and one image whose two files really exist on disk. */
 function seedJournalWithImage(): { accountId: string; cardId: string; paths: string[] } {
   const account = createAccount(temp.db, makeAccount())
-  const card = createCard(temp.db, makeCard(account.id))
-  const image = createCardImage(temp.db, makeImage(card.id))
+  const card = createCard(temp.db, makeCard(account.id), { by: 'owner' })
+  const image = createCardImage(temp.db, makeImage(card.id), { by: 'owner' })
 
   writeMediaFile(temp.mediaRoot, image.file_path, new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
   writeMediaFile(temp.mediaRoot, image.thumb_path ?? '', new Uint8Array([0x52, 0x49, 0x46, 0x46]))
@@ -180,12 +180,12 @@ describe('a backup that would be identical to the last', () => {
     const { accountId, cardId } = seedJournalWithImage()
     takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, AT)
 
-    createCard(temp.db, makeCard(accountId, { body: 'written after the backup' }))
+    createCard(temp.db, makeCard(accountId, { body: 'written after the backup' }), { by: 'owner' })
     expect(takeBackupIfChanged(temp.db, backupsRoot, temp.mediaRoot, LATER).written).toBe(true)
 
     // Files as well as the row: a row pointing at nothing is a damaged journal, which `writeBackup`
     // rightly refuses to copy around — and that is a different test, below.
-    const image = createCardImage(temp.db, makeImage(cardId))
+    const image = createCardImage(temp.db, makeImage(cardId), { by: 'owner' })
     writeMediaFile(temp.mediaRoot, image.file_path, new Uint8Array([0x89, 0x50, 0x4e, 0x47]))
     writeMediaFile(temp.mediaRoot, image.thumb_path ?? '', new Uint8Array([0x52, 0x49, 0x46, 0x46]))
     expect(
@@ -266,8 +266,8 @@ describe('restoring', () => {
    */
   it('carries a deposit and a withdrawal through a backup and a restore, amount, ticket and stamp included', () => {
     const account = createAccount(temp.db, makeAccount())
-    const deposit = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.BALANCE, { amount_minor: 50_000, mt5_ticket: 'DEAL:400000001' }))
-    const withdrawal = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.BALANCE, { amount_minor: -20_000, mt5_ticket: 'DEAL:400000002' }))
+    const deposit = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.BALANCE, { amount_minor: 50_000, mt5_ticket: 'DEAL:400000001' }), { by: 'owner' })
+    const withdrawal = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.BALANCE, { amount_minor: -20_000, mt5_ticket: 'DEAL:400000002' }), { by: 'owner' })
     takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
     deleteAccount(temp.db, temp.mediaRoot, account.id)
 

@@ -54,8 +54,8 @@ function writeFile(relativePath: string): void {
 
 /** A card with two screenshots, each with its thumbnail on disk — four files. */
 function aCardWithTwoImages() {
-  const card = createCard(temp.db, makeCard(accountId))
-  const images = [0, 1].map((sort_index) => createCardImage(temp.db, makeImage(card.id, { sort_index })))
+  const card = createCard(temp.db, makeCard(accountId), { by: 'owner' })
+  const images = [0, 1].map((sort_index) => createCardImage(temp.db, makeImage(card.id, { sort_index }), { by: 'owner' }))
   for (const image of images) {
     writeFile(image.file_path)
     if (image.thumb_path !== null) writeFile(image.thumb_path)
@@ -178,10 +178,10 @@ describe('which backups still hold it', () => {
 describe('the plan link', () => {
   /** The column is write-once and absent from the UPDATE, so once `SET NULL` fires nothing can put it back. */
   it('counts the live and the deleted trades recorded from a plan, and cuts both links for good', () => {
-    const plan = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN))
-    const live = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: plan.id }))
-    const shelved = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: plan.id }))
-    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE))
+    const plan = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN), { by: 'owner' })
+    const live = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: plan.id }), { by: 'owner' })
+    const shelved = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { from_plan_card_id: plan.id }), { by: 'owner' })
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE), { by: 'owner' })
     deleteCard(temp.db, shelved.id, DELETED_AT)
     deleteCard(temp.db, plan.id, DELETED_AT)
 
@@ -199,10 +199,10 @@ describe('the plan link', () => {
    * this file alone: counted by `from_plan_card_id` only, the count was 0 and 0 while two plans lost their link.
    */
   it('counts the live and the deleted plans drawn from an analysis, and clears both links when it is destroyed', () => {
-    const analysis = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS))
-    const live = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { analysis_card_id: analysis.id }))
-    const shelved = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { analysis_card_id: analysis.id }))
-    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN))
+    const analysis = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS), { by: 'owner' })
+    const live = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { analysis_card_id: analysis.id }), { by: 'owner' })
+    const shelved = createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN, { analysis_card_id: analysis.id }), { by: 'owner' })
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.PLAN), { by: 'owner' })
     deleteCard(temp.db, shelved.id, DELETED_AT)
     deleteCard(temp.db, analysis.id, DELETED_AT)
 
@@ -216,7 +216,7 @@ describe('the plan link', () => {
   })
 
   it('counts nothing for a card nothing was recorded from', () => {
-    const note = createCard(temp.db, makeCard(accountId))
+    const note = createCard(temp.db, makeCard(accountId), { by: 'owner' })
     expect(countLinkedCards(temp.db, note.id)).toEqual({ live: 0, deleted: 0 })
   })
 })
@@ -230,8 +230,8 @@ describe('the balance', () => {
    * 1,025,000 after the soft delete, and still 1,025,000 after the permanent one — the dialog's reassurance.
    */
   it('does not move when a deleted #result is destroyed — it moved when the card was deleted', () => {
-    createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T10:00:00+03:30', profit_minor: 25_000 }))
-    const lost = createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T12:00:00+03:30', loss_minor: 7_550 }))
+    createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T10:00:00+03:30', profit_minor: 25_000 }), { by: 'owner' })
+    const lost = createCard(temp.db, makeResultCard(accountId, { occurred_at: '2026-09-09T12:00:00+03:30', loss_minor: 7_550 }), { by: 'owner' })
     expect(balance()).toBe(1_017_450)
 
     deleteCard(temp.db, lost.id, DELETED_AT)
@@ -247,7 +247,7 @@ describe('the balance', () => {
 describe('the readout', () => {
   it('counts deleted cards only, and a destroyed one no longer', () => {
     const { card } = aCardWithTwoImages()
-    createCard(temp.db, makeCard(accountId))
+    createCard(temp.db, makeCard(accountId), { by: 'owner' })
     expect(countDeletedCards(temp.db)).toBe(0)
     deleteCard(temp.db, card.id, DELETED_AT)
     expect(countDeletedCards(temp.db)).toBe(1)

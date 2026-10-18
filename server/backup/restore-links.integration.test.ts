@@ -43,10 +43,10 @@ describe('restoring a trade and the plan it was recorded from', () => {
   it('restores the link even when the trade is listed before its plan', () => {
     const account = createAccount(temp.db, makeAccount())
     // The plan on the 10th, the trade back-filled onto the 9th: serialisation order puts the trade first.
-    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-10' }))
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-10' }), { by: 'owner' })
     const trade = createCard(
       temp.db,
-      makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-09', from_plan_card_id: plan.id }),
+      makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-09', from_plan_card_id: plan.id }), { by: 'owner' },
     )
 
     // The precondition this test is about, asserted rather than assumed (ARCHITECTURE.md §7): if the
@@ -70,11 +70,11 @@ describe('restoring an analysis, the plans drawn from it, a trade and its result
   it('restores every link and the group when the file lists each card before the one it points at', () => {
     const account = createAccount(temp.db, makeAccount())
     const group = '5c3e0000-0000-4000-8000-000000000001'
-    const analysis = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.ANALYSIS, { day: '2026-09-12' }))
-    const sell = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11', analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Sell high', setup_id: 'SP2L@1.0' }))
-    const buy = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11', analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Buy pullback' }))
-    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10', from_plan_card_id: sell.id }))
-    const result = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id }))
+    const analysis = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.ANALYSIS, { day: '2026-09-12' }), { by: 'owner' })
+    const sell = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11', analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Sell high', setup_id: 'SP2L@1.0' }), { by: 'owner' })
+    const buy = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11', analysis_card_id: analysis.id, scenario_group_id: group, scenario_label: 'Buy pullback' }), { by: 'owner' })
+    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10', from_plan_card_id: sell.id }), { by: 'owner' })
+    const result = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id }), { by: 'owner' })
 
     // The precondition, asserted: listed in file order, every card comes before the card it points at.
     const listed = listAllCards(temp.db).map((card) => card.id)
@@ -100,8 +100,8 @@ describe('restoring an analysis, the plans drawn from it, a trade and its result
 describe('a backup from before 0030', () => {
   it('restores a plan and the trade recorded from it, each with no scenario and no analysis', () => {
     const account = createAccount(temp.db, makeAccount())
-    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-10' }))
-    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-11', from_plan_card_id: plan.id }))
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-10' }), { by: 'owner' })
+    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-11', from_plan_card_id: plan.id }), { by: 'owner' })
     const taken = takeBackup(temp.db, backupsRoot, temp.mediaRoot, AT)
 
     const file = path.join(taken.backup.directory, 'journal.json')
@@ -196,14 +196,14 @@ describe('a backup whose link breaks D-091 is refused before anything is touched
 describe('restoring a result and the trade it settles', () => {
   it('restores the whole chain when it is listed in reverse', () => {
     const account = createAccount(temp.db, makeAccount())
-    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11' }))
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-09-11' }), { by: 'owner' })
     const trade = createCard(
       temp.db,
-      makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10', from_plan_card_id: plan.id }),
+      makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10', from_plan_card_id: plan.id }), { by: 'owner' },
     )
     const result = createCard(
       temp.db,
-      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id }),
+      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id }), { by: 'owner' },
     )
 
     expect(listAllCards(temp.db).map((card) => card.id)).toEqual([result.id, trade.id, plan.id])
@@ -219,14 +219,14 @@ describe('restoring a result and the trade it settles', () => {
   /** A partial close: two results, one per closing deal, settling one trade — both listed before it. */
   it('restores two results settling one trade', () => {
     const account = createAccount(temp.db, makeAccount())
-    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10' }))
+    const trade = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.TRADE, { day: '2026-09-10' }), { by: 'owner' })
     const first = createCard(
       temp.db,
-      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id, profit_minor: 526 }),
+      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id, profit_minor: 526 }), { by: 'owner' },
     )
     const second = createCard(
       temp.db,
-      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id, loss_minor: 131 }),
+      makeCardOfKind(account.id, CARD_KINDS.RESULT, { day: '2026-09-09', settles_card_id: trade.id, loss_minor: 131 }), { by: 'owner' },
     )
 
     expect(listAllCards(temp.db).map((card) => card.id).at(-1)).toBe(trade.id)

@@ -1,6 +1,7 @@
 import { CardImageSchema, type CardImage } from '../../shared/schemas/card-image.ts'
 import type { Db } from '../db/connection.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
+import { appendRevision, AS_RECORDED, revisionImage, type AsRecorded, type WrittenBy } from './card-revisions.ts'
 import { visible } from './card-visibility.ts'
 
 /** All SQL for `card_images`. See accounts.ts for the conventions this file follows. */
@@ -8,13 +9,20 @@ import { visible } from './card-visibility.ts'
 const COLUMNS =
   'id, card_id, file_path, thumb_path, original_name, mime_type, byte_size, width, height, sort_index, created_at'
 
-export function createCardImage(db: Db, image: CardImage): CardImage {
+/**
+ * An image onto a card — and «تصویر اضافه شد» in its history, joining the revision of the save it came with when the
+ * caller names it (FIELD-1E, Q2, D-604). A restore's row (`AS_RECORDED`) appends nothing: the file's history goes back.
+ */
+export function createCardImage(db: Db, image: CardImage, written: WrittenBy | AsRecorded): CardImage {
   const row = CardImageSchema.parse(image)
-  db.prepare(
-    `INSERT INTO card_images (${COLUMNS})
-     VALUES (@id, @card_id, @file_path, @thumb_path, @original_name, @mime_type,
-             @byte_size, @width, @height, @sort_index, @created_at)`,
-  ).run(row)
+  db.transaction(() => {
+    db.prepare(
+      `INSERT INTO card_images (${COLUMNS})
+       VALUES (@id, @card_id, @file_path, @thumb_path, @original_name, @mime_type,
+               @byte_size, @width, @height, @sort_index, @created_at)`,
+    ).run(row)
+    if (written !== AS_RECORDED) appendRevision(db, { cardId: row.card_id, written, at: row.created_at, imagesAdded: [revisionImage(row)] })
+  })()
   return row
 }
 
@@ -134,22 +142,24 @@ export function countImagesByCard(db: Db, cardId: string): number {
  * The re-index happens inside the same transaction as the delete, so a reader can never see
  * a gap. The files are unlinked after it commits, in that order, for the reason in §5.
  */
-export function deleteCardImage(db: Db, mediaRoot: string, id: string): boolean {
+export function deleteCardImage(db: Db, mediaRoot: string, id: string, written: WrittenBy, at: string): boolean {
   const remove = db.transaction((imageId: string) => {
     // Only an image of a live card (14e, D-218): a deleted card keeps every image for its restore, and this route is
     // the one image write that does not go through the filtered `getCard` first — `data-integrity-reviewer` found it.
     const target = db
       .prepare(
-        `SELECT i.card_id, i.file_path, i.thumb_path
+        `SELECT i.card_id, i.file_path, i.thumb_path, i.original_name
            FROM card_images i
            JOIN cards c ON c.id = i.card_id
           WHERE i.id = ? AND ${visible('live', 'c')}`,
       )
-      .get(imageId) as { card_id: string; file_path: string; thumb_path: string | null } | undefined
+      .get(imageId) as { card_id: string; file_path: string; thumb_path: string | null; original_name: string | null } | undefined
 
     if (target === undefined) return null
 
     db.prepare('DELETE FROM card_images WHERE id = ?').run(imageId)
+    // «تصویر حذف شد» with the name it came with — its file is gone after this (rule 5), so no picture (Q2).
+    appendRevision(db, { cardId: target.card_id, written, at, imagesRemoved: [revisionImage(target)] })
 
     const siblings = db
       .prepare('SELECT id FROM card_images WHERE card_id = ? ORDER BY sort_index, id')

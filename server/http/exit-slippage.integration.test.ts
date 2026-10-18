@@ -43,12 +43,12 @@ function journal() {
   let ticket = 342_000_000
   const next = (): string => `DEAL:${String((ticket += 1))}`
   const trade = (overrides: Partial<Card> = {}, accountId = account.id): Card =>
-    createCard(temp.db, makeTradeCard(accountId, { day: OPENED, occurred_at: '2026-10-07T21:10:00+03:30', mt5_ticket: next(), ...AT_CLOSE, ...overrides }))
+    createCard(temp.db, makeTradeCard(accountId, { day: OPENED, occurred_at: '2026-10-07T21:10:00+03:30', mt5_ticket: next(), ...AT_CLOSE, ...overrides }), { by: 'owner' })
   const result = (settles: Card, overrides: Partial<Card> = {}): Card =>
     createCard(temp.db, makeResultCard(settles.account_id, {
       day: CLOSED, occurred_at: '2026-10-08T12:47:03+03:30', mt5_broker_time: '2026-10-08T12:17:03', mt5_ticket: next(),
       settles_card_id: settles.id, loss_minor: 420, exit_price_scaled: 438_916, exit_price_scale: 100, exit_reason: 'STOP', ...overrides,
-    }))
+    }), { by: 'owner' })
   const slippageOn = async (day: string, accountId = account.id): Promise<ExitSlippages> =>
     ((await (await app.request(`/api/accounts/${accountId}/days/${day}`)).json()) as { exit_slippage: ExitSlippages }).exit_slippage
   return { account, trade, result, slippageOn }
@@ -88,7 +88,7 @@ describe("a day's slippage", () => {
     const { account, trade, result, slippageOn } = journal()
     result(trade({ close_stop_scaled: null, close_target_scaled: null }))
     result(trade(), { exit_reason: null })
-    createCard(temp.db, makeResultCard(account.id, { day: CLOSED, profit_minor: 4_200 }))
+    createCard(temp.db, makeResultCard(account.id, { day: CLOSED, profit_minor: 4_200 }), { by: 'owner' })
     expect(await slippageOn(CLOSED)).toEqual({})
     expect(await slippageOn(OPENED)).toEqual({})
   })
