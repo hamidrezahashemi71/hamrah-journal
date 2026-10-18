@@ -15,11 +15,11 @@ const say = (moves: ReturnType<typeof move>[], words = fa, over: Partial<Timelin
   historyItems(levelTimeline({ trade: { ...trade, ...over }, priceScale: 1000, level: 'SL', moves }), 'SL', 1000, words)
 
 describe('historyItems', () => {
-  it('reads his brief’s line: the initial stop bare, then each move with its time and R — «قفل» once past the entry', () => {
+  it('reads his brief’s line: the initial stop bare, then each move with its time and R — «کمتر شد» toward the entry, «قفل» past it', () => {
     expect(say([move('12:31:00', 4_148_284), move('13:05:00', 4_151_650)])).toEqual([
       { price: '4145.541', time: null, tag: null, gap: false },
-      { price: '4148.284', time: '12:31', tag: { label: null, r: '−0.38R', tone: 'plain' }, gap: false },
-      { price: '4151.650', time: '13:05', tag: { label: 'قفل', r: '+0.37R', tone: 'plain' }, gap: false },
+      { price: '4148.284', time: '12:31', tag: { label: 'کمتر شد', r: '−0.38R', tone: 'reduced' }, gap: false },
+      { price: '4151.650', time: '13:05', tag: { label: 'قفل', r: '+0.37R', tone: 'locked' }, gap: false },
     ])
   })
 

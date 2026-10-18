@@ -125,6 +125,8 @@ export function CardList({
           return (
             <li
               key={card.id}
+              // Where the position feed's line goes (FIELD-1G): it scrolls here and flashes the card once.
+              data-card-id={card.id}
               className={kept?.has(card.id) === true ? `${styles.item} ${styles.kept}` : styles.item}
               data-filter-kept={kept?.has(card.id) === true ? '' : undefined}
               title={kept?.has(card.id) === true ? keptHint : undefined}

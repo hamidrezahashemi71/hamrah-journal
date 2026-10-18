@@ -10,9 +10,15 @@ import type { GuardStatus } from '../../../shared/live-guard/status.ts'
  * No second channel and no second timer: one more field on the read that was already repeating.
  */
 
-/** When the guard watching this account last wrote a card; null when it has not, or is not watching this account. */
-export function recordedAtOf(guard: GuardStatus, accountId: string): string | null {
-  return guard.state === 'watching' && guard.account_id === accountId ? guard.recorded_at : null
+/**
+ * When the guard watching this account last wrote a card, or stored a stop or target move (FIELD-1G, D-623) — one
+ * stamp of the two, so either moving re-reads the day once; null when it has written neither, or is not watching this
+ * account.
+ */
+export function guardWriteOf(guard: GuardStatus, accountId: string): string | null {
+  if (guard.state !== 'watching' || guard.account_id !== accountId) return null
+  if (guard.recorded_at === null && guard.moves_at === null) return null
+  return `${guard.recorded_at ?? ''}|${guard.moves_at ?? ''}`
 }
 
 /**
@@ -23,10 +29,10 @@ export function hasRecordedSince(seen: string | null | undefined, now: string | 
   return seen !== undefined && now !== null && now !== seen
 }
 
-/** Calls `onRecorded` each time the guard's last write moves. `guard` is null until the first answer. */
+/** Calls `onRecorded` each time the guard's last write — a card or a level move — moves. `guard` is null until the first answer. */
 export function useRecorded(guard: GuardStatus | null, accountId: string, onRecorded: (() => void) | undefined): void {
   const seen = useRef<string | null | undefined>(undefined)
-  const recordedAt = guard === null ? undefined : recordedAtOf(guard, accountId)
+  const recordedAt = guard === null ? undefined : guardWriteOf(guard, accountId)
   useEffect(() => {
     if (recordedAt === undefined) return
     const moved = hasRecordedSince(seen.current, recordedAt)

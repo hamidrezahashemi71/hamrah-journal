@@ -71,6 +71,11 @@ export type GuardStatus =
        * view re-reads its cards and the reconciliation when this moves.
        */
       readonly recorded_at: string | null
+      /**
+       * When the tick last stored a stop or target move (FIELD-1G, D-623) — null until it has, in this run. The day
+       * view re-reads when this moves, as it does for `recorded_at`, so the moves on screen are the ones kept.
+       */
+      readonly moves_at: string | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       readonly reader: ReaderState

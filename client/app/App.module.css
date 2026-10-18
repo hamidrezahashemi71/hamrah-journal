@@ -23,7 +23,7 @@
 
 .column {
   inline-size: 100%;
-  max-inline-size: 600px;
+  max-inline-size: var(--column-max);
   min-block-size: 100vh;
   margin-inline: auto;
   border-inline: 1px solid var(--border);

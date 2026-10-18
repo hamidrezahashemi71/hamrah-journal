@@ -1,0 +1,25 @@
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * §74 — PROPOSED, awaiting the owner's ruling. «فقط امروز»، «نگهبان خاموش است — بدون به‌روزرسانی» and «قدیمی‌تر (N)»
+ * are his words from the brief; «حد ضرر» and «حد سود» the glossary's; «خرید» and «فروش» the guard's own (§61).
+ */
+const words: Words<typeof en> = {
+  title: 'رویدادهای پوزیشن',
+  open: (count: number): string => `رویدادهای پوزیشن — امروز ${String(count)}. برای باز کردن بزنید.`,
+  close: 'جمع کردن رویدادهای پوزیشن',
+  onlyToday: 'فقط امروز',
+  guardOff: 'نگهبان خاموش است — بدون به‌روزرسانی',
+  empty: 'هنوز رویدادی از متاتریدر روی معامله‌های امروز نیست.',
+  older: (count: number): string => `قدیمی‌تر (${String(count)})`,
+  fewer: 'کمتر',
+  goTo: (number: string): string => `رفتن به ${number}`,
+  side: { LONG: 'خرید', SHORT: 'فروش' },
+  partial: 'بستن بخشی',
+  closed: 'بسته شد',
+  exit: 'خروج',
+  level: { SL: 'حد ضرر', TP: 'حد سود' },
+}
+
+export default words

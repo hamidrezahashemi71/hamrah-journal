@@ -48,6 +48,11 @@
   color: var(--loss);
 }
 
+/* A stop past the entry — profit locked in, so the profit's green (FIELD-1G, D-621). «کمتر شد» keeps the label's ink. */
+.locked {
+  color: var(--profit);
+}
+
 .more {
   padding: 0;
   border: 0;

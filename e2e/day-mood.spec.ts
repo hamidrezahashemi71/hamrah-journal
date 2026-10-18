@@ -22,7 +22,7 @@ async function pick(page: Page, name: string, note = ''): Promise<void> {
   await chip(page).click()
   const menu = page.locator('[data-mood-menu]')
   await expect(menu).toBeVisible()
-  if (note !== '') await menu.getByLabel('Note (optional) — type it, then pick').fill(note)
+  if (note !== '') await menu.getByLabel('Note (optional) — after typing it, pick your mood').fill(note)
   await menu.getByRole('menuitemradio', { name }).click()
   await expect(menu).toHaveCount(0)
 }
@@ -45,18 +45,18 @@ test('one press sets a mood with its note; the mood in force does nothing; the h
   await chip(page).click()
   const menu = page.locator('[data-mood-menu]')
   await expect(menu.getByRole('menuitemradio', { name: 'Calm/focused' })).toHaveAttribute('aria-checked', 'true')
-  await expect(menu.getByLabel('Note (optional) — type it, then pick')).toHaveAttribute('title', 'A note is saved only when the mood changes')
-  await menu.getByLabel('Note (optional) — type it, then pick').fill('again')
+  await expect(menu.getByLabel('Note (optional) — after typing it, pick your mood')).toHaveAttribute('title', 'A note is saved only when the mood changes')
+  await menu.getByLabel('Note (optional) — after typing it, pick your mood').fill('again')
   await menu.getByRole('menuitemradio', { name: 'Calm/focused' }).click()
   await expect(menu).toHaveCount(0)
   expect(await rows(page, accountId, today)).toHaveLength(1)
   // The ignored note is gone from the box, so it cannot ride on the next mood.
   await chip(page).click()
-  await expect(menu.getByLabel('Note (optional) — type it, then pick')).toHaveValue('')
+  await expect(menu.getByLabel('Note (optional) — after typing it, pick your mood')).toHaveValue('')
   await page.keyboard.press('Escape')
   await expect(menu).toHaveCount(0)
 
-  for (const name of ['Restless/impatient', 'Angry/revenge', 'Tired']) await pick(page, name)
+  for (const name of ['Impatient', 'Angry/revengeful', 'Tired']) await pick(page, name)
   await expect(chip(page)).toHaveAttribute('data-day-mood', 'TIRED')
 
   // Collapsed until he opens it; then the latest three, newest first, and «All (4)» for the day's whole list.
@@ -64,7 +64,7 @@ test('one press sets a mood with its note; the mood in force does nothing; the h
   await expect(toggle).toHaveAttribute('aria-expanded', 'false')
   await toggle.click()
   const panel = header(page).locator('[data-history-panel="mood"]')
-  await expect(panel.locator('[data-change-row]')).toHaveText([/^\d\d:\d\d · Tired$/, /^\d\d:\d\d · Angry\/revenge$/, /^\d\d:\d\d · Restless\/impatient$/])
+  await expect(panel.locator('[data-change-row]')).toHaveText([/^\d\d:\d\d · Tired$/, /^\d\d:\d\d · Angry\/revengeful$/, /^\d\d:\d\d · Impatient$/])
   await panel.locator('[data-change-all]').click()
   const dialog = page.getByRole('dialog')
   await expect(dialog).toContainText(`Every mood change — ${today}`)

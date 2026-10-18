@@ -123,7 +123,7 @@ test('a review is written from a draft that survives a reload and a failed save,
   await expect(form.locator('[data-review-fact="context"]')).toContainText('Not set')
   await expect(form.locator('[data-review-fact="news"]')).toContainText('CPI 16:00')
   // v5 (FIELD-1F) adds the day's moods: one read-only line, the sequence in order, each at his time.
-  await expect(form.locator('[data-review-fact="mood"]')).toHaveText(/^MoodCalm\/focused \d\d:\d\d → Restless\/impatient \d\d:\d\d$/)
+  await expect(form.locator('[data-review-fact="mood"]')).toHaveText(/^MoodCalm\/focused \d\d:\d\d → Impatient \d\d:\d\d$/)
   await expect(form.locator('[data-review-previous]')).toContainText('Set on 2026-10-11 for the next day: فقط SP2L')
   await form.getByLabel('Best thing today').fill('منتظر ستاپ ماندم')
   await form.getByLabel('Discipline, 1 to 5').selectOption('4')

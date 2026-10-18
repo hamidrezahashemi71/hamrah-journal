@@ -46,18 +46,28 @@ export function recordRecorderMoves(db: Db, input: RecorderMovesInput & {
 /**
  * The tick's look: once per read of the files (`StopMoves.files().atMs`), never on a quiet tick. A failure is reported
  * and never stops the judging — the next read tries again.
+ *
+ * **`movesAt` is when a look last stored a move** (FIELD-1G, D-623) — `recordedAt`'s twin (`recording.ts`): the guard's
+ * status carries it, and the day view re-reads when it moves, so the card's history and the feed box show a move the
+ * tick kept without a reload. It moves only when a row was added: a look that stores nothing — every quiet read, every
+ * re-read of the same files — leaves it, so it can never turn the 5 s status read into a 5 s re-read of the day.
  */
 export function createLevelMoveLook(deps: { readonly db: Db; readonly newId: () => string; readonly afterWrite?: () => void; readonly report?: (cause: unknown) => void }) {
   let seen = ''
-  return (input: Omit<Parameters<typeof recordRecorderMoves>[1], 'source' | 'newId'> & { readonly readAtMs: number }): void => {
+  let movesAt: string | null = null
+  const look = (input: Omit<Parameters<typeof recordRecorderMoves>[1], 'source' | 'newId'> & { readonly readAtMs: number }): void => {
     const key = `${input.accountId}|${String(input.readAtMs)}`
     if (key === seen) return
     seen = key
     try {
       const { added } = recordRecorderMoves(deps.db, { ...input, source: 'RECORDER', newId: deps.newId })
-      if (added > 0) deps.afterWrite?.()
+      if (added > 0) {
+        movesAt = input.at
+        deps.afterWrite?.()
+      }
     } catch (cause: unknown) {
       ;(deps.report ?? console.error)(cause)
     }
   }
+  return { look, movesAt: (): string | null => movesAt }
 }

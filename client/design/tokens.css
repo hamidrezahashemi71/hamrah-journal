@@ -245,6 +245,14 @@
   --radius-sm: 2px;
   --radius: 4px;
 
+  /* ── Layout (FIELD-1G, D-625). The content column, and the position feed beside it: the feed is drawn only while
+     the window leaves `--feed-room` past the column's end edge — its width and a gap either side — measured, not a
+     breakpoint (`client/features/position-feed/fits.ts`). Pixels, so the measure can read them back. ──────────── */
+
+  --column-max: 600px;
+  --feed-inline-size: 260px;
+  --feed-room: 280px;
+
   /* ── Motion. Felt, not seen. ────────────────────────────────────────────────────────── */
 
   --motion-fast: 120ms;

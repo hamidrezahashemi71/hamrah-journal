@@ -2626,7 +2626,7 @@ muted line. Both Farsi lines are **his own**, from BUG-2's brief; the English is
 1. «امروز خبر مهمی نیست» also shows on a past day with no release, where «امروز» is not that day. Keep it, or say
    «خبر مهمی نیست» on every day?
 
-## 67. The stop and target history on a #trade card (STOP-HIST-1, D-571) — **PROPOSED, awaiting the owner's ruling**
+## 67. The stop and target history on a #trade card (STOP-HIST-1, D-571) — **APPROVED by the owner, 2026-10-18** (his answers in FIELD-1G's plan dialog, applied in D-621: Q1 a target pushed out keeps the muted red; Q2 «کمتر شد» for a stop moved toward the entry and still losing, in plain ink — and «قفل» now in the green)
 
 Under «حد ضرر اولیه», each move of the stop and then of the target, while the position is open and after it closes.
 Compact, the latest value alone; «همه (n)» opens the whole list, oldest first, joined by «←» as in the brief's own
@@ -2643,6 +2643,7 @@ rest is proposed. In `client/features/cards/kinds/trade/stops/locale/fa.ts`.
 | stops `removed` — **PROPOSED** | in place of the price, when a line removed the stop or the target | removed | حذف شد |
 | stops `all` — **PROPOSED** | the toggle, closed | all 4 | همه (4) |
 | stops `less` — **PROPOSED** | the toggle, open | less | کمتر |
+| stops `reduced` — his word (Q2, D-621) | before the R of a stop moved toward the entry, still on the losing side | reduced −0.66R | کمتر شد −0.66R |
 
 **The questions:**
 1. A target moved further out is "away from the entry" too, so it reads «گشاد شد +0.31R» in the muted red — your brief
@@ -2938,7 +2939,7 @@ A closure's two values are the card's own words: «کنار گذاشته شد» 
    هنگام بستن». Should the card's line change to match?
 4. «ویرایش ثبت‌شده» in the account's delete line — right, or «تغییر»?
 
-## 73. «حال و هوا», the header's two histories, and «از سقف» off the tile (FIELD-1F, D-610…D-618) — **PROPOSED, awaiting the owner's ruling**
+## 73. «حال و هوا», the header's two histories, and «از سقف» off the tile (FIELD-1F, D-610…D-618) — **APPROVED by the owner, 2026-10-18** (his rulings in FIELD-1G's brief, applied in D-620: Q1 the English names Calm/focused, Confident, Impatient, Hesitant, Greedy/FOMO, Angry/revengeful, Tired, Bored; Q2 the tooltip stands, the heading «الان چه حالی داری؟»; Q3 the placeholder «یادداشت (اختیاری) — بعد از نوشتن، حالت را انتخاب کنید»; Q4 «ثبت حال و هوا» stands; Q5 the titles stand)
 
 **His own words from the brief** are marked so; the rest is proposed. The eight names are one table,
 `shared/day-mood/labels.ts`, read by the header and by `day.md`; the chip's and picker's words are in
@@ -2952,10 +2953,10 @@ line in `client/features/day-review/locale/fa.ts` (`facts`), the account's delet
 |---|---|---|---|---|
 | `CALM` | آرام/متمرکز | Calm/focused | a target | steady |
 | `CONFIDENT` | مطمئن | Confident | a shield with a tick | steady |
-| `IMPATIENT` | بی‌قرار/عجول | Restless/impatient | fast-forward chevrons | heated |
-| `HESITANT` | مردد/ترسیده | Hesitant/afraid | a question in a circle | low |
+| `IMPATIENT` | بی‌قرار/عجول | Impatient | fast-forward chevrons | heated |
+| `HESITANT` | مردد/ترسیده | Hesitant | a question in a circle | low |
 | `GREEDY` | حریص/FOMO | Greedy/FOMO | an arrow chasing up | heated |
-| `ANGRY` | عصبانی/انتقام‌جو | Angry/revenge | a flame | heated |
+| `ANGRY` | عصبانی/انتقام‌جو | Angry/revengeful | a flame | heated |
 | `TIRED` | خسته | Tired | a battery nearly empty | low |
 | `BORED` | بی‌حوصله | Bored | a flat-mouthed face | low |
 
@@ -2967,8 +2968,8 @@ line in `client/features/day-review/locale/fa.ts` (`facts`), the account's delet
 | `unset` — his words | no mood yet: the chip, the empty history | Not recorded | ثبت نشده |
 | `chip(name)` | the chip's tooltip and name | Mood: Calm/focused — press to change | حال و هوا: آرام/متمرکز — برای تغییر بزنید |
 | `chipReadOnly(name)` | a past day's chip | Mood: Calm/focused | حال و هوا: آرام/متمرکز |
-| `pick` | the menu's heading | How do you feel? | حالتان چطور است؟ |
-| `note` | the note box, above the eight | Note (optional) — type it, then pick | یادداشت (اختیاری) — اول بنویسید، بعد انتخاب کنید |
+| `pick` — his words (Q2) | the menu's heading | How are you feeling right now? | الان چه حالی داری؟ |
+| `note` — his words (Q3) | the note box, above the eight | Note (optional) — after typing it, pick your mood | یادداشت (اختیاری) — بعد از نوشتن، حالت را انتخاب کنید |
 | `noteOnlyWithChange` — his words (Q3) | the note box's tooltip | A note is saved only when the mood changes | یادداشت فقط با تغییر حال و هوا ثبت می‌شود |
 | `pastDay` | a past day's chip, after its mood | Only the current day’s mood can be set. | فقط حال و هوای روز جاری را می‌توان ثبت کرد. |
 | `noClock` | an account whose broker clock was never measured | Not yet: the broker’s clock has not been measured for this account. | هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. |
@@ -3003,3 +3004,34 @@ line in `client/features/day-review/locale/fa.ts` (`facts`), the account's delet
    بنویسید، بعد انتخاب کنید» clear?
 4. The delete line counts «ثبت حال و هوا» — right, or «تغییر حال و هوا»?
 5. The «همه (N)» dialog's titles «همهٔ تغییرات کانتکست — …» / «همهٔ تغییرات حال و هوا — …» — right?
+
+## 74. The position feed beside the day (FIELD-1G, D-621…D-626) — **PROPOSED, awaiting the owner's ruling**
+
+**His own words from the brief** are marked so; the rest is proposed. In `client/features/position-feed/locale/fa.ts`.
+The step words on a stop or target line are the #trade history's own (§67): «قفل»، «گشاد شد»، «کمتر شد»، «حذف شد». Times, #NN,
+prices, lots, R and money stay Latin.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the box's heading and its landmark name | Position events | رویدادهای پوزیشن |
+| `open(n)` | the folded rail's name and tooltip | Position events — 6 today. Press to open. | رویدادهای پوزیشن — امروز 6. برای باز کردن بزنید. |
+| `close` | the fold button | Fold the position events | جمع کردن رویدادهای پوزیشن |
+| `onlyToday` — his words | any day but today | Today only | فقط امروز |
+| `guardOff` — his words | the guard not watching this account | Guard off — not updating | نگهبان خاموش است — بدون به‌روزرسانی |
+| `empty` | today, no event yet | No MetaTrader event on today’s trades yet. | هنوز رویدادی از متاتریدر روی معامله‌های امروز نیست. |
+| `older(n)` — his words | the fold under the 30 lines | Older (4) | قدیمی‌تر (4) |
+| `fewer` | the same, open | Fewer | کمتر |
+| `goTo(#NN)` | a line's tooltip | Go to #01 | رفتن به #01 |
+| `side` | a fill | Buy · Sell | خرید · فروش (the guard's own, §61) |
+| `partial` | a partial close: «بستن بخشی 2.00 → 1.00 4400.00 +5.00» | Partial close | بستن بخشی |
+| `closed` | a close: «بسته شد 4400.00 −20.00» | Closed | بسته شد |
+| `exit` | a closing deal whose volume is not read yet — neither a partial nor a close claimed (D-628) | Exit | خروج |
+| `level` | a stop or target move: «حد ضرر 4391.00 کمتر شد −0.66R» | SL · TP | حد ضرر · حد سود |
+
+**The questions:**
+1. The box's name «رویدادهای پوزیشن» — right, or your own (e.g. «فید زنده»)?
+2. A partial close reads «بستن بخشی 2.00 → 1.00» — the volume before and after. Right, or «بستن 1.00 از 2.00» as the result
+   card's «بخشی از» line?
+3. A fill reads «خرید 2.00 4394.12» with no «@» — enough, or «خرید 2.00 در 4394.12»?
+4. The «#2» on the #trade card's header — your answer 1 asked for it; scope-warden deferred it (D-627) until you confirm it
+   again. Build it next session?

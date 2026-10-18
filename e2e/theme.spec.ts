@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { THEME_STORAGE_KEY } from '../client/app/theme.ts'
-import { openADay } from './helpers.ts'
+import { openADay, tokenColour } from './helpers.ts'
 
 /**
  * **The second theme, and the two preferences he could not find** — PHASE4 spec §4 and §5 (13b).
@@ -21,18 +21,6 @@ import { openADay } from './helpers.ts'
  * **UX-3 (D-441): the theme is one icon button** — a moon while dark, a sun while light, only the one in force — whose
  * name and tooltip say what a press does. The language beside it is one compact select.
  */
-
-/** What the browser computes for a token, normalised the same way a painted colour is. */
-async function tokenColour(page: Page, token: string): Promise<string> {
-  return page.evaluate((name) => {
-    const probe = document.createElement('span')
-    probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
-    document.body.append(probe)
-    const painted = getComputedStyle(probe).color
-    probe.remove()
-    return painted
-  }, token)
-}
 
 const paintedPage = async (page: Page): Promise<string> =>
   page.evaluate(() => getComputedStyle(document.body).backgroundColor)

@@ -13,6 +13,31 @@
   cursor: pointer;
 }
 
+/* Reached from the position feed (FIELD-1G, D-626): one flash, so the eye lands on it — a ring that fades, no colour of
+   money. Under reduced motion the ring simply shows, and the feed takes it away. */
+.item[data-flash] {
+  animation: flash 1.2s var(--ease-out) 1;
+}
+
+@keyframes flash {
+  from {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+  to {
+    outline: 2px solid transparent;
+    outline-offset: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .item[data-flash] {
+    animation: none;
+    outline: 2px solid var(--focus-ring);
+    outline-offset: -2px;
+  }
+}
+
 /* Shown only because he just changed it — the day's filter would hide it (FIELD-1D, plan dialog Q3). Faint, still readable. */
 .kept {
   opacity: 0.6;

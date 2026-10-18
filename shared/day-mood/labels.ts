@@ -9,10 +9,10 @@ import type { Mood } from '../schemas/day-mood.ts'
 export const MOOD_LABELS: Readonly<Record<Mood, { readonly fa: string; readonly en: string }>> = {
   CALM: { fa: 'آرام/متمرکز', en: 'Calm/focused' },
   CONFIDENT: { fa: 'مطمئن', en: 'Confident' },
-  IMPATIENT: { fa: 'بی‌قرار/عجول', en: 'Restless/impatient' },
-  HESITANT: { fa: 'مردد/ترسیده', en: 'Hesitant/afraid' },
+  IMPATIENT: { fa: 'بی‌قرار/عجول', en: 'Impatient' },
+  HESITANT: { fa: 'مردد/ترسیده', en: 'Hesitant' },
   GREEDY: { fa: 'حریص/FOMO', en: 'Greedy/FOMO' },
-  ANGRY: { fa: 'عصبانی/انتقام‌جو', en: 'Angry/revenge' },
+  ANGRY: { fa: 'عصبانی/انتقام‌جو', en: 'Angry/revengeful' },
   TIRED: { fa: 'خسته', en: 'Tired' },
   BORED: { fa: 'بی‌حوصله', en: 'Bored' },
 }

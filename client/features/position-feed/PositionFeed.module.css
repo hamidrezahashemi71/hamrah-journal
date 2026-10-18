@@ -1,0 +1,142 @@
+/*
+ * The position feed (FIELD-1G, D-625, D-626): fixed beside the column on its inline-end side, never in the page's flow,
+ * so the header and the column keep their widths. `--feed-free` is the room measured past the column's edge; the box
+ * stands half of `--feed-room`'s spare from the column, so it reads as beside the day, not at the window's edge.
+ * Dense, as the day's rows are (UX rule 9): one line per event, the text's own small size.
+ */
+.box {
+  position: fixed;
+  inset-block-start: 0;
+  inset-inline-end: calc(var(--feed-free) - var(--feed-inline-size) - (var(--feed-room) - var(--feed-inline-size)) / 2);
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  inline-size: var(--feed-inline-size);
+  max-block-size: 100vh;
+  padding-block: var(--space-4);
+  overflow-y: auto;
+  font-size: var(--text-sm);
+}
+
+/* Folded: the rail alone, at the box's own corner. */
+.box[data-position-feed='folded'] {
+  inline-size: auto;
+  inset-inline-end: calc(var(--feed-free) - (var(--feed-room) - var(--feed-inline-size)) / 2 - 2rem);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  padding-block-end: var(--space-1);
+  border-block-end: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.fold,
+.rail,
+.older {
+  border: 0;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.fold {
+  display: inline-flex;
+  padding: var(--space-1);
+}
+
+/* The chevron points the way the box folds: toward the window's edge. */
+:global([dir='rtl']) .fold svg {
+  transform: scaleX(-1);
+}
+
+.rail {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  inline-size: 2rem;
+  padding-block: var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-rail);
+}
+
+.older {
+  align-self: flex-start;
+  padding: 0;
+  text-decoration: underline dotted;
+}
+
+.muted {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.go {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  inline-size: 100%;
+  padding: 2px var(--space-1);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+
+.go:hover {
+  background: var(--bg-hover);
+}
+
+.time,
+.number {
+  flex: none;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.icon {
+  flex: none;
+  align-self: center;
+  display: inline-flex;
+  color: var(--text-secondary);
+}
+
+.value {
+  min-inline-size: 0;
+}
+
+/* The #trade history's tones, exactly (D-571, D-621): away from the entry the muted red, a lock the green, the rest ink. */
+.line[data-feed-tone='widened'] .icon,
+.line[data-feed-tone='widened'] .tag {
+  color: var(--loss);
+}
+
+.line[data-feed-tone='locked'] .icon,
+.line[data-feed-tone='locked'] .tag {
+  color: var(--profit);
+}
+
+.tag {
+  color: var(--text-secondary);
+}

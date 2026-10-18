@@ -32,6 +32,7 @@ import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
 import { PriceAlerts } from '../price-alerts/PriceAlerts.tsx'
+import { PositionFeed } from '../position-feed/PositionFeed.tsx'
 import { DayTally } from './DayTally.tsx'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { newsLines } from '../news-day/newsDay.ts'
@@ -147,6 +148,8 @@ export function DayPanel({
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
       {/* The day's one read of the guard, for the alert strip and the open #trade cards alike (FIELD-1B, D-580). */}
       <DayGuardScope accountId={accountId} day={day} today={today}><PlanFromCardContext.Provider value={onPlan}>
+      {/* Today's position events beside the column, when the window leaves room (FIELD-1G, D-624) — from this read and the guard's. */}
+      {day !== null && <PositionFeed accountId={accountId} day={day} today={today} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />}
       <ClockNotice changes={clockChanges} accountId={accountId} />
       {day !== null && (
         <DayControls

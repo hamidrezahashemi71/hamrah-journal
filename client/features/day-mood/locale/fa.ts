@@ -5,15 +5,15 @@ import type en from './en.ts'
 
 const names = Object.fromEntries(Object.entries(MOOD_LABELS).map(([mood, label]) => [mood, label.fa])) as Readonly<Record<Mood, string>>
 
-/** §73 — PROPOSED, awaiting the owner's ruling. «حال و هوا»، «ثبت نشده» and the note's hint are his words. */
+/** §73 — APPROVED by the owner, 2026-10-18 (D-620): the heading and the note's placeholder are his words, as are «حال و هوا»، «ثبت نشده» and the note's hint. */
 const words: Words<typeof en> = {
   title: 'حال و هوا',
   names,
   unset: 'ثبت نشده',
   chip: (name: string): string => `حال و هوا: ${name} — برای تغییر بزنید`,
   chipReadOnly: (name: string): string => `حال و هوا: ${name}`,
-  pick: 'حالتان چطور است؟',
-  note: 'یادداشت (اختیاری) — اول بنویسید، بعد انتخاب کنید',
+  pick: 'الان چه حالی داری؟',
+  note: 'یادداشت (اختیاری) — بعد از نوشتن، حالت را انتخاب کنید',
   noteOnlyWithChange: 'یادداشت فقط با تغییر حال و هوا ثبت می‌شود',
   pastDay: 'فقط حال و هوای روز جاری را می‌توان ثبت کرد.',
   noClock: 'هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است.',

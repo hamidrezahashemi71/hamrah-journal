@@ -1,6 +1,7 @@
 import { Fragment, useState } from 'react'
 
 import { levelTimeline, type TimelineMove, type TimelineTrade } from '../../../../../../shared/level-moves/timeline.ts'
+import type { StepTone } from '../../../../../../shared/level-moves/tone.ts'
 import type { LevelKind } from '../../../../../../shared/schemas/level-move.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
 import { historyItems, type HistoryItem } from './levelHistory.ts'
@@ -46,13 +47,18 @@ export function LevelHistory({ trade, moves, level, priceScale }: {
   )
 }
 
+/** `stepTone`'s colours (D-621): away from the entry the muted red, a lock the green, the rest the label's ink. */
+const TONE_CLASS: Readonly<Record<StepTone, string | undefined>> = {
+  widened: styles.widened, locked: styles.locked, reduced: styles.label, plain: styles.label,
+}
+
 function Step({ item }: { item: HistoryItem }) {
   return (
     <span className={styles.step} data-level-step={item.gap ? 'gap' : 'move'}>
       <bdi dir="ltr">{item.price}</bdi>
       {item.time !== null && <span className={styles.label}>({item.gap ? item.time : <bdi dir="ltr">{item.time}</bdi>})</span>}
       {item.tag !== null && (
-        <span className={item.tag.tone === 'widened' ? styles.widened : styles.label} data-level-tag={item.tag.tone}>
+        <span className={TONE_CLASS[item.tag.tone]} data-level-tag={item.tag.tone}>
           {item.tag.label !== null && `${item.tag.label} `}<bdi dir="ltr">{item.tag.r}</bdi>
         </span>
       )}

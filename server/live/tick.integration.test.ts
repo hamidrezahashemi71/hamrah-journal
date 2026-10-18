@@ -174,7 +174,7 @@ describe('a tick', () => {
     const unknown = { state: 'unknown', reason: 'no-stop' }
     expect(guard.status()).toEqual({
       state: 'watching', account_id: accountId, login: LOGIN, at: '2026-10-06T14:30:00+03:30', broker_day: '2026-10-06',
-      unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null,
+      unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader: 'answering', recorded_at: null, moves_at: null,
       // 5L-D: no calendar file and no news pass on this guard, no price alert armed.
       calendar: 'none', price_unjudged: [],
       // CTX-1: no news pass, so w_news is «نامعلوم»; a 10,050 loss on a 1,005,000 peak is under R8's 3%.

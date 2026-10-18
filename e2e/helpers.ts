@@ -171,3 +171,18 @@ export function discardPrompt(page: Page) {
 export async function dialogClosed(page: Page): Promise<void> {
   await expect(page.locator('dialog')).toHaveCount(0)
 }
+
+/**
+ * What the browser computes for a token, normalised the same way a painted colour is — `toHaveCSS('color', …)` can then
+ * hold an element to a token rather than to a literal. Lifted from `theme.spec.ts` on FIELD-1G, its second caller.
+ */
+export async function tokenColour(page: Page, token: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.createElement('span')
+    probe.style.color = getComputedStyle(document.documentElement).getPropertyValue(name).trim()
+    document.body.append(probe)
+    const painted = getComputedStyle(probe).color
+    probe.remove()
+    return painted
+  }, token)
+}

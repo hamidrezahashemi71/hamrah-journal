@@ -157,7 +157,7 @@ export function createGuard(deps: GuardDeps): Guard {
     })
     // STOP-HIST-1: every SL/TP line of today's and the open positions, kept once per read of the files.
     if (files.entries !== null) {
-      keepMoves({
+      keepMoves.look({
         accountId: account.id, login, entries: files.entries, readAtMs: files.atMs, dayStartUnix, at: nowIsoWithOffset(now),
         openTickets: new Set(snapshot.positions.map((position) => position.ticket)),
       })
@@ -220,6 +220,7 @@ export function createGuard(deps: GuardDeps): Guard {
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
       recorded_at: recording.recordedAt(),
+      moves_at: keepMoves.movesAt(),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
       balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
       reader,

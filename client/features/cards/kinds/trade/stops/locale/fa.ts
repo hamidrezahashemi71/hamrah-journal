@@ -21,12 +21,14 @@ const words: Words<typeof en> = {
   stop: 'حد ضرر',
   target: 'حد سود',
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
-  // §67 — PROPOSED, awaiting his ruling (STOP-HIST-1). «قفل» and «گشاد شد» and «ثبت نشده» are his words from the brief.
+  // §67 — APPROVED by the owner, 2026-10-18 (D-621): a target pushed out keeps the red (Q1); «کمتر شد» is his word (Q2).
+  // «قفل» and «گشاد شد» and «ثبت نشده» are his words from STOP-HIST-1's brief.
   history: { SL: 'جابه‌جایی حد ضرر', TP: 'جابه‌جایی حد سود' },
   removed: 'حذف شد',
   notRecorded: 'ثبت نشده',
   widened: 'گشاد شد',
   locked: 'قفل',
+  reduced: 'کمتر شد',
   arrow: '←',
   all: (count: number) => `همه (${String(count)})`,
   less: 'کمتر',

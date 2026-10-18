@@ -248,6 +248,22 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   ruling); an editable or deletable mood; moods of his own making; mood reminders or alerts; any effect of a mood on
 >   a guard, a warning or a size. "Undo history" and the fixed hashtags are not touched.
 
+> **FIELD-1G (owner's brief and plan-dialog answers, 2026-10-18; D-620…D-628)** — a fixed live position feed beside
+> the day. Journal-side only: no recorder, no connector, nothing placed, no migration, no new poller and no new request.
+> A **position feed** enters scope, narrowly (scope-warden's condition): a read-only view of what the day view already holds.
+> - **IN**: on today's view only, for the open account, one line per MetaTrader event on the day's own `#trade`
+>   positions — the fill, a partial close (the volume before and after), the close (exit price and net money), each
+>   stop and target move — newest first, 30 lines and «قدیمی‌تر (N)»; each line's time, the trade's #NN, an icon and
+>   the #trade history's own tone and R; a press goes to its card, clearing the day's filter when it hides the card.
+>   Fixed beside the column on its inline-end side while the window leaves `--feed-room` there; folded to a rail,
+>   remembered per browser. The guard's status gains `moves_at`, so a move the tick keeps re-reads the day once.
+> - **IN**: the #trade card's history line takes the same tones: «قفل» in the green, «کمتر شد» for a stop moved
+>   toward the entry and still losing (§67, approved).
+> - **Still OUT**: statistics, counts or charts over the events; a feed for another day or a history of days; alerts,
+>   plans, notes, reminders or moods in it; positions whose `#trade` is on another day or in the bin; a phone version;
+>   settings for it (line count, side, interval); a second poller or a request of its own; the #NN on the card's
+>   header (scope-warden deferred it — D-627 — until the owner confirms it again).
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

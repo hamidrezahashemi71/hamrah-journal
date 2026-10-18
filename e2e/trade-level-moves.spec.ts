@@ -5,7 +5,7 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { TimelineMove } from '../shared/level-moves/timeline.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { unfoldAll } from './helpers.ts'
+import { tokenColour, unfoldAll } from './helpers.ts'
 import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -66,8 +66,11 @@ test('an open trade shows its latest stop first, the whole history a press away,
   const steps = stop.locator('[data-level-step]')
   await expect(steps).toHaveCount(4)
   await expect(steps.nth(0)).toHaveText('4389.41')
-  await expect(steps.nth(1)).toHaveText('4391.00(12:31)−0.66R')
+  // Toward the entry and still losing: his «کمتر شد», neutral; past the entry: «قفل», in the profit's green (D-621).
+  await expect(steps.nth(1)).toHaveText('4391.00(12:31)کمتر شد −0.66R')
+  await expect(stop.locator('[data-level-tag="reduced"]')).toHaveCSS('color', await tokenColour(page, '--text-secondary'))
   await expect(steps.nth(2)).toHaveText('4396.00(13:05)قفل +0.40R')
+  await expect(stop.locator('[data-level-tag="locked"]')).toHaveCSS('color', await tokenColour(page, '--profit'))
   await expect(steps.nth(3)).toHaveText('4390.00(13:20)گشاد شد −1.27R')
   await expect(stop.locator('[data-level-history-toggle]')).toHaveText('کمتر')
 
