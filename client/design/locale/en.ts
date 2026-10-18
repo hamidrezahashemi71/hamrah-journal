@@ -9,7 +9,7 @@ const en = {
   tryAgain: 'Try again',
   cancel: 'Cancel',
   close: 'Close',
-  /** A modal with unsaved edits, asked on Esc or × (FIELD-1A, D-574) — `FARSI_COPY_REVIEW.md` §68, **PROPOSED**. */
+  /** A modal with unsaved edits, asked on Esc or × (FIELD-1A, D-574) — `FARSI_COPY_REVIEW.md` §68, **APPROVED 2026-10-18**. */
   discard: {
     title: 'Unsaved changes — close?',
     close: 'Close',

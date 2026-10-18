@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Toolbar } from '../../design/index.ts'
 import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
+import { LiveQuoteSection } from './live-quote/LiveQuoteSection.tsx'
 import { useSettingsLists } from './lists.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
 import { SetupsSection } from './setups/SetupsSection.tsx'
@@ -37,6 +38,8 @@ export function SettingsPage() {
         <AiSourcesSection />
         {/* 5L-D part C: the third alert transport — the journal's own, not any one account's. */}
         <TelegramSection />
+        {/* FIELD-1B: how often an open #trade card reads the price once pressed — this browser's, not the journal's. */}
+        <LiveQuoteSection />
       </div>
     </div>
   )

@@ -23,6 +23,9 @@ import { DayCaption } from './DayCaption.tsx'
 import { DayControls } from './DayControls.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
 import { AlertStrip } from '../live-guard/AlertStrip.tsx'
+import { DayGuardScope } from '../live-guard/dayGuard.tsx'
+import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
+import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
 import { PriceAlerts } from '../price-alerts/PriceAlerts.tsx'
 import { DayTally } from './DayTally.tsx'
@@ -95,6 +98,8 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
    * BUG-2 (D-569): a row there only while it is up moved the calendar under the header.
    */
   clockChanges: Resource<readonly ClockChange[]>
+  /** «پلن» beside an open #trade's next add (FIELD-1B): the calculator's own path into a seeded #plan. Absent while none can be made. */
+  onPlan?: ((seed: CardSeed) => void) | undefined
 }
 
 export function DayPanel({
@@ -122,6 +127,7 @@ export function DayPanel({
   clockChanges,
   onStepDay,
   news,
+  onPlan,
   ...panel
 }: DayPanelProps) {
   const words = useWords(JOURNAL_WORDS)
@@ -132,6 +138,8 @@ export function DayPanel({
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
+      {/* The day's one read of the guard, for the alert strip and the open #trade cards alike (FIELD-1B, D-580). */}
+      <DayGuardScope accountId={accountId} day={day} today={today}><PlanFromCardContext.Provider value={onPlan}>
       <ClockNotice changes={clockChanges} accountId={accountId} />
       {day !== null && (
         <DayControls
@@ -210,6 +218,7 @@ export function DayPanel({
         <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />
       )}
 
+      </PlanFromCardContext.Provider></DayGuardScope>
     </div>
   )
 }

@@ -17,7 +17,7 @@ const en = {
     /** The keys arrive as one element — `Ctrl`+`V` — so they stay one left-to-right run. */
     hint: (keys: ReactNode): ReactNode => sentence('Paste a screenshot with ', keys, ', or drop one here.'),
     add: 'Add image',
-    /** FIELD-1A (D-577) — §68, **PROPOSED**. */
+    /** FIELD-1A (D-577) — §68, **APPROVED 2026-10-18**. */
     paste: 'Paste image',
   },
   strip: {
@@ -41,7 +41,7 @@ const en = {
     /** `staged.test.ts` pins this one, through the error that carries it. */
     stillAdding: 'A screenshot is still being added.',
     attach: 'Could not attach that image.',
-    /** FIELD-1A (D-577) — §68, **PROPOSED**. */
+    /** FIELD-1A (D-577) — §68, **APPROVED 2026-10-18**. */
     clipboardDenied: 'Clipboard access was not given.',
   },
 }

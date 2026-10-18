@@ -26,7 +26,7 @@ const en = {
     start: 'Started at',
     fromPeak: 'From peak',
     peakOn: (day: string, jalali: string): string => `Peak: end of ${day} (${jalali})`,
-    /** The tile's eye (FIELD-1A, D-576) — §68, **PROPOSED**. */
+    /** The tile's eye (FIELD-1A, D-576) — §68, **APPROVED 2026-10-18**. */
     hideBalance: 'Hide balance',
     showBalance: 'Show balance',
   },

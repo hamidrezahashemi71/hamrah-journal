@@ -1,0 +1,81 @@
+/*
+ * An open #trade's live lines (FIELD-1B). Compact and in the card's own tones: profit and loss keep the only saturated
+ * colours (D-031); a stale quote dims every line and keeps its figures, marked «قدیمی» — never a colour of its own.
+ */
+.live {
+  margin-block-start: var(--space-2);
+  font-size: var(--text-xs);
+  font-variant-numeric: tabular-nums;
+}
+
+.quote {
+  margin: var(--space-1) 0 0;
+  color: var(--text-primary);
+}
+
+.stale {
+  opacity: 0.55;
+}
+
+.mark {
+  margin-inline-start: var(--space-1);
+  padding-inline: var(--space-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+}
+
+.note {
+  margin: var(--space-1) 0 0;
+  color: var(--text-secondary);
+}
+
+/* Three label · figure rows: the label muted, the figure in the text's own colour. */
+.figures {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0 var(--space-2);
+  margin: var(--space-1) 0 0;
+}
+
+.figures dt {
+  color: var(--text-secondary);
+}
+
+.figures dd {
+  margin: 0;
+  color: var(--text-primary);
+}
+
+.next {
+  margin-block-start: var(--space-2);
+  padding-block-start: var(--space-2);
+  border-block-start: 1px solid var(--border);
+}
+
+.nextHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-2);
+}
+
+.nextTitle {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}
+
+.distance {
+  max-inline-size: 9rem;
+}
+
+/* A reason no add is allowed: in weight behind a rule, as the sizing panel says it (D-140) — never a colour. */
+.blocked {
+  margin: var(--space-1) 0 0;
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--text-secondary);
+  font-weight: var(--weight-semibold);
+  color: var(--text-primary);
+}

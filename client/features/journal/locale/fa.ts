@@ -4,7 +4,7 @@ import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** §68 — PROPOSED (FIELD-1A, D-573): the trades that closed on a day. */
+/** §68 — APPROVED 2026-10-18 (FIELD-1A, D-573): the trades that closed on a day. */
 const trades = (closed: number): string => (closed === 0 ? 'بدون معامله' : `${String(closed)} معامله`)
 
 /**
@@ -27,7 +27,7 @@ const fa = {
     start: 'شروع از',
     fromPeak: 'از سقف',
     peakOn: (day: string, jalali: string): string => `سقف: پایان ${day} (${jalali})`,
-    /** §68 — PROPOSED (FIELD-1A, D-576). */
+    /** §68 — APPROVED 2026-10-18 (FIELD-1A, D-576). */
     hideBalance: 'پنهان کردن موجودی',
     showBalance: 'نمایش موجودی',
   },

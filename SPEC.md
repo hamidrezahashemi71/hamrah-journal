@@ -173,6 +173,17 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   weight per bucket from his closed trades — and answers that weight and the two counts that gate it (20 a bucket),
 >   nothing else. No page, chart, win rate, expectancy, R-distribution or interval; no display of an achieved rate; never
 >   applied automatically. Everything else in "Still OUT" stays out.
+>
+> **FIELD-1B (owner's brief and plan-dialog rulings, 2026-10-18; D-578…D-581)** — live figures inside an open `#trade`.
+> "Not live P/L" above (D-532's bullet) is changed **for one place only**: an open `#trade` card linked to a MetaTrader
+> position, while he has pressed «قیمت لحظه‌ای» on it.
+> - **IN**: Bid / Ask with its age; the floating P/L in money and R; the distance to break-even (both commissions and the
+>   swap in it); what the current stop locks; and the next pyramid add's allowed risk and lots, the sizing panel's own
+>   answer. Polled at 30 s, 1, 2 or 5 min (a preference of the browser), and only while the card is unfolded and on
+>   screen, the tab visible and the position open. A «پلن» link opens the calculator's existing seeded `#plan` form.
+> - **Display only, stored nowhere.** No card, result, leg, guard row or figure the journal derives reads any of it. The
+>   card's recorded risk and R stay on the stop when set (D-299, Addendum B §3). Not in the toolbar, not on a plan, not
+>   on a closed trade, and not in any statistic or aggregate: "Still OUT" above is unchanged.
 
 ### The advisory-only rule — the one home of this rule
 

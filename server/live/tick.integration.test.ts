@@ -183,7 +183,7 @@ describe('a tick', () => {
       // 5L-B2: the one open position is a pyramid's first leg, not at break-even — and not sized, while it has no stop.
       sizing: {
         per_trade_minor: 10_050, rr_min_hundredths: ACCOUNT_RR_MIN, max_adds: 2, lock_stops: null,
-        pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, earlier: [null] }],
+        pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, at_risk_legs: [1], earlier: [null] }],
         // 5L-B: what the newest opening deal on the symbol paid — 0.35 for 0.05 lot — is what the panel's lots reserve.
         commissions: { XAUUSD: { paid_minor: 35, volume_lots_hundredths: 5 } },
       },
@@ -568,13 +568,13 @@ describe('pyramids: what the guard writes down as it sees it (5L-B2)', () => {
     live = { state: 'present', snapshot: stopped(414_000) }
     const guard = guardOn()
     await guard.tick()
-    const pyramid = { symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, earlier: [{ allowed_risk_minor: 5_500, room_before_minor: 11_000 }] }
+    const pyramid = { symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, at_risk_legs: [1], earlier: [{ allowed_risk_minor: 5_500, room_before_minor: 11_000 }] }
     expect(guard.status()).toMatchObject({ state: 'watching', sizing: { per_trade_minor: 10_050, rr_min_hundredths: ACCOUNT_RR_MIN, max_adds: 2, lock_stops: null, pyramids: [pyramid] } })
     // After a restart the row, not anything in memory, is what the next leg stands on; at break-even nothing is at risk.
     live = { state: 'present', snapshot: stopped(415_000) }
     const restarted = guardOn()
     await restarted.tick()
-    expect(restarted.status()).toMatchObject({ sizing: { pyramids: [{ ...pyramid, at_risk: 0 }] } })
+    expect(restarted.status()).toMatchObject({ sizing: { pyramids: [{ ...pyramid, at_risk: 0, at_risk_legs: [] }] } })
   })
 
   /**

@@ -32,7 +32,7 @@ const budgetOf = (used_minor: number, lock: 'waiting' | 'active' = 'waiting'): B
 const sizingOf = (pyramids: SizingStatus['pyramids'] = [], more: Partial<SizingStatus> = {}): SizingStatus =>
   ({ per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids, lock_stops: null, commissions: {}, ...more })
 const pyramid = (legs: number | null, at_risk: number, earlier: SizingStatus['pyramids'][number]['earlier']): SizingStatus['pyramids'][number] =>
-  ({ symbol: 'XAUUSD', direction: 'LONG', legs, at_risk, earlier })
+  ({ symbol: 'XAUUSD', direction: 'LONG', legs, at_risk, at_risk_legs: Array.from({ length: at_risk }, (_, index) => index + 1), earlier })
 /** The symbol's newest opening deal paid 7.00 for 1.00 lot. */
 const PAID = { commissions: { XAUUSD: { paid_minor: 700, volume_lots_hundredths: 100 } } }
 const FIRST = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }

@@ -70,7 +70,7 @@ test('sizes the addendum’s three legs with their commissions: 0.98 lot, then 0
 
   // Leg 1 is at break-even and recorded: the next entry on this side is the pyramid's second leg.
   await page.unroute('**/api/live/accounts/*/alerts*')
-  const second = sizingOf({ ...PAID, pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 0, earlier: [FIRST_LEG] }] })
+  const second = sizingOf({ ...PAID, pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 0, at_risk_legs: [], earlier: [FIRST_LEG] }] })
   await answerGuard(page, watching(accountId, today, budgetOf(0), second))
   await type('entry', '4170.00')
   await type('stop', '4162.00')
@@ -78,7 +78,7 @@ test('sizes the addendum’s three legs with their commissions: 0.98 lot, then 0
   await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 2 · Allowed risk 500.00 USD · 0.61 lot — risks 488.00 USD · q 0.50', { timeout: 12_000 })
 
   await page.unroute('**/api/live/accounts/*/alerts*')
-  const third = sizingOf({ ...PAID, pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 2, at_risk: 0, earlier: [FIRST_LEG, { allowed_risk_minor: 50_000, room_before_minor: 200_000 }] }] })
+  const third = sizingOf({ ...PAID, pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 2, at_risk: 0, at_risk_legs: [], earlier: [FIRST_LEG, { allowed_risk_minor: 50_000, room_before_minor: 200_000 }] }] })
   await answerGuard(page, watching(accountId, today, budgetOf(0), third))
   await type('entry', '4190.00')
   await type('stop', '4185.00')
@@ -92,7 +92,7 @@ test('sizes the addendum’s three legs with their commissions: 0.98 lot, then 0
 test('says why an entry is not allowed — every reason — and shows no size beside it', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Sizing blocked', NO_RULES)
-  const three = { symbol: 'XAUUSD', direction: 'LONG' as const, legs: 3, at_risk: 1, earlier: [FIRST_LEG, FIRST_LEG, FIRST_LEG] }
+  const three = { symbol: 'XAUUSD', direction: 'LONG' as const, legs: 3, at_risk: 1, at_risk_legs: [1], earlier: [FIRST_LEG, FIRST_LEG, FIRST_LEG] }
   const sizing = sizingOf({ pyramids: [three], lock_stops: [{ ticket: 'POSITION:386788801', symbol: 'XAUUSD', price_scale: 100, stop_scaled: 418_844 }] })
   await answerGuard(page, watching(accountId, today, budgetOf(200_000, 'active'), sizing))
   await openDayOf(page, accountId, today)
@@ -260,7 +260,7 @@ test.describe('in Farsi', () => {
   test('the panel reads in Farsi with his words, its figures Latin and in order', async ({ page }) => {
     const { today } = todayAndYesterday()
     const accountId = await accountByApi(page, 'Sizing fa', NO_RULES)
-    const second = sizingOf({ pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, earlier: [FIRST_LEG] }] })
+    const second = sizingOf({ pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, at_risk_legs: [1], earlier: [FIRST_LEG] }] })
     await answerGuard(page, watching(accountId, today, budgetOf(0), second))
     await openDayOf(page, accountId, today)
 
@@ -269,10 +269,10 @@ test.describe('in Farsi', () => {
     await type('entry', '4170.00')
     await type('stop', '4162.00')
     const answer = panel.locator('[data-sizing-answer]')
-    await expect(answer).toContainText('لِگ')
+    await expect(answer).toContainText('پلهٔ')
     await expect(answer).toContainText('ریسک مجاز')
     await expect(answer.locator('bdi')).toHaveText(['2', '500.00 USD', 'q 0.50'])
-    await expect(panel.locator('[data-sizing-blocked="earlier-leg"]')).toHaveText('افزایش حجم نکنید: یک لِگ قبلیِ این پیرامید هنوز سربه‌سر نشده است.')
+    await expect(panel.locator('[data-sizing-blocked="earlier-leg"]')).toHaveText('افزایش حجم نکنید: یک پلهٔ قبلیِ این پیرامید هنوز سربه‌سر نشده است.')
     // §41's follow-up and §42's fifth answer, on the strip above the panel.
     await expect(page.locator('[data-phone="never"]')).toContainText('این حساب نوتیفیکیشن تلفن ندارد')
     await expect(page.locator('[data-budget]')).toContainText('بدون ثبت‌کننده:')

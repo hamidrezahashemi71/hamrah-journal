@@ -118,3 +118,15 @@ is an input to a form. It becomes text in a box he sees and can change, marked �
 typed is ever replaced; and the quote itself is still stored nowhere and feeds no figure the journal derives on its
 own. §5 holds unchanged — only a quote at most ten seconds old is used, and with none the box is simply empty.
 Not built: a fill on a card's own form, a price in the toolbar (A), live P/L (B).
+
+**2026-10-18 (FIELD-1B, D-578…D-581): B is built, behind its switch, in one place.** His field notes (2026-10-16/17)
+are the written case §4 asked for: during a trade he moves the stop and adds to winners, and each move asks where
+break-even is with both commissions paid, what the stop now locks, and what the next leg may risk — figures he was
+working out by hand beside MetaTrader. So an open `#trade` card linked to a position has a «قیمت لحظه‌ای» button: off on
+every load, per card, remembered nowhere — §4's switch, pressed by him each time. Pressed, it shows Bid/Ask with its age,
+the floating P/L in money and R, the distance to break-even, what the current stop locks, and the next add. **§3 holds:**
+none of it is stored or feeds any figure the journal derives; the card's R stays on the stop when set. **§5 is amended for
+this block only** (owner's ruling): a quote is fresh until two of his intervals (30 s … 5 min) pass with no fresh read,
+its age always on screen; past that the lines dim, say «قدیمی», and keep their last values — the calculator keeps its
+ten seconds. The position (current stop, open volume, swap) comes from the connector's `/live`, already on its
+allow-list; the quote from the same route as before. Still not built: A (a price in the toolbar).

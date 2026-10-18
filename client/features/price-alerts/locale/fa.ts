@@ -41,7 +41,7 @@ const words: Words<typeof en> = {
     'bad-price': 'قیمت را مثل 3358.40 و با رقم‌های اعشار همین نماد وارد کنید.',
     'no-clock': 'ساعت بروکر هنوز برای این حساب سنجیده نشده است: اول یک روز را از متاتریدر همگام کنید.',
     'not-armable': 'این هشدار همین حالا فعال است.',
-    /** §68 — PROPOSED (FIELD-1A, D-575). */
+    /** §68 — APPROVED 2026-10-18 (FIELD-1A, D-575). */
     'not-expirable': 'این هشدار دیگر فعال نیست.',
   },
   list: 'هشدارهای قیمت',
@@ -49,7 +49,7 @@ const words: Words<typeof en> = {
   state: {
     armed: 'فعال',
     fired: (at: string, price: string): ReactNode => sentence('فعال شد ', ltr(at), ' روی ', ltr(price)),
-    /** §68 — PROPOSED (FIELD-1A, D-575): was «منقضی» (§61). */
+    /** §68 — APPROVED 2026-10-18 (FIELD-1A, D-575): was «منقضی» (§61). */
     expired: 'منقضی‌شده',
   },
   multiDayMark: 'چندروزه',
@@ -59,7 +59,7 @@ const words: Words<typeof en> = {
   removeBody: (what: string): ReactNode => sentence('هشدار روی ', ltr(what), ' حذف می‌شود. هشدارهایی که قبلاً داده، در فهرست هشدارهای روز می‌مانند.'),
   removeError: 'هشدار حذف نشد.',
   rearmError: 'هشدار دوباره فعال نشد.',
-  /** §68 — PROPOSED (FIELD-1A, D-575). */
+  /** §68 — APPROVED 2026-10-18 (FIELD-1A, D-575). */
   expire: 'منقضی کردن',
   expireError: 'هشدار منقضی نشد.',
 }

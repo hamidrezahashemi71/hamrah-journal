@@ -6,14 +6,14 @@ import type en from './en.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §43 — **APPROVED by the owner, 2026-10-11** (5L-B's dialog), around the words he ruled before
- * it: «حجم ورود بعدی» (the panel's heading), «پیرامید», «لِگ», «افزایش حجم». His one change here: the stops «نگه می‌دارند»
+ * it: «حجم ورود بعدی» (the panel's heading), «پیرامید», «لِگ» (since §69, 2026-10-18: «پله», his ruling — one word everywhere), «افزایش حجم». His one change here: the stops «نگه می‌دارند»
  * the profit lock, as the lock's own line says. `costUnknown` is §44's, approved 2026-10-11. From approved sections: «سقف ریسک روزانه», «ریسک مصرف‌شده»,
  * «باقی‌مانده», «حفظ سود», «معاملهٔ تازه باز نکنید» (§42), «حد ضرر», «سربه‌سر» (§14), «ژورنال», «نماد». Figures stay Latin.
  */
 const words: Words<typeof en> = {
   title: 'حجم ورود بعدی',
   note: 'فقط یک ماشین‌حساب است: هیچ سفارشی نمی‌گذارد و چیزی ذخیره نمی‌کند.',
-  leg: (leg: string): ReactNode => sentence('لِگ ', ltr(leg)),
+  leg: (leg: string): ReactNode => sentence('پلهٔ ', ltr(leg)),
   allowed: (risk: string): ReactNode => sentence('ریسک مجاز ', ltr(risk)),
   lots: (lots: string, risk: string): ReactNode => sentence(ltr(lots), ' لات — ریسک ', ltr(risk)),
   q: (q: string): ReactNode => sentence(ltr(`q ${q}`)),
@@ -25,10 +25,10 @@ const words: Words<typeof en> = {
     'no-budget': 'برای این حساب سقف ریسک روزانه گذاشته نشده، پس چیزی برای محاسبهٔ حجم نیست.',
     'risk-unknown': 'ریسک مصرف‌شدهٔ امروز نامشخص است، پس باقی‌مانده هم نامشخص است.',
     'budget-exhausted': 'معاملهٔ تازه باز نکنید: سقف ریسک روزانه پر شده است.',
-    'earlier-leg': 'افزایش حجم نکنید: یک لِگ قبلیِ این پیرامید هنوز سربه‌سر نشده است.',
+    'earlier-leg': 'افزایش حجم نکنید: یک پلهٔ قبلیِ این پیرامید هنوز سربه‌سر نشده است.',
     'profit-lock': 'معاملهٔ تازه باز نکنید: حفظ سود فعال است.',
-    'pyramid-unknown': 'از معامله‌های خوانده‌شده معلوم نیست معاملهٔ بازِ این سمت لِگِ کدام پیرامید است.',
-    'allowed-unknown': 'یک لِگ قبلیِ این پیرامید ثبت نشده، پس ریسک لِگ بعدی معلوم نیست.',
+    'pyramid-unknown': 'از معامله‌های خوانده‌شده معلوم نیست معاملهٔ بازِ این سمت پلهٔ کدام پیرامید است.',
+    'allowed-unknown': 'یک پلهٔ قبلیِ این پیرامید ثبت نشده، پس ریسک پلهٔ بعدی معلوم نیست.',
   },
   maxAdds: (max: string): ReactNode => sentence('افزایش حجم نکنید: این پیرامید هر ', ltr(max), ' افزایش حجمِ خود را دارد.'),
   waiting: 'برای محاسبهٔ حجم، قیمت ورود و حد ضرر را وارد کنید.',

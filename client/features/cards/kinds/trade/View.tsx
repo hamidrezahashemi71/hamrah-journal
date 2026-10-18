@@ -5,6 +5,7 @@ import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import { OutcomeLine } from './outcome/OutcomeLine.tsx'
+import { LiveTrade } from '../../../live-trade/LiveTrade.tsx'
 import { PyramidLine } from './pyramid/PyramidFields.tsx'
 import { ReviewLine } from './review/ReviewLine.tsx'
 import { StopLines } from './stops/StopLines.tsx'
@@ -50,6 +51,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, in
       <OutcomeLine card={card} instruments={instruments} currency={currency} />
       {/* What the broker charged, read off the deal (21B) — shown since 23A, as the display guard demanded. */}
       <BrokerCostsLine facts={card} currency={currency} />
+      {/* «قیمت لحظه‌ای» while the position is open (FIELD-1B): display only, stored nowhere, and off until he presses it. */}
+      <LiveTrade card={card} instruments={instruments} currency={currency} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

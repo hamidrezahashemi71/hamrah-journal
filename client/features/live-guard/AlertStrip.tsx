@@ -9,7 +9,6 @@ import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
-import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
 import { collapseRepeats, sameAs, textOfNode } from './collapse.ts'
@@ -17,7 +16,7 @@ import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 import { NewsToggle } from './NewsToggle.tsx'
 import { useRecorded } from './recorded.ts'
-import { useAlerts } from './useAlerts.ts'
+import { useDayGuard } from './dayGuard.tsx'
 import styles from './AlertStrip.module.css'
 
 /**
@@ -54,10 +53,12 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
 }) {
   const words = useWords(LIVE_GUARD_WORDS)
   const live = day === today
-  const { data, reload } = useAlerts(accountId, day, live)
+  // The day panel's one read of the guard (`dayGuard.tsx`), shared with the open #trade cards (FIELD-1B).
+  const guard = useDayGuard()
+  const data = guard?.alerts.data ?? null
   useRecorded(live ? (data?.guard ?? null) : null, accountId, onRecorded)
-  const weights = useWeightInputs(accountId, data?.guard ?? null) // what the panel's sizes are weighted by (CTX-1)
-  if (data === null) return null
+  if (guard === null || data === null) return null
+  const { weights, alerts: { reload } } = guard
 
   const status = live ? guardLine(data.guard, accountId, words) : null
   if (data.alerts.length === 0 && status === null) return null

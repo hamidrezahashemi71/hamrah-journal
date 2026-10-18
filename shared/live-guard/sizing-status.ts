@@ -14,7 +14,7 @@ import { earlierLegs, positionIdOf } from './pyramid-view.ts'
  * - `rr_min_hundredths` — the account's own minimum R:R, for the panel's one flag on a first leg. The account's
  *   setting, handed through; the guard judges nothing by it.
  * - `pyramids` — every pyramid with a leg open. `legs` counts all of its legs so far, closed ones included, so the
- *   next entry on that symbol and side is leg `legs + 1`; `at_risk` is how many open legs are not at break-even (B6);
+ *   next entry on that symbol and side is leg `legs + 1`; `at_risk` is how many open legs are not at break-even (B6), `at_risk_legs` which ones (FIELD-1B's «پلهٔ N»);
  *   `earlier` is each leg as first recorded, a leg with no row standing as null. `legs` is null when
  *   the deals do not say which pyramid an open position belongs to — nothing is guessed.
  * - `lock_stops` — while the profit lock holds: per open position, the stop that would secure the lock's level. Null
@@ -29,6 +29,8 @@ export interface SizingStatus {
     readonly direction: 'LONG' | 'SHORT'
     readonly legs: number | null
     readonly at_risk: number
+    /** The leg numbers of the open legs `at_risk` counts, lowest first — one whose number the deals do not say is left out. */
+    readonly at_risk_legs: readonly number[]
     readonly earlier: readonly EarlierLeg[]
   }[]
   readonly lock_stops: readonly { readonly ticket: string; readonly symbol: string; readonly price_scale: number; readonly stop_scaled: number }[] | null
@@ -70,6 +72,10 @@ export function sizingStatusOf(
       return {
         symbol: first?.symbol ?? '', direction: first?.direction ?? 'LONG', legs,
         at_risk: open.filter((position) => !atBreakEven(position)).length,
+        at_risk_legs: open.flatMap((position) => {
+          const leg = pyramids.legs.get(positionIdOf(position))
+          return atBreakEven(position) || leg?.state !== 'leg' ? [] : [leg.leg_index]
+        }).sort((a, b) => a - b),
         earlier: legs === null ? [] : earlierLegs(sized, key, legs + 1),
       }
     }),

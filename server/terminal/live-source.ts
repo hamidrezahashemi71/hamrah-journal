@@ -12,6 +12,9 @@ export interface LiveSource {
   readLive(signal?: AbortSignal): Promise<LiveReading>
 }
 
+/** The default for a journal mounted with no connector to read: every read is an absent connector. */
+export const NO_LIVE: LiveSource = { readLive: () => Promise.resolve({ state: 'absent', reason: 'connector' }) }
+
 /** The guard polls every few seconds; a read slower than this is an absent connector, not a stuck tick. */
 const LIVE_TIMEOUT_MS = 2000
 

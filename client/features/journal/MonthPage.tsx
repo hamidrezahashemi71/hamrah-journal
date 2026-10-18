@@ -188,7 +188,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           deletion={deletion}
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
-          onRecord={startRecording} onClosureChange={reloadAfterWrite}
+          onRecord={startRecording} onClosureChange={reloadAfterWrite} onPlan={canRecord ? planFrom.start : undefined}
           onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
           clockChanges={data.clockChanges}
           // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the

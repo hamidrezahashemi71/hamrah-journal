@@ -1458,7 +1458,7 @@ stands beside the Windows one. `guard.noRecorder` now reads «این حساب ن
 نمی‌شود: ثبت‌کننده در متاتریدر پاسخ نمی‌دهد.» The three `push.*` rows already said «به تلفن شما» and are unchanged.
 
 
-## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **APPROVED by the owner, 2026-10-11** (applied in 5L-B)
+## 43. Pyramids: the three alerts, the sizing panel, the trade's leg and the max-adds box (5L-B2, D-411 … D-420) — **APPROVED by the owner, 2026-10-11** (applied in 5L-B) — the sizing panel's four «لِگ» rows (`leg`, `earlier-leg`, `pyramid-unknown`, `allowed-unknown`) *changed, §69*: «پله», his ruling of 2026-10-18
 
 Shipped marked PROPOSED, as every section after the review has been — **around four words he ruled in the plan dialog
 (2026-10-11), which are not re-asked**: «پیرامید» for a *pyramid*, «لِگ» for a *leg*, «افزایش حجم» for an *add*, and
@@ -2650,7 +2650,7 @@ rest is proposed. In `client/features/cards/kinds/trade/stops/locale/fa.ts`.
 2. A stop still on the losing side of the entry, moved toward it, shows its R bare («−0.66R») — no word. Want one
    («کاهش ریسک»)?
 
-## 68. Field notes, quick wins: the calendar, closing a modal, ending an alert, the balance's eye, pasting an image (FIELD-1A, D-573…D-577) — **PROPOSED, awaiting the owner's ruling**
+## 68. Field notes, quick wins: the calendar, closing a modal, ending an alert, the balance's eye, pasting an image (FIELD-1A, D-573…D-577) — **APPROVED by the owner, 2026-10-18** (his rulings in FIELD-1B's brief: Q1 «2 معامله», with no «بسته»; Q2 «منقضی‌شده» for every ended alert, ended by him or by its day; Q3 the × stays «بستن»)
 
 The words of your brief are used as you wrote them. Two differ from the line in `HAMRAH_PROMPT_QUEUE.md`, and the
 brief's are the ones here: the question is «… بسته شود؟» (the queue has «… بستن؟»), and an ended alert reads
@@ -2678,3 +2678,60 @@ A hidden figure reads «••••» in both languages: a mark, not a word.
 1. The tooltip counts «2 معامله» with no plural ending, as Farsi counts. Right, or «2 معاملهٔ بسته»?
 2. «منقضی‌شده» replaces «منقضی» for every ended alert, whether you ended it or its day did. Keep one word for both?
 3. The × on a modal is named «بستن», the same word as the question's button that closes. Fine, or «بستن پنجره» for the ×?
+
+**His answers (2026-10-18):** 1 — «2 معامله», no «بسته». 2 — yes, «منقضی‌شده» for both. 3 — the × stays «بستن». All as built; no code changed.
+
+## 69. Live price, live risk and the next add, in an open #trade card (FIELD-1B, D-578…D-581) — **PROPOSED, awaiting the owner's ruling**
+
+Under the trade's own lines, after «قیمت لحظه‌ای» is pressed. **His own words** from the brief and the plan dialog are
+marked so; the rest is proposed. `Bid`, `Ask` and `R` stay as MetaTrader and the journal name them; figures stay Latin;
+the age reads «(12 ثانیه پیش)», with the unit in words as the stop lines already say it (§37). In
+`client/features/live-trade/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `start` — his words | the button, off | Live price | قیمت لحظه‌ای |
+| `stop` — his words | the button, on | Stop | توقف |
+| `startHint` — **PROPOSED** | the button's tooltip | Read the price from MetaTrader while this card is open. Nothing is saved. | تا این کارت باز است، قیمت از متاتریدر خوانده می‌شود. چیزی ذخیره نمی‌شود. |
+| `quote` — **PROPOSED** (the calculator's «پیش», §58) | the quote line | Bid 4155.00 · Ask 4155.30 (12 s ago) | Bid 4155.00 · Ask 4155.30 (12 ثانیه پیش) |
+| `stale` — his words | the mark beside a quote two intervals old; every line dims | old | قدیمی |
+| `unreachable` — **PROPOSED** | one line, when MetaTrader cannot be reached | MetaTrader cannot be reached. | به متاتریدر دسترسی نیست. |
+| `unavailable` — **PROPOSED** | one line, when it answers with nothing for this card (another account, a closed market, another scale) | MetaTrader gives no live figure for this position right now. | متاتریدر الان رقم زنده‌ای برای این پوزیشن نمی‌دهد. |
+| `closed` — **PROPOSED** | in place of the button, once MetaTrader no longer holds the position | This position is closed in MetaTrader. | این پوزیشن در متاتریدر بسته شده است. |
+| `mismatch` — **PROPOSED** | one line, when the position under the card's ticket is another symbol or side (`data-integrity-reviewer`) | The position MetaTrader holds under this ticket is not this card’s symbol and side. | پوزیشنی که متاتریدر با این شماره دارد، نماد یا جهتش با این کارت یکی نیست. |
+| `pnl` — his words | the first line's label | Floating P/L | سود/زیان لحظه‌ای |
+| `toBreakEven` — his words | the second line's label | To break-even | فاصله تا سربه‌سر |
+| `breakEvenAt` — **PROPOSED** | after the distance | (break-even 4150.14) | (سربه‌سر 4150.14) |
+| `locked` — his words | the third line's label | Locked by the current SL | قفل‌شده با حد ضرر فعلی |
+| `noStop` — his words (§67's family) | the third line, with no stop | No SL | حد ضرر ندارد |
+| `costUnknown` — **PROPOSED** | under the lines, when the card's commission is not known | This trade's commission is not known, so it is not counted in these figures. | کمیسیون این معامله معلوم نیست، پس در این ارقام حساب نشده است. |
+| `next.title` — his words | the block's heading | Next add | افزودن بعدی |
+| `next.distance` — his words | the box's label | SL distance | فاصلهٔ حد ضرر |
+| `next.allBreakEven` — his words | B6 met | Every earlier leg is at break-even. | همهٔ پله‌های قبلی سربه‌سر هستند. |
+| `next.legNotYet` — his words | B6 not met, by leg | Leg 2 is not at break-even yet. | پلهٔ 2 هنوز سربه‌سر نیست. |
+| `next.someNotYet` — **PROPOSED** | B6 not met, the deals not numbering the leg | An earlier leg is not at break-even yet. | یک پلهٔ قبلی هنوز سربه‌سر نیست. |
+| `next.maxAdds` — his words | the adds at their maximum | Maximum adds reached. | حداکثر افزودن انجام شده. |
+| `next.belowMin` — his words | the lots below the minimum | An add is not possible at this distance. | افزودن با این فاصله ممکن نیست. |
+| `next.todayOnly` — his words | away from today, or the guard off | Today only, with the guard on. | فقط امروز و با نگهبان روشن. |
+| `next.plan` — his words | the link | Plan | پلن |
+| `next.planHint` — **PROPOSED** | the link's tooltip | Open a #plan with these figures. Nothing is saved until you save it. | یک #plan با همین ارقام باز می‌کند. تا ذخیره نکنید چیزی ثبت نمی‌شود. |
+| `settings.title` — his words | Settings, the section | Live price | قیمت لحظه‌ای |
+| `settings.note` — **PROPOSED** | under it | How often an open trade card reads MetaTrader once «Live price» is pressed on it. This browser only. | هر چند وقت یک بار کارت معاملهٔ باز، پس از زدن «قیمت لحظه‌ای»، قیمت را از متاتریدر بخواند. فقط برای همین مرورگر. |
+| `settings.every` — **PROPOSED** | the choices' legend | Every | هر |
+| `settings.choices` — **PROPOSED** | the four choices | 30 s / 1 min / 2 min / 5 min | 30 ثانیه / 1 دقیقه / 2 دقیقه / 5 دقیقه |
+
+The allowed risk, the lots, the weight lines, the profit lock and the other reasons an add is refused are the sizing
+panel's own sentences (§43, §44, §63), unchanged.
+
+**«پله» in place of «لِگ» in the sizing panel — his ruling 9, applied** (`client/features/sizing/locale/fa.ts`): `leg`
+«پلهٔ 2»; `blocked.earlier-leg` «… یک پلهٔ قبلیِ این پیرامید …»; `blocked.pyramid-unknown` «… پلهٔ کدام پیرامید …»;
+`blocked.allowed-unknown` «یک پلهٔ قبلیِ این پیرامید ثبت نشده، پس ریسک پلهٔ بعدی معلوم نیست.» §43's rows are marked
+*changed, §69*.
+
+**The questions:**
+1. «لِگ» still stands outside the sizing panel: the #trade card's pyramid line and its form («پیرامید · لِگ 2», «1 یعنی
+   لِگ اول …»), the guard's R10–R12 sentences, the day sync's rows and the Settings page. Change those to «پله» too —
+   one word everywhere — or leave them?
+2. A quote MetaTrader cannot give for this card (another account, a closed market) is said apart from an unreachable
+   MetaTrader. Keep the two lines, or one line for both?
+3. The age reads «(12 ثانیه پیش)», «(1 دقیقه 5 ثانیه پیش)» past a minute. Fine?
