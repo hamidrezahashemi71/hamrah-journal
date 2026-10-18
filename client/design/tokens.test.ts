@@ -164,7 +164,7 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
    * every ground, is neither money colour, carries at most half the saturation of profit, and still carries more
    * than the neutral secondary text — a tone, not a grey.
    */
-  describe.each(['--compliance-within', '--news'])('the quiet tone %s', (TONE) => {
+  describe.each(['--compliance-within', '--news', '--mood-heated'])('the quiet tone %s', (TONE) => {
 
     it.each(BACKGROUNDS)(`${TONE} reads at 4.5:1 on %s`, (ground) => {
       expect(resolveColour(properties, TONE), `${TONE} must resolve to a colour`).not.toBeNull()

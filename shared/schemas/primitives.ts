@@ -25,6 +25,9 @@ export const LocalDaySchema = z.iso.date()
  */
 export const IsoInstantSchema = z.iso.datetime({ offset: true })
 
+/** An instant in UTC, `…Z` only — a history's `at` (0037's `card_revisions`, 0038's `day_moods`), held so at the table. */
+export const UtcInstantSchema = z.iso.datetime({ offset: false })
+
 /**
  * Money, in integer minor units. CLAUDE.md rule 1.
  *

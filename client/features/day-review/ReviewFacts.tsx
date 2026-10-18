@@ -7,8 +7,9 @@ import { Money } from '../../design/index.ts'
 import { REVIEW_WORDS } from '../cards/kinds/trade/review/locale/index.ts'
 import { formatRr } from '../cards/risk/format.ts'
 import { clockTimeSeconds } from '../cards/time.ts'
-import { historyLine } from '../day-context/history.ts'
+import { clockOf, historyLine } from '../day-context/history.ts'
 import { DAY_CONTEXT_WORDS } from '../day-context/locale/index.ts'
+import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
 
@@ -25,6 +26,7 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
   const words = useWords(DAY_REVIEW_WORDS).facts
   const tags = useWords(REVIEW_WORDS)
   const contexts = useWords(DAY_CONTEXT_WORDS).context
+  const moods = useWords(DAY_MOOD_WORDS).names
   const { trades, process, risk, plans, time } = facts
   const money = (minor: number | null): ReactNode => (minor === null ? words.notMeasured : <Money minor={minor} currency={currency} />)
   const of = (count: number): ReactNode => words.of(count, process.n)
@@ -35,6 +37,12 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
       {/* v2 (CTX-1) froze the day's context with every change, and every version since; a v1 snapshot predates it. */}
       {facts.facts_version !== 1 && (
         <Row label={words.context} name="context">{facts.context.changes.length === 0 ? words.contextUnset : historyLine(facts.context.changes, contexts)}</Row>
+      )}
+      {/* v5 (FIELD-1F) froze the day's moods: «حال و هوا: آرام/متمرکز 08:35 ← عجول 12:42» — read-only, no question of its own. */}
+      {'mood' in facts && (
+        <Row label={words.mood} name="mood">
+          {facts.mood.changes.length === 0 ? words.moodUnset : facts.mood.changes.map((change) => `${moods[change.mood]} ${clockOf(change.at)}`).join(words.moodArrow)}
+        </Row>
       )}
       {/* v3 (WRAP-2) froze the day's news, and every version since: «روز خبر: CPI 16:00», his time. Unknown is said so. */}
       {'news' in facts && (

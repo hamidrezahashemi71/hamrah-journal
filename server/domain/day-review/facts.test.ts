@@ -24,7 +24,7 @@ const setup = (id: string, items: readonly string[]): Setup => ({
 const input = (over: Partial<DayReviewInput> = {}): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [setup('SP2L@1.0', ['1', '2'])], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [],
-  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, levelMoves: {}, ...over,
+  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, ...over,
 })
 
 const trade = (over: Partial<Card> = {}): Card => makeTradeCard(ACCOUNT, { day: DAY, ...over })
@@ -207,11 +207,13 @@ describe('a trade’s stop and target moves', () => {
 describe('whether a day has changed since its snapshot', () => {
   const one = trade({ plan_adherence: 'YES', mt5_position_ticket: 'POSITION:14178684' })
   const frozen = dayFacts(input({ cards: [one] }))
-  /** The facts as a version before v4 held them: no `moves` on any row (STOP-HIST-1). */
-  const beforeMoves = JSON.parse(JSON.stringify(frozen, (key, value: unknown) => (key === 'moves' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
+  /** The facts as a version before v4 held them: no `moves` on any row (STOP-HIST-1), and no `mood` (FIELD-1F, v5). */
+  const beforeMoves = JSON.parse(JSON.stringify(frozen, (key, value: unknown) => (key === 'moves' || key === 'mood' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
+  /** The facts as v4 held them: the moves, and no `mood`. */
+  const beforeMood = JSON.parse(JSON.stringify({ ...frozen, mood: undefined })) as Omit<typeof frozen, 'facts_version'>
 
   it('is no for the same day computed again, whatever order its keys come in', () => {
-    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, facts_version: frozen.facts_version })) as typeof frozen
+    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, facts_version: frozen.facts_version })) as typeof frozen
     expect(factsDiffer(frozen, dayFacts(input({ cards: [one] })))).toBe(false)
     expect(factsDiffer(frozen, reordered)).toBe(false)
   })
@@ -238,6 +240,26 @@ describe('whether a day has changed since its snapshot', () => {
     expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 3 }).success).toBe(false)
   })
 
+  /** FIELD-1F (D-617): a v4 snapshot, stored before the day had its moods, is compared with what v4 held. */
+  it('is no for a v4 snapshot of the same day, a mood set since too — and refuses a v4 snapshot that carries moods', () => {
+    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...beforeMood, facts_version: 4 })))
+    expect(v4.facts_version).toBe(4)
+    expect(factsDiffer(v4, dayFacts(input({ cards: [one] })))).toBe(false)
+    expect(factsDiffer(v4, dayFacts(input({ cards: [one], moods: [{ mood: 'TIRED', at: `${DAY}T09:00:00.000Z`, note: null }] })))).toBe(false)
+    expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 4 }).success).toBe(false)
+  })
+
+  it('freezes the day’s moods in the order set, and is yes when they differ from the ones frozen', () => {
+    const calm = { mood: 'CALM' as const, at: `${DAY}T05:00:00.000Z`, note: 'خواب خوب' }
+    const greedy = { mood: 'GREEDY' as const, at: `${DAY}T08:20:00.000Z`, note: null }
+    expect(dayFacts(input()).mood).toEqual({ changes: [] })
+    const withMoods = dayFacts(input({ cards: [one], moods: [calm, greedy] }))
+    expect(withMoods.mood).toEqual({ changes: [calm, greedy] })
+    expect(factsDiffer(withMoods, dayFacts(input({ cards: [one], moods: [calm, greedy] })))).toBe(false)
+    expect(factsDiffer(withMoods, dayFacts(input({ cards: [one], moods: [calm] })))).toBe(true)
+    expect(factsDiffer(frozen, withMoods)).toBe(true)
+  })
+
   /** The recorder's lines reach the journal when the guard reads them, or by his backfill: not his edit of the day. */
   it('is no when only a trade’s stop moves have arrived since', () => {
     const moved = { 'POSITION:14178684': [{ level: 'SL' as const, broker_time: `${DAY}T12:31:00`, price_scale: 100, to_scaled: 439_100 }] }
@@ -256,7 +278,7 @@ describe('whether a day has changed since its snapshot', () => {
     const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
-    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(4)
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(5)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {

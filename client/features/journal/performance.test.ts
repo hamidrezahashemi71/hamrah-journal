@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { currencySymbol } from '../../design/Money.tsx'
-import { changeTone, plainPercent, signedPercent } from './performance.ts'
+import { changeTone, signedPercent } from './performance.ts'
 
 describe('signedPercent', () => {
   it.each([
@@ -12,13 +12,6 @@ describe('signedPercent', () => {
     [-10_000, '−100.00%'],
   ])('%i bp reads %s, the sign in front', (bp, text) => {
     expect(signedPercent(bp)).toBe(text)
-  })
-})
-
-describe('plainPercent', () => {
-  it('reads two decimals with no sign', () => {
-    expect(plainPercent(118)).toBe('1.18%')
-    expect(plainPercent(0)).toBe('0.00%')
   })
 })
 

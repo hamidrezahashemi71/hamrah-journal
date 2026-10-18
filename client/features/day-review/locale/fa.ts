@@ -81,6 +81,10 @@ const words: Words<typeof en> = {
     contextUnset: 'تعیین نشده',
     // §64 — «روز خبر» is his own word (WRAP-2); the two answers beside it are PROPOSED.
     news: 'روز خبر',
+    // §73 — PROPOSED (FIELD-1F): his words, and the sequence read right to left.
+    mood: 'حال و هوا',
+    moodUnset: 'ثبت نشده',
+    moodArrow: ' ← ',
     newsNone: 'نه',
     newsUnknown: 'نامعلوم — تقویم این روز را پوشش نمی‌داد',
     time: 'ورودها',

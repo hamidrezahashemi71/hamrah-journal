@@ -14,6 +14,8 @@ const words = {
   startup: 'Seen at startup',
   /** The closing deal's stop — shown, never used for risk. */
   atClose: 'Stop at close',
+  /** The closing deal's target — the close line's second value, named whole (§72 Q3). */
+  targetAtClose: 'Target at close',
   atCloseNote: 'may differ from the stop when set',
   stop: 'SL',
   target: 'TP',

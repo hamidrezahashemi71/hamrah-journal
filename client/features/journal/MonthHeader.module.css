@@ -25,6 +25,7 @@
   grid-template-areas:
     'nav'
     'context'
+    'history'
     'tile'
     'news';
   row-gap: var(--space-2);
@@ -54,11 +55,18 @@
   color: var(--text-secondary);
 }
 
-/* The call's row: as tall as the toggle before the account has loaded too, so its arrival moves nothing. */
+/* The two rows before the account has loaded (`HeaderCalls` draws them after): at their heights, so its arrival moves nothing. */
 .contextRow {
   grid-area: context;
   min-width: 0;
   min-block-size: 26px;
+}
+
+.historyRow {
+  grid-area: history;
+  margin-block-start: calc(-1 * var(--space-2));
+  font-size: var(--text-xs);
+  min-block-size: 1lh;
 }
 
 /* The balance sits at the trailing edge, above where the rail runs, so the eye finds it in the
@@ -135,7 +143,7 @@
   color: var(--text-secondary);
 }
 
-/* «شروع از» and «از سقف»: muted, a step below the figure, one line each. */
+/* «شروع از»: muted, a step below the figure, one line («از سقف» left the tile in FIELD-1F, D-611). */
 .line {
   font-size: var(--text-xs);
   color: var(--text-secondary);

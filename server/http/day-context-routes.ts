@@ -2,7 +2,6 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
-import { maySetContext } from '../../shared/day-context/may-set.ts'
 import { bucketRows, suggestion, type ClosedTrade } from '../../shared/day-context/v2.ts'
 import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
@@ -16,15 +15,16 @@ import { listLiveCardsFrom } from '../repository/card-batch.ts'
 import { addDayContext, listDayContexts, listDayContextsBetween } from '../repository/day-contexts.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { isTrade } from '../domain/day-review/input.ts'
-import { accountBrokerDay } from './account-broker-day.ts'
+import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 
 /**
  * **«کانتکست روز» — the day's context, read and set** (CTX-1, D-559).
  *
- * - **Only the current broker day takes a call** (`maySetContext`, owner's ruling): the account's broker day by its
- *   measured clock; his own local day for an account bound to no login — it still sizes in the calculator, and its
- *   "today" is his. A login whose clock was never measured has no broker day yet, and is refused (`NO_CLOCK`): a call
- *   filed under his day would be one the guard, which reads by the broker's day, never sees (`data-integrity-reviewer`).
+ * - **Only the current broker day takes a call** (`headerCallVerdict`, owner's ruling — the mood's rule too, D-613): the
+ *   account's broker day by its measured clock; his own local day for an account bound to no login — it still sizes in
+ *   the calculator, and its "today" is his. A login whose clock was never measured has no broker day yet, and is refused
+ *   (`NO_CLOCK`): a call filed under his day would be one the guard, which reads by the broker's day, never sees
+ *   (`data-integrity-reviewer`).
  * - **A change is a new row**: the earlier call stays, because a fill made before it is judged by it.
  * - The instant is the server's own clock at the request, never one the browser sends.
  */
@@ -33,17 +33,8 @@ export const DAY_CONTEXT_PATH = '/api/day-context'
 const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
 
 export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
-  /** Null: bound to a login whose clock was never measured — no broker day to name. */
-  const currentDay = (account: Account, instant: Date): string | null =>
-    account.mt5_account_number === null ? localDay(instant) : accountBrokerDay(db, account, instant)
-
-  const verdictOf = (account: Account, day: string, instant: Date): 'OK' | 'NOT_TODAY' | 'NO_CLOCK' => {
-    const today = currentDay(account, instant)
-    return today === null ? 'NO_CLOCK' : maySetContext(day, today)
-  }
-
   const viewOf = (account: Account, day: string, instant: Date): DayContextsView => {
-    const verdict = verdictOf(account, day, instant)
+    const verdict = headerCallVerdict(db, account, day, instant)
     return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict }
   }
 
@@ -76,7 +67,7 @@ export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; 
       const account = getAccount(db, c.req.valid('param').id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const instant = now()
-      return c.json(viewOf(account, currentDay(account, instant) ?? localDay(instant), instant))
+      return c.json(viewOf(account, headerCallDay(db, account, instant) ?? localDay(instant), instant))
     })
     .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
       const { id, day } = c.req.valid('param')
@@ -89,7 +80,7 @@ export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; 
       const account = getAccount(db, id)
       if (account === null) return c.json({ error: 'not found' } as const, 404)
       const instant = now()
-      const verdict = verdictOf(account, day, instant)
+      const verdict = headerCallVerdict(db, account, day, instant)
       if (verdict !== 'OK') return c.json({ refused: verdict } as const, 409)
       const input = c.req.valid('json')
       addDayContext(db, { id: newId(), account_id: account.id, day, context: input.context, set_at: nowIsoWithOffset(instant), note: input.note })

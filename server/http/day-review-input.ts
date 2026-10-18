@@ -8,6 +8,7 @@ import { listAlertsOfBrokerDay } from '../repository/alert-events.ts'
 import { listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
+import { listDayMoods } from '../repository/day-moods.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listLevelMoves } from '../repository/level-moves.ts'
@@ -61,6 +62,7 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     lock: getLockDay(db, accountId, day),
     settings: getGuardSettings(db, accountId),
     contexts: listDayContexts(db, accountId, day),
+    moods: listDayMoods(db, accountId, day),
     news,
     levelMoves: movesByPosition(listLevelMoves(db, accountId, named(trades.map((trade) => trade.mt5_position_ticket)))),
   }

@@ -108,8 +108,10 @@ const en = {
     reminders: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'reminder')), '.'),
     /** FIELD-1D — `FARSI_COPY_REVIEW.md` §71, PROPOSED: his tags, archived ones too (rule 6). */
     tags: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'tag')), '.'),
-    /** FIELD-1E — `FARSI_COPY_REVIEW.md` §72, PROPOSED: the edits in its cards' history (rule 6). */
+    /** FIELD-1E — `FARSI_COPY_REVIEW.md` §72, APPROVED 2026-10-18: the edits in its cards' history (rule 6). */
     revisions: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded edit')), ' from its cards’ history.'),
+    /** FIELD-1F — `FARSI_COPY_REVIEW.md` §73, PROPOSED: every mood he set (rule 6). */
+    moods: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded mood')), '.'),
     error: 'Could not delete the account.',
   },
 }

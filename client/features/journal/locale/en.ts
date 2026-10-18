@@ -24,8 +24,12 @@ const en = {
     /** The tile's figures (HEADER-1, D-558, §62). */
     change: 'Change since the start, deposits and withdrawals left out',
     start: 'Started at',
-    fromPeak: 'From peak',
-    peakOn: (day: string, jalali: string): string => `Peak: end of ${day} (${jalali})`,
+    /** The header's two histories (FIELD-1F, D-614) — §73, PROPOSED. */
+    contextHistory: 'Context history',
+    moodHistory: 'Mood',
+    all: (count: number): string => `All (${String(count)})`,
+    allContext: (day: string): string => `Every context change — ${day}`,
+    allMood: (day: string): string => `Every mood change — ${day}`,
     /** The tile's eye (FIELD-1A, D-576) — §68, **APPROVED 2026-10-18**. */
     hideBalance: 'Hide balance',
     showBalance: 'Show balance',

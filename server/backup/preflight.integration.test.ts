@@ -111,6 +111,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_card_tags_1: 'one row per (card, tag) — the tag loop',
   // 0037 (FIELD-1E). In `journal.json`, pre-flighted by `revisionIssues` (backup-revisions.ts); `id` is the rowid, no index.
   uq_card_revisions_card_seq: 'one revision per (card, seq) — the revision loop',
+  // 0038 (FIELD-1F). In `journal.json`, pre-flighted by `moodIssues` (backup-day-calls.ts); a day's several moods are its design.
+  sqlite_autoindex_day_moods_1: 'day_moods.id — the mood loop, one id once',
 }
 
 function uniqueIndexes(): string[] {

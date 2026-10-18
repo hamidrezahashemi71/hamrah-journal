@@ -1,13 +1,13 @@
 import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import type { Resource } from '../../app/useResource.ts'
+
 import { currentContext } from '../../../shared/day-context/alignment.ts'
-import { CONTEXT_NOTE_MAX, type DayContext, type DayContextValue } from '../../../shared/schemas/day-context.ts'
+import { CONTEXT_NOTE_MAX, type DayContext, type DayContextsView, type DayContextValue } from '../../../shared/schemas/day-context.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import { setDayContext } from './api.ts'
-import { historyLine } from './history.ts'
 import { DAY_CONTEXT_WORDS } from './locale/index.ts'
-import { useDayContext } from './useDayContext.ts'
 import styles from './ContextToggle.module.css'
 
 const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
@@ -16,16 +16,16 @@ const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
  * **«کانتکست روز» beside the balance tile** (CTX-1, D-559): صعودی / نزولی / رنج, one press and an optional reason.
  *
  * - **Unset is a state of its own** — «تعیین نشده», weighted 1.00 and said beside every size — never a default call.
- * - **A change is a second call**: the earlier stays, and the day's calls read as a line «نزولی 08:10 → رنج 09:43».
+ * - **A change is a second call**: the earlier stays. The day's calls are «تاریخچهٔ کانتکست ▸» under the row
+ *   (`HeaderCalls`, FIELD-1F) — the status line shows the call in force and its reason only (owner's answer Q2).
  * - **Only the current day takes one** (the server judges, `refused`): a past day shows its calls, and no buttons.
  * - Esc leaves the note only while it is empty (rule UX-2); Enter sets it.
  * - **One line, never wrapping** (BUG-2, D-569): whatever follows the choices — unset, the calls, the reason, why a day
  *   takes none, a failed save — shares one status line, cut with an ellipsis and whole in its tooltip. Only the reason
  *   being typed takes a second line, while he types it (owner, 2026-10-15).
  */
-export function ContextToggle({ accountId, day }: { accountId: string; day: string }) {
+export function ContextToggle({ accountId, day, calls }: { accountId: string; day: string; calls: Resource<DayContextsView | null> }) {
   const words = useWords(DAY_CONTEXT_WORDS)
-  const calls = useDayContext(accountId, day)
   const [choosing, setChoosing] = useState<DayContextValue | null>(null)
   const [note, setNote] = useState('')
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
@@ -69,7 +69,6 @@ export function ContextToggle({ accountId, day }: { accountId: string; day: stri
       <StatusLine>
         {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
         {current === null && <span>{words.unset}</span>}
-        {rows.length > 1 && <span data-context-history>{historyLine(rows, words.context)}</span>}
         {current !== null && current.note !== '' && <bdi dir="auto">{current.note}</bdi>}
         {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span>{words.pastDay}</span>}
         {calls.data?.refused === 'NO_CLOCK' && <span data-context-no-clock>{words.noClock}</span>}

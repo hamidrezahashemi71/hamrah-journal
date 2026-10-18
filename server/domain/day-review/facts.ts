@@ -25,6 +25,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     context: { changes: input.contexts.map(({ context, set_at, note }) => ({ context, set_at, note })), final: input.contexts.at(-1)?.context ?? null },
     // WRAP-2 (D-566): the releases that made it a news day, at his time — a release he set aside is not one of them.
     news: input.news.state === 'unknown' ? { state: 'unknown' } : { state: 'known', events: newsOf(input.news).map(({ name, currency, at }) => ({ name, currency, at })) },
+    // FIELD-1F (D-617): every mood of the day in the order set — his own record, compared as the context is.
+    mood: { changes: input.moods.map(({ mood, at, note }) => ({ mood, at, note })) },
   }
 }
 
@@ -47,10 +49,12 @@ export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   // A snapshot of an older version is compared with what that version held (CTX-1): a v1 snapshot has no context, and
   // the facts now are read as v1 for it — so a new version alone never marks every reviewed day as changed.
   if (stored.facts_version === 1) {
-    return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined }) // JSON drops the undefined key
+    return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined, mood: undefined }) // JSON drops the undefined keys
   }
-  // v2 and v3: what they hold that v4 adds — `news`, each trade's `moves` — is not an edit, below.
-  return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version })
+  // v2 to v4: what they hold that v4 adds — `news`, each trade's `moves` — is not an edit, below; and v5's `mood` they never
+  // held, so it is read away for them (FIELD-1F) — a mood set after an older snapshot does not mark that review changed.
+  if (stored.facts_version < 5) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, mood: undefined })
+  return canonical(stored) !== canonical(now)
 }
 
 const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves'])

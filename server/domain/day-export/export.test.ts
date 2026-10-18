@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { CARD_KINDS } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
-import type { DayReview, DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
+import { StoredDayFactsSchema, type DayReview, type DayReviewSnapshot } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { DEFAULT_EXPORT_ROOT, resolveExportRoot } from '../../db/paths.ts'
 import { INSTANT, makeCard, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../../test-support/fixtures.ts'
@@ -25,7 +25,7 @@ const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_pe
 const input = (over: Partial<DayReviewInput>): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [SETUP], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [], alerts: [], lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, levelMoves: {}, ...over,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, ...over,
 })
 
 describe('the names an export is filed by', () => {
@@ -176,7 +176,7 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, localTime: (at) => `L${at.slice(0, 16)}`, review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, localTime: (at) => `L${at.slice(0, 16)}`, review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
 
@@ -211,6 +211,27 @@ describe('day.md', () => {
     expect(withCalls).toContain('The day ended as range. Every call he made, in order (n=2):')
     expect(withCalls).toContain(`- down, set ${DAY}T08:10:00+03:30 — his reason: زیر سقف دیروز\n- range, set ${DAY}T09:43:00+03:30\n`)
     expect(withCalls.indexOf('## Day context')).toBeLessThan(withCalls.indexOf('## Review'))
+    // FIELD-1F (owner's answer Q5): the calls on one line, at his time.
+    expect(withCalls).toContain(`- range, set ${DAY}T09:43:00+03:30\n\nSequence: down 08:10 → range 09:43\n`)
+    expect(text).not.toContain('Sequence:')
+  })
+
+  /** FIELD-1F (D-616): «حال و هوا» — English heading, his Farsi in brackets, every change at his time with its note. */
+  it('says the day had no mood, and a day with moods lists each in order with its note — and the frozen line in the review', () => {
+    expect(text).toContain('## Mood (حال و هوا)\n\nNot recorded (ثبت نشده): he set no mood this day.\n')
+    expect(text).toContain('- Mood: not recorded (changes n=0).')
+    const moods = [
+      { mood: 'CALM' as const, at: `${DAY}T05:05:00.000Z`, note: 'خواب خوب' },
+      { mood: 'IMPATIENT' as const, at: `${DAY}T09:12:00.000Z`, note: null },
+    ]
+    const withMoods = dayMarkdown({ ...base, moods, snapshot: { ...snapshot, facts: { ...facts, mood: { changes: moods } } } })
+    expect(withMoods).toContain('## Mood (حال و هوا)\n\nEvery change he set, in order (n=2):\n\n- 05:05 · calm (آرام/متمرکز) — note: خواب خوب\n- 09:12 · impatient (بی‌قرار/عجول)\n')
+    expect(withMoods).toContain('- Mood: calm → impatient (changes n=2).')
+    expect(withMoods.indexOf('## Day context')).toBeLessThan(withMoods.indexOf('## Mood'))
+    expect(withMoods.indexOf('## Mood')).toBeLessThan(withMoods.indexOf('## Review'))
+    // A snapshot from before v5 froze no mood, and the review's list says nothing of one.
+    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 4, mood: undefined })))
+    expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v4 } })).not.toContain('- Mood:')
   })
 
   /** WRAP-2 (D-566): «روز خبر: CPI 16:00» — in the header as the calendar reads it now, in the review as it was frozen. */

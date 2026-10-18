@@ -41,6 +41,7 @@ const MIRRORED: readonly (readonly [string, Label, Label])[] = [
   ['mt5_broker_time', FIELD_LABELS.mt5_broker_time, both(BROKER_FACTS_WORDS, (w) => w.brokerTime)],
   ['amount_minor', FIELD_LABELS.amount_minor, both(BALANCE_KIND_WORDS, (w) => w.amount)],
   ['close_stop_scaled', FIELD_LABELS.close_stop_scaled, both(STOP_WORDS, (w) => w.atClose)],
+  ['close_target_scaled', FIELD_LABELS.close_target_scaled, both(STOP_WORDS, (w) => w.targetAtClose)],
   ['pyramid_id', FIELD_LABELS.pyramid_id, both(PYRAMID_WORDS, (w) => w.pyramid)],
   ['leg_index', FIELD_LABELS.leg_index, both(PYRAMID_WORDS, (w) => w.leg)],
   ['setup_id', FIELD_LABELS.setup_id, both(REVIEW_WORDS, (w) => w.setup.label)],

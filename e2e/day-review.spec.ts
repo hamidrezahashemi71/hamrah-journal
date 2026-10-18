@@ -21,6 +21,8 @@ import { accountOnPage, todayAndYesterday } from './journal-api.ts'
 const FACTS = dayFacts({
   day: '2026-10-12', cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [],
+  // Two moods (FIELD-1F): the review freezes the sequence, read-only.
+  moods: [{ mood: 'CALM', at: '2026-10-12T05:05:00.000Z', note: 'خواب خوب' }, { mood: 'IMPATIENT', at: '2026-10-12T09:12:00.000Z', note: null }],
   // A news day (WRAP-2): the review freezes it as «روز خبر», at his time.
   news: { state: 'known', events: [{ value_id: '1', name: 'CPI', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: '2026-10-12T16:00:00+03:30', ignored: false }] },
   levelMoves: {},
@@ -120,6 +122,8 @@ test('a review is written from a draft that survives a reload and a failed save,
   // Every version since v2 keeps its context row, and v3 adds the day's news (WRAP-2; the data-integrity review's catch).
   await expect(form.locator('[data-review-fact="context"]')).toContainText('Not set')
   await expect(form.locator('[data-review-fact="news"]')).toContainText('CPI 16:00')
+  // v5 (FIELD-1F) adds the day's moods: one read-only line, the sequence in order, each at his time.
+  await expect(form.locator('[data-review-fact="mood"]')).toHaveText(/^MoodCalm\/focused \d\d:\d\d → Restless\/impatient \d\d:\d\d$/)
   await expect(form.locator('[data-review-previous]')).toContainText('Set on 2026-10-11 for the next day: فقط SP2L')
   await form.getByLabel('Best thing today').fill('منتظر ستاپ ماندم')
   await form.getByLabel('Discipline, 1 to 5').selectOption('4')

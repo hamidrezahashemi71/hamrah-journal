@@ -34,6 +34,14 @@ export function StopLines({ card, instruments }: { card: Card; instruments: read
       {line.target !== null && <span>{words.target} {price(line.target)}</span>}
     </>
   )
+  // The close line names each value whole — «حد ضرر هنگام بستن · حد سود هنگام بستن» (§72 Q3, D-610), as the history does.
+  const closePair = (line: Extract<StopLine, { line: 'startup' | 'close' }>): ReactNode => (
+    <>
+      {line.stop !== null && <span><span className={styles.label}>{words.atClose}</span> {price(line.stop)}</span>}
+      {line.stop !== null && line.target !== null && <span aria-hidden="true">·</span>}
+      {line.target !== null && <span><span className={styles.label}>{words.targetAtClose}</span> {price(line.target)}</span>}
+    </>
+  )
 
   return (
     <ul className={styles.lines} data-stop-lines>
@@ -49,8 +57,7 @@ export function StopLines({ card, instruments }: { card: Card; instruments: read
             </>
           ) : (
             <>
-              <span className={styles.label}>{line.line === 'startup' ? words.startup : words.atClose}</span>
-              {pair(line)}
+              {line.line === 'startup' ? <><span className={styles.label}>{words.startup}</span>{pair(line)}</> : closePair(line)}
               {line.line === 'close' && <span className={styles.note}>{words.atCloseNote}</span>}
             </>
           )}

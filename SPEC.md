@@ -231,6 +231,22 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   `revisions` column; backups carry the table; the account's delete counts the edits.
 > - **Still OUT**: restoring, comparing or applying any revision; statistics over the history; a history of tags,
 >   stars or reminders; a history screen beyond the card's own accordion.
+>
+> **FIELD-1F (owner's brief and plan-dialog answers, 2026-10-18; D-610…D-619)** — the header's mood, its context's
+> history, and «از سقف» off the tile. Journal-side only: no recorder, no connector, nothing placed. One migration, 0038.
+> A **mood log** enters scope, narrowly (scope-warden's wording): an append-only record of how he says he feels.
+> - **IN**: `day_moods` — one of eight fixed moods (آرام/متمرکز، مطمئن، بی‌قرار/عجول، مردد/ترسیده، حریص/FOMO،
+>   عصبانی/انتقام‌جو، خسته، بی‌حوصله), an optional note of one line ≤ 80 characters, the instant in UTC; set for the
+>   current broker day only, by the context's rule; every change a new row; the mood in force again writes nothing.
+> - **IN**: a chip at the end of the context row (icon and name; the icon alone on a phone), and under the row two
+>   collapsed histories — «تاریخچهٔ کانتکست ▸» and «حال و هوا ▸» — the latest three each, newest first, «همه (N)» for
+>   the day's list; `day.md` a `## Mood (حال و هوا)` section and the context's `Sequence:` line; the review's facts
+>   version 5 one read-only line «حال و هوا: …»; backups carry the table; the account's delete counts the moods.
+> - **IN**: the tile without «از سقف». The peak and the drawdown are still computed and returned (D-558); rule 15c and
+>   w_dd never read them.
+> - **Still OUT**: statistics, analytics or charts over moods, and any join of mood with results (§7's, behind its own
+>   ruling); an editable or deletable mood; moods of his own making; mood reminders or alerts; any effect of a mood on
+>   a guard, a warning or a size. "Undo history" and the fixed hashtags are not touched.
 
 ### The advisory-only rule — the one home of this rule
 

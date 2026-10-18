@@ -2,6 +2,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
+import type { DayMood } from '../../../shared/schemas/day-mood.ts'
 import { holdsScenario } from '../../../shared/card-kinds/link.ts'
 import type { AiSource } from '../../../shared/schemas/ai-source.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
@@ -47,6 +48,8 @@ export interface DayReviewInput {
   readonly settings: Pick<GuardSettings, 'allowed_from_minute' | 'allowed_to_minute'>
   /** The day's context calls, in the order he made them (CTX-1, `day_contexts`). */
   readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
+  /** The day's moods, in the order he set them (FIELD-1F, `day_moods`). */
+  readonly moods: readonly Pick<DayMood, 'mood' | 'at' | 'note'>[]
   /** The day's news, as the recorder's calendar reads it now (WRAP-2). */
   readonly news: NewsDay
   /** Each of the day's positions' stop and target moves, keyed by ticket (STOP-HIST-1, `position_level_moves`). */

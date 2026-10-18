@@ -19,8 +19,3 @@ export function signedPercent(bp: number): string {
   const sign = bp > 0 ? '+' : bp < 0 ? '−' : ''
   return `${sign}${formatScaled(Math.abs(bp), BP_PER_PERCENT)}%`
 }
-
-/** A fall from the high, unsigned: it is a distance, and `0.00%` is a new high. */
-export function plainPercent(bp: number): string {
-  return `${formatScaled(bp, BP_PER_PERCENT)}%`
-}

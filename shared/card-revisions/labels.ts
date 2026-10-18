@@ -67,7 +67,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   startup_stop_scaled: { fa: 'حد ضرر دیده‌شده هنگام روشن شدن ثبت‌کننده', en: 'SL seen at startup' },
   startup_target_scaled: { fa: 'حد سود دیده‌شده هنگام روشن شدن ثبت‌کننده', en: 'TP seen at startup' },
   close_stop_scaled: { fa: 'حد ضرر هنگام بستن', en: 'Stop at close' },
-  close_target_scaled: { fa: 'حد سود هنگام بستن', en: 'Target at close' }, // PROPOSED (the card's line says «حد ضرر» for both)
+  close_target_scaled: { fa: 'حد سود هنگام بستن', en: 'Target at close' },
   pyramid_id: { fa: 'پیرامید', en: 'Pyramid' },
   leg_index: { fa: 'پله', en: 'Leg' },
   setup_id: { fa: 'ستاپ', en: 'Setup' },

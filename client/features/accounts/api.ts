@@ -25,6 +25,8 @@ export interface AccountChildCounts {
   tags: number
   /** The edits in its cards' history (0037), counted in saves after each card's creation (rule 6, FIELD-1E). */
   revisions: number
+  /** His moods (0038), every one he set: they go with the account (rule 6, FIELD-1F plan dialog Q7). */
+  moods: number
 }
 
 export interface AccountInput {

@@ -5,12 +5,14 @@ import { formatMinorForInput } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
+import type { DayMood } from '../../../shared/schemas/day-mood.ts'
 import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { setupName, sourceText } from './csv.ts'
 import { historyLines } from './history-text.ts'
+import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { movesLine } from './moves-text.ts'
 
 const HUNDREDTHS = 100
@@ -33,6 +35,8 @@ export interface DayExport {
   readonly setups: readonly Setup[]
   /** The day's context calls, in the order he made them (CTX-1) — read now, as the cards are. */
   readonly contexts: readonly Pick<DayContext, 'context' | 'set_at' | 'note'>[]
+  /** The day's moods, in the order he set them (FIELD-1F) — read now, as the contexts are. */
+  readonly moods: readonly Pick<DayMood, 'mood' | 'at' | 'note'>[]
   /** The day's news as the calendar reads it now (WRAP-2) — the header's line, beside the frozen one in the review. */
   readonly news: NewsFact
   /** Each trade's stop and target moves, by card id — the facts' own rows, computed now as the cards are (STOP-HIST-1). */
@@ -71,7 +75,8 @@ export function dayMarkdown(input: DayExport): string {
     '> - One day is not a pattern: draw no rate and no trend from this file alone.',
     '> - Every number you state must match a number written here.',
     '',
-    ...contextSection(input.contexts),
+    ...contextSection(input.contexts, input.localTime),
+    ...moodSection(input.moods, input.localTime),
     ...reviewSection(input),
     '## Cards, in time order',
     '',
@@ -90,10 +95,10 @@ const CONTEXT_WORDS = { UP: 'up', DOWN: 'down', RANGE: 'range' } as const
 const callLine = (call: Pick<DayContext, 'context' | 'set_at' | 'note'>): string =>
   `- ${CONTEXT_WORDS[call.context]}, set ${call.set_at}${call.note === '' ? '' : ` — his reason: ${call.note}`}`
 
-function contextSection(contexts: DayExport['contexts']): string[] {
+function contextSection(contexts: DayExport['contexts'], localTime: DayExport['localTime']): string[] {
   if (contexts.length === 0) return ['## Day context', '', 'Not set: he gave this day no context, so no position was weighted by one.', '']
   const final = contexts.at(-1)
-  return ['## Day context', '', `The day ended as ${final === undefined ? 'not set' : CONTEXT_WORDS[final.context]}. Every call he made, in order (n=${String(contexts.length)}):`, '', ...contexts.map(callLine), '']
+  return ['## Day context', '', `The day ended as ${final === undefined ? 'not set' : CONTEXT_WORDS[final.context]}. Every call he made, in order (n=${String(contexts.length)}):`, '', ...contexts.map(callLine), '', sequenceLine(contexts, CONTEXT_WORDS, localTime), '']
 }
 
 function reviewSection({ review, snapshot, changedAfterReview, currency }: DayExport): string[] {
@@ -142,6 +147,7 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     ...(facts.facts_version === 1 ? [] : [`- Day context: ${facts.context.final === null ? 'not set' : CONTEXT_WORDS[facts.context.final]} (calls n=${String(facts.context.changes.length)}).`]),
     // v3 (WRAP-2) froze the day's news, and every version since; an older snapshot says nothing of it.
     ...('news' in facts ? [`- ${newsLine(facts.news)}`] : []),
+    ...moodFactLines(facts), // v5 (FIELD-1F)
   ]
 }
 

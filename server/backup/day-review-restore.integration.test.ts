@@ -31,7 +31,7 @@ const NOW = new Date('2026-10-27T10:00:00+03:30')
 const DAY = '2026-10-12'
 const FACTS = dayFacts({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
-  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], news: { state: 'unknown' }, levelMoves: {},
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {},
 })
 
 const reviewOf = (accountId: string, over: Partial<DayReview> = {}): DayReview => ({
@@ -43,7 +43,7 @@ const snapshotOf = (reviewId: string, over: Partial<DayReviewSnapshot> = {}): Da
 })
 
 /** The same day's facts as a v2 snapshot froze them, before the day had its news (WRAP-2). */
-const FACTS_V2 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...FACTS, facts_version: 2, news: undefined }, (key, value: unknown) => (key === 'moves' ? undefined : value))))
+const FACTS_V2 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...FACTS, facts_version: 2, news: undefined, mood: undefined }, (key, value: unknown) => (key === 'moves' ? undefined : value))))
 
 /** An account with one review that has been snapshotted twice — first under v2, then under the current version. */
 function journal() {

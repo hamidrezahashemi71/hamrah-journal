@@ -90,9 +90,8 @@ test("the trade's three labelled stop lines are on the card", async ({ page }) =
   await expect(whenSet).toContainText('1 min 53 s without a stop')
   await expect(lines.locator('[data-stop-line="startup"]')).toHaveText('Seen at startupSL 4390.00')
   const atClose = lines.locator('[data-stop-line="close"]')
-  await expect(atClose).toContainText('Stop at close')
-  await expect(atClose).toContainText('SL 4391.00')
-  await expect(atClose).toContainText('TP 4403.54')
+  // Each value named whole on the close line (§72 Q3, D-610).
+  await expect(atClose).toContainText('Stop at close 4391.00·Target at close 4403.54')
   await expect(atClose).toContainText('may differ from the stop when set')
 
   // A trade no sync has filled draws no stop line at all.

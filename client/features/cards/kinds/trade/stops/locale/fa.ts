@@ -15,6 +15,8 @@ const words: Words<typeof en> = {
   withoutStop: (duration: string) => `${duration} بدون حد ضرر`,
   startup: 'دیده‌شده هنگام روشن شدن ثبت‌کننده',
   atClose: 'حد ضرر هنگام بستن',
+  // §72 Q3 — the owner's ruling (D-610): the close line names its target whole, as the history does.
+  targetAtClose: 'حد سود هنگام بستن',
   atCloseNote: 'ممکن است با حد ضرر اولیه فرق داشته باشد',
   stop: 'حد ضرر',
   target: 'حد سود',

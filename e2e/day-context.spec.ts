@@ -52,11 +52,18 @@ test('the day takes a call and a change of it, and the calculator sizes by the c
   await page.getByRole('dialog').getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
 
-  // A change is a second call: the earlier stays, and the day reads as both, each at its time.
+  // A change is a second call: the earlier stays, and the day reads as both, each at its time — in «Context history ▸»,
+  // collapsed until he opens it; the status line shows the call in force and its reason only (FIELD-1F, his answer Q2).
   await toggle.getByRole('button', { name: 'Range' }).click()
   await toggle.locator('[data-context-note]').press('Enter')
   await expect(toggle).toHaveAttribute('data-day-context', 'RANGE')
-  await expect(toggle.locator('[data-context-history]')).toHaveText(/^Down \d\d:\d\d → Range \d\d:\d\d$/)
+  await expect(toggle.locator('[data-context-status]')).not.toContainText('Down')
+  const history = header.locator('[data-history-toggle="context"]')
+  await expect(history).toHaveAttribute('aria-expanded', 'false')
+  await expect(header.locator('[data-history-panel="context"]')).toHaveCount(0)
+  await history.click()
+  await expect(history).toHaveAttribute('aria-expanded', 'true')
+  await expect(header.locator('[data-history-panel="context"] [data-change-row]')).toHaveText([/^\d\d:\d\d · Range$/, /^\d\d:\d\d · Down · below yesterday’s high$/])
 
   const range = await sized()
   expect(range.volume).toBe('0.15')

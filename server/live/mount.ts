@@ -2,6 +2,7 @@ import type { Hono } from 'hono'
 
 import type { Db } from '../db/connection.ts'
 import { DAY_CONTEXT_PATH, dayContextRoutes } from '../http/day-context-routes.ts'
+import { DAY_MOOD_PATH, dayMoodRoutes } from '../http/day-mood-routes.ts'
 import { NEWS_DAYS_PATH, newsDayRoutes } from '../http/news-day-routes.ts'
 import { mountLive } from '../http/live-routes.ts'
 import { PRICE_ALERTS_PATH, priceAlertRoutes } from '../http/price-alert-routes.ts'
@@ -84,6 +85,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
   // The day's context the sizing reads (CTX-1): mounted whether the loop runs or not — the calculator sizes by it too.
   app.route(DAY_CONTEXT_PATH, dayContextRoutes({ db, now: () => new Date(), newId }))
+  // «حال و هوا» (FIELD-1F): beside the context, by its rule for "today" — a journal read and write only.
+  app.route(DAY_MOOD_PATH, dayMoodRoutes({ db, now: () => new Date(), newId }))
   // Which days are news days (WRAP-2): the calendar file read, whether the loop runs or not.
   app.route(NEWS_DAYS_PATH, newsDayRoutes({ db, calendar }))
   // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.

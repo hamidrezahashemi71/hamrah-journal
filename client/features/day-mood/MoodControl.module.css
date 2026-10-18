@@ -1,0 +1,139 @@
+/*
+ * «حال و هوا» (FIELD-1F, D-614, D-615): a compact chip at the end of the context row — no taller than the context's own
+ * choices, so the row keeps its 26 px (BUG-2) — and the menu of eight, drawn as `HeaderMenu`'s so the two read as one
+ * family. The tone colours the icon and the name; the words always name the mood, so it is never colour alone.
+ * Semantic tokens and logical properties only (`palette-use.test.ts`, `logical-properties.test.ts`).
+ */
+
+.mood {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 0;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  max-inline-size: 11rem;
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font: inherit;
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled),
+.chip[data-state='open'] {
+  background: var(--bg-hover);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.readOnly {
+  cursor: default;
+  border-color: var(--border);
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The phone (owner's answer Q1): the icon alone; the name stays in the tooltip and the accessible name. */
+@media (max-width: 30rem) {
+  .name {
+    display: none;
+  }
+}
+
+/* No mood yet: a hollow dot where the icon goes, so the chip is the same size set or not. */
+.dot {
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  margin: 3px;
+  border: 1.5px solid currentColor;
+  border-radius: 50%;
+}
+
+.steady {
+  color: var(--mood-steady);
+}
+
+.heated {
+  color: var(--mood-heated);
+}
+
+.low,
+.unset {
+  color: var(--mood-low);
+}
+
+.error {
+  color: var(--loss);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.menu {
+  z-index: 30;
+  min-inline-size: 17rem;
+  max-inline-size: calc(100vw - 2 * var(--space-4));
+  max-block-size: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+  padding: var(--space-1);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+}
+
+.menuLabel {
+  padding: var(--space-1) var(--space-2);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.note {
+  box-sizing: border-box;
+  inline-size: 100%;
+  margin-block-end: var(--space-1);
+  padding: 2px var(--space-2);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: 28px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  outline: none;
+}
+
+.item[data-highlighted] {
+  background: var(--bg-surface);
+}
+
+.item[data-state='checked'] {
+  font-weight: var(--weight-medium);
+  background: var(--bg-surface);
+}
+

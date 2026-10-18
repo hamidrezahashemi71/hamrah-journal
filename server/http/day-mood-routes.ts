@@ -1,0 +1,58 @@
+import { zValidator } from '@hono/zod-validator'
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import { isSameMood } from '../../shared/day-mood/current.ts'
+import type { Account } from '../../shared/schemas/account.ts'
+import { DayMoodInputSchema, type DayMoodsView } from '../../shared/schemas/day-mood.ts'
+import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
+import type { Db } from '../db/connection.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
+import { headerCallVerdict } from './account-broker-day.ts'
+
+/**
+ * **«حال و هوا» — the day's mood, read and set** (FIELD-1F, D-612, D-613). A journal read and a journal write: nothing
+ * here reaches MetaTrader.
+ *
+ * - **Only the current broker day takes one**, by the context's own rule (`headerCallVerdict`, D-559): a past day shows
+ *   its moods and takes none; a login whose clock was never measured is refused (`NO_CLOCK`).
+ * - **Every change is a new row** (all kept); **the mood already in force writes nothing** — its note too is ignored
+ *   (owner's answer Q3: only the mood is compared). The answer is the day's view either way.
+ * - The instant is the server's own clock at the request, in UTC — never one the browser sends.
+ */
+export const DAY_MOOD_PATH = '/api/day-mood'
+
+const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
+
+export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
+  const viewOf = (account: Account, day: string, instant: Date): DayMoodsView => {
+    const verdict = headerCallVerdict(db, account, day, instant)
+    return { day, rows: listDayMoods(db, account.id, day), refused: verdict === 'OK' ? null : verdict }
+  }
+
+  return new Hono()
+    .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
+      const { id, day } = c.req.valid('param')
+      const account = getAccount(db, id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      return c.json(viewOf(account, day, now()))
+    })
+    .post('/accounts/:id/days/:day', zValidator('param', Params), zValidator('json', DayMoodInputSchema), (c) => {
+      const { id, day } = c.req.valid('param')
+      const account = getAccount(db, id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const instant = now()
+      const verdict = headerCallVerdict(db, account, day, instant)
+      if (verdict !== 'OK') return c.json({ refused: verdict } as const, 409)
+      const { mood, note } = c.req.valid('json')
+      // One transaction: the read that finds the mood in force and the insert after it are one step.
+      db.transaction(() => {
+        if (isSameMood(listDayMoods(db, account.id, day), mood)) return
+        addDayMood(db, { id: newId(), account_id: account.id, broker_day: day, at: instant.toISOString(), mood, note: note === '' ? null : note })
+      })()
+      return c.json(viewOf(account, day, instant))
+    })
+}
+
+export type DayMoodAppType = ReturnType<typeof dayMoodRoutes>

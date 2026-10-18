@@ -54,10 +54,10 @@ const insert = (row: Record<string, unknown>): void => {
 }
 
 describe('0037 on a journal that already exists', () => {
-  it('is the one after 0036, and the last', () => {
+  it('is the one after 0036, and the one before 0038', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0036_owner_tags_and_stars.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0038_day_moods.sql')
   })
 
   it('gives every card a revision 0 equal to initialChanges, card for card — blanks, JSON, CRLF, images and the bin', () => {

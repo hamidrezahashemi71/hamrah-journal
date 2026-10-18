@@ -6,14 +6,14 @@ import type { Account } from '../../../shared/schemas/account.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
-import { ContextToggle } from '../day-context/ContextToggle.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
 import { readBalanceShown, writeBalanceShown } from './balanceShown.ts'
-import { jalaliDayLabel, jalaliMonthRange } from './jalali.ts'
+import { jalaliMonthRange } from './jalali.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
-import { changeTone, plainPercent, signedPercent } from './performance.ts'
+import { HeaderCalls } from './HeaderCalls.tsx'
+import { changeTone, signedPercent } from './performance.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
 import styles from './MonthHeader.module.css'
@@ -25,7 +25,8 @@ import styles from './MonthHeader.module.css'
  * **It sticks** (day 17 §1): the balance and the month row stay on screen down a long day, which is when the
  * number he is trading against matters most.
  *
- * **Four fixed rows, always present** (BUG-2, D-569): the month, «کانتکست روز», the balance tile, «برنامهٔ خبر». No
+ * **Five fixed rows, always present** (BUG-2, D-569; FIELD-1F, D-614): the month, «کانتکست روز» with «حال و هوا», the two
+ * histories' line, the balance tile, «برنامهٔ خبر». No
  * row's place or height follows what the day holds — the calendar under it never moves — save the news strip opened
  * and a call's reason line while he types it, both his own doing. The broker-clock notice is the day panel's since.
  *
@@ -104,8 +105,12 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         important derived number in the app must not look like it is still thinking when it has
         actually given up.
       */}
-      {/* «کانتکست روز» on a row of its own above the tile (CTX-1, BUG-2): every size the calculator and the panel give is weighted by it. */}
-      <div className={styles.contextRow}>{account !== null && <ContextToggle accountId={account.id} day={day} />}</div>
+      {/*
+        «کانتکست روز» and «حال و هوا» on a row of their own above the tile (CTX-1, BUG-2, FIELD-1F), and their histories'
+        line under it: every size the calculator and the panel give is weighted by the context. Before the account has
+        loaded, the two rows stand empty at their heights.
+      */}
+      {account !== null ? <HeaderCalls accountId={account.id} day={day} /> : <><div className={styles.contextRow} data-header-row="context" /><div className={styles.historyRow} data-header-row="history" /></>}
       <div className={styles.balance} data-balance-tile>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
         <span className={styles.titleRow}>
@@ -138,18 +143,14 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
             </span>
           )}
         </span>
+        {/*
+          «شروع از» only. «از سقف» left the tile in FIELD-1F (owner's brief, D-611): display only — the month route still
+          returns D-558's peak and drawdown, and rule 15c / w_dd never read them (they judge `drawdownOf`'s own peak).
+        */}
         {performance !== null && account !== null && (
-          <>
-            <span className={styles.line}>
-              {words.start} {shown ? <Money minor={account.initial_balance_minor} currency={currency} currencyAs="symbol" /> : HIDDEN}
-            </span>
-            <span className={styles.line} {...(shown ? { title: words.peakOn(performance.peak_day, jalaliDayLabel(performance.peak_day)) } : {})} data-account-drawdown>
-              {words.fromPeak} {shown ? <Money minor={performance.drawdown_minor} currency={currency} currencyAs="symbol" /> : HIDDEN}
-              {shown && performance.drawdown_bp !== null && (
-                <span className="tabular" dir="ltr">{' · '}{plainPercent(performance.drawdown_bp)}</span>
-              )}
-            </span>
-          </>
+          <span className={styles.line} data-tile-start>
+            {words.start} {shown ? <Money minor={account.initial_balance_minor} currency={currency} currencyAs="symbol" /> : HIDDEN}
+          </span>
         )}
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>

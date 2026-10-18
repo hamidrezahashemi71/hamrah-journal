@@ -9,7 +9,8 @@ import { todayAndYesterday } from './journal-api.ts'
 /**
  * **Nothing in the day header moves with what the day holds** (BUG-2, owner's screenshots 2026-10-15, D-569).
  *
- * The header is four fixed rows — the month, «کانتکست روز», the balance tile, «برنامهٔ خبر» — and under it «پلن‌های باز»
+ * The header is five fixed rows — the month, «کانتکست روز» with «حال و هوا», the histories' line (FIELD-1F), the balance
+ * tile, «برنامهٔ خبر» — and under it «پلن‌های باز»
  * and the calendar. With a short context history the toggle used to sit beside the tile and with a long one take a
  * row of its own; the news strip existed on a news day only. Each moved the calendar. What is measured here is where
  * the calendar actually lands, in the browser, across what changes from day to day: no call or three, no release, six,
@@ -59,22 +60,33 @@ for (const width of [390, 1280]) {
         const response = await page.request.post(`/api/day-context/accounts/${called}/days/${today}`, { data: { context, note } })
         expect(response.ok(), `the call was set: ${await response.text()}`).toBe(true)
       }
+      // And four moods (FIELD-1F), the last with a long note: neither the chip nor the history line may move a row.
+      for (const [mood, note] of [['CALM', ''], ['IMPATIENT', ''], ['ANGRY', ''], ['TIRED', LONG_REASON.slice(0, 80).trim()]] as const) {
+        const response = await page.request.post(`/api/day-mood/accounts/${called}/days/${today}`, { data: { mood, note } })
+        expect(response.ok(), `the mood was set: ${await response.text()}`).toBe(true)
+      }
 
       const seen: Record<string, number> = {}
       async function measure(label: string, accountId: string, day: NewsDay): Promise<void> {
         news = day
         await openDayOf(page, accountId, today)
         await expect(page.getByRole('region', { name: /پلن‌های باز/ })).toContainText('پلن بازی نیست')
-        await expect(header(page).locator('[data-account-drawdown]')).toBeVisible()
-        if (accountId === called) await expect(header(page).locator('[data-context-history]')).toHaveText(/^نزولی \d\d:\d\d → رنج \d\d:\d\d → صعودی \d\d:\d\d$/)
+        await expect(header(page).locator('[data-tile-start]')).toBeVisible()
+        // The calls and the moods are behind their collapsed buttons; the status line holds the call in force only (Q2).
+        await expect(header(page).locator('[data-history-panel]')).toHaveCount(0)
+        if (accountId === called) {
+          await expect(header(page).locator('[data-context-status]')).not.toContainText('نزولی')
+          await expect(header(page).locator('[data-mood-chip]')).toHaveAttribute('data-day-mood', 'TIRED')
+        }
         if (day.state === 'known' && day.events.length > 0) await expect(header(page).locator('[data-news-plan-toggle]')).toHaveText('و 5 رویداد دیگر')
         await page.waitForLoadState('networkidle')
         seen[label] = (await top(page, '[role="tablist"]')).y
 
-        // The rows, in their order: the month, the call, the tile, the news, the open plans, the calendar.
+        // The rows, in their order: the month, the call, the histories' line, the tile, the news, the open plans, the calendar.
         const rows = [
           await top(page, 'header[data-sticky-bar] h2'),
-          await top(page, '[data-day-context]'),
+          await top(page, '[data-header-row="context"]'),
+          await top(page, '[data-header-row="history"]'),
           await top(page, '[data-balance-tile]'),
           await top(page, '[data-news-plan]'),
           await top(page, 'section[aria-labelledby]'),
@@ -104,7 +116,7 @@ for (const width of [390, 1280]) {
       await page.route('**/api/news-days/**', (route: Route) => route.fulfill({ json: { days: { [today]: { state: 'known', events: [] } } } }))
       const accountId = await accountByApi(page, `Rows choosing ${String(width)}`, NO_RULES)
       await openDayOf(page, accountId, today)
-      await expect(header(page).locator('[data-account-drawdown]')).toBeVisible()
+      await expect(header(page).locator('[data-tile-start]')).toBeVisible()
       await page.waitForLoadState('networkidle')
 
       const where = async (): Promise<{ month: number; context: number; tile: number; calendar: number }> => ({
@@ -126,6 +138,42 @@ for (const width of [390, 1280]) {
       await page.keyboard.press('Escape')
       await expect(header(page).locator('[data-context-note]')).toHaveCount(0)
       expect(await where()).toEqual(resting)
+    })
+
+    /**
+     * **The collapsed header is as tall as before FIELD-1F** (owner's answer Q1): the histories' line takes exactly the
+     * room the tile's «از سقف» line gave back — one tile line's height, and no row gap of its own — and the mood chip sits
+     * inside the context row. Both histories start collapsed; opened, their panels stack under the line, in order.
+     */
+    test('the histories’ line takes the room «از سقف» gave back, the chip stays in its row, and opened panels stack', async ({ page }) => {
+      const { today } = todayAndYesterday()
+      await page.route('**/api/news-days/**', (route: Route) => route.fulfill({ json: { days: { [today]: { state: 'known', events: [] } } } }))
+      const accountId = await accountByApi(page, `Rows histories ${String(width)}`, NO_RULES)
+      await openDayOf(page, accountId, today)
+      await expect(header(page).locator('[data-tile-start]')).toBeVisible()
+      await page.waitForLoadState('networkidle')
+
+      const context = await top(page, '[data-header-row="context"]')
+      const history = await top(page, '[data-header-row="history"]')
+      const start = await top(page, '[data-tile-start]')
+      expect(history.y - context.bottom, 'no row gap above the histories’ line').toBeCloseTo(0, 0)
+      expect(history.bottom - history.y, 'the line is one tile line tall').toBeCloseTo(start.bottom - start.y, 0)
+      const chip = await top(page, '[data-mood-chip]')
+      expect(chip.y).toBeGreaterThanOrEqual(context.y - 0.5)
+      expect(chip.bottom).toBeLessThanOrEqual(context.bottom + 0.5)
+      for (const which of ['context', 'mood']) await expect(header(page).locator(`[data-history-toggle="${which}"]`)).toHaveAttribute('aria-expanded', 'false')
+      await expect(header(page).locator('[data-history-panel]')).toHaveCount(0)
+
+      await header(page).locator('[data-history-toggle="mood"]').click()
+      await header(page).locator('[data-history-toggle="context"]').click()
+      const contextPanel = await top(page, '[data-history-panel="context"]')
+      const moodPanel = await top(page, '[data-history-panel="mood"]')
+      const toggles = await top(page, '[data-history-toggle="context"]')
+      expect(contextPanel.y, 'the panels open under the buttons').toBeGreaterThanOrEqual(toggles.bottom - 0.5)
+      expect(moodPanel.y, 'and stack, the context’s first').toBeGreaterThanOrEqual(contextPanel.bottom - 0.5)
+      expect((await top(page, '[data-balance-tile]')).y, 'the tile is pushed below them').toBeGreaterThanOrEqual(moodPanel.bottom - 0.5)
+      await expect(header(page).locator('[data-history-panel="mood"]')).toHaveText('ثبت نشده')
+      await expect(header(page).locator('[data-history-panel="context"]')).toHaveText('تعیین نشده')
     })
   })
 }

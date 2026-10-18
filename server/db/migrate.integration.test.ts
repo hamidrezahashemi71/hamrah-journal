@@ -53,6 +53,7 @@ describe('migrations', () => {
       'card_tags', // 0036
       'cards',
       'day_contexts', // 0033
+      'day_moods', // 0038
       'day_review_snapshots', // 0031
       'day_reviews', // 0031
       'deleted_card_tickets', // 0022
@@ -114,6 +115,7 @@ describe('migrations', () => {
       'idx_cards_ticket',
       'idx_confirmation_history_definition', // 0027
       'idx_day_contexts_day', // 0033
+      'idx_day_moods_day', // 0038
       'idx_day_review_snapshots_review', // 0031
       'idx_images_card',
       'idx_level_moves_position', // 0034

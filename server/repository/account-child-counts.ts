@@ -1,7 +1,7 @@
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -14,6 +14,7 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * Since 0035 the reminders on his notes, done ones too (FIELD-1C) — never a Telegram skip or a day's mute: the guard's doing.
  * Since 0036 his tags, archived ones too (FIELD-1D, plan dialog Q4) — never a card's tag: a label on a card already counted.
  * Since 0037 the cards' edit history, counted in saves after the creation (FIELD-1E, his brief) — revision 0 is the card.
+ * Since 0038 his moods, every one he set (FIELD-1F, plan dialog Q7) — each is a line he wrote, not a day's state.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -25,7 +26,8 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(DISTINCT day) FROM day_contexts WHERE account_id = @id) AS contexts,
               (SELECT COUNT(*) FROM reminders r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id) AS reminders,
               (SELECT COUNT(*) FROM tags WHERE account_id = @id) AS tags,
-              (SELECT COUNT(*) FROM card_revisions r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id AND r.seq > 0) AS revisions`,
+              (SELECT COUNT(*) FROM card_revisions r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id AND r.seq > 0) AS revisions,
+              (SELECT COUNT(*) FROM day_moods WHERE account_id = @id) AS moods`,
     )
     .get({ id })
   return counts as AccountChildCounts

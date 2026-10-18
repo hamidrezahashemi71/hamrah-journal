@@ -1,0 +1,39 @@
+/*
+ * Two of the month header's fixed rows (FIELD-1F, D-614): «کانتکست روز» with «حال و هوا» at its end, and the line of
+ * the two histories. The grid areas are `MonthHeader.module.css`'s.
+ */
+
+/* The call's row: as tall as the toggle before anything has loaded too, so its arrival moves nothing. */
+.contextRow {
+  grid-area: context;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  min-block-size: 26px;
+}
+
+.contextRow > :first-child {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/*
+ * The histories' line. It takes exactly the room the tile's «از سقف» line gave back: one line of the tile's lines' size,
+ * and no row gap of its own above it — so the collapsed header is as tall as before (BUG-2). Opened panels stack below.
+ */
+.historyRow {
+  grid-area: history;
+  min-inline-size: 0;
+  margin-block-start: calc(-1 * var(--space-2));
+  font-size: var(--text-xs);
+  color: var(--text-faint);
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  block-size: 1lh;
+  white-space: nowrap;
+}

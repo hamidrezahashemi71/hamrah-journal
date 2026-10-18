@@ -10,7 +10,10 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  * shows them at 390px, inside the screen, with the sign of the change in front of its digits in a right-to-left page.
  *
  *   100,000.00 start; +5,303.17 yesterday → peak 105,303.17; −1,000.00 today → 104,303.17
- *   change 4,303.17 / 100,000.00 = 4.30%;   from peak 1,000.00 / 105,303.17 = 0.9496…% → 0.95%
+ *   change 4,303.17 / 100,000.00 = 4.30%
+ *
+ * «از سقف» left the tile in FIELD-1F (D-611): display only. The peak and the drawdown are still the month route's
+ * (`app.integration.test.ts` holds both figures), and the tile no longer draws them.
  */
 
 test.use({ viewport: { width: 390, height: 800 } })
@@ -47,7 +50,7 @@ async function insideTheScreen(target: Locator): Promise<void> {
   expect((box?.x ?? 0) + (box?.width ?? Infinity)).toBeLessThanOrEqual(390)
 }
 
-test('the tile shows the balance, its change with the sign in front, the start and the fall from the peak', async ({ page }) => {
+test('the tile shows the balance, its change with the sign in front and the start — and no «از سقف» line', async ({ page }) => {
   const { today, yesterday } = todayAndYesterday()
   const accountId = await anAccountInFarsi(page, 'Header tile')
   await postCard(page, { account_id: accountId, kind: 'RESULT', day: yesterday, profit_minor: 530_317, loss_minor: 0 })
@@ -64,29 +67,15 @@ test('the tile shows the balance, its change with the sign in front, the start a
   expect(first, 'the + is laid out in front of the digits, at the left').toBeLessThan(last)
 
   await expect(tile).toContainText('شروع از $100,000.00')
-  const drawdown = tile.locator('[data-account-drawdown]')
-  await expect(drawdown).toContainText('از سقف')
-  await expect(drawdown).toContainText('$1,000.00')
-  await expect(drawdown).toContainText('0.95%')
-  await expect(drawdown).toHaveAttribute('title', new RegExp(`سقف: پایان ${yesterday}`))
+  await expect(tile.locator('[data-account-drawdown]')).toHaveCount(0)
+  await expect(tile.locator('[data-balance-tile]')).not.toContainText('از سقف')
+  await expect(tile).not.toContainText('$1,000.00')
 
-  for (const figure of [change, drawdown]) await insideTheScreen(figure)
-})
-
-test('a new high reads 0.00% from the peak', async ({ page }) => {
-  const { today } = todayAndYesterday()
-  const accountId = await anAccountInFarsi(page, 'Header tile high')
-  await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 530_317, loss_minor: 0 })
-  await openDayOf(page, accountId, today)
-
-  const tile = page.locator('header[data-sticky-bar]')
-  await expect(tile).toContainText('$105,303.17')
-  await expect(tile.locator('[data-account-change]')).toHaveText('+5.30%')
-  await expect(tile.locator('[data-account-drawdown]')).toContainText('0.00%')
+  await insideTheScreen(change)
 })
 
 /**
- * **The eye** (FIELD-1A item 4, D-576): the balance, its change and the two lines under it read «••••», this browser
+ * **The eye** (FIELD-1A item 4, D-576): the balance, its change and «شروع از» read «••••», this browser
  * remembers it across a reload, and the tile is as tall hidden as shown — the header's rows never move (BUG-2).
  */
 test('the eye hides the figures, keeps the tile its height, and this browser remembers it', async ({ page }) => {
@@ -106,8 +95,6 @@ test('the eye hides the figures, keeps the tile its height, and this browser rem
   await expect(tile.locator('[data-balance-hidden]')).toHaveText('••••')
   await expect(tile.locator('[data-account-change]')).toHaveText('••••')
   await expect(tile).toContainText('شروع از ••••')
-  await expect(tile.locator('[data-account-drawdown]')).toContainText('از سقف ••••')
-  await expect(tile.locator('[data-account-drawdown]')).not.toHaveAttribute('title', /.+/)
   for (const figure of ['$105,303.17', '$100,000.00', '+5.30%']) await expect(tile).not.toContainText(figure)
   expect((await tile.boundingBox())?.height, 'the tile is as tall hidden as shown').toBe(shownHeight)
 

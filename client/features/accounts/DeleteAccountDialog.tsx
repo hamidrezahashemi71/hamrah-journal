@@ -89,13 +89,14 @@ export function DeleteAccountDialog({
       {counts.data !== null && (
         <>
           {/* An account holding only reviews is not one where "only the account itself is deleted": the reviews' line says it. */}
-          {(counts.data.reviews + counts.data.price_alerts + counts.data.contexts + counts.data.reminders + counts.data.tags === 0 || counts.data.cards > 0 || counts.data.images > 0) && <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>}
+          {(counts.data.reviews + counts.data.price_alerts + counts.data.contexts + counts.data.reminders + counts.data.tags + counts.data.moods === 0 || counts.data.cards > 0 || counts.data.images > 0) && <p className={styles.line}>{words.body(counts.data.cards, counts.data.images)}</p>}
           {counts.data.reviews > 0 && <p className={styles.line} data-delete-reviews>{words.reviews(counts.data.reviews)}</p>}
           {counts.data.price_alerts > 0 && <p className={styles.line} data-delete-price-alerts>{words.priceAlerts(counts.data.price_alerts)}</p>}
           {counts.data.contexts > 0 && <p className={styles.line} data-delete-contexts>{words.contexts(counts.data.contexts)}</p>}
           {counts.data.reminders > 0 && <p className={styles.line} data-delete-reminders>{words.reminders(counts.data.reminders)}</p>}
           {counts.data.tags > 0 && <p className={styles.line} data-delete-tags>{words.tags(counts.data.tags)}</p>}
           {counts.data.revisions > 0 && <p className={styles.line} data-delete-revisions>{words.revisions(counts.data.revisions)}</p>}
+          {counts.data.moods > 0 && <p className={styles.line} data-delete-moods>{words.moods(counts.data.moods)}</p>}
           <p className={styles.warning}>{common.delete.cannotUndo}</p>
         </>
       )}

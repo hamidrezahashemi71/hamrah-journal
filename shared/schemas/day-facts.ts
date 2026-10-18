@@ -3,8 +3,9 @@ import { z } from 'zod'
 import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { AlertLevelSchema } from './alert-event.ts'
 import { ContextNoteSchema, DayContextValueSchema } from './day-context.ts'
+import { MoodNoteSchema, MoodSchema } from './day-mood.ts'
 import { LevelKindSchema, LevelPriceScaleSchema } from './level-move.ts'
-import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, ScaledPriceSchema, SymbolSchema } from './primitives.ts'
+import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, ScaledPriceSchema, SymbolSchema, UtcInstantSchema } from './primitives.ts'
 import { SetupIdSchema } from './setup.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
 
@@ -17,8 +18,9 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **v2** (CTX-1, D-562): v1 and the day's context — every call he made, in order, and the one it ended on.
  * - **v3** (WRAP-2, D-566): v2 and whether it was a news day — «روز خبر: CPI 16:00» — as the calendar read it then.
  * - **v4** (STOP-HIST-1, D-572): v3 and, on each trade, its stop and target moves as the card showed them then.
+ * - **v5** (FIELD-1F, D-617): v4 and the day's moods — every one he set, in order — «حال و هوا: آرام ← عجول».
  */
-export const DAY_FACTS_VERSION = 4
+export const DAY_FACTS_VERSION = 5
 
 const Count = z.int().nonnegative()
 
@@ -206,13 +208,25 @@ export const TradeFactV4Schema = z.strictObject({ ...TradeFactSchema.shape, move
 export type TradeFactV4 = z.infer<typeof TradeFactV4Schema>
 
 /** v4: v3 with each trade's stop and target moves. */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV4Schema = z.strictObject({
   ...DayFactsV3Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(4),
   trades: z.strictObject({ ...DayFactsV1Schema.shape.trades.shape, rows: z.array(TradeFactV4Schema) }),
+})
+export type DayFactsV4 = z.infer<typeof DayFactsV4Schema>
+
+/** One mood of the day, as the snapshot keeps it: which, when (UTC, as stored), and his note. */
+export const MoodFactSchema = z.strictObject({ mood: MoodSchema, at: UtcInstantSchema, note: MoodNoteSchema.nullable() })
+export type MoodFact = z.infer<typeof MoodFactSchema>
+
+/** v5: v4 and the day's moods, in the order set — empty when he set none («ثبت نشده»). */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV4Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  mood: z.strictObject({ changes: z.array(MoodFactSchema) }),
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
-export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsSchema])
+export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsSchema])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

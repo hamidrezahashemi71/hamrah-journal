@@ -95,8 +95,10 @@ const fa = {
     reminders: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} یادآور`), ' را هم حذف می‌کند.'),
     // PROPOSED (FARSI_COPY_REVIEW §71).
     tags: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} برچسب`), ' را هم حذف می‌کند.'),
-    // PROPOSED (FARSI_COPY_REVIEW §72).
-    revisions: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} ویرایش`), ' ثبت‌شده در تاریخچهٔ کارت‌ها را هم حذف می‌کند.'),
+    // APPROVED (FARSI_COPY_REVIEW §72 Q4, 2026-10-18): «تغییر».
+    revisions: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} تغییر`), ' ثبت‌شده در تاریخچهٔ کارت‌ها را هم حذف می‌کند.'),
+    // PROPOSED (FARSI_COPY_REVIEW §73).
+    moods: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} ثبت حال و هوا`), ' را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

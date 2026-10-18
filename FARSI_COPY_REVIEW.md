@@ -2883,7 +2883,7 @@ deletes 3 tags.)
 3. «بایگانی» / «بازگردانی» / «بایگانی‌شده» for archive, restore and archived — or his own?
 4. The faint card's line, «با فیلتر جور نیست — چون همین حالا تغییرش دادید نشان داده می‌شود.» — right, or shorter?
 
-## 72. A card's edit history (FIELD-1E, D-601…D-608) — **PROPOSED, awaiting the owner's ruling**
+## 72. A card's edit history (FIELD-1E, D-601…D-608) — **APPROVED by the owner, 2026-10-18** (his rulings in FIELD-1F's brief, applied in D-610: Q1 «کنار گذاشتن» stays; Q2 the thirteen proposed field names stand, «وضعیت پلن» included; Q3 the card's close line becomes «حد ضرر هنگام بستن · حد سود هنگام بستن» — `targetAtClose`, held equal to the history's label by `labels-agree.test.ts`; Q4 the account's delete line says «تغییر»: «این کار 12 تغییر ثبت‌شده در تاریخچهٔ کارت‌ها را هم حذف می‌کند.»)
 
 **His own words from the brief** are marked so; the rest is proposed. Every field's name is the form's own label, or the
 card's where the form has none — held equal to it by `client/features/card-history/labels-agree.test.ts` — **except the
@@ -2937,3 +2937,69 @@ A closure's two values are the card's own words: «کنار گذاشته شد» 
 3. The card's own line for the target at close reads «حد ضرر هنگام بستن · حد سود» (STOP-HIST-1). The history says «حد سود
    هنگام بستن». Should the card's line change to match?
 4. «ویرایش ثبت‌شده» in the account's delete line — right, or «تغییر»?
+
+## 73. «حال و هوا», the header's two histories, and «از سقف» off the tile (FIELD-1F, D-610…D-618) — **PROPOSED, awaiting the owner's ruling**
+
+**His own words from the brief** are marked so; the rest is proposed. The eight names are one table,
+`shared/day-mood/labels.ts`, read by the header and by `day.md`; the chip's and picker's words are in
+`client/features/day-mood/locale/fa.ts`, the histories' in `client/features/journal/locale/fa.ts` (`header`), the review's
+line in `client/features/day-review/locale/fa.ts` (`facts`), the account's delete line in
+`client/features/accounts/locale/fa.ts` (`moods`). Times stay Latin.
+
+**The eight moods** — his words (Farsi); the English is proposed:
+
+| value | Farsi | English | icon | tone |
+|---|---|---|---|---|
+| `CALM` | آرام/متمرکز | Calm/focused | a target | steady |
+| `CONFIDENT` | مطمئن | Confident | a shield with a tick | steady |
+| `IMPATIENT` | بی‌قرار/عجول | Restless/impatient | fast-forward chevrons | heated |
+| `HESITANT` | مردد/ترسیده | Hesitant/afraid | a question in a circle | low |
+| `GREEDY` | حریص/FOMO | Greedy/FOMO | an arrow chasing up | heated |
+| `ANGRY` | عصبانی/انتقام‌جو | Angry/revenge | a flame | heated |
+| `TIRED` | خسته | Tired | a battery nearly empty | low |
+| `BORED` | بی‌حوصله | Bored | a flat-mouthed face | low |
+
+**The chip and its menu** (`day-mood`):
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` — his words | the review's row, the history's button | Mood | حال و هوا |
+| `unset` — his words | no mood yet: the chip, the empty history | Not recorded | ثبت نشده |
+| `chip(name)` | the chip's tooltip and name | Mood: Calm/focused — press to change | حال و هوا: آرام/متمرکز — برای تغییر بزنید |
+| `chipReadOnly(name)` | a past day's chip | Mood: Calm/focused | حال و هوا: آرام/متمرکز |
+| `pick` | the menu's heading | How do you feel? | حالتان چطور است؟ |
+| `note` | the note box, above the eight | Note (optional) — type it, then pick | یادداشت (اختیاری) — اول بنویسید، بعد انتخاب کنید |
+| `noteOnlyWithChange` — his words (Q3) | the note box's tooltip | A note is saved only when the mood changes | یادداشت فقط با تغییر حال و هوا ثبت می‌شود |
+| `pastDay` | a past day's chip, after its mood | Only the current day’s mood can be set. | فقط حال و هوای روز جاری را می‌توان ثبت کرد. |
+| `noClock` | an account whose broker clock was never measured | Not yet: the broker’s clock has not been measured for this account. | هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. |
+| `saveError` | a failed save, beside the chip | Not saved — try again. | ذخیره نشد — دوباره امتحان کنید. |
+
+**The histories** (`journal` → `header`):
+
+| key | English | Farsi |
+|---|---|---|
+| `contextHistory` — his words | Context history ▸ | تاریخچهٔ کانتکست ▸ |
+| `moodHistory` — his words | Mood ▸ | حال و هوا ▸ |
+| `all(n)` — his words | All (4) | همه (4) |
+| `allContext(day)` | Every context change — 2026-10-18 | همهٔ تغییرات کانتکست — 2026-10-18 |
+| `allMood(day)` | Every mood change — 2026-10-18 | همهٔ تغییرات حال و هوا — 2026-10-18 |
+| a row | 09:43 · Range · his reason | 09:43 · رنج · دلیل او |
+| an empty context | Not set | تعیین نشده (the context's own word, §63) |
+
+**The review** (`day-review` → `facts`): `mood` «حال و هوا», `moodUnset` «ثبت نشده», and the sequence joined by `moodArrow` —
+« ← » in Farsi (the line reads right to left), « → » in English: «حال و هوا: آرام/متمرکز 08:35 ← بی‌قرار/عجول 12:42».
+
+**In `day.md`** (English, his Farsi in brackets — his answer Q5): `## Mood (حال و هوا)`, then
+`- 09:12 · impatient (بی‌قرار/عجول) — note: …`, or `Not recorded (ثبت نشده): he set no mood this day.`; the context gains
+`Sequence: down 08:10 → range 09:43`; the frozen facts `- Mood: calm → impatient (changes n=2).`
+
+**The account's delete confirmation** (rule 6, his answer Q7): «این کار 5 ثبت حال و هوا را هم حذف می‌کند.» (It also deletes
+5 recorded moods.)
+
+**The questions:**
+1. The English names — «Restless/impatient», «Hesitant/afraid», «Angry/revenge» especially — right, or your own?
+2. The chip's tooltip «حال و هوا: … — برای تغییر بزنید» and the menu's heading «حالتان چطور است؟» — right?
+3. The note is typed **before** the mood is picked (one press sets the mood): is the placeholder «یادداشت (اختیاری) — اول
+   بنویسید، بعد انتخاب کنید» clear?
+4. The delete line counts «ثبت حال و هوا» — right, or «تغییر حال و هوا»?
+5. The «همه (N)» dialog's titles «همهٔ تغییرات کانتکست — …» / «همهٔ تغییرات حال و هوا — …» — right?

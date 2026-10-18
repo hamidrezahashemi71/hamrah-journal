@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { IdSchema } from './primitives.ts'
+import { IdSchema, UtcInstantSchema } from './primitives.ts'
 
 /**
  * **A card's edit history, one row per save that changed something** (FIELD-1E, migration 0037, D-602).
@@ -32,9 +32,6 @@ export type RevisionChange = z.infer<typeof RevisionChangeSchema>
  */
 export const RevisionImageSchema = z.strictObject({ path: z.string().min(1), name: z.string().nullable() })
 export type RevisionImage = z.infer<typeof RevisionImageSchema>
-
-/** An instant in UTC, as 0037's CHECK holds it: `…Z`. */
-const UtcInstantSchema = z.iso.datetime({ offset: false })
 
 export const CardRevisionSchema = z
   .strictObject({
