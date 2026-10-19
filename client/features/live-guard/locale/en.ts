@@ -88,6 +88,16 @@ const words = {
     undoHint: 'Send this alert to Telegram again.',
     notSent: (count: number): string => (count === 1 ? '1 message not sent to Telegram' : `${String(count)} messages not sent to Telegram`),
   },
+  /**
+   * The day's alerts as an accordion (FIELD-2, §75): the folded line — the total, then each level's count, highest
+   * first and a level with none left out — and the button's name either way.
+   */
+  fold: {
+    summary: (total: number, levels: readonly { readonly level: number; readonly count: number }[]): string =>
+      [total === 1 ? '1 alert' : `${String(total)} alerts`, ...levels.map(({ level, count }) => `Level ${String(level)}: ${String(count)}`)].join(' · '),
+    open: 'Show all of the day’s alerts',
+    close: 'Fold the day’s alerts',
+  },
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },
   guard: {

@@ -39,6 +39,8 @@ const fa = {
     label: 'روزها',
     tab: (day: string, closed: number): string => `${day}، ${trades(closed)}`,
     trades,
+    // §75 — the owner's word (FIELD-2's brief).
+    marketClosed: 'بازار بسته',
   },
   dayLimit: {
     under: (loss: string, limit: string): ReactNode =>

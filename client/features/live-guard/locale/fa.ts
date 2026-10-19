@@ -110,6 +110,13 @@ const words: Words<typeof en> = {
     undoHint: 'این هشدار دوباره به تلگرام فرستاده شود.',
     notSent: (count: number): string => `${String(count)} پیام به تلگرام فرستاده نشد`,
   },
+  // §75 — PROPOSED (FIELD-2). «سطح» is §61's; the digits Latin, a level with none left out (his answer Q3).
+  fold: {
+    summary: (total: number, levels: readonly { readonly level: number; readonly count: number }[]): string =>
+      [`${String(total)} هشدار`, ...levels.map(({ level, count }) => `سطح ${String(level)}: ${String(count)}`)].join(' · '),
+    open: 'نمایش همهٔ هشدارهای روز',
+    close: 'جمع کردن هشدارهای روز',
+  },
   side: { LONG: 'خرید', SHORT: 'فروش' },
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
   guard: {

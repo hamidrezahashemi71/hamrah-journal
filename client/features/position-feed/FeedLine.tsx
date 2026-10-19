@@ -44,9 +44,9 @@ const net = (minor: number): ReactNode =>
 function valueOf(event: FeedEvent, words: typeof en, stops: HistoryWords): ReactNode {
   switch (event.type) {
     case 'fill':
-      return <>{event.direction === null ? null : words.side[event.direction]} {event.volume === null ? null : <bdi dir="ltr">{formatLots(event.volume)}</bdi>} {price(event.price_scaled, event.price_scale)}</>
+      return <>{event.direction === null ? null : words.side[event.direction]} {event.volume === null ? null : <bdi dir="ltr">{formatLots(event.volume)}</bdi>} {event.price_scaled === null ? null : <>{words.at} {price(event.price_scaled, event.price_scale)}</>}</>
     case 'partial':
-      return <>{words.partial} <bdi dir="ltr">{formatLots(event.before)} → {formatLots(event.after)}</bdi> {event.exit === null ? null : price(event.exit.price_scaled, event.exit.scale)} {net(event.net_minor)}</>
+      return <>{words.partial} <bdi dir="ltr">{formatLots(event.before - event.after)}</bdi> {words.partialOf} <bdi dir="ltr">{formatLots(event.before)}</bdi> {event.exit === null ? null : price(event.exit.price_scaled, event.exit.scale)} {net(event.net_minor)}</>
     case 'exit':
       return <>{words.exit} {event.exit === null ? null : price(event.exit.price_scaled, event.exit.scale)} {net(event.net_minor)}</>
     case 'close':

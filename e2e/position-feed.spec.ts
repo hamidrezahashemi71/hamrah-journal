@@ -70,7 +70,7 @@ test('lists today’s events newest first, each at his time with its #NN, in the
   await expect(lines(page).locator('[data-feed-time]')).toHaveText(['13:50', '13:35', '13:10', '13:01', '12:50', '12:35'])
   await expect(lines(page).locator('[data-feed-number]')).toHaveText(Array(6).fill('#01'))
   await expect(lines(page).locator('[data-feed-value]')).toHaveText([
-    'SL 4390.00 widened −1.27R', 'SL 4396.00 locked +0.40R', 'TP 4405.00 widened +0.31R', 'SL 4391.00 reduced −0.66R', /^Partial close 2\.00 → 1\.00 4400\.00 \+5\.00/, 'Buy 2.00 4394.12',
+    'SL 4390.00 widened −1.27R', 'SL 4396.00 locked +0.40R', 'TP 4405.00 widened +0.31R', 'SL 4391.00 reduced −0.66R', /^Close 1\.00 of 2\.00 4400\.00 \+5\.00/, 'Buy 2.00 at 4394.12',
   ])
   await expect(lines(page).nth(1).locator('[data-feed-tag="locked"]')).toHaveCSS('color', await tokenColour(page, '--profit'))
   await expect(lines(page).nth(0).locator('[data-feed-tag="widened"]')).toHaveCSS('color', await tokenColour(page, '--loss'))
@@ -95,7 +95,7 @@ test('a line goes to its card — unfolded, in view, flashed once — and throug
   await expect(card).toHaveAttribute('data-flash', '')
   await expect(card).not.toHaveAttribute('data-flash', '')
 
-  await lines(page).filter({ has: page.locator('[data-feed-value]', { hasText: 'Partial close' }) }).locator('button').click()
+  await lines(page).filter({ has: page.locator('[data-feed-value]', { hasText: 'Close 1.00 of 2.00' }) }).locator('button').click()
   await expect(page.locator(`[data-card-id="${closeId}"]`)).toBeInViewport()
 })
 

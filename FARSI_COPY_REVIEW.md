@@ -3005,7 +3005,7 @@ line in `client/features/day-review/locale/fa.ts` (`facts`), the account's delet
 4. The delete line counts «ثبت حال و هوا» — right, or «تغییر حال و هوا»?
 5. The «همه (N)» dialog's titles «همهٔ تغییرات کانتکست — …» / «همهٔ تغییرات حال و هوا — …» — right?
 
-## 74. The position feed beside the day (FIELD-1G, D-621…D-626) — **PROPOSED, awaiting the owner's ruling**
+## 74. The position feed beside the day (FIELD-1G, D-621…D-626) — **APPROVED by the owner, 2026-10-19** (his rulings in FIELD-2's brief, applied in D-629: Q1 «رویدادهای پوزیشن» stands; Q2 «بستن 1.00 از 2.00»; Q3 «خرید 2.00 در 4394.12»; Q4 the «#2» confirmed, deferred to WRAP-3)
 
 **His own words from the brief** are marked so; the rest is proposed. In `client/features/position-feed/locale/fa.ts`.
 The step words on a stop or target line are the #trade history's own (§67): «قفل»، «گشاد شد»، «کمتر شد»، «حذف شد». Times, #NN,
@@ -3023,7 +3023,8 @@ prices, lots, R and money stay Latin.
 | `fewer` | the same, open | Fewer | کمتر |
 | `goTo(#NN)` | a line's tooltip | Go to #01 | رفتن به #01 |
 | `side` | a fill | Buy · Sell | خرید · فروش (the guard's own, §61) |
-| `partial` | a partial close: «بستن بخشی 2.00 → 1.00 4400.00 +5.00» | Partial close | بستن بخشی |
+| `partial` · `partialOf` — *changed, Q2* | a partial close: «بستن 1.00 از 2.00 4400.00 +5.00» — the volume closed, then the volume it was closed from | Close · of | بستن · از |
+| `at` — *added, Q3* | a fill: «خرید 2.00 در 4394.12» | at | در |
 | `closed` | a close: «بسته شد 4400.00 −20.00» | Closed | بسته شد |
 | `exit` | a closing deal whose volume is not read yet — neither a partial nor a close claimed (D-628) | Exit | خروج |
 | `level` | a stop or target move: «حد ضرر 4391.00 کمتر شد −0.66R» | SL · TP | حد ضرر · حد سود |
@@ -3035,3 +3036,23 @@ prices, lots, R and money stay Latin.
 3. A fill reads «خرید 2.00 4394.12» with no «@» — enough, or «خرید 2.00 در 4394.12»?
 4. The «#2» on the #trade card's header — your answer 1 asked for it; scope-warden deferred it (D-627) until you confirm it
    again. Build it next session?
+
+---
+
+## 75. The day's alerts folded, and the market-closed days (FIELD-2, D-630, D-631) — **PROPOSED, awaiting the owner's ruling**
+
+His own words from the brief are marked so; the rest is proposed. «سطح» is §61's; the digits Latin and a level with no
+alert left out (his answer Q3 in FIELD-2's plan). In `client/features/live-guard/locale/fa.ts` and
+`client/features/journal/locale/fa.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| live-guard `fold.summary` — his words | the folded line of the day's alerts: the total, then each level's count, highest first | 18 alerts · Level 3: 2 · Level 2: 5 · Level 1: 11 | 18 هشدار · سطح 3: 2 · سطح 2: 5 · سطح 1: 11 |
+| live-guard `fold.open` | the folded line's tooltip | Show all of the day’s alerts | نمایش همهٔ هشدارهای روز |
+| live-guard `fold.close` | the same line's tooltip, open | Fold the day’s alerts | جمع کردن هشدارهای روز |
+| journal `days.marketClosed` — his words | a Saturday or a Sunday's tab: a line of its own in the tooltip | Market closed | بازار بسته |
+
+**The questions:**
+1. The two tooltips «نمایش همهٔ هشدارهای روز» / «جمع کردن هشدارهای روز» — right, or shorter («باز کردن» / «جمع کردن»)?
+2. A weekend day with a closed trade keeps its money colour, and its tooltip still says «بازار بسته» under the trades —
+   keep that line there, or leave it out on a day with a trade?

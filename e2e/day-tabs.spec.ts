@@ -149,23 +149,24 @@ test.describe('a day tab tinted by its net', () => {
     await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 5_000, loss_minor: 0 })
     await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-03', profit_minor: 0, loss_minor: 1_000 })
     await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-04', profit_minor: 0, loss_minor: 2_000 })
-    await postCard(page, { account_id: accountId, kind: 'NOTE', day: '2026-09-05', body: 'No trade today' })
+    // A Tuesday: a weekend day is grey of its own (FIELD-2), and this one is about the money tint alone.
+    await postCard(page, { account_id: accountId, kind: 'NOTE', day: '2026-09-08', body: 'No trade today' })
     await openDayOf(page, accountId, '2026-09-10')
 
     const profit = tab(page, '3 Sep')
     const loss = tab(page, '4 Sep')
-    const quiet = tab(page, '5 Sep')
+    const quiet = tab(page, '8 Sep')
     await expect(profit).toHaveAttribute('data-day-net', 'profit')
     await expect(loss).toHaveAttribute('data-day-net', 'loss')
     await expect(quiet).not.toHaveAttribute('data-day-net', /.+/)
 
     // The count beside the number is gone: two results and one note, and each tab reads its day alone.
     await expect(profit).toHaveText('3')
-    await expect(quiet).toHaveText('5')
+    await expect(quiet).toHaveText('8')
 
     await expect(profit).toHaveAttribute('title', /^3 Sep \(\d+ \S+\) · 2 trades$/)
     await expect(loss).toHaveAttribute('title', /^4 Sep \(.+\) · 1 trade$/)
-    await expect(quiet).toHaveAttribute('title', /^5 Sep \(.+\) · No trades$/)
+    await expect(quiet).toHaveAttribute('title', /^8 Sep \(.+\) · No trades$/)
 
     const tints = { profit: await background(profit), loss: await background(loss), quiet: await background(quiet) }
     expect(tints.quiet, 'no closed trade, no tint').toBe('rgba(0, 0, 0, 0)')
@@ -197,4 +198,50 @@ test.describe('a day tab tinted by its net', () => {
     await expect(todayTab).toHaveAttribute('aria-selected', 'false')
     await expect.poll(() => background(todayTab)).not.toBe(selectedTinted)
   })
+})
+
+/**
+ * **Saturday and Sunday are market-closed days** (FIELD-2 item 2, D-631): a muted grey ground and «بازار بسته» in the
+ * tooltip, by the tab's own date. A trade that closed on one keeps its net's colour; the selected look wins over the grey;
+ * and the day is still reached like any other. September 2026: the 5th and 12th are Saturdays, the 6th a Sunday.
+ */
+test('a weekend day is grey and says the market is closed — a trade’s colour wins, and it is still reachable', async ({ page }) => {
+  const accountId = await accountByApi(page, 'Tab weekend', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-04', profit_minor: 5_000, loss_minor: 0 })
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: '2026-09-12', profit_minor: 5_000, loss_minor: 0 })
+  await openDayOf(page, accountId, '2026-09-10')
+  await expect(strip(page)).toHaveAttribute('aria-busy', 'false')
+
+  const tab = (label: string) => strip(page).getByRole('tab', { name: new RegExp(`^${label},`) })
+  // Read once the tab has eased into its colour (`--motion-fast`): the counts arrive after the first paint, and a read
+  // mid-way is neither colour.
+  const background = (target: ReturnType<typeof tab>) => target.evaluate(async (element) => {
+    await Promise.all(element.getAnimations().map((animation) => animation.finished))
+    return getComputedStyle(element).backgroundColor
+  })
+  const [saturday, sunday, tuesday, tradedSaturday, friday] = [tab('5 Sep'), tab('6 Sep'), tab('8 Sep'), tab('12 Sep'), tab('4 Sep')]
+
+  await expect(saturday).toHaveAttribute('title', /^5 Sep \(.+\) · No trades\nMarket closed$/)
+  await expect(sunday).toHaveAttribute('data-market-closed', '')
+  await expect(tuesday).not.toHaveAttribute('data-market-closed')
+  await expect(tuesday).toHaveAttribute('title', /^8 Sep \(.+\) · No trades$/)
+
+  const grounds = { off: await background(saturday), sunday: await background(sunday), plain: await background(tuesday) }
+  expect(grounds.plain, 'a weekday with nothing on it has no ground').toBe('rgba(0, 0, 0, 0)')
+  expect(grounds.off, 'a weekend day is grey').not.toBe(grounds.plain)
+  expect(grounds.sunday).toBe(grounds.off)
+
+  // A trade closed on a Saturday: its net's colour, the same as a Friday's profit — and the tooltip still says closed.
+  await expect(tradedSaturday).toHaveAttribute('data-day-net', 'profit')
+  await expect(tradedSaturday).toHaveAttribute('title', /· 1 trade\nMarket closed$/)
+  expect(await background(tradedSaturday)).toBe(await background(friday))
+
+  // Still a day to reach: selected, it wears the selected look, the same as a weekday's.
+  await tuesday.click()
+  await expect(tuesday).toHaveAttribute('aria-selected', 'true')
+  const selected = await background(tuesday)
+  expect(selected).not.toBe(grounds.plain)
+  await sunday.click()
+  await expect(sunday).toHaveAttribute('aria-selected', 'true')
+  expect(await background(sunday), 'selection wins over the grey').toBe(selected)
 })

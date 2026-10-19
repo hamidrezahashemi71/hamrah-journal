@@ -1,5 +1,5 @@
 /**
- * The position feed beside the day (FIELD-1G) — `FARSI_COPY_REVIEW.md` §74, **PROPOSED**. «فقط امروز», «نگهبان خاموش
+ * The position feed beside the day (FIELD-1G) — `FARSI_COPY_REVIEW.md` §74, **APPROVED** by the owner, 2026-10-19. «فقط امروز», «نگهبان خاموش
  * است — بدون به‌روزرسانی» and «قدیمی‌تر (N)» are the owner's words; the step words («قفل», «گشاد شد», «کمتر شد») are
  * the #trade history's own (§67). Times, #NN, prices and lots stay Latin.
  */
@@ -16,7 +16,11 @@ const en = {
   /** A line's tooltip: where a press goes. */
   goTo: (number: string): string => `Go to ${number}`,
   side: { LONG: 'Buy', SHORT: 'Sell' },
-  partial: 'Partial close',
+  /** A partial close, «Close 1.00 of 2.00»: the volume closed, then the volume it was closed from (§74 Q2). */
+  partial: 'Close',
+  partialOf: 'of',
+  /** A fill, «Buy 2.00 at 4394.12» (§74 Q3). */
+  at: 'at',
   closed: 'Closed',
   /** A closing deal whose volume is not known yet: neither a partial nor a close is claimed. */
   exit: 'Exit',

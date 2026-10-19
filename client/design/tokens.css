@@ -157,6 +157,9 @@
   --compliance-within: var(--olive);
   /* The news-day mark: the day view's 2 px top edge, and the «خبر» badge's text and outline (WRAP-2). */
   --news: var(--amber);
+  /* A market-closed day on the calendar strip (FIELD-2, D-631): a muted grey ground, the faint ink's own and in both
+     themes from it — quieter than either money tint, which it yields to. */
+  --day-off: color-mix(in srgb, var(--text-faint) 14%, transparent);
   /* «حال و هوا» (FIELD-1F, D-615): three tones for eight moods — steady (calm, confident) as a rule kept, heated
      (impatient, greedy, angry) a quiet clay, low (hesitant, tired, bored) plain secondary text. The icon tells them apart. */
   --mood-steady: var(--compliance-within);

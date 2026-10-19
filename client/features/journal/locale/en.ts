@@ -40,6 +40,8 @@ const en = {
     tab: (day: string, closed: number): string => `${day}, ${trades(closed)}`,
     /** A tab's tooltip, after the date (§68). */
     trades,
+    /** A Saturday or a Sunday's tooltip, a line of its own (FIELD-2, §75). */
+    marketClosed: 'Market closed',
   },
   /**
    * The daily loss limit (14, D-205). Figures arrive formatted. Today is advice, before the next trade; a past day

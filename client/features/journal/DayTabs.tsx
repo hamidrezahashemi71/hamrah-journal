@@ -4,6 +4,7 @@ import type { ReactElement } from 'react'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { DayCount } from './api.ts'
 import { jalaliDayLabel } from './jalali.ts'
+import { isMarketClosedDay } from './marketClosed.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
@@ -17,7 +18,9 @@ import styles from './DayTabs.module.css'
  * hide the thing worth noticing. So days with cards are bright, empty days are dim but still present
  * and still selectable, and today is marked. A day with a closed trade is tinted by its net — the profit
  * colour or the loss colour, faint — and its tooltip says the date and how many trades closed (D-573);
- * the card count that sat beside the number is gone (FIELD-1A item 1).
+ * the card count that sat beside the number is gone (FIELD-1A item 1). A Saturday or a Sunday is a muted grey,
+ * «بازار بسته» in its tooltip (FIELD-2, D-631) — unless a trade closed on it, when its net's colour wins. It is still a
+ * day like any other to reach: his notes live there.
  *
  * **A real tablist, on `@radix-ui/react-tabs`** (12a, punch-list B1). The hand-rolled strip moved the
  * selection on an arrow but left focus behind on a tab that had just become `tabIndex={-1}`, had no
@@ -86,6 +89,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
           // A tab is a sixteenth of the column: «خبر ×2» does not fit beside the date, so the tab carries the day view's
           // own mark — the amber top edge — and the badge's words in its label and tooltip (D-567).
           const mark = newsMark(news[day])
+          const off = isMarketClosedDay(day)
 
           return (
             <Tabs.Trigger
@@ -95,12 +99,14 @@ export function DayTabs({ month, days: written, selected, today, loading = false
               // The raw ISO date read as digit soup.
               aria-label={mark === null ? words.tab(shortDayLabel(day), closed) : `${words.tab(shortDayLabel(day), closed)} · ${mark.badge}`}
               // The date in both calendars and the trades; a news day's releases below, one per line.
-              title={[`${shortDayLabel(day)} (${jalaliDayLabel(day)}) · ${words.trades(closed)}`, mark?.title].filter(Boolean).join(LINE_BREAK)}
+              title={[`${shortDayLabel(day)} (${jalaliDayLabel(day)}) · ${words.trades(closed)}`, off ? words.marketClosed : null, mark?.title].filter(Boolean).join(LINE_BREAK)}
               data-news-day={mark?.count}
+              data-market-closed={off ? '' : undefined}
               data-day-net={net === null || net === 0 ? undefined : net > 0 ? 'profit' : 'loss'}
               className={[
                 styles.tab,
                 count > 0 ? styles.written : styles.blank,
+                off ? styles.off : '',
                 net === null || net === 0 ? '' : net > 0 ? styles.profit : styles.loss,
                 day === selected ? styles.selected : '',
                 day === today ? styles.today : '',

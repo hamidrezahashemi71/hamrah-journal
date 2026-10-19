@@ -8,9 +8,10 @@ import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
-import { Actions, AlertRow, AlertSentence } from './AlertRow.tsx'
+import { AlertList } from './AlertList.tsx'
+import { AlertRow } from './AlertRow.tsx'
 import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
-import { collapseRepeats, sameAs, textOfNode } from './collapse.ts'
+import { sameAs, textOfNode } from './collapse.ts'
 import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 import { MuteTodayToggle } from './MuteTodayToggle.tsx'
@@ -36,6 +37,8 @@ import styles from './AlertStrip.module.css'
  * - **Consecutive repeats of one alert are one row** (`collapse.ts`, PLAN-1): `22:21–22:25 · R13a ×5` and the sentence
  *   once, opening to the five rows. Display only — every row is still in the page, and nothing is written. Its tooltip
  *   counts the rows the Telegram gate held back (FIELD-1C): «4 پیام به تلگرام فرستاده نشد».
+ * - **The list is an accordion, folded by default** (FIELD-2, `AlertList`): one line of counts by level, and today's
+ *   level-3 alerts under it. The lines above it — the guard, the budget, the phone, the sizing — are never folded.
  * - **«ساکت کردن امروز» on a line that reached Telegram** (FIELD-1C, `MuteTodayToggle`), beside «نادیده».
  * - **Nothing at all** when this process runs no guard and the day has no alerts.
  *
@@ -105,34 +108,11 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
           weights={weights} balanceAtDayStartMinor={data.guard.balance_at_day_start_minor} />
       )}
       {data.alerts.length > 0 && (
-        <ul className={styles.alerts} role={live ? 'log' : undefined}>
-          {collapseRepeats(data.alerts, (alert) => ({
-            // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
-            same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
-            standsAlone: pushNote(pushes.get(alert.id), words) !== null || telegramNote(sends.get(alert.id), words) !== null,
-          })).map((run) => {
-            const [first, last] = [run[0], run.at(-1)]
-            if (first === undefined || last === undefined) return null
-            if (run.length === 1) return row(first)
-            const notSent = run.filter((alert) => skipped.has(alert.id)).length
-            return (
-              <li key={first.id} data-alert-run={first.rule} data-alert-run-count={run.length}>
-                <details className={styles.run}>
-                  <summary className={styles.alert} data-alert-level={first.level} data-telegram-not-sent={notSent}
-                    title={notSent === 0 ? undefined : words.muteToday.notSent(notSent)}>
-                    <time className={styles.time} dir="ltr">{clockTime(first.occurred_at)}–{clockTime(last.occurred_at)}</time>
-                    <span className={styles.rule} dir="ltr">{first.rule} ×{run.length}</span>
-                    <AlertSentence alert={first} words={words} currency={currency} />
-                    <Actions>{mute(first)}</Actions>
-                  </summary>
-                  <ul className={styles.alerts}>
-                    {run.map(row)}
-                  </ul>
-                </details>
-              </li>
-            )
-          })}
-        </ul>
+        <AlertList alerts={data.alerts} live={live} keyOf={(alert) => ({
+          // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
+          same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
+          standsAlone: pushNote(pushes.get(alert.id), words) !== null || telegramNote(sends.get(alert.id), words) !== null,
+        })} row={row} mute={mute} skipped={skipped} words={words} currency={currency} />
       )}
     </section>
   )

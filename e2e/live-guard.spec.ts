@@ -4,6 +4,7 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
+import { ALERTS_OPEN_STORAGE_KEY } from '../client/features/live-guard/alertFold.ts'
 import type { AlertPush } from '../shared/schemas/alert-push.ts'
 import type { MutedToday, TelegramSkip } from '../shared/schemas/telegram-prefs.ts'
 import type { TelegramSend } from '../shared/schemas/telegram-send.ts'
@@ -24,6 +25,16 @@ import { loss, postCard, todayAndYesterday } from './journal-api.ts'
 type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
 const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+
+/**
+ * The day's alerts are an accordion, folded by default (FIELD-2, D-630). The tests before the fold's own read the whole
+ * list, so each opens it the way he would once — by its stored state, set before the page loads. A test tagged
+ * `@folded` starts from the default instead.
+ */
+test.beforeEach(async ({ page }, testInfo) => {
+  if (testInfo.tags.includes('@folded')) return
+  await page.addInitScript((key) => { window.localStorage.setItem(key, 'open') }, ALERTS_OPEN_STORAGE_KEY)
+})
 
 const alertOf = (accountId: string, day: string, number: number, overrides: Partial<AlertEvent>): AlertEvent => ({
   id: `5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f2${String(number)}`, account_id: accountId, rule: 'R3', level: 2, subject: 'POSITION:386788801', step: 0,
@@ -410,6 +421,99 @@ test('a line that never reached Telegram has no mute button', async ({ page }) =
   await openDayOf(page, accountId, today)
   await expect(page.locator('[data-alert-strip] [data-alert]')).toHaveCount(4)
   await expect(page.locator('[data-mute-today]')).toHaveCount(0)
+})
+
+/**
+ * **The accordion** (FIELD-2 item 1, D-630): folded by default to one line of counts by level, today's level 3 under it
+ * and nothing else — a new one appearing on the guard's beat with no press — and a past day's level 3 folded with the rest.
+ */
+test('folded by default: the counts by level, and today’s level-3 alerts in sight — a new one without opening', { tag: '@folded' }, async ({ page }) => {
+  const { today, yesterday } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard folded', NO_RULES)
+  const alerts = theAlerts(accountId, today)
+  await answerAlerts(page, alerts, watching(accountId, today))
+  await openDayOf(page, accountId, today)
+
+  const strip = page.locator('[data-alert-strip]')
+  const header = strip.locator('[aria-expanded]')
+  await expect(header).toHaveAttribute('aria-expanded', 'false')
+  await expect(strip.locator('[data-alert-summary]')).toHaveText('4 alerts · Level 3: 1 · Level 2: 2 · Level 1: 1')
+  await expect(strip.locator('[data-alert]')).toHaveText(['12:14R2XAUUSD 0.10 lot was opened after the daily limit was reached.'])
+  // The guard's own line is above the fold, never in it.
+  await expect(strip.locator('[data-guard="watching"]')).toBeVisible()
+
+  alerts.push(alertOf(accountId, today, 5, { rule: 'R2', level: 3, subject: 'POSITION:386900002', measured: { symbol: 'XAUUSD', volume_lots_hundredths: 20 } }))
+  alerts.push(alertOf(accountId, today, 6, {}))
+  await expect(strip.locator('[data-alert]')).toHaveCount(2, { timeout: 12_000 })
+  await expect(strip.locator('[data-alert]').last()).toHaveText('12:15R2XAUUSD 0.20 lot was opened after the daily limit was reached.')
+  await expect(strip.locator('[data-alert-summary]')).toHaveText('6 alerts · Level 3: 2 · Level 2: 3 · Level 1: 1')
+  await expect(header).toHaveAttribute('aria-expanded', 'false')
+
+  // A past day is a record: its level 3 folds with the rest.
+  await openDayOf(page, accountId, yesterday)
+  await expect(strip.locator('[data-alert-summary]')).toHaveText('6 alerts · Level 3: 2 · Level 2: 3 · Level 1: 1')
+  await expect(strip.locator('[data-alert]')).toHaveCount(0)
+})
+
+test('opened, the whole day shows — and stays open, or folded, across a reload', { tag: '@folded' }, async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard fold kept', NO_RULES)
+  await answerAlerts(page, theAlerts(accountId, today), watching(accountId, today))
+  await openDayOf(page, accountId, today)
+
+  const header = page.locator('[data-alert-strip] [aria-expanded]')
+  const rows = page.locator('[data-alert-strip] [data-alert]')
+  await expect(rows).toHaveCount(1)
+  await header.click()
+  await expect(header).toHaveAttribute('aria-expanded', 'true')
+  // The day's order, level 3 in its own place and not twice.
+  await expect(rows).toHaveCount(4)
+  await expect(rows.nth(3)).toHaveAttribute('data-alert-level', '3')
+
+  await page.reload()
+  await expect(header).toHaveAttribute('aria-expanded', 'true')
+  await expect(rows).toHaveCount(4)
+  await header.click()
+  await expect(header).toHaveAttribute('aria-expanded', 'false')
+  await page.reload()
+  await expect(header).toHaveAttribute('aria-expanded', 'false')
+  await expect(rows).toHaveCount(1)
+})
+
+/** «R13a ×5» at level 3, the gate holding four back: folded, the run is still one line in sight, and its mute works. */
+test('a level-3 run stays one line while folded, and its line mutes for today', { tag: '@folded' }, async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Guard folded run', NO_RULES)
+  const alerts = [1, 2, 3, 4, 5].map((number) =>
+    alertOf(accountId, today, number, { rule: 'R13a', level: 3, subject: '', step: number, measured: { secured_minor: 61_200, lock_level_minor: 100_000, open_positions: 1 } }))
+  alerts.push(alertOf(accountId, today, 6, {}))
+  const [first, ...rest] = alerts as [AlertEvent, ...AlertEvent[]]
+  const side: TelegramSide = {
+    telegram: [{ alert_id: first.id, state: 'sent', attempts: 1, next_at: null, error: null, updated_at: first.occurred_at }],
+    telegram_skips: rest.slice(0, 4).map((alert) => ({ alert_id: alert.id, reason: 'repeat' as const, skipped_at: alert.occurred_at })),
+    muted_today: [],
+  }
+  await page.route('**/api/live/alerts/*/mute-today', async (route: Route) => {
+    side.muted_today = route.request().method() === 'PUT' ? [{ broker_day: first.broker_day, rule: 'R13a', subject: '' }] : []
+    await route.fulfill({ json: { muted_today: side.muted_today } })
+  })
+  await answerAlerts(page, alerts, watching(accountId, today), [], side)
+  await openDayOf(page, accountId, today)
+
+  const strip = page.locator('[data-alert-strip]')
+  await expect(strip.locator('[data-alert-summary]')).toHaveText('6 alerts · Level 3: 5 · Level 2: 1')
+  const run = strip.locator('[data-alert-run="R13a"]')
+  await expect(run).toHaveAttribute('data-alert-run-count', '5')
+  await expect(run.locator('summary')).toHaveAttribute('title', '4 messages not sent to Telegram')
+  // The level-2 R3 is folded away.
+  await expect(strip.locator('[data-alert]').filter({ hasText: 'R3' })).toHaveCount(0)
+
+  const toggle = run.locator('summary [data-mute-today]')
+  await toggle.click()
+  await expect(toggle).toHaveText('Muted until the day ends')
+  await run.locator('summary').click()
+  await expect(run.locator('[data-alert]')).toHaveCount(5)
+  await expect(run.locator('[data-alert]').last()).toBeVisible()
 })
 
 test.describe('in Farsi', () => {

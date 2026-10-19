@@ -2,7 +2,7 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §74 — PROPOSED, awaiting the owner's ruling. «فقط امروز»، «نگهبان خاموش است — بدون به‌روزرسانی» and «قدیمی‌تر (N)»
+ * §74 — **APPROVED by the owner, 2026-10-19** (FIELD-2): «بستن 1.00 از 2.00» for a partial close, «در» before a fill's price. «فقط امروز»، «نگهبان خاموش است — بدون به‌روزرسانی» and «قدیمی‌تر (N)»
  * are his words from the brief; «حد ضرر» and «حد سود» the glossary's; «خرید» and «فروش» the guard's own (§61).
  */
 const words: Words<typeof en> = {
@@ -16,7 +16,9 @@ const words: Words<typeof en> = {
   fewer: 'کمتر',
   goTo: (number: string): string => `رفتن به ${number}`,
   side: { LONG: 'خرید', SHORT: 'فروش' },
-  partial: 'بستن بخشی',
+  partial: 'بستن',
+  partialOf: 'از',
+  at: 'در',
   closed: 'بسته شد',
   exit: 'خروج',
   level: { SL: 'حد ضرر', TP: 'حد سود' },

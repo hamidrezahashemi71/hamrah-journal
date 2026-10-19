@@ -167,6 +167,7 @@ describe('no domain number treats absence as zero', () => {
     ).toEqual([])
   }, 60_000)
 
+  /** The same whole-tree scan, so the same 60 s (FIELD-2, D-632): at the default 5 s it timed out twice in the gate. */
   it('has no sanction left over for an expression that no longer exists', () => {
     const findings = findAll()
     for (const entry of SANCTIONED) {
@@ -175,7 +176,7 @@ describe('no domain number treats absence as zero', () => {
         `stale sanction: ${entry.path}: ${entry.code}`,
       ).toBe(true)
     }
-  })
+  }, 60_000)
 
   /** Proven to fire — D-102's exact line first, because it is the one this guard was written for. */
   it.each([

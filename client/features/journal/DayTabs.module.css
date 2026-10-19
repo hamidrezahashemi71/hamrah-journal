@@ -57,6 +57,14 @@
 }
 
 /*
+ * A market-closed day (FIELD-2 item 2, D-631): Saturday and Sunday, a muted grey ground. **Declared before the money
+ * tints, which is the priority**: a weekend day with a closed trade keeps its net's colour. And before `.selected`.
+ */
+.off {
+  background: var(--day-off);
+}
+
+/*
  * A day with a closed trade, tinted by its net (FIELD-1A item 1, D-573): the money colours, faint enough that the
  * number stays the thing read. Declared before `.selected`, which replaces the background on the chosen day; today's
  * rule and the news edge are inset shadows, so they sit over the tint untouched.

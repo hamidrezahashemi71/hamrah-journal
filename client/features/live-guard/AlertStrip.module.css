@@ -25,6 +25,42 @@
   list-style: none;
 }
 
+/*
+ * The day's alerts as an accordion (FIELD-2, D-630): the folded line is a quiet text button — the counts, never louder
+ * than an alert — and today's level 3 sits under it like any row. The chevron is the backup panel's.
+ */
+.fold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.foldHeader {
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: baseline;
+  align-self: flex-start;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.foldHeader:hover {
+  color: var(--text-primary);
+}
+
+.chevron {
+  display: inline-block;
+  min-inline-size: 1ch;
+}
+
+.alerts:empty {
+  display: none;
+}
+
 /* A row: when, which rule, what was measured. Behind a rule, like today's advice. */
 .alert {
   display: grid;
