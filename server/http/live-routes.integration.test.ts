@@ -55,6 +55,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
         lock: { state: 'waiting', trigger_minor: 20_100, level_minor: 10_050, secured: { state: 'known', secured_minor: -15_085 } },
       },
       sizing: { per_trade_minor: 10_050, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {} },
+      prop: null,
     }
     const { app, account, fire } = journal(watching)
     const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
@@ -104,6 +105,7 @@ describe('the guard’s thresholds', () => {
       no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
       budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3, auto_record: 0,
       ctx_with_bp: 10_000, ctx_range_bp: 6_000, ctx_against_bp: 2_500, news_weight_bp: 0,
+      prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: null, prop_basis: 'equity_now',
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
@@ -124,6 +126,8 @@ describe('the guard’s thresholds', () => {
     ['an end of day that is no minute of a day', { ...DEFAULT_GUARD_SETTINGS, rollover_minute: 1_440 }],
     ['a weight above 1.00', { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 10_001 }],
     ['a weight switched off with a null — a weight is always a number', { ...DEFAULT_GUARD_SETTINGS, news_weight_bp: null }],
+    ['a prop limit of nothing', { ...DEFAULT_GUARD_SETTINGS, prop_open_risk_max_bp: 0 }],
+    ['a prop basis it does not know', { ...DEFAULT_GUARD_SETTINGS, prop_basis: 'equity' }],
   ])('refuses %s, and keeps what was there', async (_name, body) => {
     const { account, put } = journal()
     expect((await put(account.id, body)).status).toBe(400)

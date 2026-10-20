@@ -8,8 +8,9 @@ import type { GuardRule } from './rule.ts'
  * it needs neither the recorder nor today's deals, and an account where expert advisors are forbidden is guarded the
  * same way. A stop the opening order carried is on the position from its first second, so it never fires.
  *
- * **Level 3 while a daily risk budget is set** (his ruling, 2026-10-10; Addendum B §4): a stopless position makes the
- * day's risk used unknown, so the budget cannot be judged at all until the stop is there.
+ * **Level 3 while a daily risk budget or the prop firm's open-risk limit is set** (his rulings, 2026-10-10 and
+ * 2026-10-20; Addendum B §4): a stopless position makes the risk open unknown, so neither can be judged until the stop
+ * is there.
  *
  * `step` is the repeat: 0 at N seconds, 1 a minute later. Only the current one fires, so a journal started ten minutes
  * into a stopless trade says so once, not ten times.
@@ -21,7 +22,7 @@ export const r3NoStop: GuardRule = {
   judge({ facts, fired }) {
     const limit = facts.settings.no_stop_seconds
     if (limit === null) return []
-    const level = facts.settings.budget_bp === null ? 2 : 3
+    const level = facts.settings.budget_bp === null && facts.settings.prop_open_risk_max_bp === null ? 2 : 3
 
     return facts.positions.flatMap((position) => {
       if (position.stop_scaled !== null) return []

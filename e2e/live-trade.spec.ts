@@ -38,7 +38,7 @@ const SIZING: SizingStatus = {
 }
 const watching = (accountId: string, day: string, sizing: SizingStatus = SIZING): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000,
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], sizing, prop: null, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000,
   budget: { budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 }, lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 0 } } },
   reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })

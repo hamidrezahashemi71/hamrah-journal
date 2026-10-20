@@ -3,6 +3,7 @@ import { formatMinor } from '../../money.ts'
 import { formatScaled } from '../../price.ts'
 import type { AlertLevel, Measured } from '../../schemas/alert-event.ts'
 import type { RuleId } from '../facts.ts'
+import { bpText } from '../prop.ts'
 import { partsOf } from '../r17-reason.ts'
 import { PUSH_TEXT_MAX, pushSafe } from './queue-line.ts'
 
@@ -77,9 +78,11 @@ const SENTENCES: Record<RuleId, Say> = {
   R13b: (_alert, read) => `${read.symbol} ${read.lots('volume_lots_hundredths')} lot opened after the profit lock`,
   R14: (_alert, read) => `${read.count('open_positions')} open ${read.duration('seconds_left')} before the broker day ends`,
   R15: (_alert, read) => [
-    `today - risk budget ${read.money('budget_minor')}`,
+    read.has('budget_minor') ? `today - risk budget ${read.money('budget_minor')}` : 'today - prop limits',
     ...(read.has('risk_per_trade_minor') ? [`per trade ${read.money('risk_per_trade_minor')}`] : []),
     ...(read.has('lock_trigger_minor') ? [`profit lock at ${read.money('lock_trigger_minor')} keeps ${read.money('lock_level_minor')}`] : []),
+    ...(typeof _alert.measured.prop_open_risk_max_bp === 'number' ? [`open risk limit ${bpText(_alert.measured.prop_open_risk_max_bp)}%`] : []),
+    ...(typeof _alert.measured.prop_floating_loss_max_bp === 'number' ? [`floating loss limit ${bpText(_alert.measured.prop_floating_loss_max_bp)}%`] : []),
     ...(_alert.measured.in_drawdown === 1 ? ['in drawdown'] : []),
   ].join(' - '),
   R16: (_alert, read) => `${read.symbol} stop moved away from price - ${read.price('from_scaled')} to ${read.price('to_scaled')}`,
@@ -100,6 +103,16 @@ const SENTENCES: Record<RuleId, Say> = {
   // CTX-1: a fill against the day's context, over base x the context weight; and a fill with no context (level 1, never pushed).
   R25: (alert, read) => `${read.symbol} ${alert.measured.direction === 'SHORT' ? 'short' : 'long'} ${read.lots('volume_lots_hundredths')} lot against the day's ${String(alert.measured.context ?? '?').toLowerCase()} context - the context allows ${read.lots('allowed_lots_hundredths')}`,
   R26: (alert, read) => `${read.symbol} ${alert.measured.direction === 'SHORT' ? 'short' : 'long'} opened with no day context set`,
+  // PROP-1: the prop firm's limits, by the state each moved to; the return under 75 % and «unknown» are level 1, never pushed.
+  R27: (alert, read) => propSentence('open risk', alert, read, 'open_risk_minor'),
+  R28: (alert, read) => propSentence('floating loss', alert, read, 'floating_loss_minor'),
+}
+
+/** R27's and R28's line: the figure and the limit in money, and the state it moved to. */
+function propSentence(what: string, alert: PushAlert, read: ReturnType<typeof figures>, key: string): string {
+  if (alert.measured.state === 'unknown') return `${what} unknown - a position has no stop`
+  const where = alert.measured.state === 'breach' ? 'over its limit' : alert.measured.state === 'warn' ? 'at 80% of its limit' : 'back under 75% of its limit'
+  return `${what} ${where} - ${read.money(key)} of ${read.money('limit_minor')}`
 }
 
 const isKnown = (rule: string): rule is RuleId => rule in SENTENCES

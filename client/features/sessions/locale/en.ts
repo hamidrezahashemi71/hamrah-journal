@@ -23,7 +23,7 @@ const en = {
   /** Settings → «سشن‌ها»: one line per session, shown in its line's tooltip. */
   settings: {
     title: 'Sessions',
-    intro: 'A short note for each session — shown when you point at its line beside the day.',
+    intro: 'One line per session — a guide to that session’s line.',
     save: 'Save',
     saving: 'Saving…',
     saved: 'Saved.',

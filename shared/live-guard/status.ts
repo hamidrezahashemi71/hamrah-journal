@@ -1,5 +1,6 @@
 import type { DayBudget, RiskUsed, Secured } from './budget.ts'
 import type { RuleId } from './facts.ts'
+import type { PropFigures } from './prop.ts'
 import type { ReaderState } from './notify/plan-pushes.ts'
 import type { SizingStatus } from './sizing-status.ts'
 
@@ -66,6 +67,11 @@ export type GuardStatus =
       readonly budget: BudgetStatus | null
       /** What the sizing panel reads beside the budget (5L-B2, `sizing-status.ts`). Null when today's deals were not read. */
       readonly sizing: SizingStatus | null
+      /**
+       * The prop firm's two limits as this judging measured them (PROP-1, `prop.ts`) — the strip's line and the sizing
+       * cap read them, never a figure of their own. Null when today's deals or the history were not read.
+       */
+      readonly prop: PropFigures | null
       /**
        * When the guard last wrote a card by itself (5L-B) — null until it has, in this run of the journal. The day
        * view re-reads its cards and the reconciliation when this moves.

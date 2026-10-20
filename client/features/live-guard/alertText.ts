@@ -12,6 +12,7 @@ import type { Words } from '../../app/locale/words.ts'
 import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import type en from './locale/en.ts'
+import { propLimitsNote, r27Text, r28Text } from './propText.ts'
 
 /**
  * **An alert's figures, as its sentence** (5L-A). Pure: the stored `measured` object in, the locale's sentence out.
@@ -82,7 +83,8 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R13a: () => words.rule.R13a(money('lock_level_minor')),
     R13b: () => words.rule.R13b(symbol, figure('volume_lots_hundredths', formatLots)),
     R14: () => words.rule.R14(count('open_positions'), duration('seconds_left')),
-    R15: () => words.rule.R15(money('budget_minor')),
+    // A day with only the prop limits set has no budget to say: its limits follow as the note (PROP-1).
+    R15: () => (numberOf(measured, 'budget_minor') === null && measured.prop_basis !== undefined ? words.prop.dayStart : words.rule.R15(money('budget_minor'))),
     R16: () => words.rule.R16(symbol, price('from_scaled'), price('to_scaled')),
     R17: () => words.rule.R17(symbol, clock('local_minute'), partsOf(measured.missing).map((part) => words.missing[part])),
     R18: () => words.rule.R18(signed('net_minor'), count('alerts'), count('without_reason')),
@@ -102,6 +104,9 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     // CTX-1: against the day's context, over base × w_ctx; and a fill on a day with no context.
     R25: () => words.rule.R25(symbol, measured.direction === 'SHORT' ? words.side.SHORT : words.side.LONG, contextName(measured.context), figure('volume_lots_hundredths', formatLots), figure('allowed_lots_hundredths', formatLots)),
     R26: () => words.rule.R26(symbol, measured.direction === 'SHORT' ? words.side.SHORT : words.side.LONG),
+    // PROP-1: the prop firm's two limits, by the state each moved to (`propText.ts`).
+    R27: () => r27Text(alert, words),
+    R28: () => r28Text(alert, words),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }
@@ -133,7 +138,7 @@ export function pushNote(push: AlertPush | undefined, words: GuardWords): ReactN
 
 /**
  * What follows a sentence, each read off the figure that carries it and never off the rule's id: how many legs were
- * summed (R4, R9), the day's other numbers (R15's `risk_per_trade_minor` and `lock_trigger_minor`), and that a limit
+ * summed (R4, R9), the day's other numbers (R15's `risk_per_trade_minor`, `lock_trigger_minor` and prop limits), and that a limit
  * was halved.
  */
 export function alertNotes(alert: AlertEvent, words: GuardWords, currency: string): ReactNode[] {
@@ -148,6 +153,7 @@ export function alertNotes(alert: AlertEvent, words: GuardWords, currency: strin
     ...(legs !== null && legs > 1 ? [words.legs(String(legs))] : []),
     ...(perTrade !== null ? [words.perTrade(perTrade)] : []),
     ...(trigger !== null && level !== null ? [words.lockAt(trigger, level)] : []),
+    ...propLimitsNote(measured, words),
     ...(numberOf(measured, 'halved_by_drawdown') === 1 ? [words.halved] : []),
   ]
 }

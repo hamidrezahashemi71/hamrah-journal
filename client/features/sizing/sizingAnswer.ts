@@ -1,7 +1,8 @@
+import { openRiskRoomMinor, type PropFigures } from '../../../shared/live-guard/prop.ts'
 import { legRiskMinor, qHundredths, sizeLeg } from '../../../shared/live-guard/pyramid-sizing.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
-import { plannedRrHundredths, type InstrumentSpec } from '../../../shared/risk.ts'
+import { plannedRrHundredths, riskForVolumeMinor, type InstrumentSpec } from '../../../shared/risk.ts'
 
 /**
  * **What the sizing panel says for one entry he is about to make** (5L-B2; Addendum B §6). Pure: the guard's last
@@ -14,9 +15,15 @@ import { plannedRrHundredths, type InstrumentSpec } from '../../../shared/risk.t
  * **Why an entry is not allowed** is every reason that holds, never only the first: the budget used up, an earlier leg
  * not at break-even (B6), the adds already at their maximum (B8), the profit lock (B3) — and the ways the figures can
  * be missing, each said rather than sized across.
+ *
+ * **The prop firm's open-risk limit caps the lots** (PROP-1, D-649): the open risk after the fill — what is open now,
+ * plus this leg's distance and the commission of closing it — stays within the limit. A cap, never a second formula:
+ * the lots are `sizeLeg`'s own at one commission side, the smaller of the two sizes wins, and a room under the
+ * symbol's minimum lot is a reason of its own («افزودن با حد ریسک باز ممکن نیست»). R11 is unchanged.
  */
 export type Blocked =
   | 'no-budget' | 'risk-unknown' | 'budget-exhausted' | 'earlier-leg' | 'max-adds' | 'profit-lock' | 'pyramid-unknown' | 'allowed-unknown'
+  | 'open-risk-full'
 
 export interface SizingInput {
   readonly budget: BudgetStatus | null
@@ -37,6 +44,14 @@ export interface SizingInput {
    * weight's inputs are not read: nothing is sized, rather than an unweighted size.
    */
   readonly weightBp: number | null
+  /** The prop firm's two limits as the guard last measured them (`GuardStatus.prop`); null when it has none to say. */
+  readonly prop: PropFigures | null
+}
+
+/** What is left under the open-risk limit, and the most lots it holds at this stop — null until entry and stop are typed. */
+export interface OpenRiskCap {
+  readonly room_minor: number
+  readonly volume_lots_hundredths: number | null
 }
 
 export type Size =
@@ -62,6 +77,8 @@ export interface SizingAnswer {
   readonly rr: 'ok' | 'below' | 'below-fixed-plan' | null
   /** The minimum it is compared with, and whose: the setup version's own, else the account's (owner's ruling). */
   readonly rr_min: { readonly hundredths: number; readonly source: 'setup' | 'account' } | null
+  /** Null when the open-risk limit is off, or the open risk is not known (then the budget's own reason says why). */
+  readonly open_risk_cap: OpenRiskCap | null
 }
 
 export function sizingAnswer(input: SizingInput): SizingAnswer {
@@ -86,6 +103,8 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
   if (pyramid !== null && leg !== null && sizing.max_adds !== null && leg - 1 > sizing.max_adds) blocked.push('max-adds')
   if (leg === null) blocked.push('pyramid-unknown')
   else if (room_minor !== null && allowed_minor === null) blocked.push('allowed-unknown')
+  const cap = openRiskCap(input)
+  if (cap !== null && (cap.room_minor <= 0 || cap.volume_lots_hundredths === 0)) blocked.push('open-risk-full')
 
   const rr_hundredths = input.entryScaled === null || input.stopScaled === null || input.targetScaled === null
     ? null
@@ -98,11 +117,32 @@ export function sizingAnswer(input: SizingInput): SizingAnswer {
     leg, room_minor, allowed_minor,
     q_hundredths: base === null ? null : qHundredths(base),
     blocked,
-    size: sizeOf(input, blocked.length > 0 ? null : allowed_minor),
+    size: capped(sizeOf(input, blocked.length > 0 ? null : allowed_minor), cap, input),
     rr_hundredths,
     rr: rr_hundredths === null ? null : below ? (input.fixedExitPlan ? 'below-fixed-plan' : 'below') : 'ok',
     rr_min,
+    open_risk_cap: cap === null ? null : { room_minor: cap.room_minor, volume_lots_hundredths: cap.volume_lots_hundredths === 0 ? null : cap.volume_lots_hundredths },
   }
+}
+
+/** The room under the limit, and the lots it holds at this stop: 0 lots below the minimum, null with no stop typed. */
+function openRiskCap(input: SizingInput): OpenRiskCap | null {
+  const room_minor = openRiskRoomMinor(input.prop)
+  if (room_minor === null) return null
+  const { instrument, entryScaled, stopScaled, direction } = input
+  if (instrument === null || entryScaled === null || stopScaled === null) return { room_minor, volume_lots_hundredths: null }
+  if (direction === 'LONG' ? stopScaled >= entryScaled : stopScaled <= entryScaled) return { room_minor, volume_lots_hundredths: null }
+  const sized = sizeLeg(instrument, entryScaled, stopScaled, room_minor, input.sizing.commissions[input.symbol] ?? null, 10_000, 1)
+  return { room_minor, volume_lots_hundredths: sized.ok ? sized.volume_lots_hundredths : 0 }
+}
+
+/** The smaller of the leg's own size and the cap's. Both are floored to the step, so the smaller one is too. */
+function capped(size: Size, cap: OpenRiskCap | null, input: SizingInput): Size {
+  const { instrument, entryScaled, stopScaled } = input
+  if (size.state !== 'sized' || cap === null || cap.volume_lots_hundredths === null || cap.volume_lots_hundredths >= size.volume_lots_hundredths) return size
+  if (instrument === null || entryScaled === null || stopScaled === null) return size
+  const volume = cap.volume_lots_hundredths
+  return { ...size, volume_lots_hundredths: volume, risk_minor: riskForVolumeMinor({ instrument, entryScaled, stopScaled, volumeLotsHundredths: volume }) }
 }
 
 /** A size is shown only for an entry that is allowed: lots beside "no entry" would read as an invitation. */

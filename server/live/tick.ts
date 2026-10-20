@@ -219,6 +219,7 @@ export function createGuard(deps: GuardDeps): Guard {
       unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, scale_differs: evaluation.scaleDiffers, no_recorder: evaluation.noRecorder,
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
+      prop: evaluation.prop,
       recorded_at: recording.recordedAt(),
       moves_at: keepMoves.movesAt(),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,

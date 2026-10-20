@@ -110,18 +110,22 @@ export type LegSizing = Sizing & { readonly cost_known: boolean }
  *
  * With the panel's weight w (CTX-1, D-560) the distance alone is `round_down_to_step(base × w)` — `sizeForRisk`'s one
  * floor — and the costs must fit the weighted allowance, floored so it is never above `allowed × w`.
+ *
+ * `sides` is how many commissions the allowance must hold: both for a leg's risk (D-421), **one** for the room under
+ * the prop firm's open-risk limit (PROP-1, D-649) — the open risk holds what closing costs, while the opening
+ * commission is realized the moment the leg fills and is no part of it.
  */
-export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopScaled: number, allowedMinor: number, reference: CommissionReference | null, weightBp = 10_000): LegSizing {
+export function sizeLeg(instrument: InstrumentSpec, entryScaled: number, stopScaled: number, allowedMinor: number, reference: CommissionReference | null, weightBp = 10_000, sides: 1 | 2 = 2): LegSizing {
   const position = { instrument, entryScaled, stopScaled }
   const uncosted = sizeForRisk({ ...position, riskBudgetMinor: allowedMinor, weightBp })
   const capMinor = Math.floor((allowedMinor * weightBp) / 10_000)
   if (reference === null) return { ...uncosted, cost_known: false }
   if (!uncosted.ok) return { ...uncosted, cost_known: true }
 
-  const costs = (volume: number): number => riskForVolumeMinor({ ...position, volumeLotsHundredths: volume }) + 2 * commissionForMinor(reference, volume)
-  // Per hundredth of a lot: distance × value / (scale × 100) to the stop, and 2 × paid / volume in commissions.
+  const costs = (volume: number): number => riskForVolumeMinor({ ...position, volumeLotsHundredths: volume }) + sides * commissionForMinor(reference, volume)
+  // Per hundredth of a lot: distance × value / (scale × 100) to the stop, and sides × paid / volume in commissions.
   const toStop = exact(Math.abs(entryScaled - stopScaled) * instrument.value_per_unit_minor * reference.volume_lots_hundredths, 'sized distance')
-  const inCommissions = exact(2 * reference.paid_minor * instrument.price_scale * 100, 'sized commission')
+  const inCommissions = exact(sides * reference.paid_minor * instrument.price_scale * 100, 'sized commission')
   const numerator = exact(capMinor * instrument.price_scale * 100 * reference.volume_lots_hundredths, 'sized numerator')
   let steps = Math.min(Math.floor(uncosted.volume_lots_hundredths / instrument.lot_step), Math.floor(numerator / exact((toStop + inCommissions) * instrument.lot_step, 'sized divisor')))
   while (steps > 0 && costs(steps * instrument.lot_step) > capMinor) steps -= 1

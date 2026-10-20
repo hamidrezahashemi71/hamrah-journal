@@ -35,7 +35,7 @@ const sizingOf = (pyramids: readonly Pyramid[], commissions: SizingStatus['commi
 
 const ask = (more: Partial<NextAddInput> = {}) => nextAdd({
   budget: BUDGET, sizing: sizingOf([]), symbol: 'XAUUSD', direction: 'LONG', instrument: GOLD,
-  quote: { bid_scaled: 414_970, ask_scaled: 415_000 }, distanceScaled: 1_000, weightBp: 10_000, ...more,
+  quote: { bid_scaled: 414_970, ask_scaled: 415_000 }, distanceScaled: 1_000, weightBp: 10_000, prop: null, ...more,
 })
 const lots = (answer: ReturnType<typeof nextAdd>) => (answer.answer.size.state === 'sized' ? answer.answer.size.volume_lots_hundredths : answer.answer.size.state)
 
@@ -112,3 +112,18 @@ describe('B6, the maximum, and the minimum volume', () => {
     expect(ask({ distanceScaled: 0 }).stop_scaled).toBeNull()
   })
 })
+
+/** PROP-1 (D-649): «افزودن بعدی» is the panel's answer, so the open-risk limit caps it the same way — no second formula. */
+describe('the next add under the open-risk limit', () => {
+  it('holds the lots to the room left under the limit, and says when it holds none', () => {
+    const prop = (open_risk_minor: number) => ({
+      basis: 'balance_sod' as const, basis_minor: 10_000_000, floating: null, floating_minor: 0,
+      open_risk: { limit_bp: 200, limit_minor: 200_000, used: { state: 'known' as const, open_risk_minor } },
+    })
+    const capped = ask({ prop: prop(195_000) })
+    expect(capped.answer.open_risk_cap).toEqual({ room_minor: 5_000, volume_lots_hundredths: 5 })
+    expect(lots(capped)).toBe(5)
+    expect(ask({ prop: prop(199_500) }).blocked).toContain('open-risk-full')
+  })
+})
+

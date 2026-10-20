@@ -3,7 +3,7 @@ import { DAY_FACTS_VERSION, type DayFacts, type StoredDayFacts } from '../../../
 import type { DayReviewInput } from './input.ts'
 import { planFacts } from './plans.ts'
 import { processFacts, timeFacts } from './process.ts'
-import { riskFacts } from './risk.ts'
+import { propFacts, riskFacts } from './risk.ts'
 import { tradeFacts } from './trades.ts'
 
 /**
@@ -27,6 +27,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     news: input.news.state === 'unknown' ? { state: 'unknown' } : { state: 'known', events: newsOf(input.news).map(({ name, currency, at }) => ({ name, currency, at })) },
     // FIELD-1F (D-617): every mood of the day in the order set — his own record, compared as the context is.
     mood: { changes: input.moods.map(({ mood, at, note }) => ({ mood, at, note })) },
+    // PROP-1 (D-648): the prop limits in force that day, as its alerts logged them — never the settings as they are now.
+    prop: propFacts(input),
   }
 }
 
@@ -48,12 +50,14 @@ export function dayFacts(input: DayReviewInput): DayFacts {
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   // A snapshot of an older version is compared with what that version held (CTX-1): a v1 snapshot has no context, and
   // the facts now are read as v1 for it — so a new version alone never marks every reviewed day as changed.
+  // v6's `prop` (PROP-1) no older snapshot held: read away for each of them, as v5's `mood` is for v1 to v4.
   if (stored.facts_version === 1) {
-    return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined, mood: undefined }) // JSON drops the undefined keys
+    return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined, mood: undefined, prop: undefined }) // JSON drops the undefined keys
   }
   // v2 to v4: what they hold that v4 adds — `news`, each trade's `moves` — is not an edit, below; and v5's `mood` they never
   // held, so it is read away for them (FIELD-1F) — a mood set after an older snapshot does not mark that review changed.
-  if (stored.facts_version < 5) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, mood: undefined })
+  if (stored.facts_version < 5) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, mood: undefined, prop: undefined })
+  if (stored.facts_version < 6) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, prop: undefined })
   return canonical(stored) !== canonical(now)
 }
 

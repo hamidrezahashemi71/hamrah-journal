@@ -11,6 +11,7 @@ import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
 import { weightFor } from '../day-context/weightInputs.ts'
 import { useDayGuard, watchedSizing } from '../live-guard/dayGuard.tsx'
 import { SIZING_WORDS } from '../sizing/locale/index.ts'
+import { openRiskCapText } from '../sizing/openRiskCap.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import { LIVE_TRADE_WORDS } from './locale/index.ts'
 import { nextAdd } from './nextAdd.ts'
@@ -53,7 +54,7 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
   })()
   const weight = weightFor(watched.weights, { direction, symbol, drawdown: 'in-limit' })
   const add = nextAdd({
-    budget: watched.budget, sizing: watched.sizing, symbol, direction, instrument, quote, distanceScaled, weightBp: weight?.applied_bp ?? null,
+    budget: watched.budget, sizing: watched.sizing, symbol, direction, instrument, quote, distanceScaled, weightBp: weight?.applied_bp ?? null, prop: watched.prop,
   })
   const { answer } = add
   const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
@@ -81,6 +82,7 @@ export function NextAddBlock({ card, symbol, instrument, quote, currency }: {
       <p className={styles.quote} data-next-add-answer>
         {answer.allowed_minor !== null && <span data-next-add-fact="allowed">{sizingWords.allowed(money(answer.allowed_minor))}</span>}
         {sized !== null && <span data-next-add-fact="lots"> · {sizingWords.lots(formatLots(sized.volume_lots_hundredths), money(sized.risk_minor))}</span>}
+        {answer.open_risk_cap !== null && <span data-next-add-fact="open-risk-cap"> · {openRiskCapText(answer.open_risk_cap, sizingWords, money)}</span>}
       </p>
       <WeightBreakdown weight={weight} inputs={watched.weights} baseRiskBp={answer.allowed_minor === null || watched.balanceAtDayStartMinor === null ? null : riskPctBpOf(answer.allowed_minor, watched.balanceAtDayStartMinor)} />
       {add.breakEven.state === 'all' ? (

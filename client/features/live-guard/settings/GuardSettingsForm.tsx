@@ -9,7 +9,8 @@ import { readGuardSettings, saveGuardSettings } from '../api.ts'
 import { LIVE_GUARD_WORDS } from '../locale/index.ts'
 import { SuggestionButtons } from '../../day-context/SuggestionButtons.tsx'
 import { maskClock } from './clockMask.ts'
-import { parseGuardSettings, STEP_OF, textsOf, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
+import { parseGuardSettings, STEP_OF, textsOf, type Box, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
+import { PropRulesFields } from './PropRulesFields.tsx'
 import styles from './GuardSettingsForm.module.css'
 
 /**
@@ -19,7 +20,8 @@ import styles from './GuardSettingsForm.module.css'
  *
  * The daily risk budget, the profit lock's trigger and level, and when the broker's day ends (5L-B1) are four more
  * boxes of the same form. The day's end is empty until he has measured it, and R14 is off until then. The most adds a
- * pyramid may have (5L-B2, R12) is the last box. Under the boxes, one tick: whether the guard records his trades from
+ * pyramid may have (5L-B2, R12) is the last box of the grid; the prop firm's two limits and their basis (PROP-1, R27,
+ * R28) are a group of their own under it, «قوانین پراپ». Under the boxes, one tick: whether the guard records his trades from
  * MetaTrader by itself (5L-B) — the only setting that is a switch, on unless he turns it off.
  *
  * Validation only; no rule lives here. An empty box switches its rule off, which is how R6 and R7 start. A save that
@@ -68,12 +70,12 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
     }
   }
 
-  const type = (name: keyof GuardSettingsTexts, text: string): void => {
+  const type = (name: Box, text: string): void => {
     setTexts({ ...texts, [name]: text })
     setState({ phase: 'idle' })
   }
 
-  const box = (name: keyof GuardSettingsTexts, label: string, hint: string, error: string, placeholder: string, mode: 'numeric' | 'decimal' | 'clock') => {
+  const box = (name: Box, label: string, hint: string, error: string, placeholder: string, mode: 'numeric' | 'decimal' | 'clock') => {
     const spec = STEP_OF[name]
     return (
       <Field label={label} hint={hint} {...(refused[name] === true ? { error } : {})}>
@@ -109,6 +111,8 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
         {box('newsWeight', words.newsWeight, words.newsWeightHint, words.weightError, '0.50', 'decimal')}
         <SuggestionButtons accountId={accountId} onFill={type} />
       </div>
+      <PropRulesFields box={(name, label, hint, error) => box(name, label, hint, error, '2.00', 'decimal')} basis={texts.propBasis}
+        onBasis={(propBasis) => { setTexts({ ...texts, propBasis }); setState({ phase: 'idle' }) }} />
       <label className={styles.tick}>
         <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked); setState({ phase: 'idle' }) }} />
         <span>{words.autoRecord}</span>

@@ -36,6 +36,8 @@ const MINE = {
   no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
   budget_bp: 150, lock_trigger_bp: 250, lock_level_bp: 125, rollover_minute: 1_435, max_adds: 1, auto_record: 0 as const,
   ctx_with_bp: 9_000, ctx_range_bp: 6_000, ctx_against_bp: 4_000, news_weight_bp: 7_000,
+  // PROP-1 (0040): both limits set and the equity basis — none of them the default, so a restore that dropped one shows.
+  prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' as const,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({

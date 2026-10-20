@@ -12,7 +12,7 @@ const en = {
     R11: 'Risk of an add', R12: 'Max adds', R13: 'Profit lock', R13a: 'Stops below the profit lock', R13b: 'Entry after the profit lock',
     R14: 'Before the day ends', R15: 'Day start', R16: 'Stop moved away', R17: 'Trade still to do', R18: 'Day summary',
     R19: 'Automatic recording', R20: 'Both alternatives open', R21: 'Chart picture', R22: 'News ahead', R23: 'News window',
-    R24: 'Price alert', R25: 'Against the day’s context', R26: 'No day context',
+    R24: 'Price alert', R25: 'Against the day’s context', R26: 'No day context', R27: 'Open risk', R28: 'Floating loss',
   } satisfies Record<RuleId, string>,
   repeat: 'Same alert again after (minutes)',
   repeatHint: 'The same alert for the same position — or the account — goes to Telegram once in this time, unless its figure changed. Level 3 always goes. 0 sends every one.',

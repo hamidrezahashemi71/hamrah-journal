@@ -7,6 +7,7 @@ import { MoodNoteSchema, MoodSchema } from './day-mood.ts'
 import { LevelKindSchema, LevelPriceScaleSchema } from './level-move.ts'
 import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, ScaledPriceSchema, SymbolSchema, UtcInstantSchema } from './primitives.ts'
 import { SetupIdSchema } from './setup.ts'
+import { PropFactSchema } from './prop-fact.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
 
 /**
@@ -19,8 +20,11 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **v3** (WRAP-2, D-566): v2 and whether it was a news day — «روز خبر: CPI 16:00» — as the calendar read it then.
  * - **v4** (STOP-HIST-1, D-572): v3 and, on each trade, its stop and target moves as the card showed them then.
  * - **v5** (FIELD-1F, D-617): v4 and the day's moods — every one he set, in order — «حال و هوا: آرام ← عجول».
+ * - **v6** (PROP-1, D-648): v5 and the prop firm's limits in force that day, with the most each alert saw of them.
  */
-export const DAY_FACTS_VERSION = 5
+export { PropFactSchema, type PropFact } from './prop-fact.ts'
+
+export const DAY_FACTS_VERSION = 6
 
 const Count = z.int().nonnegative()
 
@@ -220,13 +224,21 @@ export const MoodFactSchema = z.strictObject({ mood: MoodSchema, at: UtcInstantS
 export type MoodFact = z.infer<typeof MoodFactSchema>
 
 /** v5: v4 and the day's moods, in the order set — empty when he set none («ثبت نشده»). */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV5Schema = z.strictObject({
   ...DayFactsV4Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(5),
   mood: z.strictObject({ changes: z.array(MoodFactSchema) }),
+})
+export type DayFactsV5 = z.infer<typeof DayFactsV5Schema>
+
+/** v6: v5 and the prop firm's limits. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV5Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  prop: PropFactSchema,
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
-export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsSchema])
+export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsSchema])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

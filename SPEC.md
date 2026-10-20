@@ -50,6 +50,12 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > The guard's **daily risk budget and profit lock** (`HAMRAH_LIVE_ASSISTANT_ADDENDUM_B` v0.3, part 1; D-403 … D-410) are
 > part of it: more figures it measures and warns about, and still nothing it does. A prop-firm rule tracker stays out.
 >
+> **Two prop-firm limits are in, by the owner's ruling of 2026-10-19/20** (PROP-1, `HAMRAH_PROMPT_QUEUE.md`; D-644 …
+> D-651): the most the open positions may risk to their stops, and the most they may be down floating — each an optional
+> percentage of the day-start balance or the equity, judged by the guard (R27, R28), capping the sizing panel's lots, and
+> frozen in the day review. Two more figures it measures and warns about, nothing it does. **A full prop-firm rule tracker
+> — daily-loss rules of a firm's own, trailing drawdown, profit targets, trading-day counts — stays out.**
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >

@@ -29,7 +29,10 @@ const words: Words<typeof en> = {
     'profit-lock': 'معاملهٔ تازه باز نکنید: حفظ سود فعال است.',
     'pyramid-unknown': 'از معامله‌های خوانده‌شده معلوم نیست معاملهٔ بازِ این سمت پلهٔ کدام پیرامید است.',
     'allowed-unknown': 'یک پلهٔ قبلیِ این پیرامید ثبت نشده، پس ریسک پلهٔ بعدی معلوم نیست.',
+    'open-risk-full': 'افزودن با حد ریسک باز ممکن نیست',
   },
+  openRiskCap: (room: string): ReactNode => sentence('حد ریسک باز: ', ltr(room), ' جا'),
+  openRiskCapLots: (room: string, lots: string): ReactNode => sentence('حد ریسک باز: ', ltr(room), ' جا — حداکثر ', ltr(lots), ' لات'),
   maxAdds: (max: string): ReactNode => sentence('افزایش حجم نکنید: این پیرامید هر ', ltr(max), ' افزایش حجمِ خود را دارد.'),
   waiting: 'برای محاسبهٔ حجم، قیمت ورود و حد ضرر را وارد کنید.',
   // §52 — RULED 2026-10-12 (applied in UX-5): «مشخصات» / «ثبت مشخصات», `carriedOver` and the next step in `noInstruments`

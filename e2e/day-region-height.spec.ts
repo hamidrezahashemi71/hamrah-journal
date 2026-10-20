@@ -34,10 +34,18 @@ const alertOf = (accountId: string, day: string, number: number, overrides: Part
 const levelThree = (accountId: string, day: string, number: number): AlertEvent =>
   alertOf(accountId, day, number, { rule: 'R2', level: 3, measured: { symbol: 'XAUUSD', volume_lots_hundredths: 10 * number } })
 
-/** Today, everything the guard can say: watching, a budget and its lock, no phone, and a stale calendar. */
+/**
+ * Today, everything the guard can say: watching, a budget and its lock, no phone, a stale calendar, and both prop limits
+ * (PROP-1, D-650) — 120.60 open and 40.20 floating of 10,050.00, against 2% each: «1.2 % از 2 %» and «−0.4 % از 2 %».
+ */
 const watching = (accountId: string, day: string): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
   unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000,
+  prop: {
+    basis: 'balance_sod', basis_minor: 1_005_000, floating_minor: -4_020,
+    open_risk: { limit_bp: 200, limit_minor: 20_100, used: { state: 'known', open_risk_minor: 12_060 } },
+    floating: { limit_bp: 200, limit_minor: 20_100, loss_minor: 4_020 },
+  },
   reader: 'never', recorded_at: null, moves_at: null, calendar: 'stale', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
   budget: {
     budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 49_600, used_minor: 49_600 },
@@ -78,6 +86,9 @@ for (const width of [390, 1280]) {
       await expect(strip.locator('[data-guard="watching"]')).toBeVisible()
       await expect(strip.locator('[data-budget]')).toBeVisible()
       await expect(strip.locator('[data-phone="never"]')).toBeAttached()
+      // The prop line leads the notices row — the row FIELD-3 reserved — so it costs the region no height.
+      await expect(strip.locator('[data-strip-row="notices"] [data-prop]')).toHaveText('Open risk 1.2% of 2% · floating −0.4% of 2%')
+      await expect(strip.locator('[data-prop]')).toHaveAttribute('title', 'Floating = equity − balance: open swap is in it, the commission of closing is not.')
       await expect(strip.locator('[data-alert-summary]')).toHaveText('4 alerts · Level 3: 3 · Level 1: 1')
       if (fold === 'folded') {
         // Three runs of level 3 in two lines: the latest, and «+2 more» that opens the fold.
@@ -91,6 +102,7 @@ for (const width of [390, 1280]) {
       await openDayOf(page, accountId, thirty)
       await expect(strip.locator('[data-alert-summary]')).toHaveText('30 alerts · Level 2: 30')
       await expect(strip.locator('[data-guard]')).toHaveCount(0)
+      await expect(strip.locator('[data-prop]')).toHaveCount(0)
       await expect(strip.locator('[data-alert]')).toHaveCount(fold === 'open' ? 30 : 0)
       seen['thirty alerts'] = await firstCardTop(page)
 

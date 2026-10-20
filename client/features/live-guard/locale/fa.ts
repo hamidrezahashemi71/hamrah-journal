@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
+import prop from './prop-fa.ts'
 
 /**
  * `FARSI_COPY_REVIEW.md` §40 — **APPROVED by the owner, 2026-10-10** (applied in 5L-A-2). Vocabulary from approved sections:
@@ -117,10 +118,11 @@ const words: Words<typeof en> = {
       [`${String(total)} هشدار`, ...levels.map(({ level, count }) => `سطح ${String(level)}: ${String(count)}`)].join(' · '),
     open: 'همهٔ هشدارها',
     close: 'جمع کردن',
-    // §76 — PROPOSED (FIELD-3).
+    // §76 — APPROVED 2026-10-20 (FIELD-3; «+2 دیگر» stands, D-643).
     more: (count: number): string => `+${String(count)} دیگر`,
     none: 'هشداری نیست',
   },
+  prop,
   side: { LONG: 'خرید', SHORT: 'فروش' },
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
   guard: {

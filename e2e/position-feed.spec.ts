@@ -58,7 +58,7 @@ async function feedDay(page: Page, name: string): Promise<{ accountId: string; t
 
 const watching = (accountId: string, day: string, moves_at: string | null): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000,
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, prop: null, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000,
   reader: 'never', recorded_at: null, moves_at, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 

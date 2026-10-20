@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { getGuardSettings } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { insertCardBefore0036 } from '../test-support/cards-before-0026.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
@@ -81,12 +80,11 @@ describe('0033 on a journal that already exists', () => {
     fs.copyFileSync(path.join(MIGRATIONS_DIR, MIGRATION), path.join(scratch, MIGRATION))
     migrateDeliberately(journal, scratch)
 
-    const weights = (id: string) => {
-      const { ctx_with_bp, ctx_range_bp, ctx_against_bp, news_weight_bp } = getGuardSettings(journal, id)
-      return { ctx_with_bp, ctx_range_bp, ctx_against_bp, news_weight_bp }
-    }
-    expect(weights(saved.id)).toEqual(weights(unsaved.id))
-    expect(getGuardSettings(journal, unsaved.id)).toBe(DEFAULT_GUARD_SETTINGS)
+    // Read at the table: the repository names every column of the last migration (0040's too), and this journal is at 0033.
+    const row = journal.prepare('SELECT ctx_with_bp, ctx_range_bp, ctx_against_bp, news_weight_bp FROM account_guard_settings WHERE account_id = ?').get(saved.id)
+    const { ctx_with_bp, ctx_range_bp, ctx_against_bp, news_weight_bp } = DEFAULT_GUARD_SETTINGS
+    expect(row).toEqual({ ctx_with_bp, ctx_range_bp, ctx_against_bp, news_weight_bp })
+    expect(journal.prepare('SELECT COUNT(*) AS n FROM account_guard_settings WHERE account_id = ?').get(unsaved.id)).toEqual({ n: 0 })
   })
 
   it('leaves every setup with no least R:R of its own', () => {

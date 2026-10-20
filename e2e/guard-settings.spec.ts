@@ -49,6 +49,40 @@ test('an account that never saved the form shows his current rules, and R6 and R
   await expect(box('ctxRange')).toHaveValue('0.75')
   await expect(box('ctxAgainst')).toHaveValue('0.50')
   await expect(box('newsWeight')).toHaveValue('0.50')
+  // PROP-1: the prop firm's limits are off until he sets them, of the day's start balance.
+  await expect(box('propOpenRisk')).toHaveValue('')
+  await expect(box('propFloating')).toHaveValue('')
+  await expect(box('propBasis')).toHaveValue('balance_sod')
+})
+
+/** PROP-1 (D-644): «قوانین پراپ» is a group of the same form — one press saves it with the thresholds, and it reads back. */
+test('the prop rules save with the thresholds and read back as typed, the equity chosen as their basis', async ({ page }, testInfo) => {
+  const name = `Guard form prop (${testInfo.project.name})`
+  const accountId = await accountByApi(page, name, NO_RULES)
+  const { form, box } = await openTheForm(page, name)
+  // A group of its own, named by its legend, under the thresholds' grid.
+  await expect(form.getByRole('group', { name: 'Prop rules' })).toBeVisible()
+
+  await box('propOpenRisk').fill('2')
+  await box('propFloating').fill('1.5')
+  await box('propBasis').selectOption('equity_now')
+  await form.getByRole('button', { name: 'Save thresholds' }).click()
+  await expect(form).toHaveCount(0)
+
+  expect(await stored(page, accountId)).toMatchObject({ prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' })
+  const again = await openTheForm(page, name)
+  await expect(again.box('propOpenRisk')).toHaveValue('2.00')
+  await expect(again.box('propFloating')).toHaveValue('1.50')
+  await expect(again.box('propBasis')).toHaveValue('equity_now')
+
+  // An empty box switches its rule off again; a limit of nothing is refused beside itself.
+  await again.box('propOpenRisk').fill('0')
+  await again.form.getByRole('button', { name: 'Save thresholds' }).click()
+  await expect(again.form.getByText('Enter a percentage from 0.01 to 100.00, like 2.00 — or leave it empty to switch the rule off.')).toBeVisible()
+  await again.box('propOpenRisk').fill('')
+  await again.form.getByRole('button', { name: 'Save thresholds' }).click()
+  await expect(again.form).toHaveCount(0)
+  expect(await stored(page, accountId)).toMatchObject({ prop_open_risk_max_bp: null, prop_floating_loss_max_bp: 150 })
 })
 
 test('a bad box is refused beside itself, nothing is sent, and what was typed stays', async ({ page }, testInfo) => {
@@ -114,6 +148,7 @@ test('what is saved reads back as typed, an empty box is off, and the save close
     no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 3, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
     budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0, auto_record: 0,
     ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 4_000, news_weight_bp: 5_000,
+    prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
   })
   const again = await openTheForm(page, name)
   // What the server stored is what is shown: `2.5` as `2.50`, the budget as it is stored.

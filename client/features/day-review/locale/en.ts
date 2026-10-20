@@ -66,6 +66,11 @@ const en = {
     budget: 'Daily budget',
     budgetUsed: 'Most of it used',
     openRisk: 'Most open risk',
+    /** PROP-1, §77: the prop limits in force that day, and the most an alert saw of each. */
+    prop: 'Prop rules',
+    propOpenRisk: (limit: string, peak: ReactNode): ReactNode => sentence('open risk ', ltr(`${limit}%`), ' · most ', peak),
+    propFloating: (limit: string, peak: ReactNode): ReactNode => sentence('floating loss ', ltr(`${limit}%`), ' · most ', peak),
+    propBasis: { balance_sod: 'of the day’s start balance', equity_now: 'of equity' },
     plans: 'Plans',
     plansLine: (written: number, filled: number, notTaken: number, closed: number, open: number): ReactNode =>
       sentence('written ', ltr(String(written)), ' · filled ', ltr(String(filled)), ' · not taken ', ltr(String(notTaken)), ' · not filled ', ltr(String(closed)), ' · open ', ltr(String(open))),

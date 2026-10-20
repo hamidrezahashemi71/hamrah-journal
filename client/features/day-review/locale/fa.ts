@@ -70,6 +70,10 @@ const words: Words<typeof en> = {
     budget: 'سقف ریسک روزانه',
     budgetUsed: 'بیشترین ریسک مصرف‌شده',
     openRisk: 'بیشترین ریسک باز',
+    prop: 'قوانین پراپ',
+    propOpenRisk: (limit: string, peak: ReactNode): ReactNode => sentence('ریسک باز ', ltr(`${limit} %`), ' · بیشترین ', peak),
+    propFloating: (limit: string, peak: ReactNode): ReactNode => sentence('ضرر شناور ', ltr(`${limit} %`), ' · بیشترین ', peak),
+    propBasis: { balance_sod: 'از بالانس شروع روز', equity_now: 'از اکوئیتی' },
     plans: 'پلن‌ها',
     plansLine: (written: number, filled: number, notTaken: number, closed: number, open: number): ReactNode =>
       sentence('نوشته ', ltr(String(written)), ' · پر شد ', ltr(String(filled)), ' · گرفته نشد ', ltr(String(notTaken)), ' · پر نشد ', ltr(String(closed)), ' · باز ', ltr(String(open))),

@@ -1,3 +1,4 @@
+import type { PropFigures } from '../../../shared/live-guard/prop.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
 import type { Direction } from '../../../shared/schemas/primitives.ts'
@@ -28,6 +29,8 @@ export interface NextAddInput {
   readonly distanceScaled: number | null
   /** w_ctx × w_news, as the panel weighs it (CTX-1); null while it is not read. */
   readonly weightBp: number | null
+  /** The prop firm's limits as the guard last measured them: the open-risk limit caps the lots (PROP-1). */
+  readonly prop: PropFigures | null
 }
 
 export type BreakEvenLine =
@@ -63,7 +66,7 @@ export function nextAdd(input: NextAddInput): NextAdd {
   const answer = sizingAnswer({
     budget: input.budget, sizing: input.sizing, symbol: input.symbol, direction, instrument: input.instrument,
     entryScaled: entry_scaled, stopScaled: stop_scaled, targetScaled: null,
-    fixedExitPlan: false, setupRrMinHundredths: null, weightBp: input.weightBp,
+    fixedExitPlan: false, setupRrMinHundredths: null, weightBp: input.weightBp, prop: input.prop,
   })
   const pyramid = input.sizing.pyramids.find((one) => one.symbol === input.symbol && one.direction === direction)
   return {

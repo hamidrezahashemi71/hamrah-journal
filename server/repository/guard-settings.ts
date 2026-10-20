@@ -19,6 +19,7 @@ const THRESHOLD_COLUMNS = [
   'no_stop_seconds', 'revenge_minutes', 'max_trades_per_day', 'allowed_from_minute', 'allowed_to_minute', 'drawdown_max_bp',
   'budget_bp', 'lock_trigger_bp', 'lock_level_bp', 'rollover_minute', 'max_adds', 'auto_record',
   'ctx_with_bp', 'ctx_range_bp', 'ctx_against_bp', 'news_weight_bp',
+  'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis',
 ] as const
 const THRESHOLDS = THRESHOLD_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${THRESHOLDS}, updated_at`

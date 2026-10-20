@@ -34,6 +34,8 @@ export const GUARD_BOUNDS = {
   ctx_range_bp: { min: 0, max: 10_000 },
   ctx_against_bp: { min: 0, max: 10_000 },
   news_weight_bp: { min: 0, max: 10_000 },
+  prop_open_risk_max_bp: { min: 1, max: 10_000 },
+  prop_floating_loss_max_bp: { min: 1, max: 10_000 },
 } as const
 
 const within = (bounds: { readonly min: number; readonly max: number }) => z.int().min(bounds.min).max(bounds.max).nullable()
@@ -72,7 +74,16 @@ const fields = {
   ctx_against_bp: weight(GUARD_BOUNDS.ctx_against_bp),
   /** CTX-1 (D-560): the size's weight within ±30 minutes of a high-impact release on one of the symbol's currencies. */
   news_weight_bp: weight(GUARD_BOUNDS.news_weight_bp),
+  /** R27 (PROP-1, D-644): the most the open positions may risk to their stops, exit cost in — of `prop_basis`. Null is off. */
+  prop_open_risk_max_bp: within(GUARD_BOUNDS.prop_open_risk_max_bp),
+  /** R28 (PROP-1, D-644): the most the open positions may be down, floating — of `prop_basis`. Null is off. */
+  prop_floating_loss_max_bp: within(GUARD_BOUNDS.prop_floating_loss_max_bp),
+  /** What the two prop limits are a percentage of: the balance at broker-day start, or the equity on the tick that judges. */
+  prop_basis: z.enum(['balance_sod', 'equity_now']),
 }
+
+/** Both prop limits off, of the day's start balance — read by the defaults, by a row that predates 0040, and by 0040's SQL. */
+const PROP_DEFAULTS = { prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod' } as const
 
 /** His v1 rule (owner's brief, 2026-10-14): 1.00 · 0.75 · 0.50, and 0.50 near the news — read as `BUDGET_DEFAULTS` is: by the defaults, by a row that predates 0033, and by 0033's SQL. */
 const WEIGHT_DEFAULTS = { ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000 } as const
@@ -108,8 +119,8 @@ const LOCK = { message: 'the profit lock needs both its trigger and a level no h
 export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
- * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record` and the four weights default
- * here and only here**: a backup taken before 0020 (or 0021, 0022, 0033) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
+ * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record`, the four weights and the three prop fields default
+ * here and only here**: a backup taken before 0020 (or 0021, 0022, 0033, 0040) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
  * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
  */
 export const GuardSettingsRowSchema = z
@@ -126,11 +137,15 @@ export const GuardSettingsRowSchema = z
     ctx_range_bp: fields.ctx_range_bp.default(WEIGHT_DEFAULTS.ctx_range_bp),
     ctx_against_bp: fields.ctx_against_bp.default(WEIGHT_DEFAULTS.ctx_against_bp),
     news_weight_bp: fields.news_weight_bp.default(WEIGHT_DEFAULTS.news_weight_bp),
+    prop_open_risk_max_bp: fields.prop_open_risk_max_bp.default(PROP_DEFAULTS.prop_open_risk_max_bp),
+    prop_floating_loss_max_bp: fields.prop_floating_loss_max_bp.default(PROP_DEFAULTS.prop_floating_loss_max_bp),
+    prop_basis: fields.prop_basis.default(PROP_DEFAULTS.prop_basis),
     updated_at: IsoInstantSchema,
   })
   .refine(hoursAreAWindow, HOURS_MESSAGE)
   .refine(lockIsAPair, LOCK)
 
+export type PropBasis = z.infer<typeof fields.prop_basis>
 export type GuardSettings = z.infer<typeof GuardSettingsSchema>
 export type GuardSettingsRow = z.infer<typeof GuardSettingsRowSchema>
 
@@ -150,4 +165,5 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   max_adds: MAX_ADDS_DEFAULT,
   auto_record: AUTO_RECORD_DEFAULT,
   ...WEIGHT_DEFAULTS,
+  ...PROP_DEFAULTS,
 }

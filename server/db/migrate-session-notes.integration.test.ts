@@ -46,10 +46,10 @@ const insert = (db: Db, over: Record<string, unknown> = {}): void => {
 }
 
 describe('0039 on a journal that already exists', () => {
-  it('is the one after 0038, and the last', () => {
+  it('is the one after 0038, and the one before 0040', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0038_day_moods.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0040_prop_limits.sql')
   })
 
   it('keeps every account and card as it was, and starts session_notes empty', () => {

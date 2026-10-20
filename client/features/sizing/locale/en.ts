@@ -25,7 +25,12 @@ const words = {
     'profit-lock': 'No new entries: the profit lock is on.',
     'pyramid-unknown': 'The deals that were read do not say which pyramid the open position on this side is a leg of.',
     'allowed-unknown': 'An earlier leg of this pyramid was not recorded, so the next leg’s risk is not known.',
+    /** PROP-1, §77 — his words. */
+    'open-risk-full': 'An add is not possible within the open-risk limit.',
   },
+  /** PROP-1, §77: the room under the prop firm's open-risk limit, like the allowed risk — and the lots it holds at this stop. */
+  openRiskCap: (room: string): ReactNode => `Open-risk limit: ${room} left`,
+  openRiskCapLots: (room: string, lots: string): ReactNode => `Open-risk limit: ${room} left — at most ${lots} lot`,
   maxAdds: (max: string): ReactNode => `No add: this pyramid already has its ${max} adds.`,
   waiting: 'Type the entry and the stop to size it.',
   noInstrument: 'This account does not define this symbol, so nothing is sized.',

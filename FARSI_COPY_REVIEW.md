@@ -3059,7 +3059,7 @@ alert left out (his answer Q3 in FIELD-2's plan). In `client/features/live-guard
 
 ---
 
-## 76. The trading sessions, and the alerts' region at one height (FIELD-3, D-634…D-638) — **PROPOSED, awaiting the owner's ruling**
+## 76. The trading sessions, and the alerts' region at one height (FIELD-3, D-634…D-638) — **APPROVED by the owner, 2026-10-20** (his rulings in PROP-1's brief, applied in D-643: Q1 «2 س 17 د» stands; Q2 the weekday before a start, «شروع دوشنبه 00:30»; Q3 «+2 دیگر» stands; Q4 the intro is «یک خط برای هر سشن؛ راهنمای خط آن سشن»)
 
 His own words from the brief are marked so; the rest is proposed. In `client/features/sessions/locale/fa.ts` and
 `client/features/live-guard/locale/fa.ts`. Times and counts stay Latin — the countdown too, which the brief wrote with
@@ -3079,7 +3079,7 @@ Persian digits (Q1): the guard (`no-locale-digits.test.ts`) and UX rule 5 forbid
 | sessions `close` | the box's fold button | Fold the trading sessions | جمع کردن سشن‌ها |
 | sessions `rail` | the folded rail's name and tooltip | Trading sessions — 1 open. Press to open. | سشن‌های معاملاتی — 1 باز. برای باز کردن بزنید. |
 | sessions `settings.title` — his words | Settings: the section's heading | Sessions | سشن‌ها |
-| sessions `settings.intro` | Settings: under the heading | A short note for each session — shown when you point at its line beside the day. | یادداشتی کوتاه برای هر سشن؛ با نگه داشتن نشانگر روی خط آن سشن کنار روز دیده می‌شود. |
+| sessions `settings.intro` — his words (Q4) | Settings: under the heading | One line per session — a guide to that session’s line. | یک خط برای هر سشن؛ راهنمای خط آن سشن |
 | sessions `settings.save` · `saving` · `saved` · `saveError` — §70's | Settings: the button and what it says | Save · Saving… · Saved. · Not saved. | ذخیره · در حال ذخیره… · ذخیره شد. · ذخیره نشد. |
 | sessions `settings.loadError` | Settings: the notes could not be read | The notes could not be read. | یادداشت‌ها خوانده نشد. |
 | live-guard `fold.more` | folded: past two runs of today's level 3, on the second line — opens the fold | +2 more | +2 دیگر |
@@ -3093,3 +3093,29 @@ A past session's line is its name alone, muted (scope-warden's one default, D-64
 2. A start more than a day away reads «شروع دوشنبه 00:30» — the weekday, or the date («شروع 26 اکتبر 00:30»)?
 3. Folded, a third level-3 alert or more reads «+2 دیگر» — right, or «+2 هشدار سطح 3»?
 4. The settings intro — right, or shorter («یک خط برای هر سشن؛ راهنمای خط آن سشن»)?
+
+## 77. The prop firm's two limits — R27, R28, the strip, the sizing cap, «قوانین پراپ» (PROP-1, D-643…D-651) — **APPROVED by the owner, 2026-10-20** (PROP-1's plan dialog: "§77 wording as proposed")
+
+His own words from the brief are marked so. In `client/features/live-guard/locale/prop-fa.ts` (embedded as `prop` in the
+live guard's locale), `client/features/sizing/locale/fa.ts`, `client/features/day-review/locale/fa.ts` and
+`client/features/settings/telegram-rules/locale/fa.ts`. Figures stay Latin and isolated; a percentage carries a space
+before its sign, as he wrote it. The phone push keeps its short English line (D-159).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `prop.settings.title` — his words | Settings → account: the group's legend | Prop rules | قوانین پراپ |
+| `prop.settings.intro` | under it | The prop firm’s own limits. An empty box switches that rule off. | حدهای خود شرکت پراپ. خانهٔ خالی یعنی آن قانون غیرفعال است. |
+| `prop.settings.openRisk` · `floating` | the two boxes | Max open risk (%) · Max floating loss (%) | حداکثر ریسک باز (%) · حداکثر ضرر شناور (%) |
+| `prop.settings.basis` · `basisOptions` | the basis | Percentages of: the balance at the start of the broker’s day / the equity now | مبنا: بالانس شروع روز / اکوئیتی فعلی |
+| `prop.R27.warn` · `breach` | R27, level 2 · 3 | Open risk reached 80% of its limit: 1.6% of 2% — positions … · Open risk is over its limit: … | ریسک باز به 80 % حد رسید: 1.6 % از 2 % — پوزیشن‌ها … · ریسک باز از حد گذشت: … |
+| `prop.R27.unknown` | R27, level 1 | Open risk is unknown — a position has no stop: … | ریسک باز نامعلوم — پوزیشن بدون حد ضرر: … |
+| `prop.R27.ok` · `R28.ok` | the «برگشت» row, level 1 | Open risk is back under 75% of its limit: … | ریسک باز به زیر 75 % حد برگشت: … |
+| `prop.R28.warn` · `breach` | R28, level 2 · 3 | Floating loss reached 80% of its limit: −1.6% of 2% — … | ضرر شناور به 80 % حد رسید: −1.6 % از 2 % — … · ضرر شناور از حد گذشت: … |
+| `prop.dayStart` · `dayLimits` | R15 and its note | Today: the prop limits. · Open risk limit 2% · floating loss limit 2% (of the day’s start balance). | امروز: قوانین پراپ. · حد ریسک باز 2 % · حد ضرر شناور 2 % (از بالانس شروع روز). |
+| `prop.strip` — his words | the strip's notices row | Open risk 1.2% of 2% · floating −0.4% of 2% · Open risk unknown | ریسک باز 1.2 % از 2 % · شناور −0.4 % از 2 % · ریسک باز نامعلوم |
+| `prop.strip.floatingHint` | its tooltip | Floating = equity − balance: open swap is in it, the commission of closing is not. | شناور = اکوئیتی − بالانس: سواپ باز در آن هست، کمیسیون بستن نیست. |
+| sizing `openRiskCap` · `openRiskCapLots` | the panel and «افزودن بعدی» | Open-risk limit: 400.00 USD left — at most 0.35 lot | حد ریسک باز: 400.00 USD جا — حداکثر 0.35 لات |
+| sizing `blocked.open-risk-full` — his words | the reason | An add is not possible within the open-risk limit. | افزودن با حد ریسک باز ممکن نیست |
+| telegram-rules `R27` · `R28` — his words | Settings → Telegram | Open risk · Floating loss | ریسک باز · ضرر شناور |
+| day-review `prop` · `propOpenRisk` · `propFloating` | the review's risk block | Prop rules · open risk 2% · most 160.00 USD | قوانین پراپ · ریسک باز 2 % · بیشترین 160.00 USD |
+

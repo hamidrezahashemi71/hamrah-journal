@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 
+import { bpText } from '../../../shared/live-guard/prop.ts'
 import type { AnalysisSource, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import { ltr } from '../../app/locale/isolate.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -98,6 +99,16 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
       <Row label={words.budget}>{money(risk.daily_budget_minor)}</Row>
       <Row label={words.budgetUsed}>{money(risk.budget_used_max_minor)}</Row>
       <Row label={words.openRisk}>{money(risk.open_risk_max_minor)}</Row>
+      {/* v6 (PROP-1) froze the prop limits in force that day; a day with neither, and an older snapshot, has no row. */}
+      {'prop' in facts && (facts.prop.open_risk_max_bp !== null || facts.prop.floating_loss_max_bp !== null) && (
+        <Row label={words.prop} name="prop">
+          {[
+            ...(facts.prop.open_risk_max_bp === null ? [] : [words.propOpenRisk(bpText(facts.prop.open_risk_max_bp), money(facts.prop.open_risk_peak_minor))]),
+            ...(facts.prop.floating_loss_max_bp === null ? [] : [words.propFloating(bpText(facts.prop.floating_loss_max_bp), money(facts.prop.floating_loss_peak_minor))]),
+            ...(facts.prop.basis === null ? [] : [words.propBasis[facts.prop.basis]]),
+          ].map((part, index) => <span key={index}>{index > 0 && ' · '}{part}</span>)}
+        </Row>
+      )}
 
       {plans.n > 0 && <Row label={words.plans}>{words.plansLine(plans.n, plans.filled_n, plans.not_taken_n, plans.closed_n, plans.open_n)}</Row>}
       {plans.by_source.map((row) => (

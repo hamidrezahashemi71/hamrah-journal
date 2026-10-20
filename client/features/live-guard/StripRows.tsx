@@ -4,22 +4,26 @@ import { textOfNode } from './collapse.ts'
 import styles from './AlertStrip.module.css'
 
 /**
- * **The strip's four lines above the alerts, always drawn** (FIELD-3 item 2, D-638): the guard, the budget, the phone
- * and lookouts on one line, and the sizing fold. Each is one line high on every day — today with its words, a past day
+ * **The strip's four lines above the alerts, always drawn** (FIELD-3 item 2, D-638): the guard, the budget, the prop
+ * limits, the phone and lookouts on one line, and the sizing fold. The prop line (PROP-1, D-650) leads the notices row,
+ * which is empty on a day nothing is wrong — so it costs no height. Each is one line high on every day — today with its words, a past day
  * or a read still on its way blank — so the cards below start at the same height whatever the day holds (BUG-2's
  * reserved rows, D-569). A line too long for the column is cut with an ellipsis, its whole text in the tooltip.
  *
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, phone, lookouts, sizing }: {
+export function StripRows({ guard, budget, prop, phone, lookouts, sizing }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
   budget: readonly ReactNode[]
+  /** The prop firm's two limits (PROP-1, D-650): the notices row's first line, with what floating means as its tooltip. */
+  prop: { readonly line: ReactNode; readonly hint: string } | null
   phone: { readonly reader: string; readonly line: ReactNode } | null
   lookouts: readonly { readonly key: string; readonly line: ReactNode }[]
   sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
+    ...(prop === null ? [] : [<span key="prop" data-prop title={prop.hint}>{prop.line}</span>]),
     ...(phone === null ? [] : [<span key="phone" data-phone={phone.reader}>{phone.line}</span>]),
     ...lookouts.map(({ key, line }) => <span key={key} data-lookout={key}>{line}</span>),
   ]

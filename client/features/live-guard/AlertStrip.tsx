@@ -16,6 +16,7 @@ import type en from './locale/en.ts'
 import { LIVE_GUARD_WORDS } from './locale/index.ts'
 import { MuteTodayToggle } from './MuteTodayToggle.tsx'
 import { NewsToggle } from './NewsToggle.tsx'
+import { propStripText } from './propText.ts'
 import { useRecorded } from './recorded.ts'
 import { useDayGuard } from './dayGuard.tsx'
 import { StripRows } from './StripRows.tsx'
@@ -86,10 +87,11 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       <StripRows
         guard={now === null || status === null ? null : { state: now.state, line: status }}
         budget={now === null ? [] : budgetLines(now, accountId, words, currency)}
+        prop={now === null ? null : propLine(now, accountId, words)}
         phone={now === null ? null : phoneLine(now, accountId, words)}
         lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
         sizing={guard !== null && now?.state === 'watching' && now.account_id === accountId && (
-          <SizingPanel budget={now.budget} sizing={now.sizing} instruments={instruments} accountName={accountName} currency={currency}
+          <SizingPanel budget={now.budget} sizing={now.sizing} prop={now.prop} instruments={instruments} accountName={accountName} currency={currency}
             weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor} />
         )}
       />
@@ -100,6 +102,13 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       })} row={row} mute={mute} skipped={skipped} words={words} currency={currency} />
     </section>
   )
+}
+
+/** The prop firm's two limits, as one line and its tooltip (PROP-1, D-650) — nothing while the guard watches another account. */
+function propLine(guard: GuardStatus, accountId: string, words: Words<typeof en>): { line: ReactNode; hint: string } | null {
+  if (guard.state !== 'watching' || guard.account_id !== accountId) return null
+  const parts = propStripText(guard.prop, words)
+  return parts === null ? null : { line: parts.map((part, index) => <span key={index}>{index > 0 ? ' · ' : ''}{part}</span>), hint: words.prop.strip.floatingHint }
 }
 
 /**

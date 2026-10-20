@@ -1,5 +1,5 @@
 import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
-import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardSettingsSchema, type GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardSettingsSchema, type GuardSettings, type PropBasis } from '../../../../shared/schemas/guard-settings.ts'
 import { PERCENT_STEP, type StepSpec } from '../../../design/index.ts'
 
 /**
@@ -30,17 +30,25 @@ export interface GuardSettingsTexts {
   ctxRange: string
   ctxAgainst: string
   newsWeight: string
+  /** The prop firm's two limits (PROP-1, D-644) — percentages, empty is off — and what they are of: a choice, not a box. */
+  propOpenRisk: string
+  propFloating: string
+  propBasis: PropBasis
 }
 
 /** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
-export type GuardSettingsRefusals = Partial<Record<keyof GuardSettingsTexts | 'hours', true>>
+export type GuardSettingsRefusals = Partial<Record<Box | 'hours', true>>
 
 export type GuardSettingsParse = { ok: true; settings: GuardSettings } | { ok: false; refused: GuardSettingsRefusals }
 
-/** The thresholds — every setting that is a box. The one switch, automatic recording, is a tick and is handed in beside them. */
-type Threshold = Exclude<keyof GuardSettings, 'auto_record'>
+/**
+ * The thresholds — every setting that is a box. The one switch, automatic recording, is a tick and is handed in beside
+ * them; the prop limits' basis is a choice, carried through as it was chosen.
+ */
+type Threshold = Exclude<keyof GuardSettings, 'auto_record' | 'prop_basis'>
+export type Box = Exclude<keyof GuardSettingsTexts, 'propBasis'>
 
-const BOX_OF: Record<Threshold, keyof GuardSettingsTexts> = {
+const BOX_OF: Record<Threshold, Box> = {
   no_stop_seconds: 'noStopSeconds',
   revenge_minutes: 'revengeMinutes',
   drawdown_max_bp: 'drawdownMax',
@@ -56,6 +64,8 @@ const BOX_OF: Record<Threshold, keyof GuardSettingsTexts> = {
   ctx_range_bp: 'ctxRange',
   ctx_against_bp: 'ctxAgainst',
   news_weight_bp: 'newsWeight',
+  prop_open_risk_max_bp: 'propOpenRisk',
+  prop_floating_loss_max_bp: 'propFloating',
 }
 
 /**
@@ -76,7 +86,7 @@ function weightStepOf(field: WeightField): StepSpec {
   return { scale: 100, step: 5, min: Math.floor(min / BP_PER_HUNDREDTH), max: Math.floor(max / BP_PER_HUNDREDTH), start: Math.floor(DEFAULT_GUARD_SETTINGS[field] / BP_PER_HUNDREDTH) }
 }
 
-export const STEP_OF: Partial<Record<keyof GuardSettingsTexts, StepSpec>> = {
+export const STEP_OF: Partial<Record<Box, StepSpec>> = {
   noStopSeconds: stepOf('no_stop_seconds', 'whole'),
   revengeMinutes: stepOf('revenge_minutes', 'whole'),
   drawdownMax: stepOf('drawdown_max_bp', 'percent'),
@@ -89,6 +99,8 @@ export const STEP_OF: Partial<Record<keyof GuardSettingsTexts, StepSpec>> = {
   ctxRange: weightStepOf('ctx_range_bp'),
   ctxAgainst: weightStepOf('ctx_against_bp'),
   newsWeight: weightStepOf('news_weight_bp'),
+  propOpenRisk: stepOf('prop_open_risk_max_bp', 'percent'),
+  propFloating: stepOf('prop_floating_loss_max_bp', 'percent'),
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
@@ -115,6 +127,9 @@ export function textsOf(settings: GuardSettings): GuardSettingsTexts {
     ctxRange: weightOf(settings.ctx_range_bp),
     ctxAgainst: weightOf(settings.ctx_against_bp),
     newsWeight: weightOf(settings.news_weight_bp),
+    propOpenRisk: percentOf(settings.prop_open_risk_max_bp),
+    propFloating: percentOf(settings.prop_floating_loss_max_bp),
+    propBasis: settings.prop_basis,
   }
 }
 
@@ -173,13 +188,15 @@ export function parseGuardSettings(texts: GuardSettingsTexts, autoRecord: boolea
     ctx_range_bp: readWeight(texts.ctxRange),
     ctx_against_bp: readWeight(texts.ctxAgainst),
     news_weight_bp: readWeight(texts.newsWeight),
+    prop_open_risk_max_bp: readPercent(texts.propOpenRisk),
+    prop_floating_loss_max_bp: readPercent(texts.propFloating),
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: GuardSettingsRefusals = {}
   const fields = Object.keys(read) as Threshold[]
   for (const field of fields) if (read[field] === undefined) refused[BOX_OF[field]] = true
 
-  const candidate = { ...Object.fromEntries(fields.map((field) => [field, read[field] ?? null])), auto_record: autoRecord ? 1 : 0 }
+  const candidate = { ...Object.fromEntries(fields.map((field) => [field, read[field] ?? null])), auto_record: autoRecord ? 1 : 0, prop_basis: texts.propBasis }
   const checked = GuardSettingsSchema.safeParse(candidate)
   if (!checked.success) {
     for (const issue of checked.error.issues) {

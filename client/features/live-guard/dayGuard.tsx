@@ -41,5 +41,5 @@ export function useDayGuard(): DayGuard | null {
 export function watchedSizing(guard: DayGuard | null, accountId: string) {
   const status = guard?.alerts.data?.guard
   if (guard === null || !guard.live || status?.state !== 'watching' || status.account_id !== accountId) return null
-  return { budget: status.budget, sizing: status.sizing, weights: guard.weights, balanceAtDayStartMinor: status.balance_at_day_start_minor }
+  return { budget: status.budget, sizing: status.sizing, prop: status.prop, weights: guard.weights, balanceAtDayStartMinor: status.balance_at_day_start_minor }
 }

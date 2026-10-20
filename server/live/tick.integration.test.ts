@@ -187,6 +187,8 @@ describe('a tick', () => {
         // 5L-B: what the newest opening deal on the symbol paid — 0.35 for 0.05 lot — is what the panel's lots reserve.
         commissions: { XAUUSD: { paid_minor: 35, volume_lots_hundredths: 5 } },
       },
+      // PROP-1: both prop limits are off on this account; the basis and the floating P/L are still measured.
+      prop: { basis: 'balance_sod', basis_minor: 1_005_000, open_risk: null, floating: null, floating_minor: -915 },
     })
   })
 

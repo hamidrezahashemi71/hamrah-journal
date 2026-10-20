@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 
 import { definitionFor } from '../../../shared/instrument-definition.ts'
+import type { PropFigures } from '../../../shared/live-guard/prop.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
 import { formatMinor } from '../../../shared/money.ts'
@@ -19,6 +20,7 @@ import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
 import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { SIZING_WORDS } from './locale/index.ts'
+import { openRiskCapText } from './openRiskCap.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
 import styles from './SizingPanel.module.css'
 
@@ -41,8 +43,10 @@ const EXAMPLE_PRICE = 4150
  * symbol at two scales, so a size is only as right as the definition it came from. An account that defines nothing
  * yet is told where to define a symbol, in place of boxes that could price nothing.
  */
-export function SizingPanel({ budget, sizing, instruments, accountName, currency, weights, balanceAtDayStartMinor }: {
+export function SizingPanel({ budget, sizing, prop, instruments, accountName, currency, weights, balanceAtDayStartMinor }: {
   budget: BudgetStatus | null
+  /** The prop firm's limits as the guard last measured them: the open-risk limit caps the lots (PROP-1, D-649). */
+  prop: PropFigures | null
   /** What w is read from (CTX-1), gathered by the strip — this folder fetches nothing. */
   weights: WeightInputs
   /** What «ریسک پایه» is a percentage of: the guard's balance at the broker day's start. */
@@ -145,7 +149,7 @@ export function SizingPanel({ budget, sizing, instruments, accountName, currency
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>
       ) : symbol === '' ? null : (
         <Answer
-          answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan, setupRrMinHundredths, weightBp: weight?.applied_bp ?? null })}
+          answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan, setupRrMinHundredths, weightBp: weight?.applied_bp ?? null, prop })}
           sizing={sizing} priced={instrument !== null} maxLot={instrument?.max_lot ?? null} money={money}
           breakdown={(allowed) => <WeightBreakdown weight={weight} inputs={weights} baseRiskBp={allowed === null || balanceAtDayStartMinor === null ? null : riskPctBpOf(allowed, balanceAtDayStartMinor)} />}
         />
@@ -193,6 +197,8 @@ function Answer({ answer, sizing, priced, maxLot, money, breakdown }: {
   const facts: { key: string; text: ReactNode }[] = [
     ...(answer.leg === null ? [] : [{ key: 'leg', text: words.leg(String(answer.leg)) }]),
     ...(answer.allowed_minor === null ? [] : [{ key: 'allowed', text: words.allowed(money(answer.allowed_minor)) }]),
+    // PROP-1 (D-649): the room under the prop firm's open-risk limit, beside the allowed risk it may cap.
+    ...(answer.open_risk_cap === null ? [] : [{ key: 'open-risk-cap', text: openRiskCapText(answer.open_risk_cap, words, money) }]),
     ...(size.state === 'sized' ? [{ key: 'lots', text: words.lots(formatLots(size.volume_lots_hundredths), money(size.risk_minor)) }] : []),
     ...(answer.q_hundredths === null ? [] : [{ key: 'q', text: words.q(ratio(answer.q_hundredths)) }]),
     ...(answer.rr_hundredths === null ? [] : [{ key: 'rr', text: words.rr(ratio(answer.rr_hundredths)) }]),

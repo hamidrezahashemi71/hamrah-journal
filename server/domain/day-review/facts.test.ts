@@ -117,6 +117,25 @@ describe('a day’s facts', () => {
     expect(risk).toMatchObject({ balance_at_day_start_minor: 10_000_000, daily_budget_minor: 200_000, budget_used_max_minor: 210_000, open_risk_max_minor: 90_000 })
   })
 
+  /** PROP-1 (D-648): the prop limits as the day's rows logged them — R15's first, an R27 / R28 row's when R15 has none. */
+  it('freeze the prop limits from the day’s rows, never from the settings as they are now', () => {
+    const { prop } = dayFacts(input({
+      alerts: [
+        alert('R15', `${DAY}T00:00:05`, { balance_at_day_start_minor: 10_000_000, prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' }, 2),
+        alert('R27', `${DAY}T14:00:00`, { state: 'warn', open_risk_minor: 160_000, limit_bp: 200, basis: 'equity_now' }),
+        alert('R27', `${DAY}T14:05:00`, { state: 'breach', open_risk_minor: 205_000, limit_bp: 200, basis: 'equity_now' }, 3),
+        alert('R28', `${DAY}T15:00:00`, { state: 'warn', floating_loss_minor: 121_000, limit_bp: 150, basis: 'equity_now' }),
+      ],
+    }))
+    expect(prop).toEqual({ open_risk_max_bp: 200, floating_loss_max_bp: 150, basis: 'equity_now', open_risk_peak_minor: 205_000, floating_loss_peak_minor: 121_000 })
+
+    // No R15 that day (the guard started after its hours): the limit an R27 row carried, and nothing of R28's.
+    expect(dayFacts(input({ alerts: [alert('R27', `${DAY}T14:00:00`, { state: 'warn', open_risk_minor: 160_000, limit_bp: 200, basis: 'balance_sod' })] })).prop)
+      .toEqual({ open_risk_max_bp: 200, floating_loss_max_bp: null, basis: 'balance_sod', open_risk_peak_minor: 160_000, floating_loss_peak_minor: null })
+    // A day the guard logged nothing of: not measured, never a zero.
+    expect(dayFacts(input()).prop).toEqual({ open_risk_max_bp: null, floating_loss_max_bp: null, basis: null, open_risk_peak_minor: null, floating_loss_peak_minor: null })
+  })
+
   /**
    * **The scenario-accuracy row, from a PLAN-1 group** (the brief's item 8). Two alternatives drawn from an AI's
    * analysis: the long filled and was closed at its target, so the short was not taken. A third plan, from his own
@@ -208,12 +227,12 @@ describe('whether a day has changed since its snapshot', () => {
   const one = trade({ plan_adherence: 'YES', mt5_position_ticket: 'POSITION:14178684' })
   const frozen = dayFacts(input({ cards: [one] }))
   /** The facts as a version before v4 held them: no `moves` on any row (STOP-HIST-1), and no `mood` (FIELD-1F, v5). */
-  const beforeMoves = JSON.parse(JSON.stringify(frozen, (key, value: unknown) => (key === 'moves' || key === 'mood' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
+  const beforeMoves = JSON.parse(JSON.stringify(frozen, (key, value: unknown) => (key === 'moves' || key === 'mood' || key === 'prop' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
   /** The facts as v4 held them: the moves, and no `mood`. */
-  const beforeMood = JSON.parse(JSON.stringify({ ...frozen, mood: undefined })) as Omit<typeof frozen, 'facts_version'>
+  const beforeMood = JSON.parse(JSON.stringify({ ...frozen, mood: undefined, prop: undefined })) as Omit<typeof frozen, 'facts_version'>
 
   it('is no for the same day computed again, whatever order its keys come in', () => {
-    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, facts_version: frozen.facts_version })) as typeof frozen
+    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, prop: frozen.prop, facts_version: frozen.facts_version })) as typeof frozen
     expect(factsDiffer(frozen, dayFacts(input({ cards: [one] })))).toBe(false)
     expect(factsDiffer(frozen, reordered)).toBe(false)
   })
@@ -249,6 +268,14 @@ describe('whether a day has changed since its snapshot', () => {
     expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 4 }).success).toBe(false)
   })
 
+  /** PROP-1 (D-648): a v5 snapshot, stored before the day had its prop facts, is compared with what v5 held. */
+  it('is no for a v5 snapshot of the same day — and refuses a v5 snapshot that carries prop facts', () => {
+    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...frozen, facts_version: 5, prop: undefined })))
+    expect(v5.facts_version).toBe(5)
+    expect(factsDiffer(v5, dayFacts(input({ cards: [one] })))).toBe(false)
+    expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 5 }).success).toBe(false)
+  })
+
   it('freezes the day’s moods in the order set, and is yes when they differ from the ones frozen', () => {
     const calm = { mood: 'CALM' as const, at: `${DAY}T05:00:00.000Z`, note: 'خواب خوب' }
     const greedy = { mood: 'GREEDY' as const, at: `${DAY}T08:20:00.000Z`, note: null }
@@ -278,7 +305,7 @@ describe('whether a day has changed since its snapshot', () => {
     const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
-    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(5)
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(6)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {

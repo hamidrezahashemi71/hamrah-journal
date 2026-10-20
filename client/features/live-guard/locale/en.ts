@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import prop from './prop-en.ts'
+
 /**
  * The live guard's alerts and its status line (5L-A) — `FARSI_COPY_REVIEW.md` §40, **APPROVED by the owner,
  * 2026-10-10**. Every figure arrives already formatted, Latin, and is isolated in the Farsi. The budget's words
@@ -101,6 +103,8 @@ const words = {
     more: (count: number): string => `+${String(count)} more`,
     none: 'No alerts.',
   },
+  /** The prop firm's two limits (PROP-1, §77): `prop-en.ts`. */
+  prop,
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },
   guard: {

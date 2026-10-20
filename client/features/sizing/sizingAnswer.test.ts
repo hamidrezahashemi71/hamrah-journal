@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import type { PropFigures } from '../../../shared/live-guard/prop.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
 import { sizingAnswer, type SizingInput } from './sizingAnswer.ts'
@@ -40,7 +41,7 @@ const SECOND = { allowed_risk_minor: 50_000, room_before_minor: 200_000 }
 
 const ask = (more: Partial<SizingInput> = {}) => sizingAnswer({
   budget: budgetOf(0), sizing: sizingOf(), symbol: 'XAUUSD', direction: 'LONG', instrument: GOLD,
-  entryScaled: 415_000, stopScaled: 414_000, targetScaled: null, fixedExitPlan: false, setupRrMinHundredths: null, weightBp: 10_000, ...more,
+  entryScaled: 415_000, stopScaled: 414_000, targetScaled: null, fixedExitPlan: false, setupRrMinHundredths: null, weightBp: 10_000, prop: null, ...more,
 })
 
 describe('the addendum’s worked example, as the panel answers it', () => {
@@ -48,7 +49,7 @@ describe('the addendum’s worked example, as the panel answers it', () => {
     expect(ask({ sizing: sizingOf([], PAID) })).toEqual({
       leg: 1, room_minor: 200_000, allowed_minor: 100_000, q_hundredths: 50, blocked: [],
       size: { state: 'sized', volume_lots_hundredths: 98, risk_minor: 98_000, cost_known: true }, rr_hundredths: null, rr: null,
-      rr_min: { hundredths: 200, source: 'account' },
+      rr_min: { hundredths: 200, source: 'account' }, open_risk_cap: null,
     })
   })
 
@@ -208,3 +209,58 @@ describe('the minimum R:R, by its source', () => {
     expect(ask({ sizing: sizingOf([], { rr_min_hundredths: null }), targetScaled: 416_000 })).toMatchObject({ rr: 'ok', rr_min: null })
   })
 })
+
+/**
+ * **The prop firm's open-risk limit caps the lots** (PROP-1, D-649): 2% of 100,000.00 is 2,000.00. A 10.00 stop risks
+ * 10.00 per hundredth of a lot, and closing it costs 0.07 more per hundredth at the 7.00-a-lot commission — one side
+ * only: the opening commission is realized at the fill, never open risk.
+ */
+describe('the open-risk cap', () => {
+  const propOf = (open_risk_minor: number): PropFigures => ({
+    basis: 'balance_sod', basis_minor: 10_000_000, floating: null, floating_minor: 0,
+    open_risk: { limit_bp: 200, limit_minor: 200_000, used: { state: 'known', open_risk_minor } },
+  })
+
+  it('takes the smaller size — 500.00 of room holds 0.50 lot where the leg alone would take 1.00', () => {
+    expect(ask({ prop: propOf(150_000) })).toMatchObject({
+      blocked: [], open_risk_cap: { room_minor: 50_000, volume_lots_hundredths: 50 },
+      size: { state: 'sized', volume_lots_hundredths: 50, risk_minor: 50_000, cost_known: false },
+    })
+  })
+
+  it('reserves the closing commission alone: 504.00 of room holds 0.50 lot at one side, where two would hold 0.49', () => {
+    expect(ask({ prop: propOf(149_600), sizing: sizingOf([], PAID) })).toMatchObject({
+      open_risk_cap: { room_minor: 50_400, volume_lots_hundredths: 50 }, size: { state: 'sized', volume_lots_hundredths: 50, risk_minor: 50_000 },
+    })
+    expect(ask({ prop: propOf(150_000), sizing: sizingOf([], PAID) })).toMatchObject({ open_risk_cap: { volume_lots_hundredths: 49 }, size: { volume_lots_hundredths: 49 } })
+  })
+
+  it('is a hard ceiling, never weighted: at w 0.50 the leg takes 0.50 lot, and 400.00 of room holds 0.40 of it', () => {
+    expect(ask({ prop: propOf(160_000), weightBp: 5_000 })).toMatchObject({
+      open_risk_cap: { room_minor: 40_000, volume_lots_hundredths: 40 }, size: { state: 'sized', volume_lots_hundredths: 40, risk_minor: 40_000 },
+    })
+  })
+
+  it('leaves the leg’s own size when the room holds more', () => {
+    expect(ask({ prop: propOf(0), sizing: sizingOf([], PAID) })).toMatchObject({
+      open_risk_cap: { room_minor: 200_000, volume_lots_hundredths: 198 }, size: { state: 'sized', volume_lots_hundredths: 98 },
+    })
+  })
+
+  it('says an add is not possible when the room is below the minimum lot — or gone, before a stop is typed', () => {
+    const below = ask({ prop: propOf(199_500) })
+    expect(below.blocked).toEqual(['open-risk-full'])
+    expect(below.size).toEqual({ state: 'waiting' })
+    expect(below.open_risk_cap).toEqual({ room_minor: 500, volume_lots_hundredths: null })
+    expect(ask({ prop: propOf(200_000), stopScaled: null }).blocked).toEqual(['open-risk-full'])
+    expect(ask({ prop: propOf(260_000) }).open_risk_cap).toMatchObject({ room_minor: 0 })
+  })
+
+  it('caps nothing with the limit off, or with the open risk unknown — the budget’s own reason says that', () => {
+    expect(ask({ prop: { ...propOf(0), open_risk: null } }).open_risk_cap).toBeNull()
+    const unknown = ask({ prop: { ...propOf(0), open_risk: { limit_bp: 200, limit_minor: 200_000, used: { state: 'unknown', reason: 'no-stop' } } } })
+    expect(unknown.open_risk_cap).toBeNull()
+    expect(unknown.size).toMatchObject({ state: 'sized', volume_lots_hundredths: 100 })
+  })
+})
+

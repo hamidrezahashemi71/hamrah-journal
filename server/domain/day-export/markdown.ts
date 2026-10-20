@@ -13,6 +13,7 @@ import type { Setup } from '../../../shared/schemas/setup.ts'
 import { setupName, sourceText } from './csv.ts'
 import { historyLines } from './history-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
+import { propFactLines } from './prop-text.ts'
 import { movesLine } from './moves-text.ts'
 
 const HUNDREDTHS = 100
@@ -148,6 +149,7 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     // v3 (WRAP-2) froze the day's news, and every version since; an older snapshot says nothing of it.
     ...('news' in facts ? [`- ${newsLine(facts.news)}`] : []),
     ...moodFactLines(facts), // v5 (FIELD-1F)
+    ...propFactLines(facts, currency), // v6 (PROP-1)
   ]
 }
 

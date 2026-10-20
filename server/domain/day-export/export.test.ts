@@ -230,7 +230,7 @@ describe('day.md', () => {
     expect(withMoods.indexOf('## Day context')).toBeLessThan(withMoods.indexOf('## Mood'))
     expect(withMoods.indexOf('## Mood')).toBeLessThan(withMoods.indexOf('## Review'))
     // A snapshot from before v5 froze no mood, and the review's list says nothing of one.
-    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 4, mood: undefined })))
+    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 4, mood: undefined, prop: undefined })))
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v4 } })).not.toContain('- Mood:')
   })
 

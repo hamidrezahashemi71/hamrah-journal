@@ -2,6 +2,7 @@ import { expect, test, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import type { PropFigures } from '../shared/live-guard/prop.ts'
 import type { SizingStatus } from '../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
@@ -32,9 +33,9 @@ const sizingOf = (more: Partial<SizingStatus> = {}): SizingStatus =>
 const PAID = { commissions: { XAUUSD: { paid_minor: 700, volume_lots_hundredths: 100 } } }
 const FIRST_LEG = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
 
-const watching = (accountId: string, day: string, budget: BudgetStatus | null, sizing: SizingStatus | null): GuardStatus => ({
+const watching = (accountId: string, day: string, budget: BudgetStatus | null, sizing: SizingStatus | null, prop: PropFigures | null = null): GuardStatus => ({
   state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
-  unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], budget, sizing, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
+  unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], budget, sizing, prop, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 
 async function answerGuard(page: Page, guard: GuardStatus): Promise<void> {
@@ -254,8 +255,45 @@ test('an account that defines no symbol yet is told where to define one, in plac
   await expect(panel.locator('[data-sizing-input]')).toHaveCount(0)
 })
 
+/** 2% of 100,000.00 is the prop firm's open-risk limit; `open_risk_minor` of it is open now (PROP-1, D-649). */
+const propOf = (open_risk_minor: number): PropFigures => ({
+  basis: 'balance_sod', basis_minor: 10_000_000, floating: null, floating_minor: 0,
+  open_risk: { limit_bp: 200, limit_minor: 200_000, used: { state: 'known', open_risk_minor } },
+})
+
+test('caps the lots at the open-risk limit — the closing commission in, the opening one not — and says when none fit', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Sizing prop', NO_RULES)
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf(PAID), propOf(150_000)))
+  await openDayOf(page, accountId, today)
+
+  const { panel, type } = await openPanel(page)
+  await type('entry', '4150.00')
+  await type('stop', '4140.00')
+  // 500.00 left: 0.49 lot risks 490.00 and costs 3.43 to close; 0.50 would be 503.50. The leg alone would take 0.98.
+  await expect(panel.locator('[data-sizing-answer]')).toHaveText('Leg 1 · Allowed risk 1,000.00 USD · Open-risk limit: 500.00 USD left — at most 0.49 lot · 0.49 lot — risks 490.00 USD · q 0.50')
+
+  await page.unroute('**/api/live/accounts/*/alerts*')
+  await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf(PAID), propOf(199_500)))
+  await expect(panel.locator('[data-sizing-blocked="open-risk-full"]')).toHaveText('An add is not possible within the open-risk limit.', { timeout: 12_000 })
+  await expect(panel.locator('[data-sizing-fact="lots"]')).toHaveCount(0)
+})
+
 test.describe('in Farsi', () => {
   test.use({ storageState: FARSI })
+
+  test('the open-risk cap in his words, its figures Latin', async ({ page }) => {
+    const { today } = todayAndYesterday()
+    const accountId = await accountByApi(page, 'Sizing prop fa', NO_RULES)
+    await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf(PAID), propOf(199_500)))
+    await openDayOf(page, accountId, today)
+    const { panel, type } = await openPanel(page)
+    await type('entry', '4150.00')
+    await type('stop', '4140.00')
+    await expect(panel.locator('[data-sizing-fact="open-risk-cap"]')).toContainText('حد ریسک باز:')
+    await expect(panel.locator('[data-sizing-fact="open-risk-cap"] bdi')).toHaveText(['5.00 USD'])
+    await expect(panel.locator('[data-sizing-blocked="open-risk-full"]')).toHaveText('افزودن با حد ریسک باز ممکن نیست')
+  })
 
   test('the panel reads in Farsi with his words, its figures Latin and in order', async ({ page }) => {
     const { today } = todayAndYesterday()

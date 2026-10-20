@@ -1,5 +1,5 @@
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
-import type { DayFacts } from '../../../shared/schemas/day-review.ts'
+import type { DayFacts, PropFact } from '../../../shared/schemas/day-review.ts'
 import type { DayReviewInput } from './input.ts'
 
 type AlertCount = DayFacts['risk']['alerts'][number]
@@ -26,6 +26,27 @@ export function riskFacts(input: Pick<DayReviewInput, 'alerts' | 'lock'>): DayFa
     daily_budget_minor: firstMeasured(alerts, 'budget_minor'),
     budget_used_max_minor: largestMeasured(alerts, 'used_minor'),
     open_risk_max_minor: largestMeasured(alerts, 'open_risk_minor'),
+  }
+}
+
+/**
+ * **The prop firm's limits of the day, as the guard logged them** (PROP-1, D-648): frozen from the day's rows, never
+ * read from the settings as they are now. The limits from R15's row — the day's first line — else from the first R27 /
+ * R28 row that carried one; the peaks are the most an R27 / R28 row measured. Null where nothing was logged.
+ */
+export function propFacts(input: Pick<DayReviewInput, 'alerts'>): PropFact {
+  const of = (rule: string) => input.alerts.filter((alert) => alert.rule === rule)
+  const [r15, r27, r28] = [of('R15'), of('R27'), of('R28')]
+  const basisIn = (alerts: readonly AlertEvent[], key: string): 'balance_sod' | 'equity_now' | null => {
+    const value = alerts.map((alert) => alert.measured[key]).find((one) => one === 'balance_sod' || one === 'equity_now')
+    return value === 'balance_sod' || value === 'equity_now' ? value : null
+  }
+  return {
+    open_risk_max_bp: firstMeasured(r15, 'prop_open_risk_max_bp') ?? firstMeasured(r27, 'limit_bp'),
+    floating_loss_max_bp: firstMeasured(r15, 'prop_floating_loss_max_bp') ?? firstMeasured(r28, 'limit_bp'),
+    basis: basisIn(r15, 'prop_basis') ?? basisIn([...r27, ...r28], 'basis'),
+    open_risk_peak_minor: largestMeasured(r27, 'open_risk_minor'),
+    floating_loss_peak_minor: largestMeasured(r28, 'floating_loss_minor'),
   }
 }
 
