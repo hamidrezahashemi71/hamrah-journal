@@ -10,7 +10,8 @@ import { todayAndYesterday } from './journal-api.ts'
  * **Nothing in the day header moves with what the day holds** (BUG-2, owner's screenshots 2026-10-15, D-569).
  *
  * The header is five fixed rows — the month, «کانتکست روز» with «حال و هوا», the histories' line (FIELD-1F), the balance
- * tile, «برنامهٔ خبر» — and under it «پلن‌های باز»
+ * tile, «برنامهٔ خبر» — and a sixth at these widths, where no side column is drawn: the sessions open now (FIELD-3,
+ * D-636), one line reserved whether or not one is open. Under it «پلن‌های باز»
  * and the calendar. With a short context history the toggle used to sit beside the tile and with a long one take a
  * row of its own; the news strip existed on a news day only. Each moved the calendar. What is measured here is where
  * the calendar actually lands, in the browser, across what changes from day to day: no call or three, no release, six,
@@ -82,11 +83,13 @@ for (const width of [390, 1280]) {
         await page.waitForLoadState('networkidle')
         seen[label] = (await top(page, '[role="tablist"]')).y
 
-        // The rows, in their order: the month, the call, the histories' line, the tile, the news, the open plans, the calendar.
+        // The rows, in their order: the month, the call, the histories' line, the sessions, the tile, the news, the open
+        // plans, the calendar.
         const rows = [
           await top(page, 'header[data-sticky-bar] h2'),
           await top(page, '[data-header-row="context"]'),
           await top(page, '[data-header-row="history"]'),
+          await top(page, '[data-header-row="sessions"]'),
           await top(page, '[data-balance-tile]'),
           await top(page, '[data-news-plan]'),
           await top(page, 'section[aria-labelledby]'),

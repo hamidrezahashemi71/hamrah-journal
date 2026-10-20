@@ -18,6 +18,7 @@ import { MuteTodayToggle } from './MuteTodayToggle.tsx'
 import { NewsToggle } from './NewsToggle.tsx'
 import { useRecorded } from './recorded.ts'
 import { useDayGuard } from './dayGuard.tsx'
+import { StripRows } from './StripRows.tsx'
 import styles from './AlertStrip.module.css'
 
 /**
@@ -39,8 +40,10 @@ import styles from './AlertStrip.module.css'
  *   counts the rows the Telegram gate held back (FIELD-1C): «4 پیام به تلگرام فرستاده نشد».
  * - **The list is an accordion, folded by default** (FIELD-2, `AlertList`): one line of counts by level, and today's
  *   level-3 alerts under it. The lines above it — the guard, the budget, the phone, the sizing — are never folded.
+ * - **One height on every day** (FIELD-3 item 2, D-638): those lines are reserved rows (`StripRows`), blank where they do
+ *   not apply, and the alerts' area is fixed for each state of the fold — so the first card starts at the same point on
+ *   a day of no alerts, of thirty, and while the read is on its way.
  * - **«ساکت کردن امروز» on a line that reached Telegram** (FIELD-1C, `MuteTodayToggle`), beside «نادیده».
- * - **Nothing at all** when this process runs no guard and the day has no alerts.
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
  */
@@ -62,20 +65,16 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const guard = useDayGuard()
   const data = guard?.alerts.data ?? null
   useRecorded(live ? (data?.guard ?? null) : null, accountId, onRecorded)
-  if (guard === null || data === null) return null
-  const { weights, alerts: { reload } } = guard
-
-  const status = live ? guardLine(data.guard, accountId, words) : null
-  if (data.alerts.length === 0 && status === null) return null
-  const phone = live ? phoneLine(data.guard, accountId, words) : null
-  const budget = live ? budgetLines(data.guard, accountId, words, currency) : []
-  const pushes = new Map(data.pushes.map((push) => [push.alert_id, push]))
-  const sends = new Map(data.telegram.map((send) => [send.alert_id, send]))
-  const skipped = new Set(data.telegram_skips.map((skip) => skip.alert_id))
-  const ignored = new Set(data.ignored_news)
-  const lookouts = live ? lookoutLines(data.guard, accountId, words) : []
+  const reload = guard?.alerts.reload ?? (() => undefined)
+  // Today's lines, from the guard's status; a past day, or a read still on its way, has none — its rows stand blank.
+  const now = live && data !== null ? data.guard : null
+  const status = now === null ? null : guardLine(now, accountId, words)
+  const pushes = new Map((data?.pushes ?? []).map((push) => [push.alert_id, push]))
+  const sends = new Map((data?.telegram ?? []).map((send) => [send.alert_id, send]))
+  const skipped = new Set((data?.telegram_skips ?? []).map((skip) => skip.alert_id))
+  const ignored = new Set(data?.ignored_news ?? [])
   const mute = (alert: AlertEvent) => (
-    <MuteTodayToggle alert={alert} muted={data.muted_today} reachedTelegram={sends.has(alert.id) || skipped.has(alert.id)} words={words} onChanged={reload} />
+    <MuteTodayToggle alert={alert} muted={data?.muted_today ?? []} reachedTelegram={sends.has(alert.id) || skipped.has(alert.id)} words={words} onChanged={reload} />
   )
   const row = (alert: AlertEvent) => (
     <AlertRow key={alert.id} alert={alert} push={pushes.get(alert.id)} send={sends.get(alert.id)} words={words} currency={currency}
@@ -84,36 +83,21 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
 
   return (
     <section className={styles.strip} aria-label={words.title} data-alert-strip>
-      {status !== null && (
-        <p className={styles.status} role="status" data-guard={data.guard.state}>
-          {status}
-        </p>
-      )}
-      {budget.length > 0 && (
-        <p className={styles.status} data-budget>
-          {budget.map((part, index) => (
-            <span key={index}>{index > 0 ? ' ' : ''}{part}</span>
-          ))}
-        </p>
-      )}
-      {phone !== null && (
-        <p className={styles.status} data-phone={phone.reader}>
-          {phone.line}
-        </p>
-      )}
-      {lookouts.map(({ key, line }) => <p key={key} className={styles.status} data-lookout={key}>{line}</p>)}
-      {/* The size of the next entry (5L-B2): today, while the guard is watching this account. It writes nothing. */}
-      {live && data.guard.state === 'watching' && data.guard.account_id === accountId && (
-        <SizingPanel budget={data.guard.budget} sizing={data.guard.sizing} instruments={instruments} accountName={accountName} currency={currency}
-          weights={weights} balanceAtDayStartMinor={data.guard.balance_at_day_start_minor} />
-      )}
-      {data.alerts.length > 0 && (
-        <AlertList alerts={data.alerts} live={live} keyOf={(alert) => ({
-          // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
-          same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
-          standsAlone: pushNote(pushes.get(alert.id), words) !== null || telegramNote(sends.get(alert.id), words) !== null,
-        })} row={row} mute={mute} skipped={skipped} words={words} currency={currency} />
-      )}
+      <StripRows
+        guard={now === null || status === null ? null : { state: now.state, line: status }}
+        budget={now === null ? [] : budgetLines(now, accountId, words, currency)}
+        phone={now === null ? null : phoneLine(now, accountId, words)}
+        lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
+        sizing={guard !== null && now?.state === 'watching' && now.account_id === accountId && (
+          <SizingPanel budget={now.budget} sizing={now.sizing} instruments={instruments} accountName={accountName} currency={currency}
+            weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor} />
+        )}
+      />
+      <AlertList alerts={data?.alerts ?? []} known={data !== null} live={live} keyOf={(alert) => ({
+        // The same thing said again: the rule, its level, and the words on screen. One that did not reach his phone stands alone.
+        same: sameAs(alert.rule, alert.level, textOfNode(alertText(alert, words, currency)), textOfNode(alertNotes(alert, words, currency))),
+        standsAlone: pushNote(pushes.get(alert.id), words) !== null || telegramNote(sends.get(alert.id), words) !== null,
+      })} row={row} mute={mute} skipped={skipped} words={words} currency={currency} />
     </section>
   )
 }

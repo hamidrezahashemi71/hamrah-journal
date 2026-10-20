@@ -47,10 +47,11 @@ const insert = (db: Db, row: Record<string, unknown>): void => {
 }
 
 describe('0038 on a journal that already exists', () => {
-  it('is the one after 0037, and the last', () => {
+  // It was the last until 0039 (FIELD-3); `migrate-session-notes` now holds which is last.
+  it('is the one after 0037, and the one before 0039', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0037_card_revisions.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) + 1]).toBe('0039_session_notes.sql')
   })
 
   it('keeps every account, card and revision as it was, and starts day_moods empty', () => {

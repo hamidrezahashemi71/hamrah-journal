@@ -16,9 +16,15 @@ import styles from './AlertStrip.module.css'
  * always was. A new level-3 alert needs no press: it is outside the fold, so the guard's next read shows it.
  *
  * Consecutive repeats are one row inside either list (`collapse.ts`, PLAN-1), with «ساکت تا پایان روز» on its line.
+ *
+ * **Its height is the fold's state, never the day's** (FIELD-3 item 2, D-638): the line of counts always («0 هشدار» on
+ * a day without any — blank while the read is on its way); folded, a two-line area for today's level 3, a third run or
+ * more said as «+N» on its second line; open, a fixed list that scrolls, «هشداری نیست» in it on an empty day.
  */
-export function AlertList({ alerts, live, keyOf, row, mute, skipped, words, currency }: {
+export function AlertList({ alerts, known, live, keyOf, row, mute, skipped, words, currency }: {
   alerts: readonly AlertEvent[]
+  /** The day's read has arrived: before it, the line of counts stands blank at its height. */
+  known: boolean
   live: boolean
   keyOf: (alert: AlertEvent) => RepeatKey
   row: (alert: AlertEvent) => ReactNode
@@ -32,8 +38,9 @@ export function AlertList({ alerts, live, keyOf, row, mute, skipped, words, curr
   const rtl = useDirection() === 'rtl'
   const listId = useId()
   const shown = open ? alerts : pinnedWhileFolded(alerts, live)
+  const { runs: kept, more } = withinPinned(collapseRepeats(shown, keyOf), open)
 
-  const runs = collapseRepeats(shown, keyOf).map((run) => {
+  const runs = kept.map((run) => {
     const [first, last] = [run[0], run.at(-1)]
     if (first === undefined || last === undefined) return null
     if (run.length === 1) return row(first)
@@ -61,13 +68,29 @@ export function AlertList({ alerts, live, keyOf, row, mute, skipped, words, curr
       <button type="button" className={styles.foldHeader} aria-expanded={open} aria-controls={listId}
         title={open ? words.fold.close : words.fold.open} onClick={() => { setOpen(!open) }}>
         <span className={styles.chevron} aria-hidden="true">{open ? '▾' : rtl ? '◂' : '▸'}</span>
-        <span data-alert-summary>{words.fold.summary(alerts.length, levelCounts(alerts))}</span>
+        {known && <span data-alert-summary>{words.fold.summary(alerts.length, levelCounts(alerts))}</span>}
       </button>
-      <ul id={listId} className={styles.alerts} role={live ? 'log' : undefined}>
-        {runs}
-      </ul>
+      <div className={open ? styles.openArea : styles.pinnedArea} data-alert-area={open ? 'open' : 'pinned'}>
+        <ul id={listId} className={styles.alerts} role={live ? 'log' : undefined}>
+          {runs}
+        </ul>
+        {more > 0 && (
+          <button type="button" className={styles.more} data-alert-more={more} onClick={() => { setOpen(true) }}>{words.fold.more(more)}</button>
+        )}
+        {open && known && alerts.length === 0 && <p className={styles.none} data-alert-none>{words.fold.none}</p>}
+      </div>
     </div>
   )
+}
+
+/**
+ * Folded, the two lines hold two runs; a third or more leaves the latest in sight and says how many alerts the rest
+ * hold, on the second line — its press opens the fold. Open, every run: the list scrolls.
+ */
+function withinPinned<Alert>(runs: Alert[][], open: boolean): { runs: Alert[][]; more: number } {
+  const latest = runs.at(-1)
+  if (open || runs.length <= 2 || latest === undefined) return { runs, more: 0 }
+  return { runs: [latest], more: runs.slice(0, -1).flat().length }
 }
 
 /**

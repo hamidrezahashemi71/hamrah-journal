@@ -97,6 +97,9 @@ const words = {
       [total === 1 ? '1 alert' : `${String(total)} alerts`, ...levels.map(({ level, count }) => `Level ${String(level)}: ${String(count)}`)].join(' · '),
     open: 'Show all of the day’s alerts',
     close: 'Fold the day’s alerts',
+    /** FIELD-3 (§76): folded, the level-3 alerts past the two lines; open, a day with none. */
+    more: (count: number): string => `+${String(count)} more`,
+    none: 'No alerts.',
   },
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },

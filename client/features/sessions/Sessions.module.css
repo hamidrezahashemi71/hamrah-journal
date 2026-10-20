@@ -1,0 +1,68 @@
+/*
+ * The trading sessions (FIELD-3, D-636): one dense line per session (UX rule 9). Active in the text's own colour and
+ * weight; past, upcoming and every line of a weekend muted.
+ */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.line {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  color: var(--text-faint);
+}
+
+.line[data-session-state='upcoming'] {
+  color: var(--text-secondary);
+}
+
+.line[data-session-state='active'] {
+  color: var(--text-primary);
+  font-weight: var(--weight-semibold);
+}
+
+.name {
+  white-space: nowrap;
+}
+
+.when {
+  margin-inline-start: auto;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+/* His note is in the line's tooltip; this says there is one. */
+.dot {
+  flex: none;
+  align-self: center;
+  inline-size: 0.4em;
+  block-size: 0.4em;
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.closed {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+/* Under the header on a narrow screen: one line, its height the header's to reserve; what does not fit is cut. */
+.strip {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.strip .when {
+  margin-inline-start: 0;
+}

@@ -15,6 +15,7 @@ import { takeBackup } from './export.ts'
 import { putBackAccounts } from './restore-accounts.ts'
 import { putBackGuardRows } from './restore-guard.ts'
 import { putBackTagRows } from './restore-tags.ts'
+import { putBackSessionNotes } from './restore-session-notes.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
@@ -219,6 +220,7 @@ function restoreStoredBackup(
       putBackGuardRows(db, journal)
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
+      putBackSessionNotes(db, journal) // his session notes, when the file holds them (0039)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

@@ -94,7 +94,10 @@ export async function unfoldAll(page: Page): Promise<void> {
   // is mid-height. A spec that measured a row in that window read a number that was true of no state the card was
   // ever in — which is exactly how `copy-plan.spec.ts`'s "the card keeps its height" first went red here, against a
   // card that had not moved at all. Under reduced motion there is nothing running and this returns at once.
-  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState !== 'running'))
+  // An animation that never ends is a decoration, not a card opening — today's tab breathes (FIELD-3, D-639) — so it is
+  // not waited for: it would never stop running.
+  await page.waitForFunction(() => document.getAnimations().every((animation) =>
+    animation.playState !== 'running' || animation.effect?.getTiming().iterations === Infinity))
 }
 
 /** A 1x1 PNG — a screenshot that exists, for any spec that needs one. */

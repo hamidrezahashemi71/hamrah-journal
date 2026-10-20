@@ -31,8 +31,10 @@ import { DayGuardScope } from '../live-guard/dayGuard.tsx'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
-import { PriceAlerts } from '../price-alerts/PriceAlerts.tsx'
+import { PriceAlerts, PriceAlertsReserved } from '../price-alerts/PriceAlerts.tsx'
 import { PositionFeed } from '../position-feed/PositionFeed.tsx'
+import { SessionsBox } from '../sessions/SessionsBox.tsx'
+import { SideColumn } from '../side-column/SideColumn.tsx'
 import { DayTally } from './DayTally.tsx'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { newsLines } from '../news-day/newsDay.ts'
@@ -148,8 +150,13 @@ export function DayPanel({
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
       {/* The day's one read of the guard, for the alert strip and the open #trade cards alike (FIELD-1B, D-580). */}
       <DayGuardScope accountId={accountId} day={day} today={today}><PlanFromCardContext.Provider value={onPlan}>
-      {/* Today's position events beside the column, when the window leaves room (FIELD-1G, D-624) — from this read and the guard's. */}
-      {day !== null && <PositionFeed accountId={accountId} day={day} today={today} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />}
+      {/* Beside the column, when the window leaves room (D-636): the sessions now (FIELD-3), then today's position events (FIELD-1G, D-624). */}
+      {day !== null && (
+        <SideColumn>
+          <SessionsBox />
+          <PositionFeed accountId={accountId} day={day} today={today} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />
+        </SideColumn>
+      )}
       <ClockNotice changes={clockChanges} accountId={accountId} />
       {day !== null && (
         <DayControls
@@ -169,8 +176,8 @@ export function DayPanel({
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
-      {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on. Keyed by the account, like the paste. */}
-      {day !== null && day === today && <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} />}
+      {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on; another day keeps its row's place (D-638). */}
+      {day !== null && (day === today ? <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} /> : <PriceAlertsReserved />)}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
       {view.error !== null && (
         <p className={styles.error} role="alert">

@@ -14,6 +14,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  /* The small button's own height, so the row a past day reserves for it is the same (FIELD-3, D-638). */
+  min-block-size: 26px;
 }
 
 .rows {

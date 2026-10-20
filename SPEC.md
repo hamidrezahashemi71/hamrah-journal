@@ -247,6 +247,22 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: statistics, analytics or charts over moods, and any join of mood with results (§7's, behind its own
 >   ruling); an editable or deletable mood; moods of his own making; mood reminders or alerts; any effect of a mood on
 >   a guard, a warning or a size. "Undo history" and the fixed hashtags are not touched.
+>
+> **FIELD-3 (owner's brief and plan-dialog answers, 2026-10-19; D-633…D-642)** — the trading sessions, one height for the
+> region above the cards, and today's tab. Journal-side only: no recorder, no connector, nothing placed. One migration,
+> 0039.
+> - **IN**: «سشن‌های معاملاتی» — Sydney, Tokyo, London, New York and the London/New York overlap by each exchange's own
+>   hours in its own zone (DST from the browser's tz database); active with the time left, upcoming with its start on
+>   his clock, past muted, every line muted under «بازار بسته» on the broker calendar's weekend. Above the position feed
+>   in the side column, folding to its own rail; with no side column, one reserved line under the header's calls with
+>   the active session(s) alone.
+> - **IN**: `session_notes` — one line ≤ 200 characters per session, written in Settings → «سشن‌ها», shown as the
+>   session line's tooltip with a dot; backups carry it, a restore replaces it.
+> - **IN**: the guard's lines, the sizing fold, «هشدار قیمت» and the alerts' line of counts as reserved rows on every
+>   day; folded, a two-line area for today's level 3 («+N» past two runs); open, a fixed ten-line list that scrolls.
+> - **IN**: today's day number pulsing in opacity; the still underline under reduced motion.
+> - **Still OUT**: sessions in alerts, exports, the review or any guard rule; session statistics; sessions of his own
+>   making or other hours; holidays; reserved rows for the daily-limit note, the carry-over and the tally.
 
 > **FIELD-1G (owner's brief and plan-dialog answers, 2026-10-18; D-620…D-628)** — a fixed live position feed beside
 > the day. Journal-side only: no recorder, no connector, nothing placed, no migration, no new poller and no new request.

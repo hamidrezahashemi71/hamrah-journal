@@ -115,7 +115,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
                 .filter(Boolean)
                 .join(' ')}
             >
-              <span className="tabular">{dayNumber(day)}</span>
+              <span className="tabular" data-day-number>{dayNumber(day)}</span>
             </Tabs.Trigger>
           )
         })}

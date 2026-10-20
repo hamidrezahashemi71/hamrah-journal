@@ -1,18 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useLayoutEffect, useState } from 'react'
 
 import { feedFits, pxOf, roomBeside } from './fits.ts'
 
 /**
- * **The room past the column, measured as the window and the rail change** (FIELD-1G, D-625). The column does not
+ * **The room past the column, measured as the window and the rail change** (FIELD-1G, D-625) — the side column's since
+ * FIELD-3: the sessions box and the position feed are drawn there together, or neither is. The column does not
  * resize when the rail slides — it moves — so the rail is watched too, frame by frame through its slide. The page's
  * direction is set once per load (a language change reloads, D-163), so it is read with each measure.
  *
  * `room` is what the box's position is worked out from: it stands `--feed-room`'s spare either side, beside the column.
  */
-export function useFeedFits(): { readonly fits: boolean; readonly room: number | null } {
+export function useSideColumnFits(): { readonly fits: boolean; readonly room: number | null } {
   const [measured, setMeasured] = useState<{ room: number | null; need: number | null }>({ room: null, need: null })
 
-  useEffect(() => {
+  // Before paint, so the header's sessions row and the column are decided in the first frame — neither flickers in.
+  useLayoutEffect(() => {
     const root = document.documentElement
     const measure = (): void => {
       const column = document.querySelector('[data-column]')

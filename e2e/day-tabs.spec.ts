@@ -245,3 +245,33 @@ test('a weekend day is grey and says the market is closed — a trade’s colour
   await expect(sunday).toHaveAttribute('aria-selected', 'true')
   expect(await background(sunday), 'selection wins over the grey').toBe(selected)
 })
+
+/**
+ * **Today's number breathes, and under reduced motion today is the rule beneath it** (FIELD-3 item 3, D-639): opacity
+ * alone, 3 s, ease-in-out — the tab draws no rule while it pulses; with motion reduced the number is still and the
+ * inset rule is back. The keyframes' name is CSS-module scoped, so it is matched, not compared.
+ */
+test('today’s number pulses in opacity — and is the still underline under reduced motion', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, 'Tab pulse', { risk_pct_max_bp: null, rr_min_hundredths: null })
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 5_000, loss_minor: 0 })
+  const todayTab = strip(page).getByRole('tab', { name: /, 1 trade$/ })
+  const look = () => todayTab.evaluate((tab) => {
+    const number = getComputedStyle(tab.querySelector('[data-day-number]') ?? tab)
+    return { name: number.animationName, duration: number.animationDuration, easing: number.animationTimingFunction, shadow: getComputedStyle(tab).boxShadow }
+  })
+
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await openDayOf(page, accountId, today)
+  const moving = await look()
+  expect(moving.name).toMatch(/today-pulse/)
+  expect(moving).toMatchObject({ duration: '3s', easing: 'ease-in-out', shadow: 'none' })
+  // Selected and profitable as before: opacity is all the pulse changes.
+  await expect(todayTab).toHaveAttribute('aria-selected', 'true')
+  await expect(todayTab).toHaveAttribute('data-day-net', 'profit')
+
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  const still = await look()
+  expect(still.name).toBe('none')
+  expect(still.shadow).toMatch(/inset/)
+})

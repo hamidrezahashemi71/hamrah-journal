@@ -91,8 +91,17 @@ test('a setup is defined, used on a trade, changed into a new version without to
   await expect(rowOf(page, '#trade').locator('[data-review-line]')).toContainText(`Setup ${name} v1`)
 
   // --- A change to its checklist now says, before it is saved, that it will be a new version — and needs a new label.
+  // The page's re-read of the lists is held until the dialog is open (FIELD-3, D-642): the dialog must follow it to the
+  // true count, not keep the count it was opened with — the race a loaded machine ran into.
+  let release: () => void = () => {}
+  const released = new Promise<void>((resolve) => { release = resolve })
+  await page.route('**/api/setups', async (route) => {
+    await released
+    await route.continue()
+  })
   await page.goto('/#/settings')
   await setupRow(page, `${name} v1`).locator('[data-setup-edit]').click()
+  release() // and every later read goes straight through: the promise stays resolved
   await expect(dialog(page).locator('[data-setup-new-version]')).toHaveCount(0)
   await box(page, 'Item 2').fill('Price is at the range low, twice')
   await expect(dialog(page).locator('[data-setup-new-version]')).toContainText(`1 card(s) name ${name} v1`)

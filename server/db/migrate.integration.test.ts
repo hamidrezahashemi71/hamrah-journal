@@ -67,6 +67,7 @@ describe('migrations', () => {
       'pyramid_legs', // 0021
       'reminders', // 0035
       'schema_migrations',
+      'session_notes', // 0039
       'setup_checklist_items', // 0029
       'setups', // 0029
       'tags', // 0036

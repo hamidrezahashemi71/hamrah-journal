@@ -1,15 +1,19 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
+import { z } from 'zod'
 
 import { AiSourceCreateSchema, AiSourcePatchSchema } from '../../shared/schemas/ai-source.ts'
+import { SessionIdSchema, SessionNoteInputSchema } from '../../shared/schemas/session-notes.ts'
 import { SetupInputSchema } from '../../shared/schemas/setup.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { createAiSource, deleteAiSource, listAiSources, updateAiSource } from '../repository/ai-sources.ts'
+import { listSessionNotes, saveSessionNote } from '../repository/session-notes.ts'
 import { createSetup, listSetups, retireSetup, saveSetup } from '../repository/setups.ts'
 
 /**
- * **The Settings page's two lists: setups and AI sources** (SET-1, migration 0029), mounted at `/api` by `app.ts` — in
+ * **The Settings page's lists: setups and AI sources** (SET-1, migration 0029), **and his session notes** (FIELD-3,
+ * migration 0039, D-637), mounted at `/api` by `app.ts` — in
  * a file of their own for D-215's reason, `app.ts` being at its ceiling.
  *
  * Both lists are the journal's, not an account's, so no route here takes an account. Every write is an ordinary one:
@@ -51,4 +55,9 @@ export function settingsRoutes({ db, now, newId }: { db: Db; now: () => Date; ne
       const source = deleteAiSource(db, c.req.param('id'))
       return source === null ? c.json(notFound, 404) : c.json({ deleted: source.id })
     })
+
+    /** Settings → «سشن‌ها»: one line per session; an empty line removes it. The answer is every note. */
+    .get('/session-notes', (c) => c.json(listSessionNotes(db)))
+    .put('/session-notes/:session', zValidator('param', z.strictObject({ session: SessionIdSchema })), zValidator('json', SessionNoteInputSchema), (c) =>
+      c.json(saveSessionNote(db, c.req.valid('param').session, c.req.valid('json').note, stamp())))
 }

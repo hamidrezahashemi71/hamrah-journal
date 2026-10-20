@@ -81,7 +81,7 @@ const pushOf = (alert: AlertEvent, state: AlertPush['state'], error_code: number
   alert_id: alert.id, state, line_id: state === 'pending' || error_code === -3 ? null : '0c4d6b1e-9a3d-4f61-8e2a-5b7f0c1e7f20', error_code, updated_at: alert.occurred_at,
 })
 
-test('with no guard running and no alerts, the day view shows nothing and asks once', async ({ page }) => {
+test('with no guard running and no alerts, the day view keeps the strip’s place, says nothing in it, and asks once', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Guard off', NO_RULES)
   const reads: string[] = []
@@ -91,7 +91,10 @@ test('with no guard running and no alerts, the day view shows nothing and asks o
   await openDayOf(page, accountId, today)
   await expect.poll(() => reads.length).toBeGreaterThan(0)
   const settled = reads.length
-  await expect(page.locator('[data-alert-strip]')).toHaveCount(0)
+  // The strip keeps its rows' place (FIELD-3, D-638) and says nothing in them: no guard line, no alert.
+  await expect(page.locator('[data-alert-strip] [data-alert-summary]')).toHaveText('0 alerts')
+  await expect(page.locator('[data-guard]')).toHaveCount(0)
+  await expect(page.locator('[data-alert-strip] [data-alert]')).toHaveCount(0)
   // Longer than the strip's five-second beat: with the guard off there is nothing to wait for, so nothing is asked.
   await page.waitForTimeout(6_000)
   expect(reads.length).toBe(settled)

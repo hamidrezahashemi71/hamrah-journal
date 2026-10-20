@@ -41,6 +41,15 @@ const SCANNED = ['client', 'shared'] as const
 /** The Unicode ranges, written as escapes so this file never contains the characters it forbids. */
 const NON_LATIN_DIGIT = /[٠-٩۰-۹]/
 
+/**
+ * **The one file allowed to call `Intl.DateTimeFormat`** (FIELD-3, D-635): it reads an exchange's wall clock as
+ * integers — Latin digits asked for, every part through `Number()` — and renders nothing. A second entry fails
+ * the test below; a new need is argued here, by name, with its reason.
+ */
+export const SANCTIONED_INTL: Readonly<Record<string, string>> = {
+  'shared/sessions/zone-clock.ts': 'reads integers back from formatToParts for the session hours; never renders',
+}
+
 const LOCALE_METHODS = new Set(['toLocaleString', 'toLocaleDateString', 'toLocaleTimeString'])
 const LOCALE_FORMATTERS = new Set(['NumberFormat', 'DateTimeFormat'])
 
@@ -82,7 +91,7 @@ export function findLocaleDigits(path: string, source: ts.SourceFile): Finding[]
   const visit = (node: ts.Node): void => {
     if (ts.isPropertyAccessExpression(node)) {
       if (LOCALE_METHODS.has(node.name.text)) at(node, `${node.name.text} renders digits by locale`)
-      if (LOCALE_FORMATTERS.has(node.name.text) && isIntl(node.expression)) {
+      if (LOCALE_FORMATTERS.has(node.name.text) && isIntl(node.expression) && !(path in SANCTIONED_INTL)) {
         at(node, `Intl.${node.name.text} renders digits by locale`)
       }
     }
@@ -120,6 +129,15 @@ describe('every digit on screen is a Latin digit', () => {
       'Latin digits in both languages (PHASE3 spec §2). Build the string from the integer, as ' +
         'formatMinor and formatScaled do — never through a locale.',
     ).toEqual([])
+  })
+
+  it('sanctions exactly one Intl reader, and only for the DateTimeFormat it reads', () => {
+    expect(Object.keys(SANCTIONED_INTL)).toEqual(['shared/sessions/zone-clock.ts'])
+    const reader = "const r = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/London' })"
+    expect(findLocaleDigits('shared/sessions/zone-clock.ts', parse('shared/sessions/zone-clock.ts', reader))).toEqual([])
+    expect(findLocaleDigits('shared/sessions/other.ts', parse('shared/sessions/other.ts', reader))).not.toEqual([])
+    const formatted = "const s = (0.5).toLocaleString('fa')"
+    expect(findLocaleDigits('shared/sessions/zone-clock.ts', parse('shared/sessions/zone-clock.ts', formatted))).not.toEqual([])
   })
 
   /** §7: an empty sweep passes everything. */

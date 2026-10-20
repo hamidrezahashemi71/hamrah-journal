@@ -91,6 +91,14 @@ export function PriceAlerts({ accountId, instruments }: { accountId: string; ins
   )
 }
 
+/**
+ * **The «هشدار قیمت» row's place on any other day** (FIELD-3 item 2, D-638): the button's row, empty, at its height —
+ * so a past day's cards start where today's do. Nothing in it to read or press.
+ */
+export function PriceAlertsReserved() {
+  return <div className={styles.head} aria-hidden="true" data-price-alerts-reserved />
+}
+
 /** Deleting one is asked first (rule 6). An alert has nothing of its own beneath it: what it fired stays in the log. */
 function RemoveDialog({ accountId, alert, onClose, onRemoved }: { accountId: string; alert: PriceAlert; onClose: () => void; onRemoved: () => void }) {
   const words = useWords(PRICE_ALERT_WORDS)

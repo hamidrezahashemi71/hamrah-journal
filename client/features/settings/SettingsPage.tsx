@@ -4,6 +4,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Toolbar } from '../../design/index.ts'
 import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
 import { LiveQuoteSection } from './live-quote/LiveQuoteSection.tsx'
+import { SessionNotesSection } from '../sessions/settings/SessionNotesSection.tsx'
 import { TagsSection } from '../tags/settings/TagsSection.tsx'
 import { useSettingsLists } from './lists.ts'
 import { SETTINGS_WORDS } from './locale/index.ts'
@@ -44,6 +45,8 @@ export function SettingsPage() {
         <TelegramSection />
         {/* FIELD-1C: which rules go to Telegram, and the minutes before the same alert goes again — journal rows. */}
         <TelegramRulesSection />
+        {/* FIELD-3: his note on each trading session, the session line's tooltip beside the day — journal rows. */}
+        <SessionNotesSection />
         {/* FIELD-1B: how often an open #trade card reads the price once pressed — this browser's, not the journal's. */}
         <LiveQuoteSection />
       </div>

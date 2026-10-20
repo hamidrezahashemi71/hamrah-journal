@@ -20,13 +20,21 @@ import styles from '../Settings.module.css'
  * (`shared/setups/edit.ts`), and the form says it before he saves. A version he no longer trades is retired, which is
  * confirmed with the true count of cards that keep it and cannot be undone; nothing here deletes a setup. "No setup"
  * is the app's own row: it has nothing to edit and cannot be retired.
+ *
+ * **A dialog reads its setup from the list as it is now, by id** (FIELD-3, D-642): the page reads the lists again on
+ * arriving, and a dialog opened before that answer landed kept the old copy — "0 cards" in the new-version notice, and
+ * in the retire confirmation, whose count must be the true one (rule 6).
  */
 export function SetupsSection() {
   const words = useWords(SETTINGS_WORDS)
   const none = useWords(REVIEW_WORDS).setup.none
   const { setups, reload } = useSettingsLists()
-  const [editing, setEditing] = useState<SetupInUse | 'new' | null>(null)
-  const [retiring, setRetiring] = useState<SetupInUse | null>(null)
+  // A setup's id, or 'new' for the form of a new one; ids are UUIDs, so the two never meet.
+  const [editing, setEditing] = useState<string | null>(null)
+  const [retiringId, setRetiring] = useState<string | null>(null)
+  const current = (id: string | null): SetupInUse | null => setups.find((setup) => setup.id === id) ?? null
+  const edited = editing === 'new' ? null : current(editing)
+  const retiring = current(retiringId)
 
   return (
     <section className={styles.section} aria-label={words.setups.title} data-settings="setups">
@@ -51,8 +59,8 @@ export function SetupsSection() {
               </div>
               {title !== null && (
                 <div className={styles.actions}>
-                  <Button variant="ghost" size="sm" data-setup-edit onClick={() => { setEditing(setup) }}>{words.setups.edit}</Button>
-                  {setup.retired_at === null && <Button variant="ghost" size="sm" data-setup-retire onClick={() => { setRetiring(setup) }}>{words.setups.retire}</Button>}
+                  <Button variant="ghost" size="sm" data-setup-edit onClick={() => { setEditing(setup.id) }}>{words.setups.edit}</Button>
+                  {setup.retired_at === null && <Button variant="ghost" size="sm" data-setup-retire onClick={() => { setRetiring(setup.id) }}>{words.setups.retire}</Button>}
                 </div>
               )}
             </li>
@@ -60,10 +68,10 @@ export function SetupsSection() {
         })}
       </ul>
 
-      {editing !== null && (
+      {(editing === 'new' || edited !== null) && (
         <SetupForm
-          key={editing === 'new' ? 'new' : editing.id}
-          setup={editing === 'new' ? null : editing}
+          key={editing === 'new' ? 'new' : edited?.id}
+          setup={edited}
           onClose={() => { setEditing(null) }}
           onSaved={() => { setEditing(null); reload() }}
         />

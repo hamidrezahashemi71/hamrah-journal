@@ -3039,7 +3039,7 @@ prices, lots, R and money stay Latin.
 
 ---
 
-## 75. The day's alerts folded, and the market-closed days (FIELD-2, D-630, D-631) — **PROPOSED, awaiting the owner's ruling**
+## 75. The day's alerts folded, and the market-closed days (FIELD-2, D-630, D-631) — **APPROVED by the owner, 2026-10-19** (his rulings in FIELD-3's brief, applied in D-633: Q1 the shorter «همهٔ هشدارها» / «جمع کردن»; Q2 «بازار بسته» stays in the tooltip of a weekend day with a trade)
 
 His own words from the brief are marked so; the rest is proposed. «سطح» is §61's; the digits Latin and a level with no
 alert left out (his answer Q3 in FIELD-2's plan). In `client/features/live-guard/locale/fa.ts` and
@@ -3048,11 +3048,48 @@ alert left out (his answer Q3 in FIELD-2's plan). In `client/features/live-guard
 | key | where | English | Farsi |
 |---|---|---|---|
 | live-guard `fold.summary` — his words | the folded line of the day's alerts: the total, then each level's count, highest first | 18 alerts · Level 3: 2 · Level 2: 5 · Level 1: 11 | 18 هشدار · سطح 3: 2 · سطح 2: 5 · سطح 1: 11 |
-| live-guard `fold.open` | the folded line's tooltip | Show all of the day’s alerts | نمایش همهٔ هشدارهای روز |
-| live-guard `fold.close` | the same line's tooltip, open | Fold the day’s alerts | جمع کردن هشدارهای روز |
+| live-guard `fold.open` — *changed, Q1* | the folded line's tooltip | Show all of the day’s alerts | همهٔ هشدارها |
+| live-guard `fold.close` — *changed, Q1* | the same line's tooltip, open | Fold the day’s alerts | جمع کردن |
 | journal `days.marketClosed` — his words | a Saturday or a Sunday's tab: a line of its own in the tooltip | Market closed | بازار بسته |
 
 **The questions:**
 1. The two tooltips «نمایش همهٔ هشدارهای روز» / «جمع کردن هشدارهای روز» — right, or shorter («باز کردن» / «جمع کردن»)?
 2. A weekend day with a closed trade keeps its money colour, and its tooltip still says «بازار بسته» under the trades —
    keep that line there, or leave it out on a day with a trade?
+
+---
+
+## 76. The trading sessions, and the alerts' region at one height (FIELD-3, D-634…D-638) — **PROPOSED, awaiting the owner's ruling**
+
+His own words from the brief are marked so; the rest is proposed. In `client/features/sessions/locale/fa.ts` and
+`client/features/live-guard/locale/fa.ts`. Times and counts stay Latin — the countdown too, which the brief wrote with
+Persian digits (Q1): the guard (`no-locale-digits.test.ts`) and UX rule 5 forbid «۲» on screen.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| sessions `title` — his words | the box's heading beside the day, and the line's name on a narrow screen | Trading sessions | سشن‌های معاملاتی |
+| sessions `names.sydney` — his words | a session's line | Sydney | سیدنی |
+| sessions `names.tokyo` — his words | a session's line | Tokyo | توکیو |
+| sessions `names.london` — his words | a session's line | London | لندن |
+| sessions `names.new_york` — his words | a session's line | New York | نیویورک |
+| sessions `names.london_new_york` — his words | a session's line | London/New York overlap | همپوشانی لندن/نیویورک |
+| sessions `left` — his words, Latin digits | an active session: the time left; under an hour, minutes alone | 2 h 17 min · 17 min | 2 س 17 د · 17 د |
+| sessions `starts` | an upcoming session: its start on his clock; a weekday first when more than a day away | starts 11:30 · starts Monday 00:30 | شروع 11:30 · شروع دوشنبه 00:30 |
+| sessions `closed` — §75's | the box's first line, and the narrow line, on a weekend | Market closed | بازار بسته |
+| sessions `close` | the box's fold button | Fold the trading sessions | جمع کردن سشن‌ها |
+| sessions `rail` | the folded rail's name and tooltip | Trading sessions — 1 open. Press to open. | سشن‌های معاملاتی — 1 باز. برای باز کردن بزنید. |
+| sessions `settings.title` — his words | Settings: the section's heading | Sessions | سشن‌ها |
+| sessions `settings.intro` | Settings: under the heading | A short note for each session — shown when you point at its line beside the day. | یادداشتی کوتاه برای هر سشن؛ با نگه داشتن نشانگر روی خط آن سشن کنار روز دیده می‌شود. |
+| sessions `settings.save` · `saving` · `saved` · `saveError` — §70's | Settings: the button and what it says | Save · Saving… · Saved. · Not saved. | ذخیره · در حال ذخیره… · ذخیره شد. · ذخیره نشد. |
+| sessions `settings.loadError` | Settings: the notes could not be read | The notes could not be read. | یادداشت‌ها خوانده نشد. |
+| live-guard `fold.more` | folded: past two runs of today's level 3, on the second line — opens the fold | +2 more | +2 دیگر |
+| live-guard `fold.none` | open, on a day with no alert | No alerts. | هشداری نیست |
+| live-guard `fold.summary` — §75's, approved | a day with no alert: the line of counts is always drawn now | 0 alerts | 0 هشدار |
+
+A past session's line is its name alone, muted (scope-warden's one default, D-640).
+
+**The questions:**
+1. The countdown «2 س 17 د» with Latin digits — right, or «2 ساعت 17 دقیقه» in full?
+2. A start more than a day away reads «شروع دوشنبه 00:30» — the weekday, or the date («شروع 26 اکتبر 00:30»)?
+3. Folded, a third level-3 alert or more reads «+2 دیگر» — right, or «+2 هشدار سطح 3»?
+4. The settings intro — right, or shorter («یک خط برای هر سشن؛ راهنمای خط آن سشن»)?

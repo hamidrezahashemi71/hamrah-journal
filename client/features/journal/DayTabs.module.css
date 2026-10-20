@@ -78,16 +78,36 @@
 }
 
 /*
- * Today is marked by a rule beneath it — not by colour, so it can coexist with selection and with
- * the written/blank distinction without any of the three cancelling the others out.
+ * **Today's number breathes** (FIELD-3 item 3, D-639): its opacity 0.6 → 1.0 → 0.6 over 3 s, nothing else — not colour,
+ * not the ground — so selection, a weekend's grey and a day's money tint read exactly as before.
  *
- * An inset shadow rather than `border-bottom-color`, which was the bug: `.selected` sets
- * `border-color` at equal specificity and appears later in this file, so it won the bottom edge —
- * and the app's cold start selects today, so the today marker was overridden in precisely the
- * state it occurs in most. A shadow is a different property, so the two now coexist as intended.
+ * **Under reduced motion, today is the rule beneath it it always was** — not by colour, so it can coexist with selection
+ * and with the written/blank distinction without any of the three cancelling the others out. An inset shadow rather
+ * than `border-bottom-color`, which was the bug: `.selected` sets `border-color` at equal specificity and appears later
+ * in this file, so it won the bottom edge — and the app's cold start selects today, so the today marker was overridden
+ * in precisely the state it occurs in most. A shadow is a different property, so the two coexist as intended.
  */
-.today {
-  box-shadow: inset 0 -2px 0 var(--today-mark);
+@keyframes today-pulse {
+  0%,
+  100% {
+    opacity: 0.6;
+  }
+
+  50% {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .today > [data-day-number] {
+    animation: today-pulse 3s ease-in-out infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today {
+    box-shadow: inset 0 -2px 0 var(--today-mark);
+  }
 }
 
 .selected {
@@ -104,6 +124,8 @@
   box-shadow: inset 0 2px 0 var(--news);
 }
 
-.news.today {
-  box-shadow: inset 0 2px 0 var(--news), inset 0 -2px 0 var(--today-mark);
+@media (prefers-reduced-motion: reduce) {
+  .news.today {
+    box-shadow: inset 0 2px 0 var(--news), inset 0 -2px 0 var(--today-mark);
+  }
 }

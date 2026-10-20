@@ -33,6 +33,17 @@
   border-bottom: 1px solid var(--border);
 }
 
+/* With no side column (FIELD-3, D-636), the sessions open now have a row of their own under the calls' history line. */
+.header[data-sessions-row] {
+  grid-template-areas:
+    'nav'
+    'context'
+    'history'
+    'sessions'
+    'tile'
+    'news';
+}
+
 .monthNav {
   grid-area: nav;
   display: flex;
@@ -67,6 +78,14 @@
   margin-block-start: calc(-1 * var(--space-2));
   font-size: var(--text-xs);
   min-block-size: 1lh;
+}
+
+/* The active sessions: one line, reserved whether or not one is open, so a session's end moves nothing below it. */
+.sessionsRow {
+  grid-area: sessions;
+  min-width: 0;
+  font-size: var(--text-xs);
+  block-size: 1lh;
 }
 
 /* The balance sits at the trailing edge, above where the rail runs, so the eye finds it in the

@@ -16,6 +16,8 @@ import { HeaderCalls } from './HeaderCalls.tsx'
 import { changeTone, signedPercent } from './performance.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
+import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
+import { useSideColumnFits } from '../side-column/useSideColumnFits.ts'
 import styles from './MonthHeader.module.css'
 
 /**
@@ -63,9 +65,11 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
     writeBalanceShown(() => window.localStorage, !shown)
     setShown(!shown)
   }
+  // The sessions (FIELD-3, D-636): beside the day when the side column is drawn, else a row of their own under the calls.
+  const { fits: sideColumn } = useSideColumnFits()
 
   return (
-    <header className={styles.header} ref={ref} data-sticky-bar>
+    <header className={styles.header} ref={ref} data-sticky-bar data-sessions-row={sideColumn ? undefined : ''}>
       <div className={styles.monthNav}>
         {/* The arrows point the way the screen runs: the earlier month is at the start edge (13a, spec Part E). */}
         <Button variant="ghost" size="sm" aria-label={words.previousMonth} onClick={() => { onShiftMonth(-1) }}>
@@ -111,6 +115,7 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         loaded, the two rows stand empty at their heights.
       */}
       {account !== null ? <HeaderCalls accountId={account.id} day={day} /> : <><div className={styles.contextRow} data-header-row="context" /><div className={styles.historyRow} data-header-row="history" /></>}
+      {!sideColumn && <div className={styles.sessionsRow} data-header-row="sessions"><SessionsStrip /></div>}
       <div className={styles.balance} data-balance-tile>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
         <span className={styles.titleRow}>

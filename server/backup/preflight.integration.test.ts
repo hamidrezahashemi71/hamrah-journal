@@ -113,6 +113,8 @@ const COVERED: Record<string, string> = {
   uq_card_revisions_card_seq: 'one revision per (card, seq) — the revision loop',
   // 0038 (FIELD-1F). In `journal.json`, pre-flighted by `moodIssues` (backup-day-calls.ts); a day's several moods are its design.
   sqlite_autoindex_day_moods_1: 'day_moods.id — the mood loop, one id once',
+  // 0039 (FIELD-3). In `journal.json`, pre-flighted by `sessionNoteIssues` (backup-session-notes.ts).
+  sqlite_autoindex_session_notes_1: 'session_notes.session, one note per session — the session-note loop',
 }
 
 function uniqueIndexes(): string[] {

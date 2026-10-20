@@ -3,6 +3,9 @@
  * profit and loss keep those (D-031) — so an alert's level is its rule's weight, and the sentence carries the rest.
  */
 .strip {
+  /* One alert's line: the text's own line and room for a toggle's edge (FIELD-3, D-638). Resolved where it is used. */
+  --alert-line: calc(1lh + 4px);
+
   display: flex;
   flex-direction: column;
   gap: var(--space-1);
@@ -10,10 +13,23 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* What the guard is doing: one faint line, never louder than an alert. */
-.status {
+/*
+ * The lines above the alerts (FIELD-3 item 2, D-638): one line each on every day, blank where they do not apply — BUG-2's
+ * reserved rows (D-569). What the guard is doing stays one faint line, never louder than an alert; a line longer than the
+ * column is cut, and its tooltip holds it whole.
+ */
+.row {
   margin: 0;
+  block-size: 1lh;
+  overflow: hidden;
   color: var(--text-secondary);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+/* The sizing fold: one line folded, as tall as he opens it. */
+.sizingRow {
+  min-block-size: 1lh;
 }
 
 .alerts {
@@ -37,6 +53,7 @@
 
 .foldHeader {
   display: inline-flex;
+  block-size: 1lh;
   gap: var(--space-1);
   align-items: baseline;
   align-self: flex-start;
@@ -61,12 +78,52 @@
   display: none;
 }
 
+/*
+ * The alerts' area, one height for each state of the fold (D-638). Folded: two lines for today's level 3 — a run he opens
+ * there scrolls inside them. Open: ten lines, the rest scrolled to.
+ */
+.pinnedArea,
+.openArea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  overflow-y: auto;
+}
+
+.pinnedArea {
+  block-size: calc(2 * var(--alert-line) + var(--space-1));
+}
+
+.openArea {
+  block-size: calc(10 * var(--alert-line) + 9 * var(--space-1));
+}
+
+.more {
+  align-self: flex-start;
+  block-size: var(--alert-line);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  text-decoration: underline dotted;
+  cursor: pointer;
+}
+
+.none {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
 /* A row: when, which rule, what was measured. Behind a rule, like today's advice. */
 .alert {
   display: grid;
-  grid-template-columns: auto auto 1fr;
+  grid-template-columns: auto auto minmax(0, 1fr);
   column-gap: var(--space-2);
   align-items: baseline;
+  flex: none;
+  block-size: var(--alert-line);
+  overflow: hidden;
   padding-inline-start: var(--space-2);
   border-inline-start: 2px solid var(--border-control);
   color: var(--text-primary);
@@ -102,6 +159,9 @@
 
 .text {
   min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .note {
@@ -119,7 +179,7 @@
  * grid gains a fourth column only where a toggle is.
  */
 .alert:has(> .actions > .toggle) {
-  grid-template-columns: auto auto 1fr auto;
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
 }
 
 /* A line's buttons, side by side in the fourth cell; an empty one takes no cell. */
