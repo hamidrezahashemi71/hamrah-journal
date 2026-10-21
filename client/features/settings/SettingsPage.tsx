@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 
 import { useWords } from '../../app/locale/useWords.ts'
 import { Toolbar } from '../../design/index.ts'
+import { AccountRulesSection } from '../day-rules/settings/AccountRulesSection.tsx'
 import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
 import { LiveQuoteSection } from './live-quote/LiveQuoteSection.tsx'
 import { SessionNotesSection } from '../sessions/settings/SessionNotesSection.tsx'
@@ -39,6 +40,8 @@ export function SettingsPage() {
       <div className={styles.body}>
         <SetupsSection />
         <AiSourcesSection />
+        {/* GREEN-2: one account's day rules — the most trades, the moods that end the day, the balance during it. */}
+        <AccountRulesSection />
         {/* FIELD-1D: his own tags — an account's, unlike the two lists above; the section picks which account. */}
         <TagsSection />
         {/* 5L-D part C: the third alert transport — the journal's own, not any one account's. */}

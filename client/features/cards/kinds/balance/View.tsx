@@ -1,6 +1,8 @@
 import { ticketNumber } from '../../../../../shared/schemas/primitives.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { CardShell, Money } from '../../../../design/index.ts'
+import { useBalanceVeil } from '../../../day-rules/dayRules.ts'
+import { Veiled } from '../../../day-rules/Veiled.tsx'
 import { BrokerClock } from '../../broker-facts/BrokerFacts.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
@@ -19,6 +21,8 @@ import styles from './View.module.css'
 export function BalanceOperationView({ card, definition, balanceAfterMinor, actions, dateNote, media, fold, marks }: CardViewProps) {
   const words = useWords(BALANCE_KIND_WORDS)
   const amount = card.amount_minor
+  // G8 (D-667): the balance after today's deposit is the balance itself — «••••» while it is hidden. The amount stays.
+  const veiled = useBalanceVeil(card.account_id).veiled(card.day)
   return (
     <CardShell
       kind={definition}
@@ -31,7 +35,7 @@ export function BalanceOperationView({ card, definition, balanceAfterMinor, acti
       fold={fold}
       marks={marks}
       amount={amount === null ? undefined : <Money minor={amount} signed />}
-      balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
+      balance={balanceAfterMinor === null ? undefined : <Veiled veiled={veiled}><Money minor={balanceAfterMinor} /></Veiled>}
     >
       <p className={styles.what} data-balance-operation>
         {amount !== null && amount < 0 ? words.withdrawal : words.deposit}

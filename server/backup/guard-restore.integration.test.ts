@@ -38,6 +38,8 @@ const MINE = {
   ctx_with_bp: 9_000, ctx_range_bp: 6_000, ctx_against_bp: 4_000, news_weight_bp: 7_000,
   // PROP-1 (0040): both limits set and the equity basis — none of them the default, so a restore that dropped one shows.
   prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' as const,
+  // GREEN-2 (0041): one mood that ends the day and the balance hidden — neither the default either.
+  end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({

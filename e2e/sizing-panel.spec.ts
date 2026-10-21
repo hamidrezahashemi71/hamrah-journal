@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { PropFigures } from '../shared/live-guard/prop.ts'
 import type { SizingStatus } from '../shared/live-guard/sizing-status.ts'
@@ -19,7 +20,7 @@ import { todayAndYesterday } from './journal-api.ts'
  * proves is the screen — and that the panel, used end to end, sends nothing.
  */
 type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
-const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
+const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] }
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 
 /** 100,000.00 at day start: budget 2,000.00, `used` of it gone, the lock waiting or begun. */
@@ -34,7 +35,7 @@ const PAID = { commissions: { XAUUSD: { paid_minor: 700, volume_lots_hundredths:
 const FIRST_LEG = { allowed_risk_minor: 100_000, room_before_minor: 200_000 }
 
 const watching = (accountId: string, day: string, budget: BudgetStatus | null, sizing: SizingStatus | null, prop: PropFigures | null = null): GuardStatus => ({
-  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
+  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,  trades: null,
   unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'], budget, sizing, prop, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 

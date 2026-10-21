@@ -39,7 +39,7 @@ const levelThree = (accountId: string, day: string, number: number): AlertEvent 
  * (PROP-1, D-650) — 120.60 open and 40.20 floating of 10,050.00, against 2% each: «1.2 % از 2 %» and «−0.4 % از 2 %».
  */
 const watching = (accountId: string, day: string): GuardStatus => ({
-  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
+  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,  trades: null,
   unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], sizing: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000,
   prop: {
     basis: 'balance_sod', basis_minor: 1_005_000, floating_minor: -4_020,

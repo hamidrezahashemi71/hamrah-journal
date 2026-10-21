@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { unfoldAll } from './helpers.ts'
@@ -83,7 +84,7 @@ const LANGUAGES: { language: 'en' | 'fa'; storage: StorageState | undefined }[] 
   { language: 'en', storage: undefined },
   {
     language: 'fa',
-    storage: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
+    storage: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] },
   },
 ]
 

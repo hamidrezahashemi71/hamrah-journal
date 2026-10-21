@@ -94,25 +94,60 @@ describe('R5 — a new position soon after a losing close', () => {
   })
 })
 
-describe('R6 — more trades than his maximum, off until he sets it', () => {
-  const openings = (count: number) => Array.from({ length: count }, () => deal({ entry: 'IN' }))
+/**
+ * R6 by the owner's ruling of 2026-10-21 (GREEN-2, Q2, D-662): **positions, never legs, and it fires AT the Nth** —
+ * level 2 there, the trade that ends his day, and level 3 for each one past it. Before the ruling it fired at N + 1, at
+ * level 1, and counted every opening deal, so each leg of a pyramid was a trade. Red-proofs, each against this file
+ * alone: R6 at `>` (N + 1); every opening deal counted (legs as trades); an `unknown` leg counted — each turned a case
+ * below red.
+ */
+describe('R6 — his last trade of the day and every one past it, off until he sets it', () => {
+  const T0 = DAY_START + 9 * 3_600
+  /** `count` trades one after another: each opened and closed before the next opens — no pyramid between them. */
+  const trades = (count: number) => Array.from({ length: count }, (_none, index) => {
+    const opened = deal({ entry: 'IN', broker_time_unix: T0 + index * 600 })
+    return [opened, deal({ entry: 'OUT', position_id: opened.position_id, deal_type: 'SELL', broker_time_unix: T0 + index * 600 + 300 })]
+  }).flat()
 
   it('is off by default', () => {
-    expect(alertsOf('R6', facts({ deals: openings(40) }))).toEqual([])
+    expect(alertsOf('R6', facts({ deals: trades(40) }))).toEqual([])
   })
 
-  it('is silent at the maximum, fires level 1 on the trade over it, and again on the next', () => {
-    const settings = { max_trades_per_day: 3 }
-    expect(alertsOf('R6', facts({ deals: openings(3), settings }))).toEqual([])
-    const fourth = alertsOf('R6', facts({ deals: openings(4), settings }))
-    expect(fourth).toEqual([{ rule: 'R6', level: 1, subject: '', step: 4, measured: { trades: 4, max_trades_per_day: 3 } }])
-    expect(alertsOf('R6', facts({ deals: openings(4), settings }), firedFrom(fourth))).toEqual([])
-    expect(alertsOf('R6', facts({ deals: openings(5), settings }), firedFrom(fourth))).toMatchObject([{ step: 5 }])
+  it('is silent below the maximum, fires level 2 at it, level 3 on the trade past it, and each once', () => {
+    const settings = { max_trades_per_day: 2 }
+    expect(alertsOf('R6', facts({ deals: trades(1), settings }))).toEqual([])
+    const second = alertsOf('R6', facts({ deals: trades(2), settings }))
+    expect(second).toEqual([{ rule: 'R6', level: 2, subject: '', step: 2, measured: { trades: 2, max_trades_per_day: 2 } }])
+    expect(alertsOf('R6', facts({ deals: trades(2), settings }), firedFrom(second))).toEqual([])
+    const third = alertsOf('R6', facts({ deals: trades(3), settings }), firedFrom(second))
+    expect(third).toEqual([{ rule: 'R6', level: 3, subject: '', step: 3, measured: { trades: 3, max_trades_per_day: 2 } }])
+    expect(alertsOf('R6', facts({ deals: trades(4), settings }), firedFrom([...second, ...third]))).toMatchObject([{ level: 3, step: 4 }])
   })
 
   it('does not count a close as a trade', () => {
-    const deals = [...openings(3), deal({ entry: 'OUT' }), deal({ entry: 'OUT_BY' })]
-    expect(alertsOf('R6', facts({ deals, settings: { max_trades_per_day: 3 } }))).toEqual([])
+    const deals = [...trades(1), deal({ entry: 'OUT' }), deal({ entry: 'OUT_BY' })]
+    expect(alertsOf('R6', facts({ deals, settings: { max_trades_per_day: 2 } }))).toEqual([])
+  })
+
+  /** Two legs of one pyramid — the add opened while leg 1 is still open, same symbol and side — are one trade (D-656). */
+  it('counts a pyramid as one trade, however many legs it has', () => {
+    const leg1 = deal({ entry: 'IN', broker_time_unix: T0 })
+    const leg2 = deal({ entry: 'IN', broker_time_unix: T0 + 600 })
+    const leg3 = deal({ entry: 'IN', broker_time_unix: T0 + 1_200 })
+    const settings = { max_trades_per_day: 2 }
+    expect(alertsOf('R6', facts({ deals: [leg1, leg2, leg3], settings }))).toEqual([])
+    const after = deal({ entry: 'IN', deal_type: 'SELL', broker_time_unix: T0 + 1_800 })
+    expect(alertsOf('R6', facts({ deals: [leg1, leg2, leg3, after], settings }))).toMatchObject([{ level: 2, measured: { trades: 2 } }])
+  })
+
+  it('does not count an add today to a pyramid opened yesterday — read from yesterday’s deals, or unknown for want of them', () => {
+    const settings = { max_trades_per_day: 1 }
+    const yesterday = deal({ entry: 'IN', broker_time_unix: DAY_START - 3_600 })
+    const add = deal({ entry: 'IN', broker_time_unix: T0 })
+    expect(alertsOf('R6', facts({ deals: [add], dealsBefore: [yesterday], settings }))).toEqual([])
+    // Leg 1's opening is not in the read — it closes today, after the add — so the add's pyramid is `unknown`.
+    const closesToday = deal({ entry: 'OUT', position_id: yesterday.position_id, deal_type: 'SELL', broker_time_unix: T0 + 600 })
+    expect(alertsOf('R6', facts({ deals: [add, closesToday], settings }))).toEqual([])
   })
 })
 

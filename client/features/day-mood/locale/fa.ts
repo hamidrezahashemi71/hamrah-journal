@@ -10,6 +10,9 @@ const words: Words<typeof en> = {
   title: 'حال و هوا',
   names,
   unset: 'ثبت نشده',
+  // §79 (GREEN-2): his words, from the brief.
+  unsetToday: 'حال امروز ثبت نشده',
+  afterResult: 'حالت الان؟',
   chip: (name: string): string => `حال و هوا: ${name} — برای تغییر بزنید`,
   chipReadOnly: (name: string): string => `حال و هوا: ${name}`,
   pick: 'الان چه حالی داری؟',

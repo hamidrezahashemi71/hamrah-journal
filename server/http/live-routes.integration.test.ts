@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
@@ -16,6 +16,9 @@ import { mountLive } from './live-routes.ts'
  * **The live guard's routes** (5L-A): the alerts of a day beside what the guard is doing, and its thresholds. Mounted
  * the way `main.ts` mounts them. They read the journal's own rows and a status handed in — never MetaTrader.
  */
+
+/** His current thresholds, without the day's three rules — what the account editor's form sends (D-668). */
+const THRESHOLDS = DEFAULT_GUARD_THRESHOLDS
 
 let temp: TempDb
 beforeEach(() => {
@@ -56,6 +59,7 @@ describe('GET /api/live/accounts/:id/alerts', () => {
       },
       sizing: { per_trade_minor: 10_050, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {} },
       prop: null,
+      trades: { n: 1, max: 2 },
     }
     const { app, account, fire } = journal(watching)
     const later = fire({ step: 1, occurred_at: '2026-10-12T12:17:38+03:30' })
@@ -99,35 +103,38 @@ describe('the guard’s thresholds', () => {
     expect(listAllGuardSettings(temp.db)).toEqual([])
   })
 
-  it('saves the whole set, a null as off, stamped with the instant of the save', async () => {
+  it('saves the whole set of thresholds, a null as off, stamped with the instant of the save', async () => {
     const { app, account, put } = journal()
     const mine = {
-      no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
+      no_stop_seconds: 45, revenge_minutes: null, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
       budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3, auto_record: 0,
       ctx_with_bp: 10_000, ctx_range_bp: 6_000, ctx_against_bp: 2_500, news_weight_bp: 0,
       prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: null, prop_basis: 'equity_now',
     }
+    // The day's rules are not the account editor's (D-668): an account with no row keeps their defaults.
+    const whole = { ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
-    expect(await saved.json()).toEqual(mine)
-    expect(await (await app.request(`/api/live/accounts/${account.id}/guard-settings`)).json()).toEqual(mine)
-    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...mine, updated_at: '2026-10-12T12:30:00+03:30' }])
+    expect(await saved.json()).toEqual(whole)
+    expect(await (await app.request(`/api/live/accounts/${account.id}/guard-settings`)).json()).toEqual(whole)
+    expect(listAllGuardSettings(temp.db)).toEqual([{ account_id: account.id, ...whole, updated_at: '2026-10-12T12:30:00+03:30' }])
   })
 
   it.each([
     ['a threshold left out', { no_stop_seconds: 45 }],
-    ['a threshold out of range', { ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 0 }],
-    ['a fraction of a second', { ...DEFAULT_GUARD_SETTINGS, no_stop_seconds: 45.5 }],
-    ['hours with a start and no end', { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 540 }],
-    ['hours that are no window', { ...DEFAULT_GUARD_SETTINGS, allowed_from_minute: 540, allowed_to_minute: 540 }],
-    ['a key that is not a threshold', { ...DEFAULT_GUARD_SETTINGS, daily_loss_max_bp: 200 }],
-    ['a profit lock with a trigger and no level', { ...DEFAULT_GUARD_SETTINGS, lock_level_bp: null }],
-    ['a lock level above its trigger', { ...DEFAULT_GUARD_SETTINGS, lock_trigger_bp: 100, lock_level_bp: 150 }],
-    ['an end of day that is no minute of a day', { ...DEFAULT_GUARD_SETTINGS, rollover_minute: 1_440 }],
-    ['a weight above 1.00', { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 10_001 }],
-    ['a weight switched off with a null — a weight is always a number', { ...DEFAULT_GUARD_SETTINGS, news_weight_bp: null }],
-    ['a prop limit of nothing', { ...DEFAULT_GUARD_SETTINGS, prop_open_risk_max_bp: 0 }],
-    ['a prop basis it does not know', { ...DEFAULT_GUARD_SETTINGS, prop_basis: 'equity' }],
+    ['a threshold out of range', { ...THRESHOLDS, no_stop_seconds: 0 }],
+    ['a fraction of a second', { ...THRESHOLDS, no_stop_seconds: 45.5 }],
+    ['hours with a start and no end', { ...THRESHOLDS, allowed_from_minute: 540 }],
+    ['hours that are no window', { ...THRESHOLDS, allowed_from_minute: 540, allowed_to_minute: 540 }],
+    ['a key that is not a threshold', { ...THRESHOLDS, daily_loss_max_bp: 200 }],
+    ['one of the day’s rules, which is «قوانین روز»’s to save', { ...THRESHOLDS, max_trades_per_day: 2 }],
+    ['a profit lock with a trigger and no level', { ...THRESHOLDS, lock_level_bp: null }],
+    ['a lock level above its trigger', { ...THRESHOLDS, lock_trigger_bp: 100, lock_level_bp: 150 }],
+    ['an end of day that is no minute of a day', { ...THRESHOLDS, rollover_minute: 1_440 }],
+    ['a weight above 1.00', { ...THRESHOLDS, ctx_against_bp: 10_001 }],
+    ['a weight switched off with a null — a weight is always a number', { ...THRESHOLDS, news_weight_bp: null }],
+    ['a prop limit of nothing', { ...THRESHOLDS, prop_open_risk_max_bp: 0 }],
+    ['a prop basis it does not know', { ...THRESHOLDS, prop_basis: 'equity' }],
   ])('refuses %s, and keeps what was there', async (_name, body) => {
     const { account, put } = journal()
     expect((await put(account.id, body)).status).toBe(400)
@@ -136,8 +143,49 @@ describe('the guard’s thresholds', () => {
 
   it('answers 404 for an account that is not there', async () => {
     const { app, put } = journal()
-    expect((await put(testId('ghost'), DEFAULT_GUARD_SETTINGS)).status).toBe(404)
+    expect((await put(testId('ghost'), THRESHOLDS)).status).toBe(404)
     expect((await app.request(`/api/live/accounts/${testId('ghost')}/guard-settings`)).status).toBe(404)
+  })
+})
+
+describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () => {
+  const putRules = (app: ReturnType<typeof journal>['app'], id: string, body: unknown) =>
+    app.request(`/api/live/accounts/${id}/day-rules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0 }
+
+  it('saves the three and leaves every threshold as it was', async () => {
+    const { app, account, put } = journal()
+    const thresholds = { ...THRESHOLDS, no_stop_seconds: 45 }
+    expect((await put(account.id, thresholds)).status).toBe(200)
+    const saved = await putRules(app, account.id, RULES)
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual({ ...thresholds, ...RULES })
+    // And the thresholds' save, after it, leaves the three as they are.
+    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES })
+  })
+
+  it('starts an account with no row on the thresholds’ defaults', async () => {
+    const { app, account } = journal()
+    expect(await (await putRules(app, account.id, RULES)).json()).toEqual({ ...DEFAULT_GUARD_SETTINGS, ...RULES })
+  })
+
+  it.each([
+    ['a rule left out', { max_trades_per_day: 2, end_moods: [] }],
+    ['a mood it does not know', { ...RULES, end_moods: ['FOMO'] }],
+    ['a mood twice', { ...RULES, end_moods: ['GREEDY', 'GREEDY'] }],
+    ['moods out of the picker’s order', { ...RULES, end_moods: ['ANGRY', 'GREEDY'] }],
+    ['a balance switch that is no switch', { ...RULES, balance_intraday: 2 }],
+    ['no trades at all', { ...RULES, max_trades_per_day: 0 }],
+    ['a threshold, which is the account editor’s', { ...RULES, no_stop_seconds: 45 }],
+  ])('refuses %s, and keeps what was there', async (_name, body) => {
+    const { app, account } = journal()
+    expect((await putRules(app, account.id, body)).status).toBe(400)
+    expect(listAllGuardSettings(temp.db)).toEqual([])
+  })
+
+  it('answers 404 for an account that is not there', async () => {
+    const { app } = journal()
+    expect((await putRules(app, testId('ghost'), RULES)).status).toBe(404)
   })
 })
 

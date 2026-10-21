@@ -34,7 +34,8 @@ test('an account that never saved the form shows his current rules, and R6 and R
   await expect(box('noStopSeconds')).toHaveValue('60')
   await expect(box('revengeMinutes')).toHaveValue('15')
   await expect(box('drawdownMax')).toHaveValue('3.00')
-  await expect(box('maxTrades')).toHaveValue('')
+  // GREEN-2 (D-668): the most trades moved to Settings → «حساب» → «قوانین روز» — one place to set it (day-rules.spec.ts).
+  await expect(box('maxTrades')).toHaveCount(0)
   await expect(box('allowedFrom')).toHaveValue('')
   await expect(box('allowedTo')).toHaveValue('')
   // 5L-B1: the budget and the profit lock by his rulings; the end of the broker's day empty until he measures it.
@@ -123,7 +124,6 @@ test('what is saved reads back as typed, an empty box is off, and the save close
   await box('noStopSeconds').fill('45')
   await box('revengeMinutes').fill('')
   await box('drawdownMax').fill('2.5')
-  await box('maxTrades').fill('3')
   await box('allowedFrom').fill('9:00')
   await box('allowedTo').fill('21:00')
   await box('budget').fill('1.5')
@@ -145,10 +145,12 @@ test('what is saved reads back as typed, an empty box is off, and the save close
   await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
 
   expect(await stored(page, accountId)).toEqual({
-    no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 3, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
+    no_stop_seconds: 45, revenge_minutes: null, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
     budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0, auto_record: 0,
     ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 4_000, news_weight_bp: 5_000,
     prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
+    // GREEN-2: the day's rules are «قوانین روز»'s, not this form's — an account that never saved them keeps their defaults.
+    max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
   })
   const again = await openTheForm(page, name)
   // What the server stored is what is shown: `2.5` as `2.50`, the budget as it is stored.
@@ -158,7 +160,6 @@ test('what is saved reads back as typed, an empty box is off, and the save close
   await expect(again.form.getByLabel('Record trades from MetaTrader automatically')).not.toBeChecked()
   await expect(again.box('noStopSeconds')).toHaveValue('45')
   await expect(again.box('revengeMinutes')).toHaveValue('')
-  await expect(again.box('maxTrades')).toHaveValue('3')
   await expect(again.box('allowedTo')).toHaveValue('21:00')
   await expect(again.box('lockTrigger')).toHaveValue('')
   // Midnight is a time, not "off": it comes back as 00:00.
@@ -218,10 +219,11 @@ test('a number box steps by its two buttons within its range, and by the wheel o
   await press(box('maxAdds'), 'Decrease')
   await expect(box('maxAdds')).toHaveValue('0')
 
-  // An empty box is "off": a press starts it — here from the least, R6 having no usual value.
-  await expect(box('maxTrades')).toHaveValue('')
-  await press(box('maxTrades'), 'Increase')
-  await expect(box('maxTrades')).toHaveValue('1')
+  // An empty box is "off": a press starts it from the least when the rule has no usual value — R6's, now on Settings
+  // («قوانین روز», day-rules.spec.ts); here the open-risk limit's, of the prop rules.
+  await expect(box('propOpenRisk')).toHaveValue('')
+  await press(box('propOpenRisk'), 'Increase')
+  await expect(box('propOpenRisk')).toHaveValue('0.01')
 
   // A clock has no one natural step, so no buttons; the account's own rules above have theirs.
   await expect(box('rollover').locator('..').getByRole('button')).toHaveCount(0)

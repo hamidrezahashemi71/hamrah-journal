@@ -13,17 +13,20 @@ import styles from './AlertStrip.module.css'
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, prop, phone, lookouts, sizing }: {
+export function StripRows({ guard, budget, prop, trades, phone, lookouts, sizing }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
   budget: readonly ReactNode[]
   /** The prop firm's two limits (PROP-1, D-650): the notices row's first line, with what floating means as its tooltip. */
   prop: { readonly line: ReactNode; readonly hint: string } | null
+  /** «معامله n از max» (GREEN-2, Q2): after the prop line, once he has set a most. */
+  trades: { readonly line: ReactNode; readonly full: boolean } | null
   phone: { readonly reader: string; readonly line: ReactNode } | null
   lookouts: readonly { readonly key: string; readonly line: ReactNode }[]
   sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
     ...(prop === null ? [] : [<span key="prop" data-prop title={prop.hint}>{prop.line}</span>]),
+    ...(trades === null ? [] : [<span key="trades" data-trades={trades.full ? 'full' : 'open'}>{trades.line}</span>]),
     ...(phone === null ? [] : [<span key="phone" data-phone={phone.reader}>{phone.line}</span>]),
     ...lookouts.map(({ key, line }) => <span key={key} data-lookout={key}>{line}</span>),
   ]

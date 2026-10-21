@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { BudgetStatus, GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
@@ -23,7 +24,7 @@ import { loss, postCard, todayAndYesterday } from './journal-api.ts'
  */
 
 type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
-const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
+const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] }
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 
 /**
@@ -65,7 +66,7 @@ async function answerAlerts(page: Page, alerts: AlertEvent[], guard: GuardStatus
 }
 
 const watching = (accountId: string, day: string, reader: 'answering' | 'silent' | 'never' = 'answering'): GuardStatus => ({
-  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
+  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,  trades: null,
   unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, prop: null, day_pnl_minor: -10_050, balance_at_day_start_minor: 1_005_000, reader, recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 

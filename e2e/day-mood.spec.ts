@@ -33,8 +33,9 @@ test('one press sets a mood with its note; the mood in force does nothing; the h
   await openDayOf(page, accountId, today)
 
   await expect(chip(page)).toHaveAttribute('data-day-mood', 'UNSET')
-  await expect(chip(page)).toHaveText('Not recorded')
-  await expect(chip(page)).toHaveAttribute('title', 'Mood: Not recorded — press to change')
+  // GREEN-2 (§79): the day that takes a mood and has none says so.
+  await expect(chip(page)).toHaveText('Today’s mood not recorded')
+  await expect(chip(page)).toHaveAttribute('title', 'Mood: Today’s mood not recorded — press to change')
 
   await pick(page, 'Calm/focused', 'slept well')
   await expect(chip(page)).toHaveAttribute('data-day-mood', 'CALM')

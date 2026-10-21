@@ -9,6 +9,7 @@ import { JOURNAL_WORDS } from './locale/index.ts'
 import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { useNewsMark } from '../news-day/NewsBadge.tsx'
+import { useBalanceVeil } from '../day-rules/dayRules.ts'
 import styles from './DayTabs.module.css'
 
 /**
@@ -59,6 +60,8 @@ interface DayTabsProps {
   onSelect: (day: string) => void
   /** The month's news days (WRAP-2 item 2f): a news day's tab carries the amber top edge, its releases in the tooltip. */
   news?: Readonly<Record<string, NewsDay>>
+  /** Whose days these are — G8 (D-667): a day whose net is veiled takes no profit or loss tint, and says none. */
+  accountId: string
   /**
    * What the selected day shows — one element, which becomes the tab panel the selected tab controls.
    * With no day selected there is no tab to control it, so it is rendered as it is.
@@ -66,8 +69,9 @@ interface DayTabsProps {
   children: ReactElement
 }
 
-export function DayTabs({ month, days: written, selected, today, loading = false, onSelect, news = NO_NEWS, children }: DayTabsProps) {
+export function DayTabs({ month, days: written, selected, today, loading = false, onSelect, news = NO_NEWS, accountId, children }: DayTabsProps) {
   const days = daysOfMonth(month)
+  const { veiled } = useBalanceVeil(accountId)
   const words = useWords(JOURNAL_WORDS).days
   const newsMark = useNewsMark()
 
@@ -85,7 +89,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
           const entry = written.get(day)
           const count = entry?.count ?? 0
           const closed = entry?.closed_n ?? 0
-          const net = entry?.net_minor ?? null
+          const net = veiled(day) ? null : (entry?.net_minor ?? null)
           // A tab is a sixteenth of the column: «خبر ×2» does not fit beside the date, so the tab carries the day view's
           // own mark — the amber top edge — and the badge's words in its label and tooltip (D-567).
           const mark = newsMark(news[day])

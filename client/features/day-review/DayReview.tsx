@@ -5,6 +5,8 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, CardShell, Money } from '../../design/index.ts'
 import { clockTime } from '../cards/time.ts'
+import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
+import { readReveals } from '../day-rules/reveals.ts'
 import { previewDayReview, readDayReview, ReviewGateClosed, saveDayReview, saveReviewAnswers, snapshotAgain } from './api.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import { ExportForAi } from './ExportForAi.tsx'
@@ -55,9 +57,20 @@ export function DayReview({ accountId, day, today, currency, cardsStamp }: DayRe
       {shown.review === null
         ? <NotReviewed accountId={accountId} day={day} currency={currency} view={shown} onSaved={settle} />
         : <Reviewed accountId={accountId} day={day} currency={currency} view={shown} onSaved={settle} />}
+      <Reveals accountId={accountId} day={day} />
       <ExportForAi accountId={accountId} day={day} after={exported} />
     </>
   )
+}
+
+/**
+ * **«دفعات دیدن موجودی»** (G8, D-667): how many times he looked at the hidden balance that day — in this browser, so
+ * shown only where this browser counted any, and never frozen into the facts: it is not the journal's to know.
+ */
+function Reveals({ accountId, day }: { accountId: string; day: string }) {
+  const words = useWords(DAY_RULES_WORDS)
+  const count = readReveals(() => window.localStorage, accountId, day)
+  return count === null ? null : <p className={styles.quiet} data-review-reveals={count}>{words.reveals}: <bdi dir="ltr">{count}</bdi></p>
 }
 
 interface PartProps {

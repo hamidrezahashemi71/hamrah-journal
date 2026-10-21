@@ -166,7 +166,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         // Before the counts land every day looks blank, which is indistinguishable from a month
         // he genuinely wrote nothing in.
         loading={view.loading && view.data === null}
-        onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }} news={news}
+        onSelect={(selected) => { navigate({ name: 'month', accountId, month, day: selected }) }} news={news} accountId={accountId}
       >
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <DayPanel

@@ -1,5 +1,5 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
-import { useState, type KeyboardEvent } from 'react'
+import { useEffect, useState, type KeyboardEvent } from 'react'
 
 import { currentMood } from '../../../shared/day-mood/current.ts'
 import { MOOD_NOTE_MAX, MOODS, NOT_ONE_LINE, type DayMoodsView, type Mood } from '../../../shared/schemas/day-mood.ts'
@@ -7,6 +7,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { setDayMood } from './api.ts'
 import { DAY_MOOD_WORDS } from './locale/index.ts'
+import { markAsked, wasAsked } from './moodAsked.ts'
 import { MOOD_LOOKS, MoodIcon } from './moods.tsx'
 import styles from './MoodControl.module.css'
 
@@ -29,11 +30,23 @@ export function MoodControl({ accountId, day, moods }: { accountId: string; day:
   const words = useWords(DAY_MOOD_WORDS)
   const [note, setNote] = useState('')
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const [open, setOpen] = useState(false)
 
   const current = currentMood(moods.data?.rows ?? [])
-  const name = current === null ? words.unset : words.names[current.mood]
-  const tone = current === null ? styles.unset : styles[MOOD_LOOKS[current.mood].tone]
   const refused = moods.data?.refused ?? null
+  // GREEN-2 (D-669): the day that takes a mood and has none says so — «حال امروز ثبت نشده» — until he sets one.
+  const unset = moods.data !== null && refused === null ? words.unsetToday : words.unset
+  const name = current === null ? unset : words.names[current.mood]
+  const tone = current === null ? styles.unset : styles[MOOD_LOOKS[current.mood].tone]
+
+  // GREEN-2 item 2a (D-669): the first open of a broker day with no mood yet opens the picker by itself, once — closing
+  // it is the skip. Only the day that takes a mood is asked; a past day never is.
+  const askNow = moods.data !== null && refused === null && moods.data.rows.length === 0 && moods.data.day === day
+  useEffect(() => {
+    if (!askNow || wasAsked(() => window.localStorage, accountId, day)) return
+    markAsked(() => window.localStorage, accountId, day)
+    setOpen(true)
+  }, [askNow, accountId, day])
   const face = (
     <>
       {current === null ? <span className={styles.dot} aria-hidden="true" /> : <MoodIcon mood={current.mood} />}
@@ -65,7 +78,7 @@ export function MoodControl({ accountId, day, moods }: { accountId: string; day:
   return (
     <span className={styles.mood}>
       {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
-      <Menu.Root modal={false}>
+      <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
         <Menu.Trigger className={`${styles.chip} ${tone}`} disabled={state === 'saving'} aria-label={words.chip(name)} title={words.chip(name)} data-mood-chip data-day-mood={current?.mood ?? 'UNSET'}>
           {face}
         </Menu.Trigger>

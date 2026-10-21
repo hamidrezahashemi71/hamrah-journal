@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { THEME_STORAGE_KEY } from '../client/app/theme.ts'
 import { openADay, tokenColour } from './helpers.ts'
@@ -108,7 +109,7 @@ test.describe('both preferences sit in the toolbar', () => {
 /** The moved words exist in Farsi too — the owner reads the screen itself, but the group names are mechanical. */
 test.describe('in Farsi', () => {
   test.use({
-    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] },
   })
 
   test('the pair is named in Farsi, the tooltip with it, and the name follows the theme', async ({ page }) => {

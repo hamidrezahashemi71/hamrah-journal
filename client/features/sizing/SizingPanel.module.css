@@ -46,6 +46,15 @@
   color: var(--text-primary);
 }
 
+/* Q1's gate (GREEN-2): shut, in the loss colour — a warning above the answer, never in place of it. */
+.gate {
+  margin: 0 0 var(--space-1);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 3px solid var(--loss);
+  font-weight: 600;
+  color: var(--loss);
+}
+
 .stops {
   margin: 0;
   padding: 0;

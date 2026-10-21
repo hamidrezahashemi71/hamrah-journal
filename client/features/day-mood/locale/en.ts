@@ -12,6 +12,10 @@ const en = {
   title: 'Mood',
   names,
   unset: 'Not recorded',
+  /** §79 (GREEN-2): the chip on the day that takes a mood and has none yet. */
+  unsetToday: 'Today’s mood not recorded',
+  /** §79 (GREEN-2): the one-click picker under a result that closed a position. */
+  afterResult: 'How are you now?',
   /** The chip's tooltip and accessible name: the mood in force, and what a press does. */
   chip: (name: string): string => `Mood: ${name} — press to change`,
   chipReadOnly: (name: string): string => `Mood: ${name}`,

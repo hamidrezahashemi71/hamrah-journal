@@ -7,6 +7,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import type { DayFilter } from '../card-filter/useCardFilter.ts'
 import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import type { DayView } from '../journal/api.ts'
+import { useBalanceVeil } from '../day-rules/dayRules.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { useDayGuard } from '../live-guard/dayGuard.tsx'
 import { readFeedOpen, writeFeedOpen } from './feedOpen.ts'
@@ -42,6 +43,7 @@ export function PositionFeed({ accountId, day, today, view, instruments, folds, 
   const goTo = useGoToCard(folds, filter)
 
   const isToday = day === today
+  const veiled = useBalanceVeil(accountId).veiled(day) // G8 (D-667): today's nets, while the balance is hidden
   const events = isToday && view !== null && view.day === day
     ? positionFeed({ cards: view.cards, levelMoves: view.level_moves ?? {}, priceScaleOf: (symbol) => (symbol === null ? null : definitionFor(instruments, symbol)?.price_scale ?? null) })
     : []
@@ -76,7 +78,7 @@ export function PositionFeed({ accountId, day, today, view, instruments, folds, 
           {unwatched && <p className={styles.muted} data-feed-note="guard-off">{words.guardOff}</p>}
           {events.length === 0 && <p className={styles.muted} data-feed-note="empty">{words.empty}</p>}
           <ol className={styles.list}>
-            {[...shown, ...(older ? folded : [])].map((event) => <FeedLine key={event.key} event={event} onGo={goTo} />)}
+            {[...shown, ...(older ? folded : [])].map((event) => <FeedLine key={event.key} event={event} onGo={goTo} veiled={veiled} />)}
           </ol>
           {folded.length > 0 && (
             <button type="button" className={styles.older} aria-expanded={older} onClick={() => { setOlder(!older) }} data-feed-older>

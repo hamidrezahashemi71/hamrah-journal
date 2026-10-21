@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
@@ -25,7 +26,7 @@ import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
  */
 
 type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
-const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
+const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] }
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 const rowOf = (page: Page, text: string): Locator => page.locator('ol > li').filter({ hasText: text })

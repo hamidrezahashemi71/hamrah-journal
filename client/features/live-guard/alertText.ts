@@ -7,9 +7,11 @@ import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { AlertEvent, Measured } from '../../../shared/schemas/alert-event.ts'
 import { PUSH_UNSENT, type AlertPush } from '../../../shared/schemas/alert-push.ts'
+import { MoodSchema } from '../../../shared/schemas/day-mood.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
+import { VEIL } from '../day-rules/veil.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import type en from './locale/en.ts'
 import { propLimitsNote, r27Text, r28Text } from './propText.ts'
@@ -40,10 +42,18 @@ export function clockOfMinute(minute: number): string {
   return `${pad(Math.floor(minute / 60))}:${pad(minute % 60)}`
 }
 
-export function alertText(alert: AlertEvent, words: GuardWords, currency: string): ReactNode {
+/**
+ * **The figures that tell the day's outcome or the balance** (G8, D-667): with the balance hidden for the day they read
+ * «••••» on screen. A limit, a risk or a budget is an operating number and stays. Telegram and the phone never veil.
+ */
+const OUTCOME_KEYS: ReadonlySet<string> = new Set(['day_pnl_minor', 'loss_minor', 'net_minor', 'drawdown_minor', 'peak_balance_minor', 'lock_trigger_minor', 'lock_level_minor'])
+const LOCK_KEYS: ReadonlySet<string> = new Set(['lock_trigger_minor', 'lock_level_minor'])
+
+export function alertText(alert: AlertEvent, words: GuardWords, currency: string, veiled = false): ReactNode {
   const { measured } = alert
   const figure = (key: string, format: (value: number) => string): string => {
     const value = numberOf(measured, key)
+    if (veiled && OUTCOME_KEYS.has(key)) return VEIL
     return value === null ? MISSING : format(value)
   }
   /** A loss is said as an amount: "a loss of 40.35", not "of −40.35". */
@@ -72,7 +82,9 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R3: () => words.rule.R3(symbol, duration('seconds_without_stop')),
     R4: () => words.rule.R4(symbol, measured.direction === 'SHORT' ? words.side.SHORT : words.side.LONG, money('risk_minor'), money('limit_minor')),
     R5: () => words.rule.R5(symbol, duration('seconds_after_loss'), money('loss_minor'), count('window_minutes')),
-    R6: () => words.rule.R6(count('trades'), count('max_trades_per_day')),
+    // D-662: at his most, the day is over; past it, over the day's most — read off the figures, so a row stored before
+    // the ruling (always past it) reads right too.
+    R6: () => (numberOf(measured, 'trades') === numberOf(measured, 'max_trades_per_day') ? words.rule.R6 : words.rule.R6over)(count('trades'), count('max_trades_per_day')),
     R7: () => words.rule.R7(symbol, clock('local_minute'), clock('allowed_from_minute'), clock('allowed_to_minute')),
     R8: () => words.rule.R8(money('drawdown_minor'), money('peak_balance_minor')),
     R9: () => words.rule.R9(money('used_minor'), money('budget_minor')),
@@ -107,6 +119,8 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     // PROP-1: the prop firm's two limits, by the state each moved to (`propText.ts`).
     R27: () => r27Text(alert, words),
     R28: () => r28Text(alert, words),
+    // GREEN-2: a mood that ends the day (Q1).
+    R29: () => { const mood = MoodSchema.safeParse(measured.mood); return words.rule.R29(mood.success ? mood.data : null) },
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }
@@ -141,10 +155,12 @@ export function pushNote(push: AlertPush | undefined, words: GuardWords): ReactN
  * summed (R4, R9), the day's other numbers (R15's `risk_per_trade_minor`, `lock_trigger_minor` and prop limits), and that a limit
  * was halved.
  */
-export function alertNotes(alert: AlertEvent, words: GuardWords, currency: string): ReactNode[] {
+export function alertNotes(alert: AlertEvent, words: GuardWords, currency: string, veiled = false): ReactNode[] {
   const { measured } = alert
   const money = (key: string): string | null => {
     const minor = numberOf(measured, key)
+    // G8 (D-667): the profit lock's two figures are day P/L — veiled with the outcome, as the strip says them in %.
+    if (minor !== null && veiled && LOCK_KEYS.has(key)) return VEIL
     return minor === null ? null : `${formatMinor(Math.abs(minor))} ${currency}`
   }
   const legs = numberOf(measured, 'positions')

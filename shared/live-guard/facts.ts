@@ -2,6 +2,7 @@ import type { ContextCall } from '../day-context/alignment.ts'
 import type { InstrumentSpec } from '../risk.ts'
 import type { AlertLevel, Measured } from '../schemas/alert-event.ts'
 import type { BalanceDeal, Deal } from '../schemas/deal.ts'
+import type { MoodRow } from '../day-mood/gate.ts'
 import type { GuardSettings } from '../schemas/guard-settings.ts'
 import type { LivePosition } from '../schemas/live.ts'
 import type { Widening } from './stop-widenings.ts'
@@ -78,6 +79,11 @@ export interface GuardFacts {
    * fill against: the call in force at its fill time, never the day's last. Empty: he has made none yet.
    */
   readonly contexts: readonly ContextCall[]
+  /**
+   * **This broker day's moods, in the order he set them** (FIELD-1F, `day_moods`) — what R29 judges by his
+   * `end_moods` (GREEN-2, Q1). Empty: he has set none yet.
+   */
+  readonly moods: readonly MoodRow[]
 }
 
 /** One either/or group: for each of its plans that leads to any position, those positions' numbers. */
@@ -121,10 +127,10 @@ export interface ClosedHistory {
  * R22 and R23 (5L-D), a high-impact release ahead and its window, are written by the tick's look over the recorder's
  * calendar (`server/live/news.ts`); R24, a price he set an alert on, by its look over the quotes (`server/live/prices.ts`).
  * R25 and R26 (CTX-1), a fill against the day's context and a fill with none, are the engine's again; so are R27 and
- * R28 (PROP-1), the prop firm's open-risk and floating-loss limits.
+ * R28 (PROP-1), the prop firm's open-risk and floating-loss limits, and R29 (GREEN-2), a mood that ends the day (Q1).
  */
 export const RULE_IDS = [
-  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26', 'R27', 'R28',
+  'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26', 'R27', 'R28', 'R29',
 ] as const
 
 /** The ids the engine does not judge: written by the tick's recording, never by `GUARD_RULES`. */

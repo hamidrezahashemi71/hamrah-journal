@@ -30,7 +30,10 @@ describe('alertText', () => {
     expect(said('R5', { symbol: 'XAUUSD', seconds_after_loss: 899, loss_minor: -4_035, window_minutes: 15 })).toBe(
       'XAUUSD was opened 14 min 59 s after a loss of 40.35 USD — inside your 15 min window.',
     )
-    expect(said('R6', { trades: 4, max_trades_per_day: 3 })).toBe('Trade 4 today — your maximum is 3.')
+    // D-662: the Nth trade ends the day; one past it is over the day's most.
+    expect(said('R6', { trades: 2, max_trades_per_day: 2 })).toBe('Trade 2 of 2 — the day is over.')
+    expect(said('R6', { trades: 4, max_trades_per_day: 3 })).toBe('Trade 4 of 3 — over the day’s maximum.')
+    expect(said('R29', { mood: 'GREEDY', mood_at: '2026-10-21T07:42:00.000Z' })).toBe('Mood Greedy logged — per rule Q1 the day is over.')
     expect(said('R7', { symbol: 'XAUUSD', local_minute: 530, allowed_from_minute: 540, allowed_to_minute: 1_260 })).toBe(
       'XAUUSD was opened at 08:50, outside your hours 09:00–21:00.',
     )

@@ -7,6 +7,7 @@ import { Money } from '../../design/index.ts'
 import { toneTag, type HistoryWords } from '../cards/kinds/trade/stops/levelHistory.ts'
 import { STOP_WORDS } from '../cards/kinds/trade/stops/locale/index.ts'
 import { formatLots } from '../cards/risk/format.ts'
+import { Veiled } from '../day-rules/Veiled.tsx'
 import { FeedIcon } from './icons.tsx'
 import { FEED_WORDS } from './locale/index.ts'
 import type en from './locale/en.ts'
@@ -20,7 +21,8 @@ export const feedNumber = (number: number): string => `#${String(number).padStar
  * are the #trade history's own (`toneTag`), its colours the same tones; the money the result card's (`Money`, signed
  * in its tone). A press goes to the card.
  */
-export function FeedLine({ event, onGo }: { event: FeedEvent; onGo: (cardId: string) => void }) {
+/** `veiled` (G8, D-667): with the balance hidden today, each close's net reads «••••». */
+export function FeedLine({ event, onGo, veiled }: { event: FeedEvent; onGo: (cardId: string) => void; veiled: boolean }) {
   const words = useWords(FEED_WORDS)
   const stops = useWords(STOP_WORDS)
   const number = feedNumber(event.number)
@@ -30,7 +32,7 @@ export function FeedLine({ event, onGo }: { event: FeedEvent; onGo: (cardId: str
         <bdi dir="ltr" className={styles.time} data-feed-time>{event.time}</bdi>
         <bdi dir="ltr" className={styles.number} data-feed-number>{number}</bdi>
         <span className={styles.icon}><FeedIcon event={event} /></span>
-        <span className={styles.value} data-feed-value>{valueOf(event, words, stops)}</span>
+        <span className={styles.value} data-feed-value>{valueOf(event, words, stops, veiled)}</span>
       </button>
     </li>
   )
@@ -38,10 +40,10 @@ export function FeedLine({ event, onGo }: { event: FeedEvent; onGo: (cardId: str
 
 const price = (scaled: number | null, scale: number | null): ReactNode =>
   scaled === null || scale === null ? null : <bdi dir="ltr">{formatScaled(scaled, scale)}</bdi>
-const net = (minor: number): ReactNode =>
-  minor === 0 ? <Money minor={0} /> : <Money minor={Math.abs(minor)} tone={minor > 0 ? 'profit' : 'loss'} signed />
-
-function valueOf(event: FeedEvent, words: typeof en, stops: HistoryWords): ReactNode {
+function valueOf(event: FeedEvent, words: typeof en, stops: HistoryWords, veiled: boolean): ReactNode {
+  const net = (minor: number): ReactNode => (
+    <Veiled veiled={veiled}>{minor === 0 ? <Money minor={0} /> : <Money minor={Math.abs(minor)} tone={minor > 0 ? 'profit' : 'loss'} signed />}</Veiled>
+  )
   switch (event.type) {
     case 'fill':
       return <>{event.direction === null ? null : words.side[event.direction]} {event.volume === null ? null : <bdi dir="ltr">{formatLots(event.volume)}</bdi>} {event.price_scaled === null ? null : <>{words.at} {price(event.price_scaled, event.price_scale)}</>}</>

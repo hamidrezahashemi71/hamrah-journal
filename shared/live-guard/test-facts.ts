@@ -75,6 +75,8 @@ export function facts(overrides: {
   scenarios?: GuardFacts['scenarios']
   /** The day's context calls (R25, R26). By default one RANGE call at the day's start: no case of R1–R24 is about it. */
   contexts?: GuardFacts['contexts']
+  /** The day's moods (R29). By default none: no case before GREEN-2 is about them. */
+  moods?: GuardFacts['moods']
   now?: number
 } = {}): GuardFacts {
   // The baseline day, spelled out: no deals, nothing paid in, nothing floating. A case overrides what it is about.
@@ -107,6 +109,7 @@ export function facts(overrides: {
     trades: overrides.trades ?? new Map(),
     scenarios: overrides.scenarios ?? [],
     contexts: overrides.contexts ?? [{ context: 'RANGE', set_at: instantOfBroker(DAY_START) }],
+    moods: overrides.moods ?? [],
   }
 }
 

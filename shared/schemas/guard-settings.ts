@@ -1,5 +1,6 @@
 import { z } from 'zod'
 
+import { MoodSchema, MOODS, type Mood } from './day-mood.ts'
 import { IdSchema, IsoInstantSchema } from './primitives.ts'
 
 /**
@@ -47,8 +48,6 @@ const fields = {
   no_stop_seconds: within(GUARD_BOUNDS.no_stop_seconds),
   /** R5: a new position this soon after a losing close. */
   revenge_minutes: within(GUARD_BOUNDS.revenge_minutes),
-  /** R6: more positions opened in a broker day than this. */
-  max_trades_per_day: within(GUARD_BOUNDS.max_trades_per_day),
   /** R7: the hours he allows himself, as minutes of his own day; `from > to` is a window across midnight. */
   allowed_from_minute: z.int().min(0).max(1439).nullable(),
   allowed_to_minute: z.int().min(0).max(1439).nullable(),
@@ -81,6 +80,29 @@ const fields = {
   /** What the two prop limits are a percentage of: the balance at broker-day start, or the equity on the tick that judges. */
   prop_basis: z.enum(['balance_sod', 'equity_now']),
 }
+
+/** Strictly in `MOODS`' order — which is each mood at most once. */
+const inPickerOrder = (moods: readonly Mood[]): boolean => moods.every((mood, index) => index === 0 || MOODS.indexOf(mood) > MOODS.indexOf(moods[index - 1] ?? mood))
+
+/**
+ * **The day's rules** (GREEN-2, D-668) — the three settings «قوانین روز» edits, under Settings → «حساب». Stored on the
+ * same row as the thresholds, but written by their own route and their own statement, so neither form can carry a
+ * stale copy of the other's values over a save.
+ */
+const dayRuleFields = {
+  /** R6 (Q2): the positions he may open in a broker day — the last one is the Nth (D-662). Null is off. */
+  max_trades_per_day: within(GUARD_BOUNDS.max_trades_per_day),
+  /**
+   * R29 (Q1, D-663): the moods that end the day. Each once, in the picker's order — so two saves of one choice are
+   * byte-equal. Empty is off. Stored as a JSON array (0041's `end_moods_is_an_array`); the names are refused here.
+   */
+  end_moods: z.array(MoodSchema).refine(inPickerOrder, 'expected each mood once, in the picker’s order'),
+  /** G8 (D-664): 1 shows the balance during the day, 0 hides it; null is "by the account's type" (`balanceShown`). */
+  balance_intraday: z.union([z.literal(0), z.literal(1)]).nullable(),
+}
+
+/** His three (§6 Q1, the brief's default), and the balance by the account's type — read as `PROP_DEFAULTS` is. */
+const DAY_RULE_DEFAULTS = { max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null } as const satisfies Record<keyof typeof dayRuleFields, unknown>
 
 /** Both prop limits off, of the day's start balance — read by the defaults, by a row that predates 0040, and by 0040's SQL. */
 const PROP_DEFAULTS = { prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod' } as const
@@ -116,17 +138,25 @@ const lockIsAPair = (lock: Lock): boolean =>
 
 const LOCK = { message: 'the profit lock needs both its trigger and a level no higher than it, or neither', path: ['lock_level_bp'] }
 
-export const GuardSettingsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
+/** What the account editor's form saves: every threshold, and none of the day's rules (D-668). */
+export const GuardThresholdsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
+
+/** What «قوانین روز» saves: the day's three rules, and nothing else (D-668). */
+export const DayRulesSchema = z.strictObject(dayRuleFields)
+
+/** The whole set an account is guarded by — what the guard and every reader take. */
+export const GuardSettingsSchema = z.strictObject({ ...fields, ...dayRuleFields }).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
- * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record`, the four weights and the three prop fields default
- * here and only here**: a backup taken before 0020 (or 0021, 0022, 0033, 0040) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
+ * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record`, the four weights, the three prop fields and the two day rules of 0041 default
+ * here and only here**: a backup taken before 0020 (or 0021, 0022, 0033, 0040, 0041) holds rows without them, and such a row restores as the migration would have left it. The form's own schema above
  * has no default — it is the whole set every time, so a key left out is a refusal, never "unchanged" (D-139).
  */
 export const GuardSettingsRowSchema = z
   .strictObject({
     account_id: IdSchema,
     ...fields,
+    ...dayRuleFields,
     budget_bp: fields.budget_bp.default(BUDGET_DEFAULTS.budget_bp),
     lock_trigger_bp: fields.lock_trigger_bp.default(BUDGET_DEFAULTS.lock_trigger_bp),
     lock_level_bp: fields.lock_level_bp.default(BUDGET_DEFAULTS.lock_level_bp),
@@ -140,6 +170,8 @@ export const GuardSettingsRowSchema = z
     prop_open_risk_max_bp: fields.prop_open_risk_max_bp.default(PROP_DEFAULTS.prop_open_risk_max_bp),
     prop_floating_loss_max_bp: fields.prop_floating_loss_max_bp.default(PROP_DEFAULTS.prop_floating_loss_max_bp),
     prop_basis: fields.prop_basis.default(PROP_DEFAULTS.prop_basis),
+    end_moods: dayRuleFields.end_moods.default([...DAY_RULE_DEFAULTS.end_moods]),
+    balance_intraday: dayRuleFields.balance_intraday.default(DAY_RULE_DEFAULTS.balance_intraday),
     updated_at: IsoInstantSchema,
   })
   .refine(hoursAreAWindow, HOURS_MESSAGE)
@@ -147,6 +179,8 @@ export const GuardSettingsRowSchema = z
 
 export type PropBasis = z.infer<typeof fields.prop_basis>
 export type GuardSettings = z.infer<typeof GuardSettingsSchema>
+export type GuardThresholds = z.infer<typeof GuardThresholdsSchema>
+export type DayRules = z.infer<typeof DayRulesSchema>
 export type GuardSettingsRow = z.infer<typeof GuardSettingsRowSchema>
 
 /**
@@ -154,10 +188,9 @@ export type GuardSettingsRow = z.infer<typeof GuardSettingsRowSchema>
  * else: migration 0018 seeds nothing. R6 and R7 are off until he sets them, and so is R14: the end of the broker's day is
  * his to measure first (V7). The budget and the profit lock are Addendum B's rulings B1 and B3 (2%, +2%, +1%).
  */
-export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
+export const DEFAULT_GUARD_THRESHOLDS: GuardThresholds = {
   no_stop_seconds: 60,
   revenge_minutes: 15,
-  max_trades_per_day: null,
   allowed_from_minute: null,
   allowed_to_minute: null,
   drawdown_max_bp: 300,
@@ -166,4 +199,11 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   auto_record: AUTO_RECORD_DEFAULT,
   ...WEIGHT_DEFAULTS,
   ...PROP_DEFAULTS,
+}
+
+/** The thresholds, and the day's rules beside them (D-668): R6 off, his three moods, the balance by the account's type. */
+export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
+  ...DEFAULT_GUARD_THRESHOLDS,
+  ...DAY_RULE_DEFAULTS,
+  end_moods: [...DAY_RULE_DEFAULTS.end_moods],
 }

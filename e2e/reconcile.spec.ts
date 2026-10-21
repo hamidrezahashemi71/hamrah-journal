@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route, type TestInfo } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import SYNC_EN from '../client/features/day-sync/locale/en.ts'
 import RECONCILE_EN from '../client/features/reconcile/locale/en.ts'
 import RECONCILE_FA from '../client/features/reconcile/locale/fa.ts'
@@ -172,7 +173,7 @@ test('stays one line inside the tile at a phone’s width, and says the whole of
 
 test.describe('in Farsi', () => {
   test.use({
-    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] },
+    storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] },
   })
 
   test('⚠ then ✅, in Farsi words', async ({ page }, info) => {

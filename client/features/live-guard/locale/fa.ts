@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { shortMoodName } from '../../../../shared/day-mood/gate.ts'
+import type { Mood } from '../../../../shared/schemas/day-mood.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
@@ -34,7 +36,11 @@ const words: Words<typeof en> = {
       sentence('ریسک باز روی ', ltr(symbol), ' (', side, ') ', ltr(risk), ' است — بیشتر از ', ltr(limit), ' ریسک هر معاملهٔ شما.'),
     R5: (symbol: string, duration: string, loss: string, minutes: string): ReactNode =>
       sentence(ltr(symbol), ' ', ltr(duration), ' بعد از ضرر ', ltr(loss), ' باز شد — داخل بازهٔ ', ltr(minutes), ' دقیقه‌ای شما.'),
-    R6: (trades: string, max: string): ReactNode => sentence('معاملهٔ ', ltr(trades), ' امروز — سقف شما ', ltr(max), ' معامله است.'),
+    // §79 (GREEN-2, D-662): R6 at his Nth trade, and past it. A row stored before the ruling was always past it.
+    R6: (trades: string, max: string): ReactNode => sentence('معامله ', ltr(trades), ' از ', ltr(max), ' — امروز تمام است.'),
+    R6over: (trades: string, max: string): ReactNode => sentence('معامله ', ltr(trades), ' از ', ltr(max), ' — بیش از حد روز.'),
+    // §79 (GREEN-2, D-665): a mood that ends the day.
+    R29: (mood: Mood | null): ReactNode => sentence('حال ', mood === null ? '?' : shortMoodName(mood, 'fa'), ' ثبت شد — طبق قانون Q1 امروز تمام است.'),
     R7: (symbol: string, at: string, from: string, to: string): ReactNode =>
       sentence(ltr(symbol), ' ساعت ', ltr(at), ' باز شد، بیرون از ساعت‌های مجاز شما (', ltr(`${from}–${to}`), ').'),
     R8: (drawdown: string, peak: string): ReactNode =>
@@ -154,6 +160,7 @@ const words: Words<typeof en> = {
       'exit-cost': 'معاملهٔ ورودِ یک معاملهٔ باز خوانده نشد.',
     },
     budgetHalved: 'امروز نصف شده: روز در دراودان شروع شد.',
+    trades: (trades: string, max: string): ReactNode => sentence('معامله ', ltr(trades), ' از ', ltr(max)),
     lockWaiting: (trigger: string): ReactNode => sentence('حفظ سود از ', ltr(`+${trigger}`), '.'),
     lockActive: (secured: string, level: string): ReactNode =>
       sentence('حفظ سود فعال است: معاملهٔ تازه باز نکنید. حد ضررهای شما ', ltr(secured), ' از ', ltr(level), ' را نگه می‌دارند.'),

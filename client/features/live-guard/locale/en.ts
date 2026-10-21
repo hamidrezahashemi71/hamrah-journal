@@ -1,5 +1,7 @@
 import type { ReactNode } from 'react'
 
+import { shortMoodName } from '../../../../shared/day-mood/gate.ts'
+import type { Mood } from '../../../../shared/schemas/day-mood.ts'
 import prop from './prop-en.ts'
 
 /**
@@ -19,7 +21,9 @@ const words = {
       `Risk open on ${symbol} ${side} is ${risk} — over your ${limit} per trade.`,
     R5: (symbol: string, duration: string, loss: string, minutes: string): ReactNode =>
       `${symbol} was opened ${duration} after a loss of ${loss} — inside your ${minutes} min window.`,
-    R6: (trades: string, max: string): ReactNode => `Trade ${trades} today — your maximum is ${max}.`,
+    R6: (trades: string, max: string): ReactNode => `Trade ${trades} of ${max} — the day is over.`,
+    R6over: (trades: string, max: string): ReactNode => `Trade ${trades} of ${max} — over the day’s maximum.`,
+    R29: (mood: Mood | null): ReactNode => `Mood ${mood === null ? '?' : shortMoodName(mood, 'en')} logged — per rule Q1 the day is over.`,
     R7: (symbol: string, at: string, from: string, to: string): ReactNode => `${symbol} was opened at ${at}, outside your hours ${from}–${to}.`,
     R8: (drawdown: string, peak: string): ReactNode =>
       `Equity is ${drawdown} below the account’s closed-balance peak of ${peak}. Per-trade risk is halved.`,
@@ -132,6 +136,8 @@ const words = {
       'exit-cost': 'the opening deal of an open position was not read.',
     },
     budgetHalved: 'Halved today: the day began in drawdown.',
+    /** §79 (GREEN-2, Q2): the day's trades against his most, as R6 counts them — positions, not legs. */
+    trades: (trades: string, max: string): ReactNode => `Trade ${trades} of ${max}`,
     lockWaiting: (trigger: string): ReactNode => `Profit lock at +${trigger}.`,
     lockActive: (secured: string, level: string): ReactNode => `Profit lock is on: no new entries. Your stops keep ${secured} of ${level}.`,
     lockActiveUnknown: (level: string): ReactNode => `Profit lock is on: no new entries. Your stops must keep ${level}.`,

@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { openADay } from './helpers.ts'
 
@@ -25,7 +26,7 @@ import { openADay } from './helpers.ts'
  * claims above are unchanged; only what is pressed changed.
  */
 test.use({
-  storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }] }] },
+  storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS] }] },
 })
 
 test('choosing فارسی turns the app Farsi and right-to-left, and English turns it back', async ({ page }) => {

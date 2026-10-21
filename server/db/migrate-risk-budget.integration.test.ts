@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DEFAULT_GUARD_SETTINGS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
@@ -108,7 +108,7 @@ describe('0020 on a journal that already exists', () => {
 
 describe('the budget’s four columns', () => {
   const settingsRow = (values: Record<string, unknown>): void => {
-    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_SETTINGS, updated_at: INSTANT, ...values }
+    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_THRESHOLDS, updated_at: INSTANT, ...values }
     const columns = Object.keys(row)
     temp.db.prepare(`INSERT INTO account_guard_settings (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`).run(row)
   }
@@ -179,7 +179,8 @@ describe('the budget’s four columns', () => {
     const old = { account_id: testId('account'), no_stop_seconds: 45, revenge_minutes: null, max_trades_per_day: 4, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250, updated_at: INSTANT }
     expect(GuardSettingsRowSchema.parse(old)).toEqual({ ...old, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2, auto_record: 1,
       ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000,
-      prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod' })
+      prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
+      end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null })
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)
   })

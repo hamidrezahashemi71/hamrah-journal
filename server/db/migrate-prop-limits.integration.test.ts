@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, listAccounts } from '../repository/accounts.ts'
-import { getGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
+import { saveGuardSettings } from '../repository/guard-settings.ts'
 import { INSTANT, makeAccount } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -45,10 +45,10 @@ const apply = (): void => {
 }
 
 describe('0040 on a journal that already exists', () => {
-  it('is the one after 0039, and the last', () => {
+  it('is the one after 0039', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0039_session_notes.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0039_session_notes.sql')
   })
 
   it('keeps every account and every saved threshold, and starts both limits off', () => {
@@ -68,23 +68,19 @@ describe('0040 on a journal that already exists', () => {
   /** One default, two places: the SQL's DEFAULT and `DEFAULT_GUARD_SETTINGS` must say the same thing. */
   it('gives an existing row exactly what an account with no row is guarded by', () => {
     const saved = createAccount(journal, makeAccount())
-    const unsaved = createAccount(journal, makeAccount())
     journal.prepare('INSERT INTO account_guard_settings (account_id, updated_at) VALUES (?, ?)').run(saved.id, INSTANT)
     apply()
 
-    const prop = (id: string) => {
-      const { prop_open_risk_max_bp, prop_floating_loss_max_bp, prop_basis } = getGuardSettings(journal, id)
-      return { prop_open_risk_max_bp, prop_floating_loss_max_bp, prop_basis }
-    }
-    expect(prop(saved.id)).toEqual(prop(unsaved.id))
-    expect(getGuardSettings(journal, unsaved.id)).toBe(DEFAULT_GUARD_SETTINGS)
+    // Read at the table as 0040 left it — the repository reads every later column too (0041 and on).
+    const row = journal.prepare('SELECT prop_open_risk_max_bp, prop_floating_loss_max_bp, prop_basis FROM account_guard_settings WHERE account_id = ?').get(saved.id)
+    const { prop_open_risk_max_bp, prop_floating_loss_max_bp, prop_basis } = DEFAULT_GUARD_SETTINGS
+    expect(row).toEqual({ prop_open_risk_max_bp, prop_floating_loss_max_bp, prop_basis })
   })
 
   it('saves and reads back both limits and the equity basis', () => {
-    apply()
-    const account = createAccount(journal, makeAccount())
+    const account = createAccount(temp.db, makeAccount())
     const settings = { ...DEFAULT_GUARD_SETTINGS, prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' as const }
-    expect(saveGuardSettings(journal, account.id, settings, INSTANT)).toEqual(settings)
+    expect(saveGuardSettings(temp.db, account.id, settings, INSTANT)).toEqual(settings)
   })
 })
 

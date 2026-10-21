@@ -62,6 +62,14 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > every read, stored nowhere, shown on the card, counted for one day in the review and written to the export. **Statistics
 > stay out**: no rate, trend or figure across days is drawn from them, and nothing else reads them.
 >
+> **Gates at the moment of decision are in, by the owner's brief of 2026-10-21** (GREEN-2, from
+> `JOURNAL_REVIEW_FENEFX_96938.md` §6 Q1, Q2 and §5 G8; D-662 … D-670): a mood of his day's end puts a banner on every
+> view until the rollover, a ✖ row in the sizing panel and one level-3 alert (R29); the picker opens on the first open of
+> a day with no mood and asks under a result that closed a position; R6 counts positions and warns at the Nth, the strip
+> saying «معامله n از max»; and on a day the balance is off (a prop account's default) the balance and today's money read
+> «••••» until the eye is pressed, each look counted in the day review. **Everything warns; nothing blocks a save**, and
+> the guard's figures are still MetaTrader's (D-388). It amends FIELD-1F's fence below for these alone.
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >
@@ -259,6 +267,8 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: statistics, analytics or charts over moods, and any join of mood with results (§7's, behind its own
 >   ruling); an editable or deletable mood; moods of his own making; mood reminders or alerts; any effect of a mood on
 >   a guard, a warning or a size. "Undo history" and the fixed hashtags are not touched.
+>   *(Amended by GREEN-2, owner's brief 2026-10-21, D-670: the two mood prompts, R29, its banner and the sizing panel's
+>   ✖ Q1 row are in — a warning, never a block, and never an effect on the size itself. The rest of this line stands.)*
 >
 > **FIELD-3 (owner's brief and plan-dialog answers, 2026-10-19; D-633…D-642)** — the trading sessions, one height for the
 > region above the cards, and today's tab. Journal-side only: no recorder, no connector, nothing placed. One migration,

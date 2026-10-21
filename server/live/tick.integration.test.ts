@@ -8,6 +8,7 @@ import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import type { RecorderFileEntry } from '../../shared/stops/recorder-file.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { addDayContext } from '../repository/day-contexts.ts'
+import { addDayMood } from '../repository/day-moods.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { listOffsets } from '../repository/broker-clock-offsets.ts'
 import { createCard } from '../repository/cards.ts'
@@ -189,6 +190,8 @@ describe('a tick', () => {
       },
       // PROP-1: both prop limits are off on this account; the basis and the floating P/L are still measured.
       prop: { basis: 'balance_sod', basis_minor: 1_005_000, open_risk: null, floating: null, floating_minor: -915 },
+      // GREEN-2: no most trades set on this account, so the strip has no «معامله n از max».
+      trades: null,
     })
   })
 
@@ -828,5 +831,17 @@ describe('what the guard does not judge from', () => {
     saveGuardSettings(temp.db, accountId, { ...BUDGET_OFF, no_stop_seconds: null, revenge_minutes: 15, max_trades_per_day: 1, allowed_from_minute: null, allowed_to_minute: null, drawdown_max_bp: 300 }, INSTANT)
     await guardOn().tick()
     expect(stored().map((alert) => [alert.rule, alert.step])).toEqual([['R1', 50], ['R6', 2]])
+  })
+
+  /** GREEN-2: the tick reads the day's moods (R29, Q1) and says the day's trades against his most (Q2, the strip's line). */
+  it('fires R29 once on a mood of his day’s end, and counts the day’s trades against his most', async () => {
+    saveGuardSettings(temp.db, accountId, { ...DEFAULT_GUARD_SETTINGS, max_trades_per_day: 3 }, INSTANT)
+    addDayMood(temp.db, { id: testId('calm'), account_id: accountId, broker_day: '2026-10-06', at: '2026-10-06T07:00:00.000Z', mood: 'CALM', note: null })
+    addDayMood(temp.db, { id: testId('greedy'), account_id: accountId, broker_day: '2026-10-06', at: '2026-10-06T08:00:00.000Z', mood: 'GREEDY', note: null })
+    const guard = guardOn()
+    await guard.tick()
+    await guard.tick()
+    expect(stored().filter((alert) => alert.rule === 'R29').map((alert) => [alert.level, alert.measured])).toEqual([[3, { mood: 'GREEDY', mood_at: '2026-10-06T08:00:00.000Z' }]])
+    expect(guard.status()).toMatchObject({ state: 'watching', trades: { n: 2, max: 3 } })
   })
 })

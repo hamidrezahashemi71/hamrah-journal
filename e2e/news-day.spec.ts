@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { NewsDay, NewsDayEvent } from '../shared/news/news-days.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
@@ -16,7 +17,7 @@ import { todayAndYesterday } from './journal-api.ts'
  * the screen: the badge and its count, no mark on an unknown day, the border on a news day only, the strip at his time.
  */
 type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
-const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
+const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] }
 test.use({ storageState: FARSI })
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }

@@ -12,7 +12,7 @@ import { guardWriteOf, hasRecordedSince } from './recorded.ts'
  */
 const watching = (account_id: string, recorded_at: string | null, moves_at: string | null = null): GuardStatus => ({
   state: 'watching', account_id, login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12', unavailable: [], unpriced: [], scale_differs: [], no_recorder: [],
-  budget: null, sizing: null, prop: null, day_pnl_minor: 0, balance_at_day_start_minor: 1_000_000, reader: 'never', recorded_at, moves_at, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
+  budget: null, sizing: null, prop: null, trades: null, day_pnl_minor: 0, balance_at_day_start_minor: 1_000_000, reader: 'never', recorded_at, moves_at, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
 const FIRST = '2026-10-12T12:31:00+03:30'
 const LATER = '2026-10-12T12:45:05+03:30'

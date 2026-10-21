@@ -2,6 +2,10 @@ import { netMinor } from '../../../../../shared/money.ts'
 import { CardShell, Money } from '../../../../design/index.ts'
 import { BrokerClock, BrokerCostsLine } from '../../broker-facts/BrokerFacts.tsx'
 import { ExitLine } from '../../broker-facts/ExitFacts.tsx'
+import { useClosedPart } from '../../broker-facts/exitFacts.ts'
+import { MoodAfterResult } from '../../../day-mood/MoodAfterResult.tsx'
+import { useBalanceVeil } from '../../../day-rules/dayRules.ts'
+import { Veiled } from '../../../day-rules/Veiled.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import styles from '../shared.module.css'
@@ -22,8 +26,13 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
   // Not `profit_minor ?? 0`: a Result with no money is a row three layers refuse, and showing it as
   // a flat zero would hide that it exists. `netMinor` says so instead.
   const net = netMinor(card)
+  // G8 (D-667): with the balance hidden today, today's net and the balance after it are «••••».
+  const veiled = useBalanceVeil(card.account_id).veiled(card.day)
+  // The part of the trade this result closed — null when it closed the whole, or the volume is not known.
+  const closedPartOf = useClosedPart(card.id)
 
   return (
+    <>
     <CardShell
       kind={definition}
       time={clockTime(card.occurred_at)}
@@ -36,13 +45,11 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       fold={fold}
       marks={marks}
       amount={
-        net === 0 ? (
-          <Money minor={0} />
-        ) : (
-          <Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : 'loss'} signed />
-        )
+        <Veiled veiled={veiled}>
+          {net === 0 ? <Money minor={0} /> : <Money minor={Math.abs(net)} tone={net > 0 ? 'profit' : 'loss'} signed />}
+        </Veiled>
       }
-      balance={balanceAfterMinor === null ? undefined : <Money minor={balanceAfterMinor} />}
+      balance={balanceAfterMinor === null ? undefined : <Veiled veiled={veiled}><Money minor={balanceAfterMinor} /></Veiled>}
     >
       {/* What the closing deal charged — already inside the net above, shown so it can be read (23B-1d, D-331's expiry). */}
       <BrokerCostsLine facts={card} currency={currency} />
@@ -54,5 +61,11 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
         </p>
       )}
     </CardShell>
+    {/*
+      «حالت الان؟» (GREEN-2 item 2b): under the card, outside its fold — a day opens folded, and the question is asked
+      at the close — and only under a close of the whole position: a part closed leaves it open.
+    */}
+    {closedPartOf === null && <MoodAfterResult accountId={card.account_id} day={card.day} closedAt={card.occurred_at} />}
+    </>
   )
 }

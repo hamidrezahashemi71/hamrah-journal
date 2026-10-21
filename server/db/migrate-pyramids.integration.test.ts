@@ -5,7 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CardSchema } from '../../shared/schemas/card.ts'
-import { DEFAULT_GUARD_SETTINGS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { createCard, getCard, updateCard } from '../repository/cards.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
@@ -119,7 +119,7 @@ describe('max_adds', () => {
   })
 
   it.each([[-1], [11], [1.5], ['two']])('is refused at the table as %o, by max_adds_in_range', (max_adds) => {
-    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_SETTINGS, updated_at: INSTANT, max_adds }
+    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_THRESHOLDS, updated_at: INSTANT, max_adds }
     expect(() => { insert(temp.db, 'account_guard_settings', row) }).toThrow(refusedBy('max_adds_in_range'))
   })
 

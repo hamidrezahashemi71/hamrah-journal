@@ -43,8 +43,9 @@ const EXAMPLE_PRICE = 4150
  * symbol at two scales, so a size is only as right as the definition it came from. An account that defines nothing
  * yet is told where to define a symbol, in place of boxes that could price nothing.
  */
-export function SizingPanel({ budget, sizing, prop, instruments, accountName, currency, weights, balanceAtDayStartMinor }: {
+export function SizingPanel({ budget, sizing, prop, instruments, accountName, currency, weights, balanceAtDayStartMinor, gate }: {
   budget: BudgetStatus | null
+  /** Q1's ✖ row above the answer (GREEN-2, D-665), or null. It warns: the size is still given. */ gate: string | null
   /** The prop firm's limits as the guard last measured them: the open-risk limit caps the lots (PROP-1, D-649). */
   prop: PropFigures | null
   /** What w is read from (CTX-1), gathered by the strip — this folder fetches nothing. */
@@ -145,6 +146,7 @@ export function SizingPanel({ budget, sizing, prop, instruments, accountName, cu
         )}
       </Field>
 
+      {gate !== null && <p className={styles.gate} role="status" data-sizing-gate="Q1">{gate}</p>}
       {sizing === null ? (
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>
       ) : symbol === '' ? null : (

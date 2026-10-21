@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY, type Language } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { localDay } from '../shared/time.ts'
 import { openADay } from './helpers.ts'
@@ -27,7 +28,7 @@ import { openADay } from './helpers.ts'
 const ORIGIN = WEB_ORIGIN
 
 const preferring = (language: Language) => ({
-  storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: language }] }] },
+  storageState: { cookies: [], origins: [{ origin: ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: language }, ...HARNESS_PINS] }] },
 })
 
 /** The day strip — the page's one tablist, whatever its accessible name is in this language. */

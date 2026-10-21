@@ -6,6 +6,7 @@ import type { Account } from '../../../shared/schemas/account.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
+import { useBalanceVeil } from '../day-rules/dayRules.ts'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
 import { readBalanceShown, writeBalanceShown } from './balanceShown.ts'
@@ -60,10 +61,15 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
   const words = useWords(JOURNAL_WORDS).header
   const performance = view.data?.performance ?? null
   // The eye (D-576): this browser's choice, shown unless it said otherwise. The badge and the news row are not figures.
-  const [shown, setShown] = useState(() => readBalanceShown(() => window.localStorage))
+  const [stored, setStored] = useState(() => readBalanceShown(() => window.localStorage))
+  // G8 (D-667): on a day the balance is off — his switch, or a prop account's default — it is hidden whatever this
+  // browser chose, and the eye is a look for this session alone, each one counted for the day review.
+  const veil = useBalanceVeil(account?.id ?? null)
+  const shown = veil.off ? veil.revealed : stored
   const toggleShown = (): void => {
-    writeBalanceShown(() => window.localStorage, !shown)
-    setShown(!shown)
+    if (veil.off) return void (veil.revealed ? veil.hide() : veil.reveal())
+    writeBalanceShown(() => window.localStorage, !stored)
+    setStored(!stored)
   }
   // The sessions (FIELD-3, D-636): beside the day when the side column is drawn, else a row of their own under the calls.
   const { fits: sideColumn } = useSideColumnFits()

@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DEFAULT_GUARD_SETTINGS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, GuardSettingsRowSchema, GuardSettingsSchema } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { listRemovedTickets } from '../repository/card-batch.ts'
 import { createCard } from '../repository/cards.ts'
@@ -117,12 +117,12 @@ describe('auto_record', () => {
   })
 
   it.each([[2], [-1], [0.5], ['on']])('is refused at the table as %o, by auto_record_is_a_switch', (auto_record) => {
-    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_SETTINGS, updated_at: INSTANT, auto_record }
+    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_THRESHOLDS, updated_at: INSTANT, auto_record }
     expect(() => { insert(temp.db, 'account_guard_settings', row) }).toThrow(refusedBy('auto_record_is_a_switch'))
   })
 
   it('is never null at the table', () => {
-    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_SETTINGS, updated_at: INSTANT, auto_record: null }
+    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_THRESHOLDS, updated_at: INSTANT, auto_record: null }
     expect(() => { insert(temp.db, 'account_guard_settings', row) }).toThrow(/NOT NULL constraint failed/)
   })
 

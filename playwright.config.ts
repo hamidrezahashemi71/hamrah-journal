@@ -1,6 +1,7 @@
 import { defineConfig } from '@playwright/test'
 
 import { DIRECTION_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
+import { HARNESS_PINS } from './e2e/harness-pins.ts'
 import { currentRun, WEB_ORIGIN } from './server/dev/test-ports.ts'
 
 /**
@@ -39,6 +40,7 @@ const RTL_ENGLISH = {
       localStorage: [
         { name: LANGUAGE_STORAGE_KEY, value: 'en' },
         { name: DIRECTION_STORAGE_KEY, value: 'rtl' },
+        ...HARNESS_PINS,
       ],
     },
   ],
@@ -71,7 +73,11 @@ export default defineConfig({
      */
     storageState: {
       cookies: [],
-      origins: [{ origin: BASE_URL, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }] }],
+      // GREEN-2's two pins, for the same reason: the mood picker would open by itself on every spec's today (D-669), and
+      // the suite's prop accounts would veil the balance and today's nets the specs read (D-667).
+      origins: [{ origin: BASE_URL, localStorage: [
+        { name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS,
+      ] }],
     },
 
     /**

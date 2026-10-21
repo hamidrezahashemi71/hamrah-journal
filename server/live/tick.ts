@@ -3,6 +3,7 @@ import { brokerDayOfUnix, brokerDayStart, brokerNowUnix } from '../../shared/bro
 import { clockBasis } from '../../shared/clock-history.ts'
 import { evaluate } from '../../shared/live-guard/evaluate.ts'
 import type { Fired, GuardFacts } from '../../shared/live-guard/facts.ts'
+import { positionsOpenedToday } from '../../shared/live-guard/positions-today.ts'
 import { positionIdOf, rowOf } from '../../shared/live-guard/pyramid-view.ts'
 import { stopsGivenHeartbeat } from '../../shared/live-guard/recorder-present.ts'
 import { splitDay } from '../../shared/live-guard/split-day.ts'
@@ -18,6 +19,7 @@ import { accountBoundTo } from '../repository/accounts.ts'
 import { listAlertsOfBrokerDay, recordAlert } from '../repository/alert-events.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
+import { listDayMoods } from '../repository/day-moods.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { listKnownLegs, recordLeg, seeLockDay } from '../repository/pyramid-facts.ts'
@@ -179,6 +181,7 @@ export function createGuard(deps: GuardDeps): Guard {
       trades: read === null || split === null ? new Map() : recording.reasons(account, read, split.today.deals.filter((deal) => sideOfDeal(deal.entry) === 'closing')),
       scenarios: listScenarioPositions(deps.db, account.id), // tickets only: which positions two either/or plans lead to (R20)
       contexts: listDayContexts(deps.db, account.id, broker_day), // his calls of the day, judged by fill time (R25, R26)
+      moods: listDayMoods(deps.db, account.id, broker_day), // his moods of the day, judged by his end_moods (R29)
     }
 
     const fired: Fired[] = listAlertsOfBrokerDay(deps.db, account.id, broker_day).map((alert) => ({
@@ -220,6 +223,7 @@ export function createGuard(deps: GuardDeps): Guard {
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
       prop: evaluation.prop,
+      trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
       recorded_at: recording.recordedAt(),
       moves_at: keepMoves.movesAt(),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,

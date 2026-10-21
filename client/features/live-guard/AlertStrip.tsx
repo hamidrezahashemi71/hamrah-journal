@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react'
 
 import { formatMinor } from '../../../shared/money.ts'
+import { floatingTenths, tenthsText } from '../../../shared/live-guard/prop.ts'
 import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { clockTime } from '../cards/time.ts'
+import { useBalanceVeil, useDayRules } from '../day-rules/dayRules.ts'
+import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
 import { AlertList } from './AlertList.tsx'
 import { AlertRow } from './AlertRow.tsx'
@@ -61,7 +64,12 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   instruments: readonly Instrument[]
 }) {
   const words = useWords(LIVE_GUARD_WORDS)
+  const dayRuleWords = useWords(DAY_RULES_WORDS)
   const live = day === today
+  // GREEN-2: Q1's gate for the sizing panel's row, and G8's veil over the budget's money — today's alone.
+  const rules = useDayRules(accountId)
+  const gate = live ? (rules?.gate ?? null) : null
+  const veiled = useBalanceVeil(accountId).veiled(day)
   // The day panel's one read of the guard (`dayGuard.tsx`), shared with the open #trade cards (FIELD-1B).
   const guard = useDayGuard()
   const data = guard?.alerts.data ?? null
@@ -86,13 +94,15 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
     <section className={styles.strip} aria-label={words.title} data-alert-strip>
       <StripRows
         guard={now === null || status === null ? null : { state: now.state, line: status }}
-        budget={now === null ? [] : budgetLines(now, accountId, words, currency)}
+        budget={now === null ? [] : budgetLines(now, accountId, words, veiled ? percentOfDayStart(now) : moneyIn(currency))}
         prop={now === null ? null : propLine(now, accountId, words)}
+        trades={now === null ? null : tradesLine(now, accountId, words)}
         phone={now === null ? null : phoneLine(now, accountId, words)}
         lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
         sizing={guard !== null && now?.state === 'watching' && now.account_id === accountId && (
           <SizingPanel budget={now.budget} sizing={now.sizing} prop={now.prop} instruments={instruments} accountName={accountName} currency={currency}
-            weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor} />
+            weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor}
+            gate={gate === null ? null : dayRuleWords.gateRow(dayRuleWords.short[gate.mood])} />
         )}
       />
       <AlertList alerts={data?.alerts ?? []} known={data !== null} live={live} keyOf={(alert) => ({
@@ -102,6 +112,30 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       })} row={row} mute={mute} skipped={skipped} words={words} currency={currency} />
     </section>
   )
+}
+
+/** The budget's figures as money — what the strip says while the balance shows. */
+const moneyIn = (currency: string) => (minor: number): string => `${formatMinor(minor)} ${currency}`
+
+/**
+ * **The budget's figures as percentages of the day's start balance** (G8, D-667) — what the strip says while the
+ * balance is hidden: the operating numbers stay, the money that would tell the balance does not. Tenths of a percent,
+ * integer arithmetic only, by the prop line's own rounding (`floatingTenths`: a loss rounded up in size). With no
+ * start balance to measure by, a figure is «؟», never money.
+ */
+function percentOfDayStart(guard: GuardStatus) {
+  const basis = guard.state === 'watching' ? guard.balance_at_day_start_minor : null
+  return (minor: number): string => {
+    const tenths = basis === null ? null : floatingTenths(minor, basis)
+    return tenths === null ? '?' : `${tenths < 0 ? '−' : ''}${tenthsText(tenths)} %`
+  }
+}
+
+/** «معامله n از max» (GREEN-2, Q2) — once he has set a most, and today's deals were read; full at the most. */
+function tradesLine(guard: GuardStatus, accountId: string, words: Words<typeof en>): { line: ReactNode; full: boolean } | null {
+  if (guard.state !== 'watching' || guard.account_id !== accountId || guard.trades === null) return null
+  const { n, max } = guard.trades
+  return { line: words.guard.trades(String(n), String(max)), full: n >= max }
 }
 
 /** The prop firm's two limits, as one line and its tooltip (PROP-1, D-650) — nothing while the guard watches another account. */
@@ -138,9 +172,8 @@ function lookoutLines(guard: GuardStatus, accountId: string, words: Words<typeof
  * known), that it is halved, the profit lock, and — on an account with no recorder — which rules it does without.
  * Empty when this account is not the one being watched, or today's deals were not read.
  */
-function budgetLines(guard: GuardStatus, accountId: string, words: Words<typeof en>, currency: string): ReactNode[] {
+function budgetLines(guard: GuardStatus, accountId: string, words: Words<typeof en>, money: (minor: number) => string): ReactNode[] {
   if (guard.state !== 'watching' || guard.account_id !== accountId) return []
-  const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
   const connectorOnly = guard.no_recorder.length > 0 ? [words.guard.connectorOnly(guard.no_recorder.join(', '))] : []
   return [...(guard.budget === null ? [] : budgetParts(guard.budget, words, money)), ...connectorOnly]
 }

@@ -1,36 +1,82 @@
 import {
+  DayRulesSchema,
   DEFAULT_GUARD_SETTINGS,
   GuardSettingsRowSchema,
   GuardSettingsSchema,
+  GuardThresholdsSchema,
+  type DayRules,
   type GuardSettings,
   type GuardSettingsRow,
+  type GuardThresholds,
 } from '../../shared/schemas/guard-settings.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
  * All SQL for `account_guard_settings` (migration 0018, 5L-A; the budget's four columns are 0020's, 5L-B1) — the live
- * guard's thresholds, one row per account.
+ * guard's thresholds and the day's rules (0041, GREEN-2), one row per account.
  *
  * **An account with no row is guarded by his current rules** (`DEFAULT_GUARD_SETTINGS`): the defaults live in one
- * place, and nothing is written until he saves the form. `updated_at` arrives as an argument — this layer has no clock.
+ * place, and nothing is written until he saves a form. `updated_at` arrives as an argument — this layer has no clock.
+ *
+ * **Two forms, two statements** (D-668): the account editor writes the thresholds and «قوانین روز» the day's rules,
+ * each naming only its own columns — so a save of one never writes back a copy of the other's it read earlier.
+ * `end_moods` is a JSON array in the table (0041) and an array everywhere above this file.
  */
 
 const THRESHOLD_COLUMNS = [
-  'no_stop_seconds', 'revenge_minutes', 'max_trades_per_day', 'allowed_from_minute', 'allowed_to_minute', 'drawdown_max_bp',
+  'no_stop_seconds', 'revenge_minutes', 'allowed_from_minute', 'allowed_to_minute', 'drawdown_max_bp',
   'budget_bp', 'lock_trigger_bp', 'lock_level_bp', 'rollover_minute', 'max_adds', 'auto_record',
   'ctx_with_bp', 'ctx_range_bp', 'ctx_against_bp', 'news_weight_bp',
   'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis',
 ] as const
-const THRESHOLDS = THRESHOLD_COLUMNS.join(', ')
-const COLUMNS = `account_id, ${THRESHOLDS}, updated_at`
+const DAY_RULE_COLUMNS = ['max_trades_per_day', 'end_moods', 'balance_intraday'] as const
+const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS]
+const SETTINGS = ALL_COLUMNS.join(', ')
+const COLUMNS = `account_id, ${SETTINGS}, updated_at`
+
+/** A row as the table gives it, `end_moods` read back into the array it was written from. */
+function fromTable(row: Record<string, unknown>): Record<string, unknown> {
+  return typeof row.end_moods === 'string' ? { ...row, end_moods: JSON.parse(row.end_moods) as unknown } : row
+}
+
+/** A row as the table takes it: `end_moods` as its JSON text. */
+const toTable = <T extends { readonly end_moods?: readonly string[] }>(row: T): Record<string, unknown> =>
+  row.end_moods === undefined ? row : { ...row, end_moods: JSON.stringify(row.end_moods) }
 
 /** The thresholds an account is guarded by: its row, or the defaults when it has none. */
 export function getGuardSettings(db: Db, accountId: string): GuardSettings {
-  const row: unknown = db.prepare(`SELECT ${THRESHOLDS} FROM account_guard_settings WHERE account_id = ?`).get(accountId)
-  return row === undefined ? DEFAULT_GUARD_SETTINGS : GuardSettingsSchema.parse(row)
+  const row = db.prepare(`SELECT ${SETTINGS} FROM account_guard_settings WHERE account_id = ?`).get(accountId) as Record<string, unknown> | undefined
+  return row === undefined ? DEFAULT_GUARD_SETTINGS : GuardSettingsSchema.parse(fromTable(row))
 }
 
-/** Write the whole row — every threshold is named, so a null is "off" and never "unchanged". */
+/**
+ * Write one form's columns — every one of them named, so a null is "off" and never "unchanged". An account with no
+ * row yet takes the defaults for the other form's columns, exactly what it was guarded by before.
+ */
+function upsert(db: Db, accountId: string, columns: readonly string[], values: Record<string, unknown>, updatedAt: string): void {
+  const defaults = toTable({ account_id: accountId, ...DEFAULT_GUARD_SETTINGS, updated_at: updatedAt })
+  db.prepare(
+    `INSERT INTO account_guard_settings (${COLUMNS})
+     VALUES (@account_id, ${ALL_COLUMNS.map((column) => `@${column}`).join(', ')}, @updated_at)
+     ON CONFLICT (account_id) DO UPDATE SET
+       ${columns.map((column) => `${column} = excluded.${column}`).join(', ')},
+       updated_at = excluded.updated_at`,
+  ).run({ ...defaults, ...toTable(values) })
+}
+
+/** The account editor's save: the thresholds, and only them. */
+export function saveGuardThresholds(db: Db, accountId: string, thresholds: GuardThresholds, updatedAt: string): GuardSettings {
+  upsert(db, accountId, THRESHOLD_COLUMNS, GuardThresholdsSchema.parse(thresholds), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** «قوانین روز»'s save: the day's three rules, and only them. */
+export function saveDayRules(db: Db, accountId: string, rules: DayRules, updatedAt: string): GuardSettings {
+  upsert(db, accountId, DAY_RULE_COLUMNS, DayRulesSchema.parse(rules), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** Both at once — every setting of the account. For the tests and the fixtures that set a whole account up. */
 export function saveGuardSettings(db: Db, accountId: string, settings: GuardSettings, updatedAt: string): GuardSettings {
   putBackGuardSettings(db, { account_id: accountId, ...GuardSettingsSchema.parse(settings), updated_at: updatedAt })
   return getGuardSettings(db, accountId)
@@ -38,17 +84,12 @@ export function saveGuardSettings(db: Db, accountId: string, settings: GuardSett
 
 /** Every stored row, for a backup — ordered so two backups of one journal are byte-equal. */
 export function listAllGuardSettings(db: Db): GuardSettingsRow[] {
-  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM account_guard_settings ORDER BY account_id`).all()
-  return rows.map((row) => GuardSettingsRowSchema.parse(row))
+  const rows = db.prepare(`SELECT ${COLUMNS} FROM account_guard_settings ORDER BY account_id`).all() as Record<string, unknown>[]
+  return rows.map((row) => GuardSettingsRowSchema.parse(fromTable(row)))
 }
 
-/** A row as it was, by a save or a restore. One row per account: a second write replaces the first. */
+/** A row as it was, by a restore. One row per account: a second write replaces the first. */
 export function putBackGuardSettings(db: Db, row: GuardSettingsRow): void {
-  db.prepare(
-    `INSERT INTO account_guard_settings (${COLUMNS})
-     VALUES (@account_id, ${THRESHOLD_COLUMNS.map((column) => `@${column}`).join(', ')}, @updated_at)
-     ON CONFLICT (account_id) DO UPDATE SET
-       ${THRESHOLD_COLUMNS.map((column) => `${column} = excluded.${column}`).join(', ')},
-       updated_at = excluded.updated_at`,
-  ).run(GuardSettingsRowSchema.parse(row))
+  const { account_id, updated_at, ...settings } = GuardSettingsRowSchema.parse(row)
+  upsert(db, account_id, ALL_COLUMNS, settings, updated_at)
 }

@@ -73,6 +73,11 @@ export type GuardStatus =
        */
       readonly prop: PropFigures | null
       /**
+       * The day's trades against his most (GREEN-2, Q2) — positions, as R6 counts them (`positions-today.ts`). Null
+       * when no most is set, or today's deals were not read.
+       */
+      readonly trades: { readonly n: number; readonly max: number } | null
+      /**
        * When the guard last wrote a card by itself (5L-B) — null until it has, in this run of the journal. The day
        * view re-reads its cards and the reconciliation when this moves.
        */

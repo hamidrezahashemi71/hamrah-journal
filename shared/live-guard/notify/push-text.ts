@@ -1,7 +1,9 @@
 import { brokerStampIso } from '../../broker-clock.ts'
 import { formatMinor } from '../../money.ts'
 import { formatScaled } from '../../price.ts'
+import { shortMoodName } from '../../day-mood/gate.ts'
 import type { AlertLevel, Measured } from '../../schemas/alert-event.ts'
+import { MoodSchema } from '../../schemas/day-mood.ts'
 import type { RuleId } from '../facts.ts'
 import { bpText } from '../prop.ts'
 import { partsOf } from '../r17-reason.ts'
@@ -66,7 +68,9 @@ const SENTENCES: Record<RuleId, Say> = {
   R3: (_alert, read) => `${read.symbol} has no stop for ${read.duration('seconds_without_stop')}`,
   R4: (alert, read) => `${read.symbol} ${alert.measured.direction === 'SHORT' ? 'short' : 'long'} risk ${read.money('risk_minor')} is over ${read.money('limit_minor')}`,
   R5: (_alert, read) => `${read.symbol} opened ${read.duration('seconds_after_loss')} after a loss of ${read.money('loss_minor')}`,
-  R6: (_alert, read) => `trade ${read.count('trades')} today - your maximum is ${read.count('max_trades_per_day')}`,
+  R6: (alert, read) => alert.measured.trades === alert.measured.max_trades_per_day
+    ? `trade ${read.count('trades')} of ${read.count('max_trades_per_day')} - the day is over`
+    : `trade ${read.count('trades')} today - over your maximum of ${read.count('max_trades_per_day')}`,
   R7: (_alert, read) => `${read.symbol} opened at ${read.clock('local_minute')} outside ${read.clock('allowed_from_minute')}-${read.clock('allowed_to_minute')}`,
   R8: (_alert, read) => `equity is ${read.money('drawdown_minor')} below the peak of ${read.money('peak_balance_minor')}`,
   R9: (_alert, read) => `risk used ${read.money('used_minor')} is over your daily risk budget ${read.money('budget_minor')}`,
@@ -106,6 +110,10 @@ const SENTENCES: Record<RuleId, Say> = {
   // PROP-1: the prop firm's limits, by the state each moved to; the return under 75 % and «unknown» are level 1, never pushed.
   R27: (alert, read) => propSentence('open risk', alert, read, 'open_risk_minor'),
   R28: (alert, read) => propSentence('floating loss', alert, read, 'floating_loss_minor'),
+  R29: (alert) => {
+    const mood = MoodSchema.safeParse(alert.measured.mood)
+    return `mood ${mood.success ? shortMoodName(mood.data, 'en') : '?'} logged - per Q1 the day is over`
+  },
 }
 
 /** R27's and R28's line: the figure and the limit in money, and the state it moved to. */

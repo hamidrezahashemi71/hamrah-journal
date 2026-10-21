@@ -1,0 +1,35 @@
+import { shortMoodName } from '../../../../shared/day-mood/gate.ts'
+import { MOODS, type Mood } from '../../../../shared/schemas/day-mood.ts'
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+const short = Object.fromEntries(MOODS.map((mood) => [mood, shortMoodName(mood, 'fa')])) as Readonly<Record<Mood, string>>
+
+/** §79 — the owner's brief of 2026-10-21 (GREEN-2): the banner's sentence and «دفعات دیدن موجودی» are his words. */
+const words: Words<typeof en> = {
+  short,
+  banner: (mood: string): string => `حال ثبت‌شده: ${mood} — طبق قانون Q1 امروز تمام است`,
+  gateRow: (mood: string): string => `✖ Q1 — حال ${mood} ثبت شد؛ امروز تمام است`,
+  reveals: 'دفعات دیدن موجودی',
+  settings: {
+    title: 'حساب',
+    intro: 'قوانین روز معاملاتی یک حساب. فقط هشدار می‌دهند؛ هیچ چیزی مسدود نمی‌شود.',
+    account: 'حساب',
+    noAccount: 'هنوز حسابی ساخته نشده است.',
+    dayRules: 'قوانین روز',
+    maxTrades: 'حداکثر معامله در روز',
+    maxTradesHint: 'یک پیرامید یک معامله است. نوار نگهبان آن‌ها را می‌شمارد؛ آخرینش پایان روز است. خالی یعنی غیرفعال.',
+    maxTradesError: 'یک عدد صحیح بین 1 و 1000 وارد کنید، مثلاً 2 — یا برای غیرفعال کردن خالی بگذارید.',
+    endMoods: 'حال‌های پایان روز',
+    endMoodsHint: 'ثبت یکی از این حال‌ها طبق قانون Q1 روز را تا پایان روز بروکر تمام می‌کند. هیچ‌کدام یعنی غیرفعال.',
+    balance: 'نمایش موجودی در طول روز',
+    balanceHint: 'پیش‌فرض: خاموش برای حساب پراپ. خاموش که باشد، موجودی و پول امروز •••• می‌شوند؛ R، بودجه به درصد، ریسک باز و شناور می‌مانند.',
+    save: 'ذخیره',
+    saving: 'در حال ذخیره…',
+    saved: 'ذخیره شد.',
+    loadError: 'قوانین روز خوانده نشد.',
+    saveError: 'ذخیره نشد — دوباره امتحان کنید.',
+  },
+}
+
+export default words

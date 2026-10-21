@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { TimelineMove } from '../shared/level-moves/timeline.ts'
 import type { Card } from '../shared/schemas/card.ts'
@@ -22,7 +23,7 @@ import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
  * 4390.00 at 13:20 — 6.00 away from the entry, «گشاد شد −1.27R». The target went from 4403.54 out to 4405.00 at 12:40.
  */
 type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
-const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
+const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] }
 test.use({ storageState: FARSI })
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }

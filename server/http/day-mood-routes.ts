@@ -3,13 +3,15 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { isSameMood } from '../../shared/day-mood/current.ts'
+import { balanceShown, moodGate } from '../../shared/day-mood/gate.ts'
 import type { Account } from '../../shared/schemas/account.ts'
-import { DayMoodInputSchema, type DayMoodsView } from '../../shared/schemas/day-mood.ts'
+import { DayMoodInputSchema, type DayMoodsView, type DayRulesToday } from '../../shared/schemas/day-mood.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
-import { headerCallVerdict } from './account-broker-day.ts'
+import { getGuardSettings } from '../repository/guard-settings.ts'
+import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 
 /**
  * **«حال و هوا» — the day's mood, read and set** (FIELD-1F, D-612, D-613). A journal read and a journal write: nothing
@@ -32,6 +34,23 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
   }
 
   return new Hono()
+    /**
+     * Today's day rules (GREEN-2, D-666): the gate and the balance switch, on the header's own day (`headerCallDay`).
+     * A read: nothing is written, and the gate is derived from the rows every time — so a rollover clears it by itself.
+     */
+    .get('/accounts/:id/today', zValidator('param', z.strictObject({ id: IdSchema })), (c) => {
+      const account = getAccount(db, c.req.valid('param').id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const day = headerCallDay(db, account, now())
+      const settings = getGuardSettings(db, account.id)
+      const gated = day === null ? null : moodGate(listDayMoods(db, account.id, day), settings.end_moods)
+      const today: DayRulesToday = {
+        day,
+        gate: gated === null ? null : { mood: gated.mood, at: gated.at },
+        balance_shown: balanceShown(settings.balance_intraday, account.account_type),
+      }
+      return c.json(today)
+    })
     .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
       const { id, day } = c.req.valid('param')
       const account = getAccount(db, id)

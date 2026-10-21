@@ -10,6 +10,8 @@ import { Money } from '../../../../../design/index.ts'
 import { brokerClockText } from '../../../broker-facts/brokerFacts.ts'
 import { ExitFigures } from '../../../broker-facts/ExitFacts.tsx'
 import { formatRr } from '../../../risk/format.ts'
+import { useBalanceVeil } from '../../../../day-rules/dayRules.ts'
+import { Veiled } from '../../../../day-rules/Veiled.tsx'
 import { useSettlingCards } from '../../../settlements/settlements.ts'
 import { excursionTexts } from './excursionText.ts'
 import { OUTCOME_WORDS } from './locale/index.ts'
@@ -45,6 +47,9 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
   const settling = useSettlingCards(card.id)
   const instrument = definitionFor(instruments, card.symbol)
   const outcome = tradeOutcome(card, settling, instrument ?? undefined)
+  // G8 (D-667): the net of a trade that opened or closed today is «••••» while the balance is hidden. R stays.
+  const lastDay = settling.reduce((latest, one) => (one.day > latest ? one.day : latest), card.day)
+  const veiled = useBalanceVeil(card.account_id).veiled(lastDay)
 
   if (outcome.state === 'open') {
     return (
@@ -78,7 +83,9 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
       </span>
       <span data-outcome-net>
         <span className={styles.label}>{words.net}</span>{' '}
-        <Money minor={Math.abs(net)} tone={net < 0 ? 'loss' : net > 0 ? 'profit' : 'plain'} currency={currency} signed={net !== 0} />
+        <Veiled veiled={veiled}>
+          <Money minor={Math.abs(net)} tone={net < 0 ? 'loss' : net > 0 ? 'profit' : 'plain'} currency={currency} signed={net !== 0} />
+        </Veiled>
       </span>
       <span data-outcome-r>
         {r === null ? (

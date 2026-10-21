@@ -1,22 +1,27 @@
 import { DAY_SECONDS } from '../broker-day.ts'
 import { hasFired, positionSubject } from './facts.ts'
+import { positionsOpenedToday } from './positions-today.ts'
 import type { GuardRule } from './rule.ts'
 
 /**
- * **R6 — more positions opened today than his maximum** (level 1) and **R7 — a position opened outside his allowed
- * hours** (level 1). Both are **off until he sets them**, and both count the broker day's opening deals.
+ * **R6 — his last trade of the day, and every one past it** (Q2) and **R7 — a position opened outside his allowed
+ * hours** (level 1). Both are **off until he sets them**. R7 reads the broker day's opening deals; R6 its positions.
  */
 
-/** R6 fires for the first trade over the maximum and for each one after it: `step` is the count. */
+/**
+ * R6 (owner's ruling 2026-10-21, D-662 — it fired at N+1 and counted legs before): **level 2 at the Nth position**,
+ * the one that ends his day, and **level 3 for each one after it**. A pyramid is one trade (`positionsOpenedToday`).
+ * `step` is the count, so each firing is once.
+ */
 export const r6MaxTrades: GuardRule = {
   id: 'R6',
   judge({ facts, figures, fired }) {
     const max = facts.settings.max_trades_per_day
     if (max === null) return []
     if (figures === null) return 'unavailable'
-    const trades = figures.openings.length
-    if (trades <= max || hasFired(fired, 'R6', '', trades)) return []
-    return [{ rule: 'R6', level: 1, subject: '', step: trades, measured: { trades, max_trades_per_day: max } }]
+    const trades = positionsOpenedToday(facts, figures)
+    if (trades < max || hasFired(fired, 'R6', '', trades)) return []
+    return [{ rule: 'R6', level: trades === max ? 2 : 3, subject: '', step: trades, measured: { trades, max_trades_per_day: max } }]
   },
 }
 

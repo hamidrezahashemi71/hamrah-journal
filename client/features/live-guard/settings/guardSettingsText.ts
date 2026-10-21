@@ -1,5 +1,5 @@
 import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
-import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardSettingsSchema, type GuardSettings, type PropBasis } from '../../../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardThresholdsSchema, type GuardThresholds, type PropBasis } from '../../../../shared/schemas/guard-settings.ts'
 import { PERCENT_STEP, type StepSpec } from '../../../design/index.ts'
 
 /**
@@ -8,14 +8,13 @@ import { PERCENT_STEP, type StepSpec } from '../../../design/index.ts'
  * empty box is a real answer: that rule is off.
  *
  * **The ranges are the schema's, never repeated here.** What is typed is read into whole numbers, and
- * `GuardSettingsSchema` — the one the route validates by and the table CHECKs by name — says which of them it will
+ * `GuardThresholdsSchema` — the one the route validates by and the table CHECKs by name — says which of them it will
  * not take. So a range widened in the schema widens here by itself.
  */
 export interface GuardSettingsTexts {
   noStopSeconds: string
   revengeMinutes: string
   drawdownMax: string
-  maxTrades: string
   allowedFrom: string
   allowedTo: string
   /** The daily risk budget and the profit lock's two percentages (5L-B1), and when the broker's day ends. */
@@ -39,20 +38,19 @@ export interface GuardSettingsTexts {
 /** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
 export type GuardSettingsRefusals = Partial<Record<Box | 'hours', true>>
 
-export type GuardSettingsParse = { ok: true; settings: GuardSettings } | { ok: false; refused: GuardSettingsRefusals }
+export type GuardSettingsParse = { ok: true; settings: GuardThresholds } | { ok: false; refused: GuardSettingsRefusals }
 
 /**
  * The thresholds — every setting that is a box. The one switch, automatic recording, is a tick and is handed in beside
  * them; the prop limits' basis is a choice, carried through as it was chosen.
  */
-type Threshold = Exclude<keyof GuardSettings, 'auto_record' | 'prop_basis'>
+type Threshold = Exclude<keyof GuardThresholds, 'auto_record' | 'prop_basis'>
 export type Box = Exclude<keyof GuardSettingsTexts, 'propBasis'>
 
 const BOX_OF: Record<Threshold, Box> = {
   no_stop_seconds: 'noStopSeconds',
   revenge_minutes: 'revengeMinutes',
   drawdown_max_bp: 'drawdownMax',
-  max_trades_per_day: 'maxTrades',
   allowed_from_minute: 'allowedFrom',
   allowed_to_minute: 'allowedTo',
   budget_bp: 'budget',
@@ -73,7 +71,7 @@ const BOX_OF: Record<Threshold, Box> = {
  * schema's own (`GUARD_BOUNDS`), and an empty box starts from his current rule (`DEFAULT_GUARD_SETTINGS`) — neither is
  * a second copy. The three clock boxes have none: a time has no one natural step.
  */
-function stepOf(field: keyof typeof GUARD_BOUNDS, unit: 'whole' | 'percent'): StepSpec {
+export function stepOf(field: keyof typeof GUARD_BOUNDS, unit: 'whole' | 'percent'): StepSpec {
   const { min, max } = GUARD_BOUNDS[field]
   return { scale: unit === 'whole' ? 1 : 100, step: unit === 'whole' ? 1 : PERCENT_STEP, min, max, start: DEFAULT_GUARD_SETTINGS[field] ?? min }
 }
@@ -90,7 +88,6 @@ export const STEP_OF: Partial<Record<Box, StepSpec>> = {
   noStopSeconds: stepOf('no_stop_seconds', 'whole'),
   revengeMinutes: stepOf('revenge_minutes', 'whole'),
   drawdownMax: stepOf('drawdown_max_bp', 'percent'),
-  maxTrades: stepOf('max_trades_per_day', 'whole'),
   budget: stepOf('budget_bp', 'percent'),
   lockTrigger: stepOf('lock_trigger_bp', 'percent'),
   lockLevel: stepOf('lock_level_bp', 'percent'),
@@ -105,17 +102,16 @@ export const STEP_OF: Partial<Record<Box, StepSpec>> = {
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 const clockOf = (minute: number | null): string => (minute === null ? '' : `${pad(Math.trunc(minute / 60))}:${pad(minute % 60)}`)
-const countOf = (value: number | null): string => (value === null ? '' : String(value))
+export const countOf = (value: number | null): string => (value === null ? '' : String(value))
 const percentOf = (bp: number | null): string => (bp === null ? '' : formatScaled(bp, 100))
 /** `7500` → `0.75`. A weight finer than a hundredth (a v2 suggestion) shows floored: what is saved is what is shown. */
 export const weightOf = (bp: number): string => formatScaled(Math.floor(bp / BP_PER_HUNDREDTH), 100)
 
-export function textsOf(settings: GuardSettings): GuardSettingsTexts {
+export function textsOf(settings: GuardThresholds): GuardSettingsTexts {
   return {
     noStopSeconds: countOf(settings.no_stop_seconds),
     revengeMinutes: countOf(settings.revenge_minutes),
     drawdownMax: percentOf(settings.drawdown_max_bp),
-    maxTrades: countOf(settings.max_trades_per_day),
     allowedFrom: clockOf(settings.allowed_from_minute),
     allowedTo: clockOf(settings.allowed_to_minute),
     budget: percentOf(settings.budget_bp),
@@ -136,7 +132,7 @@ export function textsOf(settings: GuardSettings): GuardSettingsTexts {
 /** `null` for an empty box, `undefined` for one that is not what the box holds. */
 type Read = number | null | undefined
 
-function readWhole(text: string): Read {
+export function readWhole(text: string): Read {
   const trimmed = text.trim()
   if (trimmed === '') return null
   return /^[0-9]{1,6}$/.test(trimmed) ? Number(trimmed) : undefined
@@ -176,7 +172,6 @@ export function parseGuardSettings(texts: GuardSettingsTexts, autoRecord: boolea
     no_stop_seconds: readWhole(texts.noStopSeconds),
     revenge_minutes: readWhole(texts.revengeMinutes),
     drawdown_max_bp: readPercent(texts.drawdownMax),
-    max_trades_per_day: readWhole(texts.maxTrades),
     allowed_from_minute: readClock(texts.allowedFrom),
     allowed_to_minute: readClock(texts.allowedTo),
     budget_bp: readPercent(texts.budget),
@@ -197,7 +192,7 @@ export function parseGuardSettings(texts: GuardSettingsTexts, autoRecord: boolea
   for (const field of fields) if (read[field] === undefined) refused[BOX_OF[field]] = true
 
   const candidate = { ...Object.fromEntries(fields.map((field) => [field, read[field] ?? null])), auto_record: autoRecord ? 1 : 0, prop_basis: texts.propBasis }
-  const checked = GuardSettingsSchema.safeParse(candidate)
+  const checked = GuardThresholdsSchema.safeParse(candidate)
   if (!checked.success) {
     for (const issue of checked.error.issues) {
       const field = issue.path[0]

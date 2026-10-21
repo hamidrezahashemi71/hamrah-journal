@@ -97,7 +97,6 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
         {box('noStopSeconds', words.noStop, words.noStopHint, words.noStopError, '60', 'numeric')}
         {box('revengeMinutes', words.revenge, words.revengeHint, words.revengeError, '15', 'numeric')}
         {box('drawdownMax', words.drawdown, words.drawdownHint, words.drawdownError, '3.00', 'decimal')}
-        {box('maxTrades', words.maxTrades, words.maxTradesHint, words.maxTradesError, '', 'numeric')}
         {box('allowedFrom', words.hoursFrom, words.hoursHint, words.hoursError, '09:00', 'clock')}
         {box('allowedTo', words.hoursTo, words.hoursHint, words.hoursError, '21:00', 'clock')}
         {box('budget', words.budget, words.budgetHint, words.budgetError, '2.00', 'decimal')}

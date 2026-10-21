@@ -4,7 +4,7 @@ import path from 'node:path'
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
-import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
 import { countAlerts, listAlertsOfBrokerDay, listAlertsOfDay, recordAlert } from '../repository/alert-events.ts'
 import { getGuardSettings, listAllGuardSettings, saveGuardSettings } from '../repository/guard-settings.ts'
@@ -91,7 +91,7 @@ describe('0018 on a journal that already exists', () => {
 
 describe('account_guard_settings', () => {
   const settingsRow = (values: Record<string, unknown>): void => {
-    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_SETTINGS, updated_at: INSTANT, ...values }
+    const row = { account_id: createAccount(temp.db, makeAccount()).id, ...DEFAULT_GUARD_THRESHOLDS, updated_at: INSTANT, ...values }
     const columns = Object.keys(row)
     temp.db.prepare(`INSERT INTO account_guard_settings (${columns.join(', ')}) VALUES (${columns.map((c) => `@${c}`).join(', ')})`).run(row)
   }

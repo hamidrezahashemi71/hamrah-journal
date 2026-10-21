@@ -7,6 +7,8 @@ import { ArchivedPage } from '../features/accounts/ArchivedPage.tsx'
 import { BackupsPage } from '../features/backup/BackupsPage.tsx'
 import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
 import { CardClipboardContext, useCardClipboardState } from '../features/cards/copy/cardClipboard.ts'
+import { DayRulesProvider } from '../features/day-rules/DayRulesProvider.tsx'
+import { MoodGateBanner } from '../features/day-rules/MoodGateBanner.tsx'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { RemindersProvider } from '../features/reminders/RemindersProvider.tsx'
 import { SettingsListsProvider } from '../features/settings/SettingsListsProvider.tsx'
@@ -65,9 +67,14 @@ export function App() {
 
   // The account on screen is the one an empty hash lands on next time (UX-1 item 4, D-365).
   const onAccount = route.name === 'month' ? route.accountId : null
+  // Whose day rules every view shows (GREEN-2, D-666): the account on screen, else the one he was on last.
+  const [lastAccount, setLastAccount] = useState(() => readLastAccount(() => window.localStorage))
   useEffect(() => {
-    if (onAccount !== null) writeLastAccount(() => window.localStorage, onAccount)
+    if (onAccount === null) return
+    writeLastAccount(() => window.localStorage, onAccount)
+    setLastAccount(onAccount)
   }, [onAccount])
+  const rulesAccount = onAccount ?? lastAccount
 
   // An empty hash is not a destination. Send it to the account he used last — or the first not archived — at its
   // current month, or to the accounts screen when there is none; replacing the entry, so `#/` never becomes a place
@@ -108,6 +115,8 @@ export function App() {
       <SettingsListsProvider journal={restores}>
       {/* His open #note reminders, for the sidebar, a note's bell and the browser's notification (FIELD-1C). */}
       <RemindersProvider journal={restores}>
+      {/* Today's day rules — Q1's gate and G8's veil — for every view (GREEN-2, D-666). */}
+      <DayRulesProvider accountId={rulesAccount}>
       <div className={styles.shell}>
       <Sidebar
         route={route}
@@ -146,8 +155,11 @@ export function App() {
         ) : (
           <AccountsPage />
         )}
+        {/* Q1's banner (GREEN-2, D-665): last in the column and stuck to the window's foot — so nothing above it moves. */}
+        <MoodGateBanner accountId={rulesAccount} />
       </div>
       </div>
+      </DayRulesProvider>
       </RemindersProvider>
       </SettingsListsProvider>
       </CardClipboardContext>

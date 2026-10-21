@@ -5,6 +5,7 @@ import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { clockTime } from '../cards/time.ts'
+import { useBalanceVeil } from '../day-rules/dayRules.ts'
 import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
 import { textOfNode } from './collapse.ts'
 import type en from './locale/en.ts'
@@ -40,11 +41,13 @@ export function Actions({ children }: { children: ReactNode }) {
 
 /** An alert's sentence and what follows it — the same words on a row and on the line that stands for a run of them. */
 export function AlertSentence({ alert, words, currency, unsent = null }: { alert: AlertEvent; words: Words<typeof en>; currency: string; unsent?: ReactNode }) {
+  // G8 (D-667): with the balance hidden today, a sentence of today's says no outcome in money — nor its tooltip.
+  const veiled = useBalanceVeil(alert.account_id).veiled(alert.day)
   return (
     // One line in the strip (FIELD-3, D-638): what does not fit is cut, and the tooltip holds the sentence whole.
-    <span className={styles.text} title={textOfNode([alertText(alert, words, currency), ' ', ...alertNotes(alert, words, currency)])}>
-      {alertText(alert, words, currency)}
-      {alertNotes(alert, words, currency).map((note, index) => (
+    <span className={styles.text} title={textOfNode([alertText(alert, words, currency, veiled), ' ', ...alertNotes(alert, words, currency, veiled)])}>
+      {alertText(alert, words, currency, veiled)}
+      {alertNotes(alert, words, currency, veiled).map((note, index) => (
         <span key={index} className={styles.note}> {note}</span>
       ))}
       <Unsent note={unsent} />

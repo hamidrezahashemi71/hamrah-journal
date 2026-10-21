@@ -49,3 +49,15 @@ export const DayMoodsViewSchema = z.strictObject({
   refused: z.enum(['NOT_TODAY', 'NO_CLOCK']).nullable(),
 })
 export type DayMoodsView = z.infer<typeof DayMoodsViewSchema>
+
+/**
+ * **Today's two day rules for an account, as every view reads them** (GREEN-2, D-666): the broker day they are of —
+ * null for a login whose clock was never measured — whether a mood of that day closed it (Q1, `moodGate`), and
+ * whether the balance shows during it (G8, `balanceShown`). Read by the banner, the sizing panel and the veil alike.
+ */
+export const DayRulesTodaySchema = z.strictObject({
+  day: LocalDaySchema.nullable(),
+  gate: z.strictObject({ mood: MoodSchema, at: UtcInstantSchema }).nullable(),
+  balance_shown: z.boolean(),
+})
+export type DayRulesToday = z.infer<typeof DayRulesTodaySchema>

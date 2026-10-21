@@ -3137,3 +3137,29 @@ not exist is left out, never dashed — «بدون پلن» is the one absence s
 | `mood` | his mood at the fill, the one mood table (§73) | mood: Greedy/FOMO | حال: حریص/FOMO |
 | day-review `entry` · `entryMedian` | the review's entries row | Plan to entry (median) · 6 min (n=3) | پلن تا ورود (میانه) · 6 دقیقه (n=3) |
 | day-review `entryNoPlan` · `entryFast` · `entryAfterLoss` · `entryMood` | the same row | no plan · under 10 min or no plan 3/3 · within 15 min of a loss 2/3 · mood at first entry: | بدون پلن · کمتر از 10 دقیقه یا بدون پلن 3/3 · تا 15 دقیقه بعد از ضرر 2/3 · حال اولین ورود: |
+
+## 79. Gates at the moment of decision — the mood gate, the prompts, the day's trades, the veil (GREEN-2, D-662…D-670) — **APPROVED by the owner, 2026-10-21** (GREEN-2's plan dialog: approving the plan approves §79 as proposed)
+
+His own words from the brief are marked so. In `client/features/day-rules/locale/fa.ts`, `client/features/day-mood/locale/fa.ts`,
+`client/features/live-guard/locale/fa.ts` and `client/features/settings/telegram-rules/locale/fa.ts`. **Figures stay Latin**
+(CLAUDE.md UX rule 5): the owner check's «معامله ۰ از ۲» is drawn `معامله 0 از 2`. A mood is said by its name before the
+label's «/» (§73's names): حریص، بی‌قرار، عصبانی، … A veiled figure reads `••••` in both languages (FIELD-1A's own).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| day-rules `banner` — his words | the red line on every view, until the rollover | Mood logged: Greedy — per rule Q1 the day is over | حال ثبت‌شده: حریص — طبق قانون Q1 امروز تمام است |
+| day-rules `gateRow` | the sizing panel's row | ✖ Q1 — mood Greedy logged; the day is over | ✖ Q1 — حال حریص ثبت شد؛ امروز تمام است |
+| day-mood `unsetToday` — his words | the chip, on the day that takes a mood and has none | Today’s mood not recorded | حال امروز ثبت نشده |
+| day-mood `afterResult` — his words | under a result that closed a position | How are you now? | حالت الان؟ |
+| live-guard `rule.R29` | R29's sentence, the day and Telegram | Mood Greedy logged — per rule Q1 the day is over. | حال حریص ثبت شد — طبق قانون Q1 امروز تمام است. |
+| telegram-rules `rules.R29` | Settings, Telegram's list | Mood that ends the day | حال پایان روز |
+| live-guard `rule.R6` · `rule.R6over` | R6 at his most, and past it (D-662) | Trade 2 of 2 — the day is over. · Trade 3 of 2 — over the day’s maximum. | معامله 2 از 2 — امروز تمام است. · معامله 3 از 2 — بیش از حد روز. |
+| live-guard `guard.trades` — his words | the strip's notices row | Trade 2 of 2 | معامله 2 از 2 |
+| day-rules `settings.title` · `dayRules` — his words | Settings' new section and its group | Account · Day rules | حساب · قوانین روز |
+| day-rules `settings.maxTrades` — his words | the box | Max trades per day | حداکثر معامله در روز |
+| day-rules `settings.endMoods` — his words | the ticks | Moods that end the day | حال‌های پایان روز |
+| day-rules `settings.balance` — his words | the switch | Show the balance during the day | نمایش موجودی در طول روز |
+| day-rules `settings.balanceHint` | under it | Default: off for a prop account. … | پیش‌فرض: خاموش برای حساب پراپ. … |
+| day-rules `reveals` — his words | the day review's line | Times the balance was looked at: 2 | دفعات دیدن موجودی: 2 |
+| the strip's budget, veiled | the budget row with the balance off | Daily risk budget 2.0 % · used 0.5 % · left 1.5 %. | سقف ریسک روزانه 2.0 % · ریسک مصرف‌شده 0.5 % · باقی‌مانده 1.5 %. (§42's sentence, its figures in %) |
+| push `R29` · `R6` (English only) | the phone | mood Greedy logged - per Q1 the day is over · trade 2 of 2 - the day is over | — |

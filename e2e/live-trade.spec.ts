@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import type { PositionAnswer } from '../shared/live-position.ts'
 import type { SizingStatus } from '../shared/live-guard/sizing-status.ts'
@@ -37,7 +38,7 @@ const SIZING: SizingStatus = {
   commissions: { XAUUSD: { paid_minor: 700, volume_lots_hundredths: 100 } },
 }
 const watching = (accountId: string, day: string, sizing: SizingStatus = SIZING): GuardStatus => ({
-  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,
+  state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day,  trades: null,
   unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], sizing, prop: null, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000,
   budget: { budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 }, lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 0 } } },
   reader: 'never', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
@@ -252,7 +253,7 @@ test('«Plan» opens a #plan with the next add’s figures, and nothing is saved
 
 test.describe('in Farsi', () => {
   type StorageState = Exclude<Parameters<typeof test.use>[0]['storageState'], string | undefined>
-  const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }] }] }
+  const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'fa' }, ...HARNESS_PINS] }] }
   test.use({ storageState: FARSI })
 
   test('the lines in his words, with Latin figures — and the next add only today with the guard on', async ({ page }) => {

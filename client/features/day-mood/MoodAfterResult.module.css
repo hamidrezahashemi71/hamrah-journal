@@ -1,0 +1,44 @@
+/*
+ * «حالت الان؟» under a result (GREEN-2): one compact line of eight icon buttons — a scanning journal's density (UX
+ * rule 9) — the question in the secondary text, the icons in their own tones (`moods.module.css`).
+ */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-4) var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.ask {
+  margin-inline-end: var(--space-1);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+
+.choice:hover:not(:disabled) {
+  background: var(--bg-hover);
+}
+
+.choice:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.error {
+  color: var(--loss);
+}

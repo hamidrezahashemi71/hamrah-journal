@@ -6,6 +6,8 @@ import type { Account } from '../../../shared/schemas/account.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
 import { Button, Dialog } from '../../design/index.ts'
+import { useBalanceVeil } from '../day-rules/dayRules.ts'
+import { VEIL } from '../day-rules/veil.ts'
 import { SyncPanel } from '../day-sync/SyncPanel.tsx'
 import { RECONCILE_WORDS } from './locale/index.ts'
 import { ReconcileCauses, signedAmount } from './ReconcileCauses.tsx'
@@ -31,6 +33,9 @@ interface ReconcileBadgeProps {
 export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileBadgeProps) {
   const words = useWords(RECONCILE_WORDS)
   const [open, setOpen] = useState(false)
+  // G8 (D-667): the two balances it compares are the balance itself — «••••» while it is hidden. The difference stays:
+  // it says what is missing from the journal, not where the account stands.
+  const veiled = useBalanceVeil(account.id).veiled()
   const answer = reconciliation.data
   if (answer === null) return null
 
@@ -46,7 +51,7 @@ export function ReconcileBadge({ reconciliation, account, onSynced }: ReconcileB
     )
   }
 
-  const money = (minor: number): string => `${formatMinor(minor)} ${account.currency}`
+  const money = (minor: number): string => (veiled ? VEIL : `${formatMinor(minor)} ${account.currency}`)
   return (
     <span className={styles.differs}>
       <span className={styles.oneLine} ref={(element) => { titleFromText(element) }} role="status" data-reconcile="differs" data-reconcile-difference={answer.difference_minor}>
