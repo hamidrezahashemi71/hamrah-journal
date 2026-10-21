@@ -13,6 +13,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { ProfitLockDay } from '../../../shared/schemas/pyramid-facts.ts'
 import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
+import type { StampInput } from '../../../shared/trade-stamps/stamps.ts'
 
 /**
  * **Everything a day's facts are computed from — read by the repository, handed in whole** (D-541). The functions in
@@ -54,6 +55,8 @@ export interface DayReviewInput {
   readonly news: NewsDay
   /** Each of the day's positions' stop and target moves, keyed by ticket (STOP-HIST-1, `position_level_moves`). */
   readonly levelMoves: LevelMovesByPosition
+  /** What the day's trades' stamps are worked out from — the broker days around the tab (GREEN-1, `readStampInput`). */
+  readonly stamps: StampInput
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

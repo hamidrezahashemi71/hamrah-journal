@@ -122,7 +122,8 @@ describe('the AI export of a day', () => {
     setCardTags(temp.db, trade.id, [aplus.id, news.id], NEXT_MORNING.toISOString())
     setStarred(temp.db, trade.id, true)
     await exportRange(DAY, DAY)
-    expect(read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').slice(-3)).toEqual(['📰 news، A+', 'Y', '1'])
+    // Columns 26–28 — tags, ★, revisions — by their place from the left: GREEN-1 appended seven after them (D-659).
+    expect(read('FeneFX-6938', DAY, 'trades.csv').split('\r\n')[1]?.split(',').slice(26, 29)).toEqual(['📰 news، A+', 'Y', '1'])
     expect(read('FeneFX-6938', DAY, 'day.md')).toContain('### 10:05 #trade ★ [📰 news] [A+]')
   })
 

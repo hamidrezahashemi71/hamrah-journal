@@ -12,6 +12,7 @@ import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
+import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
  * **What rides along with a day's cards** — one query each for the whole day, never one per card (an N+1 that grows
@@ -35,6 +36,8 @@ import { listTagIdsByCards, listTags } from '../repository/tags.ts'
  *   a chip on a card needs an archived tag's name and colour, the picker and the filter its active ones (FIELD-1D, D-593).
  * - `revision_counts`: how many saves changed each card after its creation — the «تاریخچهٔ ویرایش (N)» a card shows; a
  *   card with none has no key, and shows nothing (FIELD-1E, D-606). The history itself is read when opened.
+ * - `trade_stamps`: what stood behind each of the day's trades when he took it — plan age, the gap since a loss, its
+ *   number in the broker's day, the session, his mood (GREEN-1, D-653) — keyed by card id, and stored nowhere.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -59,5 +62,5 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   const level_moves = movesByPosition(listLevelMoves(db, accountId, positions))
 
   const tags = listTagIdsByCards(db, ids)
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids) }
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids), trade_stamps: stampsOfDay(db, accountId, dayCards) }
 }

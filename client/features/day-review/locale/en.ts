@@ -88,6 +88,13 @@ const en = {
     mood: 'Mood',
     moodUnset: 'Not recorded',
     moodArrow: ' → ',
+    /** GREEN-1, §78: the day's entries counted — plan age, the fast and the planless, after a loss, the first mood. */
+    entry: 'Plan to entry (median)',
+    entryMedian: (minutes: number, n: number): ReactNode => sentence(ltr(`${String(minutes)} min`), ' ', ltr(`(n=${String(n)})`)),
+    entryNoPlan: 'no plan',
+    entryFast: 'under 10 min or no plan ',
+    entryAfterLoss: 'within 15 min of a loss ',
+    entryMood: 'mood at first entry: ',
     newsNone: 'No',
     newsUnknown: 'Unknown — the calendar did not cover this day',
     timeLine: (inside: number, outside: number): ReactNode => sentence('inside allowed hours ', ltr(String(inside)), ' · outside ', ltr(String(outside))),

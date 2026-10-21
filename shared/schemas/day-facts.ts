@@ -4,10 +4,11 @@ import { MISTAKE_IDS } from '../mistakes/index.ts'
 import { AlertLevelSchema } from './alert-event.ts'
 import { ContextNoteSchema, DayContextValueSchema } from './day-context.ts'
 import { MoodNoteSchema, MoodSchema } from './day-mood.ts'
-import { LevelKindSchema, LevelPriceScaleSchema } from './level-move.ts'
-import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, ScaledPriceSchema, SymbolSchema, UtcInstantSchema } from './primitives.ts'
+import { LevelMoveFactSchema } from './level-move-fact.ts'
+import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, SymbolSchema, UtcInstantSchema } from './primitives.ts'
 import { SetupIdSchema } from './setup.ts'
 import { PropFactSchema } from './prop-fact.ts'
+import { EntryFactSchema } from './entry-fact.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
 
 /**
@@ -21,10 +22,13 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **v4** (STOP-HIST-1, D-572): v3 and, on each trade, its stop and target moves as the card showed them then.
  * - **v5** (FIELD-1F, D-617): v4 and the day's moods — every one he set, in order — «حال و هوا: آرام ← عجول».
  * - **v6** (PROP-1, D-648): v5 and the prop firm's limits in force that day, with the most each alert saw of them.
+ * - **v7** (GREEN-1, D-658): v6 and what stood behind the day's entries — plan age, the gap since a loss, his mood.
  */
 export { PropFactSchema, type PropFact } from './prop-fact.ts'
+export { EntryFactSchema, type EntryFact } from './entry-fact.ts'
+export { LevelMoveFactSchema, type LevelMoveFact } from './level-move-fact.ts'
 
-export const DAY_FACTS_VERSION = 6
+export const DAY_FACTS_VERSION = 7
 
 const Count = z.int().nonnegative()
 
@@ -193,20 +197,6 @@ export const DayFactsV3Schema = z.strictObject({
 })
 export type DayFactsV3 = z.infer<typeof DayFactsV3Schema>
 
-/**
- * One step of a position's stop or target after its initial value (STOP-HIST-1): the level, at its own scale, and the
- * broker's minute it moved — or `gap`, a move only the pair at close knows of, with no time. Null price: removed.
- */
-export const LevelMoveFactSchema = z.strictObject({
-  level: LevelKindSchema,
-  broker_time: BrokerTimeSchema.nullable(),
-  price_scaled: ScaledPriceSchema.nullable(),
-  price_scale: LevelPriceScaleSchema,
-  widened: z.boolean(),
-  gap: z.boolean(),
-})
-export type LevelMoveFact = z.infer<typeof LevelMoveFactSchema>
-
 /** v4's row: v1's and the moves, SL steps then TP steps, each in time order. Empty when the level never moved. */
 export const TradeFactV4Schema = z.strictObject({ ...TradeFactSchema.shape, moves: z.array(LevelMoveFactSchema) })
 export type TradeFactV4 = z.infer<typeof TradeFactV4Schema>
@@ -232,13 +222,23 @@ export const DayFactsV5Schema = z.strictObject({
 export type DayFactsV5 = z.infer<typeof DayFactsV5Schema>
 
 /** v6: v5 and the prop firm's limits. */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV6Schema = z.strictObject({
   ...DayFactsV5Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(6),
   prop: PropFactSchema,
+})
+export type DayFactsV6 = z.infer<typeof DayFactsV6Schema>
+
+/** v7: v6 and the day's entries, counted. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV6Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  entry: EntryFactSchema,
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
-export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsSchema])
+export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [
+  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsSchema,
+])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

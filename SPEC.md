@@ -56,6 +56,12 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > frozen in the day review. Two more figures it measures and warns about, nothing it does. **A full prop-firm rule tracker
 > — daily-loss rules of a firm's own, trailing drawdown, profit targets, trading-day counts — stays out.**
 >
+> **Five entry stamps on each `#trade` are in, by the owner's brief of 2026-10-21** (GREEN-1, from
+> `JOURNAL_REVIEW_FENEFX_96938.md` §5 G1, G2, G7, G10; D-653 … D-661): plan age, minutes since the last loss, trade N of
+> the broker day and the streak before it, the session and the minutes to New York's open, his mood at entry — derived on
+> every read, stored nowhere, shown on the card, counted for one day in the review and written to the export. **Statistics
+> stay out**: no rate, trend or figure across days is drawn from them, and nothing else reads them.
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >

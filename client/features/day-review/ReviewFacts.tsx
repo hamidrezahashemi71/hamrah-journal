@@ -110,6 +110,16 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
         </Row>
       )}
 
+      {/* v7 (GREEN-1) froze what stood behind the day's entries; an older snapshot, and a day with no trade, has no row. */}
+      {'entry' in facts && facts.entry.n > 0 && (
+        <Row label={words.entry} name="entry">
+          {facts.entry.plan_age_median_min === null ? words.entryNoPlan : words.entryMedian(facts.entry.plan_age_median_min, facts.entry.plan_age_n)}
+          {' · '}{words.entryFast}{words.of(facts.entry.fast_or_no_plan_n, facts.entry.n)}
+          {' · '}{words.entryAfterLoss}{words.of(facts.entry.after_loss_15_n, facts.entry.n)}
+          {facts.entry.first_entry_mood !== null && <>{' · '}{words.entryMood}{moods[facts.entry.first_entry_mood]}</>}
+        </Row>
+      )}
+
       {plans.n > 0 && <Row label={words.plans}>{words.plansLine(plans.n, plans.filled_n, plans.not_taken_n, plans.closed_n, plans.open_n)}</Row>}
       {plans.by_source.map((row) => (
         <Row key={sourceKey(row.source)} label={<>{words.accuracy} — {sourceName(row.source, words.source)}</>}>

@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import { NO_STAMP_INPUT } from '../../shared/trade-stamps/stamps.ts'
 import os from 'node:os'
 import path from 'node:path'
 
@@ -46,7 +47,7 @@ const refusedBy = (constraint: string): RegExp => new RegExp(`CHECK constraint f
 
 const EMPTY_FACTS = dayFacts({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
-  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {},
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT,
 })
 
 const reviewRow = (accountId: string, over: Record<string, unknown> = {}) => ({

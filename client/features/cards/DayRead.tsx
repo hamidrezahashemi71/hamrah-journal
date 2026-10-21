@@ -12,6 +12,7 @@ import { ScenariosContext } from '../scenarios/scenarios.ts'
 import { ClosedPartsContext, ExitSlippagesContext, NO_PARTS, NO_SLIPPAGE } from './broker-facts/exitFacts.ts'
 import { MistakeOffersContext } from './kinds/trade/review/MistakeProposals.tsx'
 import { LevelMovesContext, NO_MOVES } from './kinds/trade/stops/levelMoves.ts'
+import { NO_STAMPS, TradeStampsContext, type TradeStampsByCard } from './kinds/trade/stamps/tradeStamps.ts'
 import { DayCardsContext } from './dayCards.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
 
@@ -35,6 +36,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
   day: {
     readonly cards: readonly Card[]; readonly settlements: Settlements; readonly mistake_proposals: readonly MistakeProposal[]
     readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts; readonly level_moves?: LevelMovesByPosition
+    readonly trade_stamps?: TradeStampsByCard
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
@@ -53,7 +55,10 @@ export function DayRead({ day, planLinks, scenarios, children }: {
               {/* And the part of its trade each close closed, when it was only a part (UX-5): derived by the same read. */}
               <ClosedPartsContext value={day?.closed_parts ?? NO_PARTS}>
                 {/* Each position's stop and target moves (STOP-HIST-1), for the #trade card's history line. */}
-                <LevelMovesContext value={day?.level_moves ?? NO_MOVES}>{children}</LevelMovesContext>
+                <LevelMovesContext value={day?.level_moves ?? NO_MOVES}>
+                  {/* And each trade's entry stamps (GREEN-1), for the #trade card's line under its position. */}
+                  <TradeStampsContext value={day?.trade_stamps ?? NO_STAMPS}>{children}</TradeStampsContext>
+                </LevelMovesContext>
               </ClosedPartsContext>
             </ExitSlippagesContext>
           </MistakeOffersContext>

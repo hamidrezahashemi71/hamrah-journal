@@ -89,6 +89,13 @@ const words: Words<typeof en> = {
     mood: 'حال و هوا',
     moodUnset: 'ثبت نشده',
     moodArrow: ' ← ',
+    // §78 — APPROVED by the owner, 2026-10-21 (GREEN-1's plan).
+    entry: 'پلن تا ورود (میانه)',
+    entryMedian: (minutes: number, n: number): ReactNode => sentence(ltr(String(minutes)), ' دقیقه ', ltr(`(n=${String(n)})`)),
+    entryNoPlan: 'بدون پلن',
+    entryFast: 'کمتر از 10 دقیقه یا بدون پلن ',
+    entryAfterLoss: 'تا 15 دقیقه بعد از ضرر ',
+    entryMood: 'حال اولین ورود: ',
     newsNone: 'نه',
     newsUnknown: 'نامعلوم — تقویم این روز را پوشش نمی‌داد',
     time: 'ورودها',

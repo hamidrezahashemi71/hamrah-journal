@@ -3119,3 +3119,21 @@ before its sign, as he wrote it. The phone push keeps its short English line (D-
 | telegram-rules `R27` · `R28` — his words | Settings → Telegram | Open risk · Floating loss | ریسک باز · ضرر شناور |
 | day-review `prop` · `propOpenRisk` · `propFloating` | the review's risk block | Prop rules · open risk 2% · most 160.00 USD | قوانین پراپ · ریسک باز 2 % · بیشترین 160.00 USD |
 
+
+## 78. A trade's entry stamps, and the review's entries line (GREEN-1, D-653…D-661) — **APPROVED by the owner, 2026-10-21** (GREEN-1's plan dialog: approving the plan approves §78 as proposed)
+
+His own words from the brief are marked so. In `client/features/cards/kinds/trade/stamps/locale/fa.ts` and
+`client/features/day-review/locale/fa.ts`. Figures stay Latin. One muted line under the position line; a part that does
+not exist is left out, never dashed — «بدون پلن» is the one absence said, because no plan is itself the fact.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `session.asia` · `london` · `overlap` · `new_york` | the line's first part | Asia · London · London/New York overlap · New York | آسیا · لندن · همپوشانی لندن/نیویورک · نیویورک (the last three §76's own) |
+| `toNyOpen` — his words | before 16:30 broker, within 90 min | 69 min to the New York open | 69 دقیقه تا باز شدن نیویورک |
+| `tradeNo` — his words | the position's number in the broker's day | trade 3 | معاملهٔ 3 |
+| `streak` · `mark` — his words | how the closed ones before it ended | before: loss, loss (win · loss · breakeven) | قبلی: ضرر، ضرر (سود · ضرر · سربه‌سر) |
+| `planAge` · `noPlan` — his words | the plan's age at the fill | plan 45 min before entry · no plan | پلن 45 دقیقه قبل از ورود · بدون پلن |
+| `sinceLoss` — his words | after the broker day's last loss | 5 min after the last loss | 5 دقیقه بعد از آخرین ضرر |
+| `mood` | his mood at the fill, the one mood table (§73) | mood: Greedy/FOMO | حال: حریص/FOMO |
+| day-review `entry` · `entryMedian` | the review's entries row | Plan to entry (median) · 6 min (n=3) | پلن تا ورود (میانه) · 6 دقیقه (n=3) |
+| day-review `entryNoPlan` · `entryFast` · `entryAfterLoss` · `entryMood` | the same row | no plan · under 10 min or no plan 3/3 · within 15 min of a loss 2/3 · mood at first entry: | بدون پلن · کمتر از 10 دقیقه یا بدون پلن 3/3 · تا 15 دقیقه بعد از ضرر 2/3 · حال اولین ورود: |

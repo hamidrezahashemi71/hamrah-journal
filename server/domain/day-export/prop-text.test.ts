@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { NO_STAMP_INPUT } from '../../../shared/trade-stamps/stamps.ts'
 
 import { StoredDayFactsSchema } from '../../../shared/schemas/day-review.ts'
 import { dayFacts } from '../day-review/facts.ts'
@@ -13,7 +14,7 @@ const DAY = '2026-10-20'
 const input = (alerts: DayReviewInput['alerts']): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [], instruments: [], aiSources: [], alerts, lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {},
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT,
 })
 const r15 = (measured: Record<string, number | string>): DayReviewInput['alerts'][number] => ({
   id: '5b7f0c1e-9a3d-4f61-8e2a-0c4d6b1e7f20', account_id: '7c1e2d3f-4a5b-4c6d-8e7f-9a0b1c2d3e4f', rule: 'R15', level: 2, subject: '', step: 0,
@@ -31,7 +32,7 @@ describe('propFactLines', () => {
   it('says nothing for a day with neither limit, or for a snapshot from before v6', () => {
     const facts = dayFacts(input([]))
     expect(propFactLines(facts, 'USD')).toEqual([])
-    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...dayFacts(input([r15({ prop_open_risk_max_bp: 200 })])), facts_version: 5, prop: undefined })))
+    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...dayFacts(input([r15({ prop_open_risk_max_bp: 200 })])), facts_version: 5, prop: undefined, entry: undefined })))
     expect(propFactLines(v5, 'USD')).toEqual([])
   })
 })

@@ -8,6 +8,7 @@ import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { Tag } from '../../../shared/schemas/tag.ts'
+import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 
@@ -76,6 +77,8 @@ export interface DayView {
   tag_list?: Tag[]
   /** How many saves changed each card after its creation; a card with none has no key (FIELD-1E, D-606). */
   revision_counts?: Record<string, number>
+  /** Each of the day's trades' entry stamps, keyed by card id — derived, stored nowhere; absent from an older server (GREEN-1). */
+  trade_stamps?: Record<string, TradeStamps>
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

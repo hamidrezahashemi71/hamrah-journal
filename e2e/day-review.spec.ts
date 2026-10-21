@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { dayFacts } from '../server/domain/day-review/facts.ts'
 import type { CarryOver, DayReview, DayReviewAnswers, DayReviewView } from '../shared/schemas/day-review.ts'
+import { NO_STAMP_INPUT } from '../shared/trade-stamps/stamps.ts'
 import { openADay } from './helpers.ts'
 import { accountOnPage, todayAndYesterday } from './journal-api.ts'
 
@@ -26,6 +27,7 @@ const FACTS = dayFacts({
   // A news day (WRAP-2): the review freezes it as «روز خبر», at his time.
   news: { state: 'known', events: [{ value_id: '1', name: 'CPI', code: 'cpi', currency: 'USD', at_broker_unix: 0, at: '2026-10-12T16:00:00+03:30', ignored: false }] },
   levelMoves: {},
+  stamps: NO_STAMP_INPUT,
 })
 
 test('a day with no terminal is not offered a review: the reason is shown and nothing is written', async ({ page }) => {

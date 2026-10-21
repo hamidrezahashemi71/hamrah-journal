@@ -18,6 +18,7 @@ import { listRecordedFrom } from '../repository/recorded-cards.ts'
 import { listScenarioMembers } from '../repository/scenario-groups.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 import { listAllSetups } from '../repository/setups.ts'
+import { readStampInput } from './trade-stamps-input.ts'
 
 const ids = (cards: readonly Card[]): string[] => cards.map((card) => card.id)
 const named = (values: readonly (string | null)[]): string[] => [...new Set(values.flatMap((value) => (value === null ? [] : [value])))]
@@ -65,5 +66,6 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     moods: listDayMoods(db, accountId, day),
     news,
     levelMoves: movesByPosition(listLevelMoves(db, accountId, named(trades.map((trade) => trade.mt5_position_ticket)))),
+    stamps: readStampInput(db, accountId, day),
   }
 }

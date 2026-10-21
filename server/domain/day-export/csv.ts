@@ -4,7 +4,9 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { AnalysisSource, TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { getSetup, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
+import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { movesCell } from './moves-text.ts'
+import { STAMP_COLUMNS, stampCells } from './stamp-text.ts'
 
 const HUNDREDTHS = 100
 /** Excel reads a UTF-8 file as UTF-8 only when it starts with this; without it his Farsi tags arrive as mojibake. */
@@ -16,6 +18,7 @@ export const CSV_COLUMNS = [
   'sl_moves', 'tp_moves', // STOP-HIST-1 (D-572): appended, so every column before keeps its place
   'tags', 'starred', // FIELD-1D (D-597): his own tags, joined by «، », and ★ as Y/N — appended likewise
   'revisions', // FIELD-1E (D-607): how many saves changed the trade's card after its creation — appended likewise
+  ...STAMP_COLUMNS, // GREEN-1 (D-659): what stood behind the entry — appended likewise; his review scripts read the rest
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -30,6 +33,8 @@ export interface CsvTrade {
   readonly tags: readonly string[]
   /** How many saves changed the card after its creation (FIELD-1E) — read now; 0 for a card never changed. */
   readonly revisions: number
+  /** Its entry stamps (GREEN-1) — computed now, as the card shows them; null: none, and seven empty cells. */
+  readonly stamps: TradeStamps | null
 }
 
 /**
@@ -45,7 +50,7 @@ export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups:
   return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 
-function rowOf({ fact, card, priceScale, closedAt, tags, revisions }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
+function rowOf({ fact, card, priceScale, closedAt, tags, revisions, stamps }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
   const price = (scaled: number | null): string => (scaled === null || priceScale === null ? '' : formatScaled(scaled, priceScale))
   const hundredths = (value: number | null): string => (value === null ? '' : formatScaled(value, HUNDREDTHS))
   return [
@@ -56,7 +61,7 @@ function rowOf({ fact, card, priceScale, closedAt, tags, revisions }: CsvTrade, 
     setupName(setups, fact.setup_id), fact.setup_id === null ? '' : yesNo(fact.setup_inherited), yesNo(fact.from_plan), fact.adherence ?? '',
     fact.mistake_tags.join(' '), sourceText(fact.analysis_source), fact.pyramid_id ?? '', fact.leg_index === null ? '' : String(fact.leg_index),
     movesCell(fact.moves, 'SL'), movesCell(fact.moves, 'TP'), tags.join('، '), yesNo(card.starred === 1),
-    String(revisions),
+    String(revisions), ...stampCells(stamps),
   ]
 }
 

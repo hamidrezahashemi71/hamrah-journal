@@ -8,6 +8,7 @@ import { OutcomeLine } from './outcome/OutcomeLine.tsx'
 import { LiveTrade } from '../../../live-trade/LiveTrade.tsx'
 import { PyramidLine } from './pyramid/PyramidFields.tsx'
 import { ReviewLine } from './review/ReviewLine.tsx'
+import { StampLine } from './stamps/StampLine.tsx'
 import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
 
@@ -42,6 +43,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
         // construction, and he copies a trade's too. 14b's plan-only restriction was an unevidenced guess.
         copy={(field, instrument) => <CopyFigure field={field} card={card} instrument={instrument} />}
       />
+      {/* What stood behind it when he took it — session, trade N, plan age, the gap since a loss, his mood (GREEN-1). */}
+      <StampLine cardId={card.id} />
       {/* Who saw the stop set, and the two stops never used for risk (23C-2, Addendum A). */}
       <StopLines card={card} instruments={instruments} />
       {/* Which leg of a pyramid it is, when it is an add (5L-B2) — the sync's proposal, his to correct in the form. */}

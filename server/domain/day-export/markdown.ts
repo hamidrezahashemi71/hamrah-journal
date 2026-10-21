@@ -10,10 +10,12 @@ import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
+import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { setupName, sourceText } from './csv.ts'
 import { historyLines } from './history-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
+import { entryFactLines, stampLine } from './stamp-text.ts'
 import { movesLine } from './moves-text.ts'
 
 const HUNDREDTHS = 100
@@ -46,6 +48,8 @@ export interface DayExport {
   readonly tags: Readonly<Record<string, readonly string[]>>
   /** Each card's edit history, by card id, and the local clock its times are read on (FIELD-1E, D-607). */
   readonly revisions: Readonly<Record<string, readonly CardRevision[]>>
+  /** Each trade's entry stamps, by card id — computed now, as the cards' own line is (GREEN-1, D-659). */
+  readonly stamps: Readonly<Record<string, TradeStamps>>
   readonly localTime: (at: string) => string
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
@@ -150,6 +154,7 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     ...('news' in facts ? [`- ${newsLine(facts.news)}`] : []),
     ...moodFactLines(facts), // v5 (FIELD-1F)
     ...propFactLines(facts, currency), // v6 (PROP-1)
+    ...entryFactLines(facts), // v7 (GREEN-1)
   ]
 }
 
@@ -193,6 +198,8 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...(card.timeframe === null ? [] : [`Timeframe: ${card.timeframe}`]),
     ...(card.author === null ? [] : ['Written with an AI']),
     ...(hasPosition(card) ? [`Position: ${card.symbol ?? '?'} ${card.direction ?? '?'}, entry ${price(card.entry_price_scaled)}, stop ${price(card.stop_price_scaled)}, target ${price(card.target_price_scaled)}, lots ${card.volume_lots_hundredths === null ? '—' : formatScaled(card.volume_lots_hundredths, HUNDREDTHS)}`] : []),
+    // The card's stamp line (GREEN-1): only a trade has stamps, so no kind is named here.
+    ...stampLine(input.stamps[card.id]),
     ...(card.scenario_label === null ? [] : [`Scenario: ${card.scenario_label}`]),
     ...(card.setup_id === null ? [] : [`Setup: ${setupName(input.setups, card.setup_id)}`]),
     ...(card.pyramid_id === null ? [] : [`Pyramid ${card.pyramid_id}, leg ${String(card.leg_index)}`]),

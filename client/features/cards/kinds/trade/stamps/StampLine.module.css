@@ -1,0 +1,10 @@
+/*
+ * A trade's entry stamps (GREEN-1): one quiet row under the position line, as muted as the stop lines — context to
+ * scan, never a figure to act on. No colour of its own: colour is profit's and loss's alone (D-031).
+ */
+.line {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

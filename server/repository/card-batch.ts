@@ -102,3 +102,14 @@ export function listLiveCardsFrom(db: Db, accountId: string, fromDay: string): C
     .all(accountId, fromDay)
   return rows.map((row) => cardOfRow(row))
 }
+
+/**
+ * **Every live card of the account filed from one day to another, inclusive** (GREEN-1, D-657) — the window a trade's
+ * stamps are read from: his days around the tab, because a broker's day sits across two of his. Names no kind.
+ */
+export function listCardsInDays(db: Db, accountId: string, fromDay: string, toDay: string): Card[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day BETWEEN ? AND ? AND ${visible('live')}`)
+    .all(accountId, fromDay, toDay)
+  return rows.map((row) => cardOfRow(row))
+}

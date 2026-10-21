@@ -4,6 +4,7 @@ import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExportAnswer } from '../../shared/schemas/day-review.ts'
 import { tagLabel } from '../../shared/schemas/tag.ts'
+import { tradeStamps } from '../../shared/trade-stamps/stamps.ts'
 import { localDateTime } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { tradesCsv, type CsvTrade } from '../domain/day-export/csv.ts'
@@ -68,11 +69,13 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
   const revisions = Object.fromEntries(input.cards.map((card) => [card.id, listRevisions(db, card.id)]))
   const edits = (cardId: string): number => (revisions[cardId] ?? []).filter((revision) => revision.seq > 0).length
 
+  // Each trade's entry stamps (GREEN-1, D-659), as its card shows them now: its line in day.md, its cells in trades.csv.
+  const stamps = Object.fromEntries(tradeStamps(input.stamps))
   const trades: CsvTrade[] = facts.trades.rows.flatMap((fact) => {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) return []
     const closedAt = input.settling.filter((one) => one.settles_card_id === card.id).at(-1)?.occurred_at ?? null
-    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id) }]
+    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null }]
   })
 
   return writeDayPackage(exportRoot, mediaRoot, {
@@ -81,7 +84,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
     markdown: dayMarkdown({
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, moods: input.moods, news: facts.news,
-      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, localTime: localDateTime,
+      moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
       review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
     csv: tradesCsv(trades, account.currency, input.setups),

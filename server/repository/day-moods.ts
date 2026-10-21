@@ -21,6 +21,15 @@ export function listDayMoods(db: Db, accountId: string, day: string): DayMood[] 
   return rows.map(rowOf)
 }
 
+/** The moods of several broker days, in the order set — a trade's stamps read the two days a tab of his spans (GREEN-1). */
+export function listDayMoodsIn(db: Db, accountId: string, days: readonly string[]): DayMood[] {
+  if (days.length === 0) return []
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM day_moods WHERE account_id = ? AND broker_day IN (${days.map(() => '?').join(', ')}) ${IN_ORDER}`)
+    .all(accountId, ...days)
+  return rows.map(rowOf)
+}
+
 /** A new mood. Through the schema first. */
 export function addDayMood(db: Db, mood: DayMood): DayMood {
   const row = DayMoodSchema.parse(mood)
