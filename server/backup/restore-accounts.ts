@@ -8,6 +8,7 @@ import { createAccount } from '../repository/accounts.ts'
 import { deleteEveryAiSource, listAllAiSources, putBackAiSource } from '../repository/ai-sources.ts'
 import { putBackDayContext } from '../repository/day-contexts.ts'
 import { putBackDayMood } from '../repository/day-moods.ts'
+import { putBackDayEnd } from '../repository/day-ends.ts'
 import { putBackLevelMove } from '../repository/level-moves.ts'
 import { putBackDayReview, putBackSnapshot } from '../repository/day-reviews.ts'
 import { defineInstrument } from '../repository/define-instrument.ts'
@@ -45,6 +46,7 @@ export function putBackAccounts(db: Db, journal: Backup, now: Date): readonly Ca
   // His day-context calls (0033), in the order the file holds them — the order they were written. None from an older file.
   for (const call of journal.day_contexts ?? []) putBackDayContext(db, call)
   for (const mood of journal.day_moods ?? []) putBackDayMood(db, mood) // 0038, likewise in the order written
+  for (const end of journal.day_ends ?? []) putBackDayEnd(db, end) // 0043
   for (const move of journal.position_level_moves ?? []) putBackLevelMove(db, move) // 0034
   return putBackSettings(db, journal)
 }

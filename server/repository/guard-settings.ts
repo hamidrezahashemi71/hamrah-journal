@@ -32,7 +32,7 @@ const THRESHOLD_COLUMNS = [
   'budget_bp', 'lock_trigger_bp', 'lock_level_bp', 'rollover_minute', 'max_adds', 'auto_record',
   'ctx_with_bp', 'ctx_range_bp', 'ctx_against_bp', 'news_weight_bp',
 ] as const
-const DAY_RULE_COLUMNS = ['max_trades_per_day', 'end_moods', 'balance_intraday'] as const
+const DAY_RULE_COLUMNS = ['max_trades_per_day', 'end_moods', 'balance_intraday', 'first_touch_warning', 'missed_urge_minutes'] as const
 const PROP_RULE_COLUMNS = [
   'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis',
   'prop_daily_dd_max_bp', 'prop_daily_dd_basis', 'prop_total_dd_max_bp', 'prop_total_dd_mode',
@@ -78,7 +78,7 @@ export function saveGuardThresholds(db: Db, accountId: string, thresholds: Guard
   return getGuardSettings(db, accountId)
 }
 
-/** «قوانین روز»'s save: the day's three rules, and only them. */
+/** «قوانین روز»'s save: the day's rules, and only them. */
 export function saveDayRules(db: Db, accountId: string, rules: DayRules, updatedAt: string): GuardSettings {
   upsert(db, accountId, DAY_RULE_COLUMNS, DayRulesSchema.parse(rules), updatedAt)
   return getGuardSettings(db, accountId)

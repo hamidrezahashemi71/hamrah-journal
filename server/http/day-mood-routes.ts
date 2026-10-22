@@ -4,13 +4,17 @@ import { z } from 'zod'
 
 import { isSameMood } from '../../shared/day-mood/current.ts'
 import { balanceShown, moodGate } from '../../shared/day-mood/gate.ts'
+import { missedUrgeOpen } from '../../shared/day-mood/missed-urge.ts'
 import type { Account } from '../../shared/schemas/account.ts'
+import { DayEndInputSchema } from '../../shared/schemas/day-end.ts'
 import { DayMoodInputSchema, type DayMoodsView, type DayRulesToday } from '../../shared/schemas/day-mood.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { addDayEnd, deleteDayEnd, getDayEnd } from '../repository/day-ends.ts'
 import { addDayMood, listDayMoods } from '../repository/day-moods.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
+import { lastMissedAt } from '../repository/plan-missed.ts'
 import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
 
 /**
@@ -44,12 +48,40 @@ export function dayMoodRoutes({ db, now, newId }: { db: Db; now: () => Date; new
       const day = headerCallDay(db, account, now())
       const settings = getGuardSettings(db, account.id)
       const gated = day === null ? null : moodGate(listDayMoods(db, account.id, day), settings.end_moods)
+      const ended = day === null ? null : getDayEnd(db, account.id, day)
+      const missedAt = lastMissedAt(db, account.id)
       const today: DayRulesToday = {
         day,
         gate: gated === null ? null : { mood: gated.mood, at: gated.at },
         balance_shown: balanceShown(settings.balance_intraday, account.account_type),
+        day_end: ended === null ? null : { ended_by: ended.ended_by, at: ended.ended_at, note: ended.end_note },
+        missed_urge: missedAt !== null && missedUrgeOpen(missedAt, now(), settings.missed_urge_minutes) ? { at: missedAt } : null,
+        first_touch_warning: settings.first_touch_warning,
       }
       return c.json(today)
+    })
+    /**
+     * «پایان روز» (GREEN-3 D, D-683): his decision that today is over, on the header's own day — never a past one. A
+     * second press answers the end already there: the first reason stands until he takes it back.
+     */
+    .put('/accounts/:id/day-end', zValidator('param', z.strictObject({ id: IdSchema })), zValidator('json', DayEndInputSchema), (c) => {
+      const account = getAccount(db, c.req.valid('param').id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const instant = now()
+      const day = headerCallDay(db, account, instant)
+      if (day === null) return c.json({ refused: 'NO_CLOCK' } as const, 409)
+      const { ended_by, note } = c.req.valid('json')
+      const ended = db.transaction(() =>
+        getDayEnd(db, account.id, day) ?? addDayEnd(db, { id: newId(), account_id: account.id, broker_day: day, ended_at: instant.toISOString(), ended_by, end_note: note === '' ? null : note }))()
+      return c.json(ended)
+    })
+    /** Taken back — today's only: a past day's end is what happened. */
+    .delete('/accounts/:id/day-end', zValidator('param', z.strictObject({ id: IdSchema })), (c) => {
+      const account = getAccount(db, c.req.valid('param').id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
+      const day = headerCallDay(db, account, now())
+      if (day === null || !deleteDayEnd(db, account.id, day)) return c.json({ error: 'today is not ended' } as const, 409)
+      return c.body(null, 204)
     })
     .get('/accounts/:id/days/:day', zValidator('param', Params), (c) => {
       const { id, day } = c.req.valid('param')

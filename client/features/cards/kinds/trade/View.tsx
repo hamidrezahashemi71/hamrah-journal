@@ -5,6 +5,7 @@ import { PositionSummary } from '../../risk/PositionSummary.tsx'
 import { clockTime } from '../../time.ts'
 import type { CardViewProps } from '../types.ts'
 import { OutcomeLine } from './outcome/OutcomeLine.tsx'
+import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
 import { LiveTrade } from '../../../live-trade/LiveTrade.tsx'
 import { PyramidLine } from './pyramid/PyramidFields.tsx'
 import { ReviewLine } from './review/ReviewLine.tsx'
@@ -51,6 +52,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       <PyramidLine card={card} />
       {/* Setup · plan · mistakes, with a dash where he has not answered — so a missing tag is seen by scanning (session 6). */}
       <ReviewLine card={card} />
+      {/* Its plan's entry type (GREEN-3 A) — read through the link, never copied. */}
+      <EntryTypeLine card={card} />
       {/* How it ended, from the cards that settle it — derived, never stored (UX-2, D-382). */}
       <OutcomeLine card={card} instruments={instruments} currency={currency} />
       {/* What the broker charged, read off the deal (21B) — shown since 23A, as the display guard demanded. */}

@@ -30,6 +30,23 @@
 /* The sizing fold: one line folded, as tall as he opens it. */
 .sizingRow {
   min-block-size: 1lh;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+/* The sizing fold takes the line; «پایان روز» sits at its inline end (GREEN-3 D). */
+.sizingRow > details {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+}
+
+.dayEnd {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  font-size: var(--text-xs);
 }
 
 .alerts {

@@ -64,6 +64,12 @@ const words = {
   securing: 'Stops that would secure the profit lock:',
   securingStop: (symbol: string, ticket: string, price: string): ReactNode => `${symbol} ${ticket} → ${price}`,
   securingUnknown: 'The stop that would secure the profit lock is not known: what the stops secure now is not.',
+  /** GREEN-3's gate rows (§81): each warns, never blocks — the size is still given under them. */
+  gates: {
+    dayEnded: '✖ The day is over — ended with «پایان روز»',
+    missedUrge: '⚠ After a missed setup — an urge to make it back?',
+    firstTouch: (text: string): string => `⚠ ${text}`,
+  },
 }
 
 export default words

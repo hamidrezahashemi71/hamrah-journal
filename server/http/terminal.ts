@@ -19,6 +19,7 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
 import { DEFINITIONS_PATH, definitionRoutes } from './instrument-define.ts'
+import { MISSED_VERDICT_PATH, missedVerdictRoutes } from './missed-verdict.ts'
 import { MISSING_SYNC_PATH, missingSyncRoutes } from './missing-sync.ts'
 import { RECONCILIATION_PATH, reconciliationRoutes } from './reconciliation.ts'
 
@@ -127,6 +128,7 @@ export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date =
 
     /** One open position — its stop now, the volume still open, its swap — for its #trade card's live lines (FIELD-1B). Written nowhere. */
     .route('/position', positionRoutes(live, db))
+    .route(MISSED_VERDICT_PATH, missedVerdictRoutes(bars, db, now)) // what a missed plan would have done (GREEN-3 B)
 
     .get('/', async (c) => {
       const reading = await source.read(c.req.raw.signal)

@@ -1,3 +1,6 @@
+import { rowOfCard } from '../repository/card-columns.ts'
+import type { Card } from '../../shared/schemas/card.ts'
+
 /**
  * 0026's four (EXIT-PRICE part 2): a closed trade's two extremes, its average exit, and the bars they were read from.
  *
@@ -34,7 +37,15 @@ export const CARD_COLUMNS_OF_0036: readonly string[] = ['starred']
 
 /** A card as the table holds it **before migration 0036**, for the migration tests that stop at 0035 or earlier. */
 export function cardBefore0036(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0036.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0043(card)).filter(([column]) => !CARD_COLUMNS_OF_0036.includes(column)))
+}
+
+/** 0043's five (GREEN-3): a plan's entry type, his exit reason, a plan missed and its verdict. */
+export const CARD_COLUMNS_OF_0043: readonly string[] = ['entry_type', 'exit_why', 'missed_at', 'hypo_outcome', 'hypo_at']
+
+/** A card as the table holds it **before migration 0043**, for the migration tests that stop at 0042 or earlier. */
+export function cardBefore0043(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0043.includes(column)))
 }
 
 /**
@@ -56,4 +67,15 @@ export function cardBefore0028(card: object, label: string | null = null): Recor
 /** A card as the table holds it **before migration 0026**, for the migration test that stops at 0025. */
 export function cardBefore0026(card: object): Record<string, unknown> {
   return Object.fromEntries(Object.entries(cardBefore0028(card)).filter(([column]) => !CARD_COLUMNS_OF_0026.includes(column)))
+}
+
+/**
+ * **A card written into a journal that stops at 0036…0042** — the migration tests of 0037 to 0042 wrote through
+ * `createCard`, which since 0043 names columns those journals do not have. Raw, as the table held it: its JSON columns
+ * as text (`rowOfCard`), and no 0043 column.
+ */
+export function insertCardBefore0043(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): void {
+  const row = cardBefore0043(rowOfCard(card))
+  const columns = Object.keys(row)
+  db.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
 }

@@ -2,6 +2,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
+import type { DayEnd } from '../../../shared/schemas/day-end.ts'
 import type { DayMood } from '../../../shared/schemas/day-mood.ts'
 import { holdsScenario } from '../../../shared/card-kinds/link.ts'
 import type { AiSource } from '../../../shared/schemas/ai-source.ts'
@@ -57,6 +58,8 @@ export interface DayReviewInput {
   readonly levelMoves: LevelMovesByPosition
   /** What the day's trades' stamps are worked out from — the broker days around the tab (GREEN-1, `readStampInput`). */
   readonly stamps: StampInput
+  /** «پایان روز» on this broker day, or null (GREEN-3, `day_ends`). */
+  readonly dayEnd: DayEnd | null
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

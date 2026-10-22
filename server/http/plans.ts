@@ -15,6 +15,7 @@ import { linkTradeToPlan } from '../repository/card-link.ts'
 import { BY_OWNER } from '../repository/card-revisions.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
+import { markMissed, unmarkMissed } from '../repository/plan-missed.ts'
 import { listScenarioMembers, setScenario } from '../repository/scenario-groups.ts'
 
 /**
@@ -73,6 +74,19 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
       reopenPlan(db, c.req.param('id'), BY_OWNER, nowIsoWithOffset(now()))
       return c.body(null, 204)
     })
+
+    /**
+     * «از دست رفت» (GREEN-3 B, D-685): a setup he saw and did not take — only an open plan. A journal write and nothing
+     * else: what it would have done is read from MetaTrader's bars by the terminal's own route (`missed-verdict.ts`,
+     * D-241), which the card asks for after this answers. Undoable, so no confirmation (rule 6).
+     */
+    .post('/cards/:id/missed', (c) => {
+      const instant = now()
+      return c.json(markMissed(db, c.req.param('id'), { utc: instant.toISOString(), withOffset: nowIsoWithOffset(instant) }, BY_OWNER), 201)
+    })
+
+    /** The mark taken back: open again, and the verdict with it. */
+    .delete('/cards/:id/missed', (c) => c.json(unmarkMissed(db, c.req.param('id'), nowIsoWithOffset(now()), BY_OWNER)))
 
     /**
      * The either/or groups of the account (PLAN-1, 0030): every alternative, with what has become of it — derived on

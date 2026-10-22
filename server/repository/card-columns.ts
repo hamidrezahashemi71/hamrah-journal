@@ -71,6 +71,11 @@ export const COLUMN_NAMES = [
   'scenario_label',
   'analysis_card_id',
   'starred', // 0036
+  'entry_type', // 0043
+  'exit_why',
+  'missed_at',
+  'hypo_outcome',
+  'hypo_at',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

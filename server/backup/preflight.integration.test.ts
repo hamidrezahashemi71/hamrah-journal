@@ -115,6 +115,9 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_day_moods_1: 'day_moods.id — the mood loop, one id once',
   // 0039 (FIELD-3). In `journal.json`, pre-flighted by `sessionNoteIssues` (backup-session-notes.ts).
   sqlite_autoindex_session_notes_1: 'session_notes.session, one note per session — the session-note loop',
+  // 0043 (GREEN-3). In `journal.json`, pre-flighted by `dayEndIssues` (backup-day-calls.ts).
+  sqlite_autoindex_day_ends_1: 'day_ends.id — the day-end loop, one id once',
+  sqlite_autoindex_day_ends_2: 'one end per (account, broker day) — the day-end loop',
 }
 
 function uniqueIndexes(): string[] {

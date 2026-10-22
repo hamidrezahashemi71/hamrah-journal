@@ -164,6 +164,9 @@
      (impatient, greedy, angry) a quiet clay, low (hesitant, tired, bored) plain secondary text. The icon tells them apart. */
   --mood-steady: var(--compliance-within);
   --mood-heated: var(--rust);
+  /* A ⚠ gate row of the sizing panel (GREEN-3): a caution about this entry, in the heated mood's own rust — never the
+     loss red a ✖ row is drawn in, so the two kinds of row are told apart by more than their mark. */
+  --caution: var(--mood-heated);
   --mood-low: var(--text-secondary);
   /* His tags' eight chip colours (FIELD-1D, D-596): a chip's border and dot, never its text — the palette's own hues and
      the kind accents, so a tag never brings a new colour to the page. Held to 3:1 on every ground by `tokens.test.ts`. */

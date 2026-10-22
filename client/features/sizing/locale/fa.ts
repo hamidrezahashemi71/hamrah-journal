@@ -65,6 +65,12 @@ const words: Words<typeof en> = {
   securing: 'حد ضررهایی که حفظ سود را نگه می‌دارند:',
   securingStop: (symbol: string, ticket: string, price: string): ReactNode => sentence(ltr(symbol), ' ', ltr(ticket), ' ← ', ltr(price)),
   securingUnknown: 'حد ضرری که حفظ سود را نگه دارد معلوم نیست: آنچه حد ضررها الان نگه می‌دارند نامشخص است.',
+  // §81 — «روز تمام شده» and «بعد از ستاپ از دست‌رفته — حس جبران؟» are the owner's brief (GREEN-3); the rest PROPOSED.
+  gates: {
+    dayEnded: '✖ روز تمام شده',
+    missedUrge: '⚠ بعد از ستاپ از دست‌رفته — حس جبران؟',
+    firstTouch: (text: string): string => `⚠ ${text}`,
+  },
 }
 
 export default words

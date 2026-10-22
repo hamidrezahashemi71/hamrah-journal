@@ -102,6 +102,11 @@ export interface TradeNotes {
   readonly has_reason: boolean
   readonly has_setup: boolean
   readonly has_adherence: boolean
+  /**
+   * GREEN-3 C (D-687): no live `#result` closing it says only OTHER with an empty note — his reason (`exit_why`) or
+   * else MetaTrader's (`exitWhyOf`). True while no result settles it yet: nothing is missing from what is not there.
+   */
+  readonly has_exit: boolean
 }
 
 /** A leg as the guard recorded it (`pyramid_legs`), or is about to (`pyramid-view.ts`). */

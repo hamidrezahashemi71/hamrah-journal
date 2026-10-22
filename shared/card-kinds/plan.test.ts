@@ -142,7 +142,10 @@ describe('#plan and #trade carry the same position', () => {
   it('gives the two kinds identical field lists, but for the link, the source and the costs', () => {
     // 0030's three (PLAN-1): which either/or group an intention is an alternative in, his name for it, and the
     // analysis it was drawn from. An execution is not an alternative to anything — it happened.
-    const PLAN_ONLY = ['plan_source', 'scenario_group_id', 'scenario_label', 'analysis_card_id']
+    const PLAN_ONLY = ['plan_source', 'scenario_group_id', 'scenario_label', 'analysis_card_id',
+      // 0043's four (GREEN-3): how he meant to get in, and a plan he saw and did not take — with what it would have done.
+      // The trade shows its plan's entry type through the link, never as a column of its own (owner's brief).
+      'entry_type', 'missed_at', 'hypo_outcome', 'hypo_at']
     // 0017's six (23C-2): where a trade's stop came from, and the two stops it is never risked on — what MetaTrader saw.
     const TRADE_ONLY = [
       'from_plan_card_id', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'stop_source', 'stop_set_broker_time',

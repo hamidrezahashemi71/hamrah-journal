@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { ExitPriceScaleSchema, ExitReasonSchema } from '../schemas/exit-facts.ts'
+import { ExitWhySchema } from '../schemas/exit-why.ts'
 import { BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, TicketSchema, VolumeLotsSchema } from '../schemas/primitives.ts'
 import type { CardKindDefinition } from './types.ts'
 
@@ -45,6 +46,11 @@ export const ResultPayloadSchema = z.strictObject({
   exit_reason: ExitReasonSchema.nullable().default(null),
   /** **How much of the position that deal closed** — 0028, the deal's own volume, 1 = 0.01 lot. Not money either. */
   closed_volume_lots_hundredths: VolumeLotsSchema.nullable().default(null),
+  /**
+   * **Why he closed it, in his words** — 0043 (G6, D-682). His, so in the create and the patch; MetaTrader's
+   * `exit_reason` above is never overwritten by it. Read through `exitWhyOf`, which falls back to the broker's.
+   */
+  exit_why: ExitWhySchema.nullable().default(null),
 })
 
 export const resultKind = {

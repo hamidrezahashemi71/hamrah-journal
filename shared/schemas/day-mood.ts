@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { DayEndNoteSchema, DayEndReasonSchema } from './day-end.ts'
+import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, LocalDaySchema, UtcInstantSchema } from './primitives.ts'
 
 /**
@@ -21,7 +23,7 @@ export const MOOD_NOTE_MAX = 80
  * line break Unicode has is refused here, wider than the table's four (`data-integrity-reviewer`, D-619): a pasted U+2028
  * would split day.md's line — and every write passes this schema before the table.
  */
-export const NOT_ONE_LINE = /[\0\t\n\r\v\f\u0085\u2028\u2029]/
+export { NOT_ONE_LINE }
 export const MoodNoteSchema = z
   .string()
   .refine((text) => { const length = Array.from(text).length; return length >= 1 && length <= MOOD_NOTE_MAX }, `expected 1 to ${String(MOOD_NOTE_MAX)} characters`)
@@ -59,5 +61,11 @@ export const DayRulesTodaySchema = z.strictObject({
   day: LocalDaySchema.nullable(),
   gate: z.strictObject({ mood: MoodSchema, at: UtcInstantSchema }).nullable(),
   balance_shown: z.boolean(),
+  /** GREEN-3 D (D-683): «پایان روز» pressed on this broker day — why, when, his line. Null on a day not ended. */
+  day_end: z.strictObject({ ended_by: DayEndReasonSchema, at: UtcInstantSchema, note: DayEndNoteSchema.nullable() }).nullable(),
+  /** GREEN-3 B (D-685): the latest «از دست رفت», while his window after it is open (`missedUrgeOpen`). Null otherwise. */
+  missed_urge: z.strictObject({ at: UtcInstantSchema }).nullable(),
+  /** GREEN-3 A (D-686): the sizing panel's FIRST_TOUCH row, in his words — read from his day rules. */
+  first_touch_warning: z.string(),
 })
 export type DayRulesToday = z.infer<typeof DayRulesTodaySchema>

@@ -22,7 +22,7 @@ beforeEach(() => { temp = makeTempDb() })
 afterEach(() => { temp.cleanup() })
 
 const NOW = new Date('2026-10-27T10:00:00+03:30')
-const RULES = { max_trades_per_day: 2, end_moods: ['CALM' as const, 'GREEDY' as const], balance_intraday: 1 as const }
+const RULES = { max_trades_per_day: 2, end_moods: ['CALM' as const, 'GREEDY' as const], balance_intraday: 1 as const, first_touch_warning: 'تاچ اول — زیر 0.5R', missed_urge_minutes: 45 }
 
 function journal() {
   const account = createAccount(temp.db, makeAccount())
@@ -33,8 +33,8 @@ function journal() {
 }
 
 const rulesOf = (accountId: string) => {
-  const { max_trades_per_day, end_moods, balance_intraday } = getGuardSettings(temp.db, accountId)
-  return { max_trades_per_day, end_moods, balance_intraday }
+  const { max_trades_per_day, end_moods, balance_intraday, first_touch_warning, missed_urge_minutes } = getGuardSettings(temp.db, accountId)
+  return { max_trades_per_day, end_moods, balance_intraday, first_touch_warning, missed_urge_minutes }
 }
 
 type File = Record<string, unknown> & { account_guard_settings: Record<string, unknown>[] }
@@ -59,14 +59,31 @@ describe('0041 across a restore', () => {
     const backup = read(stored.directory)
     const before0041 = {
       ...backup,
-      account_guard_settings: backup.account_guard_settings.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'end_moods' && key !== 'balance_intraday'))),
+      // A file from before 0041 is from before 0043 too: none of the five.
+      account_guard_settings: backup.account_guard_settings.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !['end_moods', 'balance_intraday', 'first_touch_warning', 'missed_urge_minutes'].includes(key)))),
     }
     expect(BackupSchema.safeParse(before0041).success).toBe(true)
     fs.writeFileSync(path.join(stored.directory, 'journal.json'), JSON.stringify(before0041))
 
     restore(stored.name)
 
-    expect(rulesOf(account.id)).toEqual({ max_trades_per_day: 2, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null })
+    expect(rulesOf(account.id)).toEqual({ max_trades_per_day: 2, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60 })
+  })
+
+  it('restores a backup from before 0043 as 0043 would have left it (GREEN-3)', () => {
+    const { account, backUp, restore } = journal()
+    const stored = backUp()
+    const backup = read(stored.directory)
+    const before0043 = {
+      ...backup,
+      account_guard_settings: backup.account_guard_settings.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'first_touch_warning' && key !== 'missed_urge_minutes'))),
+    }
+    expect(BackupSchema.safeParse(before0043).success).toBe(true)
+    fs.writeFileSync(path.join(stored.directory, 'journal.json'), JSON.stringify(before0043))
+
+    restore(stored.name)
+
+    expect(rulesOf(account.id)).toEqual({ ...RULES, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60 })
   })
 
   it('refuses a file with a mood it does not know, a mood twice, or a switch that is no switch', () => {

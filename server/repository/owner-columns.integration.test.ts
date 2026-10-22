@@ -8,7 +8,8 @@ import { BLANK_FILL_COLUMNS } from '../../shared/day-sync/proposal.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
 import { dayAttachments } from '../http/day-attachments.ts'
-import { INSTANT, makeAccount, makeCardOfKind, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import { INSTANT, makeAccount, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createAccount } from './accounts.ts'
 import { listAlertsNaming, recordAlert } from './alert-events.ts'
@@ -154,9 +155,32 @@ describe('what R17 asks of a card', () => {
     createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:70', body: '   ' }), { by: 'owner' })
     createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: 'DEAL:71', body: 'Breakout.', setup_id: 'NONE', plan_adherence: 'NO' }), { by: 'owner' })
     expect(notes(account.id, 'DEAL:70', 'DEAL:71', 'DEAL:99')).toEqual({
-      'DEAL:70': { has_reason: false, has_setup: false, has_adherence: false },
-      'DEAL:71': { has_reason: true, has_setup: true, has_adherence: true },
+      'DEAL:70': { has_reason: false, has_setup: false, has_adherence: false, has_exit: true },
+      'DEAL:71': { has_reason: true, has_setup: true, has_adherence: true, has_exit: true },
     })
+  })
+
+  /** GREEN-3 (D-687): an exit that says only OTHER — his reason, else MetaTrader's — with nothing written. */
+  it('says whether a live result closing it explains its exit', () => {
+    const account = createAccount(temp.db, makeAccount())
+    let n = 0
+    const tradeClosedBy = (result: Partial<Card>): string => {
+      n += 1
+      const ticket = `DEAL:${String(70 + n)}`
+      const trade = createCard(temp.db, makeTradeCard(account.id, { mt5_ticket: ticket, body: 'x' }), { by: 'owner' })
+      createCard(temp.db, makeResultCard(account.id, { mt5_ticket: `DEAL:${String(170 + n)}`, settles_card_id: trade.id, exit_reason: 'OTHER', body: '', ...result }), { by: 'owner' })
+      return ticket
+    }
+    const hasExit = (ticket: string) => notes(account.id, ticket)[ticket]?.has_exit
+    expect(hasExit(tradeClosedBy({}))).toBe(false)
+    expect(hasExit(tradeClosedBy({ exit_why: 'FEAR' }))).toBe(true)
+    expect(hasExit(tradeClosedBy({ body: 'بستم چون خبر بود' }))).toBe(true)
+    expect(hasExit(tradeClosedBy({ exit_reason: 'STOP', exit_why: 'OTHER' }))).toBe(false)
+    expect(hasExit(tradeClosedBy({ exit_reason: null }))).toBe(true)
+    const deleted = tradeClosedBy({})
+    const result = temp.db.prepare('SELECT id FROM cards WHERE settles_card_id = (SELECT id FROM cards WHERE mt5_ticket = ?)').get(deleted) as { id: string }
+    deleteCard(temp.db, result.id, AT)
+    expect(hasExit(deleted)).toBe(true)
   })
 
   it('counts a leg under its pyramid’s first leg’s setup — until that card is deleted, and never across accounts', () => {

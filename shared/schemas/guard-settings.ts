@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { MoodSchema, MOODS, type Mood } from './day-mood.ts'
+import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, IsoInstantSchema } from './primitives.ts'
 import { PROP_BOUNDS, PROP_DEFAULTS, propRuleFields, propRuleRowFields } from './prop-rules.ts'
 
@@ -85,6 +86,9 @@ const inPickerOrder = (moods: readonly Mood[]): boolean => moods.every((mood, in
  * same row as the thresholds, but written by their own route and their own statement, so neither form can carry a
  * stale copy of the other's values over a save.
  */
+export const FIRST_TOUCH_WARNING_MAX = 120
+export const MISSED_URGE_MINUTES_MAX = 240
+
 const dayRuleFields = {
   /** R6 (Q2): the positions he may open in a broker day — the last one is the Nth (D-662). Null is off. */
   max_trades_per_day: within(GUARD_BOUNDS.max_trades_per_day),
@@ -95,10 +99,23 @@ const dayRuleFields = {
   end_moods: z.array(MoodSchema).refine(inPickerOrder, 'expected each mood once, in the picker’s order'),
   /** G8 (D-664): 1 shows the balance during the day, 0 hides it; null is "by the account's type" (`balanceShown`). */
   balance_intraday: z.union([z.literal(0), z.literal(1)]).nullable(),
+  /** GREEN-3 A (D-686): the sizing panel's ⚠ row on a FIRST_TOUCH plan, in his words — `first_touch_warning_is_one_line`. */
+  first_touch_warning: z
+    .string()
+    .refine((text) => { const length = Array.from(text).length; return length >= 1 && length <= FIRST_TOUCH_WARNING_MAX }, `expected 1 to ${String(FIRST_TOUCH_WARNING_MAX)} characters`)
+    .refine((text) => text === text.trim() && !NOT_ONE_LINE.test(text), 'expected one line with no space at either end'),
+  /** GREEN-3 B (D-686): how long after a plan is marked missed the panel asks «حس جبران؟». 0 is off. */
+  missed_urge_minutes: z.int().min(0).max(MISSED_URGE_MINUTES_MAX),
 }
 
-/** His three (§6 Q1, the brief's default), and the balance by the account's type — read as `PROP_DEFAULTS` is. */
-const DAY_RULE_DEFAULTS = { max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null } as const satisfies Record<keyof typeof dayRuleFields, unknown>
+/**
+ * His three (§6 Q1, the brief's default), the balance by the account's type, and GREEN-3's two in the brief's words —
+ * read as `PROP_DEFAULTS` is: by the defaults, by a row that predates 0041/0043, and by their SQL.
+ */
+const DAY_RULE_DEFAULTS = {
+  max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
+  first_touch_warning: 'تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند', missed_urge_minutes: 60,
+} as const satisfies Record<keyof typeof dayRuleFields, unknown>
 
 /** His v1 rule (owner's brief, 2026-10-14): 1.00 · 0.75 · 0.50, and 0.50 near the news — read as `BUDGET_DEFAULTS` is: by the defaults, by a row that predates 0033, and by 0033's SQL. */
 const WEIGHT_DEFAULTS = { ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000 } as const
@@ -134,7 +151,7 @@ const LOCK = { message: 'the profit lock needs both its trigger and a level no h
 /** What the account editor's form saves: every threshold, and none of the day's rules (D-668) nor the prop firm's (D-679). */
 export const GuardThresholdsSchema = z.strictObject(fields).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
-/** What «قوانین روز» saves: the day's three rules, and nothing else (D-668). */
+/** What «قوانین روز» saves: the day's rules — 0041's three and 0043's two — and nothing else (D-668, D-686). */
 export const DayRulesSchema = z.strictObject(dayRuleFields)
 
 /** The whole set an account is guarded by — what the guard and every reader take. */
@@ -164,6 +181,8 @@ export const GuardSettingsRowSchema = z
     ...propRuleRowFields,
     end_moods: dayRuleFields.end_moods.default([...DAY_RULE_DEFAULTS.end_moods]),
     balance_intraday: dayRuleFields.balance_intraday.default(DAY_RULE_DEFAULTS.balance_intraday),
+    first_touch_warning: dayRuleFields.first_touch_warning.default(DAY_RULE_DEFAULTS.first_touch_warning),
+    missed_urge_minutes: dayRuleFields.missed_urge_minutes.default(DAY_RULE_DEFAULTS.missed_urge_minutes),
     updated_at: IsoInstantSchema,
   })
   .refine(hoursAreAWindow, HOURS_MESSAGE)

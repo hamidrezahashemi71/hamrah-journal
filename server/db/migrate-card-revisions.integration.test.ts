@@ -8,12 +8,14 @@ import { initialChanges } from '../../shared/card-revisions/diff.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCardImage, listImagesByCard } from '../repository/card-images.ts'
 import { AS_RECORDED, listAllRevisions, revisionImage } from '../repository/card-revisions.ts'
-import { createCard, listAllCards } from '../repository/cards.ts'
+import { createCard } from '../repository/cards.ts'
 import { INSTANT, makeAccount, makeCard, makeImage, makeTradeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { defineForEveryNewAccount, makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
 import { MIGRATIONS_DIR } from './migrate.ts'
+import { insertCardBefore0043 } from '../test-support/cards-before-0026.ts'
+import { cardOfRow } from '../repository/card-columns.ts'
 
 /**
  * **Migration 0037 against a journal that already exists** (FIELD-1E, D-602): every card — in the bin too — gets its
@@ -70,7 +72,7 @@ describe('0037 on a journal that already exists', () => {
       makeCard(account.id, { kind: 'NOTE', timeframe: null, body: 'line one\r\nline two  ', created_at: '2026-09-08T10:00:00+03:30' }),
       makeCard(account.id, { body: 'in the bin', deleted_at: INSTANT }),
     ]
-    for (const card of cards) createCard(journal, card, AS_RECORDED)
+    for (const card of cards) insertCardBefore0043(journal, card)
     const first = cards[0]
     if (first === undefined) throw new Error('no card')
     createCardImage(journal, makeImage(first.id, { sort_index: 1, original_name: 'second.png' }), AS_RECORDED)
@@ -80,7 +82,8 @@ describe('0037 on a journal that already exists', () => {
 
     const revisions = listAllRevisions(journal)
     expect(revisions).toHaveLength(cards.length)
-    for (const card of listAllCards(journal)) {
+    // Read raw and parsed, as `cardOfRow` reads any row: a journal at 0037 has no 0043 column, and each defaults to null.
+    for (const card of (journal.prepare('SELECT * FROM cards').all()).map(cardOfRow)) {
       const row = revisions.find((revision) => revision.card_id === card.id)
       expect(row, card.body).toEqual({
         id: row?.id, card_id: card.id, at: new Date(card.created_at).toISOString(), actor: 'system', seq: 0,
@@ -94,7 +97,7 @@ describe('0037 on a journal that already exists', () => {
 
   it('keeps every card as it was', () => {
     const account = createAccount(journal, makeAccount())
-    createCard(journal, makeTradeCard(account.id), AS_RECORDED)
+    insertCardBefore0043(journal, makeTradeCard(account.id))
     const before = journal.prepare('SELECT * FROM cards ORDER BY id').all()
     migrate()
     expect(journal.prepare('SELECT * FROM cards ORDER BY id').all()).toEqual(before)

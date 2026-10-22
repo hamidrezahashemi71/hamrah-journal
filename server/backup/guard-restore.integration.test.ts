@@ -43,6 +43,8 @@ const MINE = {
   prop_phase: '2' as const, prop_target_bp: 1_000, prop_min_trading_days: 5,
   // GREEN-2 (0041): one mood that ends the day and the balance hidden — neither the default either.
   end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
+  // GREEN-3 (0043): his own FIRST_TOUCH words and a shorter urge window — neither the default.
+  first_touch_warning: 'تاچ اول — زیر 0.5R', missed_urge_minutes: 30,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({

@@ -1,5 +1,6 @@
 import { newsOf } from '../../../shared/news/news-days.ts'
 import { DAY_FACTS_VERSION, type DayFacts, type StoredDayFacts } from '../../../shared/schemas/day-review.ts'
+import { dayEndFact, exitFacts, missedFacts } from './day-close.ts'
 import { entryFacts } from './entry.ts'
 import type { DayReviewInput } from './input.ts'
 import { planFacts } from './plans.ts'
@@ -14,13 +15,14 @@ import { tradeFacts } from './trades.ts'
  */
 export function dayFacts(input: DayReviewInput): DayFacts {
   const trades = tradeFacts(input)
+  const plans = planFacts(input)
   return {
     facts_version: DAY_FACTS_VERSION,
     day: input.day,
     trades,
     process: processFacts(trades.rows),
     risk: riskFacts(input),
-    plans: planFacts(input),
+    plans,
     time: timeFacts(trades.rows, input.settings),
     // CTX-1 (D-562): every call of the day in the order made, and the one it ended on — what the review froze.
     context: { changes: input.contexts.map(({ context, set_at, note }) => ({ context, set_at, note })), final: input.contexts.at(-1)?.context ?? null },
@@ -34,6 +36,10 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     ceiling: ceilingFacts(input),
     // GREEN-1 (D-658): plan age, the gap since a loss and his mood at entry, counted — the cards' own stamps.
     entry: entryFacts(input),
+    // GREEN-3 (D-688): the setups he missed and what they would have done, the exits by why, and how the day ended.
+    missed: missedFacts(input, plans.rows),
+    exits: exitFacts(input),
+    day_end: dayEndFact(input),
   }
 }
 
@@ -53,21 +59,43 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  *   by the owner's backfill: one arriving after the review is MetaTrader's record reaching the journal, not his edit.
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
+  if (stored.facts_version === DAY_FACTS_VERSION) return canonical(stored) !== canonical(now)
+  // An older snapshot is compared with what its version held — so a new version alone never marks every reviewed day
+  // as changed. Every older version is read against `now` as v8 held it (GREEN-3): no missed setups, exits or day end,
+  // and a plan he has marked missed since reads `open`, as it did then.
+  const v8 = asV8(now)
   // A snapshot of an older version is compared with what that version held (CTX-1): a v1 snapshot has no context, and
   // the facts now are read as v1 for it — so a new version alone never marks every reviewed day as changed.
   // v6's `prop` (PROP-1) no older snapshot held: read away for each of them, as v5's `mood` is for v1 to v4.
   // v7's `entry` (GREEN-1) likewise for v1 to v6 — a mood or a plan dated since does not mark an older review changed.
   // v8's `ceiling` (PROP-2) likewise for v1 to v7 — ceilings set since do not mark an older review changed.
   if (stored.facts_version === 1) {
-    return canonical(stored) !== canonical({ ...now, facts_version: 1, context: undefined, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined }) // JSON drops the undefined keys
+    return canonical(stored) !== canonical({ ...v8, facts_version: 1, context: undefined, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined }) // JSON drops the undefined keys
   }
   // v2 to v4: what they hold that v4 adds — `news`, each trade's `moves` — is not an edit, below; and v5's `mood` they never
   // held, so it is read away for them (FIELD-1F) — a mood set after an older snapshot does not mark that review changed.
-  if (stored.facts_version < 5) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })
-  if (stored.facts_version < 6) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, prop: undefined, entry: undefined, ceiling: undefined })
-  if (stored.facts_version < 7) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, entry: undefined, ceiling: undefined })
-  if (stored.facts_version < 8) return canonical(stored) !== canonical({ ...now, facts_version: stored.facts_version, ceiling: undefined })
-  return canonical(stored) !== canonical(now)
+  if (stored.facts_version < 5) return canonical(stored) !== canonical({ ...v8, facts_version: stored.facts_version, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })
+  if (stored.facts_version < 6) return canonical(stored) !== canonical({ ...v8, facts_version: stored.facts_version, prop: undefined, entry: undefined, ceiling: undefined })
+  if (stored.facts_version < 7) return canonical(stored) !== canonical({ ...v8, facts_version: stored.facts_version, entry: undefined, ceiling: undefined })
+  if (stored.facts_version < 8) return canonical(stored) !== canonical({ ...v8, facts_version: stored.facts_version, ceiling: undefined })
+  return canonical(stored) !== canonical(v8)
+}
+
+/**
+ * The facts now as v8 held them: v9's three blocks read away, and the plans as v8 counted them — a missed plan `open`
+ * (D-688). A plan marked missed after an older review therefore does not mark it changed; the mark is GREEN-3's, and
+ * the older snapshot never had a word for it.
+ */
+function asV8(now: DayFacts): Readonly<Record<string, unknown>> {
+  const { missed_n: missed, ...plans } = now.plans
+  return {
+    ...now,
+    facts_version: 8,
+    plans: { ...plans, open_n: plans.open_n + missed, rows: plans.rows.map((row) => (row.state === 'missed' ? { ...row, state: 'open' } : row)) },
+    missed: undefined,
+    exits: undefined,
+    day_end: undefined,
+  }
 }
 
 const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves'])

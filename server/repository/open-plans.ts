@@ -11,6 +11,8 @@ import { visible } from './card-visibility.ts'
  * ceiling (D-141's note: extract, do not trim). Since 23B-5 **a closed plan is not open** either — a plan the broker's
  * order state ended, or one he withdrew (`plan_closures`, D-359) — so the 10-06 Buy Stop's plan stops counting as risk
  * once its closure is written. Still derived, never a status: `NOT EXISTS` on the closures' UNIQUE `card_id`.
+ * Since 0043 (GREEN-3 B) **a plan marked «از دست رفت» is not open** either: he saw it and did not take it, so nothing
+ * of it is working — no risk on the strip, no «ثبت معامله» offered.
  */
 
 /**
@@ -72,6 +74,7 @@ export const OPEN_PLANS_SQL = `SELECT ${SOURCE_COLUMNS}
           AND ${SOURCE_HAS_POSITION}
           AND recorded.id IS NULL
           AND NOT EXISTS (SELECT 1 FROM plan_closures AS closure WHERE closure.card_id = source.id)
+          AND source.missed_at IS NULL
         ORDER BY unixepoch(source.occurred_at, 'subsec'), source.sort_index, source.id`
 
 export function openPlansParameters(accountId: string): string[] {

@@ -112,6 +112,7 @@ const en = {
     revisions: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded edit')), ' from its cards’ history.'),
     /** FIELD-1F — `FARSI_COPY_REVIEW.md` §73, PROPOSED: every mood he set (rule 6). */
     moods: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'recorded mood')), '.'),
+    dayEnds: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'ended day')), '.'),
     error: 'Could not delete the account.',
   },
 }

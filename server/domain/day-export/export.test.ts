@@ -15,6 +15,7 @@ import type { DayReviewInput } from '../day-review/input.ts'
 import { BOM, CSV_COLUMNS, tradesCsv, type CsvTrade } from './csv.ts'
 import { dayMarkdown, type DayExport } from './markdown.ts'
 import { aliasOf, daysBetween, folderOf, maskLogin, nameWithoutLogin } from './names.ts'
+import { withoutV9 } from '../../test-support/older-facts.ts'
 
 const ACCOUNT = testId('account')
 const DAY = '2026-10-12'
@@ -26,7 +27,7 @@ const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_pe
 const input = (over: Partial<DayReviewInput>): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
   setups: [SETUP], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [], alerts: [], lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT, ...over,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT, dayEnd: null, ...over,
 })
 
 describe('the names an export is filed by', () => {
@@ -97,8 +98,8 @@ describe('trades.csv', () => {
   const result = makeResultCard(ACCOUNT, { day: DAY, occurred_at: `${DAY}T10:40:00+03:30`, settles_card_id: closed.id, loss_minor: 942 })
   const facts = dayFacts(input({ cards: [closed, open], settling: [result] }))
   const rows: CsvTrade[] = [
-    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [], revisions: 0, stamps: null },
-    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null },
+    { fact: facts.trades.rows[0] as CsvTrade['fact'], card: closed, priceScale: 100, closedAt: result.occurred_at, tags: [], revisions: 0, stamps: null, entryType: null, results: [] },
+    { fact: facts.trades.rows[1] as CsvTrade['fact'], card: open, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [] },
   ]
   const csv = tradesCsv(rows, 'USD', [SETUP])
   const lines = csv.slice(BOM.length).trimEnd().split('\r\n')
@@ -114,13 +115,13 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,`,
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,`,
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,`)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,`)
   })
 
   /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
@@ -131,7 +132,7 @@ describe('trades.csv', () => {
       { level: 'TP' as const, broker_time: `${DAY}T12:40:00`, price_scale: 100, to_scaled: null },
     ] }
     const fact = dayFacts(input({ cards: [moved], levelMoves })).trades.rows[0] as CsvTrade['fact']
-    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+    const row = tradesCsv([{ fact, card: moved, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [] }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
     expect([cellOf(row, 'sl_moves'), cellOf(row, 'tp_moves')]).toEqual(['4391.00@12:31:00;4394.12@?', 'none@12:40:00'])
   })
 
@@ -174,7 +175,7 @@ describe('trades.csv', () => {
       'exit_efficiency_pct', 'setup', 'setup_from_leg_1', 'from_plan', 'followed_plan', 'mistakes', 'analysis_source', 'pyramid', 'leg',
       'sl_moves', 'tp_moves', 'tags', 'starred', 'revisions',
     ])
-    expect(CSV_COLUMNS.slice(29)).toEqual(['plan_age_min', 'since_last_loss_min', 'trade_no', 'streak_before', 'session', 'minutes_to_ny_open', 'entry_mood'])
+    expect(CSV_COLUMNS.slice(29, 36)).toEqual(['plan_age_min', 'since_last_loss_min', 'trade_no', 'streak_before', 'session', 'minutes_to_ny_open', 'entry_mood'])
   })
 
   it('writes every stamp of a trade, and the absent ones empty — never a zero', () => {
@@ -183,8 +184,28 @@ describe('trades.csv', () => {
       session: 'london' as const, minutes_to_ny_open: 69, entry_mood: 'GREEDY' as const,
     }
     const row = tradesCsv([{ ...rows[0] as CsvTrade, stamps }], 'USD', [SETUP]).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
-    expect(row.split(',').slice(29)).toEqual(['', '5', '2', 'L W', 'london', '69', 'GREEDY'])
-    expect(lines[1]?.split(',').slice(29)).toEqual(['', '', '', '', '', '', ''])
+    expect(row.split(',').slice(29, 36)).toEqual(['', '5', '2', 'L W', 'london', '69', 'GREEDY'])
+    expect(lines[1]?.split(',').slice(29, 36)).toEqual(['', '', '', '', '', '', ''])
+  })
+})
+
+describe('trades.csv — GREEN-3 (D-688)', () => {
+  const plan = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { day: DAY, entry_type: 'SP2L_E2' })
+  const trade = makeTradeCard(ACCOUNT, { day: DAY, from_plan_card_id: plan.id })
+  const fact = dayFacts(input({ cards: [trade], linkedPlans: [plan] })).trades.rows[0] as CsvTrade['fact']
+  const rowWith = (entryType: CsvTrade['entryType'], results: CsvTrade['results']): string =>
+    tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType, results }], 'USD', []).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
+  const cellOf = (row: string, column: (typeof CSV_COLUMNS)[number]): string | undefined => row.split(',')[CSV_COLUMNS.indexOf(column)]
+
+  it('appends its plan’s entry type and why each of its results closed — his reason over MetaTrader’s', () => {
+    const row = rowWith('SP2L_E2', [{ exit_why: 'BE_STOP', exit_reason: 'STOP' }, { exit_why: null, exit_reason: 'TARGET' }, { exit_why: null, exit_reason: null }])
+    expect([cellOf(row, 'entry_type'), cellOf(row, 'exit_reason')]).toEqual(['SP2L_E2', 'BE_STOP TARGET'])
+    expect(CSV_COLUMNS.slice(-2)).toEqual(['entry_type', 'exit_reason'])
+  })
+
+  it('leaves both empty for a trade with no plan and no result', () => {
+    const row = rowWith(null, [])
+    expect([cellOf(row, 'entry_type'), cellOf(row, 'exit_reason')]).toEqual(['', ''])
   })
 })
 
@@ -199,9 +220,35 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false,
   }
   const text = dayMarkdown(base)
+
+  /** GREEN-3 (D-688): the entry type on the plan and on its trade, his exit reason beside MetaTrader's, the day's end and missed setups. */
+  it('writes the entry type, his exit reason, the day’s end and its missed setups — and says so when there are none', () => {
+    const typedPlan = { ...plan, entry_type: 'FIRST_TOUCH' as const }
+    const missed = makeCardOfKind(ACCOUNT, CARD_KINDS.PLAN, { day: DAY, occurred_at: `${DAY}T10:33:00+03:30`, symbol: 'XAUUSD', direction: 'SHORT', missed_at: `${DAY}T07:05:00.000Z`, hypo_outcome: 'AMBIGUOUS', hypo_at: `${DAY}T07:20:00.000Z` })
+    const feared = { ...result, exit_why: 'FEAR' as const }
+    const written = dayMarkdown({
+      ...base, cards: [typedPlan, trade, feared, missed], plans: [typedPlan], missedIds: new Set([missed.id]),
+      dayEnd: { id: testId('end'), account_id: ACCOUNT, broker_day: DAY, ended_at: `${DAY}T08:00:00.000Z`, ended_by: 'TWO_TRADES', end_note: 'دو اجرای تمیز' },
+    })
+    expect(written).toContain('- Entry type: FIRST_TOUCH\n')
+    expect(written).toContain("- Entry type (its plan's): FIRST_TOUCH\n")
+    expect(written).toContain('- Exit reason (his): FEAR — MetaTrader said STOP\n')
+    expect(written).toContain(`## Day end\n\nEnded by him at L${DAY}T08:00 — TWO_TRADES — his line: دو اجرای تمیز.\n`)
+    expect(written).toContain('Plans he marked «از دست رفت» (n=1):\n\n- 10:33 XAUUSD SHORT: unknown — one bar held both levels\n')
+    expect(text).toContain('Not ended: he did not press «پایان روز» on this day.')
+    expect(text).toContain('## Missed setups\n\nNone marked.\n')
+  })
+
+  it('writes v9’s frozen lines, and none for an older snapshot', () => {
+    expect(text).toContain('- Missed setups: n=0 — target 0, stop 0, neither 0, unknown 0, not read 0.\n')
+    expect(text).toContain('- Exits (n=1): STOP ×1; by rule 0/1, emotional 0/1.\n')
+    expect(text).toContain('- Day end: not ended by him.\n')
+    const v8 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(facts), facts_version: 8 })))
+    expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v8 } })).not.toContain('- Missed setups:')
+  })
 
   /** GREEN-1 (D-659): the card's stamp line, in English with his word in brackets; a card with no stamps has none. */
   it('writes a trade’s stamps as one line under its position, and nothing for a card without them', () => {
@@ -218,7 +265,7 @@ describe('day.md', () => {
 
   it('writes the frozen entries line of a v7 snapshot, and none for an older one', () => {
     expect(text).toContain('- Entry context: plan to entry, median no trade had a plan; under 10 min or no plan 0/1; within 15 min of a loss 0/1; mood at first entry not recorded.')
-    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 6, entry: undefined, ceiling: undefined })))
+    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(facts), facts_version: 6, entry: undefined, ceiling: undefined })))
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v6 } })).not.toContain('- Entry context:')
   })
 
@@ -272,7 +319,7 @@ describe('day.md', () => {
     expect(withMoods.indexOf('## Day context')).toBeLessThan(withMoods.indexOf('## Mood'))
     expect(withMoods.indexOf('## Mood')).toBeLessThan(withMoods.indexOf('## Review'))
     // A snapshot from before v5 froze no mood, and the review's list says nothing of one.
-    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 4, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })))
+    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(facts), facts_version: 4, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })))
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v4 } })).not.toContain('- Mood:')
   })
 

@@ -182,7 +182,8 @@ describe('the budget’s four columns', () => {
       prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
       prop_daily_dd_max_bp: null, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: null, prop_total_dd_mode: 'static',
       prop_phase: null, prop_target_bp: null, prop_min_trading_days: null,
-      end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null })
+      end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
+      first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60 })
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)
   })

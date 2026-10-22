@@ -50,10 +50,8 @@ const ADDED = {
 }
 
 describe('0042 on a journal that already exists', () => {
-  it('is the one after 0041, and the last', () => {
-    const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
+  it('is the one after 0041', () => {
     expect(BEFORE.at(-1)).toBe('0041_day_rules.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
   })
 
   it('keeps every account and every saved setting, and starts every ceiling off', () => {
@@ -87,7 +85,7 @@ describe('0042 on a journal that already exists', () => {
     }
     expect(savePropRules(temp.db, account.id, fenefx, INSTANT)).toEqual({ ...DEFAULT_GUARD_SETTINGS, ...fenefx })
     saveGuardThresholds(temp.db, account.id, { ...DEFAULT_GUARD_THRESHOLDS, budget_bp: 150 }, INSTANT)
-    saveDayRules(temp.db, account.id, { max_trades_per_day: 2, end_moods: [], balance_intraday: 0 }, INSTANT)
+    saveDayRules(temp.db, account.id, { max_trades_per_day: 2, end_moods: [], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 0 }, INSTANT)
     expect(getGuardSettings(temp.db, account.id)).toMatchObject(fenefx)
   })
 })

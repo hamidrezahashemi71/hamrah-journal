@@ -1,5 +1,5 @@
 import type { Card } from '../../../shared/schemas/card.ts'
-import type { AnalysisSource, DayFacts, PlanFact, PlanOutcome, PlanState } from '../../../shared/schemas/day-review.ts'
+import type { AnalysisSource, DayFacts, PlanFactV9, PlanOutcome, PlanStateV9 } from '../../../shared/schemas/day-review.ts'
 import { isNotTaken } from '../../../shared/scenarios/standing.ts'
 import { analysisSourceOf, isPlan, type DayReviewInput } from './input.ts'
 
@@ -18,19 +18,20 @@ type SourceAccuracy = DayFacts['plans']['by_source'][number]
  */
 export function planFacts(input: DayReviewInput): DayFacts['plans'] {
   const rows = input.cards.filter(isPlan).map((card) => planFact(card, input))
-  const count = (state: PlanState): number => rows.filter((row) => row.state === state).length
+  const count = (state: PlanStateV9): number => rows.filter((row) => row.state === state).length
   return {
     n: rows.length,
     filled_n: count('filled'),
     not_taken_n: count('not_taken'),
     closed_n: count('closed'),
     open_n: count('open'),
+    missed_n: count('missed'),
     rows,
     by_source: accuracyBySource(rows),
   }
 }
 
-function planFact(card: Card, input: DayReviewInput): PlanFact {
+function planFact(card: Card, input: DayReviewInput): PlanFactV9 {
   const trades = input.recorded.filter((trade) => trade.from_plan_card_id === card.id)
   const state = planState(card, trades.length > 0, input)
   return {
@@ -46,11 +47,15 @@ function planFact(card: Card, input: DayReviewInput): PlanFact {
   }
 }
 
-/** Filled wins over closed, as on the card: a plan whose order filled is not one he walked away from. */
-function planState(card: Card, filled: boolean, input: DayReviewInput): PlanState {
+/**
+ * Filled wins over closed, as on the card: a plan whose order filled is not one he walked away from. Missed (GREEN-3)
+ * comes last — only an open plan can be marked, and one that filled or closed since is what it became.
+ */
+function planState(card: Card, filled: boolean, input: DayReviewInput): PlanStateV9 {
   if (filled) return 'filled'
   if (input.closedPlanIds.includes(card.id)) return 'closed'
-  return isNotTaken(input.members, card.id) ? 'not_taken' : 'open'
+  if (isNotTaken(input.members, card.id)) return 'not_taken'
+  return card.missed_at === null ? 'open' : 'missed'
 }
 
 /**
@@ -92,7 +97,7 @@ const sameSource = (one: AnalysisSource, other: AnalysisSource): boolean =>
   one.how === other.how && (one.how !== 'ai' || other.how !== 'ai' || one.source_id === other.source_id)
 
 /** One row per source that a plan of the day names, in the order the plans were written. */
-function accuracyBySource(rows: readonly PlanFact[]): SourceAccuracy[] {
+function accuracyBySource(rows: readonly PlanFactV9[]): SourceAccuracy[] {
   const sources = rows.map((row) => row.analysis_source).filter((source, index, all) => all.findIndex((one) => sameSource(one, source)) === index)
   return sources.map((source) => {
     const plans = rows.filter((row) => sameSource(row.analysis_source, source))

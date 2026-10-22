@@ -27,6 +27,8 @@ export interface AccountChildCounts {
   revisions: number
   /** His moods (0038), every one he set: they go with the account (rule 6, FIELD-1F plan dialog Q7). */
   moods: number
+  /** The days he ended with «پایان روز» (0043): they go with the account (rule 6, GREEN-3 D). */
+  day_ends: number
 }
 
 export interface AccountInput {

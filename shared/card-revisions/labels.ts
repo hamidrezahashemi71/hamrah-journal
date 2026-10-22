@@ -89,6 +89,8 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   closed_volume_lots_hundredths: { fa: 'حجم بسته‌شده', en: 'Closed' },
   scenario_label: { fa: 'نام سناریو', en: 'Scenario name' },
   analysis_card_id: { fa: 'از تحلیل', en: 'From analysis' },
+  entry_type: { fa: 'نوع ورود', en: 'Entry type' }, // PROPOSED
+  exit_why: { fa: 'دلیل خروج (من)', en: 'Exit reason (mine)' }, // PROPOSED
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED
 }
 
@@ -108,9 +110,24 @@ export const VALUE_LABELS: Readonly<Record<string, Readonly<Record<string, Label
   risk_input_mode: { MONEY: { fa: 'مبلغ', en: 'Amount' }, PERCENT: { fa: 'درصد', en: 'Percent' } }, // PROPOSED
   plan_source: { PENDING_ORDER: { fa: 'سفارش معلق', en: 'Pending order' }, OPEN_POSITION: { fa: 'پوزیشن باز', en: 'Open position' } }, // PROPOSED
   exit_reason: { STOP: { fa: 'حد ضرر', en: 'Stop' }, TARGET: { fa: 'حد سود', en: 'Target' }, OTHER: { fa: 'دیگر', en: 'Other' } }, // PROPOSED
+  /** GREEN-3 (0043) — the plan form's and the sizing panel's chips read these, so a chip and its history line agree. PROPOSED. */
+  entry_type: {
+    SP2L_E1: { fa: 'SP2L E1', en: 'SP2L E1' }, SP2L_E2: { fa: 'SP2L E2', en: 'SP2L E2' },
+    FIRST_TOUCH: { fa: 'تاچ اول', en: 'First touch' }, SECOND_ENTRY: { fa: 'ورود دوم (L2/H2)', en: 'Second entry (L2/H2)' },
+    BREAKOUT_PULLBACK: { fa: 'پولبک بعد از شکست', en: 'Breakout pullback' }, BREAK_TEST: { fa: 'شکست و تست', en: 'Break & test' },
+    FAILED_BREAKOUT: { fa: 'شکست ناموفق', en: 'Failed breakout' }, OTHER: { fa: 'دیگر', en: 'Other' },
+  },
+  /** GREEN-3 (0043) — the result form's chips read these. PROPOSED. */
+  exit_why: {
+    TARGET: { fa: 'حد سود', en: 'Target' }, STOP: { fa: 'حد ضرر', en: 'Stop' }, BE_STOP: { fa: 'سر به سر', en: 'Break-even stop' },
+    PARTIAL: { fa: 'بخشی', en: 'Partial' }, RULE_SIGNAL: { fa: 'سیگنال قانون', en: 'Rule signal' },
+    TIME_STOP: { fa: 'توقف زمانی', en: 'Time stop' }, NEWS: { fa: 'خبر', en: 'News' }, FEAR: { fa: 'ترس', en: 'Fear' },
+    OTHER: { fa: 'دیگر', en: 'Other' },
+  },
   [PLAN_CLOSURE_FIELD]: {
     WITHDRAWN: { fa: 'کنار گذاشته شد', en: 'Withdrawn' },
     BROKER: { fa: 'در متاتریدر بسته شد', en: 'Closed by MetaTrader' },
+    MISSED: { fa: 'از دست رفت', en: 'Missed' }, // GREEN-3 (0043), PROPOSED
   },
 }
 

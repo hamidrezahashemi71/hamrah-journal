@@ -53,6 +53,7 @@ describe('migrations', () => {
       'card_tags', // 0036
       'cards',
       'day_contexts', // 0033
+      'day_ends', // 0043
       'day_moods', // 0038
       'day_review_snapshots', // 0031
       'day_reviews', // 0031

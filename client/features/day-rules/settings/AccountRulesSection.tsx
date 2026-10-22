@@ -3,11 +3,11 @@ import { useState, type FormEvent } from 'react'
 import { balanceShown } from '../../../../shared/day-mood/gate.ts'
 import type { Account } from '../../../../shared/schemas/account.ts'
 import { MOODS, type Mood } from '../../../../shared/schemas/day-mood.ts'
-import { DayRulesSchema, type GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
+import { DayRulesSchema, FIRST_TOUCH_WARNING_MAX, type GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
 import { readLastAccount } from '../../../app/landing.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, Select, StepperInput } from '../../../design/index.ts'
+import { Button, Field, Select, StepperInput, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { listAccounts } from '../../accounts/api.ts'
 import { DAY_MOOD_WORDS } from '../../day-mood/locale/index.ts'
@@ -75,9 +75,18 @@ function RulesForm({ account, stored }: { account: Account; stored: GuardSetting
   const [moods, setMoods] = useState<readonly Mood[]>(stored.end_moods)
   // Null until he touches the switch: the account's type decides, and goes on deciding if the type changes (D-664).
   const [balance, setBalance] = useState(stored.balance_intraday)
+  // GREEN-3 (D-686): his words for a FIRST_TOUCH entry, and the urge window after a missed setup.
+  const [firstTouch, setFirstTouch] = useState(stored.first_touch_warning)
+  const [urge, setUrge] = useState(String(stored.missed_urge_minutes))
   const [said, setSaid] = useState<'saving' | 'saved' | 'failed' | null>(null)
   const read = readWhole(maxTrades)
-  const rules = DayRulesSchema.safeParse({ max_trades_per_day: read ?? null, end_moods: MOODS.filter((mood) => moods.includes(mood)), balance_intraday: balance })
+  const urgeRead = /^\d{1,3}$/.test(urge.trim()) ? Number(urge.trim()) : undefined
+  const rules = DayRulesSchema.safeParse({
+    max_trades_per_day: read ?? null, end_moods: MOODS.filter((mood) => moods.includes(mood)), balance_intraday: balance,
+    first_touch_warning: firstTouch.trim(), missed_urge_minutes: urgeRead ?? -1,
+  })
+  const firstTouchBad = !DayRulesSchema.shape.first_touch_warning.safeParse(firstTouch.trim()).success
+  const urgeBad = !DayRulesSchema.shape.missed_urge_minutes.safeParse(urgeRead ?? -1).success
   const valid = read !== undefined && rules.success
 
   async function save(event: FormEvent): Promise<void> {
@@ -120,6 +129,18 @@ function RulesForm({ account, stored }: { account: Account; stored: GuardSetting
         <span>{words.balance}</span>
       </label>
       <p className={settings.tickHint}>{words.balanceHint}</p>
+      <Field label={words.firstTouch} hint={words.firstTouchHint} {...(firstTouchBad ? { error: words.firstTouchError } : {})}>
+        {({ id, describedBy, invalid }) => (
+          <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="auto" maxLength={FIRST_TOUCH_WARNING_MAX} value={firstTouch} data-day-rule="firstTouch"
+            onChange={(event) => { setFirstTouch(event.target.value); changed() }} />
+        )}
+      </Field>
+      <Field label={words.missedUrge} hint={words.missedUrgeHint} {...(urgeBad ? { error: words.missedUrgeError } : {})}>
+        {({ id, describedBy, invalid }) => (
+          <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" inputMode="numeric" value={urge} data-day-rule="missedUrge"
+            onChange={(event) => { setUrge(event.target.value); changed() }} />
+        )}
+      </Field>
       <div className={settings.inline}>
         <Button type="submit" variant="primary" disabled={said === 'saving' || !valid} data-day-rules-save>
           {said === 'saving' ? words.saving : words.save}

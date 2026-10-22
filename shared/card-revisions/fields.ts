@@ -11,13 +11,14 @@ import type { Card } from '../schemas/card.ts'
  * - `deleted_at`: the bin has its own list and its own restore (14e) — owner's ruling, write-path table;
  * - `starred`: ★ is not a card edit (D-594);
  * - `balance_at_plan_minor`: the balance frozen when the plan was written, never edited;
- * - `scenario_group_id`: the either/or pairing, set by its own press (owner's ruling, write-path table).
+ * - `scenario_group_id`: the either/or pairing, set by its own press (owner's ruling, write-path table);
+ * - `missed_at`, `hypo_outcome`, `hypo_at`: «از دست رفت» is its own press, and the verdict a reading of bars (0043).
  *
  * Everything else is watched, his columns and the broker facts a sync fills alike.
  */
 export const UNTRACKED_FIELDS = [
   'id', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'balance_at_plan_minor',
-  'scenario_group_id',
+  'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
 ] as const satisfies readonly (keyof Card)[]
 
 export const TRACKED_FIELDS = [
@@ -29,6 +30,7 @@ export const TRACKED_FIELDS = [
   'mt5_position_ticket', 'exit_price_scaled', 'exit_price_scale', 'exit_reason', 'author', 'author_source_id',
   'copied_from_account', 'copied_from_day', 'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled',
   'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
+  'entry_type', 'exit_why',
 ] as const satisfies readonly (keyof Card)[]
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]

@@ -3196,3 +3196,39 @@ with a space before its sign as he writes it. PROP-1's §77 words are unchanged 
 | sizing `bindingCap*` · `capName` · `capUnknown` | the same, the cap that binds | Binding cap: prop daily drawdown — 250.00 USD left — at most 0.25 lot · Not capped by the prop daily drawdown: its room is unknown. | سقف حاکم: افت روزانهٔ پراپ — 250.00 USD جا — حداکثر 0.25 لات · سقف افت روزانهٔ پراپ نامعلوم — حجم با آن محدود نشد. |
 | day-review `ceiling*` | the review's risk block (facts v8) | Prop ceilings: daily drawdown 5% · most 510.00 · total drawdown 12% · most 750.00 · daily drawdown BREACHED | سقف‌های پراپ: افت روزانه 5 % · بیشترین 510.00 · افت کل 12 % · بیشترین 750.00 · افت روزانهٔ پراپ — نقض |
 | push `R30` · `R31` (English only) | the phone | prop daily drawdown at 60% of its limit - 300.00 USD of 500.00 USD · … BREACHED … | — |
+
+## 81. A plan's entry type, a missed setup, his exit reason, «پایان روز» (GREEN-3, D-682…D-689) — **PROPOSED, for the owner's ruling**
+
+His own words from the brief of 2026-10-21 and from JOURNAL_REVIEW_FENEFX_96938 are marked so; the rest is his to
+correct. In `shared/card-revisions/labels.ts` (the chips' words, shared with the card history),
+`client/features/entry-type/locale/fa.ts`, `client/features/exit-why/locale/fa.ts`, `client/features/missed-plan/locale/fa.ts`,
+`client/features/day-end/locale/fa.ts`, `client/features/day-review/close/locale/fa.ts`, `client/features/sizing/locale/fa.ts`,
+`client/features/day-rules/locale/fa.ts`, `client/features/accounts/locale/fa.ts` and `client/features/live-guard/locale/fa.ts`.
+**Figures stay Latin** (CLAUDE.md UX rule 5): the brief's «۰.۵R» is written 0.5R in the default warning, and «۲ — ۱ به هدف» is drawn 2 — 1 به هدف.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| labels `entry_type` | the plan form's and the sizing panel's chips, the card's history | SP2L E1 · SP2L E2 · First touch · Second entry (L2/H2) · Breakout pullback · Break & test · Failed breakout · Other | SP2L E1 · SP2L E2 · تاچ اول · ورود دوم (L2/H2) · پولبک بعد از شکست · شکست و تست · شکست ناموفق · دیگر |
+| labels `fields.entry_type` · entry-type `label` · `fromPlan` | the chips' heading, the card's line, a trade's line | Entry type · Entry (its plan) | نوع ورود · ورود (از پلن) |
+| labels `exit_why` | the result form's chips, the card's line, the review | Target · Stop · Break-even stop · Partial · Rule signal · Time stop · News · Fear · Other | حد سود · حد ضرر · سر به سر · بخشی · سیگنال قانون · توقف زمانی · خبر · ترس · دیگر |
+| labels `fields.exit_why` · exit-why `label` | the history, the chips' heading | Exit reason (mine) · Why it closed | دلیل خروج (من) · دلیل خروج |
+| missed-plan `mark` — his words | the open plan's actions | Missed | از دست رفت |
+| missed-plan `missed` · `undo` | the plan's line once marked | Missed at 10:35. · Undo | ساعت 10:35 از دست رفت. · برگرداندن |
+| missed-plan `verdict.*` — «نامعلوم» his | the same line | Would have reached its target · Would have hit its stop · Neither — not filled, or no level touched by the day’s end · Unknown — one bar held both | به هدف می‌رسید · به استاپ می‌خورد · هیچ‌کدام — تا پایان روز پر نشد یا به سطحی نرسید · نامعلوم — هر دو در یک کندل |
+| missed-plan `unread` | the same, no verdict yet | Not read yet | هنوز خوانده نشده |
+| labels `plan_closure.MISSED` — his words | the plan's history, «وضعیت پلن» | Missed | از دست رفت |
+| sizing `gates.dayEnded` — his words | the sizing panel, a ✖ row | ✖ The day is over — ended with «پایان روز» | ✖ روز تمام شده |
+| sizing `gates.missedUrge` — his words | the sizing panel, a ⚠ row for 60 min | ⚠ After a missed setup — an urge to make it back? | ⚠ بعد از ستاپ از دست‌رفته — حس جبران؟ |
+| day-rules default `first_touch_warning` — his words | the sizing panel, a ⚠ row on «تاچ اول» | (his text) | تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند |
+| day-rules `settings.firstTouch*` · `missedUrge*` | Settings → «حساب» → «قوانین روز» | The «first touch» warning · Minutes of «an urge to make it back?» after a missed setup · hints · errors | هشدار ورود «تاچ اول» · دقیقه‌های «حس جبران؟» بعد از ستاپ از دست‌رفته · … |
+| day-end `end` · `title` · `save` — his words | the guard strip's button, the dialog | End the day | پایان روز |
+| day-end `intro` — his review's words | the dialog | Ending the day is a decision, not something that happens. Why? | پایان روز، تصمیم است نه اتفاق. چرا؟ |
+| day-end `reasons.*` | the dialog's chips | Two trades · Mood rule · Time · Urge after a missed setup · Budget · My decision | دو معامله · قانون حال · ساعت · حس جبرانِ ستاپ از دست‌رفته · بودجه · تصمیم خودم |
+| day-end `note` | the dialog's one line | One line (optional) | یک خط (اختیاری) |
+| day-end `ended` · `undo` | the strip once ended | Day ended — Two trades · Undo | روز تمام شد — دو معامله · برگرداندن |
+| day-end `review` · `notEnded` | the review's «پایان روز» row | Day ended by him at 15:10 — Two trades · Not ended with «پایان روز» | روز را ساعت 15:10 تمام کرد — دو معامله · با «پایان روز» تمام نشد |
+| review-close `missed*` — the brief's line | the review, facts v9 | Missed setups: 2 — 1 to target, 1 unknown | ستاپ‌های از دست‌رفته: 2 — 1 به هدف، 1 نامعلوم |
+| review-close `exits` · `byRule` · `emotional` — the brief's two | the same | Exits: Fear ×1 · by rule 3/5 · emotional 1/5 | خروج‌ها: ترس ×1 · خروج طبق قانون 3/5 · خروج احساسی 1/5 |
+| live-guard `missing.exit` | R17's sentence | exit reason | دلیل خروج |
+| accounts `deleteAccount.dayEnds` | the account's delete confirmation | It also deletes 2 ended days. | این کار 2 «پایان روز» را هم حذف می‌کند. |
+| push `R17` (English only) | the phone | XAUUSD 10:28 still to do - exit reason | — |

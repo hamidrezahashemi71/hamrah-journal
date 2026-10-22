@@ -8,6 +8,8 @@ import { SCENARIO_WORDS } from '../../../scenarios/locale/index.ts'
 import { useScenarios } from '../../../scenarios/scenarios.ts'
 import scenarioStyles from '../../../scenarios/Scenario.module.css'
 import { useDayCards } from '../../dayCards.ts'
+import { EntryTypeSchema } from '../../../../../shared/schemas/entry-type.ts'
+import { EntryTypeChips } from '../../../entry-type/EntryTypeChips.tsx'
 import { SetupSelect } from '../trade/review/SetupSelect.tsx'
 import { alternativeChoices, choiceName, type CardChoice, type PlanExtras } from './planExtras.ts'
 
@@ -48,6 +50,7 @@ export function PlanExtrasFields({ cardId, day, definition, extras, errors, onCh
   return (
     <>
       <SetupSelect value={extras.setup} onChange={(setup) => { onChange({ ...extras, setup }) }} />
+      <EntryTypeChips value={EntryTypeSchema.safeParse(extras.entryType).data ?? null} onChange={(entryType) => { onChange({ ...extras, entryType: entryType ?? '' }) }} />
       <fieldset className={scenarioStyles.group} data-scenario-fields>
         <legend className={scenarioStyles.legend}>{words.legend}</legend>
         <div className={scenarioStyles.row}>

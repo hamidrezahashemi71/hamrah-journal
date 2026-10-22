@@ -13,7 +13,7 @@ import styles from './AlertStrip.module.css'
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, prop, ceilings, trades, phone, lookouts, sizing }: {
+export function StripRows({ guard, budget, prop, ceilings, trades, phone, lookouts, dayEnd, sizing }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
   budget: readonly ReactNode[]
   /** The prop firm's two limits (PROP-1, D-650): the notices row's first line, with what floating means as its tooltip. */
@@ -24,6 +24,12 @@ export function StripRows({ guard, budget, prop, ceilings, trades, phone, lookou
   trades: { readonly line: ReactNode; readonly full: boolean } | null
   phone: { readonly reader: string; readonly line: ReactNode } | null
   lookouts: readonly { readonly key: string; readonly line: ReactNode }[]
+  /**
+   * «پایان روز» (GREEN-3 D): today only — the button, or how the day was ended. On the sizing fold's own line, at its
+   * inline end — never in a one-line row (a row is cut with an ellipsis, and a control cut in half cannot be pressed),
+   * and never a line of its own (today would stand taller than any other day, D-569).
+   */
+  dayEnd: ReactNode
   sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
@@ -49,7 +55,10 @@ export function StripRows({ guard, budget, prop, ceilings, trades, phone, lookou
         {notices.map((notice, index) => <span key={index}>{index > 0 ? ' ' : ''}{notice}</span>)}
       </Row>
       {/* The size of the next entry (5L-B2): today, while the guard watches this account. Opened, it is his to close. */}
-      <div className={styles.sizingRow} data-strip-row="sizing">{sizing}</div>
+      <div className={styles.sizingRow} data-strip-row="sizing">
+        {sizing}
+        {dayEnd !== null && dayEnd !== undefined && dayEnd !== false && <div className={styles.dayEnd}>{dayEnd}</div>}
+      </div>
     </>
   )
 }

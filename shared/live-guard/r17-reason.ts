@@ -13,18 +13,21 @@ import type { GuardRule } from './rule.ts'
  * **It fires for an empty reason or an untagged setup** — the two he can do while the trade is open — **and its one
  * sentence names whatever is missing, the plan answer too** (session 6, D-453). An unanswered "did I follow my plan?"
  * alone never fires it: that cannot be answered before the exit, so it would fire on every trade he closes.
+ *
+ * **And since GREEN-3 (D-687) for an exit that says nothing**: a `#result` closing it whose reason is OTHER — his own, or
+ * MetaTrader's when he gave none — with an empty note. 14 of 25 results said OTHER (JOURNAL_REVIEW §5 G6).
  * `missing` holds the parts in a fixed order, joined by `+`.
  *
  * Level 2 — the phone and the Windows notification start there (D-407; the spec's "level 1 + phone" does not exist).
  * Once per position. Silent while automatic recording is switched off: the reminder is for the cards it wrote.
  * A position with no `#trade` in the journal — he deleted it, or it could not be written (R19) — is not asked about.
  */
-export const R17_PARTS = ['reason', 'setup', 'adherence'] as const
+export const R17_PARTS = ['reason', 'setup', 'adherence', 'exit'] as const
 export type R17Part = (typeof R17_PARTS)[number]
 
 /** What a closed trade's card still lacks, in the order the sentence says it. */
 export function missingOf(notes: TradeNotes): R17Part[] {
-  const has: Record<R17Part, boolean> = { reason: notes.has_reason, setup: notes.has_setup, adherence: notes.has_adherence }
+  const has: Record<R17Part, boolean> = { reason: notes.has_reason, setup: notes.has_setup, adherence: notes.has_adherence, exit: notes.has_exit }
   return R17_PARTS.filter((part) => !has[part])
 }
 
@@ -46,7 +49,7 @@ export const r17WriteTheReason: GuardRule = {
       const subject = positionSubject(deal.position_id)
       const trade = facts.trades.get(deal.position_id)
       if (seen.has(deal.position_id) || open.has(subject) || trade === undefined || hasFired(fired, 'R17', subject, 0)) return []
-      if (trade.has_reason && trade.has_setup) return []
+      if (trade.has_reason && trade.has_setup && trade.has_exit) return []
       seen.add(deal.position_id)
       return [{
         rule: 'R17' as const, level: 2 as const, subject, step: 0,

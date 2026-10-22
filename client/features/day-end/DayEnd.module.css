@@ -1,0 +1,42 @@
+/* «پایان روز»: one quiet span in the strip's notices row once ended, and the dialog's short introduction. */
+.ended {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--loss);
+  font-weight: var(--weight-medium);
+}
+
+.intro {
+  margin: 0 0 var(--space-2);
+  font-size: var(--text-sm);
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}
+
+/* The strip's two presses: one line of text high, so the line they share is no taller than the sizing fold's own. */
+.press {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  line-height: inherit;
+  color: var(--text-secondary);
+  text-decoration: underline dotted;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.press:hover:not(:disabled) {
+  color: var(--text-primary);
+}
+
+.press:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

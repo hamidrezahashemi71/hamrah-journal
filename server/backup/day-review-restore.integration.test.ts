@@ -14,6 +14,7 @@ import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { exportJournal, takeBackup } from './export.ts'
 import { restoreBackup, snapshotRoot } from './restore.ts'
 import { newestBackup, readBackupJournal } from './store.ts'
+import { withoutV9 } from '../test-support/older-facts.ts'
 
 /**
  * **The daily reviews across a backup and a restore** (0031, DAY-REVIEW-1, D-541). Both tables cascade with the account
@@ -32,7 +33,7 @@ const NOW = new Date('2026-10-27T10:00:00+03:30')
 const DAY = '2026-10-12'
 const FACTS = dayFacts({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [], closedPlanIds: [],
-  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT,
+  setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT, dayEnd: null,
 })
 
 const reviewOf = (accountId: string, over: Partial<DayReview> = {}): DayReview => ({
@@ -44,7 +45,7 @@ const snapshotOf = (reviewId: string, over: Partial<DayReviewSnapshot> = {}): Da
 })
 
 /** The same day's facts as a v2 snapshot froze them, before the day had its news (WRAP-2). */
-const FACTS_V2 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...FACTS, facts_version: 2, news: undefined, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined }, (key, value: unknown) => (key === 'moves' ? undefined : value))))
+const FACTS_V2 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(FACTS), facts_version: 2, news: undefined, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined }, (key, value: unknown) => (key === 'moves' ? undefined : value))))
 
 /** An account with one review that has been snapshotted twice — first under v2, then under the current version. */
 function journal() {

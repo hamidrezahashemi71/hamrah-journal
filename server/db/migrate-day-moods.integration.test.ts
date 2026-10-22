@@ -5,12 +5,12 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
 import { MIGRATIONS_DIR } from './migrate.ts'
+import { insertCardBefore0043 } from '../test-support/cards-before-0026.ts'
 
 /**
  * **Migration 0038 against a journal that already exists** (FIELD-1F, D-612), and `day_moods`' own guarantees held at
@@ -56,7 +56,7 @@ describe('0038 on a journal that already exists', () => {
 
   it('keeps every account, card and revision as it was, and starts day_moods empty', () => {
     const account = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 }))
-    createCard(journal, makeCard(account.id), { by: 'owner' })
+    insertCardBefore0043(journal, makeCard(account.id))
     const everything = (): unknown[] => [listAccounts(journal), ...['cards', 'card_revisions', 'day_contexts'].map((table) => journal.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())]
     const before = everything()
 

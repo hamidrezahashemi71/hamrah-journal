@@ -20,7 +20,10 @@ import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
 import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { SIZING_WORDS } from './locale/index.ts'
+import type { EntryType } from '../../../shared/schemas/entry-type.ts'
+import { EntryTypeChips } from '../entry-type/EntryTypeChips.tsx'
 import { ceilingCapLines } from './ceilingCapText.ts'
+import { entryGate, type GateRow } from './gates.ts'
 import { LockStops } from './LockStops.tsx'
 import { openRiskCapText } from './openRiskCap.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
@@ -45,9 +48,12 @@ const EXAMPLE_PRICE = 4150
  * symbol at two scales, so a size is only as right as the definition it came from. An account that defines nothing
  * yet is told where to define a symbol, in place of boxes that could price nothing.
  */
-export function SizingPanel({ budget, sizing, prop, propDrawdown = null, instruments, accountName, currency, weights, balanceAtDayStartMinor, gate }: {
+export function SizingPanel({ budget, sizing, prop, propDrawdown = null, instruments, accountName, currency, weights, balanceAtDayStartMinor, gates, firstTouchWarning }: {
   budget: BudgetStatus | null
-  /** Q1's ✖ row above the answer (GREEN-2, D-665), or null. It warns: the size is still given. */ gate: string | null
+  /** Today's gate rows above the answer — Q1 (GREEN-2, D-665), the day ended, the missed-setup urge (GREEN-3). Each warns: the size is still given. */
+  gates: readonly GateRow[]
+  /** His words for a FIRST_TOUCH entry (GREEN-3 A), from his day rules; null while they are not read. */
+  firstTouchWarning: string | null
   /** The prop firm's limits as the guard last measured them: the open-risk limit caps the lots (PROP-1, D-649). */
   prop: PropFigures | null
   /** The firm's two ceilings as the guard last measured them: they cap the lots too (PROP-2, D-678). */
@@ -77,6 +83,8 @@ export function SizingPanel({ budget, sizing, prop, propDrawdown = null, instrum
   const { setups } = useSettingsLists()
   const review = useWords(REVIEW_WORDS)
   const [setup, setSetup] = useState('')
+  // How he means to get in (GREEN-3 A): the panel's own, unstored, like the setup — it asks the FIRST_TOUCH row.
+  const [entryType, setEntryType] = useState<EntryType | null>(null)
   const fixedExitPlan = hasOwnExitPlan(setups, setup === '' ? null : setup)
   const setupRrMinHundredths = setups.find((one) => one.id === setup)?.rr_min_hundredths ?? null
   // w_ctx × w_news — 15c's halving is already in the per-trade limit, so it is shown and not applied (owner's ruling).
@@ -150,7 +158,10 @@ export function SizingPanel({ budget, sizing, prop, propDrawdown = null, instrum
         )}
       </Field>
 
-      {gate !== null && <p className={styles.gate} role="status" data-sizing-gate="Q1">{gate}</p>}
+      <EntryTypeChips value={entryType} onChange={setEntryType} />
+      {[...gates, ...entryGate(entryType, firstTouchWarning, words.gates)].map((row) => (
+        <p key={row.key} className={row.mark === 'shut' ? styles.gate : styles.warn} role="status" data-sizing-gate={row.key}>{row.text}</p>
+      ))}
       {sizing === null ? (
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>
       ) : symbol === '' ? null : (

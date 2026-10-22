@@ -5,6 +5,7 @@ import type { COPY_ORIGIN_COLUMNS } from './card-authorship.ts'
 import { CardRowSchema } from './card.ts'
 import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
+import type { MISSED_COLUMNS } from './missed-facts.ts'
 import { patchOf } from './patch.ts'
 import { ReminderInputSchema } from './reminder.ts'
 
@@ -40,9 +41,10 @@ export const NO_RECORDED_STOPS = {
   copied_from_account: null, copied_from_day: null,
   mfe_price_scaled: null, mae_price_scaled: null, avg_exit_price_scaled: null, excursion_timeframe: null,
   scenario_group_id: null, // a plan joins a group through the scenario route, after it exists (0030)
+  missed_at: null, hypo_outcome: null, hypo_at: null, // a plan is marked missed by its own press, after it exists (0043)
 } as const satisfies Record<
   | (typeof SYNC_ONLY_STOP_COLUMNS)[number] | 'mt5_position_ticket' | 'scenario_group_id' | (typeof EXIT_FACT_COLUMNS)[number]
-  | (typeof COPY_ORIGIN_COLUMNS)[number] | (typeof EXCURSION_COLUMNS)[number], null
+  | (typeof COPY_ORIGIN_COLUMNS)[number] | (typeof EXCURSION_COLUMNS)[number] | (typeof MISSED_COLUMNS)[number], null
 >
 
 /**
@@ -111,6 +113,9 @@ const CARD_REMINDER = { reminder: ReminderInputSchema.nullable().optional() }
  */
 const STAR = { starred: true } as const
 
+/** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
+const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>
+
 export const CreateCardInputSchema = CardRowSchema.omit({
   id: true,
   sort_index: true,
@@ -133,6 +138,7 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   ...COPY_ORIGIN,
   ...EXCURSION,
   ...STAR,
+  ...MISSED,
 }).partial({
   day: true,
   occurred_at: true,
@@ -212,6 +218,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   ...COPY_ORIGIN,
   ...EXCURSION,
   ...STAR,
+  ...MISSED,
 })).extend(CARD_REMINDER)
 
 /**

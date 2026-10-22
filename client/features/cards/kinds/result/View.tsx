@@ -2,6 +2,7 @@ import { netMinor } from '../../../../../shared/money.ts'
 import { CardShell, Money } from '../../../../design/index.ts'
 import { BrokerClock, BrokerCostsLine } from '../../broker-facts/BrokerFacts.tsx'
 import { ExitLine } from '../../broker-facts/ExitFacts.tsx'
+import { ExitWhyLine } from '../../../exit-why/ExitWhy.tsx'
 import { useClosedPart } from '../../broker-facts/exitFacts.ts'
 import { MoodAfterResult } from '../../../day-mood/MoodAfterResult.tsx'
 import { useBalanceVeil } from '../../../day-rules/dayRules.ts'
@@ -55,6 +56,8 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       <BrokerCostsLine facts={card} currency={currency} />
       {/* What it was filled at, and how far from the stop or the target it was — the second derived, never stored (D-462). */}
       <ExitLine card={card} />
+      {/* His reason beside MetaTrader's (GREEN-3 C) — nothing when he gave none. */}
+      <ExitWhyLine card={card} />
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

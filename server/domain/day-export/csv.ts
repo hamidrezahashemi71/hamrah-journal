@@ -5,6 +5,8 @@ import type { AnalysisSource, TradeFactV4 } from '../../../shared/schemas/day-re
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import { getSetup, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
+import type { EntryType } from '../../../shared/schemas/entry-type.ts'
+import { closeCells } from './close-text.ts'
 import { movesCell } from './moves-text.ts'
 import { STAMP_COLUMNS, stampCells } from './stamp-text.ts'
 
@@ -19,6 +21,7 @@ export const CSV_COLUMNS = [
   'tags', 'starred', // FIELD-1D (D-597): his own tags, joined by «، », and ★ as Y/N — appended likewise
   'revisions', // FIELD-1E (D-607): how many saves changed the trade's card after its creation — appended likewise
   ...STAMP_COLUMNS, // GREEN-1 (D-659): what stood behind the entry — appended likewise; his review scripts read the rest
+  'entry_type', 'exit_reason', // GREEN-3 (D-688): its plan's entry type, why its results closed (his, else MetaTrader's)
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -35,6 +38,10 @@ export interface CsvTrade {
   readonly revisions: number
   /** Its entry stamps (GREEN-1) — computed now, as the card shows them; null: none, and seven empty cells. */
   readonly stamps: TradeStamps | null
+  /** Its plan's entry type (GREEN-3) — read through the link, never copied; null: no plan, or none said. */
+  readonly entryType: EntryType | null
+  /** The results that settle it, for why each closed (`exitWhyOf`). */
+  readonly results: readonly Pick<Card, 'exit_why' | 'exit_reason'>[]
 }
 
 /**
@@ -50,7 +57,7 @@ export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups:
   return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 
-function rowOf({ fact, card, priceScale, closedAt, tags, revisions, stamps }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
+function rowOf({ fact, card, priceScale, closedAt, tags, revisions, stamps, entryType, results }: CsvTrade, currency: string, setups: readonly Setup[]): string[] {
   const price = (scaled: number | null): string => (scaled === null || priceScale === null ? '' : formatScaled(scaled, priceScale))
   const hundredths = (value: number | null): string => (value === null ? '' : formatScaled(value, HUNDREDTHS))
   return [
@@ -61,7 +68,7 @@ function rowOf({ fact, card, priceScale, closedAt, tags, revisions, stamps }: Cs
     setupName(setups, fact.setup_id), fact.setup_id === null ? '' : yesNo(fact.setup_inherited), yesNo(fact.from_plan), fact.adherence ?? '',
     fact.mistake_tags.join(' '), sourceText(fact.analysis_source), fact.pyramid_id ?? '', fact.leg_index === null ? '' : String(fact.leg_index),
     movesCell(fact.moves, 'SL'), movesCell(fact.moves, 'TP'), tags.join('، '), yesNo(card.starred === 1),
-    String(revisions), ...stampCells(stamps),
+    String(revisions), ...stampCells(stamps), ...closeCells(entryType, results),
   ]
 }
 

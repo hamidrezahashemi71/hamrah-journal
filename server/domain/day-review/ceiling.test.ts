@@ -6,6 +6,7 @@ import { NO_STAMP_INPUT } from '../../../shared/trade-stamps/stamps.ts'
 import { testId } from '../../test-support/fixtures.ts'
 import { dayFacts, factsDiffer } from './facts.ts'
 import type { DayReviewInput } from './input.ts'
+import { withoutV9 } from '../../test-support/older-facts.ts'
 
 /**
  * **The prop firm's own ceilings in the day's facts** (PROP-2, D-676; v8) — frozen from the day's R15, R30 and R31 rows,
@@ -20,7 +21,7 @@ const DAY = '2026-10-27'
 const input = (alerts: DayReviewInput['alerts']): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [], instruments: [], aiSources: [], alerts, lock: null,
-  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT,
+  settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT, dayEnd: null,
 })
 const alert = (rule: string, time: string, measured: AlertEvent['measured'], subject = ''): AlertEvent => ({
   id: testId('alert'), account_id: testId('acc'), rule, level: 3, subject, step: 0, broker_day: DAY, broker_time: `${DAY}T${time}`, day: DAY,
@@ -60,7 +61,7 @@ describe('an older snapshot, and v8', () => {
 
   it('is no for a v7 snapshot of a day whose ceilings it never held — and refuses a v7 snapshot that carries them', () => {
     const logged = [alert('R31', '14:30:00', { state: 'l2', used_minor: 75_000, limit_bp: 1_200 })]
-    const v7 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...dayFacts(input(logged)), facts_version: 7, ceiling: undefined })))
+    const v7 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(dayFacts(input(logged))), facts_version: 7, ceiling: undefined })))
     expect(v7.facts_version).toBe(7)
     expect(factsDiffer(v7, dayFacts(input(logged)))).toBe(false)
     expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 7 }).success).toBe(false)

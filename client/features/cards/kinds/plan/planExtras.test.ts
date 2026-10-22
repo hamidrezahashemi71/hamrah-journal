@@ -28,7 +28,7 @@ const member = (card: Card, state: ScenarioMember['state'] = 'open'): ScenarioMe
 
 describe('openingExtras', () => {
   it('opens a new plan blank — and with the suggested alternative when it is made from the calculator', () => {
-    expect(openingExtras(undefined, undefined, [], null)).toEqual({ setup: '', label: '', alternativeTo: '', analysis: '' })
+    expect(openingExtras(undefined, undefined, [], null)).toEqual({ setup: '', label: '', alternativeTo: '', analysis: '', entryType: '' })
     expect(openingExtras(undefined, { symbol: 'XAUUSD' }, [], 'the-plan-before').alternativeTo).toBe('the-plan-before')
   })
 
@@ -40,7 +40,7 @@ describe('openingExtras', () => {
     const sell = plan({ setup_id: 'NONE', scenario_label: 'Sell high', scenario_group_id: G, analysis_card_id: '0f1c2f4e-6b7a-4d3e-8a91-00000000aaaa' })
     const buy = plan({ scenario_group_id: G })
     expect(openingExtras(sell, undefined, [member(sell), member(buy)], 'the-plan-before')).toEqual({
-      setup: 'NONE', label: 'Sell high', alternativeTo: buy.id, analysis: '0f1c2f4e-6b7a-4d3e-8a91-00000000aaaa',
+      setup: 'NONE', label: 'Sell high', alternativeTo: buy.id, analysis: '0f1c2f4e-6b7a-4d3e-8a91-00000000aaaa', entryType: '',
     })
     expect(openingExtras(plan(), undefined, [], 'the-plan-before').alternativeTo).toBe('')
   })
@@ -48,18 +48,34 @@ describe('openingExtras', () => {
 
 describe('extraColumns', () => {
   it('stores nothing picked as null, a name trimmed, and a name of only spaces as no name', () => {
-    expect(extraColumns({ setup: '', label: '', alternativeTo: '', analysis: '' })).toEqual({ setup_id: null, scenario_label: null, analysis_card_id: null })
-    expect(extraColumns({ setup: 'SP2L@1.0', label: '  Sell high ', alternativeTo: 'x', analysis: 'a' })).toEqual({ setup_id: 'SP2L@1.0', scenario_label: 'Sell high', analysis_card_id: 'a' })
-    expect(extraColumns({ setup: '', label: '   ', alternativeTo: '', analysis: '' }).scenario_label).toBeNull()
+    expect(extraColumns({ setup: '', label: '', alternativeTo: '', analysis: '', entryType: '' })).toEqual({ setup_id: null, scenario_label: null, analysis_card_id: null, entry_type: null })
+    expect(extraColumns({ setup: 'SP2L@1.0', label: '  Sell high ', alternativeTo: 'x', analysis: 'a', entryType: '' })).toEqual({ setup_id: 'SP2L@1.0', scenario_label: 'Sell high', analysis_card_id: 'a', entry_type: null })
+    expect(extraColumns({ setup: '', label: '   ', alternativeTo: '', analysis: '', entryType: '' }).scenario_label).toBeNull()
   })
 
   it('never sends the alternative as a column: the group is the scenario route’s to write', () => {
-    expect(Object.keys(extraColumns({ setup: '', label: '', alternativeTo: 'x', analysis: '' }))).toEqual(['setup_id', 'scenario_label', 'analysis_card_id'])
+    expect(Object.keys(extraColumns({ setup: '', label: '', alternativeTo: 'x', analysis: '', entryType: '' }))).toEqual(['setup_id', 'scenario_label', 'analysis_card_id', 'entry_type'])
+  })
+})
+
+describe('the entry type (GREEN-3 A)', () => {
+  it('opens a saved plan with its entry type, stores it as the column, and keeps it in a draft', () => {
+    const typed = plan({ entry_type: 'FIRST_TOUCH' })
+    const opened = openingExtras(typed, undefined, [], null)
+    expect(opened.entryType).toBe('FIRST_TOUCH')
+    expect(extraColumns(opened).entry_type).toBe('FIRST_TOUCH')
+    expect(extrasFromDraft(extrasDraft(opened)).entryType).toBe('FIRST_TOUCH')
+  })
+
+  it('stores none chosen — and a word not of the eight — as null, never guessed', () => {
+    const blank = openingExtras(undefined, undefined, [], null)
+    expect(extraColumns(blank).entry_type).toBeNull()
+    expect(extraColumns({ ...blank, entryType: 'SP2L' }).entry_type).toBeNull()
   })
 })
 
 describe('alternativeToSend', () => {
-  const state = (alternativeTo: string) => ({ setup: '', label: '', alternativeTo, analysis: '' })
+  const state = (alternativeTo: string) => ({ setup: '', label: '', alternativeTo, analysis: '', entryType: '' })
 
   it('says nothing when the box is as stored — an ordinary edit makes no second request', () => {
     expect(alternativeToSend(state(''), '')).toBeUndefined()
@@ -75,13 +91,13 @@ describe('alternativeToSend', () => {
 
 describe('a draft', () => {
   it('holds the four and gives them back; a draft from before them gives the blanks', () => {
-    const state = { setup: 'SP2L@1.0', label: 'فروش از سقف', alternativeTo: 'buy', analysis: 'read' }
+    const state = { setup: 'SP2L@1.0', label: 'فروش از سقف', alternativeTo: 'buy', analysis: 'read', entryType: '' }
     expect(extrasFromDraft(extrasDraft(state))).toEqual(state)
-    expect(extrasFromDraft({ body: 'An old draft.', symbol: 'XAUUSD' })).toEqual({ setup: '', label: '', alternativeTo: '', analysis: '' })
+    expect(extrasFromDraft({ body: 'An old draft.', symbol: 'XAUUSD' })).toEqual({ setup: '', label: '', alternativeTo: '', analysis: '', entryType: '' })
   })
 
   it('keeps its keys apart from a position’s and a review’s', () => {
-    expect(Object.keys(extrasDraft({ setup: '', label: '', alternativeTo: '', analysis: '' }))).toEqual(['planSetup', 'scenarioLabel', 'alternativeTo', 'analysis'])
+    expect(Object.keys(extrasDraft({ setup: '', label: '', alternativeTo: '', analysis: '', entryType: '' }))).toEqual(['planSetup', 'scenarioLabel', 'alternativeTo', 'analysis', 'entryType'])
   })
 })
 

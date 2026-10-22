@@ -55,6 +55,12 @@ export interface CardViewProps {
    */
   closure?: React.ReactNode
   /**
+   * **A press about how an open plan ends, in its body** (GREEN-3 B: «از دست رفت») — built by the list for an open plan,
+   * placed by the kind under its position. In the body, not the header: the header's actions keep Delete in one corner
+   * on every card (D-362), and a fourth extra action there wrapped it.
+   */
+  offer?: React.ReactNode
+  /**
    * Whether the row is folded and what stays when it is (14c) — built by the list, handed straight to `CardShell`.
    * Threaded like `actions`: the View places it and never reads it.
    */

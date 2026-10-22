@@ -6,13 +6,13 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { SESSION_IDS } from '../../shared/sessions/sessions.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
 import { listSessionNotes, saveSessionNote } from '../repository/session-notes.ts'
 import { makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { openDb, type Db } from './connection.ts'
 import { MIGRATIONS_DIR } from './migrate.ts'
+import { insertCardBefore0043 } from '../test-support/cards-before-0026.ts'
 
 /**
  * **Migration 0039 against a journal that already exists** (FIELD-3, D-637), and `session_notes`' own guarantees held at
@@ -54,7 +54,7 @@ describe('0039 on a journal that already exists', () => {
 
   it('keeps every account and card as it was, and starts session_notes empty', () => {
     const account = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 }))
-    createCard(journal, makeCard(account.id), { by: 'owner' })
+    insertCardBefore0043(journal, makeCard(account.id))
     const everything = (): unknown[] => [listAccounts(journal), ...['cards', 'card_revisions', 'day_moods'].map((table) => journal.prepare(`SELECT * FROM ${table} ORDER BY rowid`).all())]
     const before = everything()
 

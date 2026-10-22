@@ -12,6 +12,7 @@ import {
 import { createCardImage } from './card-images.ts'
 import { createCard } from './cards.ts'
 import { addDayContext } from './day-contexts.ts'
+import { addDayEnd } from './day-ends.ts'
 import { addDayMood } from './day-moods.ts'
 import { deleteCard as softDeleteCard } from './deleted-cards.ts'
 import { setReminderOfCard, writeReminder } from './reminders.ts'
@@ -335,7 +336,7 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard, { by: 'owner' })
     createCardImage(temp.db, makeImage(otherCard.id), { by: 'owner' })
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3, moods: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3, moods: 0, day_ends: 0 })
   })
 
   /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
@@ -398,10 +399,23 @@ describe('countAccountChildren', () => {
     expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ moods: 1 })
   })
 
+  it('counts every day he ended, and none of another’s (GREEN-3 D, rule 6)', () => {
+    const [mine, theirs] = [makeAccount(), makeAccount()]
+    createAccount(temp.db, mine)
+    createAccount(temp.db, theirs)
+    const end = (accountId: string, day: string) => addDayEnd(temp.db, { id: testId('end'), account_id: accountId, broker_day: day, ended_at: `${day}T08:00:00.000Z`, ended_by: 'MANUAL', end_note: null })
+    end(mine.id, '2026-10-20')
+    end(mine.id, '2026-10-21')
+    end(theirs.id, '2026-10-21')
+    expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ day_ends: 2 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ day_ends: 2 })
+    expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ day_ends: 1 })
+  })
+
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0, moods: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0, moods: 0, day_ends: 0 })
   })
 })
 

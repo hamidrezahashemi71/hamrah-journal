@@ -11,6 +11,7 @@ import { clockTimeSeconds } from '../cards/time.ts'
 import { clockOf, historyLine } from '../day-context/history.ts'
 import { DAY_CONTEXT_WORDS } from '../day-context/locale/index.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
+import { ReviewClose } from './close/ReviewClose.tsx'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
 
@@ -137,6 +138,9 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
           {words.accuracyLine(row.plans_n, row.filled_n, row.target_n, row.stop_n, row.undecided_n)}
         </Row>
       ))}
+
+      {/* v9 (GREEN-3) froze the missed setups, the exits by why, and how the day ended; an older snapshot has no rows. */}
+      <ReviewClose facts={facts} />
 
       {trades.n > 0 && <Row label={words.time}>{time.window === null ? words.noHours : words.timeLine(time.inside_n, time.outside_n)}</Row>}
     </dl>

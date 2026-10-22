@@ -1,0 +1,40 @@
+/*
+ * A row of chips that wraps: compact, scannable (UX rule 9), the pressed one raised and filled. Tokens only.
+ */
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.chip {
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--text-xs);
+  padding: 2px var(--space-2);
+  cursor: pointer;
+}
+
+.chip:hover:not(:disabled) {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+.chip:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.chip:disabled {
+  cursor: default;
+}
+
+.chip[aria-pressed='true'] {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+  background: var(--bg-raised);
+  border-color: var(--text-secondary);
+}

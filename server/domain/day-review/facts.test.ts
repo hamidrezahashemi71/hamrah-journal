@@ -11,6 +11,7 @@ import { dayFacts, factsDiffer } from './facts.ts'
 import type { DayReviewInput } from './input.ts'
 import { planOutcome } from './plans.ts'
 import { checklistState } from './trades.ts'
+import { withoutV9 } from '../../test-support/older-facts.ts'
 
 const ACCOUNT = testId('account')
 const DAY = '2026-10-12'
@@ -25,7 +26,7 @@ const setup = (id: string, items: readonly string[]): Setup => ({
 const input = (over: Partial<DayReviewInput> = {}): DayReviewInput => ({
   day: DAY, cards: [], settling: [], recorded: [], recordedSettling: [], firstLegs: [], linkedPlans: [], analyses: [], members: [],
   closedPlanIds: [], setups: [setup('SP2L@1.0', ['1', '2'])], instruments: [GOLD] as unknown as DayReviewInput['instruments'], aiSources: [],
-  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT, ...over,
+  alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null }, contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {}, stamps: NO_STAMP_INPUT, dayEnd: null, ...over,
 })
 
 const trade = (over: Partial<Card> = {}): Card => makeTradeCard(ACCOUNT, { day: DAY, ...over })
@@ -228,12 +229,12 @@ describe('whether a day has changed since its snapshot', () => {
   const one = trade({ plan_adherence: 'YES', mt5_position_ticket: 'POSITION:14178684' })
   const frozen = dayFacts(input({ cards: [one] }))
   /** The facts as a version before v4 held them: no `moves` on any row (STOP-HIST-1), and no `mood` (FIELD-1F, v5). */
-  const beforeMoves = JSON.parse(JSON.stringify(frozen, (key, value: unknown) => (key === 'moves' || key === 'mood' || key === 'prop' || key === 'entry' || key === 'ceiling' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
+  const beforeMoves = JSON.parse(JSON.stringify(withoutV9(frozen), (key, value: unknown) => (key === 'moves' || key === 'mood' || key === 'prop' || key === 'entry' || key === 'ceiling' ? undefined : value))) as Omit<typeof frozen, 'facts_version'>
   /** The facts as v4 held them: the moves, and no `mood`. */
-  const beforeMood = JSON.parse(JSON.stringify({ ...frozen, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })) as Omit<typeof frozen, 'facts_version'>
+  const beforeMood = JSON.parse(JSON.stringify({ ...withoutV9(frozen), mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })) as Omit<typeof frozen, 'facts_version'>
 
   it('is no for the same day computed again, whatever order its keys come in', () => {
-    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, prop: frozen.prop, entry: frozen.entry, ceiling: frozen.ceiling, facts_version: frozen.facts_version })) as typeof frozen
+    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, prop: frozen.prop, entry: frozen.entry, ceiling: frozen.ceiling, missed: frozen.missed, exits: frozen.exits, day_end: frozen.day_end, facts_version: frozen.facts_version })) as typeof frozen
     expect(factsDiffer(frozen, dayFacts(input({ cards: [one] })))).toBe(false)
     expect(factsDiffer(frozen, reordered)).toBe(false)
   })
@@ -271,7 +272,7 @@ describe('whether a day has changed since its snapshot', () => {
 
   /** PROP-1 (D-648): a v5 snapshot, stored before the day had its prop facts, is compared with what v5 held. */
   it('is no for a v5 snapshot of the same day — and refuses a v5 snapshot that carries prop facts', () => {
-    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...frozen, facts_version: 5, prop: undefined, entry: undefined, ceiling: undefined })))
+    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(frozen), facts_version: 5, prop: undefined, entry: undefined, ceiling: undefined })))
     expect(v5.facts_version).toBe(5)
     expect(factsDiffer(v5, dayFacts(input({ cards: [one] })))).toBe(false)
     expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 5 }).success).toBe(false)
@@ -306,7 +307,7 @@ describe('whether a day has changed since its snapshot', () => {
     const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
-    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(8)
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(9)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {

@@ -1,0 +1,29 @@
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * `FARSI_COPY_REVIEW.md` §81 — PROPOSED, for the owner's ruling (GREEN-3). «پایان روز» and «پایان روز، تصمیم است نه اتفاق»
+ * are his review's words (JOURNAL_REVIEW §1 rule 4).
+ */
+const fa: Words<typeof en> = {
+  end: 'پایان روز',
+  title: 'پایان روز',
+  intro: 'پایان روز، تصمیم است نه اتفاق. چرا؟',
+  reason: 'چرا',
+  reasons: {
+    TWO_TRADES: 'دو معامله',
+    MOOD_GATE: 'قانون حال',
+    TIME: 'ساعت',
+    MISSED_URGE: 'حس جبرانِ ستاپ از دست‌رفته',
+    BUDGET: 'بودجه',
+    MANUAL: 'تصمیم خودم',
+  },
+  note: 'یک خط (اختیاری)',
+  save: 'پایان روز',
+  ended: (reason: string): string => `روز تمام شد — ${reason}`,
+  undo: 'برگرداندن',
+  review: (reason: string, time: string): string => `روز را ساعت ${time} تمام کرد — ${reason}`,
+  notEnded: 'با «پایان روز» تمام نشد',
+}
+
+export default fa

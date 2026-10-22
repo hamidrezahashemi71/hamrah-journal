@@ -4,6 +4,7 @@ import { CardSchema, type Card } from '../../shared/schemas/card.ts'
 import { SYNC_ONLY_STOP_COLUMNS, type UpdateCardInput } from '../../shared/schemas/card-input.ts'
 import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
+import { MISSED_COLUMNS, VERDICT_INPUTS } from '../../shared/schemas/missed-facts.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
@@ -45,13 +46,15 @@ import { visible } from './card-visibility.ts'
  *
  * `starred` is out since 0036 (FIELD-1D, D-594): only `card-star.ts` writes it, and never as a card edit.
  *
+ * `missed_at`, `hypo_outcome`, `hypo_at` are out since 0043 (GREEN-3): only `plan-missed.ts` writes them.
+ *
  * `kind` is out as well, since 11c′ (D-112). It used to stay in "because the DDL allows it; nothing in
  * the app offers it" — which is exactly the caller-property argument above. `data-integrity-reviewer`
  * showed what it cost once links exist: a plan patched to TRADE or NOTE left its recorded trades
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred']
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', ...MISSED_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -226,13 +229,17 @@ export function updateCard(
   const writable = Object.fromEntries(
     Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
   )
-  const next = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
+  const parsed = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
+  // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
+  const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])
+  const next = stale ? { ...parsed, hypo_outcome: null, hypo_at: null } : parsed
   assertSettingsKnown(db, next)
   // The one link a patch may move (0030): judged when it moves, against a live card. One left as it was is not re-judged.
   if (next.analysis_card_id !== current.analysis_card_id) assertDrawnAllowed(db, next, 'live')
 
   db.transaction(() => {
     db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
+    if (stale) db.prepare(`UPDATE cards SET hypo_outcome = NULL, hypo_at = NULL WHERE id = ? AND ${visible('live')}`).run(id)
     appendRevision(db, { card: next, written, at: updatedAt, before: current })
   })()
 

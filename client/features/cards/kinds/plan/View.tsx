@@ -1,5 +1,6 @@
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { CardShell } from '../../../../design/index.ts'
+import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
 import { ScenarioLine } from '../../../scenarios/ScenarioLine.tsx'
 import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
@@ -25,7 +26,7 @@ import styles from '../shared.module.css'
  * Between the two, while the order is still his to place, the order strip (WRAP-1 item 4b): the figures in MetaTrader's
  * order, each a copy target.
  */
-export function PlanView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, closure }: CardViewProps) {
+export function PlanView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, closure, offer }: CardViewProps) {
   const review = useWords(REVIEW_WORDS)
   const { setups } = useSettingsLists()
   return (
@@ -51,8 +52,11 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
       {/* The order still to be typed into MetaTrader (WRAP-1 item 4b): a plan it holds no ticket for, and not closed. */}
       {card.mt5_ticket === null && closure === undefined && <OrderStrip card={card} instruments={instruments} />}
       {card.setup_id !== null && <p className={styles.fact} dir="auto" data-plan-setup={card.setup_id}>{review.line.setup(setupName(card.setup_id, review, setups))}</p>}
+      {/* How he means to get in (GREEN-3 A) — the mechanism; the setup above is the context. */}
+      <EntryTypeLine card={card} />
       <ScenarioLine card={card} />
       {closure}
+      {offer !== undefined && <p className={styles.fact} data-plan-offer>{offer}</p>}
       {card.body !== '' && (
         <p className={styles.body} dir="auto" data-prose>
           {card.body}

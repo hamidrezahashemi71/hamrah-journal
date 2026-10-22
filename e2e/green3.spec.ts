@@ -1,0 +1,86 @@
+import { expect, test, type Page, type Route } from '@playwright/test'
+
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import type { GuardStatus } from '../shared/live-guard/status.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import { accountByApi, openDayOf } from './account-api.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
+import { unfoldAll } from './helpers.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+
+/**
+ * **GREEN-3 on screen** (D-682…D-688). The rules are the server's and the shared code's, held by their tests (the
+ * verdict, the urge window, R17, the facts); this spec holds the screen:
+ *
+ * - «Missed» on an open plan marks it — the plan says so, with no verdict while there are no bars (this run has no
+ *   connector), and stops offering «Missed»; «Undo» puts it back.
+ * - «End the day» in the guard strip asks why, ends the day, and the sizing panel shows ✖ «The day is over» above an
+ *   answer still given; «first touch» in the panel adds his FIRST_TOUCH warning; «Undo» takes the end back.
+ *
+ * Red-proofs, each against this file alone: the missed line drawn without the mark; the DAY_END row not raised after
+ * the end — each turned a case below red.
+ */
+// English, with the harness's two pins: the mood picker stays shut and the balance unveiled (`harness-pins.ts`).
+test.use({ storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS] }] } })
+
+const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+
+/** The guard watching this account, today — what the strip and the sizing panel read (as `day-rules.spec.ts`). */
+async function answerGuard(page: Page, accountId: string, day: string): Promise<void> {
+  const guard: GuardStatus = {
+    state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day, trades: { n: 0, max: 5 },
+    unavailable: [], unpriced: [], scale_differs: [], no_recorder: ['R16'],
+    budget: { budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 }, lock: null },
+    sizing: { per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {} },
+    prop: null, day_pnl_minor: 0, balance_at_day_start_minor: 10_000_000, reader: 'never', recorded_at: null, moves_at: null,
+    calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
+  }
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
+}
+
+test('«Missed» marks an open plan, says no verdict without bars, and «Undo» puts it back', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Missed (${testInfo.project.name})`, NO_RULES)
+  const plan = await postCard(page, {
+    account_id: accountId, kind: 'PLAN', day: today, occurred_at: `${today}T10:28:00+03:30`, timeframe: 'M5', body: 'sell the retest',
+    symbol: 'XAUUSD', direction: 'SHORT', entry_price_scaled: 416_000, stop_price_scaled: 416_500, target_price_scaled: 415_000, entry_type: 'FIRST_TOUCH',
+  })
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const card = page.locator(`[data-card-id="${plan.id}"]`)
+  await expect(card.locator('[data-entry-type="FIRST_TOUCH"]')).toHaveText('Entry type: First touch')
+
+  await card.locator('[data-missed-mark]').click()
+  await expect(card.locator('[data-plan-missed="UNREAD"]').first()).toContainText('Not read yet')
+  await expect(card.locator('[data-missed-mark]')).toHaveCount(0)
+
+  await card.locator('[data-missed-undo]').first().click()
+  await expect(card.locator('[data-plan-missed]')).toHaveCount(0)
+  await expect(card.locator('[data-missed-mark]')).toBeVisible()
+})
+
+test('«End the day» ends it, the sizing panel says so above a size still given, and «Undo» takes it back', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Day end (${testInfo.project.name})`, NO_RULES)
+  await answerGuard(page, accountId, today)
+  await openDayOf(page, accountId, today)
+
+  await page.locator('[data-day-end]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-day-end-save]')).toBeDisabled()
+  await dialog.locator('[data-chips="day-end"] [data-chip="TWO_TRADES"]').click()
+  await dialog.locator('[data-day-end-note]').fill('two clean executions')
+  await dialog.locator('[data-day-end-save]').click()
+  await expect(page.locator('[data-day-ended="TWO_TRADES"]')).toContainText('Day ended — Two trades')
+
+  const panel = page.locator('[data-sizing]')
+  await panel.locator('summary').click()
+  await expect(panel.locator('[data-sizing-gate="DAY_END"]')).toHaveText('✖ The day is over — ended with «پایان روز»')
+  await expect(panel.locator('[data-sizing-gate="FIRST_TOUCH"]')).toHaveCount(0)
+  await panel.locator('[data-chips="entry-type"] [data-chip="FIRST_TOUCH"]').click()
+  await expect(panel.locator('[data-sizing-gate="FIRST_TOUCH"]')).toHaveText('⚠ تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند')
+
+  await page.locator('[data-day-end-undo]').click()
+  await expect(page.locator('[data-day-end]')).toBeVisible()
+  await expect(panel.locator('[data-sizing-gate="DAY_END"]')).toHaveCount(0)
+})

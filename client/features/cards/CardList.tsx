@@ -10,6 +10,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { CardHistory } from '../card-history/CardHistory.tsx'
 import { shortDayLabel } from '../journal/month.ts'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
+import { MissedButton, MissedLine } from '../missed-plan/MissedPlan.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
@@ -119,7 +120,9 @@ export function CardList({
           const recordsAs = recordable.has(card.id) ? kindRecordedFrom(card.kind) : null
           const closed = closures.find((one) => one.card_id === card.id)
           // Read by scanning (UX rule 9): a closed plan says so folded too — the summary while folded, the body while open.
-          const closure = closed === undefined ? undefined : <ClosureLine closure={closed} onChanged={onClosureChange} />
+          // A plan he marked «از دست رفت» (GREEN-3) says so in the same slot: one plan has one ending, never both.
+          const closure = closed !== undefined ? <ClosureLine closure={closed} onChanged={onClosureChange} />
+            : card.missed_at !== null ? <MissedLine card={card} onChanged={onClosureChange} /> : undefined
           const edits = revisionCounts?.[card.id] ?? 0
 
           return (
@@ -145,6 +148,8 @@ export function CardList({
                 // Built here, placed by the kind — the same threading as `actions` (D-040).
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
                 closure={closure}
+                // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
+                offer={recordsAs !== null ? <MissedButton cardId={card.id} onChanged={onClosureChange} /> : undefined}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },

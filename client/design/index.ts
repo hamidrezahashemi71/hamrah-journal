@@ -5,6 +5,7 @@
 export { Arrow } from './Arrow.tsx'
 export { BarSlotProvider, BelowBar } from './BelowBar.tsx'
 export { Button, type ButtonSize, type ButtonVariant } from './Button.tsx'
+export { ChipGroup, type Chip } from './ChipGroup.tsx'
 export { CardShell, type CardFold, type CardMarks } from './CardShell.tsx'
 export { Dialog } from './Dialog.tsx'
 export { DisclosureButton, RecentChanges, type ChangeRow } from './RecentChanges.tsx'

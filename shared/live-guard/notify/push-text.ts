@@ -59,8 +59,8 @@ function figures(alert: PushAlert, currency: string) {
 
 type Say = (alert: PushAlert, read: ReturnType<typeof figures>) => string
 
-/** R17's parts as the phone reads them (session 6): the same three the screen names, in English as every push is. */
-const R17_PUSH_PARTS = { reason: 'reason', setup: 'setup', adherence: 'plan answer' } as const
+/** R17's parts as the phone reads them (session 6; `exit` GREEN-3): the ones the screen names, in English as every push is. */
+const R17_PUSH_PARTS = { reason: 'reason', setup: 'setup', adherence: 'plan answer', exit: 'exit reason' } as const
 
 const SENTENCES: Record<RuleId, Say> = {
   R1: (alert, read) => `daily loss at ${String(alert.step)}% of your limit - ${read.money('day_pnl_minor')} of ${read.money('limit_minor')}`,

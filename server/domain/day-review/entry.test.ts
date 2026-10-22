@@ -8,6 +8,7 @@ import { makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../../tes
 import { lowerMedian } from './entry.ts'
 import { dayFacts, factsDiffer } from './facts.ts'
 import { isTrade, type DayReviewInput } from './input.ts'
+import { withoutV9 } from '../../test-support/older-facts.ts'
 
 /**
  * v7's `entry` (GREEN-1, D-658): the day's trades' stamps, counted. The broker runs at UTC+3: broker 15:21 is 12:21Z.
@@ -28,6 +29,7 @@ const input = (cards: Card[], over: Partial<StampInput> = {}): DayReviewInput =>
   setups: [], instruments: [], aiSources: [], alerts: [], lock: null, settings: { allowed_from_minute: null, allowed_to_minute: null },
   contexts: [], moods: [], news: { state: 'unknown' }, levelMoves: {},
   stamps: { ...NO_STAMP_INPUT, trades: cards.filter(isTrade), ...over },
+  dayEnd: null,
 })
 
 describe('the lower median', () => {
@@ -76,7 +78,7 @@ describe('an older snapshot, and v7', () => {
   const frozen = dayFacts(input([one]))
 
   it('is no for a v6 snapshot of the same day, a mood set since too — and refuses a v6 snapshot that carries entry facts', () => {
-    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...frozen, facts_version: 6, entry: undefined, ceiling: undefined })))
+    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...withoutV9(frozen), facts_version: 6, entry: undefined, ceiling: undefined })))
     expect(v6.facts_version).toBe(6)
     const moods = [{ account_id: ACCOUNT, broker_day: DAY, at: instantOf('2026-10-20T09:00:00'), mood: 'TIRED' as const }]
     expect(factsDiffer(v6, dayFacts(input([one], { moods })))).toBe(false)

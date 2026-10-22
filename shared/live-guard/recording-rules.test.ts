@@ -18,8 +18,8 @@ import { DAY_START, deal, facts, firedFrom, NOON, position } from './test-facts.
 const OPENED = NOON - 3_600
 const opening = deal({ entry: 'IN', position_id: 7, ticket: 'DEAL:70', commission_minor: -35, broker_time_unix: OPENED })
 const closing = (more: Parameters<typeof deal>[0] = { entry: 'OUT' }) => deal({ position_id: 7, deal_type: 'SELL', profit_minor: 1_000, commission_minor: -35, broker_time_unix: NOON - 600, ...more })
-const card = (more: { has_reason?: boolean; has_setup?: boolean; has_adherence?: boolean } = {}) =>
-  new Map([[7, { opened_broker_time_unix: OPENED, has_reason: false, has_setup: false, has_adherence: false, ...more }]])
+const card = (more: { has_reason?: boolean; has_setup?: boolean; has_adherence?: boolean; has_exit?: boolean } = {}) =>
+  new Map([[7, { opened_broker_time_unix: OPENED, has_reason: false, has_setup: false, has_adherence: false, has_exit: true, ...more }]])
 const noReason = card({ has_setup: true, has_adherence: true })
 const RECORDING = { auto_record: 1 as const }
 const r17 = (given: ReturnType<typeof facts>, fired = firedFrom([])) => evaluate(given, fired).alerts.filter((alert) => alert.rule === 'R17')
@@ -38,6 +38,14 @@ describe('R17 — the reason for a trade that is over', () => {
     expect(missing(card({ has_reason: true }))).toEqual(['setup+adherence'])
     expect(missing(card({ has_setup: true }))).toEqual(['reason+adherence'])
     expect(missing(card())).toEqual(['reason+setup+adherence'])
+  })
+
+  /** GREEN-3 (D-687): a result that says only OTHER, with nothing written, is an exit he has not explained. */
+  it('asks for an exit that says only OTHER with an empty note, alone or with the rest — and names it last', () => {
+    const missing = (trades: ReturnType<typeof card>) => r17(facts({ deals: [opening, closing()], trades, settings: RECORDING })).map((alert) => alert.measured.missing)
+    expect(missing(card({ has_reason: true, has_setup: true, has_adherence: true, has_exit: false }))).toEqual(['exit'])
+    expect(missing(card({ has_reason: true, has_setup: true, has_exit: false }))).toEqual(['adherence+exit'])
+    expect(missing(card({ has_exit: false }))).toEqual(['reason+setup+adherence+exit'])
   })
 
   it('never fires for an unanswered plan question alone: it cannot be answered before the exit', () => {

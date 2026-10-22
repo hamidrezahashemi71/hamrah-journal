@@ -5,6 +5,7 @@ import { formatMinorForInput } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { DayContext } from '../../../shared/schemas/day-context.ts'
+import type { DayEnd } from '../../../shared/schemas/day-end.ts'
 import type { DayMood } from '../../../shared/schemas/day-mood.ts'
 import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
@@ -12,6 +13,7 @@ import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { setupName, sourceText } from './csv.ts'
+import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
 import { historyLines } from './history-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
@@ -51,6 +53,10 @@ export interface DayExport {
   /** Each trade's entry stamps, by card id — computed now, as the cards' own line is (GREEN-1, D-659). */
   readonly stamps: Readonly<Record<string, TradeStamps>>
   readonly localTime: (at: string) => string
+  /** «پایان روز» on this day, read now (GREEN-3, D-683). */
+  readonly dayEnd: DayEnd | null
+  /** The plans whose state is `missed` now — the facts' reading, never the column alone (GREEN-3). */
+  readonly missedIds: ReadonlySet<string>
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
@@ -82,6 +88,7 @@ export function dayMarkdown(input: DayExport): string {
     '',
     ...contextSection(input.contexts, input.localTime),
     ...moodSection(input.moods, input.localTime),
+    ...closeSections(input.cards, input.missedIds, input.dayEnd, input.localTime), // GREEN-3
     ...reviewSection(input),
     '## Cards, in time order',
     '',
@@ -155,6 +162,7 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     ...moodFactLines(facts), // v5 (FIELD-1F)
     ...propFactLines(facts, currency), // v6 (PROP-1)
     ...entryFactLines(facts), // v7 (GREEN-1)
+    ...closeFactLines(facts), // v9 (GREEN-3)
   ]
 }
 
@@ -209,6 +217,7 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...(card.mistake_tags === null ? [] : [`Mistake tags: ${card.mistake_tags.join(', ')}`]),
     ...(settles && net !== null ? [`Net: ${formatMinorForInput(net)} ${input.currency}`] : []),
     ...(card.exit_price_scaled === null || card.exit_price_scale === null ? [] : [`Exit price: ${formatScaled(card.exit_price_scaled, card.exit_price_scale)}${card.exit_reason === null ? '' : ` (${card.exit_reason})`}`]),
+    ...closeCardFacts(card, plan, input.missedIds), // GREEN-3: entry type, missed and its verdict, his exit reason
   ]
 }
 

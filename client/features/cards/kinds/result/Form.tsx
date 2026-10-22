@@ -2,6 +2,7 @@ import { useId, useState } from 'react'
 
 import { formatMinorForInput, parseMoneyToMinor } from '../../../../../shared/money.ts'
 import { useWords } from '../../../../app/locale/useWords.ts'
+import { ExitWhyChips, exitWhyColumn, openingExitWhy } from '../../../exit-why/ExitWhy.tsx'
 import { BrokerFactsReadout } from '../../broker-facts/BrokerFacts.tsx'
 import { BodyField, MoneyField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
@@ -39,6 +40,8 @@ export function ResultForm({
   const [body, setBody] = useState(card?.body ?? '')
   const [profit, setProfit] = useState(() => seedAmount(card?.profit_minor))
   const [loss, setLoss] = useState(() => seedAmount(card?.loss_minor))
+  // GREEN-3 C (D-682): why he closed it — held as the chip's word, `''` for none, so a draft keeps it.
+  const [exitWhy, setExitWhy] = useState(() => openingExitWhy(card))
   const [errors, setErrors] = useState<Record<string, string>>({})
   const words = useWords(CARDS_WORDS)
   const netId = useId()
@@ -57,7 +60,7 @@ export function ResultForm({
       return null
     }
 
-    const payload = { body, profit_minor: amountOf(profit), loss_minor: amountOf(loss) }
+    const payload = { body, profit_minor: amountOf(profit), loss_minor: amountOf(loss), exit_why: exitWhyColumn(exitWhy) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -82,16 +85,18 @@ export function ResultForm({
        * question: what comes back is what he typed, half-finished (`125.`) included.
        */
       draftKey={draftKey}
-      draftValues={{ body, profit, loss }}
+      draftValues={{ body, profit, loss, exitWhy }}
       baselineValues={{
         body: card?.body ?? '',
         profit: seedAmount(card?.profit_minor),
         loss: seedAmount(card?.loss_minor),
+        exitWhy: openingExitWhy(card),
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setProfit(values.profit ?? '')
         setLoss(values.loss ?? '')
+        setExitWhy(values.exitWhy ?? openingExitWhy(card))
       }}
     >
       <div className={styles.money}>
@@ -117,6 +122,7 @@ export function ResultForm({
       </p>
       {/* What the closing deal said, on a result the day sync wrote (23B-1d) — shown, never a box. */}
       <BrokerFactsReadout facts={card} currency={currency} />
+      <ExitWhyChips value={exitWhy} onChange={setExitWhy} />
 
       <BodyField
         value={body}

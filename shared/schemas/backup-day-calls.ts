@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { contextIssues } from './backup-reviews.ts'
 import { DayContextSchema, type DayContext } from './day-context.ts'
+import { DayEndSchema, type DayEnd } from './day-end.ts'
 import { DayMoodSchema, type DayMood } from './day-mood.ts'
 
 /** One problem, as `ctx.addIssue` takes it — `backup-guard.ts`'s shape. */
@@ -26,6 +27,8 @@ export const DAY_CALLS_BACKUP_SHAPE = {
    * before 0038 holds none, and the journal is replaced as it was.
    */
   day_moods: z.array(DayMoodSchema).optional(),
+  /** **The days he ended** (0043, GREEN-3 D): optional likewise, cascading with the account. A file from before 0043 holds none. */
+  day_ends: z.array(DayEndSchema).optional(),
 }
 
 /** The moods, judged before a restore touches anything: an id once (the primary key), each of an account the file holds. */
@@ -42,7 +45,28 @@ export function moodIssues(moods: readonly DayMood[], accountIds: ReadonlySet<st
   return issues
 }
 
-/** Both lists' issues — 0033's `contextIssues` and 0038's `moodIssues`. */
-export function dayCallIssues(backup: { readonly day_contexts?: readonly DayContext[] | undefined; readonly day_moods?: readonly DayMood[] | undefined }, accountIds: ReadonlySet<string>): Issue[] {
-  return [...contextIssues(backup.day_contexts ?? [], accountIds), ...moodIssues(backup.day_moods ?? [], accountIds)]
+/** The ended days, judged likewise: an id once, one per account and day (the UNIQUE), each of an account the file holds. */
+export function dayEndIssues(ends: readonly DayEnd[], accountIds: ReadonlySet<string>): Issue[] {
+  const issues: Issue[] = []
+  const ids = new Set<string>()
+  const days = new Set<string>()
+  ends.forEach((end, index) => {
+    if (ids.has(end.id)) issues.push({ path: ['day_ends', index, 'id'], message: `day_ends contains ${end.id} twice — this backup is damaged` })
+    ids.add(end.id)
+    const day = `${end.account_id} ${end.broker_day}`
+    if (days.has(day)) issues.push({ path: ['day_ends', index, 'broker_day'], message: `${end.broker_day} is ended twice for one account — this backup is damaged` })
+    days.add(day)
+    if (!accountIds.has(end.account_id)) {
+      issues.push({ path: ['day_ends', index, 'account_id'], message: `the end of ${end.broker_day} belongs to account ${end.account_id}, which is not in this backup` })
+    }
+  })
+  return issues
+}
+
+/** Every list's issues — 0033's `contextIssues`, 0038's `moodIssues` and 0043's `dayEndIssues`. */
+export function dayCallIssues(
+  backup: { readonly day_contexts?: readonly DayContext[] | undefined; readonly day_moods?: readonly DayMood[] | undefined; readonly day_ends?: readonly DayEnd[] | undefined },
+  accountIds: ReadonlySet<string>,
+): Issue[] {
+  return [...contextIssues(backup.day_contexts ?? [], accountIds), ...moodIssues(backup.day_moods ?? [], accountIds), ...dayEndIssues(backup.day_ends ?? [], accountIds)]
 }

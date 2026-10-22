@@ -74,8 +74,11 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
   const trades: CsvTrade[] = facts.trades.rows.flatMap((fact) => {
     const card = input.cards.find((one) => one.id === fact.card_id)
     if (card === undefined) return []
-    const closedAt = input.settling.filter((one) => one.settles_card_id === card.id).at(-1)?.occurred_at ?? null
-    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null }]
+    const results = input.settling.filter((one) => one.settles_card_id === card.id)
+    const closedAt = results.at(-1)?.occurred_at ?? null
+    // GREEN-3 (D-688): its plan's entry type, read through the link, and why each of its results closed.
+    const entryType = input.linkedPlans.find((plan) => plan.id === card.from_plan_card_id)?.entry_type ?? null
+    return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null, entryType, results }]
   })
 
   return writeDayPackage(exportRoot, mediaRoot, {
@@ -85,7 +88,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, moods: input.moods, news: facts.news,
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
-      review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
+      dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
     csv: tradesCsv(trades, account.currency, input.setups),
     images,

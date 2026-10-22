@@ -11,6 +11,8 @@ import { CeilingFactSchema } from './ceiling-fact.ts'
 import { NewsFactSchema } from './news-fact.ts'
 import { PropFactSchema } from './prop-fact.ts'
 import { EntryFactSchema } from './entry-fact.ts'
+import { DayEndFactSchema, ExitsFactSchema, MissedFactSchema } from './day-close-fact.ts'
+import { AnalysisSourceSchema, PlanFactSchema, PlanFactV9Schema, SourceAccuracySchema } from './plan-fact.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
 
 /**
@@ -26,6 +28,8 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **v6** (PROP-1, D-648): v5 and the prop firm's limits in force that day, with the most each alert saw of them.
  * - **v7** (GREEN-1, D-658): v6 and what stood behind the day's entries — plan age, the gap since a loss, his mood.
  * - **v8** (PROP-2, D-676): v7 and the prop firm's own ceilings in force that day, the most each alert saw, the breach.
+ * - **v9** (GREEN-3, D-688): v8 and the setups he missed with what they would have done, the results by why they were
+ *   closed, and how the day ended — and a missed plan's state is `missed`, no longer `open`.
  */
 export { CeilingFactSchema, type CeilingFact } from './ceiling-fact.ts'
 export { NewsEventFactSchema, NewsFactSchema, type NewsFact } from './news-fact.ts'
@@ -33,17 +37,16 @@ export { PropFactSchema, type PropFact } from './prop-fact.ts'
 export { EntryFactSchema, type EntryFact } from './entry-fact.ts'
 export { LevelMoveFactSchema, type LevelMoveFact } from './level-move-fact.ts'
 
-export const DAY_FACTS_VERSION = 8
+export {
+  AnalysisSourceSchema, PlanFactSchema, PlanOutcomeSchema, PlanStateSchema, SourceAccuracySchema,
+  type AnalysisSource, type PlanFact, type PlanOutcome, type PlanState,
+  PlanFactV9Schema, PlanStateV9Schema, type PlanFactV9, type PlanStateV9,
+} from './plan-fact.ts'
+export { DayEndFactSchema, ExitsFactSchema, MissedFactSchema, type DayEndFact, type ExitsFact, type MissedFact, type MissedRow } from './day-close-fact.ts'
+
+export const DAY_FACTS_VERSION = 9
 
 const Count = z.int().nonnegative()
-
-/** Whose analysis a plan was drawn from: his own, an AI's (named when the card names one), or no analysis at all. */
-export const AnalysisSourceSchema = z.discriminatedUnion('how', [
-  z.strictObject({ how: z.literal('none') }),
-  z.strictObject({ how: z.literal('own') }),
-  z.strictObject({ how: z.literal('ai'), source_id: IdSchema.nullable(), name: z.string().nullable() }),
-])
-export type AnalysisSource = z.infer<typeof AnalysisSourceSchema>
 
 /** `none`: the trade names no setup, or its setup has no checklist — there was nothing to answer. */
 export const ChecklistStateSchema = z.enum(['complete', 'incomplete', 'unanswered', 'none'])
@@ -78,37 +81,6 @@ export const TradeFactSchema = z.strictObject({
   in_window: z.boolean().nullable(),
 })
 export type TradeFact = z.infer<typeof TradeFactSchema>
-
-export const PlanStateSchema = z.enum(['filled', 'not_taken', 'closed', 'open'])
-/** What became of a filled plan's trade. `not_read`: a close whose reason MetaTrader was never asked for. */
-export const PlanOutcomeSchema = z.enum(['target', 'stop', 'other', 'mixed', 'open', 'not_read'])
-export type PlanState = z.infer<typeof PlanStateSchema>
-export type PlanOutcome = z.infer<typeof PlanOutcomeSchema>
-
-export const PlanFactSchema = z.strictObject({
-  card_id: IdSchema,
-  occurred_at: IsoInstantSchema,
-  symbol: SymbolSchema.nullable(),
-  direction: DirectionSchema.nullable(),
-  group_id: IdSchema.nullable(),
-  label: z.string().nullable(),
-  state: PlanStateSchema,
-  /** Null unless it filled. */
-  outcome: PlanOutcomeSchema.nullable(),
-  analysis_source: AnalysisSourceSchema,
-})
-export type PlanFact = z.infer<typeof PlanFactSchema>
-
-/** The "analysis accuracy" row, one per source: of the plans drawn from it, how many filled, and what they came to. */
-export const SourceAccuracySchema = z.strictObject({
-  source: AnalysisSourceSchema,
-  plans_n: Count,
-  filled_n: Count,
-  target_n: Count,
-  stop_n: Count,
-  /** Filled, and neither a clean target nor a clean stop: other, mixed, still open, or not read. */
-  undecided_n: Count,
-})
 
 export const AlertCountSchema = z.strictObject({
   rule: z.string(),
@@ -231,15 +203,26 @@ export const DayFactsV7Schema = z.strictObject({
 export type DayFactsV7 = z.infer<typeof DayFactsV7Schema>
 
 /** v8: v7 and the prop firm's own ceilings. */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV8Schema = z.strictObject({
   ...DayFactsV7Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(8),
   ceiling: CeilingFactSchema,
+})
+export type DayFactsV8 = z.infer<typeof DayFactsV8Schema>
+
+/** v9: v8 with each plan's state able to say `missed` and its count, the missed setups, the exits, and the day's end. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV8Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  plans: z.strictObject({ ...DayFactsV1Schema.shape.plans.shape, missed_n: Count, rows: z.array(PlanFactV9Schema) }),
+  missed: MissedFactSchema,
+  exits: ExitsFactSchema,
+  day_end: DayEndFactSchema,
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
 export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [
-  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsV7Schema, DayFactsSchema,
+  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsV7Schema, DayFactsV8Schema, DayFactsSchema,
 ])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

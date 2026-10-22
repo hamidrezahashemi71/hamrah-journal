@@ -11,6 +11,7 @@ import { listAccounts } from '../repository/accounts.ts'
 import { listAllAiSources } from '../repository/ai-sources.ts'
 import { listAllDayContexts } from '../repository/day-contexts.ts'
 import { listAllDayMoods } from '../repository/day-moods.ts'
+import { listAllDayEnds } from '../repository/day-ends.ts'
 import { listAllLevelMoves } from '../repository/level-moves.ts'
 import { listAllDayReviews, listAllSnapshots } from '../repository/day-reviews.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
@@ -91,6 +92,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     telegram_sends: listAllTelegramSends(db),
     day_contexts: listAllDayContexts(db),
     day_moods: listAllDayMoods(db), // 0038
+    day_ends: listAllDayEnds(db), // 0043
     position_level_moves: listAllLevelMoves(db), // 0034
     reminders: listAllReminders(db), // 0035
     telegram_skips: listAllTelegramSkips(db),

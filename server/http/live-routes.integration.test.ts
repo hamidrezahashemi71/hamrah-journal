@@ -111,7 +111,10 @@ describe('the guard’s thresholds', () => {
       ctx_with_bp: 10_000, ctx_range_bp: 6_000, ctx_against_bp: 2_500, news_weight_bp: 0,
     }
     // The day's rules are not the account editor's (D-668), nor the prop firm's (D-679): an account with no row keeps their defaults.
-    const whole = { ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES }
+    const whole = {
+      ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES,
+      first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: DEFAULT_GUARD_SETTINGS.missed_urge_minutes,
+    }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
     expect(await saved.json()).toEqual(whole)
@@ -151,7 +154,7 @@ describe('the guard’s thresholds', () => {
 describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () => {
   const putRules = (app: ReturnType<typeof journal>['app'], id: string, body: unknown) =>
     app.request(`/api/live/accounts/${id}/day-rules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
-  const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0 }
+  const RULES = { max_trades_per_day: 2, end_moods: ['GREEDY'], balance_intraday: 0, first_touch_warning: 'تاچ اول — صبر کن', missed_urge_minutes: 30 }
 
   it('saves the three and leaves every threshold as it was', async () => {
     const { app, account, put } = journal()

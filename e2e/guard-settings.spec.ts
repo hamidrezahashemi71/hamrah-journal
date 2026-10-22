@@ -178,6 +178,8 @@ test('what is saved reads back as typed, an empty box is off, and the save close
     prop_phase: null, prop_target_bp: null, prop_min_trading_days: null,
     // GREEN-2: the day's rules are «قوانین روز»'s, not this form's — an account that never saved them keeps their defaults.
     max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
+    // GREEN-3: «قوانین روز»'s two more, likewise at their defaults.
+    first_touch_warning: 'تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند', missed_urge_minutes: 60,
   })
   const again = await openTheForm(page, name)
   // What the server stored is what is shown: `2.5` as `2.50`, the budget as it is stored.

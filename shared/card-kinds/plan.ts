@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { EntryTypeSchema } from '../schemas/entry-type.ts'
+import { MISSED_PAYLOAD } from '../schemas/missed-facts.ts'
 import { PlanSourceSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { SCENARIO_PAYLOAD } from '../schemas/scenario.ts'
 import { SetupIdSchema } from '../schemas/setup.ts'
@@ -70,6 +72,10 @@ export const PlanPayloadSchema = z.strictObject({
   setup_id: SetupIdSchema.nullable().default(null),
   /** The either/or group, his name for this alternative, and the `#analysis` it was drawn from (0030). */
   ...SCENARIO_PAYLOAD,
+  /** How he means to get in (0043, G4) — the mechanism; the setup above stays the context. Null is not said. */
+  entry_type: EntryTypeSchema.nullable().default(null),
+  /** «از دست رفت» and what it would have done (0043, G5) — the missed route's alone (`missed-facts.ts`). */
+  ...MISSED_PAYLOAD,
   ...POSITION_COLUMNS,
 })
 

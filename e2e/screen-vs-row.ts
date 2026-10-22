@@ -205,6 +205,8 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     asIs('Scenario name', 'scenario_label'),
     asIs('From analysis', 'analysis_card_id'),
     { key: 'Either/or with', columns: ['scenario_group_id'], screen: (text) => String(!blank(text)), row: ({ row }) => String(row.scenario_group_id !== null) },
+    /** How he means to get in (GREEN-3 A, 0043): eight chips, one or none — the pressed chip's value is the column's. */
+    asIs('Entry type', 'entry_type'),
   ],
   TRADE: [
     ...POSITION,
@@ -264,6 +266,8 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'Profit', columns: ['profit_minor'], screen: money, row: ({ row }) => row.profit_minor },
     { key: 'Loss', columns: ['loss_minor'], screen: money, row: ({ row }) => row.loss_minor },
     asIs('Entry', 'body'),
+    /** Why he closed it (GREEN-3 C, 0043): nine chips — his reason, beside MetaTrader's `exit_reason`, never over it. */
+    asIs('Why it closed', 'exit_why'),
     /**
      * **The closing deal's figures, shown since 23B-1d — D-331's expiry, met.** The trade's own read-out
      * (`BrokerFactsReadout`), reused, never a box. **Not `optional`**, for the trade's reason: a result he typed holds
@@ -326,6 +330,10 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
   PLAN: {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through Risk amount and the Risk figure',
     risk_input_mode: 'which of the two risk boxes he typed last — display only, it has no box (§11)',
+    // GREEN-3 B (0043): «از دست رفت» is its own press on the card, and the verdict a reading of bars — never a field.
+    missed_at: 'when he marked it «از دست رفت» — a press on the card, never a field of the form (D-685)',
+    hypo_outcome: 'what it would have done, read from the day\'s M1 bars — never a field (D-684)',
+    hypo_at: 'the bar that decided it — never a field (D-684)',
     /**
      * **Provenance, not content** — where the numbers came from and which MetaTrader object they were
      * read off (day 18, D-233, MT5 §11). Neither is a field: the day sync writes them with the card, and

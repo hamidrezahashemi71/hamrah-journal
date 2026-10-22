@@ -79,8 +79,8 @@ describe('0041 on a journal that already exists', () => {
   it('saves and reads back the moods, an empty set, and both positions of the switch', () => {
     const account = createAccount(temp.db, makeAccount())
     for (const rules of [
-      { max_trades_per_day: 2, end_moods: ['GREEDY' as const], balance_intraday: 0 as const },
-      { max_trades_per_day: null, end_moods: [], balance_intraday: 1 as const },
+      { max_trades_per_day: 2, end_moods: ['GREEDY' as const], balance_intraday: 0 as const, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60 },
+      { max_trades_per_day: null, end_moods: [], balance_intraday: 1 as const, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: 60 },
     ]) {
       expect(saveDayRules(temp.db, account.id, rules, INSTANT)).toEqual({ ...DEFAULT_GUARD_SETTINGS, ...rules })
     }

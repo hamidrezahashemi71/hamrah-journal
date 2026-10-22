@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { DayRulesToday } from '../../shared/schemas/day-mood.ts'
+import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
+import { BY_OWNER } from '../repository/card-revisions.ts'
+import { createCard } from '../repository/cards.ts'
 import { saveDayRules } from '../repository/guard-settings.ts'
-import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
+import { markMissed } from '../repository/plan-missed.ts'
+import { INSTANT, makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { dayMoodRoutes } from './day-mood-routes.ts'
 
@@ -27,6 +31,8 @@ const routes = () => dayMoodRoutes({ db: temp.db, now: () => instant, newId: () 
 const today = async (id: string): Promise<DayRulesToday> => (await (await routes().request(`/accounts/${id}/today`)).json()) as DayRulesToday
 const setMood = (id: string, mood: string, day = '2026-10-14') =>
   routes().request(`/accounts/${id}/days/${day}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ mood, note: '' }) })
+/** GREEN-3's three, on a day with no end, no missed plan, and his FIRST_TOUCH words as the defaults give them. */
+const QUIET = { day_end: null, missed_urge: null, first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning }
 const later = (minutes: number): void => { instant = new Date(BROKER_LATE.getTime() + minutes * 60_000) }
 
 function account(type: 'PROP' | 'LIVE' = 'PROP'): string {
@@ -37,7 +43,7 @@ function account(type: 'PROP' | 'LIVE' = 'PROP'): string {
 
 describe('GET /accounts/:id/today', () => {
   it('is open on a day with no mood, on the broker’s day', async () => {
-    expect(await today(account())).toEqual({ day: '2026-10-14', gate: null, balance_shown: false })
+    expect(await today(account())).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET })
   })
 
   it('closes on the first of his moods, stays closed after a calm one, and opens again at the broker’s rollover', async () => {
@@ -49,15 +55,15 @@ describe('GET /accounts/:id/today', () => {
     await setMood(id, 'CALM')
     expect((await today(id)).gate).toEqual({ mood: 'GREEDY', at: '2026-10-14T20:46:00.000Z' })
     later(15) // 21:00 UTC — the broker's midnight
-    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false })
+    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET })
   })
 
   it('reads his own set of moods, and his own balance switch over the account’s type', async () => {
     const id = account('LIVE')
     expect((await today(id)).balance_shown).toBe(true)
-    saveDayRules(temp.db, id, { max_trades_per_day: null, end_moods: ['TIRED'], balance_intraday: 0 }, INSTANT)
+    saveDayRules(temp.db, id, { max_trades_per_day: null, end_moods: ['TIRED'], balance_intraday: 0, first_touch_warning: 'x', missed_urge_minutes: 60 }, INSTANT)
     await setMood(id, 'GREEDY')
-    expect(await today(id)).toEqual({ day: '2026-10-14', gate: null, balance_shown: false })
+    expect(await today(id)).toEqual({ day: '2026-10-14', gate: null, balance_shown: false, ...QUIET, first_touch_warning: 'x' })
     later(1)
     await setMood(id, 'TIRED')
     expect((await today(id)).gate).toMatchObject({ mood: 'TIRED' })
@@ -65,10 +71,53 @@ describe('GET /accounts/:id/today', () => {
 
   it('names no day for a login whose clock was never measured, and writes nothing', async () => {
     const id = createAccount(temp.db, makeAccount({ account_type: 'LIVE', mt5_account_number: LOGIN })).id
-    expect(await today(id)).toEqual({ day: null, gate: null, balance_shown: true })
+    expect(await today(id)).toEqual({ day: null, gate: null, balance_shown: true, ...QUIET })
   })
 
   it('answers 404 for an account that is not there', async () => {
     expect((await routes().request(`/accounts/${testId('ghost')}/today`)).status).toBe(404)
   })
 })
+
+describe('«پایان روز» and the missed-setup urge (GREEN-3)', () => {
+  const endDay = (id: string, body: unknown) =>
+    routes().request(`/accounts/${id}/day-end`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) })
+  const takeBack = (id: string) => routes().request(`/accounts/${id}/day-end`, { method: 'DELETE' })
+
+  it('ends the broker day with his reason and line, keeps the first reason on a second press, and clears at the rollover', async () => {
+    const id = account()
+    expect((await endDay(id, { ended_by: 'TWO_TRADES', note: 'دو اجرای تمیز' })).status).toBe(200)
+    later(1)
+    await endDay(id, { ended_by: 'MANUAL', note: '' })
+    expect((await today(id)).day_end).toEqual({ ended_by: 'TWO_TRADES', at: '2026-10-14T20:45:00.000Z', note: 'دو اجرای تمیز' })
+    later(15) // 21:00 UTC — the broker's midnight
+    expect(await today(id)).toEqual({ day: '2026-10-15', gate: null, balance_shown: false, ...QUIET })
+  })
+
+  it('is taken back on its own day, and refuses a take-back of a day not ended', async () => {
+    const id = account()
+    await endDay(id, { ended_by: 'MOOD_GATE', note: '' })
+    expect((await takeBack(id)).status).toBe(204)
+    expect((await today(id)).day_end).toBeNull()
+    expect((await takeBack(id)).status).toBe(409)
+  })
+
+  it('refuses an unknown reason, a note of two lines, and a login with no measured clock', async () => {
+    const id = account()
+    expect((await endDay(id, { ended_by: 'BORED', note: '' })).status).toBe(400)
+    expect((await endDay(id, { ended_by: 'TIME', note: ['a', 'b'].join(String.fromCharCode(10)) })).status).toBe(400)
+    const unclocked = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN + 1 })).id
+    expect((await endDay(unclocked, { ended_by: 'TIME', note: '' })).status).toBe(409)
+  })
+
+  it('asks «حس جبران؟» for his window after the latest missed plan, and not after it', async () => {
+    const id = account()
+    const plan = createCard(temp.db, makeCard(id, { kind: 'PLAN' }), BY_OWNER)
+    markMissed(temp.db, plan.id, { utc: '2026-10-14T20:45:00.000Z', withOffset: '2026-10-15T00:15:00+03:30' }, BY_OWNER)
+    later(59)
+    expect((await today(id)).missed_urge).toEqual({ at: '2026-10-14T20:45:00.000Z' })
+    later(60)
+    expect((await today(id)).missed_urge).toBeNull()
+  })
+})
+

@@ -264,6 +264,18 @@ export async function readForm(page: Page): Promise<ScreenState> {
       values[name] = read
     }
 
+    // A chip group (GREEN-3) is no labelled control: it is read by its name and the value it reports — never skipped.
+    for (const group of Array.from(dialog.querySelectorAll<HTMLElement>('[data-chips]'))) {
+      const name = group.getAttribute('aria-label') ?? ''
+      const read = group.dataset.value
+      if (read === undefined) {
+        unreadable.push(`the chip group "${name}" reports no data-value`)
+        continue
+      }
+      if (Object.hasOwn(values, name)) duplicates.push(name)
+      values[name] = read
+    }
+
     for (const region of Array.from(dialog.querySelectorAll('[aria-live]'))) {
       for (const figure of Array.from(region.children)) {
         if (figure.tagName !== 'SPAN') continue

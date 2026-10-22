@@ -99,6 +99,7 @@ const fa = {
     revisions: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} تغییر`), ' ثبت‌شده در تاریخچهٔ کارت‌ها را هم حذف می‌کند.'),
     // PROPOSED (FARSI_COPY_REVIEW §73).
     moods: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} ثبت حال و هوا`), ' را هم حذف می‌کند.'),
+    dayEnds: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} «پایان روز»`), ' را هم حذف می‌کند.'), // PROPOSED
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

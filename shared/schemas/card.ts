@@ -5,7 +5,10 @@ import { assertAuthorship, AUTHORSHIP_PAYLOAD } from './card-authorship.ts'
 import { KIND_CONDITIONAL_COLUMNS } from './card-kind-columns.ts'
 import { assertLegHasItsPyramid, assertPriceHasItsInstrument, assertStopOnLosingSide } from './card-rules.ts'
 import { assertExcursionIsWhole, EXCURSION_PAYLOAD } from './excursion-facts.ts'
+import { EntryTypeSchema } from './entry-type.ts'
 import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
+import { ExitWhySchema } from './exit-why.ts'
+import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -173,6 +176,11 @@ export const CardRowSchema = z.strictObject({
   /** ★ — 0036, FIELD-1D. Common to every kind, his alone: not a card edit (no `updated_at`), never in a patch (D-594). 0/1 as the table holds it, as a setup's flag (`FlagSchema`). */
   starred: FlagSchema.default(0),
 
+  /** GREEN-3 (0043): a #plan's entry mechanism, a #result's exit as he gives it (D-682), a #plan he missed and what it would have done. */
+  entry_type: EntryTypeSchema.nullable().default(null),
+  exit_why: ExitWhySchema.nullable().default(null),
+  ...MISSED_PAYLOAD,
+
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
   created_at: IsoInstantSchema,
@@ -211,6 +219,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertExitPriceHasItsScale(row, ctx)
   assertAuthorship(row, ctx)
   assertExcursionIsWhole(row, ctx)
+  assertHypoIsWhole(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>
