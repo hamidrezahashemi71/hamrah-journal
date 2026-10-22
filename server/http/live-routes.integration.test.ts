@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
@@ -109,10 +109,9 @@ describe('the guard’s thresholds', () => {
       no_stop_seconds: 45, revenge_minutes: null, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
       budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 3, auto_record: 0,
       ctx_with_bp: 10_000, ctx_range_bp: 6_000, ctx_against_bp: 2_500, news_weight_bp: 0,
-      prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: null, prop_basis: 'equity_now',
     }
-    // The day's rules are not the account editor's (D-668): an account with no row keeps their defaults.
-    const whole = { ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null }
+    // The day's rules are not the account editor's (D-668), nor the prop firm's (D-679): an account with no row keeps their defaults.
+    const whole = { ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
     expect(await saved.json()).toEqual(whole)
@@ -133,8 +132,9 @@ describe('the guard’s thresholds', () => {
     ['an end of day that is no minute of a day', { ...THRESHOLDS, rollover_minute: 1_440 }],
     ['a weight above 1.00', { ...THRESHOLDS, ctx_against_bp: 10_001 }],
     ['a weight switched off with a null — a weight is always a number', { ...THRESHOLDS, news_weight_bp: null }],
-    ['a prop limit of nothing', { ...THRESHOLDS, prop_open_risk_max_bp: 0 }],
-    ['a prop basis it does not know', { ...THRESHOLDS, prop_basis: 'equity' }],
+    // PROP-2 (D-679): the prop firm's rules are «قوانین پراپ»'s to save — even a valid one is refused here.
+    ['a prop limit, which is «قوانین پراپ»’s to save', { ...THRESHOLDS, prop_open_risk_max_bp: 200 }],
+    ['a prop basis', { ...THRESHOLDS, prop_basis: 'equity_now' }],
   ])('refuses %s, and keeps what was there', async (_name, body) => {
     const { account, put } = journal()
     expect((await put(account.id, body)).status).toBe(400)
@@ -159,9 +159,9 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
     expect((await put(account.id, thresholds)).status).toBe(200)
     const saved = await putRules(app, account.id, RULES)
     expect(saved.status).toBe(200)
-    expect(await saved.json()).toEqual({ ...thresholds, ...RULES })
+    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES })
     // And the thresholds' save, after it, leaves the three as they are.
-    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES })
+    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES })
   })
 
   it('starts an account with no row on the thresholds’ defaults', async () => {
@@ -186,6 +186,39 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
   it('answers 404 for an account that is not there', async () => {
     const { app } = journal()
     expect((await putRules(app, testId('ghost'), RULES)).status).toBe(404)
+  })
+})
+
+describe('«قوانین پراپ» — the prop firm’s rules (PROP-1, PROP-2; D-679)', () => {
+  const putProp = (app: ReturnType<typeof journal>['app'], id: string, body: unknown) =>
+    app.request(`/api/live/accounts/${id}/prop-rules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const FENEFX = { ...DEFAULT_PROP_RULES, prop_daily_dd_max_bp: 500, prop_total_dd_max_bp: 1_200, prop_phase: '1', prop_target_bp: 1_000, prop_min_trading_days: 5 }
+
+  it('saves the ten and leaves every threshold and day rule as it was — and neither of theirs touches the ten', async () => {
+    const { app, account, put } = journal()
+    const thresholds = { ...THRESHOLDS, no_stop_seconds: 45 }
+    expect((await put(account.id, thresholds)).status).toBe(200)
+    const saved = await putProp(app, account.id, FENEFX)
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual({ ...DEFAULT_GUARD_SETTINGS, ...thresholds, ...FENEFX })
+    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toMatchObject(FENEFX)
+  })
+
+  it.each([
+    ['a rule left out', { ...FENEFX, prop_phase: undefined }],
+    ['a ceiling of nothing', { ...FENEFX, prop_daily_dd_max_bp: 0 }],
+    ['a phase it does not know', { ...FENEFX, prop_phase: '3' }],
+    ['a basis it does not know', { ...FENEFX, prop_daily_dd_basis: 'equity_now' }],
+    ['a threshold, which is the account editor’s', { ...FENEFX, no_stop_seconds: 45 }],
+  ])('refuses %s, and keeps what was there', async (_name, body) => {
+    const { app, account } = journal()
+    expect((await putProp(app, account.id, body)).status).toBe(400)
+    expect(listAllGuardSettings(temp.db)).toEqual([])
+  })
+
+  it('answers 404 for an account that is not there', async () => {
+    const { app } = journal()
+    expect((await putProp(app, testId('ghost'), FENEFX)).status).toBe(404)
   })
 })
 

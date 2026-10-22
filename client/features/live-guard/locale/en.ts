@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 
 import { shortMoodName } from '../../../../shared/day-mood/gate.ts'
 import type { Mood } from '../../../../shared/schemas/day-mood.ts'
+import ceiling from './ceiling-en.ts'
 import prop from './prop-en.ts'
 
 /**
@@ -109,6 +110,8 @@ const words = {
   },
   /** The prop firm's two limits (PROP-1, §77): `prop-en.ts`. */
   prop,
+  /** The prop firm's own ceilings (PROP-2, §80): `ceiling-en.ts`. */
+  ceiling,
   side: { LONG: 'long', SHORT: 'short' },
   units: { h: 'h', min: 'min', s: 's' },
   guard: {

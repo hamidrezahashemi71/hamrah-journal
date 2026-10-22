@@ -24,6 +24,21 @@ async function openTheForm(page: Page, name: string) {
   return { form, box: (key: string) => form.locator(`[data-guard-setting="${key}"]`) }
 }
 
+/**
+ * **«قوانین پراپ», where PROP-2 moved it** (D-679): Settings → «حساب», under «قوانین روز», with its own save. The two
+ * PROP-1 cases below reach it here; what they type and what they hold of it are as PROP-1 wrote them.
+ */
+async function openThePropRules(page: Page, accountId: string) {
+  await page.goto('/#/settings')
+  await page.reload()
+  const section = page.locator('[data-settings="account-rules"]')
+  await section.locator('[data-rules-account]').selectOption(accountId)
+  const form = section.locator('[data-prop-rules-form]')
+  const save = async (): Promise<void> => { await form.getByRole('button', { name: 'Save prop rules' }).click() }
+  const saved = form.locator('[data-prop-rules-said="saved"]')
+  return { form, save, saved, box: (key: string) => form.locator(`[data-guard-setting="${key}"]`) }
+}
+
 const stored = async (page: Page, accountId: string): Promise<unknown> =>
   (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()
 
@@ -50,39 +65,48 @@ test('an account that never saved the form shows his current rules, and R6 and R
   await expect(box('ctxRange')).toHaveValue('0.75')
   await expect(box('ctxAgainst')).toHaveValue('0.50')
   await expect(box('newsWeight')).toHaveValue('0.50')
-  // PROP-1: the prop firm's limits are off until he sets them, of the day's start balance.
+  // PROP-1's limits moved to Settings → «حساب» → «قوانین پراپ» (D-679) — one place to set them.
+  await expect(box('propOpenRisk')).toHaveCount(0)
+})
+
+/** PROP-1: the prop firm's limits are off until he sets them, of the day's start balance — read where they now live. */
+test('an account that never saved the prop rules shows them off, of the day’s start balance', async ({ page }, testInfo) => {
+  const accountId = await accountByApi(page, `Guard form prop defaults (${testInfo.project.name})`, NO_RULES)
+  const { box } = await openThePropRules(page, accountId)
   await expect(box('propOpenRisk')).toHaveValue('')
   await expect(box('propFloating')).toHaveValue('')
   await expect(box('propBasis')).toHaveValue('balance_sod')
+  // An empty box is "off": a press starts it from the least when the rule has no usual value.
+  await box('propOpenRisk').locator('..').getByRole('button', { name: 'Increase' }).click()
+  await expect(box('propOpenRisk')).toHaveValue('0.01')
 })
 
-/** PROP-1 (D-644): «قوانین پراپ» is a group of the same form — one press saves it with the thresholds, and it reads back. */
-test('the prop rules save with the thresholds and read back as typed, the equity chosen as their basis', async ({ page }, testInfo) => {
-  const name = `Guard form prop (${testInfo.project.name})`
-  const accountId = await accountByApi(page, name, NO_RULES)
-  const { form, box } = await openTheForm(page, name)
-  // A group of its own, named by its legend, under the thresholds' grid.
+/** PROP-1 (D-644): «قوانین پراپ» is a group of its own form (D-679) — one press saves it, and it reads back. */
+test('the prop rules save and read back as typed, the equity chosen as their basis', async ({ page }, testInfo) => {
+  const accountId = await accountByApi(page, `Guard form prop (${testInfo.project.name})`, NO_RULES)
+  const { form, box, save, saved } = await openThePropRules(page, accountId)
+  // A group of its own, named by its legend.
   await expect(form.getByRole('group', { name: 'Prop rules' })).toBeVisible()
 
   await box('propOpenRisk').fill('2')
   await box('propFloating').fill('1.5')
   await box('propBasis').selectOption('equity_now')
-  await form.getByRole('button', { name: 'Save thresholds' }).click()
-  await expect(form).toHaveCount(0)
+  await save()
+  await expect(saved).toBeVisible()
 
   expect(await stored(page, accountId)).toMatchObject({ prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' })
-  const again = await openTheForm(page, name)
+  const again = await openThePropRules(page, accountId)
   await expect(again.box('propOpenRisk')).toHaveValue('2.00')
   await expect(again.box('propFloating')).toHaveValue('1.50')
   await expect(again.box('propBasis')).toHaveValue('equity_now')
 
   // An empty box switches its rule off again; a limit of nothing is refused beside itself.
   await again.box('propOpenRisk').fill('0')
-  await again.form.getByRole('button', { name: 'Save thresholds' }).click()
+  await again.save()
   await expect(again.form.getByText('Enter a percentage from 0.01 to 100.00, like 2.00 — or leave it empty to switch the rule off.')).toBeVisible()
   await again.box('propOpenRisk').fill('')
-  await again.form.getByRole('button', { name: 'Save thresholds' }).click()
-  await expect(again.form).toHaveCount(0)
+  await again.save()
+  await expect(again.saved).toBeVisible()
   expect(await stored(page, accountId)).toMatchObject({ prop_open_risk_max_bp: null, prop_floating_loss_max_bp: 150 })
 })
 
@@ -149,6 +173,9 @@ test('what is saved reads back as typed, an empty box is off, and the save close
     budget_bp: 150, lock_trigger_bp: null, lock_level_bp: null, rollover_minute: 0, max_adds: 0, auto_record: 0,
     ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 4_000, news_weight_bp: 5_000,
     prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
+    // PROP-2: the firm's ceilings and the challenge are «قوانین پراپ»'s — off on an account that never saved them.
+    prop_daily_dd_max_bp: null, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: null, prop_total_dd_mode: 'static',
+    prop_phase: null, prop_target_bp: null, prop_min_trading_days: null,
     // GREEN-2: the day's rules are «قوانین روز»'s, not this form's — an account that never saved them keeps their defaults.
     max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
   })
@@ -220,10 +247,7 @@ test('a number box steps by its two buttons within its range, and by the wheel o
   await expect(box('maxAdds')).toHaveValue('0')
 
   // An empty box is "off": a press starts it from the least when the rule has no usual value — R6's, now on Settings
-  // («قوانین روز», day-rules.spec.ts); here the open-risk limit's, of the prop rules.
-  await expect(box('propOpenRisk')).toHaveValue('')
-  await press(box('propOpenRisk'), 'Increase')
-  await expect(box('propOpenRisk')).toHaveValue('0.01')
+  // («قوانین روز», day-rules.spec.ts), and the open-risk limit's, of the prop rules (D-679, the case above).
 
   // A clock has no one natural step, so no buttons; the account's own rules above have theirs.
   await expect(box('rollover').locator('..').getByRole('button')).toHaveCount(0)

@@ -190,6 +190,8 @@ describe('a tick', () => {
       },
       // PROP-1: both prop limits are off on this account; the basis and the floating P/L are still measured.
       prop: { basis: 'balance_sod', basis_minor: 1_005_000, open_risk: null, floating: null, floating_minor: -915 },
+      // PROP-2: both of the firm's ceilings are off on this account.
+      prop_drawdown: { daily: null, total: null },
       // GREEN-2: no most trades set on this account, so the strip has no «معامله n از max».
       trades: null,
     })
@@ -335,6 +337,30 @@ describe('a tick', () => {
     expect(guard.status()).toMatchObject({ broker_day: '2026-10-07', day_pnl_minor: -915, balance_at_day_start_minor: 995_865 })
     // The new day says its own numbers once (R15), and nothing of yesterday's follows it over.
     expect(stored().filter((alert) => alert.broker_day === '2026-10-07').map((alert) => alert.rule)).toEqual(['R15'])
+  })
+})
+
+/**
+ * **R30's start equity, frozen in the table and read back after a restart** (PROP-2, D-674; `data-integrity-reviewer`
+ * M2). The position opened at 13:58 is still open at the broker's midnight; the first read of 10-07 comes 20 s after it,
+ * so its equity — 9,949.50 — is the day's start basis. A guard started again at 00:00:40 reads that row back from
+ * `alert_events`, never the equity of its own first read: 9,640.00 then is 309.50 below the basis, 62.2 % of 5 %.
+ */
+describe('the prop firm’s daily drawdown across the broker’s midnight (PROP-2)', () => {
+  it('freezes the first read’s equity once, and a restarted guard judges from it', async () => {
+    saveGuardSettings(temp.db, accountId, { ...BUDGET_OFF, prop_daily_dd_max_bp: 500 }, INSTANT)
+    await guardOn().tick()
+    now = new Date(NOW.getTime() + 10 * 3_600_000 + 20_000) // broker 00:00:20 on 10-07
+    await guardOn().tick()
+    now = new Date(NOW.getTime() + 10 * 3_600_000 + 40_000)
+    live = { state: 'present', snapshot: { ...LIVE, account: { ...LIVE.account, equity_minor: 964_000 } } }
+    await guardOn().tick()
+
+    const r30 = stored().filter((alert) => alert.rule === 'R30' && alert.broker_day === '2026-10-07').map(({ level, subject, step, measured }) => ({ level, subject, step, measured }))
+    expect(r30.sort((a, b) => a.subject.localeCompare(b.subject))).toEqual([
+      { level: 2, subject: '', step: 0, measured: { state: 'l2', used_minor: 30_950, limit_bp: 500, limit_minor: 49_748, base_minor: 994_950, basis: 'equity_sod', basis_from: 'first-read' } },
+      { level: 1, subject: 'basis', step: 0, measured: { basis_minor: 994_950, seconds_after_midnight: 20 } },
+    ].sort((a, b) => a.subject.localeCompare(b.subject)))
   })
 })
 

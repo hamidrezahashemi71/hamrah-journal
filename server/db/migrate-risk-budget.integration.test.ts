@@ -180,6 +180,8 @@ describe('the budget’s four columns', () => {
     expect(GuardSettingsRowSchema.parse(old)).toEqual({ ...old, budget_bp: 200, lock_trigger_bp: 200, lock_level_bp: 100, rollover_minute: null, max_adds: 2, auto_record: 1,
       ctx_with_bp: 10_000, ctx_range_bp: 7_500, ctx_against_bp: 5_000, news_weight_bp: 5_000,
       prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
+      prop_daily_dd_max_bp: null, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: null, prop_total_dd_mode: 'static',
+      prop_phase: null, prop_target_bp: null, prop_min_trading_days: null,
       end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null })
     const partial = Object.fromEntries(Object.entries(DEFAULT_GUARD_SETTINGS).filter(([key]) => key !== 'budget_bp'))
     expect(GuardSettingsSchema.safeParse(partial).success).toBe(false)

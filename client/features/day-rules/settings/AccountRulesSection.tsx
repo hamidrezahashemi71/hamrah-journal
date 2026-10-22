@@ -15,6 +15,7 @@ import { readGuardSettings, saveDayRules } from '../../live-guard/api.ts'
 import { countOf, readWhole, stepOf } from '../../live-guard/settings/guardSettingsText.ts'
 import { DAY_RULES_CHANGED } from '../api.ts'
 import { DAY_RULES_WORDS } from '../locale/index.ts'
+import { PropRulesForm } from '../../prop-rules/settings/PropRulesForm.tsx'
 import settings from '../../settings/Settings.module.css'
 
 const MAX_TRADES_STEP = stepOf('max_trades_per_day', 'whole')
@@ -23,13 +24,19 @@ const MAX_TRADES_STEP = stepOf('max_trades_per_day', 'whole')
  * **Settings → «حساب» → «قوانین روز»** (GREEN-2, D-668): one account's three day rules — the most trades (Q2, R6), the
  * moods that end the day (Q1, R29) and whether the balance shows during it (G8). Saved by their own route, so the
  * account editor's thresholds are never written from here, nor these from there. Everything they do is a warning.
+ *
+ * **And «قوانین پراپ» under them** (PROP-2, D-679): the prop firm's rules, moved here from the account editor — one
+ * place for an account's rules. The picker lists the archived accounts after the open ones, marked so, because a
+ * finished challenge may still be given its firm's rules to read its figures back (the header's tracker).
  */
 export function AccountRulesSection() {
   const words = useWords(DAY_RULES_WORDS).settings
   const accounts = useResource((signal) => listAccounts(signal), [])
-  const open = (accounts.data ?? []).filter((account) => account.archived_at === null)
+  const all = accounts.data ?? []
+  const open = all.filter((account) => account.archived_at === null)
+  const listed = [...open, ...all.filter((account) => account.archived_at !== null)]
   const [chosen, setChosen] = useState<string | null>(() => readLastAccount(() => window.localStorage))
-  const account = open.find((one) => one.id === chosen) ?? open[0] ?? null
+  const account = listed.find((one) => one.id === chosen) ?? open[0] ?? null
 
   return (
     <section className={settings.section} aria-label={words.title} data-settings="account-rules">
@@ -41,11 +48,12 @@ export function AccountRulesSection() {
           <Field label={words.account}>
             {({ id }) => (
               <Select id={id} value={account.id} data-rules-account onChange={(event) => { setChosen(event.target.value) }}>
-                {open.map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+                {listed.map((one) => <option key={one.id} value={one.id}>{one.archived_at === null ? one.name : words.archived(one.name)}</option>)}
               </Select>
             )}
           </Field>
           <Rules key={account.id} account={account} />
+          <PropRulesForm key={`prop-${account.id}`} account={account} />
         </>
       )}
     </section>

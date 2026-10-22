@@ -1,6 +1,7 @@
 import type { DayBudget, RiskUsed, Secured } from './budget.ts'
 import type { RuleId } from './facts.ts'
 import type { PropFigures } from './prop.ts'
+import type { PropDrawdown } from './prop-drawdown.ts'
 import type { ReaderState } from './notify/plan-pushes.ts'
 import type { SizingStatus } from './sizing-status.ts'
 
@@ -72,6 +73,12 @@ export type GuardStatus =
        * cap read them, never a figure of their own. Null when today's deals or the history were not read.
        */
       readonly prop: PropFigures | null
+      /**
+       * The prop firm's daily and total drawdown as this judging measured them (PROP-2, `prop-drawdown.ts`) — the
+       * strip's ceilings and the sizing cap read them. Null when today's deals were not read; absent from a status an
+       * older server sent, which is "not measured" too.
+       */
+      readonly prop_drawdown?: PropDrawdown | null
       /**
        * The day's trades against his most (GREEN-2, Q2) — positions, as R6 counts them (`positions-today.ts`). Null
        * when no most is set, or today's deals were not read.

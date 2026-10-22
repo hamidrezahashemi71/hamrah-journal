@@ -74,6 +74,11 @@ const words: Words<typeof en> = {
     propOpenRisk: (limit: string, peak: ReactNode): ReactNode => sentence('ریسک باز ', ltr(`${limit} %`), ' · بیشترین ', peak),
     propFloating: (limit: string, peak: ReactNode): ReactNode => sentence('ضرر شناور ', ltr(`${limit} %`), ' · بیشترین ', peak),
     propBasis: { balance_sod: 'از بالانس شروع روز', equity_now: 'از اکوئیتی' },
+    // §80 — PROPOSED (PROP-2): the firm's own ceilings of the day.
+    ceiling: 'سقف‌های پراپ',
+    ceilingDaily: (limit: string, peak: ReactNode): ReactNode => sentence('افت روزانه ', ltr(`${limit} %`), ' · بیشترین ', peak),
+    ceilingTotal: (limit: string, peak: ReactNode): ReactNode => sentence('افت کل ', ltr(`${limit} %`), ' · بیشترین ', peak),
+    ceilingBreach: { R30: 'افت روزانهٔ پراپ — نقض', R31: 'افت کل پراپ — نقض' },
     plans: 'پلن‌ها',
     plansLine: (written: number, filled: number, notTaken: number, closed: number, open: number): ReactNode =>
       sentence('نوشته ', ltr(String(written)), ' · پر شد ', ltr(String(filled)), ' · گرفته نشد ', ltr(String(notTaken)), ' · پر نشد ', ltr(String(closed)), ' · باز ', ltr(String(open))),

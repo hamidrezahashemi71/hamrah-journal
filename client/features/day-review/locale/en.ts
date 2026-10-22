@@ -71,6 +71,11 @@ const en = {
     propOpenRisk: (limit: string, peak: ReactNode): ReactNode => sentence('open risk ', ltr(`${limit}%`), ' · most ', peak),
     propFloating: (limit: string, peak: ReactNode): ReactNode => sentence('floating loss ', ltr(`${limit}%`), ' · most ', peak),
     propBasis: { balance_sod: 'of the day’s start balance', equity_now: 'of equity' },
+    /** PROP-2, §80: the firm's own ceilings in force that day, the most an alert saw of each, and the breach. */
+    ceiling: 'Prop ceilings',
+    ceilingDaily: (limit: string, peak: ReactNode): ReactNode => sentence('daily drawdown ', ltr(`${limit}%`), ' · most ', peak),
+    ceilingTotal: (limit: string, peak: ReactNode): ReactNode => sentence('total drawdown ', ltr(`${limit}%`), ' · most ', peak),
+    ceilingBreach: { R30: 'daily drawdown BREACHED', R31: 'total drawdown BREACHED' },
     plans: 'Plans',
     plansLine: (written: number, filled: number, notTaken: number, closed: number, open: number): ReactNode =>
       sentence('written ', ltr(String(written)), ' · filled ', ltr(String(filled)), ' · not taken ', ltr(String(notTaken)), ' · not filled ', ltr(String(closed)), ' · open ', ltr(String(open))),

@@ -170,6 +170,7 @@ export function createGuard(deps: GuardDeps): Guard {
       brokerOffsetMinutes,
       localOffsetMinutes: -now.getTimezoneOffset(),
       account: { balance_minor: snapshot.account.balance_minor, equity_minor: snapshot.account.equity_minor },
+      initialBalanceMinor: account.initial_balance_minor, // R31's static base: his account's own setting (D-675)
       positions: snapshot.positions,
       today: split?.today ?? null,
       history: split?.history ?? null,
@@ -223,6 +224,7 @@ export function createGuard(deps: GuardDeps): Guard {
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
       prop: evaluation.prop,
+      prop_drawdown: evaluation.propDrawdown,
       trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
       recorded_at: recording.recordedAt(),
       moves_at: keepMoves.movesAt(),

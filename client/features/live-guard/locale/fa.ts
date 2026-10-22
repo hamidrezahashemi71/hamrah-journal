@@ -5,6 +5,7 @@ import type { Mood } from '../../../../shared/schemas/day-mood.ts'
 import { ltr, sentence } from '../../../app/locale/isolate.ts'
 import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
+import ceiling from './ceiling-fa.ts'
 import prop from './prop-fa.ts'
 
 /**
@@ -129,6 +130,7 @@ const words: Words<typeof en> = {
     none: 'هشداری نیست',
   },
   prop,
+  ceiling,
   side: { LONG: 'خرید', SHORT: 'فروش' },
   units: { h: 'ساعت', min: 'دقیقه', s: 'ثانیه' },
   guard: {

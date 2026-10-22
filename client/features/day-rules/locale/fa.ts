@@ -16,6 +16,8 @@ const words: Words<typeof en> = {
     intro: 'قوانین روز معاملاتی یک حساب. فقط هشدار می‌دهند؛ هیچ چیزی مسدود نمی‌شود.',
     account: 'حساب',
     noAccount: 'هنوز حسابی ساخته نشده است.',
+    // §80 — PROPOSED (PROP-2): an archived account in the picker.
+    archived: (name: string): string => `${name} (بایگانی)`,
     dayRules: 'قوانین روز',
     maxTrades: 'حداکثر معامله در روز',
     maxTradesHint: 'یک پیرامید یک معامله است. نوار نگهبان آن‌ها را می‌شمارد؛ آخرینش پایان روز است. خالی یعنی غیرفعال.',

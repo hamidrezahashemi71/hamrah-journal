@@ -4,22 +4,26 @@ import {
   GuardSettingsRowSchema,
   GuardSettingsSchema,
   GuardThresholdsSchema,
+  PropRulesSchema,
   type DayRules,
   type GuardSettings,
   type GuardSettingsRow,
   type GuardThresholds,
+  type PropRules,
 } from '../../shared/schemas/guard-settings.ts'
 import type { Db } from '../db/connection.ts'
 
 /**
  * All SQL for `account_guard_settings` (migration 0018, 5L-A; the budget's four columns are 0020's, 5L-B1) — the live
- * guard's thresholds and the day's rules (0041, GREEN-2), one row per account.
+ * guard's thresholds, the day's rules (0041, GREEN-2) and the prop firm's (0040, 0042; PROP-1, PROP-2), one row per
+ * account.
  *
  * **An account with no row is guarded by his current rules** (`DEFAULT_GUARD_SETTINGS`): the defaults live in one
  * place, and nothing is written until he saves a form. `updated_at` arrives as an argument — this layer has no clock.
  *
- * **Two forms, two statements** (D-668): the account editor writes the thresholds and «قوانین روز» the day's rules,
- * each naming only its own columns — so a save of one never writes back a copy of the other's it read earlier.
+ * **Three forms, three statements** (D-668, D-679): the account editor writes the thresholds, «قوانین روز» the day's
+ * rules and «قوانین پراپ» the prop firm's, each naming only its own columns — so a save of one never writes back a copy
+ * of another's it read earlier.
  * `end_moods` is a JSON array in the table (0041) and an array everywhere above this file.
  */
 
@@ -27,10 +31,14 @@ const THRESHOLD_COLUMNS = [
   'no_stop_seconds', 'revenge_minutes', 'allowed_from_minute', 'allowed_to_minute', 'drawdown_max_bp',
   'budget_bp', 'lock_trigger_bp', 'lock_level_bp', 'rollover_minute', 'max_adds', 'auto_record',
   'ctx_with_bp', 'ctx_range_bp', 'ctx_against_bp', 'news_weight_bp',
-  'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis',
 ] as const
 const DAY_RULE_COLUMNS = ['max_trades_per_day', 'end_moods', 'balance_intraday'] as const
-const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS]
+const PROP_RULE_COLUMNS = [
+  'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis',
+  'prop_daily_dd_max_bp', 'prop_daily_dd_basis', 'prop_total_dd_max_bp', 'prop_total_dd_mode',
+  'prop_phase', 'prop_target_bp', 'prop_min_trading_days',
+] as const
+const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${SETTINGS}, updated_at`
 
@@ -76,7 +84,13 @@ export function saveDayRules(db: Db, accountId: string, rules: DayRules, updated
   return getGuardSettings(db, accountId)
 }
 
-/** Both at once — every setting of the account. For the tests and the fixtures that set a whole account up. */
+/** «قوانین پراپ»'s save: the prop firm's rules, and only them (D-679). */
+export function savePropRules(db: Db, accountId: string, rules: PropRules, updatedAt: string): GuardSettings {
+  upsert(db, accountId, PROP_RULE_COLUMNS, PropRulesSchema.parse(rules), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** All three at once — every setting of the account. For the tests and the fixtures that set a whole account up. */
 export function saveGuardSettings(db: Db, accountId: string, settings: GuardSettings, updatedAt: string): GuardSettings {
   putBackGuardSettings(db, { account_id: accountId, ...GuardSettingsSchema.parse(settings), updated_at: updatedAt })
   return getGuardSettings(db, accountId)

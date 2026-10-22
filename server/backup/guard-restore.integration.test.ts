@@ -38,6 +38,9 @@ const MINE = {
   ctx_with_bp: 9_000, ctx_range_bp: 6_000, ctx_against_bp: 4_000, news_weight_bp: 7_000,
   // PROP-1 (0040): both limits set and the equity basis — none of them the default, so a restore that dropped one shows.
   prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' as const,
+  // PROP-2 (0042): every ceiling and the tracker set, none of them the default.
+  prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'balance_sod' as const, prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'trailing' as const,
+  prop_phase: '2' as const, prop_target_bp: 1_000, prop_min_trading_days: 5,
   // GREEN-2 (0041): one mood that ends the day and the balance hidden — neither the default either.
   end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
 }

@@ -21,6 +21,8 @@ const en = {
     intro: 'Rules of one account’s trading day. They warn; nothing is ever blocked.',
     account: 'Account',
     noAccount: 'No account yet.',
+    /** PROP-2 (§80): an archived account in the picker, after the open ones. */
+    archived: (name: string): string => `${name} (archived)`,
     dayRules: 'Day rules',
     maxTrades: 'Max trades per day',
     maxTradesHint: 'A pyramid is one trade. The strip counts them; the last one is the day’s end. Empty is off.',

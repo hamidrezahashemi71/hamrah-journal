@@ -17,6 +17,7 @@ import { HeaderCalls } from './HeaderCalls.tsx'
 import { changeTone, signedPercent } from './performance.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
+import { ChallengeLine } from '../prop-challenge/ChallengeLine.tsx'
 import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
 import { useSideColumnFits } from '../side-column/useSideColumnFits.ts'
 import styles from './MonthHeader.module.css'
@@ -163,6 +164,8 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
             {words.start} {shown ? <Money minor={account.initial_balance_minor} currency={currency} currencyAs="symbol" /> : HIDDEN}
           </span>
         )}
+        {/* PROP-2 (D-677): the challenge, once he has set a phase — what is reached veiled with the balance (G8). */}
+        <ChallengeLine challenge={view.data?.challenge ?? null} hidden={shown ? null : HIDDEN} />
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
       <div className={styles.newsRow}><NewsPlan day={news} /></div>

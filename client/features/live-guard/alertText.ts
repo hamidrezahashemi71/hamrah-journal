@@ -14,6 +14,7 @@ import { durationText } from '../cards/kinds/trade/stops/stopLines.ts'
 import { VEIL } from '../day-rules/veil.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import type en from './locale/en.ts'
+import { ceilingLimitsNote, r30Text, r31Text } from './ceilingText.ts'
 import { propLimitsNote, r27Text, r28Text } from './propText.ts'
 
 /**
@@ -96,7 +97,7 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R13b: () => words.rule.R13b(symbol, figure('volume_lots_hundredths', formatLots)),
     R14: () => words.rule.R14(count('open_positions'), duration('seconds_left')),
     // A day with only the prop limits set has no budget to say: its limits follow as the note (PROP-1).
-    R15: () => (numberOf(measured, 'budget_minor') === null && measured.prop_basis !== undefined ? words.prop.dayStart : words.rule.R15(money('budget_minor'))),
+    R15: () => (numberOf(measured, 'budget_minor') === null && PROP_DAY_KEYS.some((key) => measured[key] !== undefined) ? words.prop.dayStart : words.rule.R15(money('budget_minor'))),
     R16: () => words.rule.R16(symbol, price('from_scaled'), price('to_scaled')),
     R17: () => words.rule.R17(symbol, clock('local_minute'), partsOf(measured.missing).map((part) => words.missing[part])),
     R18: () => words.rule.R18(signed('net_minor'), count('alerts'), count('without_reason')),
@@ -121,9 +122,15 @@ export function alertText(alert: AlertEvent, words: GuardWords, currency: string
     R28: () => r28Text(alert, words),
     // GREEN-2: a mood that ends the day (Q1).
     R29: () => { const mood = MoodSchema.safeParse(measured.mood); return words.rule.R29(mood.success ? mood.data : null) },
+    // PROP-2: the prop firm's ceilings, by the state each moved to (`ceilingText.ts`).
+    R30: () => r30Text(alert, words, money),
+    R31: () => r31Text(alert, words),
   }
   return (sentences[alert.rule] ?? (() => words.rule.other(alert.rule)))()
 }
+
+/** What R15 carries on a day with only prop rules set — PROP-1's basis, or either of PROP-2's ceilings. */
+const PROP_DAY_KEYS = ['prop_basis', 'prop_daily_dd_max_bp', 'prop_total_dd_max_bp'] as const
 
 /**
  * **His wall clock minus the broker's, in seconds, when the alert fired**: its `occurred_at` (with his offset) and its
@@ -170,6 +177,7 @@ export function alertNotes(alert: AlertEvent, words: GuardWords, currency: strin
     ...(perTrade !== null ? [words.perTrade(perTrade)] : []),
     ...(trigger !== null && level !== null ? [words.lockAt(trigger, level)] : []),
     ...propLimitsNote(measured, words),
+    ...ceilingLimitsNote(measured, words),
     ...(numberOf(measured, 'halved_by_drawdown') === 1 ? [words.halved] : []),
   ]
 }

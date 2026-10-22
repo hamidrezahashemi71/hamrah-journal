@@ -76,14 +76,14 @@ describe('an older snapshot, and v7', () => {
   const frozen = dayFacts(input([one]))
 
   it('is no for a v6 snapshot of the same day, a mood set since too — and refuses a v6 snapshot that carries entry facts', () => {
-    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...frozen, facts_version: 6, entry: undefined })))
+    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...frozen, facts_version: 6, entry: undefined, ceiling: undefined })))
     expect(v6.facts_version).toBe(6)
     const moods = [{ account_id: ACCOUNT, broker_day: DAY, at: instantOf('2026-10-20T09:00:00'), mood: 'TIRED' as const }]
     expect(factsDiffer(v6, dayFacts(input([one], { moods })))).toBe(false)
     expect(StoredDayFactsSchema.safeParse({ ...frozen, facts_version: 6 }).success).toBe(false)
   })
 
-  it('is yes for a v7 snapshot once the mood at entry differs from the one frozen', () => {
+  it('is yes for a snapshot once the mood at entry differs from the one frozen', () => {
     const moods = [{ account_id: ACCOUNT, broker_day: DAY, at: instantOf('2026-10-20T09:00:00'), mood: 'TIRED' as const }]
     expect(factsDiffer(frozen, dayFacts(input([one])))).toBe(false)
     expect(factsDiffer(frozen, dayFacts(input([one], { moods })))).toBe(true)

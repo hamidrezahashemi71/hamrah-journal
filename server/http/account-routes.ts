@@ -6,6 +6,7 @@ import { countAccountChildren, getAccount, setAccountArchived } from '../reposit
 import { monthDayTally } from '../domain/month-tally.ts'
 import { countCardsByDayInMonth, listBalanceAffectingCards } from '../repository/cards.ts'
 import { accountBalanceMinor, accountPerformanceOf } from './account-balance.ts'
+import { challengeFor } from './account-challenge.ts'
 
 /**
  * **An account's counts, and archiving it** (UX-1 item 4, migration 0016, D-366), mounted at `/api` by `app.ts` — its
@@ -26,7 +27,7 @@ export function accountRoutes({ db, now }: { db: Db; now: () => Date }) {
     })
     /**
      * The month page: a tab per day with its card count, its closed trades and its net (D-573), plus the account
-     * balance and its header figures (D-558).
+     * balance and its header figures (D-558) — and the prop challenge's progress, when he has set a phase (D-677).
      */
     .get('/accounts/:id/months/:month', (c) => {
       const account = getAccount(db, c.req.param('id'))
@@ -39,7 +40,8 @@ export function accountRoutes({ db, now }: { db: Db; now: () => Date }) {
         closed_n: marks.get(entry.day)?.closed_n ?? 0,
         net_minor: marks.get(entry.day)?.net_minor ?? null,
       }))
-      return c.json({ month, days, balance_minor: accountBalanceMinor(db, account), performance: accountPerformanceOf(db, account) })
+      const balance_minor = accountBalanceMinor(db, account)
+      return c.json({ month, days, balance_minor, performance: accountPerformanceOf(db, account), challenge: challengeFor(db, account, balance_minor) })
     })
     .post('/accounts/:id/archive', (c) => {
       const account = setAccountArchived(db, c.req.param('id'), nowIsoWithOffset(now()))

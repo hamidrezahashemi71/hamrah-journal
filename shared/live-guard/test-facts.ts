@@ -60,6 +60,8 @@ export function facts(overrides: {
   stops?: GuardFacts['stops']
   /** The balance the broker day started at, when a case is worked on another account than the 10,000.00 one. */
   sod_minor?: number
+  /** The journal account's initial balance (R31's static base). By default the day's start balance. */
+  initial_minor?: number
   positions?: LivePosition[]
   floating_minor?: number
   deposits_minor?: number
@@ -90,6 +92,7 @@ export function facts(overrides: {
     brokerOffsetMinutes: 180,
     localOffsetMinutes: 210,
     account: { balance_minor, equity_minor: balance_minor + day.floating_minor },
+    initialBalanceMinor: overrides.initial_minor ?? overrides.sod_minor ?? SOD_BALANCE_MINOR,
     positions: overrides.positions ?? [],
     today: overrides.today === 'unread' ? null : {
       deals,

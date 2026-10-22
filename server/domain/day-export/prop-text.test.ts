@@ -32,7 +32,7 @@ describe('propFactLines', () => {
   it('says nothing for a day with neither limit, or for a snapshot from before v6', () => {
     const facts = dayFacts(input([]))
     expect(propFactLines(facts, 'USD')).toEqual([])
-    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...dayFacts(input([r15({ prop_open_risk_max_bp: 200 })])), facts_version: 5, prop: undefined, entry: undefined })))
+    const v5 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...dayFacts(input([r15({ prop_open_risk_max_bp: 200 })])), facts_version: 5, prop: undefined, entry: undefined, ceiling: undefined })))
     expect(propFactLines(v5, 'USD')).toEqual([])
   })
 })

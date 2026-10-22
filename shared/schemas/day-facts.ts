@@ -7,6 +7,8 @@ import { MoodNoteSchema, MoodSchema } from './day-mood.ts'
 import { LevelMoveFactSchema } from './level-move-fact.ts'
 import { BrokerTimeSchema, DirectionSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema, SymbolSchema, UtcInstantSchema } from './primitives.ts'
 import { SetupIdSchema } from './setup.ts'
+import { CeilingFactSchema } from './ceiling-fact.ts'
+import { NewsFactSchema } from './news-fact.ts'
 import { PropFactSchema } from './prop-fact.ts'
 import { EntryFactSchema } from './entry-fact.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
@@ -23,12 +25,15 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  * - **v5** (FIELD-1F, D-617): v4 and the day's moods — every one he set, in order — «حال و هوا: آرام ← عجول».
  * - **v6** (PROP-1, D-648): v5 and the prop firm's limits in force that day, with the most each alert saw of them.
  * - **v7** (GREEN-1, D-658): v6 and what stood behind the day's entries — plan age, the gap since a loss, his mood.
+ * - **v8** (PROP-2, D-676): v7 and the prop firm's own ceilings in force that day, the most each alert saw, the breach.
  */
+export { CeilingFactSchema, type CeilingFact } from './ceiling-fact.ts'
+export { NewsEventFactSchema, NewsFactSchema, type NewsFact } from './news-fact.ts'
 export { PropFactSchema, type PropFact } from './prop-fact.ts'
 export { EntryFactSchema, type EntryFact } from './entry-fact.ts'
 export { LevelMoveFactSchema, type LevelMoveFact } from './level-move-fact.ts'
 
-export const DAY_FACTS_VERSION = 7
+export const DAY_FACTS_VERSION = 8
 
 const Count = z.int().nonnegative()
 
@@ -176,18 +181,6 @@ export const DayFactsV2Schema = z.strictObject({
 })
 export type DayFactsV2 = z.infer<typeof DayFactsV2Schema>
 
-/** A high-impact release of the day on the account's currencies, not set aside: its name, currency, and his time. */
-export const NewsEventFactSchema = z.strictObject({ name: z.string().min(1).max(120), currency: z.string().regex(/^[A-Z]{3}$/), at: IsoInstantSchema })
-
-/**
- * The day's news as the calendar read it when the snapshot was taken. `unknown` — no calendar covered the day — is
- * never said as "no news": `known` with no event is that.
- */
-export const NewsFactSchema = z.discriminatedUnion('state', [
-  z.strictObject({ state: z.literal('unknown') }),
-  z.strictObject({ state: z.literal('known'), events: z.array(NewsEventFactSchema) }),
-])
-export type NewsFact = z.infer<typeof NewsFactSchema>
 
 /** v3: v2 and the day's news. */
 export const DayFactsV3Schema = z.strictObject({
@@ -230,15 +223,23 @@ export const DayFactsV6Schema = z.strictObject({
 export type DayFactsV6 = z.infer<typeof DayFactsV6Schema>
 
 /** v7: v6 and the day's entries, counted. */
-export const DayFactsSchema = z.strictObject({
+export const DayFactsV7Schema = z.strictObject({
   ...DayFactsV6Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
+  facts_version: z.literal(7),
   entry: EntryFactSchema,
+})
+export type DayFactsV7 = z.infer<typeof DayFactsV7Schema>
+
+/** v8: v7 and the prop firm's own ceilings. */
+export const DayFactsSchema = z.strictObject({
+  ...DayFactsV7Schema.shape,
+  facts_version: z.literal(DAY_FACTS_VERSION),
+  ceiling: CeilingFactSchema,
 })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
 export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [
-  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsSchema,
+  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsV7Schema, DayFactsSchema,
 ])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

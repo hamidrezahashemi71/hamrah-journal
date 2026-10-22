@@ -27,7 +27,15 @@ const words = {
     'allowed-unknown': 'An earlier leg of this pyramid was not recorded, so the next leg’s risk is not known.',
     /** PROP-1, §77 — his words. */
     'open-risk-full': 'An add is not possible within the open-risk limit.',
+    /** PROP-2, §80. */
+    'daily-dd-full': 'An entry is not possible within the prop daily drawdown.',
+    'total-dd-full': 'An entry is not possible within the prop total drawdown.',
   },
+  /** PROP-2, §80: the cap that binds among the open-risk limit and the firm's two ceilings — named, with its room. */
+  capName: { 'open-risk': 'open-risk limit', 'daily-dd': 'prop daily drawdown', 'total-dd': 'prop total drawdown' },
+  bindingCap: (name: string, room: string): ReactNode => `Binding cap: ${name} — ${room} left`,
+  bindingCapLots: (name: string, room: string, lots: string): ReactNode => `Binding cap: ${name} — ${room} left — at most ${lots} lot`,
+  capUnknown: (names: string): ReactNode => `Not capped by the ${names}: its room is unknown.`,
   /** PROP-1, §77: the room under the prop firm's open-risk limit, like the allowed risk — and the lots it holds at this stop. */
   openRiskCap: (room: string): ReactNode => `Open-risk limit: ${room} left`,
   openRiskCapLots: (room: string, lots: string): ReactNode => `Open-risk limit: ${room} left — at most ${lots} lot`,

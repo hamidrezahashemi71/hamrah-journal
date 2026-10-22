@@ -3163,3 +3163,36 @@ label's «/» (§73's names): حریص، بی‌قرار، عصبانی، … A 
 | day-rules `reveals` — his words | the day review's line | Times the balance was looked at: 2 | دفعات دیدن موجودی: 2 |
 | the strip's budget, veiled | the budget row with the balance off | Daily risk budget 2.0 % · used 0.5 % · left 1.5 %. | سقف ریسک روزانه 2.0 % · ریسک مصرف‌شده 0.5 % · باقی‌مانده 1.5 %. (§42's sentence, its figures in %) |
 | push `R29` · `R6` (English only) | the phone | mood Greedy logged - per Q1 the day is over · trade 2 of 2 - the day is over | — |
+
+## 80. The prop firm's ceilings and its challenge — R30, R31, the strip, the sizing cap, the header, «قوانین پراپ» moved (PROP-2, D-672…D-680) — **PROPOSED, for the owner's ruling**
+
+His own words from the brief of 2026-10-21 are marked so; the rest follows §77's pattern and is his to correct. In
+`client/features/live-guard/locale/ceiling-fa.ts`, `client/features/prop-challenge/locale/fa.ts`,
+`client/features/sizing/locale/fa.ts`, `client/features/day-review/locale/fa.ts`, `client/features/day-rules/locale/fa.ts`
+and `client/features/settings/telegram-rules/locale/fa.ts`. **Figures stay Latin** (CLAUDE.md UX rule 5), a percentage
+with a space before its sign as he writes it. PROP-1's §77 words are unchanged and moved with their form.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| telegram-rules `rules.R30` · `rules.R31` — his words | Settings, Telegram's list | Prop daily drawdown · Prop total drawdown | افت روزانهٔ پراپ · افت کل پراپ |
+| ceiling `strip.daily` · `strip.total` — his words | the strip's notices row, after PROP-1's line | Daily drawdown 1.2% of 5% · total drawdown 0.4% of 12% | افت روزانه 1.2 % از 5 % · افت کل 0.4 % از 12 % |
+| ceiling `strip.dailyUnknown` — «نامعلوم» his | the same, with a position held over midnight | Daily drawdown unknown | افت روزانه نامعلوم |
+| ceiling `strip.hint` | its tooltip | The prop firm’s own ceilings — your own budget fires first. … | سقف‌های خود شرکت پراپ — بودجهٔ خود شما زودتر هشدار می‌دهد. … |
+| ceiling `R30.l2` · `l3` · `breach` · `ok` — «نقض» his | R30's sentence, the day and Telegram | Prop daily drawdown reached 60% of its limit: 3.0% of 5%. · … 80% … · BREACHED: … · back to normal: … | افت روزانهٔ پراپ به 60 % حد رسید: 3.0 % از 5 % · … 80 % … · — نقض: … · به حالت عادی برگشت: … |
+| ceiling `R30.unknown` | R30, start equity not read | Prop daily drawdown is unknown — a position was open at the broker’s midnight … | افت روزانهٔ پراپ نامعلوم — پوزیشنی در نیمه‌شب بروکر باز بود و اکوئیتی آن لحظه خوانده نشد. |
+| ceiling `R30.basis` | R30's quiet row, the frozen start equity | Prop daily drawdown measured from the equity at the broker’s midnight: 9,949.50 USD. | مبنای افت روزانهٔ پراپ، اکوئیتی نیمه‌شب بروکر: 9,949.50 USD |
+| ceiling `R31.*` | R31's sentence | as R30's, «total» | as R30's, «افت کل پراپ» |
+| ceiling `dailyLimit` · `totalLimit` · `basis.*` · `mode.*` | R15's note | daily drawdown limit 5% (of the equity at the broker’s midnight) · total drawdown limit 12% (of the initial balance) | حد افت روزانه 5 % (از اکوئیتی نیمه‌شب بروکر) · حد افت کل 12 % (از موجودی اولیه) |
+| ceiling `settings.*` | «قوانین پراپ», the new boxes | Max daily drawdown (%) · Daily drawdown of · Max total drawdown (%) · Total drawdown of · Challenge phase · Profit target (%) · Min trading days | حداکثر افت روزانه (%) · مبنای افت روزانه · حداکثر افت کل (%) · مبنای افت کل · مرحلهٔ چالش · هدف سود (%) · حداقل روزهای معاملاتی |
+| ceiling `settings.*Options` | the choices | the equity at the broker’s midnight · the balance at the start of the broker’s day · the initial balance (static) · the balance peak (trailing) · No challenge · Phase 1 · Phase 2 · Funded | اکوئیتی نیمه‌شب بروکر · بالانس شروع روز · موجودی اولیه (ثابت) · سقف بالانس (شناور) · بدون چالش · مرحلهٔ 1 · مرحلهٔ 2 · فاند شده |
+| ceiling `settings.save` · `saved` · `saveError` · `loadError` · `minDaysError` | the form | Save prop rules · Saved. · Not saved — try again. · The prop rules could not be read. · Enter a whole number of days from 1 to 365 — or leave it empty. | ذخیرهٔ قوانین پراپ · ذخیره شد. · ذخیره نشد — دوباره امتحان کنید. · قوانین پراپ خوانده نشد. · تعداد روز را به عدد صحیح از 1 تا 365 وارد کنید — یا خالی بگذارید. |
+| day-rules `settings.archived` | the section's account picker | FeneFX-6938 (archived) | FeneFX-6938 (بایگانی) |
+| prop-challenge line — his words | the header, under «شروع از» | Phase 1 · target 10% · reached 3.2% · trading days 4 of 5 · total drawdown 0.4% of 12% | مرحلهٔ 1 · هدف 10 % · رسیده 3.2 % · روزهای معاملاتی 4 از 5 · افت کل 0.4 % از 12 % |
+| prop-challenge `phase.funded` | the same, funded | Funded | فاند شده |
+| prop-challenge `banner` — his words | the header, once breached | Account breached — simulation: no trading until next week | حساب نقض شده — شبیه‌سازی: تا هفتهٔ بعد معامله نه |
+| prop-challenge `breachDetail` | beside it | total drawdown, from the closed balance · daily drawdown, broker day 2026-10-27 | افت کل پراپ، از بالانس بسته‌شده · افت روزانهٔ پراپ، روز بروکر 2026-10-27 |
+| prop-challenge `hint` | the line's tooltip | Phase change is yours: a new phase is a new login — a new journal account. | تغییر مرحله با شماست: مرحلهٔ تازه یعنی لاگین تازه — یک حساب تازه در ژورنال. |
+| sizing `blocked.daily-dd-full` · `total-dd-full` | the sizing panel and «افزودن بعدی» | An entry is not possible within the prop daily drawdown. · … total drawdown. | ورود با سقف افت روزانهٔ پراپ ممکن نیست · ورود با سقف افت کل پراپ ممکن نیست |
+| sizing `bindingCap*` · `capName` · `capUnknown` | the same, the cap that binds | Binding cap: prop daily drawdown — 250.00 USD left — at most 0.25 lot · Not capped by the prop daily drawdown: its room is unknown. | سقف حاکم: افت روزانهٔ پراپ — 250.00 USD جا — حداکثر 0.25 لات · سقف افت روزانهٔ پراپ نامعلوم — حجم با آن محدود نشد. |
+| day-review `ceiling*` | the review's risk block (facts v8) | Prop ceilings: daily drawdown 5% · most 510.00 · total drawdown 12% · most 750.00 · daily drawdown BREACHED | سقف‌های پراپ: افت روزانه 5 % · بیشترین 510.00 · افت کل 12 % · بیشترین 750.00 · افت روزانهٔ پراپ — نقض |
+| push `R30` · `R31` (English only) | the phone | prop daily drawdown at 60% of its limit - 300.00 USD of 500.00 USD · … BREACHED … | — |

@@ -1,5 +1,5 @@
 import { formatScaled, parseDecimalToScaled } from '../../../../shared/price.ts'
-import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardThresholdsSchema, type GuardThresholds, type PropBasis } from '../../../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, GUARD_BOUNDS, GuardThresholdsSchema, type GuardThresholds } from '../../../../shared/schemas/guard-settings.ts'
 import { PERCENT_STEP, type StepSpec } from '../../../design/index.ts'
 
 /**
@@ -29,10 +29,6 @@ export interface GuardSettingsTexts {
   ctxRange: string
   ctxAgainst: string
   newsWeight: string
-  /** The prop firm's two limits (PROP-1, D-644) — percentages, empty is off — and what they are of: a choice, not a box. */
-  propOpenRisk: string
-  propFloating: string
-  propBasis: PropBasis
 }
 
 /** Which boxes refused — `hours` for the pair as a whole (one end only, or both ends the same). */
@@ -42,10 +38,10 @@ export type GuardSettingsParse = { ok: true; settings: GuardThresholds } | { ok:
 
 /**
  * The thresholds — every setting that is a box. The one switch, automatic recording, is a tick and is handed in beside
- * them; the prop limits' basis is a choice, carried through as it was chosen.
+ * them. The prop firm's rules are «قوانین پراپ»'s, under Settings → «حساب» (D-679): `prop-rules/settings/propRulesText.ts`.
  */
-type Threshold = Exclude<keyof GuardThresholds, 'auto_record' | 'prop_basis'>
-export type Box = Exclude<keyof GuardSettingsTexts, 'propBasis'>
+type Threshold = Exclude<keyof GuardThresholds, 'auto_record'>
+export type Box = keyof GuardSettingsTexts
 
 const BOX_OF: Record<Threshold, Box> = {
   no_stop_seconds: 'noStopSeconds',
@@ -62,8 +58,6 @@ const BOX_OF: Record<Threshold, Box> = {
   ctx_range_bp: 'ctxRange',
   ctx_against_bp: 'ctxAgainst',
   news_weight_bp: 'newsWeight',
-  prop_open_risk_max_bp: 'propOpenRisk',
-  prop_floating_loss_max_bp: 'propFloating',
 }
 
 /**
@@ -96,14 +90,12 @@ export const STEP_OF: Partial<Record<Box, StepSpec>> = {
   ctxRange: weightStepOf('ctx_range_bp'),
   ctxAgainst: weightStepOf('ctx_against_bp'),
   newsWeight: weightStepOf('news_weight_bp'),
-  propOpenRisk: stepOf('prop_open_risk_max_bp', 'percent'),
-  propFloating: stepOf('prop_floating_loss_max_bp', 'percent'),
 }
 
 const pad = (value: number): string => String(value).padStart(2, '0')
 const clockOf = (minute: number | null): string => (minute === null ? '' : `${pad(Math.trunc(minute / 60))}:${pad(minute % 60)}`)
 export const countOf = (value: number | null): string => (value === null ? '' : String(value))
-const percentOf = (bp: number | null): string => (bp === null ? '' : formatScaled(bp, 100))
+export const percentOf = (bp: number | null): string => (bp === null ? '' : formatScaled(bp, 100))
 /** `7500` → `0.75`. A weight finer than a hundredth (a v2 suggestion) shows floored: what is saved is what is shown. */
 export const weightOf = (bp: number): string => formatScaled(Math.floor(bp / BP_PER_HUNDREDTH), 100)
 
@@ -123,14 +115,11 @@ export function textsOf(settings: GuardThresholds): GuardSettingsTexts {
     ctxRange: weightOf(settings.ctx_range_bp),
     ctxAgainst: weightOf(settings.ctx_against_bp),
     newsWeight: weightOf(settings.news_weight_bp),
-    propOpenRisk: percentOf(settings.prop_open_risk_max_bp),
-    propFloating: percentOf(settings.prop_floating_loss_max_bp),
-    propBasis: settings.prop_basis,
   }
 }
 
 /** `null` for an empty box, `undefined` for one that is not what the box holds. */
-type Read = number | null | undefined
+export type Read = number | null | undefined
 
 export function readWhole(text: string): Read {
   const trimmed = text.trim()
@@ -138,7 +127,7 @@ export function readWhole(text: string): Read {
   return /^[0-9]{1,6}$/.test(trimmed) ? Number(trimmed) : undefined
 }
 
-function readPercent(text: string): Read {
+export function readPercent(text: string): Read {
   if (text.trim() === '') return null
   try {
     return parseDecimalToScaled(text.trim(), 100, 'threshold')
@@ -183,15 +172,13 @@ export function parseGuardSettings(texts: GuardSettingsTexts, autoRecord: boolea
     ctx_range_bp: readWeight(texts.ctxRange),
     ctx_against_bp: readWeight(texts.ctxAgainst),
     news_weight_bp: readWeight(texts.newsWeight),
-    prop_open_risk_max_bp: readPercent(texts.propOpenRisk),
-    prop_floating_loss_max_bp: readPercent(texts.propFloating),
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: GuardSettingsRefusals = {}
   const fields = Object.keys(read) as Threshold[]
   for (const field of fields) if (read[field] === undefined) refused[BOX_OF[field]] = true
 
-  const candidate = { ...Object.fromEntries(fields.map((field) => [field, read[field] ?? null])), auto_record: autoRecord ? 1 : 0, prop_basis: texts.propBasis }
+  const candidate = { ...Object.fromEntries(fields.map((field) => [field, read[field] ?? null])), auto_record: autoRecord ? 1 : 0 }
   const checked = GuardThresholdsSchema.safeParse(candidate)
   if (!checked.success) {
     for (const issue of checked.error.issues) {

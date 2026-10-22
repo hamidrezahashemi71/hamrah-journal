@@ -110,6 +110,17 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
         </Row>
       )}
 
+      {/* v8 (PROP-2) froze the firm's own ceilings in force that day; a day with neither, and an older snapshot, has no row. */}
+      {'ceiling' in facts && (facts.ceiling.daily_dd_max_bp !== null || facts.ceiling.total_dd_max_bp !== null) && (
+        <Row label={words.ceiling} name="ceiling">
+          {[
+            ...(facts.ceiling.daily_dd_max_bp === null ? [] : [words.ceilingDaily(bpText(facts.ceiling.daily_dd_max_bp), money(facts.ceiling.daily_peak_minor))]),
+            ...(facts.ceiling.total_dd_max_bp === null ? [] : [words.ceilingTotal(bpText(facts.ceiling.total_dd_max_bp), money(facts.ceiling.total_peak_minor))]),
+            ...(facts.ceiling.breach === null ? [] : [words.ceilingBreach[facts.ceiling.breach]]),
+          ].map((part, index) => <span key={index}>{index > 0 && ' · '}{part}</span>)}
+        </Row>
+      )}
+
       {/* v7 (GREEN-1) froze what stood behind the day's entries; an older snapshot, and a day with no trade, has no row. */}
       {'entry' in facts && facts.entry.n > 0 && (
         <Row label={words.entry} name="entry">

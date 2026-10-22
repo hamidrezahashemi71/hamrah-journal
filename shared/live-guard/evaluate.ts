@@ -1,6 +1,7 @@
 import { dayBudget, type DayBudget } from './budget.ts'
 import { dayFigures, drawdownOf, type DayFigures, type Drawdown } from './day-figures.ts'
 import { propFigures, type PropFigures } from './prop.ts'
+import { propDrawdown as propDrawdownOf, type PropDrawdown } from './prop-drawdown.ts'
 import { pyramidView, type PyramidView } from './pyramid-view.ts'
 import type { Alert, Fired, GuardFacts, RuleId } from './facts.ts'
 import { r1DailyLoss } from './r1-daily-loss.ts'
@@ -21,6 +22,7 @@ import { r20AlternativesBothOpen } from './r20-alternatives-both-open.ts'
 import { r25AgainstContext, r26NoContext } from './r25-r26-context.ts'
 import { r27OpenRisk, r28FloatingLoss } from './r27-r28-prop.ts'
 import { r29MoodGate } from './r29-mood-gate.ts'
+import { r30DailyDrawdown, r31TotalDrawdown } from './r30-r31-prop-drawdown.ts'
 import type { GuardRule } from './rule.ts'
 
 /**
@@ -34,6 +36,7 @@ export const GUARD_RULES: readonly GuardRule[] = [
   r1DailyLoss, r2OpenAfterLimit, r3NoStop, r4PositionRisk, r5RevengeWindow, r6MaxTrades, r7AllowedHours, r8Drawdown,
   r9Budget, r10AddBeforeBreakEven, r11LegOverFormula, r12TooManyAdds, r13ProfitLock, r13aLockNotSecured, r13bOpenAfterLock, r14BeforeDayEnd, r15DayStart, r16StopWidened,
   r17WriteTheReason, r20AlternativesBothOpen, r25AgainstContext, r26NoContext, r27OpenRisk, r28FloatingLoss, r29MoodGate,
+  r30DailyDrawdown, r31TotalDrawdown,
 ]
 
 export interface Evaluation {
@@ -54,6 +57,8 @@ export interface Evaluation {
   readonly pyramids: PyramidView | null
   /** The prop firm's two limits (`prop.ts`), for the strip and the sizing cap. */
   readonly prop: PropFigures | null
+  /** The prop firm's daily and total drawdown (`prop-drawdown.ts`), for the strip and the sizing cap. */
+  readonly propDrawdown: PropDrawdown | null
 }
 
 /**
@@ -66,7 +71,8 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
   const budget = dayBudget(facts, figures)
   const pyramids = pyramidView(facts, figures, drawdown, budget)
   const prop = propFigures(facts, figures, budget)
-  const context = { facts, figures, drawdown, budget, pyramids, prop, fired }
+  const propDrawdown = propDrawdownOf(facts, figures, drawdown, fired, budget?.used.state === 'known' ? budget.used.open_risk_minor : null)
+  const context = { facts, figures, drawdown, budget, pyramids, prop, propDrawdown, fired }
 
   const alerts: Alert[] = []
   const unavailable: RuleId[] = []
@@ -77,5 +83,5 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
     else if (verdict === 'no-recorder') noRecorder.push(rule.id)
     else alerts.push(...verdict)
   }
-  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids, prop }
+  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids, prop, propDrawdown }
 }

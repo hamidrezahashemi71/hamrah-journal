@@ -1,0 +1,135 @@
+import { expect, test, type Page, type Route } from '@playwright/test'
+
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { MOOD_ASK_PIN_KEY } from '../client/features/day-mood/moodAsked.ts'
+import type { GuardStatus } from '../shared/live-guard/status.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import { accountByApi, openDayOf } from './account-api.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+
+/**
+ * **PROP-2 — the FeneFX challenge on screen** (D-672…D-679). The figures are the shared code's and the server's, held by
+ * their tests (R30, R31, the sizing cap, the tracker, the trading days); this spec holds the screen:
+ *
+ * - Settings → «حساب» → «قوانین پراپ» saves FeneFX's 5 / 12 / 10 / 5 and reads them back, PROP-1's limits beside them.
+ * - The header says «Phase 1 · target 10% · reached …% · trading days 0 of 5 · total drawdown 0.0% of 12%» — what is
+ *   reached veiled with the balance on a prop account (G8), the rest not — and the breach banner at 12 % down.
+ * - The strip says the two ceilings after PROP-1's line, in a span of its own.
+ *
+ * Red-proofs, each against this file alone: the prop form saving through the thresholds' route; the challenge line
+ * drawn on an account with no phase; the banner drawn before the limit — each turned a case below red.
+ */
+/**
+ * English, and the mood picker pinned shut as every spec has it — but **not** the veil's pin: what is reached is veiled
+ * with the balance on a prop account (G8), and that is this spec's subject. (`day-rules.spec.ts` drops both, since the
+ * picker is its subject; here the picker opening by itself would only cover the eye.)
+ */
+test.use({ storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, { name: MOOD_ASK_PIN_KEY, value: 'never' }] }] } })
+
+const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+const FENEFX = {
+  prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
+  prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'static',
+  prop_phase: '1', prop_target_bp: 1_000, prop_min_trading_days: 5,
+}
+
+async function setPropRules(page: Page, accountId: string, rules: Record<string, unknown>): Promise<void> {
+  const response = await page.request.put(`/api/live/accounts/${accountId}/prop-rules`, { data: rules })
+  expect(response.ok(), await response.text()).toBe(true)
+}
+
+test('«Prop rules» saves FeneFX’s ceilings and challenge, and reads them back', async ({ page }, testInfo) => {
+  const accountId = await accountByApi(page, `FeneFX rules (${testInfo.project.name})`, NO_RULES)
+  await page.goto('/#/settings')
+  await page.reload()
+  const section = page.locator('[data-settings="account-rules"]')
+  await section.locator('[data-rules-account]').selectOption(accountId)
+  const form = section.locator('[data-prop-rules-form]')
+  const box = (key: string) => form.locator(`[data-guard-setting="${key}"]`)
+  await expect(box('dailyDd')).toHaveValue('')
+  await expect(box('phase')).toHaveValue('none')
+
+  await box('dailyDd').fill('5')
+  await box('totalDd').fill('12')
+  await box('target').fill('10')
+  await box('minDays').fill('5')
+  await box('phase').selectOption('1')
+  await form.locator('[data-prop-rules-save]').click()
+  await expect(form.locator('[data-prop-rules-said="saved"]')).toBeVisible()
+
+  const stored = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
+  expect(stored).toMatchObject({ ...FENEFX, budget_bp: 200, max_trades_per_day: null })
+
+  // Half a day is refused beside its box, and nothing is sent.
+  await box('minDays').fill('4.5')
+  await form.locator('[data-prop-rules-save]').click()
+  await expect(form.getByText('Enter a whole number of days from 1 to 365 — or leave it empty.')).toBeVisible()
+  expect(await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()).toMatchObject({ prop_min_trading_days: 5 })
+
+  await page.reload()
+  await section.locator('[data-rules-account]').selectOption(accountId)
+  await expect(box('dailyDd')).toHaveValue('5.00')
+  await expect(box('totalDd')).toHaveValue('12.00')
+  await expect(box('dailyBasis')).toHaveValue('equity_sod')
+  await expect(box('totalMode')).toHaveValue('static')
+  await expect(box('phase')).toHaveValue('1')
+})
+
+test('the header carries the challenge — what is reached veiled with the balance — and no line without a phase', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const plain = await accountByApi(page, `No challenge (${testInfo.project.name})`, NO_RULES)
+  await openDayOf(page, plain, today)
+  await expect(page.locator('[data-challenge]')).toHaveCount(0)
+
+  const accountId = await accountByApi(page, `FeneFX header (${testInfo.project.name})`, NO_RULES)
+  await setPropRules(page, accountId, FENEFX)
+  await openDayOf(page, accountId, today)
+  const line = page.locator('[data-challenge]')
+  await expect(line).toHaveText('Phase 1 · target 10% · reached ••••% · trading days 0 of 5 · total drawdown 0.0% of 12%')
+  await page.locator('[data-balance-eye]').click()
+  await expect(line).toHaveText('Phase 1 · target 10% · reached 0.0% · trading days 0 of 5 · total drawdown 0.0% of 12%')
+  await expect(page.locator('[data-prop-breach]')).toHaveCount(0)
+})
+
+test('12 % below the initial balance puts the breach banner on the header, and archiving the account takes it away', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `FeneFX breach (${testInfo.project.name})`, NO_RULES)
+  await setPropRules(page, accountId, FENEFX)
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 0, loss_minor: 119_999 })
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-prop-breach]')).toHaveCount(0)
+
+  await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 0, loss_minor: 1 })
+  await page.reload()
+  const banner = page.locator('[data-prop-breach="R31"]')
+  await expect(banner).toContainText('Account breached — simulation: no trading until next week')
+  await expect(banner).toHaveAttribute('role', 'alert')
+
+  expect((await page.request.post(`/api/accounts/${accountId}/archive`)).ok()).toBe(true)
+  await page.reload()
+  await expect(page.locator('[data-prop-breach]')).toHaveCount(0)
+})
+
+test('the strip says the two ceilings after PROP-1’s line, in a span of their own', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `FeneFX strip (${testInfo.project.name})`, NO_RULES)
+  const guard: GuardStatus = {
+    state: 'watching', account_id: accountId, login: 96_440, at: `${today}T12:30:00+03:30`, broker_day: today, trades: null,
+    unavailable: [], unpriced: [], scale_differs: [], no_recorder: [],
+    budget: { budget_minor: 20_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 }, lock: null },
+    sizing: { per_trade_minor: 10_000, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {} },
+    prop: null, day_pnl_minor: -12_000, balance_at_day_start_minor: 1_000_000, reader: 'answering', recorded_at: null, moves_at: null,
+    calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false },
+    prop_drawdown: {
+      daily: {
+        limit_bp: 500, setting: 'equity_sod', freeze: null, basis: { state: 'known', basis_minor: 1_000_000, from: 'balance' },
+        ceiling: { limit_bp: 500, base_minor: 1_000_000, limit_minor: 50_000, used_minor: 12_000, room_minor: 38_000 },
+      },
+      total: { mode: 'static', limit_bp: 1_200, base_minor: 1_000_000, limit_minor: 120_000, used_minor: 4_000, room_minor: 116_000 },
+    },
+  }
+  await page.route('**/api/live/accounts/*/alerts*', (route: Route) => route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } }))
+  await openDayOf(page, accountId, today)
+  await expect(page.locator('[data-strip-row="notices"] [data-prop-ceilings]')).toHaveText('Daily drawdown 1.2% of 5% · total drawdown 0.4% of 12%')
+  await expect(page.locator('[data-prop]')).toHaveCount(0)
+})

@@ -1,5 +1,5 @@
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
-import type { DayFacts, PropFact } from '../../../shared/schemas/day-review.ts'
+import type { CeilingFact, DayFacts, PropFact } from '../../../shared/schemas/day-review.ts'
 import type { DayReviewInput } from './input.ts'
 
 type AlertCount = DayFacts['risk']['alerts'][number]
@@ -26,6 +26,29 @@ export function riskFacts(input: Pick<DayReviewInput, 'alerts' | 'lock'>): DayFa
     daily_budget_minor: firstMeasured(alerts, 'budget_minor'),
     budget_used_max_minor: largestMeasured(alerts, 'used_minor'),
     open_risk_max_minor: largestMeasured(alerts, 'open_risk_minor'),
+  }
+}
+
+/**
+ * **The prop firm's own ceilings of the day, as the guard logged them** (PROP-2, D-676): R15's row first — the day's
+ * first line — else the first R30 / R31 row that carried one; the peaks are the most an R30 / R31 state row measured,
+ * and the breach is the first of them to reach it. R30's frozen-basis row is not a state, and carries no drawdown.
+ */
+export function ceilingFacts(input: Pick<DayReviewInput, 'alerts'>): CeilingFact {
+  const states = (rule: string) => input.alerts.filter((alert) => alert.rule === rule && alert.subject === '')
+  const r15 = input.alerts.filter((alert) => alert.rule === 'R15')
+  const [r30, r31] = [states('R30'), states('R31')]
+  const textIn = <T extends string>(alerts: readonly AlertEvent[], key: string, allowed: readonly T[]): T | null =>
+    alerts.map((alert) => alert.measured[key]).find((one): one is T => typeof one === 'string' && (allowed as readonly string[]).includes(one)) ?? null
+  const breach = [...r30, ...r31].filter((alert) => alert.measured.state === 'breach').sort((a, b) => a.broker_time.localeCompare(b.broker_time))[0]
+  return {
+    daily_dd_max_bp: firstMeasured(r15, 'prop_daily_dd_max_bp') ?? firstMeasured(r30, 'limit_bp'),
+    daily_basis: textIn(r15, 'prop_daily_dd_basis', ['equity_sod', 'balance_sod']) ?? textIn(r30, 'basis', ['equity_sod', 'balance_sod']),
+    daily_peak_minor: largestMeasured(r30, 'used_minor'),
+    total_dd_max_bp: firstMeasured(r15, 'prop_total_dd_max_bp') ?? firstMeasured(r31, 'limit_bp'),
+    total_mode: textIn(r15, 'prop_total_dd_mode', ['static', 'trailing']) ?? textIn(r31, 'mode', ['static', 'trailing']),
+    total_peak_minor: largestMeasured(r31, 'used_minor'),
+    breach: breach === undefined ? null : breach.rule === 'R30' ? 'R30' : 'R31',
   }
 }
 

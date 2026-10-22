@@ -218,7 +218,7 @@ describe('day.md', () => {
 
   it('writes the frozen entries line of a v7 snapshot, and none for an older one', () => {
     expect(text).toContain('- Entry context: plan to entry, median no trade had a plan; under 10 min or no plan 0/1; within 15 min of a loss 0/1; mood at first entry not recorded.')
-    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 6, entry: undefined })))
+    const v6 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 6, entry: undefined, ceiling: undefined })))
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v6 } })).not.toContain('- Entry context:')
   })
 
@@ -272,7 +272,7 @@ describe('day.md', () => {
     expect(withMoods.indexOf('## Day context')).toBeLessThan(withMoods.indexOf('## Mood'))
     expect(withMoods.indexOf('## Mood')).toBeLessThan(withMoods.indexOf('## Review'))
     // A snapshot from before v5 froze no mood, and the review's list says nothing of one.
-    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 4, mood: undefined, prop: undefined, entry: undefined })))
+    const v4 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...facts, facts_version: 4, mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })))
     expect(dayMarkdown({ ...base, snapshot: { ...snapshot, facts: v4 } })).not.toContain('- Mood:')
   })
 

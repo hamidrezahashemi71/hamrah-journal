@@ -545,6 +545,8 @@ describe('the month view', () => {
       ],
       balance_minor: 1_000_000,
       performance: { change_minor: 0, change_bp: 0, drawdown_minor: 0, drawdown_bp: 0, peak_day: '2026-09-01' },
+      // PROP-2 (D-677): no phase set, so no challenge tracker.
+      challenge: null,
     })
   })
 

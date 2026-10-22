@@ -44,6 +44,7 @@ const LIVE_READERS: Readonly<Record<string, string>> = {
   'shared/live-guard/sizing-status.ts': 'the sizing panel’s figures, carried on the guard’s status',
   'client/features/sizing/sizingAnswer.ts': 'the sizing panel — sizes the next entry from the room, and writes nothing',
   'shared/live-guard/prop.ts': 'the prop firm’s limits (PROP-1) — the open risk the budget sums, judged against the firm’s figure, stored on no card',
+  'client/features/sizing/ceilingCap.ts': 'the firm’s ceilings (PROP-2) — sizes a leg in each ceiling’s room as the panel does, and writes nothing',
 }
 
 /** The recorded measure: the stop a card holds, and the functions that turn it into a risk or an R multiple. */

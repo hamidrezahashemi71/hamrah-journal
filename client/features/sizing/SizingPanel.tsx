@@ -2,13 +2,13 @@ import { useState, type ReactNode } from 'react'
 
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { PropFigures } from '../../../shared/live-guard/prop.ts'
+import type { PropDrawdown } from '../../../shared/live-guard/prop-drawdown.ts'
 import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
 import type { BudgetStatus } from '../../../shared/live-guard/status.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled, parseDecimalToScaled } from '../../../shared/price.ts'
 import { riskPctBpOf } from '../../../shared/risk.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
-import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import { hasOwnExitPlan, pickableSetups } from '../../../shared/setups/index.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Field, Select, TextInput } from '../../design/index.ts'
@@ -20,6 +20,8 @@ import { WeightBreakdown } from '../day-context/WeightBreakdown.tsx'
 import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
 import { RISK_WORDS } from '../cards/risk/locale/index.ts'
 import { SIZING_WORDS } from './locale/index.ts'
+import { ceilingCapLines } from './ceilingCapText.ts'
+import { LockStops } from './LockStops.tsx'
 import { openRiskCapText } from './openRiskCap.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
 import styles from './SizingPanel.module.css'
@@ -43,11 +45,13 @@ const EXAMPLE_PRICE = 4150
  * symbol at two scales, so a size is only as right as the definition it came from. An account that defines nothing
  * yet is told where to define a symbol, in place of boxes that could price nothing.
  */
-export function SizingPanel({ budget, sizing, prop, instruments, accountName, currency, weights, balanceAtDayStartMinor, gate }: {
+export function SizingPanel({ budget, sizing, prop, propDrawdown = null, instruments, accountName, currency, weights, balanceAtDayStartMinor, gate }: {
   budget: BudgetStatus | null
   /** Q1's ✖ row above the answer (GREEN-2, D-665), or null. It warns: the size is still given. */ gate: string | null
   /** The prop firm's limits as the guard last measured them: the open-risk limit caps the lots (PROP-1, D-649). */
   prop: PropFigures | null
+  /** The firm's two ceilings as the guard last measured them: they cap the lots too (PROP-2, D-678). */
+  propDrawdown?: PropDrawdown | null
   /** What w is read from (CTX-1), gathered by the strip — this folder fetches nothing. */
   weights: WeightInputs
   /** What «ریسک پایه» is a percentage of: the guard's balance at the broker day's start. */
@@ -151,7 +155,7 @@ export function SizingPanel({ budget, sizing, prop, instruments, accountName, cu
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>
       ) : symbol === '' ? null : (
         <Answer
-          answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan, setupRrMinHundredths, weightBp: weight?.applied_bp ?? null, prop })}
+          answer={sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan, setupRrMinHundredths, weightBp: weight?.applied_bp ?? null, prop, propDrawdown })}
           sizing={sizing} priced={instrument !== null} maxLot={instrument?.max_lot ?? null} money={money}
           breakdown={(allowed) => <WeightBreakdown weight={weight} inputs={weights} baseRiskBp={allowed === null || balanceAtDayStartMinor === null ? null : riskPctBpOf(allowed, balanceAtDayStartMinor)} />}
         />
@@ -201,6 +205,8 @@ function Answer({ answer, sizing, priced, maxLot, money, breakdown }: {
     ...(answer.allowed_minor === null ? [] : [{ key: 'allowed', text: words.allowed(money(answer.allowed_minor)) }]),
     // PROP-1 (D-649): the room under the prop firm's open-risk limit, beside the allowed risk it may cap.
     ...(answer.open_risk_cap === null ? [] : [{ key: 'open-risk-cap', text: openRiskCapText(answer.open_risk_cap, words, money) }]),
+    // PROP-2 (D-678): the cap that binds among the three, named — and a ceiling whose room is not known.
+    ...ceilingCapLines(answer.ceiling_cap, words, money),
     ...(size.state === 'sized' ? [{ key: 'lots', text: words.lots(formatLots(size.volume_lots_hundredths), money(size.risk_minor)) }] : []),
     ...(answer.q_hundredths === null ? [] : [{ key: 'q', text: words.q(ratio(answer.q_hundredths)) }]),
     ...(answer.rr_hundredths === null ? [] : [{ key: 'rr', text: words.rr(ratio(answer.rr_hundredths)) }]),
@@ -229,22 +235,5 @@ function Answer({ answer, sizing, priced, maxLot, money, breakdown }: {
       )}
       {size.state === 'sized' && !size.cost_known && <p className={styles.note} role="status" data-sizing-cost="unknown">{words.costUnknown}</p>}
     </>
-  )
-}
-
-/** While the profit lock holds: the stop, per open position, that would secure the lock's level (Addendum §6). */
-function LockStops({ stops }: { stops: SizingStatus['lock_stops'] }) {
-  const words = useWords(SIZING_WORDS)
-  if (stops === null) return <p className={styles.note} data-sizing-lock-stops="unknown">{words.securingUnknown}</p>
-  if (stops.length === 0) return null
-  return (
-    <div data-sizing-lock-stops>
-      <p className={styles.note}>{words.securing}</p>
-      <ul className={styles.stops}>
-        {stops.map((stop) => (
-          <li key={stop.ticket} data-sizing-lock-stop={stop.ticket}>{words.securingStop(stop.symbol, ticketNumber(stop.ticket), formatScaled(stop.stop_scaled, stop.price_scale))}</li>
-        ))}
-      </ul>
-    </div>
   )
 }

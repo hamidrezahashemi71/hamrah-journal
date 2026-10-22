@@ -1,0 +1,16 @@
+/* «قوانین پراپ» (PROP-1, moved here by PROP-2): a group of its own, ruled off from «قوانین روز» above it. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border: 0;
+  border-block-start: 1px solid var(--border-control);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+  gap: var(--space-3);
+}

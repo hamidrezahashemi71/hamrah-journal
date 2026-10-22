@@ -24,6 +24,11 @@ export interface GuardFacts {
   readonly brokerOffsetMinutes: number
   readonly localOffsetMinutes: number
   readonly account: { readonly balance_minor: number; readonly equity_minor: number }
+  /**
+   * The balance the journal's account says it started from (`accounts.initial_balance_minor`) — R31's static base, the
+   * firm's "initial balance" (PROP-2, D-675). His own setting on the account, not a figure off a card (D-388).
+   */
+  readonly initialBalanceMinor: number
   readonly positions: readonly LivePosition[]
   /**
    * This broker day's executed deals and deposits, oldest first — null when they could not be read. `closingsBefore`
@@ -127,10 +132,12 @@ export interface ClosedHistory {
  * R22 and R23 (5L-D), a high-impact release ahead and its window, are written by the tick's look over the recorder's
  * calendar (`server/live/news.ts`); R24, a price he set an alert on, by its look over the quotes (`server/live/prices.ts`).
  * R25 and R26 (CTX-1), a fill against the day's context and a fill with none, are the engine's again; so are R27 and
- * R28 (PROP-1), the prop firm's open-risk and floating-loss limits, and R29 (GREEN-2), a mood that ends the day (Q1).
+ * R28 (PROP-1), the prop firm's open-risk and floating-loss limits, R29 (GREEN-2), a mood that ends the day (Q1), and
+ * R30 and R31 (PROP-2), the prop firm's daily and total drawdown.
  */
 export const RULE_IDS = [
   'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'R7', 'R8', 'R9', 'R10', 'R11', 'R12', 'R13', 'R13a', 'R13b', 'R14', 'R15', 'R16', 'R17', 'R18', 'R19', 'R20', 'R21', 'R22', 'R23', 'R24', 'R25', 'R26', 'R27', 'R28', 'R29',
+  'R30', 'R31',
 ] as const
 
 /** The ids the engine does not judge: written by the tick's recording, never by `GUARD_RULES`. */

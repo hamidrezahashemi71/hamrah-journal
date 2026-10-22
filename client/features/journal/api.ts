@@ -7,6 +7,7 @@ import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
+import type { Challenge } from '../../../shared/prop-challenge/challenge.ts'
 import type { Tag } from '../../../shared/schemas/tag.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { api } from '../../app/rpc.ts'
@@ -26,6 +27,8 @@ export interface MonthView {
   balance_minor: number
   /** The tile's change since the start and fall from the high — derived on the read, stored nowhere (D-558). */
   performance: AccountPerformance
+  /** The prop challenge's progress, when he has set a phase (PROP-2, D-677) — derived on the read, stored nowhere. */
+  challenge: Challenge | null
 }
 
 export async function readAccount(id: string, signal: AbortSignal): Promise<Account> {

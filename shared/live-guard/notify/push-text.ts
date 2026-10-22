@@ -87,6 +87,8 @@ const SENTENCES: Record<RuleId, Say> = {
     ...(read.has('lock_trigger_minor') ? [`profit lock at ${read.money('lock_trigger_minor')} keeps ${read.money('lock_level_minor')}`] : []),
     ...(typeof _alert.measured.prop_open_risk_max_bp === 'number' ? [`open risk limit ${bpText(_alert.measured.prop_open_risk_max_bp)}%`] : []),
     ...(typeof _alert.measured.prop_floating_loss_max_bp === 'number' ? [`floating loss limit ${bpText(_alert.measured.prop_floating_loss_max_bp)}%`] : []),
+    ...(typeof _alert.measured.prop_daily_dd_max_bp === 'number' ? [`daily drawdown limit ${bpText(_alert.measured.prop_daily_dd_max_bp)}%`] : []),
+    ...(typeof _alert.measured.prop_total_dd_max_bp === 'number' ? [`total drawdown limit ${bpText(_alert.measured.prop_total_dd_max_bp)}%`] : []),
     ...(_alert.measured.in_drawdown === 1 ? ['in drawdown'] : []),
   ].join(' - '),
   R16: (_alert, read) => `${read.symbol} stop moved away from price - ${read.price('from_scaled')} to ${read.price('to_scaled')}`,
@@ -114,6 +116,19 @@ const SENTENCES: Record<RuleId, Say> = {
     const mood = MoodSchema.safeParse(alert.measured.mood)
     return `mood ${mood.success ? shortMoodName(mood.data, 'en') : '?'} logged - per Q1 the day is over`
   },
+  // PROP-2: the prop firm's ceilings, by the state each moved to; the return to normal, «unknown» and R30's frozen
+  // start equity are level 1, never pushed.
+  R30: (alert, read) => (alert.measured.state === undefined ? `daily drawdown start equity ${read.money('basis_minor')}` : ceilingSentence('prop daily drawdown', alert, read)),
+  R31: (alert, read) => ceilingSentence('prop total drawdown', alert, read),
+}
+
+const CEILING_WHERE: Readonly<Record<string, string>> = { l2: 'at 60% of its limit', l3: 'at 80% of its limit', breach: 'BREACHED' }
+
+/** R30's and R31's line: the drawdown and the limit in money, and the state it moved to. */
+function ceilingSentence(what: string, alert: PushAlert, read: ReturnType<typeof figures>): string {
+  if (alert.measured.state === 'unknown') return `${what} unknown - a position was open at broker midnight`
+  const where = CEILING_WHERE[String(alert.measured.state)] ?? 'back to normal'
+  return `${what} ${where} - ${read.money('used_minor')} of ${read.money('limit_minor')}`
 }
 
 /** R27's and R28's line: the figure and the limit in money, and the state it moved to. */

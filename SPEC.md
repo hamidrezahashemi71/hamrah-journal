@@ -70,6 +70,19 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > «••••» until the eye is pressed, each look counted in the day review. **Everything warns; nothing blocks a save**, and
 > the guard's figures are still MetaTrader's (D-388). It amends FIELD-1F's fence below for these alone.
 >
+> **The prop firm's own ceilings and its challenge are in, by the owner's brief of 2026-10-21** (PROP-2, FeneFX's
+> 10K single-phase and 100K two-phase rules; D-672 … D-680), amending PROP-1's fence above for these alone: **the firm's
+> daily drawdown** (R30, of the equity at broker midnight or, by his choice, the day's start balance) and **total
+> drawdown** (R31, static from the initial balance or trailing from R8's peak), each warned at 60 %, 80 % and its breach,
+> said on the strip, sent to Telegram, frozen in the day review (facts v8) and **capping the sizing panel's and «افزودن
+> بعدی»'s lots** so a full stop-out cannot breach them — the tightest of the three caps named; and **the challenge on the
+> account header**: its phase (1, 2 or funded, a label he sets), its profit target, what is reached, the trading days
+> against the phase's least (a broker day with a closed position), the static total drawdown, and the simulation rule's
+> breach banner until he archives the account. His own budget and halving stay the rules that fire first. **Everything
+> warns; nothing blocks a save, and nothing is sent to the broker** (D-388). **Still out:** an automatic phase change
+> (phase 2 is a new login, a new journal account), payouts, a firm's news and EA rules, recomputing a past day (no equity
+> is kept), and any stored balance or equity.
+>
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >
