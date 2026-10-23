@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -51,6 +51,17 @@ describe('the replay refuses to start', () => {
     try {
       expect(await refusal({ source: { config: elsewhere.config }, recorderFolder: join(scratch, 'own'), port: 0 })).toMatch(/holds no bar on 2026-10-22/)
     } finally { elsewhere.remove() }
+  })
+
+  it('with a price that is not a number, not positive once rounded, or with more decimals than the export writes (F1, D-740)', async () => {
+    for (const [cell, refused] of [['-4020.000', /line 2: '-4020\.000' is not a positive price at 2 digits/], ['0.004', /line 2: '0\.004' is not a positive price/], ['4020,00', /line 2: '4020,00' is not a price/], ['NaN', /line 2: 'NaN' is not a price/], ['4019.0049', /line 2: '4019\.0049' has more decimals than a 2-digit symbol's export/]] as const) {
+      const bad = writeBarDay([{ time: brokerUnix('2026-10-21T01:05:00'), open: 402_000, high: 402_100, low: 401_900, close: 402_050, spread: 16 }], '2026-10-21')
+      try {
+        const bars = join(bad.folder, 'XAUUSD_M1.csv')
+        writeFileSync(bars, readFileSync(bars, 'ascii').replace('\t4019.000\t', `\t${cell}\t`), 'ascii')
+        expect(await refusal({ source: { config: bad.config }, recorderFolder: join(scratch, 'own'), port: 0 }), cell).toMatch(refused)
+      } finally { bad.remove() }
+    }
   })
 
   it('when the connector’s MetaTrader5 is not the simulated terminal (D-728)', () => {

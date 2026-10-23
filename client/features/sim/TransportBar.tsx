@@ -1,10 +1,12 @@
 import { useState } from 'react'
 
+import { formatScaled } from '../../../shared/price.ts'
 import { SIM_SPEEDS, type SimClock, type SimClockOp } from '../../../shared/sim/clock.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, ChipGroup } from '../../design/index.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
-import { controlSim, useSimClock } from './simClock.ts'
+import { useFollowClockDay } from './followClockDay.ts'
+import { controlSim, usePlayedT, useSimClock } from './simClock.ts'
 import { SIM_WORDS } from './locale/index.ts'
 import styles from './TransportBar.module.css'
 
@@ -15,6 +17,8 @@ import styles from './TransportBar.module.css'
  *
  * The moment is T itself — broker-clock seconds (SIM-K1), so its digits are the broker's wall clock, read with UTC
  * getters. With dates hidden it says the weekday and the time only (SIM-K3; the journal's own date hiding is SIM-3's).
+ * While it plays, T is re-computed on the page (`usePlayedT`), a dot pulses, and the played symbol's bid / ask stands
+ * beside it (owner's first run F5, D-743). The page's day follows the clock (`useFollowClockDay`, F3, D-742).
  */
 const pad = (value: number): string => String(value).padStart(2, '0')
 /** `getUTCDay()`'s order, Sunday first. */
@@ -38,8 +42,11 @@ function Bar({ clock }: { readonly clock: SimClock }) {
   const words = useWords(SIM_WORDS)
   const [down, setDown] = useState(false)
   const [busy, setBusy] = useState(false)
-  const { day, time, weekday } = moment(clock.t)
+  const t = usePlayedT(clock)
+  useFollowClockDay(clock)
+  const { day, time, weekday } = moment(t)
   const { playing, speed, hide_dates: hidden } = clock.anchor
+  const { quote } = clock
 
   const run = (op: SimClockOp): void => {
     setBusy(true)
@@ -51,11 +58,17 @@ function Bar({ clock }: { readonly clock: SimClock }) {
   return (
     <section className={styles.bar} aria-label={words.bar} data-sim-bar data-playing={playing}>
       <span className={styles.name}>{words.name}</span>
-      <span className={styles.clock} aria-label={words.clock} data-sim-clock={clock.t} dir="ltr">
+      <span className={styles.clock} aria-label={words.clock} data-sim-clock={t} dir="ltr">
+        <span className={styles.live} data-live={playing} aria-hidden />
         <span>{words.weekdays[weekday]}</span>
         {hidden ? null : <span data-sim-day={day}>{day} · {jalaliDayLabel(day)}</span>}
         <span className={styles.time}>{time}</span>
       </span>
+      {quote === null ? null : (
+        <span className={styles.quote} data-sim-quote dir="ltr">
+          {clock.symbol} {words.quote(formatScaled(quote.bid_scaled, quote.price_scale), formatScaled(quote.ask_scaled, quote.price_scale))}
+        </span>
+      )}
       <span className={styles.controls}>
         <Button size="sm" variant={playing ? 'secondary' : 'primary'} disabled={busy} data-sim-op={playing ? 'pause' : 'play'}
           onClick={() => { run({ op: playing ? 'pause' : 'play' }) }}>

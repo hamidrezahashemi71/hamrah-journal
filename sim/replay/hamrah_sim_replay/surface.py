@@ -33,9 +33,10 @@ MAX_BODY = 4096
 
 def clock_body(clock: Clock, market: Market, offset_minutes: int) -> dict[str, Any]:
     anchor: Anchor = clock.anchor()
+    t = clock.now()
     return {
         "ok": True,
-        "t": clock.now(),
+        "t": t,
         "anchor": {
             "t": anchor.t, "wall_ms": anchor.wall_ms, "speed": anchor.speed,
             "playing": anchor.playing, "hide_dates": anchor.hide_dates,
@@ -44,7 +45,17 @@ def clock_body(clock: Clock, market: Market, offset_minutes: int) -> dict[str, A
         "symbol": market.played_symbol,
         "spread": market.spread_label,
         "first_time": market.first_time,
+        "quote": _played_quote(market, t),
     }
+
+
+def _played_quote(market: Market, t: int) -> dict[str, int] | None:
+    """The played symbol's quote at T, for the transport bar (F5, D-743): the one `/quote` serves (SIM-B3)."""
+    quote = market.quote(market.played_symbol, t)
+    spec = market.spec(market.played_symbol)
+    if quote is None or spec is None or quote.bid_scaled is None or quote.ask_scaled is None:
+        return None
+    return {"bid_scaled": quote.bid_scaled, "ask_scaled": quote.ask_scaled, "price_scale": 10 ** spec.digits}
 
 
 def _operate(clock: Clock, market: Market, request: Any) -> str | None:

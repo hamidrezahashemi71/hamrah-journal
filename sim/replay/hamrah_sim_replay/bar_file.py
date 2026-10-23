@@ -7,7 +7,9 @@ from the FX LAB database share it. The recorder writes no bars, so there is no s
     2026.01.02  01:05:00  4327.260  4331.190  4327.160  4330.650  163  0  16
 
 Times are the broker's wall clock (SIM-K1) and go out as written. Prices become integers at the symbol's scale
-here, once, and a price off that grid refuses the whole file by its line - never rounded (the connector's rule).
+here, once, **rounded half away from zero to the symbol's digits** - our convention for an export that carries one
+decimal past them (his FeneFX gold file: `4659.005` on a 2-digit symbol, owner's first run F1, D-740). A cell that is
+not a number, not positive once rounded, or with more decimals than that refuses the whole file by its line.
 The spread is in points, which is the symbol's own last digit, so ask = bid + spread with no conversion. A file
 without the `<SPREAD>` column is read too; its spread is the configured constant (SIM-B4).
 """
@@ -17,7 +19,7 @@ from __future__ import annotations
 import calendar
 from bisect import bisect_left, bisect_right
 from dataclasses import dataclass
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from pathlib import Path
 
 HEADER = ("<DATE>", "<TIME>", "<OPEN>", "<HIGH>", "<LOW>", "<CLOSE>", "<TICKVOL>", "<VOL>")
@@ -40,12 +42,19 @@ class Bar:
 
 def _scaled(text: str, digits: int, where: str) -> int:
     try:
-        value = Decimal(text).scaleb(digits)
+        written = Decimal(text)
+        if not written.is_finite():
+            raise InvalidOperation
+        rounded = written.scaleb(digits).quantize(Decimal(1), rounding=ROUND_HALF_UP)
     except InvalidOperation as exc:
         raise BarFileError(f"{where}: {text!r} is not a price") from exc
-    if value != value.to_integral_value() or value <= 0:
+    # The export writes one decimal past the symbol's digits; more than that is a symbol whose `digits` is wrong in
+    # sim.json - rounding it would serve every price at the wrong scale (data-integrity-reviewer, D-740).
+    if -int(written.as_tuple().exponent) > digits + 1:
+        raise BarFileError(f"{where}: {text!r} has more decimals than a {digits}-digit symbol's export - is the symbol's digits right?")
+    if rounded <= 0:
         raise BarFileError(f"{where}: {text!r} is not a positive price at {digits} digits")
-    return int(value)
+    return int(rounded)
 
 
 def _broker_seconds(date: str, time: str, where: str) -> int:

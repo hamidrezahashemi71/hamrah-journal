@@ -10,7 +10,7 @@ import { BROWSER_CLOCK_TAG, browserClockScript, withBrowserClock } from './brows
  * formula — and moves only `Date.now()` and the no-argument `new Date()`.
  */
 const CLOCK: SimClock = {
-  ok: true, t: 1_741_741_500, broker_offset_minutes: 120, symbol: 'XAUUSD', spread: 'file', first_time: 1_741_741_500,
+  ok: true, t: 1_741_741_500, broker_offset_minutes: 120, symbol: 'XAUUSD', spread: 'file', first_time: 1_741_741_500, quote: null,
   anchor: { t: 1_741_741_500, wall_ms: 1_000_000, speed: 30, playing: true, hide_dates: false },
 }
 

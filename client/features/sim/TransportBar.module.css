@@ -35,6 +35,35 @@
   font-weight: 600;
 }
 
+/* Playing: a dot that pulses once a second, so «پخش» is seen to run even at 1×, where the minute turns once a minute (F5). */
+.live {
+  align-self: center;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: 50%;
+  background: var(--text-secondary);
+  opacity: 0.4;
+}
+
+.live[data-live='true'] {
+  background: var(--caution);
+  opacity: 1;
+  animation: pulse 1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  50% { opacity: 0.3; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live[data-live='true'] { animation: none; }
+}
+
+.quote {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
 .controls {
   display: inline-flex;
   flex-wrap: wrap;

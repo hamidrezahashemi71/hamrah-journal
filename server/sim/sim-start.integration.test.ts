@@ -136,6 +136,87 @@ describe('a SIM journal starting', () => {
   })
 })
 
+describe('the simulator’s practice account (owner’s first run F2, F4; D-741)', () => {
+  interface Listed { id: string; account_type: string; mt5_account_number: number | null; name: string; opened_on: string; initial_balance_minor: number }
+  const accountsOf = async (api: string): Promise<Listed[]> => (await (await fetch(`${api}/api/accounts`)).json()) as Listed[]
+
+  it('a fresh simulator opens with one SIM account, bound to the replay’s login, on the played day', async () => {
+    const root = tempRoot()
+    const port = await freePort()
+    const running = start(simEnv(root, port, replay.url), true)
+    try {
+      await running.ready
+      expect(await accountsOf(`http://127.0.0.1:${String(port)}`)).toEqual([expect.objectContaining({
+        name: 'Sim 10000001', account_type: 'SIM', mt5_account_number: 10_000_001, opened_on: '2025-03-12', initial_balance_minor: 1_000_000,
+      })])
+    } finally {
+      running.child.kill()
+      await running.done
+    }
+  })
+
+  it('binds the one unbound SIM account he made by hand, rather than making a second', async () => {
+    const root = tempRoot()
+    fs.mkdirSync(root, { recursive: true })
+    const db = openDb(dataPathsOf(root).dbFile)
+    migrateDeliberately(db, MIGRATIONS_DIR)
+    const his = createAccount(db, makeAccount({ name: '10000001', account_type: 'SIM', broker: 'SIM-Server' }))
+    db.close()
+    const port = await freePort()
+    const running = start(simEnv(root, port, replay.url), true)
+    try {
+      await running.ready
+      expect(await accountsOf(`http://127.0.0.1:${String(port)}`)).toEqual([expect.objectContaining({ id: his.id, name: '10000001', mt5_account_number: 10_000_001 })])
+    } finally {
+      running.child.kill()
+      await running.done
+    }
+  })
+
+  it('writes nothing when the choice is not one — two unbound SIM accounts stay as they were', async () => {
+    const root = tempRoot()
+    fs.mkdirSync(root, { recursive: true })
+    const db = openDb(dataPathsOf(root).dbFile)
+    migrateDeliberately(db, MIGRATIONS_DIR)
+    const before = [createAccount(db, makeAccount({ name: 'One', account_type: 'SIM' })), createAccount(db, makeAccount({ name: 'Two', account_type: 'SIM' }))]
+    db.close()
+    const port = await freePort()
+    const running = start(simEnv(root, port, replay.url), true)
+    try {
+      expect(await running.ready).toMatch(/account left as it is: it holds 2 SIM accounts/)
+      expect(await accountsOf(`http://127.0.0.1:${String(port)}`)).toEqual(before.map((account): unknown => expect.objectContaining({ id: account.id, mt5_account_number: null, updated_at: account.updated_at })))
+    } finally {
+      running.child.kill()
+      await running.done
+    }
+  })
+
+  it('a replay that does not answer refuses the start, and no journal is made', async () => {
+    const root = tempRoot()
+    const { code, output } = await start(simEnv(root, await freePort(), `http://127.0.0.1:${String(await freePort())}`), true).done
+    expect(code).not.toBe(0)
+    expect(output).toMatch(/hamrah SIM refused to start: the replay at .* gave no clock/)
+    expect(fs.existsSync(dataPathsOf(root).dbFile)).toBe(false)
+  })
+
+  it('the live guard measures the broker’s clock on that account at its first poll — never «not measured yet»', async () => {
+    const root = tempRoot()
+    const port = await freePort()
+    const running = start({ ...simEnv(root, port, replay.url), HAMRAH_LIVE_GUARD: 'on' }, true)
+    try {
+      await running.ready
+      const api = `http://127.0.0.1:${String(port)}`
+      const [account] = await accountsOf(api)
+      const guard = async (): Promise<unknown> =>
+        ((await (await fetch(`${api}/api/live/accounts/${account?.id ?? ''}/alerts?day=2025-03-12`)).json()) as { guard: unknown }).guard
+      await expect.poll(guard, { timeout: 15_000 }).toMatchObject({ state: 'watching', login: 10_000_001, broker_day: '2025-03-12' })
+    } finally {
+      running.child.kill()
+      await running.done
+    }
+ }, 30_000)
+})
+
 describe('the built page', () => {
   const PAGE = [
     '<!doctype html>', '<html lang="en">', '  <head>', '    <meta charset="UTF-8" />', '    <title>hamrah journal</title>', '  </head>',

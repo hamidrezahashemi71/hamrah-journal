@@ -3300,3 +3300,14 @@ is the broker's clock, and says so («ساعت بروکر»).
 **Q1 — «Sim», Latin.** R4 keeps the account types Latin in both languages (Demo / Live / Prop); «Sim» extends it (his
 answer to the SIM-1 plan, 2026-10-23). The window's title and the bar still say «شبیه‌ساز».
 **Q2 — «یک کندل» for one M1 bar.** As he says it of the chart; «یک دقیقه» would say the time, not the bar.
+
+## 84. The simulator's quote, beside its clock (SIM-2 item 00, owner's first run F5, D-743) — **PROPOSED, for the owner's ruling**
+
+One new line in `client/features/sim/locale/{en,fa}.ts`, shown only in the simulator's transport bar. The pulsing dot
+that says the clock plays has no words (the play / pause button already says which).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `quote` | the transport bar, after the clock: the played symbol, then its quote at the played minute | XAUUSD Bid 4093.73 · Ask 4094.13 | XAUUSD Bid 4093.73 · Ask 4094.13 |
+
+**Q1 — `Bid` and `Ask` Latin in both languages**, as §56's ruling for the calculator's line («متاتریدر: Bid … · Ask …»).

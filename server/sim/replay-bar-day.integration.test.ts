@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -96,6 +96,13 @@ describe('a played day (SIM-B2, SIM-B3, SIM-L, SIM-C14)', () => {
     expect(JSON.parse((await get(replay, '/quote?name=XAUUSD')).body)).toMatchObject({ bid_scaled: 401_850, ask_scaled: 401_865, quote_time: at('01:07') + 59 })
   })
 
+  it('the clock carries the same quote, for the transport bar — scaled, with its scale (F5, D-743)', async () => {
+    await replay.setClock(at('01:07'))
+    expect((await replay.clock()).quote).toEqual({ bid_scaled: 402_250, ask_scaled: 402_265, price_scale: 100 })
+    await replay.setClock(at('01:08'))
+    expect((await replay.clock()).quote).toEqual({ bid_scaled: 401_850, ask_scaled: 401_865, price_scale: 100 })
+  })
+
   it('serves nothing later than T on any endpoint, even for windows reaching past it (SIM-L1…L9)', async () => {
     const paths = (t: number): string[] => [
       '/snapshot', '/live', '/symbol?name=XAUUSD', '/quote?name=XAUUSD', '/recorder-events?account=10000001',
@@ -152,5 +159,30 @@ describe('a bar file without a spread column (SIM-B4)', () => {
     const served = await get(replay, '/quote?name=XAUUSD')
     expect(JSON.parse(served.body)).toMatchObject({ bid_scaled: 402_000, ask_scaled: 402_030 })
     expect(served.headers.get('x-hamrah-sim-spread')).toBe('constant=30')
+  })
+})
+
+describe('an export with a third decimal on a 2-digit symbol — his FeneFX gold file (owner’s first run F1, D-740)', () => {
+  let day: BarDay
+  let replay: TestReplay
+  const minute = brokerUnix('2026-10-21T01:05:00')
+
+  beforeAll(async () => {
+    day = writeBarDay([{ time: minute, open: 465_900, high: 465_950, low: 465_850, close: 465_900, spread: 16 }], '2026-10-21')
+    // The cells as his export writes them: `4659.005` was line 95,742's, the one that refused the whole file.
+    const bars = join(day.folder, 'XAUUSD_M1.csv')
+    const cells = ['4659.000', '4659.500', '4658.500', '4659.000'].join('\t')
+    writeFileSync(bars, readFileSync(bars, 'ascii').replace(cells, ['4659.005', '4659.504', '4658.495', '4659.009'].join('\t')), 'ascii')
+    replay = await startTestReplay({ config: day.config })
+  })
+  afterAll(async () => { await replay.close(); day.remove() })
+
+  it('serves every price rounded to the symbol’s digits, half away from zero, as MetaTrader serves its bars', async () => {
+    await replay.setClock(minute)
+    expect(JSON.parse((await get(replay, '/quote?name=XAUUSD')).body)).toMatchObject({ bid_scaled: 465_901, ask_scaled: 465_917 })
+    await replay.setClock(minute + 60)
+    const bars = BarsSnapshotSchema.parse(JSON.parse((await get(replay, `/bars?symbol=XAUUSD&from=${String(minute - 60)}&to=${String(minute + 60)}`)).body))
+    expect(bars.bars).toEqual([{ time: minute, high_scaled: 465_950, low_scaled: 465_850 }])
+    expect(JSON.parse((await get(replay, '/quote?name=XAUUSD')).body)).toMatchObject({ bid_scaled: 465_901 })
   })
 })

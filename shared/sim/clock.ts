@@ -27,6 +27,11 @@ export const SimClockSchema = z.strictObject({
   symbol: z.string().min(1),
   spread: z.string().min(1),
   first_time: z.int().positive(),
+  /**
+   * The played symbol's quote at T (SIM-B3, so nothing after T), for the transport bar (owner's first run F5, D-743):
+   * scaled integers and their scale, as every price here. Null before the file's first bar.
+   */
+  quote: z.strictObject({ bid_scaled: z.int().positive(), ask_scaled: z.int().positive(), price_scale: z.int().positive() }).nullable(),
 })
 export type SimClock = z.infer<typeof SimClockSchema>
 

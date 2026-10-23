@@ -1,6 +1,6 @@
-import { useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 
-import { SIM_CLOCK_API, SimClockSchema, type SimClock, type SimClockOp } from '../../../shared/sim/clock.ts'
+import { clockAt, SIM_CLOCK_API, SimClockSchema, type SimClock, type SimClockOp } from '../../../shared/sim/clock.ts'
 
 /**
  * **What the page knows of the simulator: only what its clock says** (SIM-1, D-735). The SIM journal's page loads
@@ -37,4 +37,23 @@ export async function controlSim(op: SimClockOp): Promise<boolean> {
   const clock = SimClockSchema.parse(await response.json())
   simOf()?.follow(clock)
   return true
+}
+
+/** The real wall clock: on the simulator's page `Date` is the played one (D-735), and the anchor is in real time. */
+const realNowMs = (): number => Math.round(performance.timeOrigin + performance.now())
+const TICK_MS = 250
+
+/**
+ * **T, re-computed on the page four times a second while it plays** (owner's first run F5, D-743): the minute turns
+ * when the anchor says it does, not when the next one-second read of the clock arrives. Paused, it is the anchor's T.
+ */
+export function usePlayedT(clock: SimClock): number {
+  const [wallMs, setWallMs] = useState(realNowMs)
+  const { playing } = clock.anchor
+  useEffect(() => {
+    if (!playing) return undefined
+    const timer = window.setInterval(() => { setWallMs(realNowMs()) }, TICK_MS)
+    return () => { window.clearInterval(timer) }
+  }, [playing])
+  return Math.max(clock.t, clockAt(clock.anchor, playing ? Math.max(wallMs, realNowMs()) : wallMs))
 }

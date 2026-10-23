@@ -13,6 +13,8 @@ const en = {
   step: 'One bar',
   nextDay: 'Next day',
   hideDates: 'Hide dates',
+  /** `Bid` and `Ask` are MetaTrader's own names, Latin in both languages (§56's ruling, as the calculator's line). */
+  quote: (bid: string, ask: string): string => `Bid ${bid} · Ask ${ask}`,
   replayDown: 'The replay is not answering — start the simulator with pnpm sim.',
   weekdays: {
     sunday: 'Sunday',

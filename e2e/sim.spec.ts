@@ -39,12 +39,11 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   test.setTimeout(180_000)
   await english(page)
 
-  // The practice account, bound to the replay's login, and gold defined from the replay's own /symbol.
-  const created = await page.request.post(api('/api/accounts'), {
-    data: { name: 'Practice', account_type: 'SIM', broker: 'SIM Broker', currency: 'USD', opened_on: SIM_DAY, initial_balance_minor: 1_000_000, mt5_account_number: SIM_LOGIN },
-  })
-  expect(created.status(), await created.text()).toBe(201)
-  const accountId = ((await created.json()) as { id: string }).id
+  // The practice account the simulator opened with, bound to the replay's login (F2, D-741) — and gold defined from the
+  // replay's own /symbol.
+  const listed = (await (await page.request.get(api('/api/accounts'))).json()) as { id: string; account_type: string; mt5_account_number: number | null; opened_on: string }[]
+  expect(listed).toEqual([expect.objectContaining({ account_type: 'SIM', mt5_account_number: SIM_LOGIN, opened_on: SIM_DAY })])
+  const accountId = listed[0]?.id ?? ''
   const defined = await page.request.post(api('/api/terminal/definitions/XAUUSD'))
   expect(defined.ok(), await defined.text()).toBe(true)
 
@@ -56,6 +55,13 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   await expect(bar).toContainText('Wednesday')
   await expect(bar.locator(`[data-sim-day="${SIM_DAY}"]`)).toBeVisible()
   await expect(bar).toContainText('01:05') // paused at the day's first bar: nothing was quoted by 01:00 (SIM-K3)
+  await expect(bar.locator('[data-sim-quote]')).toHaveText('XAUUSD Bid 2900.00 · Ask 2900.16') // the forming bar's open (F5)
+
+  // His first run (F3, D-742): a page left on a day the played market has not reached — 22 Oct after a restart on
+  // 21 Oct — goes to the clock's day, and the day tabs select it.
+  await page.goto(`${sim.web}/#/accounts/${accountId}/2025-03?day=2025-03-13`)
+  await expect(page).toHaveURL(new RegExp(`day=${SIM_DAY}`))
+  await expect(page.getByRole('tab', { selected: true }).locator('[data-day-number]')).toHaveText('12')
 
   // An #analysis through the form, Ctrl+Enter — and a #plan — filed under the played day.
   await page.getByRole('button', { name: '#analysis' }).click()
@@ -73,7 +79,12 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   const clockOf = async (): Promise<number> => Number(await bar.locator('[data-sim-clock]').getAttribute('data-sim-clock'))
   const before = await clockOf()
   await bar.locator('[data-chip="30"]').click()
+  const shown = bar.locator('[data-sim-clock]')
+  const stillAt = (await shown.textContent()) ?? ''
   await bar.locator('[data-sim-op="play"]').click()
+  // F5: the clock is seen to run — at 30× its minute turns every two seconds, and the dot says it plays.
+  await expect(shown).not.toHaveText(stillAt, { timeout: 3_000 })
+  await expect(bar.locator('[data-live="true"]')).toBeVisible()
   await expect.poll(clockOf, { timeout: 20_000 }).toBeGreaterThanOrEqual(before + 180)
 
   // The guard watches this account on the played broker day: its clock measured (SIM-C14), R4 judged on no position.

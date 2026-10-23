@@ -16,6 +16,7 @@ const fa: Words<typeof en> = {
   step: 'یک کندل',
   nextDay: 'روز بعد',
   hideDates: 'پنهان کردن تاریخ',
+  quote: (bid: string, ask: string): string => `Bid ${bid} · Ask ${ask}`,
   replayDown: 'شبیه‌ساز جواب نمی‌دهد — آن را با pnpm sim راه‌اندازی کنید.',
   weekdays: {
     sunday: 'یکشنبه',

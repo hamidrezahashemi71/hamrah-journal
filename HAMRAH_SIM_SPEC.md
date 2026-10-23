@@ -30,7 +30,8 @@ that exists only in SIM is a smell).
   | `now()` | `T` |
 
   SIM-1 serves it on the replay as `GET /sim/clock` (the anchor below, T, the offset, the played symbol, the spread's
-  source) and `POST /sim/clock` with `{op: play | pause | step | next_day}`, `{op: speed, speed: 1 | 5 | 30}`,
+  source, and — since SIM-2 item 00 — the played symbol's `quote` at T as `/quote` serves it, SIM-B3, for the
+  transport bar; null before the first bar, D-743) and `POST /sim/clock` with `{op: play | pause | step | next_day}`, `{op: speed, speed: 1 | 5 | 30}`,
   `{op: seek, t}` or `{op: hide_dates, on}`; anything else is a 400. Not part of the connector's contract — the
   journal's readers never call it. `step` lands on the next bar the file holds after `T`, across any gap; `next_day`
   on the first bar at or after 01:00 of the next day the file has bars on. A day starts paused at its 01:00, or at
@@ -105,7 +106,10 @@ field by field, on every response, with the journal's own schemas:
 
 - **SIM-B1 — the bar file is MetaTrader's own M1 export**: `<DATE> <TIME> <OPEN> <HIGH> <LOW> <CLOSE> <TICKVOL>
   <VOL> [<SPREAD>]`, tab-separated, CRLF or LF, broker time, spread in points. The recorder writes no bars, so there
-  is no other format. Prices become integers at the symbol's digits at load; one off that grid refuses the file.
+  is no other format. Prices become integers at the symbol's digits at load, **rounded half away from zero** — our
+  convention for the one decimal past the digits the export writes (his FeneFX gold file: `4659.005`; owner's first
+  run F1, D-740); a cell that is not a number, not positive once rounded, or with more decimals than digits + 1 (a
+  symbol whose `digits` is wrong) refuses the file by its line.
 - **SIM-B2 — the bar forming at `T`** (`b ≤ T < b + 60`) is served as `{time: b, high: open, low: open}`, the one
   price known at `T` (owner's ruling 2026-10-23); a bar with `b + 60 ≤ T` is served whole.
 - **SIM-B3 — the quote at `T`**: on a forming bar, `bid = open` at `quote_time = b`; between bars (a missing minute,
