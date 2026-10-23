@@ -1,0 +1,154 @@
+"""What the simulated terminal knows at clock T (SIM-1), and the market a bar file gives.
+
+A market answers for one instant `t` and never for a later one: that is the look-ahead rule made structural
+(SIM-L, D-724). Two markets implement it - `BarFileMarket` here, which the owner plays, and `TapeMarket`
+(`tape.py`), which replays a recording of the real connector for the contract test. The simulated terminal turns
+either into the rows the MetaTrader5 package returns; the real connector's own code turns those into JSON.
+
+Everything is held as the connector's integers. A float exists only at the terminal's edge, where MetaTrader's
+own values are floats (`terminal.py`).
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Protocol
+
+from .bar_file import BarSeries
+
+MINUTE = 60
+
+
+@dataclass(frozen=True)
+class TerminalState:
+    name: str
+    build: int
+    connected: bool
+
+
+@dataclass(frozen=True)
+class AccountState:
+    number: int
+    company: str
+    server: str
+    currency: str
+    trade_mode: int  # ENUM_ACCOUNT_TRADE_MODE: 0 = DEMO
+    balance_minor: int
+    equity_minor: int
+
+
+@dataclass(frozen=True)
+class SymbolSpec:
+    """A symbol as `GET /symbol` states it - the wire's integers, which both markets are configured in."""
+
+    name: str
+    digits: int
+    value_per_unit_minor: int
+    contract_value_per_unit_minor: int
+    lot_step: int
+    min_lot: int
+    max_lot: int
+    currency_profit: str
+    tick_value_symmetric: bool
+
+
+@dataclass(frozen=True)
+class Quote:
+    bid_scaled: int | None
+    ask_scaled: int | None
+    quote_time: int
+
+
+@dataclass(frozen=True)
+class WireBar:
+    time: int
+    high_scaled: int
+    low_scaled: int
+
+
+class Market(Protocol):
+    played_symbol: str
+    spread_label: str
+    first_time: int
+
+    def terminal(self, t: int) -> TerminalState: ...
+
+    def account(self, t: int) -> AccountState: ...
+
+    def spec(self, name: str) -> SymbolSpec | None: ...
+
+    def quote(self, name: str, t: int) -> Quote | None: ...
+
+    def bars(self, name: str, unix_from: int, unix_to: int, t: int) -> list[WireBar]: ...
+
+    def is_live(self, name: str, t: int) -> bool: ...
+
+    def recorder_files(self, t: int) -> dict[str, str]: ...
+
+    def next_bar_after(self, t: int) -> int | None: ...
+
+    def first_bar_from(self, t: int) -> int | None: ...
+
+
+class BarFileMarket:
+    """A historical day from a bar file (SIM-B1..B4). No positions, orders or deals: fills are SIM-2's."""
+
+    def __init__(
+        self,
+        series: BarSeries,
+        spec: SymbolSpec,
+        account: AccountState,
+        spread_fallback_points: int,
+        has_spread: bool,
+    ) -> None:
+        self._series = series
+        self._spec = spec
+        self._account = account
+        self._fallback = spread_fallback_points
+        self.played_symbol = spec.name
+        self.spread_label = "file" if has_spread else f"constant={spread_fallback_points}"
+        self.first_time = series.times[0]
+
+    def terminal(self, t: int) -> TerminalState:
+        return TerminalState(name="SIM Terminal", build=1, connected=True)
+
+    def account(self, t: int) -> AccountState:
+        return self._account
+
+    def spec(self, name: str) -> SymbolSpec | None:
+        return self._spec if name == self._spec.name else None
+
+    def quote(self, name: str, t: int) -> Quote | None:
+        """SIM-B3: on a bar forming at `t`, its open at its opening minute - the one price known at `t`. Between
+        bars (a gap, a weekend), the last bar's close at its last second: a quote that ages, as a shut market's does."""
+        if name != self._spec.name:
+            return None
+        bar = self._series.last_opened_by(t)
+        if bar is None:
+            return None
+        forming = bar.time + MINUTE > t
+        bid = bar.open if forming else bar.close
+        spread = bar.spread if bar.spread is not None else self._fallback
+        return Quote(bid_scaled=bid, ask_scaled=bid + spread, quote_time=bar.time if forming else bar.time + MINUTE - 1)
+
+    def bars(self, name: str, unix_from: int, unix_to: int, t: int) -> list[WireBar]:
+        """SIM-B2: bars opened by `t`; a closed one whole, the one forming at `t` as its open alone."""
+        if name != self._spec.name:
+            return []
+        return [
+            WireBar(bar.time, bar.high, bar.low) if bar.time + MINUTE <= t else WireBar(bar.time, bar.open, bar.open)
+            for bar in self._series.between(unix_from, min(unix_to, t))
+        ]
+
+    def is_live(self, name: str, t: int) -> bool:
+        bar = self._series.last_opened_by(t)
+        return name == self._spec.name and bar is not None and bar.time + MINUTE > t
+
+    def recorder_files(self, t: int) -> dict[str, str]:
+        return {}
+
+    def next_bar_after(self, t: int) -> int | None:
+        return self._series.next_bar_after(t)
+
+    def first_bar_from(self, t: int) -> int | None:
+        return self._series.first_bar_from(t)

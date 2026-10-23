@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { ROOT } from '../../shared/source-files.ts'
-import { replayStub, type ReplayStub } from '../test-support/replay-stub.ts'
+import { startTestReplay, type TestReplay } from '../test-support/replay.ts'
 import { lateItems, stampsOf } from './look-ahead.ts'
 import { identityOf, normalised, readRecording, SIM_IDENTITY, type Exchange } from './recording.ts'
 
@@ -13,10 +13,11 @@ import { identityOf, normalised, readRecording, SIM_IDENTITY, type Exchange } fr
  *
  * Each fixture under `server/sim/fixtures/` is what the real connector answered on a real day, anonymised. The replay
  * under test, with its clock set to each exchange's own, must answer that request as the real connector did (SIM-C10)
- * and serve nothing later than the clock (SIM-L). **`replayUnderTest` is the one line SIM-1 changes**: today a
- * test-only stub, then the Python replay connector started on a test port.
+ * and serve nothing later than the clock (SIM-L). **`replayUnderTest` is the one line SIM-1 changed**: SIM-0's
+ * test-only stub became the Python replay connector (`sim/replay/`), started on a test port with the recording as its
+ * market (`tape.py`, D-730) — the real connector's code over the simulated terminal, its clock set over HTTP.
  */
-const replayUnderTest = (exchanges: readonly Exchange[]): Promise<ReplayStub> => replayStub(exchanges)
+const replayUnderTest = (fixture: string): Promise<TestReplay> => startTestReplay({ tape: fixture })
 
 const asLastAnsweredBy = (exchanges: readonly Exchange[], asked: Exchange): Exchange => exchanges
   .filter((one) => one.path === asked.path && one.query === asked.query && one.clock_unix === asked.clock_unix)
@@ -31,9 +32,9 @@ it('has a recording of the real connector to hold the replay to', () => {
 
 describe.each(recordings)('%s', (name) => {
   const exchanges = readRecording(readFileSync(join(FIXTURES, name), 'utf8'))
-  let replay: ReplayStub
+  let replay: TestReplay
 
-  beforeAll(async () => { replay = await replayUnderTest(exchanges) })
+  beforeAll(async () => { replay = await replayUnderTest(join(FIXTURES, name)) })
   afterAll(async () => { await replay.close() })
 
   it('is a fixture: every exchange has its clock, and it is anonymised (SIM-C12)', () => {
@@ -54,7 +55,7 @@ describe.each(recordings)('%s', (name) => {
 
   it('the replay answers every request as the real connector did, at that request’s clock (SIM-C10)', async () => {
     for (const exchange of exchanges) {
-      replay.setClock(exchange.clock_unix ?? 0)
+      await replay.setClock(exchange.clock_unix ?? 0)
       const response = await fetch(`${replay.url}${exchange.path}${exchange.query}`, { method: 'GET', redirect: 'error' })
       const label = `#${String(exchange.seq)} ${exchange.path}${exchange.query}`
       // SIM-K5: the connector's last answer to this request by this clock — itself, or a later one in the same second.
@@ -67,7 +68,7 @@ describe.each(recordings)('%s', (name) => {
   it('the replay serves nothing later than its clock (SIM-L1…L7)', async () => {
     for (const exchange of exchanges) {
       const clock = exchange.clock_unix ?? 0
-      replay.setClock(clock)
+      await replay.setClock(clock)
       const response = await fetch(`${replay.url}${exchange.path}${exchange.query}`, { method: 'GET', redirect: 'error' })
       const served = { path: exchange.path, status: response.status, body: await response.text() }
       expect(lateItems(served, clock), `#${String(exchange.seq)} at ${String(clock)}`).toEqual([])

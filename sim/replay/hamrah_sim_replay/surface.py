@@ -1,0 +1,127 @@
+"""The replay's HTTP surface: the real connector's handler, plus the clock (SIM-C9, SIM-K3, D-728).
+
+Every contract endpoint (SIM-C1..C8) is answered by `hamrah_journal_connector.server.make_handler` itself - its
+paths, its query checks, its 400 / 404 / 502 / 503 bodies - over `ReplayClient`. Three things are added, none of
+them on a path the journal reads:
+
+- `GET /health` says `connector_version` suffixed `-sim` (SIM-C9), so a replay can never pass for the connector;
+- `GET /sim/clock` and `POST /sim/clock` are the clock (SIM-K3). Not part of the connector's contract: the journal
+  never calls them (a test holds that), the SIM instance's own transport bar does;
+- every answer carries `X-Hamrah-Sim-Spread: file | constant=<points> | tape` - where the ask's spread came from
+  (SIM-B4). A header, so no JSON body differs from the real connector's.
+"""
+
+from __future__ import annotations
+
+import json
+from http.server import ThreadingHTTPServer
+from typing import Any
+from urllib.parse import urlparse
+
+from hamrah_journal_connector import CONNECTOR_VERSION
+from hamrah_journal_connector.build_info import COMMIT
+from hamrah_journal_connector.mt5_client import MT5_CALLS
+from hamrah_journal_connector.server import BIND_HOST, make_handler
+
+from .clock import Anchor, Clock
+from .client import ReplayClient
+from .market import Market
+
+CLOCK_PATH = "/sim/clock"
+MAX_BODY = 4096
+
+
+def clock_body(clock: Clock, market: Market, offset_minutes: int) -> dict[str, Any]:
+    anchor: Anchor = clock.anchor()
+    return {
+        "ok": True,
+        "t": clock.now(),
+        "anchor": {
+            "t": anchor.t, "wall_ms": anchor.wall_ms, "speed": anchor.speed,
+            "playing": anchor.playing, "hide_dates": anchor.hide_dates,
+        },
+        "broker_offset_minutes": offset_minutes,
+        "symbol": market.played_symbol,
+        "spread": market.spread_label,
+        "first_time": market.first_time,
+    }
+
+
+def _operate(clock: Clock, market: Market, request: Any) -> str | None:
+    """Apply one control; the reason it was refused, or None."""
+    if not isinstance(request, dict) or not isinstance(request.get("op"), str):
+        return "POST /sim/clock needs a JSON object with an op"
+    op = request["op"]
+    simple = {"play": clock.play, "pause": clock.pause, "step": clock.step, "next_day": clock.next_day}
+    if op in simple and set(request) == {"op"}:
+        simple[op]()
+    elif op == "speed" and set(request) == {"op", "speed"} and type(request["speed"]) is int:
+        try:
+            clock.set_speed(request["speed"])
+        except ValueError as exc:
+            return str(exc)
+    elif op == "seek" and set(request) == {"op", "t"} and type(request["t"]) is int:
+        if request["t"] < market.first_time:
+            return f"nothing to serve before {market.first_time}"
+        clock.seek(request["t"])
+    elif op == "hide_dates" and set(request) == {"op", "on"} and type(request["on"]) is bool:
+        clock.hide_dates(request["on"])
+    else:
+        return f"unknown or malformed clock op: {json.dumps(request)[:200]}"
+    return None
+
+
+def make_replay_server(client: ReplayClient, clock: Clock, market: Market, offset_minutes: int, port: int) -> ThreadingHTTPServer:
+    Base = make_handler(client)
+
+    class ReplayHandler(Base):  # type: ignore[misc, valid-type]
+        server_version = "HamrahSimReplay"
+        # Kept-alive connections: the transport is not contract (SIM-C10, the JSON value is), and the contract test
+        # makes 816 reads - a new connection each doubled its cost. Every body is read before any answer is sent,
+        # so nothing left on a connection can be taken for the next request.
+        protocol_version = "HTTP/1.1"
+
+        def end_headers(self) -> None:
+            self.send_header("X-Hamrah-Sim-Spread", market.spread_label)
+            super().end_headers()
+
+        def do_GET(self) -> None:  # noqa: N802 - http.server API
+            path = urlparse(self.path).path
+            if path == "/health":
+                self._reply(200, {
+                    "ok": True,
+                    "connector_version": f"{CONNECTOR_VERSION}-sim",
+                    "commit": COMMIT,
+                    "allow_list": list(MT5_CALLS),
+                })
+            elif path == CLOCK_PATH:
+                self._reply(200, clock_body(clock, market, offset_minutes))
+            else:
+                super().do_GET()
+
+        def do_POST(self) -> None:  # noqa: N802 - http.server API
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if length < 0 or length > MAX_BODY:
+                self.close_connection = True  # a body that cannot be read whole cannot be skipped either
+                self._reply(400, {"ok": False, "error": f"a body of 0 to {MAX_BODY} bytes, with its Content-Length"})
+                return
+            body = self.rfile.read(length)
+            if urlparse(self.path).path != CLOCK_PATH:
+                self._reply(404, {"ok": False, "error": f"unknown path {urlparse(self.path).path}"})
+                return
+            try:
+                request = json.loads(body)
+            except ValueError:
+                self._reply(400, {"ok": False, "error": "POST /sim/clock needs a JSON body"})
+                return
+            refused = _operate(clock, market, request)
+            if refused is not None:
+                self._reply(400, {"ok": False, "error": refused})
+                return
+            client.settle()
+            self._reply(200, clock_body(clock, market, offset_minutes))
+
+    return ThreadingHTTPServer((BIND_HOST, port), ReplayHandler)

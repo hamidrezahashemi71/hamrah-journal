@@ -5,8 +5,9 @@ against: **the replay connector is the real connector, endpoint by endpoint, plu
 clock.** The journal is not changed to run in SIM; it is started a second time, pointed at the replay.
 
 The contract is proved, not described: `server/sim/replay-contract.test.ts` replays a recording of the real connector
-(`server/sim/fixtures/`) against the replay under test. SIM-0 points it at a test-only stub
-(`server/test-support/replay-stub.ts`); SIM-1 points the same test at the Python replay connector. Rules are numbered;
+(`server/sim/fixtures/`) against the replay under test. SIM-0 pointed it at a test-only stub; since SIM-1 it runs the
+Python replay connector (`sim/replay/`, D-728) — the real connector's own code over a simulated terminal — with the
+recording as its market (`tape.py`, D-730). Rules are numbered;
 a rule is changed by a decision in ARCHITECTURE.md §6, never by a SIM-only edit to the journal (feasibility §5: a feature
 that exists only in SIM is a smell).
 
@@ -25,7 +26,19 @@ that exists only in SIM is a smell).
   | `step()` | `T` += one M1 bar |
   | `jumpToNextDay()` | `T` = the next trading day's first bar of the session window |
   | `hideDates(on)` | the journal shows no calendar date for the day being played (SIM-3) |
+  | `seek(t)` | `T` = `t`, any second at or after the market's first — a recording's answers are at arbitrary seconds (SIM-1) |
   | `now()` | `T` |
+
+  SIM-1 serves it on the replay as `GET /sim/clock` (the anchor below, T, the offset, the played symbol, the spread's
+  source) and `POST /sim/clock` with `{op: play | pause | step | next_day}`, `{op: speed, speed: 1 | 5 | 30}`,
+  `{op: seek, t}` or `{op: hide_dates, on}`; anything else is a 400. Not part of the connector's contract — the
+  journal's readers never call it. `step` lands on the next bar the file holds after `T`, across any gap; `next_day`
+  on the first bar at or after 01:00 of the next day the file has bars on. A day starts paused at its 01:00, or at
+  its first bar when nothing was quoted by 01:00. `bar-step` is `pause` + `step`.
+- **SIM-K6 — T is computed from an anchor, never ticked** (D-733). The replay holds `{t, wall_ms, speed, playing,
+  hide_dates}`; `T = t` paused, `T = t + 60 × ⌊(wall − wall_ms) × speed / 60 000⌋` playing. Every control replaces
+  the anchor. `clockAt` (`shared/sim/clock.ts`) is the twin of `clock_at` (`clock.py`), so the SIM journal computes
+  the same T from the same anchor without a round trip per read.
 
 ## 2. Endpoints — the real connector's contract
 
@@ -58,6 +71,13 @@ refused conversion. The journal's readers map these (absent / refused / unreadab
   often carries the brand) → `SIM Terminal` — everywhere, file names
   inside `/recorder-events` included. `toFixture` (`server/sim/recording.ts`) refuses to write one in which any original
   survives.
+- **SIM-C14 — on a bar-file day `/deals` always carries the played symbol's clock samples** (owner's ruling
+  2026-10-23, D-732). The one deliberate difference from the real connector, which samples only the symbols of the
+  deals it returns: without it a SIM account with no trade has no measured clock, and the journal judges nothing.
+  The sample is read at `T − 1 s` and re-read at `T`: on a live bar the quote has moved (`quote_time − 1`, then
+  `quote_time`), so `brokerClockFrom` measures exactly the configured offset; between bars it has not, and the journal
+  refuses it as it refuses a shut market (`quote-not-advancing`). Every stamp is ≤ `T`. A recording's replay (the
+  contract test's market) is exempt — it is the real connector, bit for bit.
 
 ## 3. Look-ahead — structural (SIM-L)
 
@@ -78,8 +98,21 @@ field by field, on every response, with the journal's own schemas:
 - **SIM-L8** — Only 200 responses are checked; an error body carries no market data.
 - **SIM-L9** — A query may name a window reaching past `T` (the journal asks `/deals` for two days ahead, `dealWindowFor`);
   the answer is cut at `T`, the request is never refused for it.
-- **Open for SIM-1:** the bar forming at `T` has an intra-minute high and low an M1 file cannot give. SIM-1 decides
-  between serving it from the previous close only and not serving it until it closes, and records the choice here.
+- **Decided in SIM-1 (SIM-B2):** the bar forming at `T` is served as its open alone. The guard checks times, and a
+  forming bar served whole has none after `T` — so SIM-B2 is held by its own test (red-proofed), not by `lateItems`.
+
+## 3a. Bars (SIM-1, D-729)
+
+- **SIM-B1 — the bar file is MetaTrader's own M1 export**: `<DATE> <TIME> <OPEN> <HIGH> <LOW> <CLOSE> <TICKVOL>
+  <VOL> [<SPREAD>]`, tab-separated, CRLF or LF, broker time, spread in points. The recorder writes no bars, so there
+  is no other format. Prices become integers at the symbol's digits at load; one off that grid refuses the file.
+- **SIM-B2 — the bar forming at `T`** (`b ≤ T < b + 60`) is served as `{time: b, high: open, low: open}`, the one
+  price known at `T` (owner's ruling 2026-10-23); a bar with `b + 60 ≤ T` is served whole.
+- **SIM-B3 — the quote at `T`**: on a forming bar, `bid = open` at `quote_time = b`; between bars (a missing minute,
+  a weekend), `bid = close` of the last bar at `quote_time = b + 59`, so it ages as a shut market's quote does.
+- **SIM-B4 — `ask = bid + spread`**, the bar's own spread in points, or for a file without the column a configured
+  constant. Every answer names the source in the header `X-Hamrah-Sim-Spread: file | constant=<points> | tape`, so
+  no JSON body differs from the real connector's.
 
 ## 4. The fake recorder (SIM-1)
 
@@ -89,6 +122,8 @@ never the real Common folder):
 
 - **SIM-R1** `events-<login>-<YYYYMMDD>.csv` — `#hamrah-events v1`, `v1,<KIND>,<broker_time_msc>,<login>,<position>,<deal>,<symbol>,<sl>,<tp>`.
 - **SIM-R2** `calendar-<login>.csv` — `#hamrah-calendar v2,…`, lines `v1,…,end`, `#end,<count>` (`shared/news/calendar.ts`).
+  **Not written in SIM-1** (D-731): there is no calendar of historical days to replay, and one of no events would
+  say the day was quiet. News reads absent, which is true.
 - **SIM-R3** `notify-reader-<login>.csv` / `notify-sent-<login>.csv` — so the journal sees a recorder present; the SIM
   instance never sends to Telegram or the phone: its folder is not the real recorder's (SIM-D6), so nothing it queues
   reaches the real recorder, and the SIM instance starts with its Telegram transport off.

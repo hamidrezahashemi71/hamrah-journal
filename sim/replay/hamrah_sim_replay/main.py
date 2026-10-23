@@ -1,0 +1,120 @@
+"""python sim/replay/run.py (--config <sim-replay.json> | --tape <recording.jsonl>) --recorder-folder <dir> [--port N]
+
+Starts the replay connector on 127.0.0.1 (SIM-1). The order is the safety property, so it is written out:
+
+1. read the market (a bar-file day by `--config`, or a recording by `--tape`) and refuse a port or a recorder
+   folder of the real one's (`guard.py`);
+2. install the simulated terminal as `MetaTrader5` - **before** anything imports the connector;
+3. import the connector and check its `mt5` is that terminal, or refuse;
+4. serve, and say on stdout, as one JSON line, the port it listens on (`--port 0` takes a free one).
+"""
+
+from __future__ import annotations
+
+import argparse
+import calendar
+import json
+import os
+import sys
+import time
+from pathlib import Path
+from typing import Any
+
+from .bar_file import BarSeries, read_bar_text
+from .clock import DAY, SESSION_OPENS, Clock
+from .guard import Refused, assert_simulated, refusals
+from .market import AccountState, BarFileMarket, Market, SymbolSpec
+from .recorder import FakeRecorder, RecorderLoop
+from .tape import TapeMarket
+from .terminal import make_terminal
+
+DEFAULT_PORT = 18823
+CONFIG_KEYS = {"v", "bars", "day", "broker_offset_minutes", "spread_points_fallback", "account", "symbol"}
+ACCOUNT_KEYS = {"number", "server", "company", "currency", "balance_minor"}
+SYMBOL_KEYS = {
+    "name", "digits", "value_per_unit_minor", "contract_value_per_unit_minor", "lot_step", "min_lot", "max_lot",
+    "currency_profit", "tick_value_symmetric",
+}
+
+
+def _exactly(value: Any, keys: set[str], what: str) -> dict[str, Any]:
+    if not isinstance(value, dict) or set(value) != keys:
+        raise Refused(f"{what} must hold exactly {sorted(keys)}")
+    return value
+
+
+def _bar_day(config: dict[str, Any]) -> tuple[BarFileMarket, int, int]:
+    """The market, its starting clock and the broker offset, from a SIM replay config."""
+    _exactly(config, CONFIG_KEYS, "the replay config")
+    if config["v"] != 1:
+        raise Refused("the replay config is not version 1")
+    symbol = SymbolSpec(**_exactly(config["symbol"], SYMBOL_KEYS, "the config's symbol"))
+    raw_account = _exactly(config["account"], ACCOUNT_KEYS, "the config's account")
+    account = AccountState(**raw_account, trade_mode=0, equity_minor=raw_account["balance_minor"])
+    path = Path(config["bars"])
+    text = path.read_text(encoding="ascii")
+    bars = read_bar_text(text, symbol.digits)
+    has_spread = bars[0].spread is not None
+    series = BarSeries(bars)
+    market = BarFileMarket(series, symbol, account, int(config["spread_points_fallback"]), has_spread)
+    year, month, day = (int(part) for part in str(config["day"]).split("-"))
+    midnight = calendar.timegm((year, month, day, 0, 0, 0))
+    first = series.first_bar_from(midnight)
+    if first is None or first >= midnight + DAY:
+        raise Refused(f"the bar file {path} holds no bar on {config['day']}")
+    # SIM-K3: paused at 01:00 of the day - or at its first bar, when nothing was quoted by 01:00.
+    opens = midnight + SESSION_OPENS
+    start = opens if series.last_opened_by(opens) is not None else first
+    return market, start, int(config["broker_offset_minutes"])
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="hamrah-sim-replay")
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path)
+    source.add_argument("--tape", type=Path)
+    parser.add_argument("--recorder-folder", type=Path, required=True)
+    parser.add_argument("--port", type=int, default=DEFAULT_PORT)
+    parser.add_argument("--broker-offset-minutes", type=int, default=180, help="the tape's only (a config names its own)")
+    args = parser.parse_args(argv)
+    try:
+        return _serve(args)
+    except (Refused, OSError, ValueError) as exc:
+        print(f"hamrah sim replay refused to start: {exc}", file=sys.stderr, flush=True)
+        return 2
+
+
+def _serve(args: argparse.Namespace) -> int:
+    problems = refusals(args.port, args.recorder_folder, os.environ)
+    if problems:
+        raise Refused("; ".join(problems))
+    market: Market
+    if args.config is not None:
+        market, start, offset_minutes = _bar_day(json.loads(args.config.read_text(encoding="utf-8")))
+        always_sample = True
+    else:
+        market = TapeMarket(args.tape.read_text(encoding="utf-8"))
+        start, offset_minutes, always_sample = market.first_time, args.broker_offset_minutes, False
+
+    terminal = make_terminal(market)
+    sys.modules["MetaTrader5"] = terminal  # step 2: before the connector is imported, anywhere
+    from hamrah_journal_connector import mt5_client  # noqa: E402 - the order is the point
+
+    assert_simulated(mt5_client.mt5, terminal)
+    from .client import ReplayClient
+    from .surface import make_replay_server
+
+    offset_seconds = offset_minutes * 60
+    clock = Clock(start, market, lambda: time.time_ns() // 1_000_000)
+    account_number = market.account(start).number
+    recorder = FakeRecorder(args.recorder_folder, market, account_number, offset_seconds)
+    client = ReplayClient(terminal, market, clock, recorder, args.recorder_folder, offset_seconds, always_sample)
+    server = make_replay_server(client, clock, market, offset_minutes, args.port)
+    client.settle()
+    RecorderLoop(recorder, clock.now).start()
+    print(json.dumps({"listening": server.server_address[1]}), flush=True)
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    return 0
