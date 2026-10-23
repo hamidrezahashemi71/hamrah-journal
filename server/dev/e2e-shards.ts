@@ -44,47 +44,70 @@ const VITE_CLI = path.join(path.dirname(require_.resolve('vite/package.json')), 
 // neither a path nor decoded — and this repository's own folder has a space in it.
 const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
 
-interface Finished {
+export interface Finished {
   readonly shard: TestShard
   readonly code: number
   readonly seconds: number
+  /** Everything the shard printed, `[WebServer]` lines included — what `e2e-classify.ts` reads (D-692). */
+  readonly output: string
 }
 
-/** Prefix every line so four interleaved runs stay readable. */
-function pipePrefixed(stream: NodeJS.ReadableStream | null, label: string, to: NodeJS.WriteStream): void {
+/**
+ * What `pnpm verify` adds to a shard (D-692): Playwright's JSON report beside the `list` one on screen, and on
+ * a network retry an output folder of its own, so the retry cannot empty the other shards' failure evidence.
+ */
+export interface ShardOptions {
+  readonly jsonReport?: string
+  readonly outputDir?: string
+}
+
+/** Prefix every line so four interleaved runs stay readable; keep what was printed. */
+function pipePrefixed(stream: NodeJS.ReadableStream | null, label: string, to: NodeJS.WriteStream, kept: string[] = []): void {
   let rest = ''
   stream?.on('data', (chunk: Buffer) => {
     const text = rest + chunk.toString()
     const lines = text.split('\n')
     rest = lines.pop() ?? ''
-    for (const line of lines) to.write(`${label} ${line}\n`)
+    for (const line of lines) {
+      to.write(`${label} ${line}\n`)
+      kept.push(line)
+    }
   })
   stream?.on('end', () => {
-    if (rest !== '') to.write(`${label} ${rest}\n`)
+    if (rest !== '') {
+      to.write(`${label} ${rest}\n`)
+      kept.push(rest)
+    }
   })
 }
 
-function runShard(shard: TestShard, extra: readonly string[]): Promise<Finished> {
+export function runShard(shard: TestShard, extra: readonly string[], options: ShardOptions = {}): Promise<Finished> {
   const started = Date.now()
   const label = `[s${String(shard.index)}]`
+  const reporting = options.jsonReport === undefined ? [] : ['--reporter=list,json']
+  const output = options.outputDir === undefined ? [] : [`--output=${options.outputDir}`]
+  const jsonEnv = options.jsonReport === undefined ? {} : { PLAYWRIGHT_JSON_OUTPUT_NAME: options.jsonReport }
 
   const child = spawn(
     process.execPath,
-    [PLAYWRIGHT_CLI, 'test', `--shard=${String(shard.index)}/${String(shard.total)}`, ...extra],
-    { env: { ...process.env, ...shardEnv(shard) }, stdio: ['ignore', 'pipe', 'pipe'] },
+    [PLAYWRIGHT_CLI, 'test', `--shard=${String(shard.index)}/${String(shard.total)}`, ...reporting, ...output, ...extra],
+    { env: { ...process.env, ...shardEnv(shard), ...jsonEnv }, stdio: ['ignore', 'pipe', 'pipe'] },
   )
 
-  pipePrefixed(child.stdout, label, process.stdout)
-  pipePrefixed(child.stderr, label, process.stderr)
+  const kept: string[] = []
+  pipePrefixed(child.stdout, label, process.stdout, kept)
+  pipePrefixed(child.stderr, label, process.stderr, kept)
 
   return new Promise<Finished>((resolve) => {
-    child.on('exit', (code) => {
-      resolve({ shard, code: code ?? 1, seconds: Math.round((Date.now() - started) / 1000) })
+    // `close`, not `exit`: the pipes are drained by then, so `output` holds the shard's last lines. Nothing
+    // else holds them open — Playwright gives its web server and browsers pipes of their own.
+    child.on('close', (code) => {
+      resolve({ shard, code: code ?? 1, seconds: Math.round((Date.now() - started) / 1000), output: kept.join('\n') })
     })
   })
 }
 
-async function warmViteCache(): Promise<void> {
+export async function warmViteCache(): Promise<void> {
   const child = spawn(process.execPath, [VITE_CLI, 'optimize'], {
     cwd: REPO_ROOT,
     env: process.env,

@@ -1,0 +1,103 @@
+import { spawn } from 'node:child_process'
+import fs from 'node:fs'
+import path from 'node:path'
+import { fileURLToPath, pathToFileURL } from 'node:url'
+
+import { classifyShard } from './e2e-classify.ts'
+import { runShard, warmViteCache } from './e2e-shards.ts'
+import { runPreflight } from './preflight.ts'
+import { DEFAULT_SHARDS, testShard } from './test-ports.ts'
+import { workingTreeHash } from './tree-hash.ts'
+import { fileMarkers } from './verify-markers.ts'
+import { runVerify, type ChainRun, type ShardAttempt } from './verify-run.ts'
+
+/**
+ * **`pnpm verify` — the commit gate (CLAUDE.md rule 13), resumable** (VERIFY-RETRY, D-691, D-692).
+ *
+ * The same stages as the `&&` chain it replaces — typecheck, lint, unit, integration, then every e2e shard —
+ * in the same order, each stopping the run on red as `&&` did. Two things are new:
+ *
+ *   - every green stage writes a pass against the working copy's tree hash, and **`pnpm verify --resume`**
+ *     runs only the stages with no pass for the tree as it is now. Change any file and nothing is trusted.
+ *   - an e2e shard whose every failure is the network is run **once** more. Anything else is FLAKY: not
+ *     retried, and named in the summary.
+ *
+ * `--resume` is still `pnpm verify`; `verify:fast` is still not a substitute for either.
+ */
+const REPO_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+const CACHE = path.join(REPO_ROOT, 'node_modules', '.cache', 'hamrah-verify')
+const SCRIPTS = { typecheck: 'typecheck', lint: 'lint', unit: 'test:unit', integration: 'test:integration' } as const
+
+/** `pnpm <script>`, as the chain ran it. A literal from `SCRIPTS`, so the shell sees nothing variable. */
+function runChain(stage: keyof typeof SCRIPTS): Promise<ChainRun> {
+  const started = Date.now()
+  console.log(`\nverify — ${stage}`)
+  return new Promise<ChainRun>((resolve) => {
+    const child = spawn(`pnpm ${SCRIPTS[stage]}`, { cwd: REPO_ROOT, env: process.env, stdio: 'inherit', shell: true })
+    child.on('exit', (code) => {
+      resolve({ code: code ?? 1, seconds: Math.round((Date.now() - started) / 1000) })
+    })
+  })
+}
+
+async function runE2eShard(shard: number, attempt: 1 | 2): Promise<ShardAttempt> {
+  const jsonReport = path.join(CACHE, `s${String(shard)}-attempt${String(attempt)}.json`)
+  // Emptied, not deleted (one caller removes files, `permanent-delete.test.ts`): a shard that dies before
+  // reporting must never be classified from the previous run's report.
+  fs.mkdirSync(CACHE, { recursive: true })
+  fs.writeFileSync(jsonReport, '')
+  const finished = await runShard(testShard(shard, DEFAULT_SHARDS), [], {
+    jsonReport,
+    // The retry keeps its evidence apart: a fresh run would otherwise empty `test-results/` for every shard.
+    ...(attempt === 2 ? { outputDir: path.join(REPO_ROOT, 'test-results', `retry-s${String(shard)}`) } : {}),
+  })
+  if (finished.code === 0) return { code: 0, seconds: finished.seconds, verdict: null }
+  const written = fs.existsSync(jsonReport) ? fs.readFileSync(jsonReport, 'utf8') : ''
+  const report = written === '' ? null : written
+  return { code: finished.code, seconds: finished.seconds, verdict: classifyShard(report, finished.output) }
+}
+
+export function resumeFrom(argv: readonly string[]): boolean {
+  const unknown = argv.filter((argument) => argument !== '--resume')
+  if (unknown.length > 0) throw new Error(`pnpm verify takes only --resume, not ${unknown.join(' ')}`)
+  return argv.includes('--resume')
+}
+
+async function main(): Promise<void> {
+  const resume = resumeFrom(process.argv.slice(2))
+
+  const report = await runPreflight({ shards: DEFAULT_SHARDS })
+  console.log('preflight —')
+  for (const line of report.lines) console.log(line)
+  if (!report.ok) {
+    console.error('\n  preflight refused this run. Nothing of his was touched.\n')
+    process.exitCode = 1
+    return
+  }
+
+  const summary: string[] = []
+  const outcome = await runVerify({
+    resume,
+    shards: DEFAULT_SHARDS,
+    treeHash: () => workingTreeHash(REPO_ROOT, CACHE),
+    markers: fileMarkers(path.join(CACHE, 'passes.json')),
+    runChain,
+    beforeE2e: async () => {
+      console.log(`\n  warming Vite's dependency cache once, so ${String(DEFAULT_SHARDS)} dev servers do not race for it\n`)
+      await warmViteCache()
+    },
+    runShard: runE2eShard,
+    log: (line) => {
+      console.log(line)
+      summary.push(line)
+    },
+  })
+
+  // Each stage line is printed as it happens and again together at the end, below every stage's own output.
+  console.log(`\nverify — summary\n${summary.join('\n')}\n`)
+  if (!outcome.ready) process.exitCode = 1
+}
+
+if (process.argv[1] !== undefined && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main()
+}

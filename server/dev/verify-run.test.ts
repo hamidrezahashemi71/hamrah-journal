@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest'
+
+import { classifyShard } from './e2e-classify.ts'
+import type { MarkerStore, Stage } from './verify-markers.ts'
+import { runVerify, runWithNetworkRetry, type ShardAttempt, type VerifyDeps } from './verify-run.ts'
+
+/**
+ * **What `pnpm verify` runs, skips and retries — with no process started** (VERIFY-RETRY, D-691, D-692).
+ */
+const TREE_A = 'a'.repeat(40)
+const TREE_B = 'b'.repeat(40)
+const ALL: Stage[] = ['typecheck', 'lint', 'unit', 'integration', 'e2e-s1', 'e2e-s2', 'e2e-s3', 'e2e-s4']
+
+/** Keeps every tree's passes, unlike the file store, so only the hash can be what tells them apart. */
+function memoryMarkers(initial: Record<string, readonly Stage[]> = {}): MarkerStore {
+  const byTree = new Map(Object.entries(initial).map(([tree, stages]) => [tree, new Set<string>(stages)]))
+  return {
+    passed: (tree) => byTree.get(tree) ?? new Set(),
+    record: (tree, stage) => { byTree.set(tree, (byTree.get(tree) ?? new Set()).add(stage)) },
+  }
+}
+
+const green: ShardAttempt = { code: 0, seconds: 100, verdict: null }
+
+function failing(message: string, status: 'failed' | 'timedOut' = 'failed'): ShardAttempt {
+  const report = JSON.stringify({
+    errors: [],
+    suites: [{ file: 'x.spec.ts', specs: [{ title: 'does x', file: 'x.spec.ts', tests: [{ projectName: 'e2e', results: [{ status, errors: [{ message }] }] }] }] }],
+  })
+  return { code: 1, seconds: 100, verdict: classifyShard(report, '') }
+}
+const NETWORK = failing('Error: page.goto: net::ERR_NETWORK_CHANGED at http://127.0.0.1:5173/')
+const ASSERTION = failing('Error: expect(locator).toBeVisible() failed')
+const TIMEOUT = failing('Test timeout of 30000ms exceeded.', 'timedOut')
+
+function harness(overrides: Partial<VerifyDeps> = {}) {
+  const ran: string[] = []
+  const lines: string[] = []
+  const deps: VerifyDeps = {
+    resume: false,
+    shards: 4,
+    treeHash: () => TREE_A,
+    markers: memoryMarkers(),
+    runChain: (stage) => { ran.push(stage); return Promise.resolve({ code: 0, seconds: 1 }) },
+    beforeE2e: () => Promise.resolve(),
+    runShard: (shard, attempt) => { ran.push(`e2e-s${String(shard)}#${String(attempt)}`); return Promise.resolve(green) },
+    log: (line) => { lines.push(line) },
+    ...overrides,
+  }
+  return { deps, ran, lines, text: () => lines.join('\n') }
+}
+
+describe('the one network retry', () => {
+  it('an assertion failure is not retried: the shard runs once', async () => {
+    const calls: number[] = []
+    const tries = await runWithNetworkRetry(2, (_shard, attempt) => { calls.push(attempt); return Promise.resolve(ASSERTION) })
+    expect(calls).toEqual([1])
+    expect(tries.at(-1)?.code).toBe(1)
+  })
+
+  it('a plain timeout is not retried either', async () => {
+    const calls: number[] = []
+    await runWithNetworkRetry(2, (_shard, attempt) => { calls.push(attempt); return Promise.resolve(TIMEOUT) })
+    expect(calls).toEqual([1])
+  })
+
+  it('a NETWORK shard is retried once — and only once, even if the retry is the network again', async () => {
+    const calls: number[] = []
+    const tries = await runWithNetworkRetry(2, (_shard, attempt) => { calls.push(attempt); return Promise.resolve(NETWORK) })
+    expect(calls).toEqual([1, 2])
+    expect(tries.at(-1)?.code).toBe(1)
+  })
+})
+
+describe('pnpm verify', () => {
+  it('runs every stage and records each pass against the tree', async () => {
+    const run = harness()
+    const outcome = await runVerify(run.deps)
+    expect(run.ran).toEqual(['typecheck', 'lint', 'unit', 'integration', 'e2e-s1#1', 'e2e-s2#1', 'e2e-s3#1', 'e2e-s4#1'])
+    expect(outcome).toEqual({ ready: true, tree: TREE_A, flaky: [] })
+    expect(run.deps.markers.passed(TREE_A)).toEqual(new Set(ALL))
+  })
+
+  it('--resume on an unchanged tree re-runs nothing and still reports the hash it trusts', async () => {
+    const run = harness({ resume: true, markers: memoryMarkers({ [TREE_A]: ALL }) })
+    const outcome = await runVerify(run.deps)
+    expect(run.ran).toEqual([])
+    expect(outcome.ready).toBe(true)
+    expect(run.text()).toContain(`verify — tree ${TREE_A}  (--resume`)
+    expect(run.text()).toContain(`ready to commit: yes\ntree: ${TREE_A}`)
+  })
+
+  it('--resume runs only what has no pass for this tree — here, the one red shard', async () => {
+    const run = harness({ resume: true, markers: memoryMarkers({ [TREE_A]: ALL.filter((stage) => stage !== 'e2e-s3') }) })
+    await runVerify(run.deps)
+    expect(run.ran).toEqual(['e2e-s3#1'])
+  })
+
+  it('any change to the tree invalidates every pass: --resume on a new hash runs everything', async () => {
+    const run = harness({ resume: true, treeHash: () => TREE_B, markers: memoryMarkers({ [TREE_A]: ALL }) })
+    const outcome = await runVerify(run.deps)
+    expect(run.ran).toHaveLength(8)
+    expect(outcome.tree).toBe(TREE_B)
+  })
+
+  it('a red chain stage stops the run, as `&&` did', async () => {
+    const run = harness({ runChain: (stage) => { run.ran.push(stage); return Promise.resolve({ code: stage === 'lint' ? 2 : 0, seconds: 1 }) } })
+    const outcome = await runVerify(run.deps)
+    expect(run.ran).toEqual(['typecheck', 'lint'])
+    expect(outcome.ready).toBe(false)
+    expect(run.text()).toContain('ready to commit: no')
+  })
+
+  it('a FLAKY shard is not retried, blocks the commit and is named in the summary', async () => {
+    const run = harness({ runShard: (shard, attempt) => { run.ran.push(`e2e-s${String(shard)}#${String(attempt)}`); return Promise.resolve(shard === 2 ? TIMEOUT : green) } })
+    const outcome = await runVerify(run.deps)
+    expect(run.ran.filter((entry) => entry.startsWith('e2e-s2'))).toEqual(['e2e-s2#1'])
+    expect(outcome.ready).toBe(false)
+    expect(outcome.flaky).toEqual(['e2e-s2: e2e/x.spec.ts › [e2e] does x — plain test timeout'])
+    expect(run.deps.markers.passed(TREE_A).has('e2e-s2')).toBe(false)
+  })
+
+  it('a shard that passes on its network retry is green, and the drop is still reported', async () => {
+    const run = harness({ runShard: (shard, attempt) => Promise.resolve(shard === 1 && attempt === 1 ? NETWORK : green) })
+    const outcome = await runVerify(run.deps)
+    expect(outcome.ready).toBe(true)
+    expect(run.text()).toMatch(/e2e-s1 .*ok.*after one network retry/)
+    expect(run.text()).toContain('NETWORK (retried once):')
+  })
+
+  it('records nothing, and is not ready, when the tree changed during the run', async () => {
+    let calls = 0
+    const run = harness({ treeHash: () => (calls++ === 0 ? TREE_A : TREE_B) })
+    const outcome = await runVerify(run.deps)
+    expect(outcome.ready).toBe(false)
+    expect(run.deps.markers.passed(TREE_A)).toEqual(new Set())
+    expect(run.text()).toContain('the tree changed during the run')
+  })
+})

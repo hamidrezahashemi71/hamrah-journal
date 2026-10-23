@@ -21,7 +21,7 @@
     "test:smoke": "pnpm test:e2e",
     "test:watch": "vitest",
     "preflight": "node server/dev/preflight.ts",
-    "verify": "pnpm typecheck && pnpm lint && pnpm test:unit && pnpm test:integration && pnpm test:e2e",
+    "verify": "node server/dev/verify.ts",
     "verify:fast": "node server/dev/verify-fast.ts",
     "db:reset": "node server/db/reset.ts",
     "db:migrate": "node server/db/migrate-cli.ts",
