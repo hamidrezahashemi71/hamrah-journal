@@ -1,3 +1,4 @@
+import type { JournalInstance } from '../../shared/sim/instance.ts'
 import fs from 'node:fs'
 import path from 'node:path'
 
@@ -19,6 +20,7 @@ import { putBackExecutorRows, refuseLosingLiveOrders } from './restore-executor.
 import { putBackSessionNotes } from './restore-session-notes.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
+import { refuseOtherInstance } from './restore-instance.ts'
 import { backupMediaPath, findBackup, newestBackup, readBackupJournal, type StoredBackup } from './store.ts'
 
 /**
@@ -130,17 +132,12 @@ function sweepable(oldPaths: readonly string[], newPaths: readonly string[]): st
   return [...new Set(oldPaths)].filter((relativePath) => !kept.has(relativePath))
 }
 
-export function restoreNewestBackup(
-  db: Db,
-  backupsRoot: string,
-  mediaRoot: string,
-  now: Date,
-): RestoreResult {
+export function restoreNewestBackup(db: Db, backupsRoot: string, mediaRoot: string, now: Date, instance: JournalInstance = 'WORK'): RestoreResult {
   const stored = newestBackup(backupsRoot)
   if (stored === null) {
     throw new BackupRefused('there is no backup to restore — take one first')
   }
-  return restoreStoredBackup(db, stored, backupsRoot, mediaRoot, now)
+  return restoreStoredBackup(db, stored, backupsRoot, mediaRoot, now, instance)
 }
 
 /**
@@ -149,32 +146,21 @@ export function restoreNewestBackup(
  * back the backup whose counts the dialog showed. `findBackup` matches the name against the listing,
  * so anything that is not a backup in the rotation is refused before a byte moves.
  */
-export function restoreBackup(
-  db: Db,
-  backupsRoot: string,
-  mediaRoot: string,
-  now: Date,
-  name: string,
-): RestoreResult {
+export function restoreBackup(db: Db, backupsRoot: string, mediaRoot: string, now: Date, name: string, instance: JournalInstance = 'WORK'): RestoreResult {
   const stored = findBackup(backupsRoot, name)
   if (stored === null) {
     throw new BackupRefused(
       `there is no backup called ${name} any more — reload the list and choose again. Nothing has been changed.`,
     )
   }
-  return restoreStoredBackup(db, stored, backupsRoot, mediaRoot, now)
+  return restoreStoredBackup(db, stored, backupsRoot, mediaRoot, now, instance)
 }
 
-function restoreStoredBackup(
-  db: Db,
-  stored: StoredBackup,
-  backupsRoot: string,
-  mediaRoot: string,
-  now: Date,
-): RestoreResult {
+function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, mediaRoot: string, now: Date, instance: JournalInstance): RestoreResult {
   // ── 1. Validate the whole thing before touching anything ──────────────────────────────────
   // `readBackupJournal` covers the schema and the internal references; this covers the disk.
   const journal = readBackupJournal(stored)
+  refuseOtherInstance(journal, instance) // a SIM account never enters his journal, nor his into the simulator (SIM-D7)
   const missing = missingFiles(stored, journal)
   if (missing.length > 0) {
     const examples = missing.slice(0, 3).join(', ')

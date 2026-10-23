@@ -26,6 +26,8 @@ import { createQuoteSource } from './terminal/quote-source.ts'
 import { createLiveSource } from './terminal/live-source.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
+import { refuseOtherInstanceAccounts, startingInstance } from './sim/start.ts'
+import { TELEGRAM_OFF } from './sim/telegram-off.ts'
 
 /**
  * The server. Local only — it binds to loopback and there is no auth, because there is one user
@@ -38,6 +40,8 @@ import { createStopFileSource } from './terminal/stop-files.ts'
  * `db/migrate-policy.ts` for the morning that made the distinction necessary.
  */
 const PORT = Number(process.env.PORT ?? JOURNAL_SERVER_PORT)
+// His journal, or the simulator's (SIM-1, D-734): a SIM start that could reach his is refused here, before anything is opened.
+const INSTANCE = startingInstance(process.env, PORT, DATA_ROOT)
 
 /**
  * **`--client <dir>`: serve the built app from this process too** (13c) — what `pnpm start` passes, and
@@ -127,6 +131,7 @@ try {
 if (applied.length > 0) {
   console.log(`migrated: ${applied.join(', ')}`)
 }
+refuseOtherInstanceAccounts(db, INSTANCE) // SIM-D7: neither journal opens on the other's accounts
 
 // The first successful write of each day backs the journal up (D-212). No timer: nothing runs until something is written.
 const dailyBackup = createDailyBackup({ db, backupsRoot: BACKUPS_ROOT, mediaRoot: MEDIA_ROOT, now: () => new Date() })
@@ -140,6 +145,7 @@ const app = createApp({
   dailyBackup,
   // Read now, once, so `/api/health` describes what THIS process loaded rather than the tree today (D-308).
   identity: IDENTITY,
+  instance: INSTANCE,
 })
 
 /**
@@ -161,11 +167,13 @@ mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(C
 const newId = (): string => crypto.randomUUID()
 // The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
 const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(process.env)) })
-const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() } })
+const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, telegramStore: INSTANCE === 'SIM' ? TELEGRAM_OFF : undefined })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
-mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar })
+mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar, mode: INSTANCE })
 
+// The simulator's clock and its page (D-735) — imported only here, so his journal never loads the module that moves the clock.
+if (INSTANCE === 'SIM') (await import('./sim/routes.ts')).mountSim(app, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT })
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 
 /**

@@ -22,9 +22,11 @@ import { migrateDeliberately } from '../test-support/migrate.ts'
  * sentence is therefore general and the repository's `AccountBindingTaken` is what names the other
  * account — on every path this is actually reachable from.
  */
+// The migrations BEFORE 0009, as its name says — a journal at 0008. Until SIM-1 this read "every file but 0009", which
+// held only while no later migration touched 0009's index: 0045 rebuilds `accounts` and recreates it (D-737).
 const BEFORE_0009 = fs
   .readdirSync(MIGRATIONS_DIR)
-  .filter((file) => file.endsWith('.sql') && !file.startsWith('0009'))
+  .filter((file) => file.endsWith('.sql') && file < '0009')
   .sort()
 
 const BINDING_MIGRATION = '0009_one_account_per_broker_login.sql'

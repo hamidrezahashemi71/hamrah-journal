@@ -3275,3 +3275,28 @@ the broker's clock, and say so («بروکر»): the request and the EA both wor
 (its own expiry fallback, KILL): «برداشته شد» is proposed; with a cancel the line says «لغو شد: …» instead.
 **Q2 — «نگه دار».** The brief's «نگه دار» keeps a plan open for today; S1 never sends a plan from before today (owner's
 addition (a)), so the chip says «(فقط امروز — بدون ارسال)» and does not promise a send (scope-warden's condition 11).
+
+## 83. The simulator: its window, its transport bar, its account type (SIM-1, D-734…D-738) — **PROPOSED, for the owner's ruling**
+
+«همراه — شبیه‌ساز» is the brief's; the rest is his to correct. In `client/features/sim/locale/fa.ts`, the account form's
+type list (`client/features/accounts/AccountForm.tsx`) and the SIM page's clock (`server/sim/browser-clock.ts`). Shown only
+in the simulator's journal — his own never shows any of it. **Figures stay Latin** (CLAUDE.md UX rule 5); the bar's time
+is the broker's clock, and says so («ساعت بروکر»).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `windowTitle` — the brief's | the browser tab of the simulator's window | hamrah — simulator | همراه — شبیه‌ساز |
+| `name` | the chip at the start of the transport bar | Simulator | شبیه‌ساز |
+| `bar` · `clock` | the bar's and the clock's names (read aloud) | Simulator clock · Broker time | ساعت شبیه‌ساز · ساعت بروکر |
+| `play` · `pause` | the bar's first button | Play · Pause | پخش · توقف |
+| `speed` | the speed chips 1× · 5× · 30× | Speed | سرعت |
+| `step` · `nextDay` | the bar's buttons | One bar · Next day | یک کندل · روز بعد |
+| `hideDates` | the bar's last button — then the clock shows the weekday and the time only | Hide dates | پنهان کردن تاریخ |
+| `weekdays.*` | the clock | Sunday … Saturday | یکشنبه · دوشنبه · سه‌شنبه · چهارشنبه · پنجشنبه · جمعه · شنبه |
+| `replayDown` | under the bar when the replay does not answer | The replay is not answering — start the simulator with pnpm sim. | شبیه‌ساز جواب نمی‌دهد — آن را با pnpm sim راه‌اندازی کنید. |
+| the SIM page's clock, refused | the whole page, before the app loads (so both languages, one line) | The simulator’s clock did not answer (502) — start it with pnpm sim. | ساعت شبیه‌ساز جواب نداد (502) — آن را با pnpm sim راه‌اندازی کنید. |
+| account type `SIM` | the account form's type list and the account's row — the only type the simulator offers | Sim | Sim |
+
+**Q1 — «Sim», Latin.** R4 keeps the account types Latin in both languages (Demo / Live / Prop); «Sim» extends it (his
+answer to the SIM-1 plan, 2026-10-23). The window's title and the bar still say «شبیه‌ساز».
+**Q2 — «یک کندل» for one M1 bar.** As he says it of the chart; «یک دقیقه» would say the time, not the bar.

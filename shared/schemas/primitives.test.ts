@@ -76,11 +76,11 @@ describe('MinorAmountSchema', () => {
 })
 
 describe('AccountTypeSchema', () => {
-  it.each(['DEMO', 'LIVE', 'PROP'])('accepts %s — mirrors the DB CHECK', (value) => {
+  it.each(['DEMO', 'LIVE', 'PROP', 'SIM'])('accepts %s — mirrors the DB CHECK (SIM since 0045)', (value) => {
     expect(accepts(AccountTypeSchema, value)).toBe(true)
   })
 
-  it.each(['REAL', 'demo', ''])('rejects %s', (value) => {
+  it.each(['REAL', 'demo', 'sim', ''])('rejects %s', (value) => {
     expect(accepts(AccountTypeSchema, value)).toBe(false)
   })
 })

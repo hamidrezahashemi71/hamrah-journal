@@ -3,6 +3,7 @@ import { formatScaled } from '../../../shared/price.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { AnalysisSource, TradeFactV4 } from '../../../shared/schemas/day-review.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
+import type { JournalInstance } from '../../../shared/sim/instance.ts'
 import { getSetup, NO_SETUP_ID, setupTitle } from '../../../shared/setups/index.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import type { EntryType } from '../../../shared/schemas/entry-type.ts'
@@ -23,6 +24,7 @@ export const CSV_COLUMNS = [
   ...STAMP_COLUMNS, // GREEN-1 (D-659): what stood behind the entry — appended likewise; his review scripts read the rest
   'entry_type', 'exit_reason', // GREEN-3 (D-688): its plan's entry type, why its results closed (his, else MetaTrader's)
   'entry_source', // EXEC-1 (D-710): PLAN_EXECUTOR or MANUAL — empty when not known — appended likewise (C6)
+  'mode', // SIM-1 (SIM-D3, D-738): WORK, or SIM for a simulated day — a new column, never a renamed one (C6)
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -53,8 +55,8 @@ export interface CsvTrade {
  * stop when set has no R. Money has no thousands separator and no currency in the cell; the currency has its own
  * column. Nothing here is a float: each cell is an integer printed at its scale.
  */
-export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups: readonly Setup[]): string {
-  const rows = trades.map((trade) => rowOf(trade, currency, setups))
+export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups: readonly Setup[], mode: JournalInstance = 'WORK'): string {
+  const rows = trades.map((trade) => [...rowOf(trade, currency, setups), mode])
   return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 

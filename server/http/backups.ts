@@ -7,6 +7,7 @@ import type { DailyBackup } from '../backup/daily.ts'
 import { takeBackupIfChanged } from '../backup/export.ts'
 import { previewRestore, restoreBackup, restoreNewestBackup } from '../backup/restore.ts'
 import { BACKUPS_KEPT } from '../backup/store.ts'
+import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Db } from '../db/connection.ts'
 import { countDeletedCards } from '../repository/deleted-cards.ts'
 
@@ -29,6 +30,8 @@ export interface BackupRouteDeps {
   backupsRoot: string
   now: () => Date
   dailyBackup: DailyBackup | undefined
+  /** Which journal restores: a backup of the other's accounts is refused (SIM-D7). WORK when absent. */
+  instance?: JournalInstance
 }
 
 /**
@@ -39,7 +42,7 @@ const RestoreQuerySchema = z.object({
   name: z.string().regex(/^backup-\d{8}T\d{6}Z$/).optional(),
 })
 
-export function backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup }: BackupRouteDeps) {
+export function backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup, instance = 'WORK' }: BackupRouteDeps) {
   return new Hono()
     /**
      * "What would a restore of the newest do" — the journal's counts beside the newest backup's,
@@ -89,8 +92,8 @@ export function backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyB
       const { name } = c.req.valid('query')
       return c.json(
         name === undefined
-          ? restoreNewestBackup(db, backupsRoot, mediaRoot, now())
-          : restoreBackup(db, backupsRoot, mediaRoot, now(), name),
+          ? restoreNewestBackup(db, backupsRoot, mediaRoot, now(), instance)
+          : restoreBackup(db, backupsRoot, mediaRoot, now(), name, instance),
       )
     })
 }

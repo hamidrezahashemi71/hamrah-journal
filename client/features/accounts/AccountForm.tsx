@@ -10,6 +10,7 @@ import { COMMON_WORDS } from '../../design/locale/index.ts'
 import type { AccountInput } from './api.ts'
 import { parseBrokerAccount } from './brokerAccount.ts'
 import { BrokerAccountField } from './BrokerAccountField.tsx'
+import { isSim } from '../sim/simClock.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import { parseThresholds, ThresholdFields, type ThresholdRefusals, type ThresholdTexts } from './ThresholdFields.tsx'
 import styles from './AccountForm.module.css'
@@ -33,12 +34,17 @@ interface AccountFormProps {
   onCancel?: () => void
 }
 
-/** Latin in both languages (R4), so these are values with a name, not locale words. */
-const ACCOUNT_TYPES = [
+/**
+ * Latin in both languages (R4), so these are values with a name, not locale words. «Sim» likewise (§83, PROPOSED): the
+ * simulator's account, the only type its journal offers — and one his own journal never offers (SIM-D2, D-737).
+ */
+const WORK_TYPES = [
   { value: 'DEMO', label: 'Demo' },
   { value: 'LIVE', label: 'Live' },
   { value: 'PROP', label: 'Prop' },
 ] as const
+const SIM_TYPES = [{ value: 'SIM', label: 'Sim' }] as const
+const ACCOUNT_TYPES: readonly { readonly value: Account['account_type']; readonly label: string }[] = isSim() ? SIM_TYPES : WORK_TYPES
 
 export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormProps) {
   const words = useWords(ACCOUNTS_WORDS).form
@@ -47,7 +53,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
 
   const [name, setName] = useState(account?.name ?? '')
   const [accountType, setAccountType] = useState<Account['account_type']>(
-    account?.account_type ?? 'PROP',
+    account?.account_type ?? (isSim() ? 'SIM' : 'PROP'),
   )
   const [broker, setBroker] = useState(account?.broker ?? '')
   const [currency, setCurrency] = useState(account?.currency ?? 'USD')

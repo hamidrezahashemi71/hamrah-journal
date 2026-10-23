@@ -3,6 +3,7 @@ import path from 'node:path'
 import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { ExportAnswer } from '../../shared/schemas/day-review.ts'
+import type { JournalInstance } from '../../shared/sim/instance.ts'
 import { tagLabel } from '../../shared/schemas/tag.ts'
 import { tradeStamps } from '../../shared/trade-stamps/stamps.ts'
 import { localDateTime } from '../../shared/time.ts'
@@ -29,6 +30,8 @@ export interface ExportDeps {
   readonly newId: () => string
   /** The recorder's calendar, for the day's news line (WRAP-2); none wired, every day's news is unknown. */
   readonly calendar?: CalendarSource | undefined
+  /** His journal or the simulator's — `trades.csv`'s `mode` (SIM-D3). WORK when absent. */
+  readonly mode?: JournalInstance | undefined
 }
 
 /**
@@ -41,7 +44,7 @@ export interface ExportDeps {
  *   day still has its trades, and nothing about it is stored.
  * - Images are copied under the name of their own file; the journal's media folder is only read.
  */
-export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
+export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
   const input = readDayReviewInput(db, account.id, day, newsDayOf(db, calendar, account, day))
   if (input.cards.length === 0) return null
 
@@ -90,7 +93,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar }: Export
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
-    csv: tradesCsv(trades, account.currency, input.setups),
+    csv: tradesCsv(trades, account.currency, input.setups, mode),
     images,
   }, newId())
 }

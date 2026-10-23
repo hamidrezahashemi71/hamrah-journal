@@ -1,4 +1,6 @@
 import { e2eShardRoot, MAX_SHARDS } from '../db/e2e-root.ts'
+import path from 'node:path'
+
 import { resolveDataRoot } from '../db/paths.ts'
 
 /**
@@ -65,6 +67,22 @@ export function testShard(index: number, total: number = DEFAULT_SHARDS): TestSh
     api: DEFAULT_API_PORT + index - 1,
     // The folder shape — and the refusal that protects it — belong to e2e-root.ts (D-199, D-202).
     dataRoot: e2eShardRoot(index),
+  }
+}
+
+/**
+ * **A shard's simulator, for the one SIM spec** (SIM-1, D-739): its replay, its SIM journal and that journal's Vite, on
+ * ports counted up per shard from bases no other run uses — not his 8787 or 18813, not `pnpm sim`'s 8790 or 18823, not
+ * any shard's own — and its journal under the shard's own root, so the e2e reset that empties the shard empties it too.
+ */
+export const SIM_E2E_BASES = { api: 8830, web: 5190, replay: 18830 } as const
+
+export function simShardPorts(shard: TestShard): { api: number; web: number; replay: number; dataRoot: string } {
+  return {
+    api: SIM_E2E_BASES.api + shard.index - 1,
+    web: SIM_E2E_BASES.web + shard.index - 1,
+    replay: SIM_E2E_BASES.replay + shard.index - 1,
+    dataRoot: path.join(shard.dataRoot, 'sim'),
   }
 }
 

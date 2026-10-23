@@ -152,6 +152,14 @@ never the real Common folder):
   is `data/`, or when its port is 8787. SIM-1 proves each refusal with a test before anything else is built.
 - **SIM-D7** — The WORK journal refuses to restore a backup holding an `account_type = 'SIM'` account, and refuses to
   start on a database holding one.
+- **Since SIM-1 (D-734…D-739)** these hold in code, each with its test: the instance is `HAMRAH_INSTANCE=SIM`
+  (`server/sim/instance.ts`), and its start refuses every collision of SIM-D2/D5/D6 before the port or the database;
+  the recorder's folder is `HAMRAH_RECORDER_FOLDER` in SIM; migration 0045 admits SIM and the write routes take it only
+  in SIM, and only it there; his journal refuses to start on, or restore, a SIM account, and the simulator refuses a
+  backup of his accounts; `trades.csv` ends in `mode`. STATS (SIM-D4) is STATS-1's — no statistics view exists yet.
+- **SIM-D8 — the SIM journal's clock is the replay's** (D-735): `server/sim/sim-time.ts` (a preload only `pnpm sim`
+  passes) and the SIM page's `browser-clock.js` make `Date.now()` and the no-argument `new Date()` T less the broker's
+  offset; nothing of his journal's code changes for it, and his page is served byte for byte.
 
 ## 6. Fill rules (SIM-2)
 

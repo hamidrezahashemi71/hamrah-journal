@@ -115,13 +115,13 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,,`,
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,,,WORK`, // the last cell: SIM-1's mode (D-738)
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,,`)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,,,WORK`)
   })
 
   /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
@@ -200,11 +200,20 @@ describe('trades.csv — GREEN-3 (D-688)', () => {
   it('appends its plan’s entry type and why each of its results closed — his reason over MetaTrader’s', () => {
     const row = rowWith('SP2L_E2', [{ exit_why: 'BE_STOP', exit_reason: 'STOP' }, { exit_why: null, exit_reason: 'TARGET' }, { exit_why: null, exit_reason: null }])
     expect([cellOf(row, 'entry_type'), cellOf(row, 'exit_reason')]).toEqual(['SP2L_E2', 'BE_STOP TARGET'])
-    expect(CSV_COLUMNS.slice(-3)).toEqual(['entry_type', 'exit_reason', 'entry_source']) // EXEC-1's one column after them
+    expect(CSV_COLUMNS.slice(-4)).toEqual(['entry_type', 'exit_reason', 'entry_source', 'mode']) // EXEC-1's one column, then SIM-1's
   })
 
   it('appends where the entry came from — EXEC-1 (D-710) — and leaves it empty when not known', () => {
-    expect(CSV_COLUMNS.at(-1)).toBe('entry_source')
+    expect(CSV_COLUMNS.at(-2)).toBe('entry_source')
+  })
+
+  it('appends the journal it was written in — SIM-1 (SIM-D3, D-738): WORK for his, SIM for the simulator’s, last', () => {
+    expect(CSV_COLUMNS.at(-1)).toBe('mode')
+    const csvOf = (mode?: 'WORK' | 'SIM'): string => tradesCsv([{ fact, card: trade, priceScale: 100, closedAt: null, tags: [], revisions: 0, stamps: null, entryType: null, results: [] }], 'USD', [], mode)
+    const lastCell = (csv: string): string | undefined => csv.trimEnd().split(EOL)[1]?.split(',').at(-1)
+    expect(lastCell(csvOf())).toBe('WORK')
+    expect(lastCell(csvOf('SIM'))).toBe('SIM')
+    expect(csvOf().trimEnd().split(EOL)[1]?.split(',')).toHaveLength(CSV_COLUMNS.length)
   })
 
   it('leaves both empty for a trade with no plan and no result', () => {

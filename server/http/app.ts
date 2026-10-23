@@ -26,6 +26,8 @@ import { planRoutes } from './plans.ts'
 import { reminderRoutes } from './reminder-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
 import { tagRoutes } from './tag-routes.ts'
+import type { JournalInstance } from '../../shared/sim/instance.ts'
+import { accountTypeAllowed } from './account-type-allowed.ts'
 import { healthRoutes } from './health.ts'
 import { RequestRefused, serveMediaFile } from './images.ts'
 
@@ -55,6 +57,7 @@ export interface AppDeps {
    * (`server/build-id.ts`, D-308). Reported by `/api/health`; absent, both are null.
    */
   identity?: BuildIdentity
+  instance?: JournalInstance // his journal or the simulator's (D-734): `/api/health`, the account types allowed; WORK when absent
 }
 
 /** A request that can change the journal. */
@@ -116,8 +119,10 @@ export function createApp({
   newId = () => crypto.randomUUID(),
   dailyBackup,
   identity = { commit: null, build: null },
+  instance = 'WORK',
 }: AppDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
+  const typeAllowed = accountTypeAllowed(instance) // SIM only in a SIM journal, and only SIM there (SIM-D2, D-737)
 
   return new Hono()
     .onError((error, c) => {
@@ -140,7 +145,7 @@ export function createApp({
     })
 
     // Which journal, and which code, is answering (`health.ts`, D-070, D-308).
-    .route('/api/health', healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity }))
+    .route('/api/health', healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity, instance }))
 
     /**
      * The instruments a position can be taken in ON THIS ACCOUNT (0027): a definition is the account's own. Read-only
@@ -154,7 +159,7 @@ export function createApp({
 
     .get('/api/accounts', (c) => c.json(listAccountsWithBalance(db)))
 
-    .post('/api/accounts', zValidator('json', CreateAccountInputSchema), (c) => {
+    .post('/api/accounts', zValidator('json', CreateAccountInputSchema), typeAllowed, (c) => {
       const input = c.req.valid('json')
       const at = stamp()
       const account = accounts.createAccount(db, {
@@ -175,7 +180,7 @@ export function createApp({
       return c.json({ ...account, opening_balance_cards: openingBalanceCards(cards.listBalanceAffectingCards(db, account.id)) })
     })
 
-    .patch('/api/accounts/:id', zValidator('json', UpdateAccountInputSchema), (c) => {
+    .patch('/api/accounts/:id', zValidator('json', UpdateAccountInputSchema), typeAllowed, (c) => {
       const updated = accounts.updateAccount(db, c.req.param('id'), c.req.valid('json'), stamp())
       return updated === null ? c.json(notFound, 404) : c.json(updated)
     })
@@ -231,7 +236,7 @@ export function createApp({
     .route('/api', cardRevisionRoutes({ db })) // a card's edit history, read when opened (FIELD-1E, D-606)
 
     /** Backup and restore (SPEC.md §2) — `backups.ts`, mounted here (D-215). */
-    .route('/api/backups', backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup }))
+    .route('/api/backups', backupRoutes({ db, mediaRoot, dataRoot, backupsRoot, now, dailyBackup, instance }))
 
     /**
      * The stored files themselves. A second proxy prefix in dev — see D-039 and the guard test

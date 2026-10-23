@@ -184,7 +184,15 @@ export const BrokerTimeSchema = z
  */
 export const StopSourceSchema = z.enum(['ORDER', 'RECORDER', 'TERMINAL_LOG'])
 
-export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP'])
+/**
+ * An account's type. **SIM** is a simulator's practice account (SIM-1, migration 0045, D-737): it exists only in a SIM
+ * journal's own data root — the WORK journal refuses to start on, or restore, a database holding one (SIM-D7).
+ */
+export const AccountTypeSchema = z.enum(['DEMO', 'LIVE', 'PROP', 'SIM'])
+
+/** The types an account may be created with in each journal: his own never takes SIM, the simulator only SIM (SIM-D2). */
+export const WORK_ACCOUNT_TYPES = ['DEMO', 'LIVE', 'PROP'] as const
+export const SIM_ACCOUNT_TYPES = ['SIM'] as const
 
 export const TimeframeSchema = z.enum(['M1', 'M5', 'M15', 'M45', 'H1', 'H4', 'D1', 'W1'])
 

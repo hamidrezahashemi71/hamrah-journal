@@ -30,19 +30,27 @@ export const SimClockSchema = z.strictObject({
 })
 export type SimClock = z.infer<typeof SimClockSchema>
 
-/** One control of SIM-K3, as `POST /sim/clock` takes it. */
-export type SimClockOp =
-  | { readonly op: 'play' | 'pause' | 'step' | 'next_day' }
-  | { readonly op: 'speed'; readonly speed: (typeof SIM_SPEEDS)[number] }
-  | { readonly op: 'seek'; readonly t: number }
-  | { readonly op: 'hide_dates'; readonly on: boolean }
+/** One control of SIM-K3, as `POST /sim/clock` takes it — the replay's and the SIM journal's `/api/sim/clock`. */
+export const SimClockOpSchema = z.discriminatedUnion('op', [
+  z.strictObject({ op: z.enum(['play', 'pause', 'step', 'next_day']) }),
+  z.strictObject({ op: z.literal('speed'), speed: z.union(SIM_SPEEDS.map((speed) => z.literal(speed))) }),
+  z.strictObject({ op: z.literal('seek'), t: z.int().positive() }),
+  z.strictObject({ op: z.literal('hide_dates'), on: z.boolean() }),
+])
+export type SimClockOp = z.infer<typeof SimClockOpSchema>
 
-const MINUTE_S = 60
-const MINUTE_MS = 60_000
+/** Where the SIM journal answers for the clock (its own routes, mounted only in SIM). */
+export const SIM_CLOCK_API = '/api/sim/clock'
 
-/** T at a real instant, by the anchor — the twin of `clock_at` in clock.py, held to it by `replay-clock.integration.test.ts`. */
+/**
+ * T at a real instant, by the anchor — the twin of `clock_at` in clock.py, held to it by `replay-clock.integration.test.ts`.
+ * **Self-contained on purpose**: the SIM page's clock (`server/sim/browser-clock.ts`) is this function's own source,
+ * so it may name nothing outside itself — one formula, not a third copy.
+ */
 export function clockAt(anchor: SimAnchor, wallMs: number): number {
+  const minuteS = 60
+  const minuteMs = 60_000
   if (!anchor.playing) return anchor.t
   const elapsed = Math.max(0, wallMs - anchor.wall_ms)
-  return anchor.t + MINUTE_S * Math.floor((elapsed * anchor.speed) / MINUTE_MS)
+  return anchor.t + minuteS * Math.floor((elapsed * anchor.speed) / minuteMs)
 }

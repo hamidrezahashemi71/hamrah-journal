@@ -20,7 +20,7 @@ describe('AccountSchema', () => {
   })
 
   it.each([
-    { field: 'account_type', value: 'REAL', why: 'not one of DEMO/LIVE/PROP' },
+    { field: 'account_type', value: 'REAL', why: 'not one of DEMO/LIVE/PROP/SIM' },
     { field: 'initial_balance_minor', value: 10_000.5, why: 'money is never a fraction of a minor unit' },
     { field: 'opened_on', value: '2026-09-31', why: '31 September does not exist' },
     { field: 'created_at', value: '2026-09-01T09:00:00', why: 'an instant without an offset' },

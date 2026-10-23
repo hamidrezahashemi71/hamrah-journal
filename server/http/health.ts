@@ -1,5 +1,6 @@
 import { Hono } from 'hono'
 
+import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { BuildIdentity } from '../build-id.ts'
 
 export interface HealthRouteDeps {
@@ -7,6 +8,8 @@ export interface HealthRouteDeps {
   mediaRoot: string
   backupsRoot: string
   identity: BuildIdentity
+  /** His journal or the simulator's (D-734) — WORK unless `main.ts` started a SIM journal. */
+  instance?: JournalInstance
 }
 
 /**
@@ -33,7 +36,7 @@ export interface HealthRouteDeps {
  * **`commit` and `build` answer "is the new code live?"** (D-308): what this process loaded, read once
  * at its start (`server/build-id.ts`) — never the tree as it is now.
  */
-export function healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity }: HealthRouteDeps) {
+export function healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity, instance = 'WORK' }: HealthRouteDeps) {
   return new Hono().get('/', (c) =>
     c.json({
       data_root: dataRoot,
@@ -42,6 +45,7 @@ export function healthRoutes({ dataRoot, mediaRoot, backupsRoot, identity }: Hea
       pid: process.pid,
       commit: identity.commit,
       build: identity.build,
+      instance,
     }),
   )
 }

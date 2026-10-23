@@ -146,7 +146,8 @@ export default defineConfig({
     },
     {
       name: 'e2e-rtl',
-      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/],
+      // sim.spec.ts starts one simulator per shard, so it runs once, in the default project (SIM-1).
+      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/, /[\\/]sim\.spec\.ts$/],
       dependencies: ['precondition-rtl'],
       use: { storageState: RTL_ENGLISH },
     },

@@ -28,6 +28,7 @@
     "db:check-rb": "node server/db/rb-check-cli.ts",
     "notify:test": "node server/dev/notify-test.ts",
     "moves:backfill": "node server/dev/backfill-level-moves.ts",
+    "sim": "node server/sim/launch.ts",
     "sim:record": "node server/dev/sim-record-day.ts",
     "connector": "cd connector/src && python -m hamrah_journal_connector run",
     "test:connector": "cd connector && python -m pytest -p no:cacheprovider"

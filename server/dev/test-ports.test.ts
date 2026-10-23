@@ -8,9 +8,11 @@ import {
   DEFAULT_SHARDS,
   JOURNAL_SERVER_PORT,
   shardEnv,
+  simShardPorts,
   testShard,
   testShards,
 } from './test-ports.ts'
+import { SIM_JOURNAL_PORT, SIM_REPLAY_PORT } from '../sim/launch-config.ts'
 
 /**
  * **The guard that makes "a test run cannot collide with his journal" a fact rather than a promise.**
@@ -77,6 +79,24 @@ describe('no test run can touch the owner’s live services', () => {
  * own rather than being trusted because it looks strict. Each of these is a plausible typo or attack
  * that a prefix test — `root.startsWith(E2E_DATA_ROOT)` — would have accepted.
  */
+describe('the SIM spec’s simulator, on every shard (SIM-1, D-739)', () => {
+  const sims = EVERY_SHARD.map((shard) => ({ shard, sim: simShardPorts(shard) }))
+  const taken = new Set([JOURNAL_SERVER_PORT, CONNECTOR_PORT, SIM_JOURNAL_PORT, SIM_REPLAY_PORT, ...EVERY_SHARD.flatMap((shard) => [shard.api, shard.web])])
+
+  it('never takes his journal’s, his connector’s, pnpm sim’s or any shard’s own port', () => {
+    for (const { sim } of sims) for (const port of [sim.api, sim.web, sim.replay]) expect(taken.has(port), String(port)).toBe(false)
+  })
+
+  it('keeps its three ranges apart, and each shard’s simulator its own', () => {
+    const ports = testShards(MAX_SHARDS).flatMap((shard) => { const sim = simShardPorts(shard); return [sim.api, sim.web, sim.replay] })
+    expect(new Set(ports).size).toBe(ports.length)
+  })
+
+  it('puts its journal inside the shard’s own, so the reset that empties the shard empties it', () => {
+    for (const { shard, sim } of sims) expect(sim.dataRoot.startsWith(`${shard.dataRoot}${path.sep}`)).toBe(true)
+  })
+})
+
 describe('the shard-folder pattern refuses everything that is not a shard', () => {
   it.each([
     ['s0', 'zero is not a shard'],

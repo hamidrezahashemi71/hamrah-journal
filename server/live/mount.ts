@@ -22,7 +22,7 @@ import { createShotFiles, shotsFolder } from './shot-files.ts'
 import { createShotPass } from './shots.ts'
 import { createAppLanguageStore } from './app-language.ts'
 import { createTelegramDelivery } from './telegram-delivery.ts'
-import { createTelegramSend, createTelegramStore } from './telegram.ts'
+import { createTelegramSend, createTelegramStore, type TelegramStore } from './telegram.ts'
 import { createGuard } from './tick.ts'
 import { createToast } from './toast.ts'
 import { createReminderPass } from '../reminders/pass.ts'
@@ -50,6 +50,8 @@ export interface LiveGuardWiring {
   readonly origin: string
   /** The day's first backup, as a write through the app takes it (5L-B, D-212). */
   readonly afterWrite: () => void
+  /** Where the Telegram token is read from: `secrets/` by default; the SIM journal's holds none, ever (D-736). */
+  readonly telegramStore?: TelegramStore | undefined
 }
 
 /**
@@ -65,12 +67,12 @@ export interface LiveGuardWiring {
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
   // Telegram (5L-D part C): the server sends it, through his proxy when he set one; the token stays in `secrets/`.
-  const store = createTelegramStore(secretsRoot)
+  const store = telegramStore ?? createTelegramStore(secretsRoot)
   const send = createTelegramSend()
   // «زبان فعلی اپ» (WRAP-2): the language the page last reported, kept beside the database — a preference, in no backup.
   const appLanguage = createAppLanguageStore(dataRoot)

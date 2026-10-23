@@ -24,8 +24,17 @@ export interface NotifyFiles {
   appendQueue(line: string): void
 }
 
-/** The recorder's folder, from this process's own `%APPDATA%` — the same one the connector reads. Null when unset. */
+export const RECORDER_FOLDER_ENV = 'HAMRAH_RECORDER_FOLDER'
+
+/**
+ * The recorder's folder, from this process's own `%APPDATA%` — the same one the connector reads. Null when unset.
+ * `HAMRAH_RECORDER_FOLDER` names another **in the SIM journal only** (`HAMRAH_INSTANCE=SIM`): its fake recorder's folder,
+ * so no SIM path reaches MetaTrader's Common folder (SIM-D6, D-734). His journal ignores it, so a variable leaked into
+ * his logon environment can never move his recorder, his pictures or his executor (data-integrity-reviewer, SIM-1).
+ */
 export function notifyFolder(env: NodeJS.ProcessEnv): string | null {
+  const named = env.HAMRAH_INSTANCE?.trim() === 'SIM' ? env[RECORDER_FOLDER_ENV]?.trim() : undefined
+  if (named !== undefined && named !== '') return path.resolve(named)
   const appData = env.APPDATA?.trim()
   return appData === undefined || appData === '' ? null : path.join(appData, 'MetaQuotes', 'Terminal', 'Common', 'Files', 'HamrahJournal')
 }

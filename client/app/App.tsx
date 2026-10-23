@@ -15,6 +15,9 @@ import { SettingsListsProvider } from '../features/settings/SettingsListsProvide
 import { SettingsPage } from '../features/settings/SettingsPage.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
+import { SIM_WORDS } from '../features/sim/locale/index.ts'
+import { isSim } from '../features/sim/simClock.ts'
+import { TransportBar } from '../features/sim/TransportBar.tsx'
 import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
@@ -59,11 +62,14 @@ export function App() {
   const cardClipboard = useCardClipboardState()
   const words = useWords(APP_WORDS)
   const common = useWords(COMMON_WORDS)
+  const sim = useWords(SIM_WORDS)
 
   // The tab says the app's name in the language in force (R7); `index.html` holds the English one until this runs.
+  // The simulator's says so (SIM-1: «همراه — شبیه‌ساز»), so the two windows are never confused.
+  const title = isSim() ? sim.windowTitle : words.title
   useEffect(() => {
-    document.title = words.title
-  }, [words.title])
+    document.title = title
+  }, [title])
 
   // The account on screen is the one an empty hash lands on next time (UX-1 item 4, D-365).
   const onAccount = route.name === 'month' ? route.accountId : null
@@ -132,6 +138,8 @@ export function App() {
         onOpenCalculator={() => { setCalculatorRequests((count) => count + 1) }}
       />
       <div className={styles.column} data-column>
+        {/* The simulator's clock and controls (SIM-1), at the head of every view — on the simulator's page only. */}
+        {isSim() ? <TransportBar /> : null}
         {route.name === 'month' ? (
           <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
         ) : route.name === 'terminal' ? (

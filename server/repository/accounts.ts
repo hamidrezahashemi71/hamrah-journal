@@ -173,6 +173,21 @@ export function countJournal(db: Db): JournalCounts {
 }
 
 /**
+ * **How many accounts of one type the journal holds** — what WORK's start refuses on when the type is SIM (SIM-D7,
+ * D-737): a simulated account in his real journal would put simulated R into his real statistics.
+ */
+export function countAccountsOfType(db: Db, type: Account['account_type']): number {
+  const row = db.prepare('SELECT COUNT(*) AS n FROM accounts WHERE account_type = ?').get(type) as { n: number }
+  return row.n
+}
+
+/** And of every other type — what a SIM start refuses on: his own accounts, in a journal reached by mistake (D-737). */
+export function countAccountsOtherThan(db: Db, type: Account['account_type']): number {
+  const row = db.prepare('SELECT COUNT(*) AS n FROM accounts WHERE account_type <> ?').get(type) as { n: number }
+  return row.n
+}
+
+/**
  * Empty the journal: every account, and by cascade every card and image row.
  *
  * **This one deliberately does not touch the disk**, unlike `deleteAccount` below, and the

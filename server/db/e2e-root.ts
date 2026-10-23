@@ -126,14 +126,14 @@ export function resetTargetFrom(env: NodeJS.ProcessEnv, journal: string = DEFAUL
 }
 
 /** `child` is `parent` or below it. `path.relative` already ignores case on Windows. */
-function within(child: string, parent: string): boolean {
+export function within(child: string, parent: string): boolean {
   const relative = path.relative(parent, child)
   const climbs = relative === '..' || relative.startsWith(`..${path.sep}`)
   return relative === '' || (!climbs && !path.isAbsolute(relative))
 }
 
 /** The real path of a folder that may not exist yet: the nearest existing ancestor's, plus the rest. */
-function realOf(target: string): string {
+export function realOf(target: string): string {
   let existing = path.resolve(target)
   const rest: string[] = []
   while (!fs.existsSync(existing)) {
