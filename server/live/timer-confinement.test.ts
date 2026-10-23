@@ -18,6 +18,13 @@ import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
  * and schedules nothing.
  */
 const THE_LOOP = 'server/live/loop.ts'
+/**
+ * Command-line tools the owner runs by hand, never imported by the server process, that must wait between reads.
+ * Each is named with its reason, so a new one is a decision rather than a slip (D-727).
+ */
+const HAND_RUN_TOOLS = new Set([
+  'server/dev/sim-record-day.ts', // reads at the guard's 5 s cadence, never faster (HAMRAH_SIM_SPEC.md §7)
+])
 const TIMERS = new Set(['setInterval', 'setTimeout'])
 
 function timersIn(source: string): string[] {
@@ -45,9 +52,13 @@ describe('timers in the server', () => {
     expect(timersIn(readFileSync(join(ROOT, THE_LOOP), 'utf8'))).toContain('setInterval')
   })
 
+  it('names only hand-run tools that exist and do wait — a stale entry is not a standing exemption', () => {
+    for (const tool of HAND_RUN_TOOLS) expect(timersIn(readFileSync(join(ROOT, tool), 'utf8')), tool).not.toEqual([])
+  })
+
   it('finds no timer outside the live guard’s loop', () => {
     const elsewhere = production
-      .filter((path) => path !== THE_LOOP)
+      .filter((path) => path !== THE_LOOP && !HAND_RUN_TOOLS.has(path))
       .flatMap((path) => timersIn(readFileSync(join(ROOT, path), 'utf8')).map((timer) => `${path}: ${timer}`))
     expect(elsewhere, 'a background job needs the owner’s ruling and a line in ARCHITECTURE.md §6 (D-386)').toEqual([])
   })

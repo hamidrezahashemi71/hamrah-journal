@@ -23,14 +23,14 @@ export const NO_STOP_FILES: StopFileSource = {
   readTerminalLog: () => Promise.resolve(null),
 }
 
-const RecorderAnswerSchema = z.object({
+export const RecorderAnswerSchema = z.object({
   files: z.array(z.union([
     z.strictObject({ name: z.string(), text: z.string() }),
     z.strictObject({ name: z.string(), unreadable: z.literal(true) }),
   ])),
 })
 
-const LogAnswerSchema = z.union([
+export const LogAnswerSchema = z.union([
   z.object({ state: z.literal('present'), lines: z.array(z.string()) }),
   z.object({ state: z.enum(['absent', 'unreadable']) }),
 ])
