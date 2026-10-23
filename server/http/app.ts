@@ -180,11 +180,6 @@ export function createApp({
       return updated === null ? c.json(notFound, 404) : c.json(updated)
     })
 
-    .delete('/api/accounts/:id', (c) => {
-      const removed = accounts.deleteAccount(db, mediaRoot, c.req.param('id'))
-      return removed === null ? c.json(notFound, 404) : c.json(removed)
-    })
-
     /**
      * A day: its cards, and the running balance after each card that moves it.
      *
@@ -224,7 +219,7 @@ export function createApp({
     /** The open plans, and "I withdrew this plan" with its undo — `plans.ts` (23B-5, D-359). */
     .route('/api', planRoutes({ db, now, newId }))
     /** An account's counts and its month, archiving it and putting it back — `account-routes.ts` (UX-1 item 4, D-366). */
-    .route('/api', accountRoutes({ db, now }))
+    .route('/api', accountRoutes({ db, now, mediaRoot }))
     /** The Settings page's two lists, setups and AI sources — `settings-routes.ts` (SET-1, 0029). */
     .route('/api', settingsRoutes({ db, now, newId }))
     /** His #note reminders: the sidebar's list, set, snooze and done — `reminder-routes.ts` (FIELD-1C, D-587). */

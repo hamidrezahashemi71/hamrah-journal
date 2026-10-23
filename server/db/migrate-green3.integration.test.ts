@@ -55,10 +55,10 @@ function insertLegacy(db: Db, card: object): void {
 }
 
 describe('0043 on a journal that already exists', () => {
-  it('is the one after 0042, and the last', () => {
+  it('is the one after 0042', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0042_prop_challenge.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0042_prop_challenge.sql')
   })
 
   /** His journal at 0042: a plan, three synced results — STOP, TARGET, OTHER — and one he typed with no reason. */

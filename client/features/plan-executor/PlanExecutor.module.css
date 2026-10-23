@@ -1,0 +1,49 @@
+/*
+ * The plan executor on a #plan (EXEC-1): the status line is a closure's quiet line (`PlanClosure.module.css`); the
+ * dialog's numbers are a compact two-column list, read by scanning (UX rule 9), figures left to right.
+ */
+.line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr));
+  gap: var(--space-1) var(--space-3);
+  margin: 0 0 var(--space-3);
+}
+
+.number {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.number dt {
+  color: var(--text-secondary);
+}
+
+.number dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-primary);
+}
+
+.muted {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.error {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--loss);
+}

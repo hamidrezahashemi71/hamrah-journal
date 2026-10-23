@@ -1,0 +1,182 @@
+import type { Ack, CancelReason, CancelRefusalCode } from '../../shared/executor/protocol.ts'
+import { CANCEL_REFUSAL_CODES } from '../../shared/executor/protocol.ts'
+import { ExecutorOrderSchema, LIVE_FOR_MS, LIVE_STATUSES, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import type { Card } from '../../shared/schemas/card.ts'
+import type { Db } from '../db/connection.ts'
+import { cardOfRow, COLUMNS as CARD_COLUMNS } from './card-columns.ts'
+import { visible } from './card-visibility.ts'
+
+/**
+ * **All SQL for the executor ledger** (`executor_orders`, migration 0044; EXEC-1 item 6). One row per PLACE request
+ * the journal wrote, and the EA's latest answer to it.
+ *
+ * - **Written with its file**: the send inserts the row and writes the request inside one transaction, and a write
+ *   that throws rolls the row back — never a row whose file was not written. Nothing here deletes a row.
+ * - **A cancel is marked after its file is in place** (scope-warden's condition 7): `markCancelled` runs once the
+ *   CANCEL file is renamed in, and only onto a row with no cancel yet — the once-per-order rule.
+ * - **Answers in order**: `applyAck` writes answer `n` only onto a row whose last is `n − 1`.
+ * - Instants arrive as arguments — this layer has no clock.
+ *
+ * The account's delete takes the rows by cascade; its confirmation names the live ones (rule 6).
+ */
+const COLUMN_LIST = [
+  'id', 'account_id', 'plan_card_id', 'login', 'status', 'refusal', 'retcode', 'risk_minor', 'expires_broker',
+  'order_ticket', 'position_ticket', 'cancel_id', 'cancel_reason', 'cancel_refusal', 'last_ack_n', 'created_at', 'updated_at',
+] as const
+const COLUMNS = COLUMN_LIST.join(', ')
+const VALUES = COLUMN_LIST.map((column) => `@${column}`).join(', ')
+const LIVE = LIVE_STATUSES.map((status) => `'${status}'`).join(', ')
+/** Live, and inside the window an order can be live at all (`isLiveAt`): bound `@now`, a UTC instant. */
+const LIVE_NOW = `status IN (${LIVE}) AND unixepoch(created_at, 'subsec') > unixepoch(@now, 'subsec') - ${String(LIVE_FOR_MS / 1000)}`
+
+const rowOf = (row: unknown): ExecutorOrder => ExecutorOrderSchema.parse(row)
+
+export function insertExecutorOrder(db: Db, order: ExecutorOrder): ExecutorOrder {
+  const row = ExecutorOrderSchema.parse(order)
+  db.prepare(`INSERT INTO executor_orders (${COLUMNS}) VALUES (${VALUES})`).run(row)
+  return row
+}
+
+export function getExecutorOrder(db: Db, id: string): ExecutorOrder | null {
+  const row: unknown = db.prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE id = ?`).get(id)
+  return row === undefined ? null : rowOf(row)
+}
+
+/** Whether an id is taken anywhere — a PLACE's or a cancel's — so a new one is never a reuse (spec §3). */
+export function execIdTaken(db: Db, id: string): boolean {
+  return db.prepare('SELECT 1 FROM executor_orders WHERE id = ? OR cancel_id = ?').get(id, id) !== undefined
+}
+
+/** A plan's requests, newest first — the card's status line reads the first. */
+export function listOrdersOfPlan(db: Db, planCardId: string): ExecutorOrder[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE plan_card_id = ? ORDER BY unixepoch(created_at, 'subsec') DESC, id DESC`)
+    .all(planCardId)
+  return rows.map(rowOf)
+}
+
+/** The requests of a set of plans, newest first — the day's read of its plans' status lines, one statement. */
+export function listOrdersOfPlans(db: Db, planCardIds: readonly string[]): ExecutorOrder[] {
+  if (planCardIds.length === 0) return []
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE plan_card_id IN (${planCardIds.map(() => '?').join(', ')}) ORDER BY unixepoch(created_at, 'subsec') DESC, id DESC`)
+    .all(...planCardIds)
+  return rows.map(rowOf)
+}
+
+/** The account's live orders at `now` — written and unanswered, or placed, and inside their window (`isLiveAt`). */
+export function listLiveOrders(db: Db, accountId: string, now: string): ExecutorOrder[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE account_id = @accountId AND ${LIVE_NOW} ORDER BY unixepoch(created_at, 'subsec'), id`)
+    .all({ accountId, now })
+  return rows.map(rowOf)
+}
+
+/** Whether a broker order was ever placed for this plan — one per plan, ever (S7; data-integrity-reviewer, M1). */
+export function planHadAnOrder(db: Db, planCardId: string): boolean {
+  return db.prepare('SELECT 1 FROM executor_orders WHERE plan_card_id = ? AND order_ticket IS NOT NULL').get(planCardId) !== undefined
+}
+
+/** A send whose file could not be written: the row ends UNSENT — no order can exist for it (M3). */
+export function markUnsent(db: Db, id: string, at: string): void {
+  db.prepare(`UPDATE executor_orders SET status = 'UNSENT', updated_at = ? WHERE id = ? AND status = 'SENT' AND last_ack_n = 0`).run(at, id)
+}
+
+/** Every row whose answers may still come — not yet at an end, or a cancel not yet answered. The pass reads their acks. */
+export function listAwaitingAnswers(db: Db): ExecutorOrder[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${COLUMNS} FROM executor_orders WHERE status IN (${LIVE}) ORDER BY account_id, unixepoch(created_at, 'subsec'), id`)
+    .all()
+  return rows.map(rowOf)
+}
+
+/** The positions the executor's fills opened, of one account — what «از پلن» is matched by (D-704). */
+export function listExecutorPositions(db: Db, accountId: string): Set<string> {
+  const rows = db
+    .prepare('SELECT position_ticket FROM executor_orders WHERE account_id = ? AND position_ticket IS NOT NULL')
+    .all(accountId) as { position_ticket: string }[]
+  return new Set(rows.map((row) => row.position_ticket))
+}
+
+/** How many of the account's orders are live at `now` — while any is, the account's delete is refused (M5). */
+export function countLiveOrders(db: Db, accountId: string, now: string): number {
+  return (db.prepare(`SELECT COUNT(*) AS n FROM executor_orders WHERE account_id = @accountId AND ${LIVE_NOW}`).get({ accountId, now }) as { n: number }).n
+}
+
+/**
+ * **The cancel, marked once its file is in place** — onto the rows named, each only if it has no cancel yet. Returns
+ * the ids it marked: a row already cancelled is left as it is, which is the once-per-order rule (E-6).
+ */
+export function markCancelled(db: Db, ids: readonly string[], cancelId: string, reason: CancelReason, at: string): string[] {
+  const update = db.prepare('UPDATE executor_orders SET cancel_id = ?, cancel_reason = ?, updated_at = ? WHERE id = ? AND cancel_id IS NULL')
+  return db.transaction(() => ids.filter((id) => update.run(cancelId, reason, at, id).changes === 1))()
+}
+
+/** Whether `n` is the next answer for this row — the reader applies none out of order and none twice. */
+export function nextAckOf(order: ExecutorOrder): number {
+  return order.last_ack_n + 1
+}
+
+/**
+ * **One answer, onto its row** — only when it is the next (`last_ack_n = n − 1`) and the row is still live, so a
+ * duplicate, a stale read or an answer after an end writes nothing. Returns whether it was applied.
+ */
+export function applyAck(db: Db, id: string, n: number, ack: Ack, at: string): boolean {
+  const info = db
+    .prepare(
+      `UPDATE executor_orders
+          SET status = @status, refusal = @refusal, retcode = COALESCE(@retcode, retcode),
+              order_ticket = COALESCE(@order_ticket, order_ticket), position_ticket = COALESCE(@position_ticket, position_ticket),
+              last_ack_n = @n, updated_at = @at
+        WHERE id = @id AND last_ack_n = @previous AND status IN (${LIVE})`,
+    )
+    .run({
+      id, n, previous: n - 1, at,
+      status: ack.status,
+      refusal: ack.status === 'REFUSED' ? ack.reason : null,
+      retcode: ack.code,
+      // The digits as the EA wrote them — a ticket is never read through a float (data-integrity-reviewer's minor note).
+      order_ticket: ack.order === null ? null : `ORDER:${ack.order}`,
+      position_ticket: ack.status === 'FILLED' && ack.position !== null ? `POSITION:${ack.position}` : null,
+    })
+  return info.changes === 1
+}
+
+/** A cancel the EA refused — kept, so the card can say so and the pass does not write it again. */
+export function markCancelRefused(db: Db, cancelId: string, code: CancelRefusalCode, at: string): void {
+  if (!(CANCEL_REFUSAL_CODES as readonly string[]).includes(code)) throw new Error(`not a cancel refusal: ${code}`)
+  db.prepare('UPDATE executor_orders SET cancel_refusal = ?, updated_at = ? WHERE cancel_id = ? AND cancel_refusal IS NULL').run(code, at, cancelId)
+}
+
+/**
+ * **The plans the executor placed an order for, holding that order's ticket** (D-708) — for the day sync's facts
+ * (`readSyncFacts`) only. A plan's `mt5_ticket` is written once, at its creation (`NEVER_UPDATED`), so the PLACED answer
+ * never writes it; the sync reads the ledger's `ORDER:<n>` here instead, as if the plan held it. So the D-359 paths
+ * stay exact and stay one: the fill is recorded from this plan (`planForDeal`), the order's end closes it (closure
+ * rows), and the order is never proposed again as a #plan of its own. Live plans holding no ticket of their own; the
+ * newest placed order of each. The card itself is not changed.
+ */
+export function listExecutorTicketedPlans(db: Db, accountId: string): Card[] {
+  const rows = db
+    .prepare(
+      `SELECT ${CARD_COLUMNS},
+              (SELECT placed.order_ticket FROM executor_orders AS placed
+                WHERE placed.plan_card_id = cards.id AND placed.order_ticket IS NOT NULL
+                ORDER BY unixepoch(placed.created_at, 'subsec') DESC, placed.id DESC LIMIT 1) AS executor_ticket
+         FROM cards
+        WHERE account_id = ? AND mt5_ticket IS NULL AND ${visible('live')} AND executor_ticket IS NOT NULL`,
+    )
+    .all(accountId) as (Record<string, unknown> & { executor_ticket: string })[]
+  return rows.map(({ executor_ticket, ...row }) => ({ ...cardOfRow(row), mt5_ticket: executor_ticket }))
+}
+
+/** Every row as a backup holds it — ordered so two backups of one journal are byte-equal. */
+export function listAllExecutorOrders(db: Db): ExecutorOrder[] {
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM executor_orders ORDER BY account_id, created_at, id`).all()
+  return rows.map(rowOf)
+}
+
+/** A row as it was, by a restore. */
+export function putBackExecutorOrder(db: Db, order: ExecutorOrder): void {
+  insertExecutorOrder(db, order)
+}

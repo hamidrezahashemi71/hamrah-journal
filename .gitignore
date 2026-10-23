@@ -21,3 +21,6 @@ playwright-report/
 
 # The owner's own note, kept untracked by his ruling (day 15b). Anchored.
 /start.txt
+
+# The owner's scratch research notes — not source (owner, 2026-10-23). Anchored, so the trusted tree hash equals HEAD^{tree}.
+/research/

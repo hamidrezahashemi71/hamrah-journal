@@ -11,6 +11,10 @@ import { CardHistory } from '../card-history/CardHistory.tsx'
 import { shortDayLabel } from '../journal/month.ts'
 import { ClosureLine } from '../plan-closure/ClosureLine.tsx'
 import { MissedButton, MissedLine } from '../missed-plan/MissedPlan.tsx'
+import { ExecutorLine } from '../plan-executor/ExecutorLine.tsx'
+import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
+import { SendButton } from '../plan-executor/SendButton.tsx'
+import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
 import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
@@ -101,6 +105,7 @@ export function CardList({
   revisionCounts,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
+  const planExecutor = usePlanExecutor()
 
   return (
     <>
@@ -121,8 +126,11 @@ export function CardList({
           const closed = closures.find((one) => one.card_id === card.id)
           // Read by scanning (UX rule 9): a closed plan says so folded too — the summary while folded, the body while open.
           // A plan he marked «از دست رفت» (GREEN-3) says so in the same slot: one plan has one ending, never both.
-          const closure = closed !== undefined ? <ClosureLine closure={closed} onChanged={onClosureChange} />
-            : card.missed_at !== null ? <MissedLine card={card} onChanged={onClosureChange} /> : undefined
+          const ending = closed !== undefined ? <ClosureLine closure={closed} onChanged={onClosureChange} />
+            : card.missed_at !== null ? <MissedLine card={card} onChanged={onClosureChange} /> : null
+          // A plan sent to MetaTrader says what became of its order (EXEC-1), and one the morning's sweep decided says so (PLAN-SWEEP).
+          const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null
+          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine planId={card.id} /></>
           const edits = revisionCounts?.[card.id] ?? 0
 
           return (
@@ -149,7 +157,8 @@ export function CardList({
                 media={cardImages.length > 0 ? <CardImages images={cardImages} /> : undefined}
                 closure={closure}
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
-                offer={recordsAs !== null ? <MissedButton cardId={card.id} onChanged={onClosureChange} /> : undefined}
+                // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
+                offer={recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton planId={card.id} /></> : undefined}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },

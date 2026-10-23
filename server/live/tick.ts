@@ -29,6 +29,7 @@ import type { TerminalSource } from '../terminal/connector.ts'
 import type { LiveSource } from '../terminal/live-source.ts'
 import type { StopFileSource } from '../terminal/stop-files.ts'
 import type { Deliver } from './deliver.ts'
+import type { JudgedDay } from './judged-day.ts'
 import { cacheKey, createDealsCache } from './deals-cache.ts'
 import { createLevelMoveLook } from './level-moves.ts'
 import { createRecording } from './recording.ts'
@@ -85,6 +86,7 @@ export interface GuardDeps {
   /** The recorder's calendar (R22/R23) and his price alerts against the quote (R24), 5L-D; absent, neither is looked at. */
   readonly news?: NewsPass
   readonly prices?: PricePass
+  readonly onJudged?: (judged: JudgedDay) => void // each judging, handed on whole: EXEC-1's send gates and E-6 (D-709)
   readonly report?: (cause: unknown) => void
 }
 
@@ -216,6 +218,7 @@ export function createGuard(deps: GuardDeps): Guard {
       }
     })()
     handOn({ watched: { account, login }, fired: stored, now })
+    deps.onJudged?.({ accountId: account.id, facts, evaluation, deals: read?.deals ?? [], atMs: now.getTime() })
 
     const locked = [...fired, ...evaluation.alerts].some((alert) => alert.rule === 'R13')
     status = {

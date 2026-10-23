@@ -9,6 +9,7 @@ import { listTicketedCards } from '../repository/card-batch.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { listDayContexts } from '../repository/day-contexts.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
+import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
 import { listDayMoods } from '../repository/day-moods.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listInstruments } from '../repository/instruments.ts'
@@ -69,5 +70,6 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     levelMoves: movesByPosition(listLevelMoves(db, accountId, named(trades.map((trade) => trade.mt5_position_ticket)))),
     stamps: readStampInput(db, accountId, day),
     dayEnd: getDayEnd(db, accountId, day), // GREEN-3: the tab's day, as `day_moods` is keyed
+    sweeps: listClosingSweepsOfCards(db, ids(plans)), // PLAN-SWEEP: what the next morning decided of these plans
   }
 }

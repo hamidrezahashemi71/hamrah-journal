@@ -6,6 +6,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { classifyShard } from './e2e-classify.ts'
 import { runShard, warmViteCache } from './e2e-shards.ts'
 import { runPreflight } from './preflight.ts'
+import { traceEvidenceAt } from './trace-evidence.ts'
 import { DEFAULT_SHARDS, testShard } from './test-ports.ts'
 import { workingTreeHash } from './tree-hash.ts'
 import { fileMarkers } from './verify-markers.ts'
@@ -54,7 +55,7 @@ async function runE2eShard(shard: number, attempt: 1 | 2): Promise<ShardAttempt>
   if (finished.code === 0) return { code: 0, seconds: finished.seconds, verdict: null }
   const written = fs.existsSync(jsonReport) ? fs.readFileSync(jsonReport, 'utf8') : ''
   const report = written === '' ? null : written
-  return { code: finished.code, seconds: finished.seconds, verdict: classifyShard(report, finished.output) }
+  return { code: finished.code, seconds: finished.seconds, verdict: classifyShard(report, finished.output, traceEvidenceAt) }
 }
 
 export function resumeFrom(argv: readonly string[]): boolean {

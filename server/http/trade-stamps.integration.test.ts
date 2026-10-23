@@ -62,6 +62,7 @@ describe('the day read’s trade stamps', () => {
     expect(stamps[second.id]).toEqual({
       has_plan: true, plan_age_min: 6, since_last_loss_min: 5, trade_no: 2, streak_before: ['L'],
       session: 'london', minutes_to_ny_open: 69, entry_mood: 'GREEDY',
+      entry_source: null, // EXEC-1: a trade holding no MetaTrader position — not known, never MANUAL
     })
     // A leg is leg 1's position: its number and streak are leg 1's on the broker's 10-17 — the days around leg 1 are
     // read too — while its loss gap is its own fill's.

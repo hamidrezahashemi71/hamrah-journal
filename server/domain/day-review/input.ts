@@ -15,6 +15,7 @@ import type { ProfitLockDay } from '../../../shared/schemas/pyramid-facts.ts'
 import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { StampInput } from '../../../shared/trade-stamps/stamps.ts'
+import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 
 /**
  * **Everything a day's facts are computed from — read by the repository, handed in whole** (D-541). The functions in
@@ -60,6 +61,8 @@ export interface DayReviewInput {
   readonly stamps: StampInput
   /** «پایان روز» on this broker day, or null (GREEN-3, `day_ends`). */
   readonly dayEnd: DayEnd | null
+  /** What the next morning's sweep decided of the day's plans (PLAN-SWEEP, `plan_sweeps`); absent is none. */
+  readonly sweeps?: readonly PlanSweep[]
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

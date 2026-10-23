@@ -100,6 +100,9 @@ const fa = {
     // PROPOSED (FARSI_COPY_REVIEW §73).
     moods: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} ثبت حال و هوا`), ' را هم حذف می‌کند.'),
     dayEnds: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} «پایان روز»`), ' را هم حذف می‌کند.'), // PROPOSED
+    // APPROVED with the EXEC-1 plan, 2026-10-23 (FARSI_COPY_REVIEW §82).
+    executorOrders: (count: number): ReactNode => sentence('این کار سابقهٔ ', strong(`${String(count)} سفارشِ فرستاده از پلن`), ' را هم حذف می‌کند.'),
+    liveOrders: (count: number): ReactNode => sentence(strong(`${String(count)} سفارش معلق`), ' فرستاده از پلن شاید هنوز در متاتریدر منتظر باشد. تا وقتی هست حساب حذف نمی‌شود — اول روی پلنش «لغو سفارش» را بزنید.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

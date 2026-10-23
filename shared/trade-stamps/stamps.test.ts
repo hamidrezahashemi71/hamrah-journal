@@ -191,7 +191,26 @@ describe('a day with none of these', () => {
   it('stamps a lone hand-typed trade with nothing but «no plan»', () => {
     expect(stampOf({ trades: [trade('t', '2026-10-20T01:00:00', { mt5_broker_time: null })] }, 't')).toEqual({
       has_plan: false, plan_age_min: null, since_last_loss_min: null, trade_no: null, streak_before: [],
-      session: null, minutes_to_ny_open: null, entry_mood: null,
+      session: null, minutes_to_ny_open: null, entry_mood: null, entry_source: null,
     })
+  })
+})
+
+describe('where the entry came from (EXEC-1 item 8, D-710)', () => {
+  const POSITION = 'POSITION:385816903'
+  it('PLAN_EXECUTOR when its position is one the executor’s fill opened; MANUAL when the ledger holds no such one', () => {
+    const fromPlan = trade('a', '2026-10-20T10:00:00', { mt5_position_ticket: POSITION })
+    const byHand = trade('b', '2026-10-20T11:00:00', { mt5_position_ticket: 'POSITION:385816999' })
+    const read = input({ trades: [fromPlan, byHand], executorPositions: new Set([POSITION]) })
+    expect(tradeStamps(read).get('a')?.entry_source).toBe('PLAN_EXECUTOR')
+    expect(tradeStamps(read).get('b')?.entry_source).toBe('MANUAL')
+  })
+
+  it('null — never MANUAL — when the ledger was not read, or the trade holds no position', () => {
+    const fromPlan = trade('a', '2026-10-20T10:00:00', { mt5_position_ticket: POSITION })
+    expect(tradeStamps(input({ trades: [fromPlan] })).get('a')?.entry_source).toBeNull()
+    expect(tradeStamps(input({ trades: [fromPlan], executorPositions: null })).get('a')?.entry_source).toBeNull()
+    const typed = trade('t', '2026-10-20T10:00:00', { mt5_position_ticket: null })
+    expect(tradeStamps(input({ trades: [typed], executorPositions: new Set([POSITION]) })).get('t')?.entry_source).toBeNull()
   })
 })

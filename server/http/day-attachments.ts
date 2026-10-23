@@ -12,6 +12,8 @@ import { listLevelMoves } from '../repository/level-moves.ts'
 import { listClosuresByCards } from '../repository/plan-closures.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
+import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
+import { listOrdersOfPlans } from '../repository/executor-orders.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
@@ -62,5 +64,9 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
   const level_moves = movesByPosition(listLevelMoves(db, accountId, positions))
 
   const tags = listTagIdsByCards(db, ids)
-  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids), trade_stamps: stampsOfDay(db, accountId, dayCards) }
+  return { images: listImagesByCards(db, ids), closures: listClosuresByCards(db, ids), settlements, mistake_proposals, exit_slippage, closed_parts, level_moves, tags, tag_list: listTags(db, accountId), revision_counts: countRevisionsByCards(db, ids), trade_stamps: stampsOfDay(db, accountId, dayCards),
+    // PLAN-SWEEP: the sweep rows that closed the day's plans — the card's «خودکار … — تنظیمات» line reads its actor.
+    plan_sweeps: listClosingSweepsOfCards(db, ids),
+    // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
+    executor_orders: listOrdersOfPlans(db, ids) }
 }

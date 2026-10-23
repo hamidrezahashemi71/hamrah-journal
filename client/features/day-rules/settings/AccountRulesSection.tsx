@@ -16,6 +16,7 @@ import { countOf, readWhole, stepOf } from '../../live-guard/settings/guardSetti
 import { DAY_RULES_CHANGED } from '../api.ts'
 import { DAY_RULES_WORDS } from '../locale/index.ts'
 import { PropRulesForm } from '../../prop-rules/settings/PropRulesForm.tsx'
+import { ExecRulesForm } from '../../plan-executor/settings/ExecRulesForm.tsx'
 import settings from '../../settings/Settings.module.css'
 
 const MAX_TRADES_STEP = stepOf('max_trades_per_day', 'whole')
@@ -28,6 +29,8 @@ const MAX_TRADES_STEP = stepOf('max_trades_per_day', 'whole')
  * **And «قوانین پراپ» under them** (PROP-2, D-679): the prop firm's rules, moved here from the account editor — one
  * place for an account's rules. The picker lists the archived accounts after the open ones, marked so, because a
  * finished challenge may still be given its firm's rules to read its figures back (the header's tracker).
+ *
+ * **And «اجرای پلن» last** (EXEC-1, PLAN-SWEEP): the executor's switch, the sweep's mode, the EA's heartbeat, the token.
  */
 export function AccountRulesSection() {
   const words = useWords(DAY_RULES_WORDS).settings
@@ -54,6 +57,7 @@ export function AccountRulesSection() {
           </Field>
           <Rules key={account.id} account={account} />
           <PropRulesForm key={`prop-${account.id}`} account={account} />
+          <ExecRulesForm key={`exec-${account.id}`} account={account} />
         </>
       )}
     </section>

@@ -115,13 +115,13 @@ describe('trades.csv', () => {
 
   it('writes a closed position’s figures at their own scales, in Latin digits', () => {
     expect(lines[1]).toBe(
-      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,`,
+      `${DAY}T10:05:00+03:30,${DAY}T10:40:00+03:30,XAUUSD,LONG,0.02,4394.12,4389.41,4403.54,4389.41,closed,-9.42,USD,-1.00,,,,SP2L v1.0,N,N,PARTLY,CHASED MOVED_STOP,,,,,,,N,0,,,,,,,,,,`,
     )
     expect(/[٠-٩۰-۹]/.test(csv)).toBe(false)
   })
 
   it('leaves a figure that does not exist empty — an open trade has no net and no R, never a zero', () => {
-    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,`)
+    expect(lines[2]).toBe(`${DAY}T11:00:00+03:30,,XAUUSD,LONG,0.02,4394.12,,,,open,,USD,,,,,,,N,,,,,,,,,N,0,,,,,,,,,,`)
   })
 
   /** STOP-HIST-1 (D-572): each move at the broker's clock, a removal `none`, a move only the close knows of `?`. */
@@ -181,7 +181,7 @@ describe('trades.csv', () => {
   it('writes every stamp of a trade, and the absent ones empty — never a zero', () => {
     const stamps = {
       has_plan: false, plan_age_min: null, since_last_loss_min: 5, trade_no: 2, streak_before: ['L', 'W'] as const,
-      session: 'london' as const, minutes_to_ny_open: 69, entry_mood: 'GREEDY' as const,
+      session: 'london' as const, minutes_to_ny_open: 69, entry_mood: 'GREEDY' as const, entry_source: 'PLAN_EXECUTOR' as const,
     }
     const row = tradesCsv([{ ...rows[0] as CsvTrade, stamps }], 'USD', [SETUP]).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
     expect(row.split(',').slice(29, 36)).toEqual(['', '5', '2', 'L W', 'london', '69', 'GREEDY'])
@@ -200,7 +200,11 @@ describe('trades.csv — GREEN-3 (D-688)', () => {
   it('appends its plan’s entry type and why each of its results closed — his reason over MetaTrader’s', () => {
     const row = rowWith('SP2L_E2', [{ exit_why: 'BE_STOP', exit_reason: 'STOP' }, { exit_why: null, exit_reason: 'TARGET' }, { exit_why: null, exit_reason: null }])
     expect([cellOf(row, 'entry_type'), cellOf(row, 'exit_reason')]).toEqual(['SP2L_E2', 'BE_STOP TARGET'])
-    expect(CSV_COLUMNS.slice(-2)).toEqual(['entry_type', 'exit_reason'])
+    expect(CSV_COLUMNS.slice(-3)).toEqual(['entry_type', 'exit_reason', 'entry_source']) // EXEC-1's one column after them
+  })
+
+  it('appends where the entry came from — EXEC-1 (D-710) — and leaves it empty when not known', () => {
+    expect(CSV_COLUMNS.at(-1)).toBe('entry_source')
   })
 
   it('leaves both empty for a trade with no plan and no result', () => {
@@ -254,7 +258,7 @@ describe('day.md', () => {
   it('writes a trade’s stamps as one line under its position, and nothing for a card without them', () => {
     const stamps = {
       has_plan: true, plan_age_min: 15, since_last_loss_min: null, trade_no: 1, streak_before: [],
-      session: 'london' as const, minutes_to_ny_open: null, entry_mood: 'CALM' as const,
+      session: 'london' as const, minutes_to_ny_open: null, entry_mood: 'CALM' as const, entry_source: null,
     }
     const stamped = dayMarkdown({ ...base, stamps: { [trade.id]: stamps } })
     expect(stamped).toContain('- Entry: london · trade 1 · plan 15 min before entry · mood calm (آرام/متمرکز)\n')

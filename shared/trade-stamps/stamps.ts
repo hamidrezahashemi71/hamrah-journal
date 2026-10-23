@@ -21,7 +21,12 @@ import { brokerWall, minutesBetween, moodAt, type BrokerWall, type MoodRow } fro
  * **A pyramid is one position** (D-656). A leg after the first takes leg 1's number and streak, and leg 1's plan age when
  * it has no plan of its own; its session, countdown, loss gap and mood are its own, read at its own fill.
  * Anything needing the broker's day is null when the broker's clock cannot be known (`brokerWall`).
+ *
+ * - `entry_source` (EXEC-1 item 8, D-710): PLAN_EXECUTOR when the leg's position is one the executor's fill opened — the
+ *   ledger's `position_ticket`, from the EA's FILLED answer — MANUAL when the ledger was read and holds no such position,
+ *   null when it was not read or the leg holds no position ticket (a hand-typed trade): unknown is never MANUAL.
  */
+export type EntrySource = 'PLAN_EXECUTOR' | 'MANUAL'
 export type StreakMark = 'W' | 'L' | 'B'
 
 export interface TradeStamps {
@@ -33,13 +38,14 @@ export interface TradeStamps {
   readonly session: BrokerSessionId | null
   readonly minutes_to_ny_open: number | null
   readonly entry_mood: Mood | null
+  readonly entry_source: EntrySource | null
 }
 
 type StampCard = Pick<
   Card,
   | 'id' | 'kind' | 'account_id' | 'occurred_at' | 'mt5_broker_time' | 'mt5_ticket' | 'from_plan_card_id' | 'pyramid_id' | 'leg_index'
   | 'settles_card_id' | 'profit_minor' | 'loss_minor' | 'commission_minor' | 'swap_minor' | 'amount_minor' | 'entry_price_scaled'
-  | 'stop_price_scaled' | 'volume_lots_hundredths' | 'day'
+  | 'stop_price_scaled' | 'volume_lots_hundredths' | 'day' | 'mt5_position_ticket'
 >
 
 export interface StampInput {
@@ -51,6 +57,8 @@ export interface StampInput {
   readonly moods: readonly MoodRow[]
   /** The account's stored broker offsets, in the repository's order. */
   readonly offsets: readonly Measurement[]
+  /** The positions the executor's fills opened (`POSITION:<n>`); null or absent when the ledger was not read. */
+  readonly executorPositions?: ReadonlySet<string> | null
 }
 
 /** Nothing to stamp from — a day read with no trade, and the tests' empty day. */
@@ -104,6 +112,11 @@ function planAge(card: StampCard, at: number, plans: StampInput['plans']): numbe
   return plan === undefined ? null : minutesBetween(Date.parse(plan.occurred_at), at)
 }
 
+function entrySourceOf(leg: StampCard, positions: ReadonlySet<string> | null): EntrySource | null {
+  if (positions === null || leg.mt5_position_ticket === null) return null
+  return positions.has(leg.mt5_position_ticket) ? 'PLAN_EXECUTOR' : 'MANUAL'
+}
+
 export function tradeStamps(input: StampInput): ReadonlyMap<string, TradeStamps> {
   const positions = positionsOf(input.trades, input.offsets)
   const closes = new Map(positions.map((position) => [position, closeOf(position, input.settling)]))
@@ -139,6 +152,7 @@ export function tradeStamps(input: StampInput): ReadonlyMap<string, TradeStamps>
         session: wall.minuteOfDay === null ? null : brokerSessionAt(wall.minuteOfDay),
         minutes_to_ny_open: wall.minuteOfDay === null ? null : minutesToNyOpen(wall.minuteOfDay),
         entry_mood: mood?.mood ?? null,
+        entry_source: entrySourceOf(leg, input.executorPositions ?? null),
       })
     }
   }

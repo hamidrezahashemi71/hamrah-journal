@@ -3,8 +3,10 @@ import { z } from 'zod'
 import { MoodSchema, MOODS, type Mood } from './day-mood.ts'
 import { NOT_ONE_LINE } from './one-line.ts'
 import { IdSchema, IsoInstantSchema } from './primitives.ts'
+import { EXEC_DEFAULTS, execRuleFields, execRuleRowFields } from './exec-settings.ts'
 import { PROP_BOUNDS, PROP_DEFAULTS, propRuleFields, propRuleRowFields } from './prop-rules.ts'
 
+export { EXEC_DEFAULTS, ExecRulesSchema, type ExecRules, type StalePlanMode } from './exec-settings.ts'
 export { DEFAULT_PROP_RULES, PropRulesSchema, type DailyDdBasis, type PropBasis, type PropPhase, type PropRules, type TotalDdMode } from './prop-rules.ts'
 
 /**
@@ -155,7 +157,7 @@ export const GuardThresholdsSchema = z.strictObject(fields).refine(hoursAreAWind
 export const DayRulesSchema = z.strictObject(dayRuleFields)
 
 /** The whole set an account is guarded by — what the guard and every reader take. */
-export const GuardSettingsSchema = z.strictObject({ ...fields, ...dayRuleFields, ...propRuleFields }).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
+export const GuardSettingsSchema = z.strictObject({ ...fields, ...dayRuleFields, ...propRuleFields, ...execRuleFields }).refine(hoursAreAWindow, HOURS_MESSAGE).refine(lockIsAPair, LOCK)
 
 /**
  * The stored row — what a backup carries. **The four budget fields, `max_adds`, `auto_record`, the four weights, the ten prop fields and the two day rules of 0041 default
@@ -168,6 +170,7 @@ export const GuardSettingsRowSchema = z
     ...fields,
     ...dayRuleFields,
     ...propRuleFields,
+    ...execRuleFields,
     budget_bp: fields.budget_bp.default(BUDGET_DEFAULTS.budget_bp),
     lock_trigger_bp: fields.lock_trigger_bp.default(BUDGET_DEFAULTS.lock_trigger_bp),
     lock_level_bp: fields.lock_level_bp.default(BUDGET_DEFAULTS.lock_level_bp),
@@ -179,6 +182,7 @@ export const GuardSettingsRowSchema = z
     ctx_against_bp: fields.ctx_against_bp.default(WEIGHT_DEFAULTS.ctx_against_bp),
     news_weight_bp: fields.news_weight_bp.default(WEIGHT_DEFAULTS.news_weight_bp),
     ...propRuleRowFields,
+    ...execRuleRowFields,
     end_moods: dayRuleFields.end_moods.default([...DAY_RULE_DEFAULTS.end_moods]),
     balance_intraday: dayRuleFields.balance_intraday.default(DAY_RULE_DEFAULTS.balance_intraday),
     first_touch_warning: dayRuleFields.first_touch_warning.default(DAY_RULE_DEFAULTS.first_touch_warning),
@@ -218,5 +222,6 @@ export const DEFAULT_GUARD_SETTINGS: GuardSettings = {
   ...DEFAULT_GUARD_THRESHOLDS,
   ...DAY_RULE_DEFAULTS,
   ...PROP_DEFAULTS,
+  ...EXEC_DEFAULTS,
   end_moods: [...DAY_RULE_DEFAULTS.end_moods],
 }

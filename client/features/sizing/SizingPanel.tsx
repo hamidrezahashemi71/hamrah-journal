@@ -27,6 +27,7 @@ import { entryGate, type GateRow } from './gates.ts'
 import { LockStops } from './LockStops.tsx'
 import { openRiskCapText } from './openRiskCap.ts'
 import { sizingAnswer } from './sizingAnswer.ts'
+import { GateLine } from './GateLine.tsx'
 import styles from './SizingPanel.module.css'
 
 /** The price the "enter a price like …" example is written at, in the symbol's own decimals: 4150.00, or 4150.000. */
@@ -159,9 +160,7 @@ export function SizingPanel({ budget, sizing, prop, propDrawdown = null, instrum
       </Field>
 
       <EntryTypeChips value={entryType} onChange={setEntryType} />
-      {[...gates, ...entryGate(entryType, firstTouchWarning, words.gates)].map((row) => (
-        <p key={row.key} className={row.mark === 'shut' ? styles.gate : styles.warn} role="status" data-sizing-gate={row.key}>{row.text}</p>
-      ))}
+      {[...gates, ...entryGate(entryType, firstTouchWarning, words.gates)].map((row) => <GateLine key={row.key} mark={row.mark} gate={{ attribute: 'data-sizing-gate', value: row.key }}>{row.text}</GateLine>)}
       {sizing === null ? (
         <p className={styles.blocked} role="status" data-sizing-blocked="not-read">{words.notRead}</p>
       ) : symbol === '' ? null : (

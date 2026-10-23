@@ -17,7 +17,7 @@ import { closeCardFacts, closeFactLines, closeSections } from './close-text.ts'
 import { historyLines } from './history-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
-import { entryFactLines, stampLine } from './stamp-text.ts'
+import { entryFactLines, execFactLines, stampLine } from './stamp-text.ts'
 import { movesLine } from './moves-text.ts'
 
 const HUNDREDTHS = 100
@@ -163,6 +163,7 @@ export function factLines(facts: StoredDayFacts, currency: string): string[] {
     ...propFactLines(facts, currency), // v6 (PROP-1)
     ...entryFactLines(facts), // v7 (GREEN-1)
     ...closeFactLines(facts), // v9 (GREEN-3)
+    ...execFactLines(facts), // v10 (EXEC-1)
   ]
 }
 

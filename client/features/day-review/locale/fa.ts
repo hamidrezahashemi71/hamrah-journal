@@ -101,6 +101,11 @@ const words: Words<typeof en> = {
     entryFast: 'کمتر از 10 دقیقه یا بدون پلن ',
     entryAfterLoss: 'تا 15 دقیقه بعد از ضرر ',
     entryMood: 'حال اولین ورود: ',
+    // APPROVED with the EXEC-1 plan, 2026-10-23 (FARSI_COPY_REVIEW §82).
+    entries: 'ورودها',
+    entriesLine: (plan: number, total: number, manual: number): ReactNode => sentence('ورود از پلن: ', ltr(`${String(plan)}`), ' از ', ltr(String(total)), ' · دستی: ', ltr(String(manual))),
+    sweep: 'پلن‌های دیروز',
+    sweepLine: (withdrawn: number, missed: number): ReactNode => sentence(ltr(String(withdrawn)), ' کنار گذاشته · ', ltr(String(missed)), ' از دست رفته'),
     newsNone: 'نه',
     newsUnknown: 'نامعلوم — تقویم این روز را پوشش نمی‌داد',
     time: 'ورودها',

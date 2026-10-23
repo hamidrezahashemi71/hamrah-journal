@@ -26,6 +26,8 @@ import { createTelegramSend, createTelegramStore } from './telegram.ts'
 import { createGuard } from './tick.ts'
 import { createToast } from './toast.ts'
 import { createReminderPass } from '../reminders/pass.ts'
+import { mountExecutor } from '../executor/mount.ts'
+import { createSweepPass } from '../plan-sweep/pass.ts'
 
 export interface LiveGuardWiring {
   readonly app: Hono
@@ -57,10 +59,11 @@ export interface LiveGuardWiring {
  * Mounted beside `createApp` for D-241's reason, and off under `HAMRAH_LIVE_GUARD=off` — which every test run sets.
  * Answers whether the guard runs, which the start-up lines print.
  *
- * **One loop, two passes** (FIELD-1C, D-588): the same tick first rings the #note reminders that are due — whether or
- * not a guard runs, since a Telegram reminder rings whenever the journal service runs — then, when it is on, the guard.
- * Still one timer (`loop.ts`), still no tick over another; a reminder pass that throws is reported and the guard's tick
- * still runs.
+ * **One loop, its passes, then the guard** (FIELD-1C, D-588; EXEC-1, D-709): the same tick first rings the #note
+ * reminders that are due, decides yesterday's open plans for an account set to AUTO (PLAN-SWEEP), and reads the plan
+ * executor's answers and writes its cancels (EXEC-1) — each whether or not a guard runs — then, when it is on, the
+ * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
+ * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
  */
 export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
@@ -79,7 +82,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // The recorder's calendar (R22/R23) and his price alerts against MetaTrader's quote (R24), 5L-D.
   const news = createNewsPass({ db, calendar })
   const prices = createPricePass({ db, quotes })
-  const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices })
+  // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
+  const executor = mountExecutor({ app, db, env, secretsRoot })
+  const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, onJudged: executor.onJudged })
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
@@ -91,12 +96,18 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(NEWS_DAYS_PATH, newsDayRoutes({ db, calendar }))
   // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.
   const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
+  // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
+  const sweep = createSweepPass({ db, newId })
+  // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick()]
   startGuardLoop({
     tick: async () => {
-      try {
-        reminders.tick(new Date())
-      } catch (cause: unknown) {
-        console.error(cause)
+      for (const pass of passes) {
+        try {
+          pass()
+        } catch (cause: unknown) {
+          console.error(cause)
+        }
       }
       if (on) await guard.tick()
     },

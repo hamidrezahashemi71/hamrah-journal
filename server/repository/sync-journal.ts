@@ -8,6 +8,7 @@ import type { Db } from '../db/connection.ts'
 import { listOffsetsFor } from './broker-clock-offsets.ts'
 import { listRemovedTickets, listTicketedCards } from './card-batch.ts'
 import { getMaxSortIndex, listBalanceAffectingCards } from './cards.ts'
+import { listExecutorTicketedPlans } from './executor-orders.ts'
 import { listInstruments } from './instruments.ts'
 import { listOpenPlans } from './open-plans.ts'
 import { closedPlanIds } from './plan-closures.ts'
@@ -33,7 +34,8 @@ export function readSyncFacts(db: Db, account: Pick<Account, 'id'>, login: numbe
   return {
     clockHistory: listOffsetsFor(db, account.id, login),
     instruments: listInstruments(db, account.id), // this account's own definitions, never another broker's (0027)
-    ticketed: listTicketedCards(db, account.id),
+    // A plan the executor placed an order for holds that order's ticket here, and only here (D-708).
+    ticketed: [...listTicketedCards(db, account.id), ...listExecutorTicketedPlans(db, account.id)],
     deletedTicketed: listRemovedTickets(db, account.id),
     openPlans: listOpenPlans(db, account.id),
     closedPlanIds: closedPlanIds(db, account.id),

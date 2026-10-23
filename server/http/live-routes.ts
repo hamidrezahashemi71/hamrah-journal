@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
-import { DayRulesSchema, GuardThresholdsSchema, PropRulesSchema } from '../../shared/schemas/guard-settings.ts'
+import { DayRulesSchema, ExecRulesSchema, GuardThresholdsSchema, PropRulesSchema } from '../../shared/schemas/guard-settings.ts'
 import { NewsValueIdSchema } from '../../shared/schemas/news-ignore.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
@@ -14,7 +14,7 @@ import { listPushesOfDay } from '../repository/alert-pushes.ts'
 import { ignoreNews, listIgnoredNews, unignoreNews } from '../repository/news-ignores.ts'
 import { listTelegramSendsOfDay } from '../repository/telegram-sends.ts'
 import { listMutedTodayOfDay, listTelegramSkipsOfDay, muteToday, unmuteToday } from '../repository/telegram-skips.ts'
-import { getGuardSettings, saveDayRules, saveGuardThresholds, savePropRules } from '../repository/guard-settings.ts'
+import { getGuardSettings, saveDayRules, saveExecRules, saveGuardThresholds, savePropRules } from '../repository/guard-settings.ts'
 
 /**
  * **What the live guard fired and what it is doing, and its thresholds** (5L-A).
@@ -96,6 +96,12 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       const id = c.req.param('id')
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
       return c.json(savePropRules(db, id, c.req.valid('json'), nowIsoWithOffset(now())))
+    })
+    /** «اجرا» (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
+    .put('/accounts/:id/exec-rules', zValidator('json', ExecRulesSchema), (c) => {
+      const id = c.req.param('id')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      return c.json(saveExecRules(db, id, c.req.valid('json'), nowIsoWithOffset(now())))
     })
 }
 

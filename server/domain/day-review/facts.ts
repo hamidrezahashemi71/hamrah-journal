@@ -2,6 +2,7 @@ import { newsOf } from '../../../shared/news/news-days.ts'
 import { DAY_FACTS_VERSION, type DayFacts, type StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import { dayEndFact, exitFacts, missedFacts } from './day-close.ts'
 import { entryFacts } from './entry.ts'
+import { entrySourceFacts, sweepFacts } from './exec-facts.ts'
 import type { DayReviewInput } from './input.ts'
 import { planFacts } from './plans.ts'
 import { processFacts, timeFacts } from './process.ts'
@@ -40,6 +41,9 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     missed: missedFacts(input, plans.rows),
     exits: exitFacts(input),
     day_end: dayEndFact(input),
+    // EXEC-1 (D-710): «ورود از پلن: n از m · دستی: k», and what the next morning's sweep decided of the day's plans.
+    entries: entrySourceFacts(input),
+    sweep: sweepFacts(input),
   }
 }
 
@@ -60,6 +64,9 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   if (stored.facts_version === DAY_FACTS_VERSION) return canonical(stored) !== canonical(now)
+  // v10's `entries` and `sweep` (EXEC-1) no older snapshot held: read away — a plan swept the next morning does not mark
+  // the review of its day changed, nor does a fill the ledger learns of later.
+  if (stored.facts_version === 9) return canonical(stored) !== canonical({ ...now, facts_version: 9, entries: undefined, sweep: undefined })
   // An older snapshot is compared with what its version held — so a new version alone never marks every reviewed day
   // as changed. Every older version is read against `now` as v8 held it (GREEN-3): no missed setups, exits or day end,
   // and a plan he has marked missed since reads `open`, as it did then.
@@ -95,6 +102,8 @@ function asV8(now: DayFacts): Readonly<Record<string, unknown>> {
     missed: undefined,
     exits: undefined,
     day_end: undefined,
+    entries: undefined, // v10
+    sweep: undefined,
   }
 }
 

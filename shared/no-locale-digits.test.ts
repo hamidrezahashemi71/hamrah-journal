@@ -129,7 +129,9 @@ describe('every digit on screen is a Latin digit', () => {
       'Latin digits in both languages (PHASE3 spec §2). Build the string from the integer, as ' +
         'formatMinor and formatScaled do — never through a locale.',
     ).toEqual([])
-  })
+    // A parse of every file in the tree: ~1 s alone, past 5 s beside the suite's other workers (EXEC-1, D-711) — the
+    // allowance `no-float-money.test.ts` already gives its own whole-tree scan. The assertion is unchanged.
+  }, 60_000)
 
   it('sanctions exactly one Intl reader, and only for the DateTimeFormat it reads', () => {
     expect(Object.keys(SANCTIONED_INTL)).toEqual(['shared/sessions/zone-clock.ts'])

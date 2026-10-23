@@ -34,6 +34,8 @@ import { listAllReminders } from '../repository/reminders.ts'
 import { listAllTelegramPrefs } from '../repository/telegram-prefs.ts'
 import { listAllTelegramMutes, listAllTelegramSkips } from '../repository/telegram-skips.ts'
 import { listAllRevisions } from '../repository/card-revisions.ts'
+import { listAllExecutorOrders } from '../repository/executor-orders.ts'
+import { listAllPlanSweeps } from '../repository/plan-sweeps.ts'
 import { listSessionNotes } from '../repository/session-notes.ts'
 import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
@@ -102,6 +104,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     card_tags: listAllCardTags(db),
     card_revisions: listAllRevisions(db), // 0037
     session_notes: listSessionNotes(db), // 0039
+    executor_orders: listAllExecutorOrders(db), // 0044
+    plan_sweeps: listAllPlanSweeps(db),
   })
 }
 

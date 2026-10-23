@@ -3,7 +3,7 @@ import { hc } from 'hono/client'
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
-import type { DayRules, GuardSettings, GuardThresholds, PropRules } from '../../../shared/schemas/guard-settings.ts'
+import type { DayRules, ExecRules, GuardSettings, GuardThresholds, PropRules } from '../../../shared/schemas/guard-settings.ts'
 import type { MutedToday, TelegramSkip } from '../../../shared/schemas/telegram-prefs.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { LiveAppType } from '../../../server/http/live-routes.ts'
@@ -50,6 +50,11 @@ export async function saveDayRules(accountId: string, rules: DayRules): Promise<
 /** «قوانین پراپ»'s rules (PROP-1, PROP-2; D-679), all ten every time. Answers what was stored. */
 export async function savePropRules(accountId: string, rules: PropRules): Promise<GuardSettings> {
   return unwrap<GuardSettings>(await live.accounts[':id']['prop-rules'].$put({ param: { id: accountId }, json: rules }))
+}
+
+/** «اجرا» (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
+export async function saveExecRules(accountId: string, rules: ExecRules): Promise<GuardSettings> {
+  return unwrap<GuardSettings>(await live.accounts[':id']['exec-rules'].$put({ param: { id: accountId }, json: rules }))
 }
 
 /** «نادیده» on a release, or taken back. Answers the account's releases set aside. */

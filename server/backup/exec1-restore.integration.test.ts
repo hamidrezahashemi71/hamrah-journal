@@ -1,0 +1,106 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { BackupSchema } from '../../shared/schemas/backup.ts'
+import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { BY_OWNER } from '../repository/card-revisions.ts'
+import { createCard } from '../repository/cards.ts'
+import { insertExecutorOrder, listAllExecutorOrders } from '../repository/executor-orders.ts'
+import { addPlanSweep, listAllPlanSweeps } from '../repository/plan-sweeps.ts'
+import { makeAccount, makeCard, testId } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { exportJournal, takeBackup } from './export.ts'
+import { restoreBackup } from './restore.ts'
+
+/**
+ * **0044 across a backup and a restore** (EXEC-1, PLAN-SWEEP): the executor's ledger and the sweep's decisions cascade
+ * with the account and are put back after their cards — a backup that left either out would lose it at the first
+ * restore. A file from before 0044 holds neither, and restores with none.
+ */
+let temp: TempDb
+beforeEach(() => { temp = makeTempDb() })
+afterEach(() => { temp.cleanup() })
+
+const NOW = new Date('2026-10-27T10:00:00+03:30')
+
+function journal() {
+  const account = createAccount(temp.db, makeAccount({ name: 'FeneFX', mt5_account_number: 96_440 }))
+  const plan = createCard(temp.db, makeCard(account.id, { kind: 'PLAN', day: '2026-10-22' }), BY_OWNER)
+  const old = createCard(temp.db, makeCard(account.id, { kind: 'PLAN', day: '2026-10-21' }), BY_OWNER)
+  const order: ExecutorOrder = {
+    id: 'k3f9x2ab', account_id: account.id, plan_card_id: plan.id, login: 96_440, status: 'FILLED', refusal: null, retcode: 10_009,
+    risk_minor: 5_200, expires_broker: '2026-10-22T12:52:00', order_ticket: 'ORDER:385816903', position_ticket: 'POSITION:385816903',
+    cancel_id: null, cancel_reason: null, cancel_refusal: null, last_ack_n: 2, created_at: '2026-10-22T08:22:04.000Z', updated_at: '2026-10-22T08:40:00.000Z',
+  }
+  insertExecutorOrder(temp.db, order)
+  addPlanSweep(temp.db, { card_id: old.id, account_id: account.id, broker_day: '2026-10-22', choice: 'MISSED', actor: 'system', at: '2026-10-21T21:00:05.000Z' })
+  const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+  const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name)
+  return { account, plan, old, order, backUp, restore }
+}
+
+describe('0044 across a restore', () => {
+  it('comes back exactly: a row written after the backup is gone', () => {
+    const { account, plan, order, backUp, restore } = journal()
+    const sweeps = listAllPlanSweeps(temp.db)
+    const { name } = backUp()
+    insertExecutorOrder(temp.db, { ...order, id: 'z0000001', status: 'SENT', position_ticket: null, order_ticket: null, last_ack_n: 0 })
+    addPlanSweep(temp.db, { card_id: plan.id, account_id: account.id, broker_day: '2026-10-23', choice: 'KEPT', actor: 'owner', at: '2026-10-23T05:00:00.000Z' })
+
+    restore(name)
+
+    expect(listAllExecutorOrders(temp.db)).toEqual([order])
+    expect(listAllPlanSweeps(temp.db)).toEqual(sweeps)
+    expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('is refused, touching nothing, while the journal holds a live order the file does not (M4)', () => {
+    const { plan, order, backUp, restore } = journal()
+    const { name } = backUp()
+    const live = { ...order, id: 'z0000002', plan_card_id: plan.id, status: 'PLACED' as const, position_ticket: null, last_ack_n: 1, created_at: '2026-10-27T06:20:00.000Z', updated_at: '2026-10-27T06:20:01.000Z' }
+    insertExecutorOrder(temp.db, live)
+    expect(() => restore(name)).toThrow(/still live in MetaTrader and not in this backup \(z0000002\)/)
+    expect(listAllExecutorOrders(temp.db).map((row) => row.id).sort()).toEqual(['k3f9x2ab', 'z0000002'])
+    // Once its window has passed it holds nothing, and the restore goes ahead.
+    insertExecutorOrder(temp.db, { ...live, id: 'z0000003', created_at: '2026-10-27T04:00:00.000Z' })
+    temp.db.prepare("UPDATE executor_orders SET status = 'REMOVED' WHERE id = 'z0000002'").run()
+    expect(() => restore(name)).not.toThrow()
+  })
+
+  it('restores a backup from before 0044 with neither', () => {
+    const { backUp, restore } = journal()
+    const stored = backUp()
+    const file = path.join(stored.directory, 'journal.json')
+    const { executor_orders, plan_sweeps, ...before0044 } = JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>
+    expect((executor_orders as unknown[]).length).toBe(1)
+    expect((plan_sweeps as unknown[]).length).toBe(1)
+    const rows = (before0044.account_guard_settings ?? []) as Record<string, unknown>[]
+    before0044.account_guard_settings = rows.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => key !== 'executor_enabled' && key !== 'stale_plans')))
+    expect(BackupSchema.safeParse(before0044).success).toBe(true)
+    fs.writeFileSync(file, JSON.stringify(before0044))
+
+    restore(stored.name)
+
+    expect(listAllExecutorOrders(temp.db)).toEqual([])
+    expect(listAllPlanSweeps(temp.db)).toEqual([])
+    expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('refuses an order twice, an order of a plan of another account, a sweep twice, or a sweep of an account it does not hold', () => {
+    journal()
+    const other = createAccount(temp.db, makeAccount({ name: 'other' }))
+    const strange = createCard(temp.db, makeCard(other.id, { kind: 'PLAN' }), BY_OWNER)
+    const backup = exportJournal(temp.db, NOW)
+    const [order] = backup.executor_orders ?? []
+    const [sweep] = backup.plan_sweeps ?? []
+    if (order === undefined || sweep === undefined) throw new Error('the journal above holds one of each')
+    expect(BackupSchema.safeParse(backup).success).toBe(true)
+    expect(BackupSchema.safeParse({ ...backup, executor_orders: [order, order] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...backup, executor_orders: [{ ...order, plan_card_id: strange.id }] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...backup, plan_sweeps: [sweep, sweep] }).success).toBe(false)
+    expect(BackupSchema.safeParse({ ...backup, plan_sweeps: [{ ...sweep, account_id: testId('ghost') }] }).success).toBe(false)
+  })
+})

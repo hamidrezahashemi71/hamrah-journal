@@ -45,6 +45,8 @@ const MINE = {
   end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
   // GREEN-3 (0043): his own FIRST_TOUCH words and a shorter urge window — neither the default.
   first_touch_warning: 'تاچ اول — زیر 0.5R', missed_urge_minutes: 30,
+  // EXEC-1 (0044): the executor's switch on and the sweep automatic — neither the default.
+  executor_enabled: 1 as const, stale_plans: 'AUTO_MISSED' as const,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({

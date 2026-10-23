@@ -41,6 +41,8 @@ import { newsLines } from '../news-day/newsDay.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { monthLabel } from './month.ts'
 import styles from './MonthPage.module.css'
+import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
+import { StalePlans } from '../plan-sweep/StalePlans.tsx'
 
 /**
  * **The selected day's tab panel** — everything inside the panel `DayTabs` labels.
@@ -175,6 +177,7 @@ export function DayPanel({
       {day !== null && <DayLimitNote check={dayLimit} day={day} today={today} />}
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
+      {day !== null && <StalePlans accountId={accountId} onDecided={onClosureChange} />}{/* yesterday's open plans (PLAN-SWEEP) */}
       {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
       {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on; another day keeps its row's place (D-638). */}
       {day !== null && (day === today ? <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} /> : <PriceAlertsReserved />)}
@@ -206,7 +209,7 @@ export function DayPanel({
       {day !== null && dayView.loading && <p className={styles.muted}>{common.loading}</p>}
 
       {day !== null && dayView.data !== null && dayView.data.cards.length > 0 && (
-        <DayTagsContext.Provider value={{ list: dayView.data.tag_list ?? [], byCard: dayView.data.tags ?? {}, changed: onClosureChange }}>
+        <DayTagsContext.Provider value={{ list: dayView.data.tag_list ?? [], byCard: dayView.data.tags ?? {}, changed: onClosureChange }}><PlanExecutorScope accountId={accountId} currency={currency} orders={dayView.data.executor_orders} sweeps={dayView.data.plan_sweeps} changed={onClosureChange}>
         <CardList
           cards={filter.day === null ? dayView.data.cards : filter.day.shown.map((one) => one.card)}
           kept={new Set(filter.day?.shown.filter((one) => one.kept).map((one) => one.card.id))}
@@ -224,7 +227,7 @@ export function DayPanel({
           closures={dayView.data.closures}
           onClosureChange={onClosureChange}
         />
-        </DayTagsContext.Provider>
+        </PlanExecutorScope></DayTagsContext.Provider>
       )}
 
       {/* An empty state says what to do next (UX rule 8) — and the ways to do it are already on

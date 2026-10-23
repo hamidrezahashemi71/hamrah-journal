@@ -173,7 +173,8 @@ describe('no card kind is named outside the registry', () => {
       'A card kind is named outside shared/card-kinds/ (ARCHITECTURE.md §3). Read the behaviour ' +
         'off the registry instead — add a field to CardKindDefinition if none says what you need.',
     ).toEqual([])
-  })
+    // A whole-tree AST walk: the same allowance as `no-float-money.test.ts`'s, for the same reason (EXEC-1, D-711).
+  }, 60_000)
 
   /**
    * A guard that cannot fail is not a guard, and this one is more machinery than most — an AST

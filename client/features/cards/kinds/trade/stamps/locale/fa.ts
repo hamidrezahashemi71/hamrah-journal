@@ -16,6 +16,8 @@ const words: Words<typeof en> = {
   noPlan: 'بدون پلن',
   sinceLoss: (minutes: number) => `${String(minutes)} دقیقه بعد از آخرین ضرر`,
   mood: (name: string) => `حال: ${name}`,
+  // APPROVED with the EXEC-1 plan, 2026-10-23 (FARSI_COPY_REVIEW §82).
+  entrySource: { PLAN_EXECUTOR: 'از پلن', MANUAL: 'دستی' },
 }
 
 export default words

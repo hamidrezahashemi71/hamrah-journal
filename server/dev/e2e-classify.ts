@@ -31,11 +31,20 @@ export interface ShardVerdict {
 // Only what is read here; anything else in Playwright's JSON is ignored, and a shape that does not
 // parse is a FLAKY shard rather than a guess.
 const ErrorShape = z.object({ message: z.string().optional(), stack: z.string().optional() })
+const AttachmentShape = z.object({ name: z.string(), path: z.string().optional() })
 const ResultShape = z.object({
   status: z.string().optional(),
   errors: z.array(ErrorShape).default([]),
   error: ErrorShape.optional(),
+  attachments: z.array(AttachmentShape).default([]),
 })
+
+/**
+ * A trace file's path in, the page-load network failure it records out (`trace-evidence.ts`), or null. Injected,
+ * so this file stays pure; `verify` passes `traceEvidenceAt`, and with none given no trace is ever read.
+ */
+export type TraceReader = (file: string) => string | null
+const NO_TRACES: TraceReader = () => null
 const TestShape = z.object({ projectName: z.string().default(''), results: z.array(ResultShape) })
 const SpecShape = z.object({ title: z.string(), file: z.string(), tests: z.array(TestShape) })
 interface SuiteShape {
@@ -129,11 +138,27 @@ export function serverFaultIn(output: string): string | null {
 }
 
 /**
+ * **An assertion that failed on a page the network never let load** (owner's ruling 2026-10-23, D-694). Only an
+ * assertion is reconsidered, and only by the failing result's own `trace` attachment: a plain timeout, an
+ * unrecognised error, or an assertion with no trace or no page-load failure in it stays exactly as it was.
+ */
+function withTrace(
+  verdict: { cause: FailureCause; reason: string },
+  attachments: readonly z.infer<typeof AttachmentShape>[],
+  traceOf: TraceReader,
+): { cause: FailureCause; reason: string } {
+  if (verdict.cause !== 'FLAKY' || verdict.reason !== 'assertion failure') return verdict
+  const trace = attachments.find((attachment) => attachment.name === 'trace' && attachment.path !== undefined)
+  const evidence = trace?.path === undefined ? null : traceOf(trace.path)
+  return evidence === null ? verdict : { cause: 'NETWORK', reason: `assertion after ${evidence} (trace)` }
+}
+
+/**
  * A red shard's verdict. `reportText` is Playwright's JSON report (null when the file was never written —
  * a shard that died before reporting is FLAKY: nothing says it was the network). `output` is everything
- * the shard printed, `[WebServer]` lines included.
+ * the shard printed, `[WebServer]` lines included. `traceOf` reads a failed test's own trace (D-694).
  */
-export function classifyShard(reportText: string | null, output: string): ShardVerdict {
+export function classifyShard(reportText: string | null, output: string, traceOf: TraceReader = NO_TRACES): ShardVerdict {
   const flaky = (shardReason: string, failures: readonly Failure[] = []): ShardVerdict => ({ cause: 'FLAKY', failures, shardReason })
   if (reportText === null) return flaky('no JSON report — the shard ended before Playwright reported')
 
@@ -152,7 +177,8 @@ export function classifyShard(reportText: string | null, output: string): ShardV
       const message = [...last.errors, ...(last.error ? [last.error] : [])].map(textOf).join('\n')
       const title = test.projectName === '' ? spec.title : `[${test.projectName}] ${spec.title}`
       // The report names files relative to `testDir`; the summary names them from the repository root.
-      failures.push({ spec: `e2e/${spec.file.replaceAll('\\', '/')}`, title, ...classifyFailure(last.status, message) })
+      const verdict = withTrace(classifyFailure(last.status, message), last.attachments, traceOf)
+      failures.push({ spec: `e2e/${spec.file.replaceAll('\\', '/')}`, title, ...verdict })
     }
   }
 

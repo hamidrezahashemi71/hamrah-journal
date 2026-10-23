@@ -1,0 +1,56 @@
+import { hc } from 'hono/client'
+
+import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
+import type { Heartbeat } from '../../../shared/executor/protocol.ts'
+import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import type { ExecutorAppType } from '../../../server/http/executor-routes.ts'
+import type { SendPreview } from '../../../server/executor/service.ts'
+import { unwrap } from '../../app/useResource.ts'
+
+/**
+ * The plan executor's routes (`/api/executor`, EXEC-1): the dialog's read, his confirmed send, «لغو سفارش», a plan's
+ * orders, and Settings → «حساب»'s line. A refusal comes back as the server's own answer, thrown for the control to show.
+ */
+const executor = hc<ExecutorAppType>('/api/executor')
+
+export interface Preflight {
+  readonly verdict: SendVerdict
+  readonly preview: SendPreview
+}
+
+export interface ExecutorAccountView {
+  readonly executor_enabled: 0 | 1
+  readonly login: number | null
+  readonly heartbeat: (Heartbeat & { readonly age_ms: number }) | null
+  readonly token: { readonly set: false } | { readonly set: true; readonly last4: string }
+}
+
+export async function readPreflight(planId: string): Promise<Preflight> {
+  return unwrap<Preflight>(await executor.plans[':id'].preflight.$get({ param: { id: planId } }))
+}
+
+/** His confirmed press. A ✖ answers 409 with the rows as they stand now — returned, not thrown, so the dialog redraws them. */
+export async function sendPlan(planId: string): Promise<{ sent: ExecutorOrder } | { refused: SendVerdict | null }> {
+  const response = await executor.plans[':id'].send.$post({ param: { id: planId } })
+  if (response.status === 409) {
+    const body = (await response.json()) as { verdict?: SendVerdict }
+    return { refused: body.verdict ?? null }
+  }
+  return { sent: await unwrap<ExecutorOrder>(response) }
+}
+
+export async function readPlanOrders(planId: string): Promise<ExecutorOrder[]> {
+  return unwrap<ExecutorOrder[]>(await executor.plans[':id'].orders.$get({ param: { id: planId } }))
+}
+
+export async function cancelOrder(orderId: string): Promise<void> {
+  await unwrap<unknown>(await executor.orders[':id'].cancel.$post({ param: { id: orderId } }))
+}
+
+export async function readExecutorAccount(accountId: string, signal?: AbortSignal): Promise<ExecutorAccountView> {
+  return unwrap<ExecutorAccountView>(await executor.accounts[':id'].$get({ param: { id: accountId } }, signal === undefined ? {} : { init: { signal } }))
+}
+
+export async function saveExecutorToken(token: string): Promise<{ set: true; last4: string }> {
+  return unwrap<{ set: true; last4: string }>(await executor.token.$put({ json: { token } }))
+}

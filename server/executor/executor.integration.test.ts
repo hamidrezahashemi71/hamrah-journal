@@ -1,0 +1,358 @@
+import { randomUUID } from 'node:crypto'
+import fs from 'node:fs'
+import os from 'node:os'
+import path from 'node:path'
+
+import { Hono } from 'hono'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import {
+  formatAck, formatHeartbeat, type Ack,
+} from '../../shared/executor/protocol.ts'
+import { parseRequest } from '../../shared/executor/protocol-read.ts'
+import { evaluate } from '../../shared/live-guard/evaluate.ts'
+import type { GuardFacts } from '../../shared/live-guard/facts.ts'
+import { deal, facts, NOON } from '../../shared/live-guard/test-facts.ts'
+import type { Card } from '../../shared/schemas/card.ts'
+import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { exportJournal } from '../backup/export.ts'
+import { accountRoutes } from '../http/account-routes.ts'
+import { executorRoutes } from '../http/executor-routes.ts'
+import type { JudgedDay } from '../live/judged-day.ts'
+import { countAccountChildren } from '../repository/account-child-counts.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { recordOffset } from '../repository/broker-clock-offsets.ts'
+import { BY_OWNER } from '../repository/card-revisions.ts'
+import { createCard } from '../repository/cards.ts'
+import { addDayEnd } from '../repository/day-ends.ts'
+import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
+import { countLiveOrders, getExecutorOrder, listAllExecutorOrders, listExecutorPositions, listExecutorTicketedPlans } from '../repository/executor-orders.ts'
+import { saveExecRules } from '../repository/guard-settings.ts'
+import { withdrawPlan } from '../repository/plan-closures.ts'
+import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { createExecFiles, type ExecFiles } from './exec-files.ts'
+import { createExecutorPass } from './pass.ts'
+import type { ExecutorDeps } from './service.ts'
+import { createExecutorTokenStore } from './token-store.ts'
+
+/**
+ * **A plan sent, answered, and taken back — the journal's side only** (EXEC-1 items 3–7). The EA is played by this
+ * file: it writes the answers into a temp folder that stands for `Common\Files\HamrahJournal\exec\`; nothing here
+ * goes near his MetaTrader folder (rule 18). The day is the live guard's fixture day — noon on 2026-10-12, broker
+ * UTC+3 — and the plan risks 52.00 (50.00 to the stop, two 1.00 commissions).
+ *
+ * Red-proofs, each against this file alone: a ✖ writing a file; a cancel marked before its file; an answer applied out
+ * of order; CANCEL_ALL written twice for one order; a stale judging cancelling.
+ */
+const LOGIN = 96_440
+const TOKEN = 'h4mr4h-t0ken-0123456789'
+const NOW = new Date((NOON - 180 * 60) * 1000) // noon on the broker's clock
+const PLAN = { kind: 'PLAN', timeframe: 'M5', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5, day: '2026-10-12', occurred_at: '2026-10-12T11:00:00+03:30' } as const
+
+let temp: TempDb
+let folder: string
+let files: ExecFiles
+let now: Date
+let judged: JudgedDay | null
+let accountId: string
+let reported: unknown[]
+
+beforeEach(() => {
+  temp = makeTempDb()
+  folder = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-exec-'))
+  files = createExecFiles({ folder, override: true })
+  now = NOW
+  reported = []
+  accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN, rr_min_hundredths: null })).id
+  recordOffset(temp.db, { account_id: accountId, login: LOGIN, broker_day: '2026-10-11', offset_minutes: 180, measured_at: '2026-10-11T12:00:00+03:30' })
+  saveExecRules(temp.db, accountId, { executor_enabled: 1, stale_plans: 'ASK' }, INSTANT)
+  createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')).write(TOKEN)
+  judged = judgedOf(facts())
+  beat()
+})
+afterEach(() => {
+  temp.cleanup()
+  fs.rmSync(folder, { recursive: true, force: true })
+})
+
+function judgedOf(guard: GuardFacts, atMs = now.getTime()): JudgedDay {
+  // The read's newest XAUUSD opening, two days back: 1.00 for 0.05 lot — what the plan's exit cost reserves.
+  return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], atMs }
+}
+
+function beat(ageMs = 5_000): void {
+  fs.writeFileSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), formatHeartbeat({ login: LOGIN, mode: 'DRY_RUN', enabled: true, magic: 26_102_201, version: '1.00' }, '2026-10-12T12:00:00'))
+  const at = new Date(now.getTime() - ageMs)
+  fs.utimesSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), at, at)
+}
+
+function deps(over: Partial<ExecutorDeps> = {}): ExecutorDeps & { files: ExecFiles; token: ReturnType<typeof createExecutorTokenStore> } {
+  let serial = 0
+  return {
+    db: temp.db, files, token: createExecutorTokenStore(path.join(temp.dataRoot, 'secrets')), judgedOf: () => judged, now: () => now,
+    randomBytes: () => { serial += 1; return Uint8Array.from([serial, 1, 2, 3, 4, 5, 6, 7]) },
+    ...over,
+  }
+}
+
+const app = (over: Partial<ExecutorDeps> = {}) => new Hono().route('/api/executor', executorRoutes(deps(over)))
+const pass = (over: Partial<ExecutorDeps> = {}) => createExecutorPass({ ...deps(over), report: (cause) => reported.push(cause) })
+const plan = (more: Partial<Card> = {}): Card => createCard(temp.db, makeCard(accountId, { ...PLAN, ...more }), BY_OWNER)
+const requests = (): string[] => fs.readdirSync(folder).filter((name) => name.startsWith('req-')).sort()
+const sendIt = (id: string, over: Partial<ExecutorDeps> = {}) => app(over).request(`/api/executor/plans/${id}/send`, { method: 'POST' })
+const blank = { position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null } as const
+const answer = (order: Pick<ExecutorOrder, 'id'>, n: number, ack: Partial<Ack> & Pick<Ack, 'status'>, text?: string): void => {
+  fs.writeFileSync(path.join(folder, `ack-${String(LOGIN)}-${order.id}-${String(n)}.txt`), text ?? formatAck({ ...blank, order: null, id: order.id, at_broker: '2026-10-12T12:00:05', ...ack }))
+}
+
+/** Sent, and answered PLACED — the only state a cancel is written for (M2). */
+async function placed(): Promise<ExecutorOrder> {
+  const order = await sent()
+  answer(order, 1, { status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+  pass().tick()
+  return getExecutorOrder(temp.db, order.id) ?? order
+}
+
+async function sent(): Promise<ExecutorOrder> {
+  const response = await sendIt(plan().id)
+  expect(response.status).toBe(201)
+  return (await response.json()) as ExecutorOrder
+}
+
+describe('the send', () => {
+  it('writes ONE whole request — the plan’s numbers at the symbol’s digits, the token, the expiry — and its ledger row', async () => {
+    const order = await sent()
+    expect(requests()).toEqual([`req-96440-${order.id}.txt`])
+    expect(fs.readdirSync(folder).filter((name) => name.includes('.tmp'))).toEqual([])
+    expect(parseRequest(fs.readFileSync(path.join(folder, requests()[0] ?? ''), 'utf8'))).toMatchObject({
+      op: 'PLACE', id: order.id, login: LOGIN, symbol: 'XAUUSD', side: 'BUY', entry: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05',
+      created_broker: '2026-10-12T12:00:00', expires_broker: '2026-10-12T13:00:00', token: TOKEN,
+    })
+    expect(listAllExecutorOrders(temp.db)).toEqual([expect.objectContaining({ id: order.id, status: 'SENT', risk_minor: 5_200, expires_broker: '2026-10-12T13:00:00' })])
+  })
+
+  it('a ✖ writes no file and no row — and the plan is still saved', async () => {
+    saveExecRules(temp.db, accountId, { executor_enabled: 0, stale_plans: 'ASK' }, INSTANT)
+    const response = await sendIt(plan().id)
+    expect(response.status).toBe(409)
+    expect(((await response.json()) as { verdict: { rows: { gate: string; pass: boolean }[] } }).verdict.rows.find((row) => row.gate === 'S9')?.pass).toBe(false)
+    expect(requests()).toEqual([])
+    expect(listAllExecutorOrders(temp.db)).toEqual([])
+  })
+
+  it('a second send of one plan is S7 ✖', async () => {
+    const order = await sent()
+    const again = await sendIt(order.plan_card_id ?? '')
+    expect(again.status).toBe(409)
+    expect(requests()).toHaveLength(1)
+  })
+
+  it('a write that fails leaves no file and its row ends UNSENT — never a file without its row (M3)', async () => {
+    const failing: ExecFiles = { ...files, writeRequest: () => { throw new Error('disk full') } }
+    await expect(sendIt(plan().id, { files: failing })).resolves.toHaveProperty('status', 500)
+    expect(requests()).toEqual([])
+    expect(listAllExecutorOrders(temp.db)).toEqual([expect.objectContaining({ status: 'UNSENT' })])
+    expect(countAccountChildren(temp.db, accountId).live_orders).toBe(0)
+  })
+
+  it('a heartbeat 31 s old, or a judging older than three ticks, refuses the send', async () => {
+    beat(31_000)
+    expect((await sendIt(plan().id)).status).toBe(409)
+    beat(5_000)
+    judged = judgedOf(facts(), now.getTime() - 16_000)
+    expect((await sendIt(plan().id)).status).toBe(409)
+    expect(requests()).toEqual([])
+  })
+
+  it('the preflight writes nothing and answers every gate and the numbers', async () => {
+    const response = await app().request(`/api/executor/plans/${plan().id}/preflight`)
+    const body = (await response.json()) as { verdict: { sendable: boolean; rows: unknown[] }; preview: Record<string, unknown> }
+    expect(body.verdict.sendable).toBe(true)
+    expect(body.verdict.rows).toHaveLength(9)
+    expect(body.preview).toMatchObject({ entry: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05', risk_minor: 5_200, risk_pct_bp: 52, rr_hundredths: 200, expires_broker: '2026-10-12T13:00:00' })
+    expect(requests()).toEqual([])
+  })
+})
+
+describe('the EA’s answers', () => {
+  it('are applied in their order: a gap or a partial file waits, a duplicate changes nothing', async () => {
+    const order = await sent()
+    answer(order, 1, { status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05', code: 10_009 })
+    answer(order, 2, { status: 'FILLED' }, 'v=1\nid=k3f9x2\nstatus=FILL') // half written
+    answer(order, 3, { status: 'EXPIRED' })
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'PLACED', order_ticket: 'ORDER:385816903', last_ack_n: 1, retcode: 10_009 })
+
+    answer(order, 2, { status: 'FILLED', order: '385816903', position: '385816903' })
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'FILLED', position_ticket: 'POSITION:385816903', last_ack_n: 2 })
+    pass().tick() // FILLED is not live: answer 3 is never read
+    expect(getExecutorOrder(temp.db, order.id)?.last_ack_n).toBe(2)
+  })
+
+  it('a placed order lends the plan its ticket for the day sync — the card itself unchanged', async () => {
+    const order = await sent()
+    answer(order, 1, { status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+    pass().tick()
+    expect(listExecutorTicketedPlans(temp.db, accountId)).toEqual([expect.objectContaining({ id: order.plan_card_id, mt5_ticket: 'ORDER:385816903' })])
+    expect(temp.db.prepare('SELECT mt5_ticket FROM cards WHERE id = ?').get(order.plan_card_id)).toEqual({ mt5_ticket: null })
+  })
+
+  it('a refusal is kept with its code', async () => {
+    const order = await sent()
+    answer(order, 1, { status: 'REFUSED', reason: 'TOO_CLOSE' })
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'REFUSED', refusal: 'TOO_CLOSE' })
+  })
+})
+
+describe('a plan that closes takes its order back (E-3)', () => {
+  it.each([
+    ['withdrawn', (card: Card) => { withdrawPlan(temp.db, card.id, { id: randomUUID(), at: INSTANT }, BY_OWNER) }],
+    ['deleted', (card: Card) => { deleteCard(temp.db, card.id, INSTANT) }],
+    ['marked missed', (card: Card) => { temp.db.prepare('UPDATE cards SET missed_at = ? WHERE id = ?').run('2026-10-12T09:00:00.000Z', card.id) }],
+  ])('%s → one CANCEL naming it, PLAN_CLOSED, once', async (_how, close) => {
+    const order = await placed()
+    close({ id: order.plan_card_id ?? '' } as Card)
+    pass().tick()
+    pass().tick()
+    const cancels = requests().filter((name) => name !== `req-96440-${order.id}.txt`)
+    expect(cancels).toHaveLength(1)
+    expect(parseRequest(fs.readFileSync(path.join(folder, cancels[0] ?? ''), 'utf8'))).toMatchObject({ op: 'CANCEL', target: order.id, reason: 'PLAN_CLOSED' })
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ cancel_reason: 'PLAN_CLOSED' })
+  })
+})
+
+describe('E-6: a red day gate removes the live orders — silently, once per order', () => {
+  it.each([
+    ['R1', 'GATE_R1', () => facts({ deals: [deal({ entry: 'OUT', profit_minor: -20_000 })] })],
+    ['R6', 'GATE_R6', () => facts({ settings: { max_trades_per_day: 1 }, deals: [deal({ entry: 'IN' })] })],
+    ['R29', 'GATE_R29', () => facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] })],
+    ['R9', 'GATE_R9', () => facts({ settings: { budget_bp: 50 } })],
+  ])('%s turning red → one CANCEL_ALL with %s', async (_rule, reason, red) => {
+    const order = await placed()
+    judged = judgedOf(red())
+    pass().tick()
+    pass().tick()
+    const cancels = requests().filter((name) => name !== `req-96440-${order.id}.txt`)
+    expect(cancels).toHaveLength(1)
+    expect(parseRequest(fs.readFileSync(path.join(folder, cancels[0] ?? ''), 'utf8'))).toMatchObject({ op: 'CANCEL_ALL', reason })
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe(reason)
+    expect(temp.db.prepare('SELECT COUNT(*) AS n FROM alert_events').get()).toEqual({ n: 0 })
+    expect(temp.db.prepare('SELECT COUNT(*) AS n FROM telegram_sends').get()).toEqual({ n: 0 })
+  })
+
+  it('his «پایان روز» removes them, judged or not', async () => {
+    const order = await placed()
+    judged = null
+    addDayEnd(temp.db, { id: randomUUID(), account_id: accountId, broker_day: '2026-10-12', ended_at: '2026-10-12T09:00:00.000Z', ended_by: 'MANUAL', end_note: null })
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('DAY_END')
+  })
+
+  it('a judging older than three ticks removes nothing — an unread day is not a red one', async () => {
+    const order = await placed()
+    judged = judgedOf(facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] }), now.getTime() - 16_000)
+    pass().tick()
+    expect(requests()).toEqual([`req-96440-${order.id}.txt`])
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_id).toBeNull()
+  })
+
+  it('a cancel whose file could not be written is not marked — the next tick writes it', async () => {
+    const order = await placed()
+    judged = judgedOf(facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] }))
+    pass({ files: { ...files, writeRequest: () => { throw new Error('EA folder locked') } } }).tick()
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_id).toBeNull()
+    expect(reported).toHaveLength(1)
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('GATE_R29')
+  })
+})
+
+describe('data-integrity-reviewer’s cases (D-713)', () => {
+  it('M1 — one broker order per plan, ever: after its order expired the plan is not sent again', async () => {
+    const order = await placed()
+    answer(order, 2, { status: 'EXPIRED' })
+    pass().tick()
+    const again = await sendIt(order.plan_card_id ?? '')
+    expect(again.status).toBe(409)
+    const body = (await again.json()) as { verdict: { rows: { gate: string; reason: { key: string } }[] } }
+    expect(body.verdict.rows.find((row) => row.gate === 'S7')?.reason.key).toBe('plan-placed')
+  })
+
+  it('M2 — an order still SENT is never cancelled; its PLACED answer is, on the next tick', async () => {
+    const order = await sent()
+    judged = judgedOf(facts({ moods: [{ mood: 'GREEDY', at: '2026-10-12T08:00:00.000Z' }] }))
+    pass().tick()
+    expect(requests()).toEqual([`req-96440-${order.id}.txt`])
+    expect((await app().request(`/api/executor/orders/${order.id}/cancel`, { method: 'POST' })).status).toBe(409)
+    answer(order, 1, { status: 'PLACED', order: '385816903', type: 'BUY_LIMIT', price: '4150.00', sl: '4140.00', tp: '4170.00', lots: '0.05' })
+    pass().tick() // reads the answer, then cancels it within the same tick
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('GATE_R29')
+  })
+
+  it('M5 — the account is not deleted while an order may be live; once it ended, it is', async () => {
+    const order = await sent()
+    const routes = new Hono().route('/api', accountRoutes({ db: temp.db, now: () => now, mediaRoot: temp.mediaRoot }))
+    const refused = await routes.request(`/api/accounts/${accountId}`, { method: 'DELETE' })
+    expect(refused.status).toBe(409)
+    expect(await refused.json()).toMatchObject({ live_orders: 1 })
+    answer(order, 1, { status: 'REFUSED', reason: 'TOO_CLOSE' })
+    pass().tick()
+    expect((await routes.request(`/api/accounts/${accountId}`, { method: 'DELETE' })).status).toBe(200)
+  })
+
+  it('an order older than its window no longer holds anything (the EA never answered)', async () => {
+    const order = await sent()
+    now = new Date(NOW.getTime() + 66 * 60_000)
+    judged = judgedOf(facts(), now.getTime())
+    expect(countLiveOrders(temp.db, accountId, now.toISOString())).toBe(0)
+    expect(getExecutorOrder(temp.db, order.id)?.status).toBe('SENT')
+  })
+
+  it('M6 — a plan destroyed for good keeps its order’s row, naming no plan, and the position «از پلن» reads by', async () => {
+    const order = await placed()
+    answer(order, 2, { status: 'FILLED', order: '385816903', position: '385816903' })
+    pass().tick()
+    deleteCard(temp.db, order.plan_card_id ?? '', INSTANT)
+    deleteCardPermanently(temp.db, temp.mediaRoot, order.plan_card_id ?? '', () => undefined)
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ plan_card_id: null, position_ticket: 'POSITION:385816903' })
+    expect(listExecutorPositions(temp.db, accountId)).toEqual(new Set(['POSITION:385816903']))
+  })
+})
+
+describe('the account’s delete confirmation (rule 6)', () => {
+  it('names the orders sent, and the live ones by themselves — deleting the account removes nothing in MetaTrader', async () => {
+    const order = await sent()
+    expect(countAccountChildren(temp.db, accountId)).toMatchObject({ executor_orders: 1, live_orders: 1 })
+    answer(order, 1, { status: 'REFUSED', reason: 'TOO_CLOSE' })
+    pass().tick()
+    expect(countAccountChildren(temp.db, accountId)).toMatchObject({ executor_orders: 1, live_orders: 0 })
+  })
+})
+
+describe('«لغو سفارش» and the token', () => {
+  it('his cancel names the order, reason OWNER; a second is refused', async () => {
+    const order = await placed()
+    expect((await app().request(`/api/executor/orders/${order.id}/cancel`, { method: 'POST' })).status).toBe(201)
+    expect((await app().request(`/api/executor/orders/${order.id}/cancel`, { method: 'POST' })).status).toBe(409)
+    expect(getExecutorOrder(temp.db, order.id)?.cancel_reason).toBe('OWNER')
+  })
+
+  it('the token is in no answer, no row and no backup — only its last four', async () => {
+    await sent()
+    const view = await (await app().request(`/api/executor/accounts/${accountId}`)).text()
+    expect(view).toContain('"last4":"6789"')
+    expect(view).not.toContain(TOKEN)
+    const rows = JSON.stringify(temp.db.prepare('SELECT * FROM executor_orders').all())
+    expect(rows).not.toContain(TOKEN)
+    expect(JSON.stringify(exportJournal(temp.db, NOW))).not.toContain(TOKEN)
+    expect(fs.readdirSync(path.join(temp.dataRoot, 'secrets'))).toEqual(['executor.json'])
+  })
+
+  it('the Settings line names the EA’s heartbeat and the switch', async () => {
+    const body = (await (await app().request(`/api/executor/accounts/${accountId}`)).json()) as Record<string, unknown>
+    expect(body).toMatchObject({ executor_enabled: 1, login: LOGIN, heartbeat: { mode: 'DRY_RUN', enabled: true, version: '1.00', age_ms: 5_000 }, token: { set: true } })
+  })
+})

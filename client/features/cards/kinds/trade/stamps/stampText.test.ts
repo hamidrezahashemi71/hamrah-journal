@@ -10,7 +10,7 @@ import { STAMP_SEPARATOR, stampParts } from './stampText.ts'
 const NAMES = Object.fromEntries(Object.entries(MOOD_LABELS).map(([mood, label]) => [mood, label.fa])) as Record<Mood, string>
 const NONE: TradeStamps = {
   has_plan: false, plan_age_min: null, since_last_loss_min: null, trade_no: null, streak_before: [],
-  session: null, minutes_to_ny_open: null, entry_mood: null,
+  session: null, minutes_to_ny_open: null, entry_mood: null, entry_source: null,
 }
 const line = (stamps: Partial<TradeStamps>, words = fa): string => stampParts({ ...NONE, ...stamps }, words, NAMES).join(STAMP_SEPARATOR)
 
@@ -28,6 +28,12 @@ describe('a trade’s stamp line', () => {
   it('reads the 2026-10-12 21:21 trade: plan 4 minutes before', () => {
     expect(line({ session: 'new_york', trade_no: 2, streak_before: ['W'], has_plan: true, plan_age_min: 4 }))
       .toBe('نیویورک · معاملهٔ 2 · قبلی: سود · پلن 4 دقیقه قبل از ورود')
+  })
+
+  it('ends with where the entry came from — and says nothing when that is not known (EXEC-1)', () => {
+    expect(line({ has_plan: true, plan_age_min: 30, entry_source: 'PLAN_EXECUTOR' })).toBe('پلن 30 دقیقه قبل از ورود · از پلن')
+    expect(line({ entry_source: 'MANUAL' })).toBe('بدون پلن · دستی')
+    expect(line({ entry_source: 'PLAN_EXECUTOR' }, en)).toBe('no plan · from plan')
   })
 
   it('leaves out every part that does not exist — only «بدون پلن» is said', () => {

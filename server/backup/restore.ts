@@ -15,6 +15,7 @@ import { takeBackup } from './export.ts'
 import { putBackAccounts } from './restore-accounts.ts'
 import { putBackGuardRows } from './restore-guard.ts'
 import { putBackTagRows } from './restore-tags.ts'
+import { putBackExecutorRows, refuseLosingLiveOrders } from './restore-executor.ts'
 import { putBackSessionNotes } from './restore-session-notes.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
@@ -183,8 +184,8 @@ function restoreStoredBackup(
     )
   }
 
-  // Read the current journal's paths BEFORE anything deletes its rows — after the transaction
-  // there is nothing left to ask.
+  // Read the current journal's paths BEFORE anything deletes its rows — after the transaction there is nothing left to ask.
+  refuseLosingLiveOrders(db, journal, now) // an order live in MetaTrader the file does not hold would be forgotten (M4)
   const replaced = countJournal(db)
   const oldPaths = mediaPathsOf(listAllCardImages(db))
   // The broker clock's history cascades with the accounts the transaction deletes. Read it first, so a restore keeps
@@ -221,6 +222,7 @@ function restoreStoredBackup(
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
       putBackSessionNotes(db, journal) // his session notes, when the file holds them (0039)
+      putBackExecutorRows(db, journal) // the executor's ledger and the sweep's decisions, after their cards (0044)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

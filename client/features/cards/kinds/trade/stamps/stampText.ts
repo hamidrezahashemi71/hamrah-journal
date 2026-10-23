@@ -4,7 +4,7 @@ import type en from './locale/en.ts'
 
 /**
  * **A trade's stamps as the parts of one line** (GREEN-1, D-653): session · to the NY open · trade N · the streak
- * before it · plan age · since the last loss · mood. Pure — the server worked every figure out; this only words them.
+ * before it · plan age · since the last loss · mood · «از پلن» or «دستی» (EXEC-1). Pure — the server worked every figure out; this only words them.
  *
  * **A part that does not exist is left out, never dashed** (owner's brief). The one absence that is said is «بدون پلن»:
  * no plan is itself the fact. A plan that could not be dated before the fill says nothing.
@@ -24,6 +24,7 @@ export function stampParts(stamps: TradeStamps, words: StampWords, moodNames: Re
     plan,
     stamps.since_last_loss_min === null ? null : words.sinceLoss(stamps.since_last_loss_min),
     stamps.entry_mood === null ? null : words.mood(moodNames[stamps.entry_mood]),
+    stamps.entry_source === null ? null : words.entrySource[stamps.entry_source],
   ]
   return parts.filter((part) => part !== null)
 }

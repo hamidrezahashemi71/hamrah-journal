@@ -13,6 +13,8 @@ const words = {
   noPlan: 'no plan',
   sinceLoss: (minutes: number) => `${String(minutes)} min after the last loss`,
   mood: (name: string) => `mood: ${name}`,
+  /** EXEC-1 (D-710) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23): whether the order that opened it came from a plan. */
+  entrySource: { PLAN_EXECUTOR: 'from plan', MANUAL: 'manual' },
 }
 
 export default words

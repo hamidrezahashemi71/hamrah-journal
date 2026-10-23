@@ -1,11 +1,13 @@
 import {
   DayRulesSchema,
   DEFAULT_GUARD_SETTINGS,
+  ExecRulesSchema,
   GuardSettingsRowSchema,
   GuardSettingsSchema,
   GuardThresholdsSchema,
   PropRulesSchema,
   type DayRules,
+  type ExecRules,
   type GuardSettings,
   type GuardSettingsRow,
   type GuardThresholds,
@@ -38,7 +40,9 @@ const PROP_RULE_COLUMNS = [
   'prop_daily_dd_max_bp', 'prop_daily_dd_basis', 'prop_total_dd_max_bp', 'prop_total_dd_mode',
   'prop_phase', 'prop_target_bp', 'prop_min_trading_days',
 ] as const
-const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS]
+/** 0044 (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
+const EXEC_RULE_COLUMNS = ['executor_enabled', 'stale_plans'] as const
+const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${SETTINGS}, updated_at`
 
@@ -87,6 +91,12 @@ export function saveDayRules(db: Db, accountId: string, rules: DayRules, updated
 /** «قوانین پراپ»'s save: the prop firm's rules, and only them (D-679). */
 export function savePropRules(db: Db, accountId: string, rules: PropRules, updatedAt: string): GuardSettings {
   upsert(db, accountId, PROP_RULE_COLUMNS, PropRulesSchema.parse(rules), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** The «اجرا» form's save — the executor's switch and the sweep's mode, and only them (0044). */
+export function saveExecRules(db: Db, accountId: string, rules: ExecRules, updatedAt: string): GuardSettings {
+  upsert(db, accountId, EXEC_RULE_COLUMNS, ExecRulesSchema.parse(rules), updatedAt)
   return getGuardSettings(db, accountId)
 }
 

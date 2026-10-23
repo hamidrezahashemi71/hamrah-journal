@@ -132,6 +132,14 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
         </Row>
       )}
 
+      {/* v10 (EXEC-1): where the entries came from — «ورود از پلن: 2 از 2 · دستی: 0» — and what the next morning swept. */}
+      {'entries' in facts && facts.entry.n > 0 && (
+        <Row label={words.entries} name="entries">{words.entriesLine(facts.entries.plan_n, facts.entry.n, facts.entries.manual_n)}</Row>
+      )}
+      {'sweep' in facts && facts.sweep.withdrawn_n + facts.sweep.missed_n > 0 && (
+        <Row label={words.sweep} name="sweep">{words.sweepLine(facts.sweep.withdrawn_n, facts.sweep.missed_n)}</Row>
+      )}
+
       {plans.n > 0 && <Row label={words.plans}>{words.plansLine(plans.n, plans.filled_n, plans.not_taken_n, plans.closed_n, plans.open_n)}</Row>}
       {plans.by_source.map((row) => (
         <Row key={sourceKey(row.source)} label={<>{words.accuracy} — {sourceName(row.source, words.source)}</>}>

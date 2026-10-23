@@ -211,6 +211,12 @@ export default defineConfig({
       HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:9',
       /** **No live guard in a test run** (5L-A, D-386): the one timer in the server never starts here. */
       HAMRAH_LIVE_GUARD: 'off',
+      /**
+       * **The plan executor's folder is this shard's own** (EXEC-1, D-707; rule 18). Without it a send in a spec would
+       * write a request file into his real `%APPDATA%\MetaQuotes\…\Common\Files\HamrahJournal\exec\`, where his EA reads.
+       * Under the shard's journal, so the reset empties it. `server/executor/exec-folder.test.ts` holds this line.
+       */
+      HAMRAH_EXEC_FOLDER: `${RUN.dataRoot}/mt5-exec`,
     },
     reuseExistingServer: false,
     timeout: 60_000,

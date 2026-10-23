@@ -1,0 +1,115 @@
+import { describe, expect, it } from 'vitest'
+
+import {
+  ackNameOf, ackFileOf, execIdOf, formatAck, formatHeartbeat, formatRequest, heartbeatFileOf, lotsTextOf, priceTextOf, requestFileOf, type Ack, type ExecRequest,
+} from './protocol.ts'
+import { parseAck, parseHeartbeat, parseRequest } from './protocol-read.ts'
+
+/**
+ * **The contract EXEC-2's EA follows** (spec §3, D-704). Every file round-trips; anything else — a prefix, a key it
+ * does not know, a key twice, a value out of its alphabet — is absent, never a status.
+ */
+const TOKEN = 'h4mr4h-t0ken-0123456789'
+const PLACE: ExecRequest = {
+  op: 'PLACE', id: 'k3f9x2ab', plan: '0c4d6b1e-9a3d-4f61-8e2a-5b7f0c1e7f20', login: 96_440, symbol: 'XAUUSD', side: 'BUY',
+  entry: '4092.35', sl: '4087.50', tp: '4097.00', lots: '0.19', expires_broker: '2026-10-22T12:52:00', created_broker: '2026-10-22T11:52:04', token: TOKEN,
+}
+const CANCEL: ExecRequest = { op: 'CANCEL', id: 'c0ffee00', target: 'k3f9x2ab', login: 96_440, created_broker: '2026-10-22T12:01:00', token: TOKEN, reason: 'OWNER' }
+const CANCEL_ALL: ExecRequest = { op: 'CANCEL_ALL', id: 'c0ffee01', login: 96_440, created_broker: '2026-10-22T12:02:00', token: TOKEN, reason: 'GATE_R29' }
+const blank: Omit<Ack, 'id' | 'status' | 'at_broker'> = { order: null, position: null, type: null, price: null, sl: null, tp: null, lots: null, code: null, reason: null }
+const PLACED: Ack = { ...blank, id: 'k3f9x2ab', status: 'PLACED', at_broker: '2026-10-22T11:52:05', order: '385816903', type: 'BUY_LIMIT', price: '4092.35', sl: '4087.50', tp: '4097.00', lots: '0.19', code: 10_009 }
+
+describe('a request', () => {
+  it('is the spec’s lines, in one order, ended by end=1 — and reads back as itself', () => {
+    expect(formatRequest(PLACE)).toBe([
+      'v=1', 'op=PLACE', 'id=k3f9x2ab', `plan=${'0c4d6b1e-9a3d-4f61-8e2a-5b7f0c1e7f20'}`, 'login=96440', 'symbol=XAUUSD', 'side=BUY',
+      'entry=4092.35', 'sl=4087.50', 'tp=4097.00', 'lots=0.19', 'expires_broker=2026-10-22T12:52:00', 'created_broker=2026-10-22T11:52:04',
+      `token=${TOKEN}`, 'end=1', '',
+    ].join('\n'))
+    for (const request of [PLACE, CANCEL, CANCEL_ALL]) expect(parseRequest(formatRequest(request))).toEqual(request)
+  })
+
+  it('a CANCEL names its order; a CANCEL_ALL names none', () => {
+    expect(formatRequest(CANCEL)).toContain('\ntarget=k3f9x2ab\n')
+    expect(formatRequest(CANCEL_ALL)).not.toContain('target=')
+    expect(parseRequest(formatRequest(CANCEL_ALL).replace('reason=', 'target=k3f9x2ab\nreason='))).toBeNull()
+  })
+
+  it('every prefix of a file is absent — a file read mid-write is never a request', () => {
+    const text = formatRequest(PLACE)
+    for (let end = 0; end < text.length; end += 1) expect(parseRequest(text.slice(0, end))).toBeNull()
+  })
+
+  it('is absent with an unknown key, a key twice, a value out of its alphabet, a missing key or another version', () => {
+    const text = formatRequest(PLACE)
+    expect(parseRequest(text.replace('side=BUY\n', 'side=BUY\nmagic=1\n'))).toBeNull()
+    expect(parseRequest(text.replace('side=BUY\n', 'side=BUY\nside=SELL\n'))).toBeNull()
+    expect(parseRequest(text.replace('side=BUY', 'side=MARKET'))).toBeNull()
+    expect(parseRequest(text.replace('entry=4092.35', 'entry=4092,35'))).toBeNull()
+    expect(parseRequest(text.replace('lots=0.19\n', ''))).toBeNull()
+    expect(parseRequest(text.replace('v=1', 'v=2'))).toBeNull()
+    expect(parseRequest(text.replaceAll('\n', '\r\n'))).toBeNull()
+  })
+})
+
+describe('an answer', () => {
+  it('round-trips, every status with what it must carry', () => {
+    const answers: Ack[] = [
+      PLACED,
+      { ...PLACED, status: 'WOULD_PLACE', order: null, code: null },
+      { ...blank, id: 'k3f9x2ab', status: 'REFUSED', at_broker: '2026-10-22T11:52:05', reason: 'TOO_CLOSE' },
+      { ...blank, id: 'k3f9x2ab', status: 'REMOVED', at_broker: '2026-10-22T12:01:01' },
+      { ...blank, id: 'k3f9x2ab', status: 'EXPIRED', at_broker: '2026-10-22T12:52:00' },
+      { ...blank, id: 'k3f9x2ab', status: 'FILLED', at_broker: '2026-10-22T12:10:00', order: '385816903', position: '385816903' },
+    ]
+    for (const ack of answers) expect(parseAck(formatAck(ack))).toEqual(ack)
+  })
+
+  it('is absent when it is partial, malformed, or says what its status cannot carry', () => {
+    const text = formatAck(PLACED)
+    for (let end = 0; end < text.length; end += 1) expect(parseAck(text.slice(0, end))).toBeNull()
+    expect(parseAck(text.replace('order=385816903\n', ''))).toBeNull() // PLACED with no order
+    expect(parseAck(formatAck({ ...blank, id: 'k3f9x2ab', status: 'FILLED', at_broker: '2026-10-22T12:10:00', order: '1' }))).toBeNull() // FILLED with no position
+    expect(parseAck(formatAck({ ...blank, id: 'k3f9x2ab', status: 'REFUSED', at_broker: '2026-10-22T11:52:05' }))).toBeNull() // REFUSED with no code
+    expect(parseAck(text.replace('status=PLACED', 'status=PLACED\nreason=TOO_CLOSE'))).toBeNull() // a reason on a placed order
+    expect(parseAck(text.replace('type=BUY_LIMIT', 'type=BUY'))).toBeNull()
+    expect(parseAck(text.replace('order=385816903', 'order=-1'))).toBeNull()
+    expect(parseAck(text.replace('status=PLACED', 'status=OPEN'))).toBeNull()
+    expect(parseAck('')).toBeNull()
+  })
+
+  it('names its file by login, request and sequence — and reads the name back', () => {
+    expect(ackFileOf(96_440, 'k3f9x2ab', 3)).toBe('ack-96440-k3f9x2ab-3.txt')
+    expect(ackNameOf('ack-96440-k3f9x2ab-3.txt')).toEqual({ login: 96_440, id: 'k3f9x2ab', n: 3 })
+    for (const name of ['ack-96440-k3f9x2ab-0.txt', 'ack-96440-K3F9X2AB-1.txt', 'ack-96440-k3f9x2ab-1.txt.tmp', 'req-96440-k3f9x2ab.txt']) expect(ackNameOf(name)).toBeNull()
+    expect(requestFileOf(96_440, 'k3f9x2ab')).toBe('req-96440-k3f9x2ab.txt')
+    expect(heartbeatFileOf(96_440)).toBe('heartbeat-96440.txt')
+  })
+})
+
+describe('the heartbeat', () => {
+  it('round-trips, and is absent when partial', () => {
+    const beat = { login: 96_440, mode: 'DRY_RUN', enabled: true, magic: 26_102_201, version: '1.00' } as const
+    const text = formatHeartbeat(beat, '2026-10-22T11:52:10')
+    expect(parseHeartbeat(text)).toEqual(beat)
+    expect(parseHeartbeat(text.slice(0, -7))).toBeNull()
+    expect(parseHeartbeat(text.replace('mode=DRY_RUN', 'mode=PAPER'))).toBeNull()
+  })
+})
+
+describe('the id and the numbers', () => {
+  it('an id is eight base-36 characters from the bytes given', () => {
+    const id = execIdOf(Uint8Array.from([0, 35, 36, 71, 255, 10, 200, 99]))
+    expect(id).toBe('0z0z3akr')
+    expect(id).toMatch(/^[0-9a-z]{8}$/)
+    expect(() => execIdOf(new Uint8Array(4))).toThrow()
+  })
+
+  it('prices at the instrument’s own digits, lots from hundredths — integer arithmetic only', () => {
+    expect(priceTextOf(409_235, 100)).toBe('4092.35')
+    expect(priceTextOf(4_408_250, 100)).toBe('44082.50')
+    expect(priceTextOf(117_045, 100_000)).toBe('1.17045')
+    expect(lotsTextOf(19)).toBe('0.19')
+    expect(lotsTextOf(100)).toBe('1.00')
+  })
+})

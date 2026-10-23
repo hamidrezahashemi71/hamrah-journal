@@ -22,6 +22,7 @@ export const CSV_COLUMNS = [
   'revisions', // FIELD-1E (D-607): how many saves changed the trade's card after its creation — appended likewise
   ...STAMP_COLUMNS, // GREEN-1 (D-659): what stood behind the entry — appended likewise; his review scripts read the rest
   'entry_type', 'exit_reason', // GREEN-3 (D-688): its plan's entry type, why its results closed (his, else MetaTrader's)
+  'entry_source', // EXEC-1 (D-710): PLAN_EXECUTOR or MANUAL — empty when not known — appended likewise (C6)
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -69,6 +70,7 @@ function rowOf({ fact, card, priceScale, closedAt, tags, revisions, stamps, entr
     fact.mistake_tags.join(' '), sourceText(fact.analysis_source), fact.pyramid_id ?? '', fact.leg_index === null ? '' : String(fact.leg_index),
     movesCell(fact.moves, 'SL'), movesCell(fact.moves, 'TP'), tags.join('، '), yesNo(card.starred === 1),
     String(revisions), ...stampCells(stamps), ...closeCells(entryType, results),
+    stamps?.entry_source ?? '',
   ]
 }
 

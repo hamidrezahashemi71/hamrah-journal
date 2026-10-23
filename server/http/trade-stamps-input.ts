@@ -7,6 +7,7 @@ import { getAccount } from '../repository/accounts.ts'
 import { listCardsInDays, listTicketedCards } from '../repository/card-batch.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { listDayMoodsIn } from '../repository/day-moods.ts'
+import { listExecutorPositions } from '../repository/executor-orders.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 
 /**
@@ -44,6 +45,7 @@ export function readStampInput(db: Db, accountId: string, day: string): StampInp
     plans: listSettledCards(db, accountId, named(trades.map((card) => card.from_plan_card_id))),
     moods: listDayMoodsIn(db, accountId, [shift(day, -1), day]),
     offsets: login === null ? [] : listOffsetsFor(db, accountId, login),
+    executorPositions: listExecutorPositions(db, accountId), // «از پلن / دستی» (EXEC-1, D-710)
   }
 }
 

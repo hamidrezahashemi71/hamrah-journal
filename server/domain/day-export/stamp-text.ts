@@ -40,6 +40,21 @@ export function stampLine(stamps: TradeStamps | undefined): string[] {
   return parts.length === 0 ? [] : [`Entry: ${parts.join(' · ')}`]
 }
 
+/**
+ * The frozen v10 lines (EXEC-1, D-710) — where the entries came from, and what the next morning's sweep decided of the
+ * day's plans. An older snapshot says nothing of either; a day with no trade has no entries line, and a day whose plans
+ * the sweep did not touch has no sweep line.
+ */
+export function execFactLines(facts: StoredDayFacts): string[] {
+  if (!('entries' in facts)) return []
+  const { entries, sweep } = facts
+  const n = entries.plan_n + entries.manual_n + entries.unknown_n
+  return [
+    ...(n === 0 ? [] : [`- Entries from a plan: ${String(entries.plan_n)} of ${String(n)} · manual: ${String(entries.manual_n)}${entries.unknown_n === 0 ? '' : ` · not known: ${String(entries.unknown_n)}`}.`]),
+    ...(sweep.withdrawn_n + sweep.missed_n === 0 ? [] : [`- Plans left open, decided the next morning: ${String(sweep.withdrawn_n)} withdrawn · ${String(sweep.missed_n)} marked missed.`]),
+  ]
+}
+
 /** The frozen v7 line — an older snapshot says nothing of entries, and a day with no trade has none. */
 export function entryFactLines(facts: StoredDayFacts): string[] {
   if (!('entry' in facts) || facts.entry.n === 0) return []

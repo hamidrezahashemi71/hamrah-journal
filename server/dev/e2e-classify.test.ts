@@ -145,3 +145,39 @@ describe('a red shard', () => {
     expect(classifyShard(report([external], ['Error: Timed out waiting 60000ms from config.webServer.']), QUIET_LOG).cause).toBe('FLAKY')
   })
 })
+
+describe('an assertion and its own trace (owner’s ruling 2026-10-23, D-694)', () => {
+  const traces = { blank: 'C:/runs/test-results/a/trace.zip', served: 'C:/runs/test-results/b/trace.zip' }
+  // The real fixtures' evidence, as `traceEvidenceAt` reads them (`trace-evidence.test.ts`).
+  const traceOf = (file: string): string | null => (file === traces.blank ? 'net::ERR_INTERNET_DISCONNECTED loading the script' : null)
+
+  function withTrace(file: string | null, status: 'failed' | 'timedOut' = 'failed', message = LANGUAGE_TOGGLE_ASSERTION): string {
+    const parsed = JSON.parse(report([{ file: 'day-tally.spec.ts', title: 'opens the day', status, message }])) as {
+      suites: { suites?: { specs: { tests: { results: { attachments?: unknown[] }[] }[] }[] }[] }[]
+    }
+    const result = parsed.suites[1]?.suites?.[0]?.specs[0]?.tests[0]?.results[0]
+    if (result !== undefined && file !== null) result.attachments = [{ name: 'screenshot', path: 'C:/runs/x.png' }, { name: 'trace', path: file, contentType: 'application/zip' }]
+    return JSON.stringify(parsed)
+  }
+
+  it('is NETWORK when the trace shows the page failing to load — the blank page, then the failed toBeVisible', () => {
+    const verdict = classifyShard(withTrace(traces.blank), QUIET_LOG, traceOf)
+    expect(verdict.cause).toBe('NETWORK')
+    expect(verdict.failures[0]?.reason).toBe('assertion after net::ERR_INTERNET_DISCONNECTED loading the script (trace)')
+  })
+
+  it('stays FLAKY when its trace shows the page loaded, when it has no trace, or when no reader is given', () => {
+    expect(classifyShard(withTrace(traces.served), QUIET_LOG, traceOf).cause).toBe('FLAKY')
+    expect(classifyShard(withTrace(null), QUIET_LOG, traceOf).cause).toBe('FLAKY')
+    expect(classifyShard(withTrace(traces.blank), QUIET_LOG).cause).toBe('FLAKY')
+  })
+
+  it('a plain timeout is never reconsidered by its trace', () => {
+    expect(classifyShard(withTrace(traces.blank, 'timedOut', DAY_HEADER_TIMEOUT), QUIET_LOG, traceOf).cause).toBe('FLAKY')
+  })
+
+  it('and the shard’s own server failing still vetoes it', () => {
+    const log = `${QUIET_LOG}\n[WebServer] [api] SqliteError: database is locked`
+    expect(classifyShard(withTrace(traces.blank), log, traceOf).cause).toBe('FLAKY')
+  })
+})

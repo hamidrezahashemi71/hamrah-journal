@@ -336,7 +336,7 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard, { by: 'owner' })
     createCardImage(temp.db, makeImage(otherCard.id), { by: 'owner' })
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3, moods: 0, day_ends: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3, moods: 0, day_ends: 0, executor_orders: 0, live_orders: 0 })
   })
 
   /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
@@ -415,7 +415,7 @@ describe('countAccountChildren', () => {
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0, moods: 0, day_ends: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0, moods: 0, day_ends: 0, executor_orders: 0, live_orders: 0 })
   })
 })
 

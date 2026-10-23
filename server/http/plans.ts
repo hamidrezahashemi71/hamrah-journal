@@ -3,6 +3,8 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import { planProposals } from '../../shared/card-kinds/plan-proposal.ts'
+import { sweepAnswerRefusal } from '../../shared/plan-sweep.ts'
+import { SweepInputSchema } from '../../shared/schemas/plan-sweep.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import { ScenarioInputSchema } from '../../shared/schemas/scenario.ts'
@@ -16,7 +18,10 @@ import { BY_OWNER } from '../repository/card-revisions.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { reopenPlan, withdrawPlan } from '../repository/plan-closures.ts'
 import { markMissed, unmarkMissed } from '../repository/plan-missed.ts'
+import { getGuardSettings } from '../repository/guard-settings.ts'
+import { applySweep, listStalePlans } from '../repository/plan-sweep-apply.ts'
 import { listScenarioMembers, setScenario } from '../repository/scenario-groups.ts'
+import { headerCallDay } from './account-broker-day.ts'
 
 /**
  * **The plans still working, and the plans he withdrew** (day 23B-5, D-359). The open-plans read moved here from
@@ -87,6 +92,37 @@ export function planRoutes({ db, now, newId }: { db: Db; now: () => Date; newId:
 
     /** The mark taken back: open again, and the verdict with it. */
     .delete('/cards/:id/missed', (c) => c.json(unmarkMissed(db, c.req.param('id'), nowIsoWithOffset(now()), BY_OWNER)))
+
+    /**
+     * **«پلن‌های باز دیروز»** (PLAN-SWEEP): the open plans of earlier days, today by the header's own rule (the broker
+     * day by the measured clock, his local day with no login) and his mode. An account whose clock was never measured
+     * has no today to compare with, so nothing is stale.
+     */
+    .get('/accounts/:id/stale-plans', (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      const today = headerCallDay(db, account, now())
+      const mode = getGuardSettings(db, account.id).stale_plans
+      return c.json({ today, mode, plans: today === null ? [] : listStalePlans(db, account.id, today) })
+    })
+
+    /**
+     * His answer: one choice per plan listed — all of them or none, in one transaction. Refused (409) when it does not
+     * decide exactly the plans that are stale now: a second tab may have decided some already.
+     */
+    .post('/accounts/:id/stale-plans', zValidator('json', SweepInputSchema), (c) => {
+      const account = accounts.getAccount(db, c.req.param('id'))
+      if (account === null) return c.json(notFound, 404)
+      const instant = now()
+      const today = headerCallDay(db, account, instant)
+      if (today === null) return c.json({ error: 'no broker day: this account’s clock was never measured' } as const, 409)
+      const { choices } = c.req.valid('json')
+      const listed = listStalePlans(db, account.id, today).map((plan) => plan.card_id)
+      const refusal = sweepAnswerRefusal(listed, choices.map((choice) => choice.card_id))
+      if (refusal !== null) return c.json({ error: refusal }, 409)
+      const rows = applySweep(db, { accountId: account.id, today, choices, actor: 'owner', instant, atWithOffset: nowIsoWithOffset(instant), newId })
+      return c.json(rows, 201)
+    })
 
     /**
      * The either/or groups of the account (PLAN-1, 0030): every alternative, with what has become of it — derived on

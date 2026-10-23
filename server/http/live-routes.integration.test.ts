@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES } from '../../shared/schemas/guard-settings.ts'
+import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
@@ -114,6 +114,7 @@ describe('the guard’s thresholds', () => {
     const whole = {
       ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES,
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: DEFAULT_GUARD_SETTINGS.missed_urge_minutes,
+      ...EXEC_DEFAULTS, // 0044: the executor's switch and the sweep's mode, not the editor's either
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
@@ -162,9 +163,9 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
     expect((await put(account.id, thresholds)).status).toBe(200)
     const saved = await putRules(app, account.id, RULES)
     expect(saved.status).toBe(200)
-    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES })
+    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS })
     // And the thresholds' save, after it, leaves the three as they are.
-    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES })
+    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS })
   })
 
   it('starts an account with no row on the thresholds’ defaults', async () => {

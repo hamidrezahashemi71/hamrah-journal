@@ -3232,3 +3232,46 @@ correct. In `shared/card-revisions/labels.ts` (the chips' words, shared with the
 | live-guard `missing.exit` | R17's sentence | exit reason | دلیل خروج |
 | accounts `deleteAccount.dayEnds` | the account's delete confirmation | It also deletes 2 ended days. | این کار 2 «پایان روز» را هم حذف می‌کند. |
 | push `R17` (English only) | the phone | XAUUSD 10:28 still to do - exit reason | — |
+
+## 82. Sending a plan to MetaTrader, its status, «از پلن / دستی», yesterday's open plans (EXEC-1, PLAN-SWEEP, D-695…D-712) — **APPROVED by the owner, 2026-10-23** (EXEC-1's plan dialog: approving the plan approved §82 as proposed) — **except Q1 and Q2 at the end, which changed after the plan and are PROPOSED, for his ruling**
+
+The spec's own words (HAMRAH_PLAN_EXECUTOR_SPEC §4, §5) and the PLAN-SWEEP brief's are marked so; the rest is his to
+correct. In `client/features/plan-executor/locale/fa.ts`, `client/features/plan-sweep/locale/fa.ts`,
+`client/features/cards/kinds/trade/stamps/locale/fa.ts`, `client/features/day-review/locale/fa.ts` and
+`client/features/accounts/locale/fa.ts`. **Figures stay Latin** (CLAUDE.md UX rule 5). Times on the executor's lines are
+the broker's clock, and say so («بروکر»): the request and the EA both work on it.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| executor `send` — the spec's | an open #plan, beside «از دست رفت», only while the switch is on | Send to MetaTrader | ارسال به متاتریدر |
+| `dialogTitle` · `confirm` · `cancel` | the confirm dialog | Send a pending order to MetaTrader · Send · Cancel | ارسال سفارش معلق به متاتریدر · ارسال · انصراف |
+| `rows.*` | the dialog's numbers | Entry · Stop · Target · Lots · Risk · R:R · Expires (at 12:52 broker time) | ورود · حد ضرر · حد سود · حجم · ریسک · R:R · انقضا (ساعت 12:52 بروکر) |
+| `blocked` | under the rows while one is ✖ | Nothing is sent while a row is ✖ — the plan stays saved. | با ✖ چیزی فرستاده نمی‌شود — پلن ذخیره است. |
+| `gates` S1 | the first row | ✓ The plan is complete · ✖ not complete: target, lots · ✖ stop/target on the wrong side · ✖ from 2026-10-21, not today · ✖ not open | ✓ پلن کامل است · ✖ پلن کامل نیست: حد سود، حجم · ✖ حد ضرر/حد سود سمت اشتباه ورود است · ✖ این پلن مال 2026-10-21 است، نه امروز · ✖ این پلن باز نیست |
+| S2 | R:R | ✓ R:R 2.00 — the setup’s minimum is 2.00 · ✖ R:R 1.40 is below the setup’s minimum 2.00 · ✓ no minimum is set | ✓ R:R 2.00 — حداقل ستاپ 2.00 · ✖ R:R 1.40 کمتر از حداقل 2.00 (ستاپ) · ✓ حداقل تنظیم نشده |
+| S3 | the per-trade risk | ✓ Risk within the per-trade cap · ✖ above it · ✖ The exit cost is not known · ✖ no price definition | ✓ ریسک … در سقف هر معامله … · ✖ ریسک پلن … بیشتر از سقف هر معامله … · ✖ هزینهٔ خروج نامعلوم · ✖ این نماد اینجا تعریف قیمت ندارد |
+| S4 | the day’s budget | ✓ The day’s budget has room · ✖ less than the plan’s risk · ✖ not known · ✖ The daily loss limit is reached | ✓ جای بودجهٔ روز … برای … · ✖ جای بودجهٔ روز … کمتر از ریسک پلن … · ✖ بودجهٔ روز نامعلوم · ✖ حد ضرر روزانه پر شده |
+| S5 | the prop rooms | Prop open risk · Prop daily drawdown · Prop total drawdown: room less than the plan’s risk | ریسک باز پراپ · افت روزانهٔ پراپ · افت کل پراپ: جای …، کمتر از ریسک پلن … |
+| S6 | the day’s rules | ✖ The day is ended · ✖ The mood gate is closed (Q1) · ✖ Trade 2 of 2 — today’s limit is reached · ✖ The window after a loss runs until 12:15 broker time · ✖ Outside your allowed hours · ✖ Less than 15 minutes to the end of the trading day | ✖ روز تمام شده · ✖ قفل حال (Q1: …) · ✖ معاملهٔ 2 از 2 — سقف امروز پر است · ✖ پنجرهٔ پس از زیان تا ساعت 12:15 بروکر · ✖ بیرون از ساعت مجاز · ✖ کمتر از 15 دقیقه تا پایان روز معاملاتی |
+| S7 | one live order | ✖ This plan already has a live order · ✖ The other alternative of this scenario has a live order | ✖ این پلن سفارش زنده دارد · ✖ گزینهٔ دیگر این سناریو سفارش زنده دارد |
+| S8 — «اجراکننده در متاتریدر روشن نیست» the spec's | the guard and the EA | ✓ The executor is running (DRY_RUN, 1.00) · ✖ The guard is not reading this account · ✖ The executor is not running in MetaTrader · ✖ switched off · ✖ another account is open | ✓ اجراکننده روشن است (DRY_RUN، 1.00) · ✖ نگهبان این حساب را نمی‌خواند · ✖ اجراکننده در متاتریدر روشن نیست · ✖ اجراکننده در متاتریدر خاموش است · ✖ حساب دیگری در متاتریدر باز است |
+| S9 | the switch | ✖ Plan execution from the journal is off · ✖ No token is set · ✖ no MetaTrader login | ✖ اجرای پلن از ژورنال خاموش است · ✖ توکن تنظیم نشده · ✖ این حساب لاگین متاتریدر ندارد |
+| `status.*` — «در انتظار پر شدن» «رد شد» «پر شد» «منقضی شد» the spec's | the plan's line | Sent — waiting for the executor · DRY_RUN: it would have been placed — nothing is in MetaTrader · Waiting to fill · until 12:52 broker time · Refused: … · Removed · Expired · Filled | فرستاده شد — منتظر اجراکننده · آزمایشی: گذاشته می‌شد — چیزی در متاتریدر نیست · در انتظار پر شدن · تا 12:52 بروکر · رد شد: … · برداشته شد · منقضی شد · پر شد |
+| `cancelled` · `reasons.*` — «لغو شد: قانون Q1» the spec's | the same line | Cancel sent: by you · the plan closed · daily loss limit · the day’s trade limit · rule Q1 · the day’s budget · end of day | لغو شد: به دستور شما · پلن بسته شد · حد ضرر روزانه · سقف معاملات روز · قانون Q1 · بودجهٔ روز · پایان روز |
+| `cancelOrder` — the spec's · `cancelRefused` | the line while live | Cancel order · The cancel was refused: … | لغو سفارش · لغو رد شد: … |
+| `refusals.*` — «نزدیک‌تر از حد مجاز به قیمت» the spec's | after «رد شد:» | the 18 codes of spec §4.2 | فایل درخواست خراب بود · توکن نادرست · حساب دیگری در متاتریدر باز است · درخواست دیر رسید · شناسهٔ تکراری · نماد در متاتریدر نیست · حد ضرر ندارد · حد سود ندارد · حد ضرر سمت اشتباه · حد سود سمت اشتباه · نزدیک‌تر از حد مجاز به قیمت · حجم نامعتبر · حجم بیش از سقف اجراکننده · ریسک بیش از سقف اجراکننده · سفارش‌های معلق به سقف رسیده · زمان انقضا نامعتبر · اجراکننده خاموش است · بروکر نپذیرفت (کد 10016) |
+| `settings.*` — «اجرای پلن از ژورنال» the spec's | Settings → «حساب» → «اجرای پلن» | Plan execution from the journal · Executor: DRY_RUN · on · version 1.00 · 8 s ago · Token shared with the executor · A token is set (…wxyz) · Yesterday’s open plans: Ask me / Withdraw automatically / Mark them missed automatically | اجرای پلن از ژورنال · اجراکننده: DRY_RUN · روشن · نسخه 1.00 · 8 ثانیه پیش · توکن مشترک با اجراکننده · توکن تنظیم شده (…wxyz) · پلن‌های باز دیروز: بپرس / خودکار کنار بگذار / خودکار از دست رفته |
+| stamps `entrySource.*` — the spec's | a #trade's stamp line | from plan · manual | از پلن · دستی |
+| day-review `entries` · `entriesLine` — the spec's | the review, facts v10 | Entries: from a plan: 2 of 2 · manual: 0 | ورودها: ورود از پلن: 2 از 2 · دستی: 0 |
+| day-review `sweep` · `sweepLine` | the review of the plan's own day | Yesterday’s plans: 1 withdrawn · 1 missed | پلن‌های دیروز: 1 کنار گذاشته · 1 از دست رفته |
+| sweep `title` · `chip` — the brief's | the dialog, the header chip | Yesterday’s open plans · 2 of yesterday’s plans | پلن‌های باز دیروز · 2 پلن دیروز |
+| sweep `intro` | the dialog | A plan belongs to its day. Decide each one before today starts — none of them can be sent to MetaTrader today. | پلن مال روز خودش است. پیش از شروع امروز تکلیف هر کدام را روشن کنید — هیچ‌کدام امروز به متاتریدر فرستاده نمی‌شود. |
+| sweep `choices.*` — the brief's, «نگه دار» reworded (Q2) | each plan's chips | Withdraw · Missed · Keep open (today only — not sendable) | کنار گذاشتن · از دست رفت · نگه دار (فقط امروز — بدون ارسال) |
+| sweep `save` · `later` | the footer | Save · Decide later | ثبت · بعداً |
+| sweep `auto.*` — the brief's | a plan the AUTO mode decided | Withdrawn automatically — Settings · Marked missed automatically — Settings | خودکار کنار گذاشته شد — تنظیمات · خودکار از دست رفته ثبت شد — تنظیمات |
+| accounts `executorOrders` · `liveOrders` | the account's delete confirmation | It also deletes the record of 3 orders sent from a plan. · 1 pending order sent from a plan may still be waiting in MetaTrader. The account is not deleted while it is — press «Cancel order» on its plan first. | این کار سابقهٔ 3 سفارشِ فرستاده از پلن را هم حذف می‌کند. · 1 سفارش معلق فرستاده از پلن شاید هنوز در متاتریدر منتظر باشد. تا وقتی هست حساب حذف نمی‌شود — اول روی پلنش «لغو سفارش» را بزنید. |
+
+**Q1 — «برداشته شد» for REMOVED.** The spec names no word for an order the EA removed without a cancel of the journal's
+(its own expiry fallback, KILL): «برداشته شد» is proposed; with a cancel the line says «لغو شد: …» instead.
+**Q2 — «نگه دار».** The brief's «نگه دار» keeps a plan open for today; S1 never sends a plan from before today (owner's
+addition (a)), so the chip says «(فقط امروز — بدون ارسال)» and does not promise a send (scope-warden's condition 11).

@@ -29,6 +29,9 @@ export interface AccountChildCounts {
   moods: number
   /** The days he ended with «پایان روز» (0043): they go with the account (rule 6, GREEN-3 D). */
   day_ends: number
+  /** The orders he sent from a plan (0044, EXEC-1); and of them the live ones, which deleting the account does not remove. */
+  executor_orders: number
+  live_orders: number
 }
 
 export interface AccountInput {

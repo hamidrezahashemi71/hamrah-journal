@@ -100,6 +100,11 @@ const en = {
     entryFast: 'under 10 min or no plan ',
     entryAfterLoss: 'within 15 min of a loss ',
     entryMood: 'mood at first entry: ',
+    /** EXEC-1 / PLAN-SWEEP (v10) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23). */
+    entries: 'Entries',
+    entriesLine: (plan: number, total: number, manual: number): ReactNode => sentence('from a plan: ', ltr(`${String(plan)} of ${String(total)}`), ' · manual: ', ltr(String(manual))),
+    sweep: 'Yesterday’s plans',
+    sweepLine: (withdrawn: number, missed: number): ReactNode => sentence(ltr(String(withdrawn)), ' withdrawn · ', ltr(String(missed)), ' missed'),
     newsNone: 'No',
     newsUnknown: 'Unknown — the calendar did not cover this day',
     timeLine: (inside: number, outside: number): ReactNode => sentence('inside allowed hours ', ltr(String(inside)), ' · outside ', ltr(String(outside))),

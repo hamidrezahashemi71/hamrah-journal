@@ -1,0 +1,80 @@
+import { zValidator } from '@hono/zod-validator'
+import { Hono } from 'hono'
+import { z } from 'zod'
+
+import {
+  heartbeatFileOf, TOKEN,
+} from '../../shared/executor/protocol.ts'
+import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
+import { IdSchema } from '../../shared/schemas/primitives.ts'
+import type { ExecFiles } from '../executor/exec-files.ts'
+import { cancelByOwner, preflight, send, type ExecutorDeps } from '../executor/service.ts'
+import type { ExecutorTokenStore } from '../executor/token-store.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
+import { getGuardSettings } from '../repository/guard-settings.ts'
+
+/**
+ * **The plan executor's routes** (EXEC-1 items 3, 4, 6, 7) — `/api/executor`. The dialog's read (every gate, writes
+ * nothing), his confirmed send, his «لغو سفارش», a plan's orders for its status line, and Settings → «حساب»'s line:
+ * the switch, the EA's heartbeat, the token set or not. **The token goes in, never out**: the answer says whether one
+ * is set and its last four characters (C2, as Telegram's).
+ */
+const notFound = { error: 'not found' } as const
+const id = zValidator('param', z.strictObject({ id: IdSchema }))
+const orderId = zValidator('param', z.strictObject({ id: z.string().regex(/^[0-9a-z]{8}$/) }))
+const TokenSchema = z.strictObject({ token: z.string().regex(TOKEN, 'expected 16 to 64 letters, digits, - or _') })
+
+export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles; readonly token: ExecutorTokenStore }) {
+  return new Hono()
+    .get('/plans/:id/preflight', id, (c) => {
+      const answer = preflight(deps, c.req.valid('param').id)
+      return answer === null ? c.json(notFound, 404) : c.json(answer)
+    })
+
+    /** His confirmed press. Every gate judged again now; a ✖ writes nothing and answers the rows (409). */
+    .post('/plans/:id/send', id, (c) => {
+      const outcome = send(deps, c.req.valid('param').id)
+      if ('refused' in outcome) return outcome.refused === 'not-found' ? c.json(notFound, 404) : c.json(outcome, 409)
+      return c.json(outcome, 201)
+    })
+
+    .get('/plans/:id/orders', id, (c) => c.json(listOrdersOfPlan(deps.db, c.req.valid('param').id)))
+
+    /** «لغو سفارش»: one CANCEL for one live order, reason OWNER. */
+    .post('/orders/:id/cancel', orderId, (c) => {
+      const order = getExecutorOrder(deps.db, c.req.valid('param').id)
+      if (order === null) return c.json(notFound, 404)
+      const outcome = cancelByOwner(deps, order)
+      if ('refused' in outcome) return c.json(outcome, 409)
+      return c.json(getExecutorOrder(deps.db, order.id), 201)
+    })
+
+    /** Settings → «حساب»: the switch as stored, the EA's last heartbeat for this login, and whether a token is set. */
+    .get('/accounts/:id', id, (c) => {
+      const account = getAccount(deps.db, c.req.valid('param').id)
+      if (account === null) return c.json(notFound, 404)
+      const login = account.mt5_account_number
+      const name = login === null ? null : heartbeatFileOf(login)
+      const text = name === null ? null : deps.files.read(name)
+      const beat = text === null ? null : parseHeartbeat(text)
+      const modified = name === null ? null : deps.files.modifiedMs(name)
+      const token = deps.token.read()
+      return c.json({
+        executor_enabled: getGuardSettings(deps.db, account.id).executor_enabled,
+        login,
+        heartbeat: beat === null || modified === null ? null : { ...beat, age_ms: Math.max(0, deps.now().getTime() - modified) },
+        token: token === null ? { set: false as const } : { set: true as const, last4: token.slice(-4) },
+      })
+    })
+
+    /** The shared token, into `data/secrets/` — the answer never carries it. */
+    .put('/token', zValidator('json', TokenSchema), (c) => {
+      const { token } = c.req.valid('json')
+      deps.token.write(token)
+      return c.json({ set: true as const, last4: token.slice(-4) })
+    })
+}
+
+export const EXECUTOR_PATH = '/api/executor'
+export type ExecutorAppType = ReturnType<typeof executorRoutes>

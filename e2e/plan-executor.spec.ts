@@ -1,0 +1,114 @@
+import { expect, test, type Page } from '@playwright/test'
+
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
+import { accountByApi, openDayOf } from './account-api.ts'
+import { SWEEP_ASK_PIN_KEY } from '../client/features/plan-sweep/sweepPin.ts'
+import { HARNESS_PINS } from './harness-pins.ts'
+import { unfoldAll } from './helpers.ts'
+import { postCard, todayAndYesterday } from './journal-api.ts'
+
+/**
+ * **EXEC-1 and PLAN-SWEEP on screen** (D-695…). The rules are the shared code's and the server's, held by their tests
+ * (S1–S9, the protocol, the ledger, the sweep); this spec holds the screen. This run has no guard and no EA, so every
+ * send is refused — exactly what the screen must then say. Its request folder is the shard's own (`HAMRAH_EXEC_FOLDER`),
+ * never his MetaTrader folder (rule 18).
+ *
+ * - With the account's switch OFF a plan offers no «Send to MetaTrader»; ON, it does, and the dialog lists S1–S9 with
+ *   the guard's and the EA's rows ✖, «Send» disabled, and the plan still saved.
+ * - Yesterday's open plan is asked about at the day's first open: «Decide later» leaves a chip, the chip opens it again,
+ *   and «Withdraw» closes the plan.
+ * - Settings → «Account»: the switch, the sweep's mode, and the token — its last four only, once saved.
+ *
+ * Red-proofs, each against this file alone: the button drawn with the switch off; «Send» enabled over a ✖; the sweep
+ * dialog listing today's plan.
+ */
+// English, with the harness's pins but PLAN-SWEEP's: the sweep's dialog opening by itself is this spec's subject.
+test.use({ storageState: { cookies: [], origins: [{ origin: WEB_ORIGIN, localStorage: [{ name: LANGUAGE_STORAGE_KEY, value: 'en' }, ...HARNESS_PINS.filter((pin) => pin.name !== SWEEP_ASK_PIN_KEY)] }] } })
+
+const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+const PLAN = { kind: 'PLAN', timeframe: 'M5', body: 'buy the pullback', symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 415_000, stop_price_scaled: 414_000, target_price_scaled: 417_000, volume_lots_hundredths: 5 } as const
+
+async function switchOn(page: Page, accountId: string): Promise<void> {
+  const response = await page.request.put(`/api/live/accounts/${accountId}/exec-rules`, { data: { executor_enabled: 1, stale_plans: 'ASK' } })
+  expect(response.status()).toBe(200)
+}
+
+test('a plan offers «Send to MetaTrader» only while the switch is on, and the dialog refuses with every ✖ named', async ({ page }, testInfo) => {
+  const { today } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Executor (${testInfo.project.name})`, NO_RULES)
+  const plan = await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T10:28:00+03:30`, ...PLAN })
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  const card = page.locator(`[data-card-id="${plan.id}"]`)
+  await expect(card.locator('[data-missed-mark]')).toBeVisible()
+  await expect(card.locator('[data-executor-send]')).toHaveCount(0)
+
+  await switchOn(page, accountId)
+  await openDayOf(page, accountId, today)
+  await unfoldAll(page)
+  await card.locator('[data-executor-send]').click()
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-send-gate]')).toHaveCount(9)
+  await expect(dialog.locator('[data-send-gate="S1"]')).toHaveText('✓ The plan is complete')
+  await expect(dialog.locator('[data-send-gate="S8"]')).toHaveText('✖ The guard is not reading this account')
+  await expect(dialog.locator('[data-send-gate="S9"]')).toHaveText('✖ This account has no MetaTrader login')
+  await expect(dialog.locator('[data-executor-blocked]')).toHaveText('Nothing is sent while a row is ✖ — the plan stays saved.')
+  await expect(dialog.locator('[data-executor-confirm]')).toBeDisabled()
+  await expect(dialog.locator('[data-executor-preview]')).toContainText('4150.00')
+
+  await page.keyboard.press('Escape')
+  await expect(dialog).toHaveCount(0)
+  await expect(card.locator('[data-executor-status]')).toHaveCount(0)
+})
+
+test('yesterday’s open plan is asked about at the day’s first open; «Decide later» leaves a chip; «Withdraw» closes it', async ({ page }, testInfo) => {
+  const { today, yesterday } = todayAndYesterday()
+  const accountId = await accountByApi(page, `Sweep (${testInfo.project.name})`, NO_RULES)
+  const old = await postCard(page, { account_id: accountId, day: yesterday, occurred_at: `${yesterday}T10:28:00+03:30`, ...PLAN })
+  await postCard(page, { account_id: accountId, day: today, occurred_at: `${today}T09:00:00+03:30`, ...PLAN })
+  await openDayOf(page, accountId, today)
+
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-stale-plan]')).toHaveCount(1)
+  await expect(dialog.locator(`[data-stale-plan="${old.id}"]`)).toContainText('entry 4150.00 · stop 4140.00 · target 4170.00')
+  await expect(dialog.locator('[data-stale-save]')).toBeDisabled()
+
+  await dialog.locator('[data-stale-later]').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('[data-stale-plans-chip]')).toHaveText('1 of yesterday’s plans')
+
+  await page.locator('[data-stale-plans-chip]').click()
+  await dialog.locator(`[data-chips="stale-${old.id}"] [data-chip="WITHDRAWN"]`).click()
+  await dialog.locator('[data-stale-save]').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('[data-stale-plans-chip]')).toHaveCount(0)
+
+  await openDayOf(page, accountId, yesterday)
+  await unfoldAll(page)
+  await expect(page.locator(`[data-card-id="${old.id}"] [data-plan-closure="WITHDRAWN"]`).first()).toBeVisible()
+})
+
+test('Settings → «Account» saves the switch and the sweep’s mode, and shows only the token’s last four', async ({ page }, testInfo) => {
+  const accountId = await accountByApi(page, `Exec settings (${testInfo.project.name})`, NO_RULES)
+  await page.goto(`/#/settings`)
+  const section = page.locator('[data-settings="account-rules"]')
+  await section.locator('[data-rules-account]').selectOption(accountId)
+  const form = section.locator('[data-exec-rules-form]')
+  await expect(form.locator('[data-exec-heartbeat="none"]')).toHaveText('The executor is not running in MetaTrader')
+  await form.locator('[data-exec-rule="executor_enabled"]').check()
+  await form.locator('[data-exec-rule="stale_plans"]').selectOption('AUTO_WITHDRAW')
+  await form.locator('[data-exec-rules-save]').click()
+  await expect(form.locator('[data-exec-rules-said="saved"]')).toBeVisible()
+  const saved = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
+  expect(saved).toMatchObject({ executor_enabled: 1, stale_plans: 'AUTO_WITHDRAW' })
+
+  await form.locator('[data-exec-token]').fill('short')
+  await form.locator('[data-exec-token-save]').click()
+  await expect(form.getByRole('alert')).toContainText('The token was not saved')
+  await form.locator('[data-exec-token]').fill('e2e-token-0123456789wxyz')
+  await form.locator('[data-exec-token-save]').click()
+  await expect(form.locator('[data-exec-token-said="saved"]')).toBeVisible()
+  await expect(form).toContainText('A token is set (…wxyz)')
+  await expect(form.locator('[data-exec-token]')).toHaveValue('')
+})

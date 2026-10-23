@@ -118,6 +118,9 @@ const COVERED: Record<string, string> = {
   // 0043 (GREEN-3). In `journal.json`, pre-flighted by `dayEndIssues` (backup-day-calls.ts).
   sqlite_autoindex_day_ends_1: 'day_ends.id — the day-end loop, one id once',
   sqlite_autoindex_day_ends_2: 'one end per (account, broker day) — the day-end loop',
+  // 0044 (EXEC-1, PLAN-SWEEP). In `journal.json`, pre-flighted by `executorIssues` (backup-executor.ts).
+  sqlite_autoindex_executor_orders_1: 'executor_orders.id — the ledger loop, one id once',
+  sqlite_autoindex_plan_sweeps_1: 'one decision per (plan, broker day) — the sweep loop',
 }
 
 function uniqueIndexes(): string[] {

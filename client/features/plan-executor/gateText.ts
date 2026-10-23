@@ -1,0 +1,86 @@
+import { brokerStampIso } from '../../../shared/broker-clock.ts'
+import type { GateReason, PlanField } from '../../../shared/executor/send-gates.ts'
+import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import { formatScaled } from '../../../shared/price.ts'
+import type en from './locale/en.ts'
+
+/**
+ * **A gate row's words, and a sent order's status line** (EXEC-1 items 3, 6) — pure: the server judged every gate and
+ * the EA answered every status; this only words them. Money arrives as a formatter so the currency is the account's.
+ */
+type Words = typeof en
+
+const hundredths = (value: number): string => formatScaled(value, 100)
+/** A broker wall time's `HH:MM` — what the files carry, said as broker time beside it. */
+const brokerClock = (wall: string): string => wall.slice(11, 16)
+const brokerClockOfUnix = (unix: number): string => brokerClock(brokerStampIso(unix))
+
+export function gateText(reason: GateReason, words: Words, money: (minor: number) => string, moodName: (mood: string) => string): string {
+  const gates = words.gates
+  switch (reason.key) {
+    case 'complete': return gates.complete
+    case 'incomplete': return gates.incomplete(reason.missing.map((field: PlanField) => words.fields[field]).join('، '))
+    case 'stop-side': return gates.stopSide
+    case 'target-side': return gates.targetSide
+    case 'not-today': return gates.notToday(reason.plan_day)
+    case 'not-open': return gates.notOpen
+    case 'rr-ok': return gates.rrOk(hundredths(reason.rr_hundredths), hundredths(reason.min_hundredths), gates.source[reason.source])
+    case 'rr-below': return gates.rrBelow(hundredths(reason.rr_hundredths), hundredths(reason.min_hundredths), gates.source[reason.source])
+    case 'rr-unset': return gates.rrUnset(reason.rr_hundredths === null ? null : hundredths(reason.rr_hundredths))
+    case 'risk-ok': return gates.riskOk(money(reason.risk_minor), money(reason.cap_minor))
+    case 'risk-above': return gates.riskAbove(money(reason.risk_minor), money(reason.cap_minor))
+    case 'risk-unset': return gates.riskUnset(money(reason.risk_minor))
+    case 'unpriced': return gates.unpriced
+    case 'exit-cost-unknown': return gates.exitCostUnknown
+    case 'budget-ok': return gates.budgetOk(money(reason.room_minor), money(reason.risk_minor))
+    case 'budget-low': return gates.budgetLow(money(reason.room_minor), money(reason.risk_minor))
+    case 'budget-unset': return gates.budgetUnset
+    case 'budget-unknown': return gates.budgetUnknown
+    case 'daily-limit-reached': return gates.dailyLimit
+    case 'prop-ok': return gates.propOk
+    case 'prop-unset': return gates.propUnset
+    case 'prop-low': return gates.propLow(gates.prop[reason.which], money(reason.room_minor), money(reason.risk_minor))
+    case 'prop-unknown': return gates.propUnknown(gates.prop[reason.which])
+    case 'day-ok': return gates.dayOk
+    case 'day-ended': return gates.dayEnded
+    case 'mood-gate': return gates.moodGate(moodName(reason.mood))
+    case 'max-trades': return gates.maxTrades(reason.n, reason.max)
+    case 'revenge': return gates.revenge(brokerClockOfUnix(reason.until_broker_unix))
+    case 'hours': return gates.hours
+    case 'near-rollover': return gates.nearRollover
+    case 'no-live': return gates.noLive
+    case 'plan-live': return gates.planLive
+    case 'plan-placed': return gates.planPlaced
+    case 'sibling-live': return gates.siblingLive
+    case 'healthy': return gates.healthy(reason.mode, reason.version)
+    case 'guard-stale': return gates.guardStale
+    case 'heartbeat-stale': return gates.heartbeatStale
+    case 'ea-disabled': return gates.eaDisabled
+    case 'wrong-login': return gates.wrongLogin(String(reason.login))
+    case 'switch-on': return gates.switchOn
+    case 'switch-off': return gates.switchOff
+    case 'no-token': return gates.noToken
+    case 'no-login': return gates.noLogin
+    case 'no-facts': return gates.noFacts
+  }
+}
+
+/** The plan's line for its newest request: its status, and the cancel written for it when there was one. */
+export function statusText(order: ExecutorOrder, words: Words): string {
+  const refused = order.refusal === null ? '' : `${words.refusals[order.refusal]}${order.retcode === null || order.refusal !== 'SEND_FAILED' ? '' : words.retcode(order.retcode)}`
+  const status = (() => {
+    switch (order.status) {
+      case 'SENT': return words.status.SENT
+      case 'UNSENT': return words.status.UNSENT
+      case 'WOULD_PLACE': return words.status.WOULD_PLACE
+      case 'PLACED': return words.status.PLACED(brokerClock(order.expires_broker))
+      case 'REFUSED': return words.status.REFUSED(refused)
+      case 'REMOVED': return words.status.REMOVED
+      case 'EXPIRED': return words.status.EXPIRED
+      case 'FILLED': return words.status.FILLED
+    }
+  })()
+  if (order.cancel_reason === null) return status
+  const cancel = order.cancel_refusal !== null ? words.cancelRefused(words.refusals[order.cancel_refusal]) : words.cancelled(words.reasons[order.cancel_reason])
+  return order.status === 'REMOVED' ? cancel : `${status} · ${cancel}`
+}

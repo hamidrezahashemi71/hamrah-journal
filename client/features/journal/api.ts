@@ -7,6 +7,8 @@ import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
+import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import type { Challenge } from '../../../shared/prop-challenge/challenge.ts'
 import type { Tag } from '../../../shared/schemas/tag.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
@@ -82,6 +84,10 @@ export interface DayView {
   revision_counts?: Record<string, number>
   /** Each of the day's trades' entry stamps, keyed by card id — derived, stored nowhere; absent from an older server (GREEN-1). */
   trade_stamps?: Record<string, TradeStamps>
+  /** The sweep rows that closed the day's plans (PLAN-SWEEP) — the card's «خودکار …» line; absent from an older server. */
+  plan_sweeps?: PlanSweep[]
+  /** Each plan's requests to the executor, newest first (EXEC-1) — the status line; absent from an older server. */
+  executor_orders?: ExecutorOrder[]
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

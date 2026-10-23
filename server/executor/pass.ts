@@ -1,0 +1,110 @@
+import { redDayGate } from '../../shared/executor/day-gates.ts'
+import {
+  ackFileOf, CANCEL_REFUSAL_CODES, type CancelRefusalCode,
+} from '../../shared/executor/protocol.ts'
+import { parseAck } from '../../shared/executor/protocol-read.ts'
+import { JUDGED_FRESH_MS } from '../../shared/executor/send-gates.ts'
+import { isLive, isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { headerCallDay } from '../http/account-broker-day.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { getCard } from '../repository/cards.ts'
+import { getDayEnd } from '../repository/day-ends.ts'
+import { applyAck, listAwaitingAnswers, markCancelRefused } from '../repository/executor-orders.ts'
+import { getClosure } from '../repository/plan-closures.ts'
+import { writeCancel, type ExecutorDeps } from './service.ts'
+
+/**
+ * **The executor's pass** (EXEC-1 items 5 and 6) — run by the server's one loop on every tick, at the recorder files'
+ * cadence, whether or not a guard runs. It has no timer of its own (`timer-confinement.test.ts`). Three things, each
+ * only over the orders that are live:
+ *
+ * 1. **The EA's answers, in order.** For each live order, `ack-<login>-<id>-<n>.txt` from `n = last + 1` up: each is
+ *    applied only onto the row whose last is `n − 1`; a missing, partial or malformed file stops the reading of that
+ *    order until a later tick — an answer is never skipped, and none is applied twice. An end (FILLED, REMOVED,
+ *    EXPIRED, REFUSED, WOULD_PLACE) is the last: nothing after it is read.
+ * 2. **A plan closed means its order goes** (E-3): deleted, withdrawn, closed by the broker or marked missed → CANCEL.
+ * 3. **E-6: a red day gate removes them all** — R1's limit, R6 at its max, the mood gate, R9's room below an order's
+ *    risk, his «پایان روز» → one CANCEL_ALL with that reason, once per order. **Silent** (owner, 2026-10-23): no
+ *    `alert_events` row, no toast, no Telegram — the plan card says which rule removed it. A judging older than three
+ *    ticks reads nothing as red: an unread day is not a red one, so nothing is removed on a guess.
+ *
+ * A failure is reported and the rest of the tick goes on; the next tick tries again (a cancel is marked only once its
+ * file is in place, `writeCancel`).
+ */
+export interface ExecutorPass {
+  tick(): void
+}
+
+export function createExecutorPass(deps: ExecutorDeps & { readonly report?: (cause: unknown) => void }): ExecutorPass {
+  const report = deps.report ?? console.error
+
+  function readAnswers(order: ExecutorOrder, at: string): void {
+    for (let n = order.last_ack_n + 1; ; n += 1) {
+      const text = deps.files.read(ackFileOf(order.login, order.id, n))
+      const ack = text === null ? null : parseAck(text)
+      if (ack?.id !== order.id || !applyAck(deps.db, order.id, n, ack, at)) return
+      if (!isLive(ack.status)) return // an end is the last answer: nothing after FILLED, REMOVED, EXPIRED or REFUSED
+    }
+  }
+
+  function readCancelAnswer(order: ExecutorOrder, at: string): void {
+    if (order.cancel_id === null || order.cancel_refusal !== null) return
+    const text = deps.files.read(ackFileOf(order.login, order.cancel_id, 1))
+    const ack = text === null ? null : parseAck(text)
+    if (ack?.id !== order.cancel_id || ack.status !== 'REFUSED' || ack.reason === null) return
+    if ((CANCEL_REFUSAL_CODES as readonly string[]).includes(ack.reason)) markCancelRefused(deps.db, order.cancel_id, ack.reason as CancelRefusalCode, at)
+  }
+
+  function planClosed(order: ExecutorOrder): boolean {
+    if (order.plan_card_id === null) return true // destroyed for good: its row stays, naming no plan (M6)
+    const plan = getCard(deps.db, order.plan_card_id)
+    return plan === null || plan.deleted_at !== null || plan.missed_at !== null || getClosure(deps.db, plan.id) !== null
+  }
+
+  function dayGate(accountId: string, login: number, orders: readonly ExecutorOrder[], instant: Date): void {
+    const account = getAccount(deps.db, accountId)
+    if (account === null) return
+    const today = headerCallDay(deps.db, account, instant)
+    const dayEnded = today !== null && getDayEnd(deps.db, accountId, today) !== null
+    const judged = deps.judgedOf(accountId)
+    const fresh = judged !== null && judged.accountId === accountId && instant.getTime() - judged.atMs <= JUDGED_FRESH_MS
+    const reason = fresh ? redDayGate(judged, dayEnded, orders.map((order) => order.risk_minor)) : dayEnded ? 'DAY_END' : null
+    if (reason !== null) writeCancel(deps, login, orders, reason, 'all')
+  }
+
+  return {
+    tick() {
+      const instant = deps.now()
+      const at = instant.toISOString()
+      for (const order of listAwaitingAnswers(deps.db)) {
+        try {
+          readAnswers(order, at)
+          readCancelAnswer(order, at)
+        } catch (cause: unknown) {
+          report(cause)
+        }
+      }
+      // Live inside their window, and not yet cancelled. A SENT one is skipped by `writeCancel` until its PLACED answer (M2).
+      const live = listAwaitingAnswers(deps.db).filter((order) => order.cancel_id === null && isLiveAt(order, instant.getTime()))
+      for (const order of live) {
+        try {
+          if (planClosed(order)) writeCancel(deps, order.login, [order], 'PLAN_CLOSED', 'one')
+        } catch (cause: unknown) {
+          report(cause)
+        }
+      }
+      const byAccount = new Map<string, ExecutorOrder[]>()
+      for (const order of listAwaitingAnswers(deps.db).filter((one) => one.cancel_id === null && isLiveAt(one, instant.getTime()))) {
+        byAccount.set(`${order.account_id}|${String(order.login)}`, [...(byAccount.get(`${order.account_id}|${String(order.login)}`) ?? []), order])
+      }
+      for (const [key, orders] of byAccount) {
+        const [accountId = '', login = '0'] = key.split('|')
+        try {
+          dayGate(accountId, Number(login), orders, instant)
+        } catch (cause: unknown) {
+          report(cause)
+        }
+      }
+    },
+  }
+}
