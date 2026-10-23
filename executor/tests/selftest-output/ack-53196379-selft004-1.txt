@@ -1,0 +1,6 @@
+v=1
+id=selft004
+status=REFUSED
+reason=WRONG_LOGIN
+at_broker=2026-10-23T14:59:58
+end=1

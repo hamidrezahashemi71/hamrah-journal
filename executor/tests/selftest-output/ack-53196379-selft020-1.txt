@@ -1,0 +1,11 @@
+v=1
+id=selft020
+status=WOULD_PLACE
+type=BUY_LIMIT
+price=4021.58
+sl=4019.58
+tp=4025.58
+lots=0.01
+code=0
+at_broker=2026-10-23T14:59:58
+end=1

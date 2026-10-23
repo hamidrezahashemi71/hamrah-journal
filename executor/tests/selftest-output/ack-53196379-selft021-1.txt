@@ -1,0 +1,11 @@
+v=1
+id=selft021
+status=WOULD_PLACE
+type=BUY_STOP
+price=4027.58
+sl=4025.58
+tp=4031.58
+lots=0.01
+code=0
+at_broker=2026-10-23T14:59:58
+end=1

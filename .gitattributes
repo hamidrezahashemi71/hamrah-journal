@@ -3,3 +3,7 @@
 /scripts/*.cmd text eol=crlf
 /scripts/*.vbs text eol=crlf
 /scripts/*.ps1 text eol=crlf
+
+# The executor self-test output is evidence of the bytes the EA wrote on his terminal (LF): never convert it, or a
+# CRLF checkout turns `PASS` into `PASS\r` and selftest-output.integration.test.ts goes red on a correct run.
+/executor/tests/selftest-output/** -text

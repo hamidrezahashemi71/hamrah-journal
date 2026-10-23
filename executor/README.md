@@ -153,3 +153,19 @@ order on purpose. A `WOULD_PLACE` case that fails with `SEND_FAILED` and a retco
 
 **Only after all six PASS** may Mode be set to LIVE for real-size plans, and FeneFX must first have confirmed that an
 order-placing EA is allowed on 96440 (spec E-7). Any failure comes back as a ruling; nothing is worked around.
+
+## Verification log
+
+**2026-10-23 — owner, demo FeneFX Trial 96440 (MT5 login 53196379), Mode = DRY_RUN, EA on XAUUSD M1, Token set.**
+
+- **Compile:** 0 errors (the core moved to `MQL5\Include\HamrahJournal\`).
+- **Self-test:** `23 cases, 0 failed` (15:29 broker). Output committed in `executor/tests/selftest-output/`;
+  `shared/executor/selftest-output.integration.test.ts` reads it in `pnpm verify`.
+- **V1 — PASS.** `kpp7hnp5 WOULD_PLACE` in Experts; the card said «آزمایشی: گذاشته می‌شود — چیزی در متاتریدر نیست»;
+  the Trade tab stayed empty.
+- **V2-a (`TOO_CLOSE`) — N/A live.** The broker's Stops level is 0 for XAUUSD and the price moves faster than the send;
+  covered by the self-test case `too-close` (PASS).
+- **V2-b (`LOTS_ABOVE_MAX`) — PASS.** `xti1hvoj REFUSED LOTS_ABOVE_MAX` (0.21 lots).
+- **V2-c (`STALE`) — PASS.** Refused on the journal side, on the card; no Experts line by design (the EA was detached).
+- **V3–V6 — NOT RUN.** Blocked until FeneFX confirms an order-placing EA is allowed on 96440 (spec E-7).
+  Mode stays DRY_RUN.

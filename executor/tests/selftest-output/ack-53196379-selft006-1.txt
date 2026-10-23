@@ -1,0 +1,6 @@
+v=1
+id=selft006
+status=REFUSED
+reason=DUPLICATE_ID
+at_broker=2026-10-23T14:59:58
+end=1
