@@ -29,14 +29,18 @@ export interface Simulator {
 export const SIM_LOGIN = 10_000_001
 /** Wednesday 12 March 2025 — winter, so FeneFX's clock is UTC+2. */
 export const SIM_DAY = '2025-03-12'
+/** Thursday, the next day (SIM-2): «روز بعد» lands on it — a day the first test's mood has not ended (R29). */
+export const SIM_NEXT_DAY = '2025-03-13'
 const OFFSET_MINUTES = 120
 
-/** Four hours of bars from 01:05, gently moving, every minute present. */
+/** Four hours of bars from 01:05 on each day, gently moving, every minute present. */
 function bars(): BarRow[] {
-  const first = Date.parse(`${SIM_DAY}T01:05:00Z`) / 1000
-  return Array.from({ length: 240 }, (_unused, minute) => {
-    const open = 290_000 + (minute % 20) * 10
-    return { time: first + minute * 60, open, high: open + 60, low: open - 40, close: open + 10, spread: 16 }
+  return [SIM_DAY, SIM_NEXT_DAY].flatMap((day) => {
+    const first = Date.parse(`${day}T01:05:00Z`) / 1000
+    return Array.from({ length: 240 }, (_unused, minute): BarRow => {
+      const open = 290_000 + (minute % 20) * 10
+      return { time: first + minute * 60, open, high: open + 60, low: open - 40, close: open + 10, spread: 16 }
+    })
   })
 }
 

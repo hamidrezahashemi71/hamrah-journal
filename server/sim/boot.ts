@@ -6,6 +6,8 @@ import type { Db } from '../db/connection.ts'
 import { createExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { mountSim, type SimRouteDeps } from './routes.ts'
+import { localDay } from '../../shared/time.ts'
+import { currentClock } from './sim-time.ts'
 import { ensureSimAccount } from './sim-account.ts'
 
 /**
@@ -18,8 +20,13 @@ import { ensureSimAccount } from './sim-account.ts'
  *    can be sent at once — the replay's double of the EA reads the same file (`pnpm sim` passes its path). His
  *    journal's token is in his data root and is never read here.
  * 3. Its clock and its page (D-735).
+ *
+ * It hands back what the rest of the start needs of the simulator: its slippage for the exports (SIM-F6, D-749) — the
+ * replay's setting now, said only of the day being played (this journal's today, on the played clock). Another day's
+ * fills may have run at another setting, and an empty cell is honest where a number would not be
+ * (data-integrity-reviewer, SIM-2b).
  */
-export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db; readonly terminal: TerminalSource; readonly secretsRoot: string }): Promise<void> {
+export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db; readonly terminal: TerminalSource; readonly secretsRoot: string }): Promise<{ slippagePoints: (day: string) => number | null }> {
   const tokens = createExecutorTokenStore(deps.secretsRoot)
   if (tokens.read() === null) tokens.write(crypto.randomBytes(24).toString('base64url'))
   try {
@@ -30,4 +37,5 @@ export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db
     process.exit(1)
   }
   mountSim(app, deps)
+  return { slippagePoints: (day) => (day === localDay() ? currentClock().slippage_points : null) }
 }

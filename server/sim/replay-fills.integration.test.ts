@@ -29,6 +29,8 @@ from hamrah_sim_replay.book import Book
 from hamrah_sim_replay.fills import apply_bar, expire_until
 s = json.load(sys.stdin)
 book = Book("XAUUSD", 2, 10000, 1_000_000)
+for p in s.get("positions", []):
+    book.market(p["side"] == "BUY", p.get("lots", 10), p["price"], p["sl"], p["tp"], p["opened"])
 for n, o in enumerate(s["orders"]):
     book.place("req%05d" % n, o["side"] == "BUY", o["type"], o["price"], o["sl"], o["tp"], o.get("lots", 10), o.get("setup", 0), o.get("expiry", 2_000_000_000))
 happened = []
@@ -43,8 +45,10 @@ print(json.dumps({
 }))
 `
 
-function play(orders: readonly Order[], bars: readonly Bar[], options: { slippage?: number; fallback?: number; until?: number } = {}): Outcome {
-  const input = JSON.stringify({ orders, bars, slippage: options.slippage ?? 0, fallback: options.fallback ?? 20, until: options.until ?? 0 })
+interface Opened { readonly side: 'BUY' | 'SELL'; readonly price: number; readonly sl: number; readonly tp: number; readonly opened: number }
+
+function play(orders: readonly Order[], bars: readonly Bar[], options: { slippage?: number; fallback?: number; until?: number; positions?: readonly Opened[] } = {}): Outcome {
+  const input = JSON.stringify({ orders, bars, slippage: options.slippage ?? 0, fallback: options.fallback ?? 20, until: options.until ?? 0, positions: options.positions ?? [] })
   const run = spawnSync(replayPython(), ['-I', '-c', HARNESS, join(ROOT, 'sim', 'replay')], { input, encoding: 'utf8', windowsHide: true })
   expect(run.stderr).toBe('')
   return JSON.parse(run.stdout) as Outcome
@@ -114,6 +118,14 @@ describe('exits by first touch, the stop first (SIM-F4)', () => {
     const waits = play([buy], [bar(0, 402_100, 404_100, 401_900, 404_000)])
     expect(kinds(waits)).toEqual(['FILLED'])
     expect(waits.positions).toBe(1)
+  })
+
+  it('a trade opened by hand in the middle of a minute meets that minute’s bar — on its stop alone (data-integrity-reviewer, SIM-2b)', () => {
+    for (const second of [0, 30]) {
+      const opened = { side: 'BUY', price: 290_000, sl: 289_900, tp: 290_050, opened: 1000 * M + second } as const
+      const out = play([], [bar(0, 290_000, 290_100, 289_800, 290_000)], { positions: [opened] })
+      expect(out.deals.at(-1), `+${String(second)} s`).toMatchObject({ entry: 1, price: 289_900, reason: 4 })
+    }
   })
 
   it('a SELL closes on the ask: its stop when the ask’s high reaches it', () => {

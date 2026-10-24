@@ -252,6 +252,7 @@ describe('the built page', () => {
       await running.ready
       expect(await (await fetch(`http://127.0.0.1:${String(port)}/`)).text()).toBe(PAGE)
       expect((await fetch(`http://127.0.0.1:${String(port)}/api/sim/clock`)).status).toBe(404)
+      expect((await fetch(`http://127.0.0.1:${String(port)}/api/sim/trade`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"side":"BUY","lots_hundredths":1,"sl_scaled":0,"tp_scaled":0}' })).status).toBe(404)
       expect(await (await fetch(`http://127.0.0.1:${String(port)}/api/health`)).json()).toMatchObject({ instance: 'WORK' })
     } finally {
       running.child.kill()

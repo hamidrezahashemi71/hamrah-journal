@@ -6,6 +6,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Button, ChipGroup } from '../../design/index.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { useFollowClockDay } from './followClockDay.ts'
+import { ManualTrade } from './ManualTrade.tsx'
 import { controlSim, usePlayedT, useSimClock } from './simClock.ts'
 import { SIM_WORDS } from './locale/index.ts'
 import styles from './TransportBar.module.css'
@@ -69,6 +70,8 @@ function Bar({ clock }: { readonly clock: SimClock }) {
           {clock.symbol} {words.quote(formatScaled(quote.bid_scaled, quote.price_scale), formatScaled(quote.ask_scaled, quote.price_scale))}
         </span>
       )}
+      <span className={styles.slippage} data-sim-slippage={clock.slippage_points} dir="ltr">{words.slippage(String(clock.slippage_points))}</span>
+      <ManualTrade clock={clock} />
       <span className={styles.controls}>
         <Button size="sm" variant={playing ? 'secondary' : 'primary'} disabled={busy} data-sim-op={playing ? 'pause' : 'play'}
           onClick={() => { run({ op: playing ? 'pause' : 'play' }) }}>

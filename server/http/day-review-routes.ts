@@ -44,6 +44,8 @@ export interface DayReviewDeps {
   readonly calendar?: CalendarSource | undefined
   /** His journal or the simulator's: the exports' `mode` (SIM-D3). WORK when absent. */
   readonly mode?: JournalInstance | undefined
+  /** The simulator's slippage, for the exports (SIM-F6, D-749); absent in his journal. */
+  readonly slippagePoints?: ((day: string) => number | null) | undefined
 }
 
 /**
@@ -62,7 +64,7 @@ export interface DayReviewDeps {
  *
  * A refused gate is a 409 carrying the reason, never a 500 and never a silent nothing.
  */
-export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exportRoot, openFolder, calendar, mode }: DayReviewDeps) {
+export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exportRoot, openFolder, calendar, mode, slippagePoints }: DayReviewDeps) {
   const stamp = (): string => nowIsoWithOffset(now())
   const notFound = { error: 'not found' } as const
   const where = zValidator('param', z.strictObject({ id: IdSchema, day: LocalDaySchema }))
@@ -79,7 +81,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
     return dayFacts(readDayReviewInput(db, accountId, day, account === null ? UNKNOWN_NEWS_DAY : newsDayOf(db, calendar, account, day)))
   }
   /** The review as it now stands, with its day's AI package written again. A failed export is said beside it, never thrown. */
-  const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode }, account, day, day) })
+  const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }, account, day, day) })
 
   const snapshotNow = (review: DayReview, gate: Extract<ReviewGate, { offered: true }>): DayReviewSnapshot => ({
     id: newId(), review_id: review.id, taken_at: stamp(), app_commit: commit,
@@ -157,7 +159,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       const account = getAccount(db, c.req.param('id'))
       if (account === null) return c.json(notFound, 404)
       const { from, to } = c.req.valid('json')
-      return c.json(exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode }, account, from, to))
+      return c.json(exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }, account, from, to))
     })
 
     .post('/accounts/:id/open-folder', zValidator('json', OpenFolderSchema), (c) => {

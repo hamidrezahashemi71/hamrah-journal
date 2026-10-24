@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 
 import { brokerUnix, type BarRow } from '../test-support/bar-day.ts'
@@ -75,5 +78,10 @@ describe('a SIM account with the firm’s limits', () => {
     expect(await missedAt(never.id)).toBeNull()
     await sim.send('POST', `/api/cards/${never.id}/missed`)
     expect(await missedAt(never.id)).not.toBeNull()
+
+    // Yesterday's export, re-read today: its fills' slippage is not this run's to say, so the cell is empty (D-749).
+    const exported = await sim.send<{ written: string[] }>('POST', `/api/day-review/accounts/${accountId}/export`, { from: DAY, to: DAY })
+    const csv = readFileSync(join(sim.exportRoot, exported.written[0] ?? '', 'trades.csv'), 'utf8').replace(String.fromCharCode(0xfeff), '').trim().split(String.fromCharCode(13, 10))
+    expect(csv[1]?.split(',').at(-1)).toBe('')
   }, 240_000)
 })

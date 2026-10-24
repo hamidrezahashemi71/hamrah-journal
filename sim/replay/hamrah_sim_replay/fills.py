@@ -21,6 +21,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 from .bar_file import Bar
+from .market import MINUTE
 from .book import EXPIRED, REASON_SL, REASON_TP, Book, Pending, Position
 
 
@@ -76,9 +77,11 @@ def apply_bar(book: Book, bar: Bar, spread: int, slippage: int) -> list[Happened
             opened_here.add(position.ticket)
             happened.append(Happened("FILLED", pending.request_id, pending.ticket, position.ticket, bar.time))
     for position in sorted(book.positions.values(), key=lambda p: p.ticket):
-        if position.opened > bar.time:
-            continue
-        out = _exit(position, bar, spread, stop_only=position.ticket in opened_here or position.opened == bar.time)
+        if position.opened >= bar.time + MINUTE:
+            continue  # opened after this bar closed
+        # Opened in this bar - filled here, or by hand at any second of it: its stop alone (data-integrity-reviewer, SIM-2b).
+        within = bar.time <= position.opened < bar.time + MINUTE
+        out = _exit(position, bar, spread, stop_only=position.ticket in opened_here or within)
         if out is not None:
             level, reason = out
             book.close(position, against(not position.buy, level, slippage), bar.time, reason)

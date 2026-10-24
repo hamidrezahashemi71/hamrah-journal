@@ -193,6 +193,11 @@ never the real Common folder):
     the simulated clock, at 30× and in whole minutes, every request would be stale.
   - A day's end is a broker's: pending orders live to their expiry or E-6's cancel, positions carry over. A plan with
     an order keeps its ticket and is not swept (D-708, unchanged); «از دست رفت» is his press.
+  - **The manual trade (SIM-2b, D-748)**: `POST /sim/trade` on the replay — a market order at T's ask (BUY) or bid
+    (SELL) ± slippage, with a stop and a target or none, refused as a terminal would; no request, no answer, so the
+    journal records it «دستی». The SIM journal passes it through `/api/sim/trade`, which exists only in SIM.
+  - **Slippage is reported** on `/sim/clock` (`slippage_points`), on the transport bar, and in `trades.csv`'s last column
+    `slippage_points` (D-749) — empty in his journal's rows.
   - **The clock does not go back** once the account has traded (a 400): history cannot be un-traded. A restarted replay
     starts a fresh book on the same folder, so an order it had answered PLACED is answered REMOVED (D-746).
 

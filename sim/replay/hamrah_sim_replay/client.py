@@ -97,6 +97,10 @@ class ReplayClient(Mt5Client):
     def terminal_log(self, account: int, date: str) -> dict[str, Any]:
         return {"state": "absent"}
 
+    def trade(self, request: Any) -> dict[str, Any]:
+        """The manual trade (SIM-2b), at the instant the request is answered - the book brought to it first."""
+        return self._at(lambda t: self._market.trade(t, request))
+
     def settle(self) -> None:
         """Brings the fake recorder's files to the clock now, after a control moved it, before the control answers."""
         self._at(lambda t: {})

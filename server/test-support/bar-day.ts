@@ -47,14 +47,14 @@ export interface BarDay {
   remove(): void
 }
 
-export function writeBarDay(rows: readonly BarRow[], day: string, options: { spreadFallback?: number; offsetMinutes?: number } = {}): BarDay {
+export function writeBarDay(rows: readonly BarRow[], day: string, options: { spreadFallback?: number; offsetMinutes?: number; slippagePoints?: number } = {}): BarDay {
   const folder = mkdtempSync(join(tmpdir(), 'hamrah-sim-day-'))
   const bars = join(folder, 'XAUUSD_M1.csv')
   writeFileSync(bars, exportText(rows), 'ascii')
   const config = join(folder, 'sim-replay.json')
   writeFileSync(config, JSON.stringify({
     v: 1, bars, day, broker_offset_minutes: options.offsetMinutes ?? 180, spread_points_fallback: options.spreadFallback ?? 25,
-    account: SIM_ACCOUNT, symbol: SIM_SYMBOL,
+    account: SIM_ACCOUNT, symbol: SIM_SYMBOL, ...(options.slippagePoints === undefined ? {} : { slippage_points: options.slippagePoints }),
   }))
   return { config, folder, remove: () => { rmSync(folder, { recursive: true, force: true }) } }
 }

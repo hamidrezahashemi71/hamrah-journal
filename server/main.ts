@@ -156,7 +156,7 @@ const app = createApp({
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
 const terminal = createTerminalSource(CONNECTOR_URL)
 // The simulator's practice account (D-741), its clock and its page (D-735) — imported only here, so his journal never loads them.
-if (INSTANCE === 'SIM') await (await import('./sim/boot.ts')).startSim(app, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT })
+const SIM = INSTANCE === 'SIM' ? await (await import('./sim/boot.ts')).startSim(app, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT }) : null
 const stopFiles = createStopFileSource(CONNECTOR_URL)
 // The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2): asked for only after a sync or a recording wrote a close.
 const bars = createBarsSource(CONNECTOR_URL)
@@ -172,7 +172,7 @@ const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(pr
 const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, telegramStore: INSTANCE === 'SIM' ? TELEGRAM_OFF : undefined, commissionFree: INSTANCE === 'SIM' })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
-mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar, mode: INSTANCE })
+mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar, mode: INSTANCE, slippagePoints: SIM?.slippagePoints })
 
 if (CLIENT_ROOT !== null) serveClient(app, CLIENT_ROOT)
 

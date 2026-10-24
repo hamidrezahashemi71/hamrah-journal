@@ -101,6 +101,9 @@ class Market(Protocol):
 
     def position_profit(self, ticket: int, t: int) -> int: ...
 
+    def trade(self, t: int, request: Any) -> dict[str, Any]:
+        """The manual trade (SIM-2b): a market order at T's quote, or `{"error": ...}` saying why not."""
+
 
 class NoTrading:
     """What a market with no account answers: nothing ordered, nothing to bring forward (SIM-1's, a recording's)."""
@@ -118,6 +121,9 @@ class NoTrading:
 
     def position_profit(self, ticket: int, t: int) -> int:
         raise KeyError(ticket)
+
+    def trade(self, t: int, request: Any) -> dict[str, Any]:
+        return {"error": "this replay has no account to trade (a recording)"}
 
 
 class BarFileMarket(NoTrading):

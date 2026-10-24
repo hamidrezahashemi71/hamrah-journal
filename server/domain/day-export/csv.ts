@@ -25,6 +25,7 @@ export const CSV_COLUMNS = [
   'entry_type', 'exit_reason', // GREEN-3 (D-688): its plan's entry type, why its results closed (his, else MetaTrader's)
   'entry_source', // EXEC-1 (D-710): PLAN_EXECUTOR or MANUAL — empty when not known — appended likewise (C6)
   'mode', // SIM-1 (SIM-D3, D-738): WORK, or SIM for a simulated day — a new column, never a renamed one (C6)
+  'slippage_points', // SIM-2b (SIM-F6, D-749): the points every simulated fill and exit was moved against him; empty in WORK
 ] as const
 
 /** One position of the day, with everything the row is written from. */
@@ -55,8 +56,8 @@ export interface CsvTrade {
  * stop when set has no R. Money has no thousands separator and no currency in the cell; the currency has its own
  * column. Nothing here is a float: each cell is an integer printed at its scale.
  */
-export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups: readonly Setup[], mode: JournalInstance = 'WORK'): string {
-  const rows = trades.map((trade) => [...rowOf(trade, currency, setups), mode])
+export function tradesCsv(trades: readonly CsvTrade[], currency: string, setups: readonly Setup[], mode: JournalInstance = 'WORK', slippagePoints: number | null = null): string {
+  const rows = trades.map((trade) => [...rowOf(trade, currency, setups), mode, slippagePoints === null ? '' : String(slippagePoints)])
   return BOM + [CSV_COLUMNS, ...rows].map((cells) => cells.map(cell).join(',')).join('\r\n') + '\r\n'
 }
 

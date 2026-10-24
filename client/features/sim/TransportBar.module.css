@@ -64,6 +64,34 @@
   font-variant-numeric: tabular-nums;
 }
 
+.slippage {
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* «معاملهٔ دستی» (SIM-2b): folded behind its button; open, one more row of the bar — boxes, Buy, Sell, the answer. */
+.manual {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.box {
+  inline-size: 6rem;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.said {
+  color: var(--text-secondary);
+}
+
 .controls {
   display: inline-flex;
   flex-wrap: wrap;

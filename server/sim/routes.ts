@@ -5,6 +5,7 @@ import { zValidator } from '@hono/zod-validator'
 import type { Hono } from 'hono'
 
 import { SIM_CLOCK_API, SimClockOpSchema, SimClockSchema, type SimClock } from '../../shared/sim/clock.ts'
+import { SIM_TRADE_API, SimTradeAnswerSchema, SimTradeSchema } from '../../shared/sim/trade.ts'
 import { BROWSER_CLOCK_PATH, browserClockScript, withBrowserClock } from './browser-clock.ts'
 import { followClock } from './sim-time.ts'
 
@@ -16,6 +17,7 @@ import { followClock } from './sim-time.ts'
  *   is what this process's clock (`followClock`) and the page's then follow. A replay that does not answer is a 502
  *   with `refused: 'replay'`, said in the transport bar.
  * - `GET /api/sim/browser-clock.js`: the page's clock (`browser-clock.ts`).
+ * - `POST /api/sim/trade`: the manual trade (SIM-2b, D-748), passed to the replay as it is; its refusal comes back a 400.
  * - The built page (`pnpm sim` serves `dist/`, as WORK does) with that script's tag first in its head. Registered
  *   before `serveClient`, so the page is answered here and every other file there; WORK's page is the file itself.
  */
@@ -47,6 +49,20 @@ export function mountSim(app: Hono, { connectorUrl, clientRoot }: SimRouteDeps):
   app.post(SIM_CLOCK_API, zValidator('json', SimClockOpSchema), async (c) => {
     const clock = await replayClock({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c.req.valid('json')) })
     return clock === null ? c.json({ refused: 'replay' } as const, 502) : c.json(clock)
+  })
+
+  // The manual trade (SIM-2b, D-748): passed through as it is — the replay judges it, this journal places nothing.
+  app.post(SIM_TRADE_API, zValidator('json', SimTradeSchema), async (c) => {
+    try {
+      const response = await fetch(`${connectorUrl.replace(/\/+$/, '')}/sim/trade`, {
+        method: 'POST', redirect: 'error', signal: AbortSignal.timeout(REPLAY_TIMEOUT_MS),
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(c.req.valid('json')),
+      })
+      const answer = SimTradeAnswerSchema.parse(await response.json())
+      return c.json(answer, answer.ok ? 200 : 400)
+    } catch {
+      return c.json({ refused: 'replay' } as const, 502)
+    }
   })
 
   const script = browserClockScript()

@@ -23,7 +23,7 @@ from .book import CANCELED, Book
 from .ea_files import Ack, order_ack
 from .ea_rules import RETCODE_DONE, Config, State, Symbol, broker_text, check_cancel, check_place
 from .executor import ExecFolder, Taken
-from .fills import Happened, apply_bar, expire_until
+from .fills import Happened, against, apply_bar, expire_until
 from .market import MINUTE, AccountState, BarFileMarket, Quote, SymbolSpec, TerminalState, WireBar
 
 HEADER = "#hamrah-events v1"
@@ -197,6 +197,34 @@ class SimWorld:
             code = str(RETCODE_DONE)
         if cancel_id:
             self._exec.answer(Ack(id=cancel_id, status="REMOVED", at_broker=at, code=code))
+
+    # --- the manual trade (SIM-2b, D-748) ----------------------------------------------------------------------------
+    def trade(self, t: int, request: Any) -> dict[str, Any]:
+        """«معاملهٔ دستی»: a market BUY at T's ask or SELL at its bid, moved by the slippage against him, with the stop
+        and target he gave (0 = none). No request file and no EA: the journal sees a position the executor never
+        filled - «دستی», as a trade he placed by hand in MetaTrader is. Refused, with its reason, as a terminal would."""
+        keys = {"side", "lots_hundredths", "sl_scaled", "tp_scaled"}
+        if not isinstance(request, dict) or set(request) != keys or request["side"] not in ("BUY", "SELL") \
+                or any(type(request[key]) is not int or request[key] < 0 for key in keys - {"side"}):
+            return {"error": f"a manual trade is exactly {sorted(keys)}: side BUY or SELL, whole numbers 0 or more"}
+        spec = self._spec
+        lots, sl, tp = request["lots_hundredths"], request["sl_scaled"], request["tp_scaled"]
+        if lots < spec.min_lot or lots > spec.max_lot or lots % spec.lot_step != 0:
+            return {"error": f"{lots} hundredths is not a volume {spec.name} takes (min {spec.min_lot}, max {spec.max_lot}, step {spec.lot_step})"}
+        bid, ask = self._quote(t)
+        if bid is None or ask is None or not self._market.is_live(spec.name, t):
+            return {"error": "the market is closed at this minute: no bar is forming"}
+        buy = request["side"] == "BUY"
+        price = against(buy, ask if buy else bid, self.slippage_points)
+        # Judged where they will trigger, as a terminal judges them: a BUY closes on the bid, a SELL on the ask - a level
+        # inside the spread would be hit at once (data-integrity-reviewer, SIM-2b).
+        mark = bid if buy else ask
+        if sl != 0 and (sl >= mark if buy else sl <= mark):
+            return {"error": "the stop is on the wrong side of the price"}
+        if tp != 0 and (tp <= mark if buy else tp >= mark):
+            return {"error": "the target is on the wrong side of the price"}
+        position = self.book.market(buy, lots, price, sl, tp, t)
+        return {"ok": True, "position": position.ticket, "price_scaled": price}
 
     # --- what the terminal reads -----------------------------------------------------------------------------------
     def rows(self) -> dict[str, Any]:

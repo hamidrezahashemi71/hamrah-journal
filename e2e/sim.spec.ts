@@ -4,8 +4,9 @@ import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
+import { unfoldAll } from './helpers.ts'
 import { goldPlan } from './journal-api.ts'
-import { SIM_DAY, SIM_LOGIN, startSimulator, type Simulator } from './sim-harness.ts'
+import { SIM_DAY, SIM_LOGIN, SIM_NEXT_DAY, startSimulator, type Simulator } from './sim-harness.ts'
 
 /**
  * **The simulator, end to end** (SIM-1's one e2e): his journal started a second time on a played day — a real replay,
@@ -100,4 +101,56 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   await bar.locator('[data-sim-op="pause"]').click()
   const quote = (await (await page.request.get(api(`/api/terminal/quote/XAUUSD?account=${accountId}`))).json()) as { state: string }
   expect(quote.state).toBe('present')
+})
+
+test('a plan sent from its card is PLACED, FILLED and closed by the replay; a manual Buy from the bar is a #trade «دستی» (SIM-2)', async ({ page }) => {
+  test.setTimeout(240_000)
+  await english(page)
+  const accounts = (await (await page.request.get(api('/api/accounts'))).json()) as { id: string }[]
+  const accountId = accounts[0]?.id ?? ''
+  // «اجرای پلن از ژورنال» on, as he turns it on in Settings → «Account».
+  expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, stale_plans: 'ASK' } })).ok()).toBe(true)
+  // The next day: the first test's mood ended the played day (R29), and S6 rightly refuses a send on it.
+  await page.goto(`${sim.web}/`)
+  const bar = page.locator('[data-sim-bar]')
+  await bar.locator('[data-sim-op="next_day"]').click()
+  await expect(bar.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`)).toBeVisible()
+  await expect(page).toHaveURL(new RegExp(`day=${SIM_NEXT_DAY}`)) // the page follows its clock's day (F3)
+
+  // A BUY_LIMIT under the lows of each twenty minutes (2899.60 bid, 2899.76 ask), its target over the highs.
+  const plan = await page.request.post(api('/api/cards'), {
+    data: { account_id: accountId, kind: 'PLAN', day: SIM_NEXT_DAY, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 289_980, stop_price_scaled: 289_800, target_price_scaled: 290_180, volume_lots_hundredths: 10, risk_pct_bp: 10, risk_input_mode: 'PERCENT' },
+  })
+  expect(plan.status(), await plan.text()).toBe(201)
+  const planId = ((await plan.json()) as { id: string }).id
+
+  // The guard judges the new day on its next tick; his dialog reads the gates once, when it opens.
+  await expect.poll(async () => ((await (await page.request.get(api(`/api/executor/plans/${planId}/preflight`))).json()) as { verdict: { sendable: boolean } }).verdict.sendable, { timeout: 60_000 }).toBe(true)
+  await page.reload()
+  await unfoldAll(page)
+  await expect(bar.locator('[data-sim-slippage="0"]')).toHaveText('Slippage 0 pt')
+  // His own button and dialog, on this plan's card, every gate ✓ once the guard has judged the played day.
+  await page.locator(`[data-card-id="${planId}"] [data-executor-send]`).click()
+  await expect(page.getByRole('dialog').locator('[data-executor-confirm]')).toBeEnabled({ timeout: 30_000 })
+  await page.getByRole('dialog').locator('[data-executor-confirm]').click()
+  await expect(page.locator('[data-executor-status="PLACED"]')).toBeVisible({ timeout: 30_000 })
+
+  await bar.locator('[data-chip="30"]').click()
+  await bar.locator('[data-sim-op="play"]').click()
+  await expect(page.locator('[data-executor-status="FILLED"]')).toBeVisible({ timeout: 90_000 })
+  await expect.poll(async () => {
+    const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: { kind: string }[] }
+    return day.cards.map((card) => card.kind).filter((which) => which === 'RESULT').length
+  }, { timeout: 120_000 }).toBeGreaterThan(0)
+  await bar.locator('[data-sim-op="pause"]').click()
+
+  // «معاملهٔ دستی»: 0.01 lot, no stop, no target — opened at the ask, and recorded as a trade of his hand.
+  await bar.locator('[data-sim-manual-open]').click()
+  await bar.locator('[data-sim-manual="lots"]').fill('0.01')
+  await bar.locator('[data-sim-manual-side="BUY"]').click()
+  await expect(bar.locator('[data-sim-manual-said="opened"]')).toContainText(/^Buy 0\.01 at \d+\.\d{2}$/)
+  await expect.poll(async () => {
+    const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: { kind: string }[] }
+    return day.cards.map((card) => card.kind).filter((which) => which === 'TRADE').length
+  }, { timeout: 60_000 }).toBe(2)
 })

@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 
 import { clockAt, SIM_CLOCK_API, SimClockSchema, type SimClock, type SimClockOp } from '../../../shared/sim/clock.ts'
+import { SIM_TRADE_API, SimTradeAnswerSchema, type SimTrade, type SimTradeAnswer } from '../../../shared/sim/trade.ts'
 
 /**
  * **What the page knows of the simulator: only what its clock says** (SIM-1, D-735). The SIM journal's page loads
@@ -56,4 +57,12 @@ export function usePlayedT(clock: SimClock): number {
     return () => { window.clearInterval(timer) }
   }, [playing])
   return Math.max(clock.t, clockAt(clock.anchor, playing ? Math.max(wallMs, realNowMs()) : wallMs))
+}
+
+/** The manual trade (SIM-2b, D-748), through this journal to the replay: its answer, or null when the replay is not there. */
+export async function tradeSim(trade: SimTrade): Promise<SimTradeAnswer | null> {
+  const response = await fetch(SIM_TRADE_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(trade) })
+  if (response.status === 502) return null
+  const answer = SimTradeAnswerSchema.safeParse(await response.json())
+  return answer.success ? answer.data : { ok: false, error: `HTTP ${String(response.status)}` }
 }

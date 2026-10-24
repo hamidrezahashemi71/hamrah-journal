@@ -3311,3 +3311,25 @@ that says the clock plays has no words (the play / pause button already says whi
 | `quote` | the transport bar, after the clock: the played symbol, then its quote at the played minute | XAUUSD Bid 4093.73 · Ask 4094.13 | XAUUSD Bid 4093.73 · Ask 4094.13 |
 
 **Q1 — `Bid` and `Ask` Latin in both languages**, as §56's ruling for the calculator's line («متاتریدر: Bid … · Ask …»).
+
+## 85. The simulator's manual trade and its slippage (SIM-2b, D-748, D-749) — **PROPOSED, for the owner's ruling**
+
+In `client/features/sim/locale/{en,fa}.ts`, shown only in the simulator's transport bar. Figures stay Latin (UX rule 5).
+A refusal's reason is the replay's own sentence (English, as a terminal's journal line is); the line around it is the
+copy layer's.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `slippage` | the transport bar, after the quote — every simulated fill and exit moves by it against him (SIM-F6) | Slippage 0 pt | لغزش 0 پوینت |
+| `manual.open` | the bar's button that unfolds the control | Manual trade | معاملهٔ دستی |
+| `manual.lots` · `manual.sl` · `manual.tp` | the three boxes (their names read aloud, and their placeholders) | Lots · Stop · Target | حجم · حد ضرر · حد سود |
+| `manual.buy` · `manual.sell` | the two buttons | Buy · Sell | خرید · فروش |
+| `manual.close` | folds the control away | Close | بستن |
+| `manual.opened` | after a trade: the side, the lots, the price it opened at | Buy 0.01 at 2900.16 | خرید 0.01 در 2900.16 |
+| `manual.refused` | the replay refused it, and why | Refused: the stop is on the wrong side of the price | رد شد: … |
+| `manual.bad` | a box that does not read at the symbol's digits | Stop is not a number at this symbol’s digits | حد ضرر با رقم‌های این نماد عدد درستی نیست |
+| `manual.replayDown` | the replay did not answer | the replay is not answering | شبیه‌ساز جواب نمی‌دهد |
+
+**Q1 — «معاملهٔ دستی»**, the brief's own word, and «دستی» as the trade card already says it of a trade not from a plan.
+**Q2 — «لغزش … پوینت»** for slippage in points; «پیپ» would be a different unit on gold.
+

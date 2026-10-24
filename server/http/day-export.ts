@@ -32,6 +32,11 @@ export interface ExportDeps {
   readonly calendar?: CalendarSource | undefined
   /** His journal or the simulator's — `trades.csv`'s `mode` (SIM-D3). WORK when absent. */
   readonly mode?: JournalInstance | undefined
+  /**
+   * The simulator's slippage for a day, for `trades.csv`'s `slippage_points` (SIM-F6, D-749): known only for the day it
+   * is playing — null for any other, whose fills may have run at another setting. Absent in his journal — the cell empty.
+   */
+  readonly slippagePoints?: ((day: string) => number | null) | undefined
 }
 
 /**
@@ -44,7 +49,7 @@ export interface ExportDeps {
  *   day still has its trades, and nothing about it is stored.
  * - Images are copied under the name of their own file; the journal's media folder is only read.
  */
-export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
+export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
   const input = readDayReviewInput(db, account.id, day, newsDayOf(db, calendar, account, day))
   if (input.cards.length === 0) return null
 
@@ -93,7 +98,7 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode }: 
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
     }),
-    csv: tradesCsv(trades, account.currency, input.setups, mode),
+    csv: tradesCsv(trades, account.currency, input.setups, mode, slippagePoints?.(day) ?? null),
     images,
   }, newId())
 }

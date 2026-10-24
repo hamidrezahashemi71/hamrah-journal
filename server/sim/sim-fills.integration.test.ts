@@ -66,9 +66,26 @@ describe('a plan sent in the simulator', () => {
     const csv = fs.readFileSync(path.join(sim.exportRoot, exported.written[0] ?? '', 'trades.csv'), 'utf8').replace(String.fromCharCode(0xfeff), '').trim().split('\r\n')
     const header = (csv[0] ?? '').split(',')
     const row: Record<string, string> = Object.fromEntries((csv[1] ?? '').split(',').map((cell, index) => [header[index] ?? '', cell]))
-    expect(row).toMatchObject({ side: 'LONG', lots: '0.10', entry: '2898.50', avg_exit: '2902.00', net: '35.00', r: '3.50', entry_source: 'PLAN_EXECUTOR', mode: 'SIM' })
+    expect(row).toMatchObject({ side: 'LONG', lots: '0.10', entry: '2898.50', avg_exit: '2902.00', net: '35.00', r: '3.50', entry_source: 'PLAN_EXECUTOR', mode: 'SIM', slippage_points: '0' })
     expect(row.from_plan).not.toBe('')
     expect(row.mfe_r).not.toBe('')
     expect(row.mae_r).not.toBe('')
   }, 240_000)
+
+  it('a manual Buy from the transport bar is a #trade «دستی» — a position the executor never filled (SIM-2b, D-748)', async () => {
+    const [account] = await sim.get<{ id: string }[]>('/api/accounts')
+    const accountId = account?.id ?? ''
+    const opened = await sim.send<{ ok: boolean; price_scaled: number }>('POST', '/api/sim/trade', { side: 'BUY', lots_hundredths: 1, sl_scaled: 289_000, tp_scaled: 0 })
+    expect(opened.ok).toBe(true)
+    await until(
+      async () => (await sim.get<{ cards: { kind: string }[] }>(`/api/accounts/${accountId}/days/${DAY}`)).cards.map((card) => card.kind).filter((which) => which === 'TRADE'),
+      (trades) => trades.length === 2, 'the manual #trade recorded',
+    )
+    const exported = await sim.send<{ written: string[] }>('POST', `/api/day-review/accounts/${accountId}/export`, { from: DAY, to: DAY })
+    const csv = fs.readFileSync(path.join(sim.exportRoot, exported.written[0] ?? '', 'trades.csv'), 'utf8').replace(String.fromCharCode(0xfeff), '').trim().split('\r\n')
+    const header = (csv[0] ?? '').split(',')
+    const rows = csv.slice(1).map((line): Record<string, string> => Object.fromEntries(line.split(',').map((cell, index) => [header[index] ?? '', cell])))
+    expect(rows.map((one) => one.entry_source).sort()).toEqual(['MANUAL', 'PLAN_EXECUTOR'])
+    expect(rows.find((one) => one.entry_source === 'MANUAL')).toMatchObject({ lots: '0.01', state: 'open', mode: 'SIM', slippage_points: '0' })
+  }, 120_000)
 })

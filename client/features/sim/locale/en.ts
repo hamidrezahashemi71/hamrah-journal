@@ -16,6 +16,22 @@ const en = {
   /** `Bid` and `Ask` are MetaTrader's own names, Latin in both languages (§56's ruling, as the calculator's line). */
   quote: (bid: string, ask: string): string => `Bid ${bid} · Ask ${ask}`,
   replayDown: 'The replay is not answering — start the simulator with pnpm sim.',
+  /** SIM-2b (SIM-F6): the points every simulated fill and exit is moved against him — §85, PROPOSED. */
+  slippage: (points: string): string => `Slippage ${points} pt`,
+  /** «معاملهٔ دستی» (SIM-2b, D-748) — §85, PROPOSED. */
+  manual: {
+    open: 'Manual trade',
+    lots: 'Lots',
+    sl: 'Stop',
+    tp: 'Target',
+    buy: 'Buy',
+    sell: 'Sell',
+    close: 'Close',
+    opened: (side: string, lots: string, price: string): string => `${side} ${lots} at ${price}`,
+    refused: (why: string): string => `Refused: ${why}`,
+    bad: (what: string): string => `${what} is not a number at this symbol’s digits`,
+    replayDown: 'the replay is not answering',
+  },
   weekdays: {
     sunday: 'Sunday',
     monday: 'Monday',

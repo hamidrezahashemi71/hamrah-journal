@@ -28,6 +28,7 @@ from .client import ReplayClient
 from .market import Market
 
 CLOCK_PATH = "/sim/clock"
+TRADE_PATH = "/sim/trade"  # the manual trade (SIM-2b, D-748): a simulator control, never the connector's contract
 MAX_BODY = 4096
 
 
@@ -123,6 +124,9 @@ def make_replay_server(client: ReplayClient, clock: Clock, market: Market, offse
                 self._reply(400, {"ok": False, "error": f"a body of 0 to {MAX_BODY} bytes, with its Content-Length"})
                 return
             body = self.rfile.read(length)
+            if urlparse(self.path).path == TRADE_PATH:
+                self._trade(body)
+                return
             if urlparse(self.path).path != CLOCK_PATH:
                 self._reply(404, {"ok": False, "error": f"unknown path {urlparse(self.path).path}"})
                 return
@@ -137,5 +141,17 @@ def make_replay_server(client: ReplayClient, clock: Clock, market: Market, offse
                 return
             client.settle()
             self._reply(200, clock_body(clock, market, offset_minutes))
+
+        def _trade(self, body: bytes) -> None:
+            try:
+                request = json.loads(body)
+            except ValueError:
+                self._reply(400, {"ok": False, "error": "POST /sim/trade needs a JSON body"})
+                return
+            answer = client.trade(request)
+            if "error" in answer:
+                self._reply(400, {"ok": False, "error": answer["error"]})
+                return
+            self._reply(200, answer)
 
     return ThreadingHTTPServer((BIND_HOST, port), ReplayHandler)
