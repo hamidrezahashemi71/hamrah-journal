@@ -5,8 +5,8 @@ base class calls is that terminal - `main.py` checks it before it serves anythin
 
 `Mt5Client` is used as it is. This subclass only:
 
-- **pins one instant per answer**: every request reads the clock once, pins it on the terminal, brings the fake
-  recorder's files to it, and only then lets the real code read - so no answer mixes two instants, and none is
+- **pins one instant per answer**: every request reads the clock once, pins it on the terminal, brings the
+  simulated account and the fake recorder's files to it, and only then lets the real code read - so no answer mixes two instants, and none is
   served from later than the clock it was asked at (SIM-L);
 - gives the terminal-process check, the sleep and the host clock the simulated ones: the terminal is always
   "running", a sleep passes no simulated time, and the host instant is T less the broker's offset;
@@ -62,6 +62,7 @@ class ReplayClient(Mt5Client):
             t = self._clock.now()
             self._pin.t = t
             try:
+                self._market.advance(t)  # the account's orders, fills and answers up to T (SIM-2), before anything reads
                 self._recorder.sync(t)
                 return read(t)
             finally:

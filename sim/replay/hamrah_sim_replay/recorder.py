@@ -87,11 +87,12 @@ def _write_whole(path: Path, data: bytes) -> None:
 
 
 class RecorderLoop:
-    """Keeps the files at T while the clock plays, between requests - the journal reads the folder itself."""
+    """Keeps the files - and since SIM-2 the account (`world.py`) - at T while the clock plays, between requests: the
+    journal reads the folder itself, and an order must fill on its bar whether or not anything asks. `tick` is the
+    client's `settle`, so a pass takes the same lock and the same instant as an answer."""
 
-    def __init__(self, recorder: FakeRecorder, now: Callable[[], int], period_seconds: float = 0.25) -> None:
-        self._recorder = recorder
-        self._now = now
+    def __init__(self, tick: Callable[[], None], period_seconds: float = 0.25) -> None:
+        self._tick = tick
         self._period = period_seconds
         self._stop = threading.Event()
         self._thread = threading.Thread(target=self._run, name="fake-recorder", daemon=True)
@@ -105,6 +106,6 @@ class RecorderLoop:
     def _run(self) -> None:
         while not self._stop.wait(self._period):
             try:
-                self._recorder.sync(self._now())
+                self._tick()
             except OSError as exc:  # said, not swallowed: a recorder that stops writing is a recorder the journal sees go silent
                 print(f"fake recorder: {exc}", flush=True)

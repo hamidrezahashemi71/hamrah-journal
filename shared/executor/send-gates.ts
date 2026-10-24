@@ -1,4 +1,4 @@
-import { commissionForMinor, referenceCommissions } from '../live-guard/pyramid-sizing.ts'
+import { commissionForMinor, referenceCommissions, type CommissionReference } from '../live-guard/pyramid-sizing.ts'
 import type { Deal } from '../schemas/deal.ts'
 import { perTradeRiskMinor } from '../live-guard/budget.ts'
 import { openRiskRoomMinor } from '../live-guard/prop.ts'
@@ -82,7 +82,17 @@ export interface SendFacts {
   readonly login: number | null
   readonly switchOn: boolean
   readonly tokenSet: boolean
+  /**
+   * **The commission the instance itself vouches for, when the account has no opening deal to read one from** (SIM-2,
+   * D-747): the simulator's broker charges none — its replay books no commission, fee or swap (SIM spec §6) — so a SIM
+   * account's first plan is sendable. Absent in his journal, where an account with no deal of the symbol still
+   * refuses S3 `exit-cost-unknown`: there the cost is a broker's, and unknown until a deal shows it.
+   */
+  readonly commissionFallback?: CommissionFallback | null
 }
+
+/** One side's commission for a volume, as the instance states it (D-747) — the shape of the deal-read reference. */
+export type CommissionFallback = CommissionReference
 
 /** How old the guard's last judging may be (three ticks) and the EA's heartbeat (spec §5: 30 s). */
 export const JUDGED_FRESH_MS = 15_000
@@ -116,7 +126,7 @@ export function planRiskMinor(facts: SendFacts): number | null | 'unpriced' {
   const instrument = judged.facts.instruments.get(plan.symbol)
   if (instrument === undefined) return 'unpriced'
   // The sizing panel's own reference: the newest opening deal of the symbol (`referenceCommissions`, owner's ruling 2026-10-11).
-  const reference = referenceCommissions(judged.deals)[plan.symbol]
+  const reference = referenceCommissions(judged.deals)[plan.symbol] ?? facts.commissionFallback ?? undefined
   if (reference === undefined) return null
   const lots = plan.volume_lots_hundredths
   const distance = riskForVolumeMinor({ instrument, entryScaled: plan.entry_price_scaled, stopScaled: plan.stop_price_scaled, volumeLotsHundredths: lots })

@@ -12,7 +12,7 @@ own values are floats (`terminal.py`).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol
+from typing import Any, Protocol
 
 from .bar_file import BarSeries
 
@@ -70,6 +70,7 @@ class Market(Protocol):
     played_symbol: str
     spread_label: str
     first_time: int
+    slippage_points: int
 
     def terminal(self, t: int) -> TerminalState: ...
 
@@ -89,9 +90,38 @@ class Market(Protocol):
 
     def first_bar_from(self, t: int) -> int | None: ...
 
+    def advance(self, t: int) -> None:
+        """Brings what the account did up to `t` (SIM-2: `world.py`); a market with no account has nothing to bring."""
 
-class BarFileMarket:
-    """A historical day from a bar file (SIM-B1..B4). No positions, orders or deals: fills are SIM-2's."""
+    def traded(self) -> bool:
+        """True once anything was ordered or filled - then the clock may not be sent back."""
+
+    def rows(self) -> dict[str, Any]:
+        """The book's pending orders, positions, deals and order history, for the terminal (`terminal.py`)."""
+
+    def position_profit(self, ticket: int, t: int) -> int: ...
+
+
+class NoTrading:
+    """What a market with no account answers: nothing ordered, nothing to bring forward (SIM-1's, a recording's)."""
+
+    slippage_points = 0
+
+    def advance(self, t: int) -> None:
+        return None
+
+    def traded(self) -> bool:
+        return False
+
+    def rows(self) -> dict[str, Any]:
+        return {"pendings": [], "positions": [], "deals": [], "history": []}
+
+    def position_profit(self, ticket: int, t: int) -> int:
+        raise KeyError(ticket)
+
+
+class BarFileMarket(NoTrading):
+    """A historical day from a bar file (SIM-B1..B4), with no account of its own: `world.py` puts the book on it (SIM-2)."""
 
     def __init__(
         self,
@@ -105,6 +135,7 @@ class BarFileMarket:
         self._spec = spec
         self._account = account
         self._fallback = spread_fallback_points
+        self.fallback_spread = spread_fallback_points
         self.played_symbol = spec.name
         self.spread_label = "file" if has_spread else f"constant={spread_fallback_points}"
         self.first_time = series.times[0]

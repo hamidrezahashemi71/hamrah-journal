@@ -24,6 +24,16 @@ describe('the launch config', () => {
     expect(SimLaunchConfigSchema.parse(DEFAULT_SIM_CONFIG)).toEqual(DEFAULT_SIM_CONFIG)
   })
 
+  it('reads his SIM-1 sim.json — no slippage, no executor limits — with SIM-F6’s 0 and his EA’s own defaults (SIM-2)', () => {
+    const layout = simLayout(path.join(scratch, 'sim-1'))
+    fs.mkdirSync(layout.root, { recursive: true })
+    const sim1: Record<string, unknown> = { ...DEFAULT_SIM_CONFIG }
+    delete sim1.slippage_points
+    delete sim1.executor
+    fs.writeFileSync(layout.config, JSON.stringify(sim1))
+    expect(readSimConfig(layout).config).toMatchObject({ slippage_points: 0, executor: { max_lots_hundredths: 20, max_risk_bp: 100, max_pendings: 2 } })
+  })
+
   it('gives the replay a config it starts on', async () => {
     const bars = path.join(scratch, 'XAUUSD_M1.csv')
     fs.writeFileSync(bars, exportText([{ time: brokerUnix('2026-10-21T01:05:00'), open: 402_000, high: 402_100, low: 401_900, close: 402_050, spread: 16 }]), 'ascii')

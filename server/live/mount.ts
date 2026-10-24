@@ -52,6 +52,8 @@ export interface LiveGuardWiring {
   readonly afterWrite: () => void
   /** Where the Telegram token is read from: `secrets/` by default; the SIM journal's holds none, ever (D-736). */
   readonly telegramStore?: TelegramStore | undefined
+  /** SIM only: its broker charges no commission, so the send gates may price a plan before the first deal (D-747). */
+  readonly commissionFree?: boolean
 }
 
 /**
@@ -67,7 +69,7 @@ export interface LiveGuardWiring {
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, commissionFree }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -85,7 +87,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const news = createNewsPass({ db, calendar })
   const prices = createPricePass({ db, quotes })
   // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
-  const executor = mountExecutor({ app, db, env, secretsRoot })
+  const executor = mountExecutor({ app, db, env, secretsRoot, commissionFree })
   const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, onJudged: executor.onJudged })
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))

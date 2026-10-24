@@ -19,6 +19,8 @@ from collections import namedtuple
 from decimal import Decimal
 from typing import Any
 
+from .book import PLACED
+from .ea_rules import ORDER_TYPE_NUMBERS
 from .market import Market, SymbolSpec
 
 TerminalInfo = namedtuple("TerminalInfo", "name build connected data_path")
@@ -27,6 +29,16 @@ SymbolInfo = namedtuple(
     "SymbolInfo",
     "name digits trade_contract_size trade_tick_size trade_tick_value trade_tick_value_profit trade_tick_value_loss"
     " volume_min volume_step volume_max currency_profit bid ask time",
+)
+
+# The trading rows (SIM-2): the fields the connector reads of each, as the MetaTrader5 package names them.
+TradeOrder = namedtuple(
+    "TradeOrder",
+    "ticket time_setup time_done type state position_id volume_initial volume_current price_open price_stoplimit sl tp symbol",
+)
+TradePosition = namedtuple("TradePosition", "ticket time type volume price_open sl tp profit swap symbol")
+TradeDeal = namedtuple(
+    "TradeDeal", "ticket order time time_msc type entry position_id volume price commission swap profit fee symbol reason",
 )
 
 # What the terminal's own functions are, by the allow-list's names - the guard test holds this to MT5_CALLS.
@@ -103,16 +115,52 @@ def make_terminal(market: Market) -> types.ModuleType:
             for bar in market.bars(symbol, int(unix_from), int(unix_to), pin.now())
         ]
 
+    def _digits() -> int:
+        spec = market.spec(market.played_symbol)
+        return 0 if spec is None else spec.digits
+
+    def orders_get(*args: Any, **kwargs: Any) -> tuple[TradeOrder, ...]:
+        t, digits = pin.now(), _digits()
+        return tuple(
+            TradeOrder(p.ticket, p.setup, 0, ORDER_TYPE_NUMBERS[p.type_name], PLACED, 0, _float(p.lots, 2), _float(p.lots, 2),
+                       _float(p.price, digits), 0.0, _float(p.sl, digits), _float(p.tp, digits), market.played_symbol)
+            for p in market.rows()["pendings"] if p.setup <= t
+        )
+
+    def positions_get(*args: Any, **kwargs: Any) -> tuple[TradePosition, ...]:
+        t, digits = pin.now(), _digits()
+        return tuple(
+            TradePosition(p.ticket, p.opened, 0 if p.buy else 1, _float(p.lots, 2), _float(p.price, digits), _float(p.sl, digits),
+                          _float(p.tp, digits), _float(market.position_profit(p.ticket, t), 2), 0.0, market.played_symbol)
+            for p in market.rows()["positions"] if p.opened <= t
+        )
+
+    def history_deals_get(unix_from: int, unix_to: int, *args: Any, **kwargs: Any) -> tuple[TradeDeal, ...]:
+        t, digits = pin.now(), _digits()
+        return tuple(
+            TradeDeal(d.ticket, d.order, d.time, d.time_msc, 0 if d.buy else 1, d.entry, d.position_id, _float(d.lots, 2),
+                      _float(d.price, digits), 0.0, 0.0, _float(d.profit_minor, 2), 0.0, market.played_symbol, d.reason)
+            for d in market.rows()["deals"] if int(unix_from) <= d.time <= min(int(unix_to), t)
+        )
+
+    def history_orders_get(unix_from: int, unix_to: int, *args: Any, **kwargs: Any) -> tuple[TradeOrder, ...]:
+        t, digits = pin.now(), _digits()
+        return tuple(
+            TradeOrder(o.ticket, o.setup, o.done, o.type, o.state, o.position_id, _float(o.lots, 2), 0.0, _float(o.price_open, digits),
+                       0.0, _float(o.sl, digits), _float(o.tp, digits), market.played_symbol)
+            for o in market.rows()["history"] if int(unix_from) <= o.done <= min(int(unix_to), t)
+        )
+
     terminal.initialize = lambda *args, **kwargs: True
     terminal.shutdown = lambda: None
     terminal.last_error = lambda: (1, "Success")
     terminal.terminal_info = terminal_info
     terminal.account_info = account_info
-    terminal.orders_get = lambda *args, **kwargs: ()
-    terminal.positions_get = lambda *args, **kwargs: ()
+    terminal.orders_get = orders_get
+    terminal.positions_get = positions_get
     terminal.symbol_info = symbol_info
-    terminal.history_deals_get = lambda *args, **kwargs: ()
-    terminal.history_orders_get = lambda *args, **kwargs: ()
+    terminal.history_deals_get = history_deals_get
+    terminal.history_orders_get = history_orders_get
     terminal.copy_rates_range = copy_rates_range
     terminal.pin = pin
     return terminal

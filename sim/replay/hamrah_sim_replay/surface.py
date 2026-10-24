@@ -46,6 +46,7 @@ def clock_body(clock: Clock, market: Market, offset_minutes: int) -> dict[str, A
         "spread": market.spread_label,
         "first_time": market.first_time,
         "quote": _played_quote(market, t),
+        "slippage_points": market.slippage_points,
     }
 
 
@@ -74,6 +75,8 @@ def _operate(clock: Clock, market: Market, request: Any) -> str | None:
     elif op == "seek" and set(request) == {"op", "t"} and type(request["t"]) is int:
         if request["t"] < market.first_time:
             return f"nothing to serve before {market.first_time}"
+        if request["t"] < clock.now() and market.traded():
+            return "the simulated account has traded since; its clock cannot be sent back (D-745)"
         clock.seek(request["t"])
     elif op == "hide_dates" and set(request) == {"op", "on"} and type(request["on"]) is bool:
         clock.hide_dates(request["on"])

@@ -18,7 +18,7 @@ from bisect import bisect_right
 from dataclasses import dataclass
 from typing import Any
 
-from .market import AccountState, Quote, SymbolSpec, TerminalState, WireBar
+from .market import AccountState, NoTrading, Quote, SymbolSpec, TerminalState, WireBar
 
 TRADE_MODES = {"DEMO": 0, "CONTEST": 1, "REAL": 2}
 
@@ -53,7 +53,7 @@ def _latest(answers: list[_Answer], t: int) -> _Answer | None:
     return answers[index - 1] if index > 0 else None
 
 
-class TapeMarket:
+class TapeMarket(NoTrading):
     def __init__(self, text: str) -> None:
         answers = _answers(text)
         if not answers:

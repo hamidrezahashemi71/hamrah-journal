@@ -32,6 +32,8 @@ export const SimClockSchema = z.strictObject({
    * scaled integers and their scale, as every price here. Null before the file's first bar.
    */
   quote: z.strictObject({ bid_scaled: z.int().positive(), ask_scaled: z.int().positive(), price_scale: z.int().positive() }).nullable(),
+  /** Points every simulated fill and exit is moved against the trader (SIM-F6, D-745) — said wherever a result is. */
+  slippage_points: z.int().nonnegative(),
 })
 export type SimClock = z.infer<typeof SimClockSchema>
 

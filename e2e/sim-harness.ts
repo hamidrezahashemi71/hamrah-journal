@@ -71,7 +71,10 @@ export async function startSimulator(): Promise<Simulator> {
     symbol: { name: 'XAUUSD', digits: 2, value_per_unit_minor: 10_000, contract_value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, max_lot: 10_000, currency_profit: 'USD', tick_value_symmetric: true },
   }))
 
-  const replay = await spawnReplay({ source: { config }, recorderFolder: path.join(root, 'mt5'), port: ports.replay })
+  const replay = await spawnReplay({
+    source: { config }, recorderFolder: path.join(root, 'mt5'), port: ports.replay,
+    execFolder: path.join(root, 'mt5', 'exec'), tokenFile: path.join(root, 'journal', 'secrets', 'executor.json'),
+  })
   const replayUrl = `http://127.0.0.1:${String(ports.replay)}`
   const journal = spawn(process.execPath, ['--import', PRELOAD, path.join(REPO, 'server', 'main.ts')], {
     cwd: REPO, stdio: 'ignore', windowsHide: true,

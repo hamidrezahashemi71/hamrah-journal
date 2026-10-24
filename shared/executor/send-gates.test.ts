@@ -83,6 +83,15 @@ describe('S3 — the per-trade risk', () => {
     expect(gate(sendGates({ ...noReference, judged: noReference.judged === null ? null : { ...noReference.judged, deals: [] } }), 'S3')?.reason.key).toBe('exit-cost-unknown')
     expect(gate(sendGates(input({ plan: { ...PLAN, symbol: 'US30' } })), 'S3')?.reason.key).toBe('unpriced')
   })
+  it('the simulator’s broker charges nothing: with no deal yet its zero prices the plan, 50.00; his journal’s still refuses (D-747)', () => {
+    const fresh = input()
+    const noDeals = { ...fresh, judged: fresh.judged === null ? null : { ...fresh.judged, deals: [] } }
+    expect(gate(sendGates({ ...noDeals, commissionFallback: null }), 'S3')?.reason.key).toBe('exit-cost-unknown')
+    const sim = sendGates({ ...noDeals, commissionFallback: { paid_minor: 0, volume_lots_hundredths: 100 } })
+    expect(gate(sim, 'S3')?.reason).toEqual({ key: 'risk-ok', risk_minor: 5_000, cap_minor: 10_000 })
+    // A deal of his own, once there is one, is read before the fallback — as in his journal.
+    expect(sendGates({ ...fresh, commissionFallback: { paid_minor: 0, volume_lots_hundredths: 100 } }).risk_minor).toBe(5_200)
+  })
 })
 
 describe('S4 — the day’s budget and its limit', () => {

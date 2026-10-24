@@ -95,6 +95,16 @@ describe('the heartbeat', () => {
     expect(parseHeartbeat(text.slice(0, -7))).toBeNull()
     expect(parseHeartbeat(text.replace('mode=DRY_RUN', 'mode=PAPER'))).toBeNull()
   })
+
+  it('reads the simulator’s mode, SIM — and his EA’s two exactly as before (SIM-2, D-744)', () => {
+    for (const mode of ['DRY_RUN', 'LIVE', 'SIM'] as const) {
+      const beat = { login: 96_440, mode, enabled: true, magic: 26_102_201, version: '1.00' } as const
+      const text = formatHeartbeat(beat, '2026-10-22T11:52:10')
+      expect(text).toBe(`v=1\nlogin=96440\nmode=${mode}\nenabled=1\nmagic=26102201\nversion=1.00\nat_broker=2026-10-22T11:52:10\nend=1\n`)
+      expect(parseHeartbeat(text)).toEqual(beat)
+    }
+    expect(parseHeartbeat(formatHeartbeat({ login: 1, mode: 'SIM', enabled: true, magic: 1, version: '1.00' }, '2026-10-22T11:52:10').replace('mode=SIM', 'mode=sim'))).toBeNull()
+  })
 })
 
 describe('the id and the numbers', () => {

@@ -1,5 +1,5 @@
 import {
-  ACK_STATUSES, BROKER_TIME, CANCEL_REASONS, DECIMAL, ID, INTEGER, LOGIN, ORDER_TYPES, PROTOCOL_VERSION, REFUSAL_CODES, REQUEST_OPS,
+  ACK_STATUSES, BROKER_TIME, CANCEL_REASONS, DECIMAL, HEARTBEAT_MODES, ID, INTEGER, LOGIN, ORDER_TYPES, PROTOCOL_VERSION, REFUSAL_CODES, REQUEST_OPS,
   SYMBOL, TICKET, TOKEN, UUID, type Ack, type AckStatus, type ExecRequest, type Heartbeat,
 } from './protocol.ts'
 
@@ -120,7 +120,7 @@ export function parseHeartbeat(text: string): Heartbeat | null {
   const pairs = pairsOf(text, HEARTBEAT_KEYS)
   if (pairs === null) return null
   const login = matching(LOGIN, pairs.get('login'))
-  const mode = member(['DRY_RUN', 'LIVE'] as const, pairs.get('mode'))
+  const mode = member(HEARTBEAT_MODES, pairs.get('mode'))
   const enabled = member(['0', '1'] as const, pairs.get('enabled'))
   const magic = matching(/^[1-9]\d{0,9}$/, pairs.get('magic'))
   const version = matching(/^\d{1,3}\.\d{1,3}$/, pairs.get('version'))

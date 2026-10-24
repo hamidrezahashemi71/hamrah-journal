@@ -176,7 +176,10 @@ test.describe('a day tab tinted by its net', () => {
   })
 
   test('today, selected, keeps the selected look over its tint', async ({ page }) => {
-    const { today } = todayAndYesterday()
+    // A weekday, pinned: on a Saturday or Sunday the tab's title gains «Market closed» (FIELD-2), and this test is about
+    // the tint — it went red on the first weekend gate it met (2026-10-24, SIM-2a), whatever the tree.
+    await page.clock.install({ time: new Date('2026-10-21T11:30:00Z') })
+    const today = '2026-10-21'
     const accountId = await accountByApi(page, 'Tab tint today', { risk_pct_max_bp: null, rr_min_hundredths: null })
     await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 5_000, loss_minor: 0 })
     await openDayOf(page, accountId, today)

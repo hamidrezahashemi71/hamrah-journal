@@ -19,7 +19,7 @@ export interface ExecutorWiring {
   readonly onJudged: (judged: JudgedDay) => void
 }
 
-export function mountExecutor({ app, db, env, secretsRoot }: { app: Hono; db: Db; env: NodeJS.ProcessEnv; secretsRoot: string }): ExecutorWiring {
+export function mountExecutor({ app, db, env, secretsRoot, commissionFree = false }: { app: Hono; db: Db; env: NodeJS.ProcessEnv; secretsRoot: string; commissionFree?: boolean | undefined }): ExecutorWiring {
   const judged = new Map<string, JudgedDay>()
   const deps = {
     db,
@@ -28,6 +28,8 @@ export function mountExecutor({ app, db, env, secretsRoot }: { app: Hono; db: Db
     judgedOf: (accountId: string) => judged.get(accountId) ?? null,
     now: () => new Date(),
     randomBytes: (size: number) => randomBytes(size),
+    // The simulator's broker charges nothing (D-747); his journal knows a commission only from a deal.
+    commissionFallback: commissionFree ? { paid_minor: 0, volume_lots_hundredths: 100 } : null,
   }
   app.route(EXECUTOR_PATH, executorRoutes(deps))
   return { pass: createExecutorPass(deps), onJudged: (day) => judged.set(day.accountId, day) }

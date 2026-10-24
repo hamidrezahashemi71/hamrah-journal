@@ -43,7 +43,9 @@ fs.writeFileSync(layout.replayConfig, `${JSON.stringify(replayConfigOf(config), 
 
 let replay: Awaited<ReturnType<typeof spawnReplay>>
 try {
-  replay = await spawnReplay({ source: { config: layout.replayConfig }, recorderFolder: layout.recorder, port: config.ports.replay })
+  replay = await spawnReplay({
+    source: { config: layout.replayConfig }, recorderFolder: layout.recorder, port: config.ports.replay, execFolder: layout.exec, tokenFile: layout.tokenFile,
+  })
 } catch (cause: unknown) {
   console.error(cause instanceof Error ? cause.message : String(cause))
   process.exit(1)

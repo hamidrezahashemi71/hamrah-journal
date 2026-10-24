@@ -3,8 +3,9 @@
 Checked before anything is served, each with a plain sentence naming what it would have reached:
 
 - port 18813, the real connector's (SIM-D5);
-- a recorder folder under `%APPDATA%\\MetaQuotes\\Terminal\\Common` - the fake recorder would write into the folder
-  his real recorder and executor read (SIM-D6);
+- a recorder folder or an executor folder under `%APPDATA%\\MetaQuotes\\Terminal\\Common` - the fake recorder
+  would write into the folder his real recorder reads, the EA's double answer requests his real executor reads
+  (SIM-D6, SIM-2);
 - a connector whose `MetaTrader5` is not the simulated terminal - the real package is installed on his machine, and
   a replay that imported it would attach to his real, logged-in terminal (D-728).
 """
@@ -33,16 +34,17 @@ def is_within(path: Path, root: Path) -> bool:
     return inner[: len(outer)] == outer
 
 
-def refusals(port: int, recorder_folder: Path, environ: Mapping[str, str]) -> list[str]:
+def refusals(port: int, recorder_folder: Path, environ: Mapping[str, str], exec_folder: Path | None = None) -> list[str]:
     found: list[str] = []
     if port == REAL_CONNECTOR_PORT:
         found.append(f"port {REAL_CONNECTOR_PORT} is the real MetaTrader connector's; the replay takes its own (SIM-D5)")
     appdata = environ.get("APPDATA", "")
-    if appdata != "" and is_within(recorder_folder, Path(appdata).joinpath(*COMMON)):
-        found.append(
-            f"the recorder folder {recorder_folder} is inside MetaTrader's Common folder, where the real recorder and"
-            " executor read; the replay writes only under its own SIM folder (SIM-D6)"
-        )
+    for what, folder in (("recorder folder", recorder_folder), ("executor folder", exec_folder)):
+        if folder is not None and appdata != "" and is_within(folder, Path(appdata).joinpath(*COMMON)):
+            found.append(
+                f"the {what} {folder} is inside MetaTrader's Common folder, where the real recorder and"
+                " executor read; the replay writes only under its own SIM folder (SIM-D6)"
+            )
     return found
 
 

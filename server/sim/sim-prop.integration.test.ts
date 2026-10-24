@@ -1,0 +1,79 @@
+import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+
+import { brokerUnix, type BarRow } from '../test-support/bar-day.ts'
+import { readyAccount, startSimInstance, until, type SimInstance } from '../test-support/sim-instance.ts'
+
+/**
+ * **PROP-2 on simulated equity, and a plan the market never reached** (SIM-2 brief items 4 and 5, D-746): the same
+ * whole simulator as `sim-fills`, over two days. Two plans are sent on Wednesday 2025-03-12: A fills on the 01:10 dip
+ * and is then $25.00 down while gold sits at 2896.00; B, at 2880.00, is never reached.
+ *
+ * - **R30** — a SIM account may carry the firm's limits: a daily drawdown of 0.10 % of the day's start balance
+ *   ($10.00) is breached by A's floating loss, read from the replay's equity — the guard's code unchanged.
+ * - **«روز بعد»** — B's order runs out at its expiry, an hour after its send, as on his terminal: EXPIRED. A plan
+ *   with an order keeps its ticket for the sync and is never swept (D-708), so he marks B «از دست رفت» himself;
+ *   C, never sent, is swept MISSED by the rollover (`stale_plans: AUTO_MISSED`). The journal's code is his journal's.
+ */
+const DAY = '2025-03-12'
+const NEXT = '2025-03-13'
+
+function bars(): BarRow[] {
+  const first = Array.from({ length: 60 }, (_unused, minute): BarRow => {
+    const time = brokerUnix(`${DAY}T01:05:00`) + minute * 60
+    const [open, high, low] = minute < 5 ? [290_000, 290_050, 289_950] : minute < 10 ? [289_900, 289_950, 289_800] : [289_600, 289_650, 289_550]
+    return { time, open, high, low, close: open, spread: 16 }
+  })
+  const second = Array.from({ length: 30 }, (_unused, minute): BarRow => (
+    { time: brokerUnix(`${NEXT}T01:05:00`) + minute * 60, open: 289_600, high: 289_650, low: 289_550, close: 289_600, spread: 16 }
+  ))
+  return [...first, ...second]
+}
+
+let sim: SimInstance
+beforeAll(async () => { sim = await startSimInstance(bars(), DAY, 120) }, 120_000)
+afterAll(async () => { await sim.stop() })
+
+const PLAN = { kind: 'PLAN', day: DAY, symbol: 'XAUUSD', direction: 'LONG', volume_lots_hundredths: 10, risk_pct_bp: 10, risk_input_mode: 'PERCENT' } as const
+
+describe('a SIM account with the firm’s limits', () => {
+  it('R30 fires on the simulated equity; on the next day the unreached order has EXPIRED, and MISSED works as in his journal', async () => {
+    const accountId = await readyAccount(sim)
+    const create = (entry: number, stop: number, target: number): Promise<{ id: string }> => sim.send<{ id: string }>('POST', '/api/cards', {
+      ...PLAN, account_id: accountId, entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target,
+    })
+    const reached = await create(289_850, 289_000, 291_000)
+    const never = await create(288_000, 287_000, 290_000)
+    const unsent = await create(288_500, 287_500, 290_500)
+    for (const plan of [reached, never]) {
+      await until(() => sim.get<{ verdict: { sendable: boolean } }>(`/api/executor/plans/${plan.id}/preflight`), (answer) => answer.verdict.sendable, 'sendable')
+      await sim.send('POST', `/api/executor/plans/${plan.id}/send`)
+    }
+    const statusOf = async (planId: string): Promise<string | undefined> => (await sim.get<{ status: string }[]>(`/api/executor/plans/${planId}/orders`))[0]?.status
+    await until(() => statusOf(never.id), (status) => status === 'PLACED', 'B PLACED')
+
+    // The firm's daily limit, set after the sends (S5 would rightly refuse a plan risking more than $10.00).
+    await sim.send('PUT', `/api/live/accounts/${accountId}/prop-rules`, {
+      prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod', prop_daily_dd_max_bp: 10, prop_daily_dd_basis: 'balance_sod',
+      prop_total_dd_max_bp: null, prop_total_dd_mode: 'static', prop_phase: '1', prop_target_bp: null, prop_min_trading_days: null,
+    })
+    await sim.send('POST', '/api/sim/clock', { op: 'speed', speed: 30 })
+    await sim.send('POST', '/api/sim/clock', { op: 'play' })
+    await until(() => statusOf(reached.id), (status) => status === 'FILLED', 'A FILLED')
+    const alerts = await until(
+      async () => (await sim.get<{ alerts: { rule: string; level: number }[] }>(`/api/live/accounts/${accountId}/alerts?day=${DAY}`)).alerts,
+      (all) => all.some((alert) => alert.rule === 'R30' && alert.level === 3), 'R30 at level 3',
+    )
+    expect(alerts.map((alert) => alert.rule)).toContain('R30')
+    await sim.send('POST', '/api/sim/clock', { op: 'pause' })
+
+    // The next day: B's order expired on the way; C, never sent, is swept MISSED; B is marked missed by his press.
+    await sim.send('POST', '/api/sim/clock', { op: 'next_day' })
+    await until(() => statusOf(never.id), (status) => status === 'EXPIRED', 'B’s order EXPIRED')
+    const missedAt = async (planId: string): Promise<string | null | undefined> =>
+      (await sim.get<{ cards: { id: string; missed_at: string | null }[] }>(`/api/accounts/${accountId}/days/${DAY}`)).cards.find((card) => card.id === planId)?.missed_at
+    expect(await until(() => missedAt(unsent.id), (at) => at != null, 'C swept MISSED')).not.toBeNull()
+    expect(await missedAt(never.id)).toBeNull()
+    await sim.send('POST', `/api/cards/${never.id}/missed`)
+    expect(await missedAt(never.id)).not.toBeNull()
+  }, 240_000)
+})

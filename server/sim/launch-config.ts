@@ -31,6 +31,12 @@ const SymbolSpecSchema = z.strictObject({
   currency_profit: z.string().length(3), tick_value_symmetric: z.boolean(),
 })
 
+/** `executor/README.md`'s defaults: 0.20 lot, 1.00 % of equity to the stop, two pending orders. */
+export const EA_DEFAULT_LIMITS = { max_lots_hundredths: 20, max_risk_bp: 100, max_pendings: 2 } as const
+const ExecutorLimitsSchema = z.strictObject({
+  max_lots_hundredths: z.int().nonnegative(), max_risk_bp: z.int().nonnegative(), max_pendings: z.int().nonnegative(),
+})
+
 export const SimLaunchConfigSchema = z.strictObject({
   v: z.literal(1),
   /** A MetaTrader M1 export (SIM-B1). */
@@ -46,6 +52,10 @@ export const SimLaunchConfigSchema = z.strictObject({
   }),
   symbol: SymbolSpecSchema,
   ports: z.strictObject({ journal: z.int().min(1024).max(65_535), replay: z.int().min(1024).max(65_535) }),
+  /** Points every simulated fill and exit is moved against him (SIM-F6, SIM-2). Absent in a SIM-1 file: 0. */
+  slippage_points: z.int().nonnegative().default(0),
+  /** His EA's MaxLots / MaxRiskPct / MaxPendings, as the simulator's integers (SIM-2). Absent: the EA's own defaults. */
+  executor: ExecutorLimitsSchema.default(EA_DEFAULT_LIMITS),
 })
 export type SimLaunchConfig = z.infer<typeof SimLaunchConfigSchema>
 
@@ -65,10 +75,14 @@ export const DEFAULT_SIM_CONFIG: SimLaunchConfig = {
     lot_step: 1, min_lot: 1, max_lot: 10_000, currency_profit: 'USD', tick_value_symmetric: true,
   },
   ports: { journal: SIM_JOURNAL_PORT, replay: SIM_REPLAY_PORT },
+  slippage_points: 0,
+  executor: EA_DEFAULT_LIMITS,
 }
 
 export interface SimLayout {
   readonly root: string
+  /** The SIM journal's own executor token, which the replay's double of the EA reads for BAD_TOKEN (SIM-2). */
+  readonly tokenFile: string
   readonly config: string
   readonly replayConfig: string
   readonly journal: string
@@ -84,6 +98,7 @@ export function simLayout(root: string): SimLayout {
     journal: path.join(root, 'journal'),
     recorder: path.join(root, 'mt5'),
     exec: path.join(root, 'mt5', 'exec'),
+    tokenFile: path.join(root, 'journal', 'secrets', 'executor.json'),
   }
 }
 
@@ -104,6 +119,7 @@ export function replayConfigOf(config: SimLaunchConfig): Record<string, unknown>
   return {
     v: config.v, bars: config.bars, day: config.day, broker_offset_minutes: config.broker_offset_minutes,
     spread_points_fallback: config.spread_points_fallback, account: config.account, symbol: config.symbol,
+    slippage_points: config.slippage_points, executor: config.executor,
   }
 }
 

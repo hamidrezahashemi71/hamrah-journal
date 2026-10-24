@@ -30,6 +30,9 @@ export interface ReplayOptions {
   readonly recorderFolder: string
   /** 0 takes a free port. */
   readonly port?: number
+  /** The SIM journal's `HAMRAH_EXEC_FOLDER` and its `secrets/executor.json` (SIM-2): without them nothing is ever sent. */
+  readonly execFolder?: string
+  readonly tokenFile?: string
   readonly env?: NodeJS.ProcessEnv
 }
 
@@ -47,7 +50,9 @@ export function replayPython(env: NodeJS.ProcessEnv = process.env): string {
 /** The run's arguments, in one place, so a launcher and a test start the same process. */
 export function replayArgs(options: ReplayOptions): string[] {
   const source = 'tape' in options.source ? ['--tape', options.source.tape] : ['--config', options.source.config]
-  return ['-I', RUN_PY, ...source, '--recorder-folder', options.recorderFolder, '--port', String(options.port ?? 0)]
+  const exec = options.execFolder === undefined ? [] : ['--exec-folder', options.execFolder]
+  const token = options.tokenFile === undefined ? [] : ['--token-file', options.tokenFile]
+  return ['-I', RUN_PY, ...source, '--recorder-folder', options.recorderFolder, '--port', String(options.port ?? 0), ...exec, ...token]
 }
 
 /** Starts the replay and resolves once it listens; rejects with its own refusal when it will not. */

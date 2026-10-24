@@ -133,7 +133,10 @@ never the real Common folder):
   reaches the real recorder, and the SIM instance starts with its Telegram transport off.
 - **SIM-R4** `exec\ack-<login>-<id>-<n>.txt` and `exec\heartbeat-<login>.txt` — exactly the protocol of
   `shared/executor/protocol.ts` (D-704: `end=1` last, CANCEL `target=`, FILLED `position=`, tickets as digits, requests
-  handled in `created_broker` order). SIM-2 writes them.
+  handled in `created_broker` order). Written since SIM-2 by the EA's double (`sim/replay/hamrah_sim_replay/executor.py`,
+  `ea_rules.py`, `ea_files.py`), in the folder `pnpm sim` names with `--exec-folder` — the SIM journal's own
+  `HAMRAH_EXEC_FOLDER`, refused at start inside MetaTrader's Common folder like the recorder's (SIM-D6). The heartbeat
+  says `mode=SIM`.
 - **SIM-R5** `shots\` — not written in SIM.
 
 ## 5. Data separation
@@ -175,6 +178,23 @@ never the real Common folder):
 - **SIM-F5** — Expiry honoured: an order not filled by `expires_broker` is removed and acked `EXPIRED`.
 - **SIM-F6** — Slippage is a setting (points, default 0), applied against the trader, and reported with every SIM result
   and export, as the backtests report theirs.
+- **Decided in SIM-2 (D-744…D-747)**, each held by a test (`replay-fills`, `replay-executor`, `replay-ea-rules`,
+  `replay-money`, `sim-fills`, `sim-prop`):
+  - Only **closed** bars fill (`b + 60 ≤ T`); an order meets every bar from its own setup minute on, however far one
+    move of the clock reaches — a jump to the next day plays the bars it passes.
+  - **The bar a position opened in judges its stop alone**: the bar shows the price passed the entry and the stop, not
+    in which order, so the worse is taken; its target waits for the next bar. Gaps are not modelled (F3: at the level).
+  - An exit is at the level moved by the slippage against him; profit is the journal's own `riskForVolumeMinor`
+    arithmetic, signed by the side (a test agrees with it on 22,400 cases). **No commission, fee or swap** in SIM —
+    so the SIM journal prices a first plan with zero commission before any deal shows one (D-747).
+  - Equity = balance + the open positions' floating profit at the quote of T (SIM-B3) — what R30/R31 read.
+  - The EA's rules are its own, ported (`ea_rules.py`, held byte for byte to his self-test output), with its default
+    limits (0.20 lot, 1.00 %, two pendings) from `sim.json`'s `executor`; **STALE is a request file's real age** — on
+    the simulated clock, at 30× and in whole minutes, every request would be stale.
+  - A day's end is a broker's: pending orders live to their expiry or E-6's cancel, positions carry over. A plan with
+    an order keeps its ticket and is not swept (D-708, unchanged); «از دست رفت» is his press.
+  - **The clock does not go back** once the account has traded (a 400): history cannot be un-traded. A restarted replay
+    starts a fresh book on the same folder, so an order it had answered PLACED is answered REMOVED (D-746).
 
 ## 7. Recording a day
 

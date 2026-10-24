@@ -6,7 +6,7 @@ import {
   execIdOf, formatRequest, heartbeatFileOf, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type ExecRequest,
 } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
-import { JUDGED_FRESH_MS, sendGates, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
+import { JUDGED_FRESH_MS, sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import { plannedRrHundredths, riskPctBpOf } from '../../shared/risk.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -40,6 +40,8 @@ export interface ExecutorDeps {
   readonly judgedOf: (accountId: string) => JudgedDay | null
   readonly now: () => Date
   readonly randomBytes: (size: number) => Uint8Array
+  /** SIM only: the commission its broker charges, none (D-747); absent in his journal. */
+  readonly commissionFallback?: CommissionFallback | null
 }
 
 /** What the dialog shows above the gate rows: the numbers that will be sent, as text at the instrument's own digits. */
@@ -107,6 +109,7 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context
     login: account.mt5_account_number,
     switchOn: getGuardSettings(deps.db, account.id).executor_enabled === 1,
     tokenSet: deps.token.read() !== null,
+    commissionFallback: deps.commissionFallback ?? null,
   }
 }
 

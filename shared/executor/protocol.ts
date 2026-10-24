@@ -120,9 +120,15 @@ export interface Ack {
   readonly reason: RefusalCode | null
 }
 
+/**
+ * The EA's two modes, and the simulator's (SIM-2, D-744): `SIM` is written only by the replay's double of the EA, in
+ * the SIM journal's own exec folder — his EA writes DRY_RUN or LIVE and nothing else. It reads as healthy as LIVE does.
+ */
+export const HEARTBEAT_MODES = ['DRY_RUN', 'LIVE', 'SIM'] as const
+
 export interface Heartbeat {
   readonly login: number
-  readonly mode: 'DRY_RUN' | 'LIVE'
+  readonly mode: (typeof HEARTBEAT_MODES)[number]
   readonly enabled: boolean
   readonly magic: number
   readonly version: string
