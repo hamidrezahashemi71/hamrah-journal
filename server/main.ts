@@ -27,7 +27,7 @@ import { createLiveSource } from './terminal/live-source.ts'
 import { createTerminalSource, DEFAULT_CONNECTOR_URL } from './terminal/connector.ts'
 import { createStopFileSource } from './terminal/stop-files.ts'
 import { refuseOtherInstanceAccounts, startingInstance } from './sim/start.ts'
-import { TELEGRAM_OFF } from './sim/telegram-off.ts'
+import { alertOutputsFor, mountInstanceSide } from './sim/instance-side.ts'
 
 /**
  * The server. Local only — it binds to loopback and there is no auth, because there is one user
@@ -155,8 +155,8 @@ const app = createApp({
  */
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
 const terminal = createTerminalSource(CONNECTOR_URL)
-// The simulator's practice account (D-741), its clock and its page (D-735) — imported only here, so his journal never loads them.
-const SIM = INSTANCE === 'SIM' ? await (await import('./sim/boot.ts')).startSim(app, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT }) : null
+// The simulator — in SIM its practice account, clock and page (D-741, D-735); in WORK its supervisor (SIM-3, D-750) — each imported only there.
+const SIM = await mountInstanceSide(app, INSTANCE, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT, dataRoot: DATA_ROOT, env: process.env })
 const stopFiles = createStopFileSource(CONNECTOR_URL)
 // The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2): asked for only after a sync or a recording wrote a close.
 const bars = createBarsSource(CONNECTOR_URL)
@@ -169,7 +169,7 @@ mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(C
 const newId = (): string => crypto.randomUUID()
 // The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
 const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(process.env)) })
-const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, telegramStore: INSTANCE === 'SIM' ? TELEGRAM_OFF : undefined, commissionFree: INSTANCE === 'SIM' })
+const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(INSTANCE), commissionFree: INSTANCE === 'SIM' })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
 mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar, mode: INSTANCE, slippagePoints: SIM?.slippagePoints })

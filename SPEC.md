@@ -339,6 +339,20 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > clipboard and nothing else: it does not read from MT5, write to it, or place an order. The integration above stays
 > OUT, and when it comes it is read-only under the advisory-only rule above. See D-207.
 
+> **A practice simulator is in, by the owner's briefs of 2026-10-22/23** (the SIM track, SIM-0 … SIM-3,
+> `HAMRAH_SIM_SPEC.md`; D-72x … D-758): a replay of recorded bars drives a second journal instance (`instance
+> SIM`) with its own data root, ports and account, and **no path to WORK's data, the real connector or the
+> broker** (D-72x; the launch refusals are unchanged). It reads no real MetaTrader and writes no real order.
+> **SIM-3's narrow additions, by the owner's rulings of 2026-10-24:** (1) the WORK server (8787) may supervise
+> **one child process, the SIM launcher** (`server/sim/supervisor/`), started on demand and ended by a stdin
+> lifeline and a heartbeat — this **reverses D-245/D-268 for that one child only**, and the SIM journal is shown
+> in an iframe in the same window; (2) a Settings page for the bar file and the broker offset, a day picker and
+> scenario packs (one editable JSON of day lists, data and not code); (3) **a result screen that is one day's
+> `dayFacts`** (trades, R, adherence, MISSED, moods, gates that fired), tagged mode=SIM, and nothing else. Alerts
+> (toast, Telegram, browser notification) are OFF in SIM. **Still out: statistics across days or sessions** — no
+> rate, trend, streak or score over simulated days, no "STATS" of the simulator — a supervisor for any other
+> process, a second child, and a SIM write to WORK. STATS-1, if it comes, is its own ruling.
+
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.
 

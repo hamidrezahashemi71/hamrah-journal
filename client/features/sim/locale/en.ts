@@ -15,7 +15,8 @@ const en = {
   hideDates: 'Hide dates',
   /** `Bid` and `Ask` are MetaTrader's own names, Latin in both languages (§56's ruling, as the calculator's line). */
   quote: (bid: string, ask: string): string => `Bid ${bid} · Ask ${ask}`,
-  replayDown: 'The replay is not answering — start the simulator with pnpm sim.',
+  /** SIM-3 (§86): no terminal — the window's switch is the way back in. */
+  replayDown: 'The replay is not answering — switch to Work and back to the Simulator.',
   /** SIM-2b (SIM-F6): the points every simulated fill and exit is moved against him — §85, PROPOSED. */
   slippage: (points: string): string => `Slippage ${points} pt`,
   /** «معاملهٔ دستی» (SIM-2b, D-748) — §85, PROPOSED. */

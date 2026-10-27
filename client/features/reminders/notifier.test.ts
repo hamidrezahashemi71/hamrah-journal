@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 import type { ReminderView } from '../../../shared/schemas/reminder.ts'
-import { askOnce, showRings, shownStore, type NotificationApi } from './notifier.ts'
+import { askOnce, pageNotifications, showRings, shownStore, type NotificationApi } from './notifier.ts'
 
 /**
  * **The browser channel** (FIELD-1C): a notification only when he allowed it, permission asked only while the browser
@@ -57,5 +57,22 @@ describe('askOnce', () => {
     expect(await askOnce(denied)).toBe('denied')
     expect(denied.requestPermission).not.toHaveBeenCalled()
     expect(await askOnce(null)).toBe('unsupported')
+  })
+})
+
+/** SIM-3 item 6 (D-752): the simulator's page has no Notification API at all — in-app only. */
+describe('pageNotifications', () => {
+  it('is the page’s own on his journal, and none on the simulator’s', () => {
+    class FakeNotification {
+      static permission = 'granted'
+      static requestPermission = (): Promise<string> => Promise.resolve('granted')
+    }
+    vi.stubGlobal('window', { Notification: FakeNotification })
+    try {
+      expect(pageNotifications(false)).not.toBeNull()
+      expect(pageNotifications(true)).toBeNull()
+    } finally {
+      vi.unstubAllGlobals()
+    }
   })
 })

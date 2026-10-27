@@ -1,4 +1,5 @@
 import { COMMON_WORDS } from '../design/locale/index.ts'
+import { ModeSwitch } from '../features/sim-switch/ModeSwitch.tsx'
 import { LanguageToggle } from './LanguageToggle.tsx'
 import { ReloadButton } from './ReloadButton.tsx'
 import { ThemeToggle } from './ThemeToggle.tsx'
@@ -25,6 +26,8 @@ export function Preferences() {
 
   return (
     <span className={styles.preferences}>
+      {/* «کار | شبیه‌ساز» (SIM-3, D-750): in his journal's window only — nothing on the simulator's own page. */}
+      <ModeSwitch />
       {/* WRAP-1 item 5: «بارگذاری دوباره», in the same row as the pair. */}
       <ReloadButton label={words.reload} />
       <ThemeToggle switchTo={{ dark: words.toDark, light: words.toLight }} />

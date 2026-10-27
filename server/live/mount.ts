@@ -24,7 +24,7 @@ import { createAppLanguageStore } from './app-language.ts'
 import { createTelegramDelivery } from './telegram-delivery.ts'
 import { createTelegramSend, createTelegramStore, type TelegramStore } from './telegram.ts'
 import { createGuard } from './tick.ts'
-import { createToast } from './toast.ts'
+import type { Toast } from './toast.ts'
 import { createReminderPass } from '../reminders/pass.ts'
 import { mountExecutor } from '../executor/mount.ts'
 import { createSweepPass } from '../plan-sweep/pass.ts'
@@ -52,6 +52,8 @@ export interface LiveGuardWiring {
   readonly afterWrite: () => void
   /** Where the Telegram token is read from: `secrets/` by default; the SIM journal's holds none, ever (D-736). */
   readonly telegramStore?: TelegramStore | undefined
+  /** The Windows toast for level 2 and 3 alerts: createToast() in his journal, nothing in the simulator's (D-752). */
+  readonly toast: Toast
   /** SIM only: its broker charges no commission, so the send gates may price a plan before the first deal (D-747). */
   readonly commissionFree?: boolean
 }
@@ -69,7 +71,7 @@ export interface LiveGuardWiring {
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, commissionFree }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -80,7 +82,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const appLanguage = createAppLanguageStore(dataRoot)
   const telegram = createTelegramDelivery({ db, store, send, appLanguage, now: () => new Date() })
   // Level 2 and 3 alerts also go out: a Windows toast from here, and the recorder EA's queue in MetaTrader's Common folder (5L-A-2).
-  const deliver = createDelivery({ db, files, toast: createToast(), telegram, newId })
+  const deliver = createDelivery({ db, files, toast, telegram, newId })
   // The recorder's chart pictures in MetaTrader's Common folder, onto their cards (5L-C, D-547).
   const shots = createShotPass({ db, files: createShotFiles(shotsFolder(env)), mediaRoot, now: () => new Date(), newId, afterWrite })
   // The recorder's calendar (R22/R23) and his price alerts against MetaTrader's quote (R24), 5L-D.

@@ -71,6 +71,10 @@
   /* A heated mood (FIELD-1F, D-615): a muted rose-clay — clay's hue (15°) at under half jade's saturation, so a mood is
      never read as a loss. 5.56:1 on --bg-raised; held by `tokens.test.ts` beside the olive and the amber. */
   --rust: #b4978e;
+  /* The simulator (SIM-3, D-758): a muted orchid, the one hue gap the palette leaves (~312°) — clear of rust's 15°, the
+     amber's 38° and #result's violet (274°) — so a practice window is never read as a caution or as his own journal.
+     Under half jade's saturation, like the other quiet tones; held by `tokens.test.ts`. */
+  --orchid: #b48fae;
 
   /* The mark's filled bar — the brand gold, the same on both themes (`brand/preview.png`). */
   --gold: #c8a45c;
@@ -167,6 +171,8 @@
   /* A ⚠ gate row of the sizing panel (GREEN-3): a caution about this entry, in the heated mood's own rust — never the
      loss red a ✖ row is drawn in, so the two kinds of row are told apart by more than their mark. */
   --caution: var(--mood-heated);
+  /* The simulator's band and transport bar (SIM-3, D-758): every SIM view wears it, his journal never does. */
+  --practice: var(--orchid);
   --mood-low: var(--text-secondary);
   /* His tags' eight chip colours (FIELD-1D, D-596): a chip's border and dot, never its text — the palette's own hues and
      the kind accents, so a tag never brings a new colour to the page. Held to 3:1 on every ground by `tokens.test.ts`. */
@@ -330,6 +336,8 @@
   --amber-deep: #69563a;
   /* The heated mood's rose-clay, deepened for paper the same way (FIELD-1F): 5.36:1 on --bg-surface. */
   --rust-deep: #82584a;
+  /* The simulator's orchid, deepened for paper the same way (SIM-3). */
+  --orchid-deep: #7a4a70;
 
   /* ── Semantic ───────────────────────────────────────────────────────────────────────── */
 
@@ -359,6 +367,7 @@
   --compliance-within: var(--olive-deep);
   --news: var(--amber-deep);
   --mood-heated: var(--rust-deep);
+  --practice: var(--orchid-deep);
   /* The chip colours, deepened for paper as the kinds are — the same hues, each 3:1 or more on every ground. */
   --tag-jade: var(--jade-deep);
   --tag-clay: var(--clay-deep);

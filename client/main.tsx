@@ -8,6 +8,8 @@ import { readDirection, readLanguage } from './app/language.ts'
 import { applyTheme, prefersLight, readTheme, resolveTheme } from './app/theme.ts'
 import { LanguageContext } from './app/locale/useWords.ts'
 import { registerServiceWorker } from './app/service-worker.ts'
+import { carryFramedPreferences } from './features/sim/framedPreferences.ts'
+import { isSim } from './features/sim/simClock.ts'
 
 const root = document.getElementById('root')
 if (root === null) throw new Error('no #root element')
@@ -17,6 +19,8 @@ if (root === null) throw new Error('no #root element')
  * goes to Radix, which reads direction from its own provider and would otherwise stay `ltr` in silence.
  * It is the language's, unless the test harness has seeded an override (D-153).
  */
+// The simulator's page, framed in his journal's window, opens in his language and theme (SIM-3, D-750).
+if (isSim()) carryFramedPreferences(window.location.search, () => window.localStorage)
 const language = readLanguage(() => window.localStorage)
 const direction = readDirection(() => window.localStorage, language)
 document.documentElement.lang = language

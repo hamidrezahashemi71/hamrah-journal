@@ -17,7 +17,7 @@ const fa: Words<typeof en> = {
   nextDay: 'روز بعد',
   hideDates: 'پنهان کردن تاریخ',
   quote: (bid: string, ask: string): string => `Bid ${bid} · Ask ${ask}`,
-  replayDown: 'شبیه‌ساز جواب نمی‌دهد — آن را با pnpm sim راه‌اندازی کنید.',
+  replayDown: 'شبیه‌ساز جواب نمی‌دهد — به «کار» بروید و دوباره به «شبیه‌ساز» برگردید.',
   slippage: (points: string): string => `لغزش ${points} پوینت`,
   manual: {
     open: 'معاملهٔ دستی',

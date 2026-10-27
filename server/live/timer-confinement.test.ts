@@ -25,6 +25,11 @@ const THE_LOOP = 'server/live/loop.ts'
 const HAND_RUN_TOOLS = new Set([
   'server/dev/sim-record-day.ts', // reads at the guard's 5 s cadence, never faster (HAMRAH_SIM_SPEC.md §7)
 ])
+/**
+ * The simulator's supervisor (SIM-3, owner's ruling 2026-10-24): one deadline re-armed by the window's heartbeat, and the
+ * grace before a launcher that did not stop is killed — both `unref`'d, neither a poll (D-751). Named for the same reason.
+ */
+const SIM_SUPERVISOR = new Set(['server/sim/supervisor/supervisor.ts'])
 const TIMERS = new Set(['setInterval', 'setTimeout'])
 
 function timersIn(source: string): string[] {
@@ -53,12 +58,12 @@ describe('timers in the server', () => {
   })
 
   it('names only hand-run tools that exist and do wait — a stale entry is not a standing exemption', () => {
-    for (const tool of HAND_RUN_TOOLS) expect(timersIn(readFileSync(join(ROOT, tool), 'utf8')), tool).not.toEqual([])
+    for (const tool of [...HAND_RUN_TOOLS, ...SIM_SUPERVISOR]) expect(timersIn(readFileSync(join(ROOT, tool), 'utf8')), tool).not.toEqual([])
   })
 
   it('finds no timer outside the live guard’s loop', () => {
     const elsewhere = production
-      .filter((path) => path !== THE_LOOP && !HAND_RUN_TOOLS.has(path))
+      .filter((path) => path !== THE_LOOP && !HAND_RUN_TOOLS.has(path) && !SIM_SUPERVISOR.has(path))
       .flatMap((path) => timersIn(readFileSync(join(ROOT, path), 'utf8')).map((timer) => `${path}: ${timer}`))
     expect(elsewhere, 'a background job needs the owner’s ruling and a line in ARCHITECTURE.md §6 (D-386)').toEqual([])
   })

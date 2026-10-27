@@ -1,4 +1,5 @@
 import type { ReminderView } from '../../../shared/schemas/reminder.ts'
+import { isSim } from '../sim/simClock.ts'
 import { ringKey } from './browserRings.ts'
 
 /**
@@ -18,9 +19,12 @@ export interface NotificationApi {
   show(title: string, body: string, tag: string): void
 }
 
-/** The page's own, or null where there is none. */
-export function pageNotifications(): NotificationApi | null {
-  if (typeof window === 'undefined' || !('Notification' in window)) return null
+/**
+ * The page's own, or null where there is none — and **none on the simulator's page, ever** (SIM-3 item 6, D-752): a
+ * practice day's reminder is said on its page and never as a notification that could be taken for his own.
+ */
+export function pageNotifications(sim: boolean = isSim()): NotificationApi | null {
+  if (sim || typeof window === 'undefined' || !('Notification' in window)) return null
   const Api = window.Notification
   return {
     get permission() { return Api.permission },

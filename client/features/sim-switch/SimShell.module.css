@@ -1,0 +1,59 @@
+/*
+ * The simulator in his journal's window (SIM-3, D-750): the whole window, a band in the practice colour on top and the
+ * simulator's journal framed beneath it, edge to edge — the frame holds its own sidebar and column.
+ */
+.shell {
+  display: flex;
+  flex-direction: column;
+  block-size: 100vh;
+}
+
+.band {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: 2px solid var(--practice);
+  background: color-mix(in srgb, var(--practice) 14%, var(--bg-surface));
+}
+
+.title {
+  color: var(--practice);
+  font-weight: 600;
+}
+
+.frame {
+  flex: 1;
+  inline-size: 100%;
+  border: 0;
+  background: var(--bg-page);
+}
+
+.said {
+  margin: 0;
+  padding: var(--space-3);
+  color: var(--text-secondary);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

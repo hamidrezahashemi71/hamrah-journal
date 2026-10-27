@@ -157,14 +157,15 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
 
   /**
    * **A rule kept has a tone of its own, and it is not the colour of money** (14f, D-222 — D-031 extended). A news
-   * day's amber (WRAP-2, D-567) is held to the same: a mark that is read, never one that shouts.
+   * day's amber (WRAP-2, D-567) is held to the same: a mark that is read, never one that shouts — and so is the
+   * simulator's orchid (SIM-3, D-758), which must also never be the caution's colour (below).
    *
    * Extended before the token existed, and seen to fail for it. Green already means profit here; a well-sized
    * plan that lost and a trade that made money must not wear the same colour. So the tone is readable text on
    * every ground, is neither money colour, carries at most half the saturation of profit, and still carries more
    * than the neutral secondary text — a tone, not a grey.
    */
-  describe.each(['--compliance-within', '--news', '--mood-heated'])('the quiet tone %s', (TONE) => {
+  describe.each(['--compliance-within', '--news', '--mood-heated', '--practice'])('the quiet tone %s', (TONE) => {
 
     it.each(BACKGROUNDS)(`${TONE} reads at 4.5:1 on %s`, (ground) => {
       expect(resolveColour(properties, TONE), `${TONE} must resolve to a colour`).not.toBeNull()
@@ -182,6 +183,11 @@ describe.each(THEMES)('the $theme palette', ({ theme }) => {
       expect(saturation(colour(TONE))).toBeLessThanOrEqual(saturation(colour('--profit')) / 2)
       expect(saturation(colour(TONE))).toBeGreaterThan(saturation(colour('--text-secondary')))
     })
+  })
+
+  /** The simulator's band (SIM-3, D-758) is told from a caution and from every card kind by its colour as well as its words. */
+  it("the practice colour is neither the caution's nor any card kind's", () => {
+    for (const other of ['--caution', ...ACCENTS]) expect(colour('--practice').toLowerCase(), other).not.toBe(colour(other).toLowerCase())
   })
 })
 

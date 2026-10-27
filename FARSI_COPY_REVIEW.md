@@ -3333,3 +3333,35 @@ copy layer's.
 **Q1 — «معاملهٔ دستی»**, the brief's own word, and «دستی» as the trade card already says it of a trade not from a plan.
 **Q2 — «لغزش … پوینت»** for slippage in points; «پیپ» would be a different unit on gold.
 
+## 86. The simulator inside his journal's window (SIM-3, D-750 … D-758) — **PROPOSED, for the owner's ruling**
+
+In `client/features/sim-switch/locale/{en,fa}.ts`: the switch on every toolbar of his journal, the simulator's band and its
+settings. One reworded line in `client/features/sim/locale/{en,fa}.ts`. Figures stay Latin (UX rule 5). A refusal's lines are
+the launcher's own sentences (English, as a terminal's line is); the line above them is the copy layer's.
+
+**3a — the switch, the band, the settings**
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `switchLabel` | the switch's name, read aloud | Which journal | کدام ژورنال |
+| `work` · `sim` | the switch's two chips, on every toolbar and in the band | Work · Simulator | کار · شبیه‌ساز |
+| `title` | the band's name, in the practice colour | Simulator | شبیه‌ساز |
+| `frameTitle` | the framed journal, read aloud | The simulator’s journal | ژورنال شبیه‌ساز |
+| `settings` | the band's button that unfolds the settings | Settings | تنظیمات |
+| `starting` | while the engine starts | Starting the simulator… | در حال راه‌اندازی شبیه‌ساز… |
+| `stopped` · `start` | the engine is off (150 s after the window fell silent), and its button | The simulator is off. · Start | شبیه‌ساز خاموش است. · روشن کردن |
+| `refused` · `retry` | above the launcher's sentences, and its button | The simulator did not start: · Try again | شبیه‌ساز راه نیفتاد: · دوباره |
+| `unreachable` | his own server did not answer | Your journal’s server did not answer. | سرور ژورنال جواب نداد. |
+| `form.title` | the settings, read aloud | Simulator settings | تنظیمات شبیه‌ساز |
+| `form.bars` · `form.pick` | the bar file's field, and Windows' file dialog | Bar file (MetaTrader M1 export) · Choose file… | فایل کندل‌ها (خروجی M1 متاتریدر) · انتخاب فایل… |
+| `form.barsMissing` | under the field, when no file is at the path | There is no file at this path. | در این مسیر فایلی نیست. |
+| `form.offset` · `form.winter` · `form.summer` | the broker's clock and its two choices | Broker clock · UTC+2 — winter · UTC+3 — summer | ساعت بروکر · UTC+2 — زمستان · UTC+3 — تابستان |
+| `form.other` | a value in the file that is neither | 150 min from UTC | 150 دقیقه از UTC |
+| `form.dst` | under the choice | FeneFX moves from UTC+3 to UTC+2 on the last Sunday of October. Choose the clock of the day you play. | ساعت FeneFX در آخرین یکشنبهٔ اکتبر از UTC+3 به UTC+2 می‌رود. ساعتِ روزی را که بازی می‌کنید انتخاب کنید. |
+| `form.account` | under the fields (F2: no field for it) | The practice account is made for you on the first start. | حساب تمرینی در اولین راه‌اندازی خودکار ساخته می‌شود. |
+| `form.save` · `form.saved` · `form.close` | the form's buttons and its answer | Save · Saved. A running simulator restarts on it. · Close | ذخیره · ذخیره شد. شبیه‌سازِ روشن با آن دوباره راه می‌افتد. · بستن |
+| `replayDown` (§83, reworded) | the transport bar, when the replay does not answer — no terminal any more | The replay is not answering — switch to Work and back to the Simulator. | شبیه‌ساز جواب نمی‌دهد — به «کار» بروید و دوباره به «شبیه‌ساز» برگردید. |
+
+**Q1 — «کار | شبیه‌ساز»**, the brief's own two words, as the switch.
+**Q2 — «راه نیفتاد»** for a start that was refused, as he would say it of the terminal; «اجرا نشد» is the alternative.
+**Q3 — the DST note names FeneFX**: it is the one broker the simulator's default file comes from. A second broker's file would need its own sentence (C4).

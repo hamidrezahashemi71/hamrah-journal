@@ -1,0 +1,118 @@
+import path from 'node:path'
+
+import { Hono } from 'hono'
+import { describe, expect, it } from 'vitest'
+
+import { SIM_ENGINE_API, type SimEngineStatus } from '../../../shared/sim/engine.ts'
+import { DEFAULT_DATA_ROOT } from '../../db/paths.ts'
+import { DEFAULT_SIM_ROOT, simLayout } from '../launch-config.ts'
+import { simEngineEnv } from './engine-env.ts'
+import { mountSimEngine } from './routes.ts'
+import { isOurJournal, refusalLines, supervisorRefusals, type SimSupervisor } from './supervisor.ts'
+
+/** The supervisor's own checks, before any process (SIM-3, D-750). The processes are `supervisor.integration.test.ts`'s. */
+describe('what the simulator inherits from his journal', () => {
+  it('is the allow-list and nothing of his journal’s', () => {
+    const env = simEngineEnv({
+      SystemRoot: 'C:\\Windows', PATH: 'C:\\bin', APPDATA: 'C:\\Users\\x\\AppData\\Roaming', HAMRAH_SIM_PYTHON: 'py',
+      HAMRAH_DATA_ROOT: 'C:\\journal\\data', PORT: '8787', HAMRAH_LIVE_GUARD: 'on', HAMRAH_EXEC_FOLDER: 'C:\\Common\\exec',
+      HAMRAH_CONNECTOR_URL: 'http://127.0.0.1:18813', CLIENT_URL: 'http://127.0.0.1:8787', HAMRAH_INSTANCE: 'WORK',
+    })
+    expect(env).toEqual({ SystemRoot: 'C:\\Windows', PATH: 'C:\\bin', APPDATA: 'C:\\Users\\x\\AppData\\Roaming', HAMRAH_SIM_PYTHON: 'py' })
+  })
+})
+
+describe('what the supervisor refuses before it starts anything', () => {
+  it('a SIM root inside the journal this process writes', () => {
+    const work = path.join(path.parse(process.cwd()).root, 'some-test-journal')
+    expect(supervisorRefusals({ root: path.join(work, 'sim'), workDataRoot: work }).join('\n')).toContain('inside his journal')
+  })
+
+  it('a SIM root inside his data/, whatever journal this process writes', () => {
+    expect(supervisorRefusals({ root: path.join(DEFAULT_DATA_ROOT, 'sim'), workDataRoot: path.join(DEFAULT_DATA_ROOT, '..', 'data-e2e') })).not.toEqual([])
+  })
+
+  it('a test journal starting his own simulator folder', () => {
+    expect(supervisorRefusals({ root: DEFAULT_SIM_ROOT, workDataRoot: path.join(DEFAULT_DATA_ROOT, '..', 'data-e2e', 's1') }).join('\n')).toContain('never starts his own simulator')
+  })
+
+  it('nothing, for his journal and his simulator folder', () => {
+    expect(supervisorRefusals({ root: DEFAULT_SIM_ROOT, workDataRoot: DEFAULT_DATA_ROOT })).toEqual([])
+  })
+})
+
+describe('what the window frames', () => {
+  const journal = path.join(DEFAULT_SIM_ROOT, 'journal')
+
+  it('the SIM journal on this root', () => {
+    expect(isOurJournal({ instance: 'SIM', data_root: journal }, journal)).toBe(true)
+  })
+
+  it('never his journal, nor a SIM journal on another root, nor anything else on its port', () => {
+    expect(isOurJournal({ instance: 'WORK', data_root: journal }, journal)).toBe(false)
+    expect(isOurJournal({ instance: 'SIM', data_root: path.join(DEFAULT_SIM_ROOT, 'elsewhere') }, journal)).toBe(false)
+    expect(isOurJournal({ data_root: journal }, journal)).toBe(false)
+    expect(isOurJournal('<html>', journal)).toBe(false)
+  })
+})
+
+describe('the launcher’s refusal, as he reads it', () => {
+  it('is its listed sentences', () => {
+    expect(refusalLines('hamrah SIM refused to start:\n  - the first\r\n  - the second\n')).toEqual(['the first', 'the second'])
+  })
+
+  it('is its last words when it listed none', () => {
+    expect(refusalLines('a\nb\nc\nthe replay refused the bar file X\n')).toEqual(['b', 'c', 'the replay refused the bar file X'])
+  })
+})
+
+describe('the settings route', () => {
+  const status: SimEngineStatus = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: false }
+  const saved: unknown[] = []
+  const fake: SimSupervisor = {
+    status: () => Promise.resolve(status), start: () => Promise.resolve(status), stop: () => Promise.resolve(), heartbeat: () => undefined,
+    saveSettings: (settings) => { saved.push(settings); return Promise.resolve(status) }, layout: simLayout(DEFAULT_SIM_ROOT),
+  }
+  const app = new Hono()
+  mountSimEngine(app, fake, () => Promise.resolve(null))
+  const put = (body: unknown): Promise<Response> => Promise.resolve(app.request(`${SIM_ENGINE_API}/settings`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }))
+
+  it('refuses an offset beyond ±14 h and a field it does not set', async () => {
+    expect((await put({ bars: 'C:\\bars.csv', broker_offset_minutes: 900 })).status).toBe(400)
+    expect((await put({ bars: 'C:\\bars.csv', broker_offset_minutes: 120, ports: { journal: 8787, replay: 18813 } })).status).toBe(400)
+    expect(saved).toEqual([])
+  })
+
+  it('passes his two settings on', async () => {
+    expect((await put({ bars: 'C:\\bars.csv', broker_offset_minutes: 180 })).status).toBe(200)
+    expect(saved).toEqual([{ bars: 'C:\\bars.csv', broker_offset_minutes: 180 }])
+  })
+})
+
+describe('who may drive the engine', () => {
+  const status: SimEngineStatus = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: false }
+  let starts = 0
+  const fake: SimSupervisor = {
+    status: () => Promise.resolve(status), start: () => { starts += 1; return Promise.resolve(status) }, stop: () => Promise.resolve(),
+    heartbeat: () => undefined, saveSettings: () => Promise.resolve(status), layout: simLayout(DEFAULT_SIM_ROOT),
+  }
+  const app = new Hono()
+  mountSimEngine(app, fake, () => Promise.resolve(null))
+  const start = (site?: string): Promise<Response> => Promise.resolve(app.request(`${SIM_ENGINE_API}/start`, {
+    method: 'POST', headers: site === undefined ? {} : { 'Sec-Fetch-Site': site },
+  }))
+
+  it('his own page, and a request that is not a browser’s', async () => {
+    expect((await start('same-origin')).status).toBe(200)
+    expect((await start()).status).toBe(200)
+    expect(starts).toBe(2)
+  })
+
+  it('never a page on another site, nor the same site on another port', async () => {
+    expect((await start('cross-site')).status).toBe(403)
+    expect((await start('same-site')).status).toBe(403)
+    expect(starts).toBe(2)
+  })
+})

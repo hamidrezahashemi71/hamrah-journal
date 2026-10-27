@@ -28,7 +28,7 @@ export interface SimInstance {
   stop(): Promise<void>
 }
 
-async function freePort(): Promise<number> {
+export async function freePort(): Promise<number> {
   const server = net.createServer()
   const port = await new Promise<number>((resolve) => { server.listen(0, '127.0.0.1', () => { resolve((server.address() as AddressInfo).port) }) })
   await new Promise<void>((resolve) => { server.close(() => { resolve() }) })

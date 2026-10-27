@@ -1,6 +1,6 @@
 /*
  * The simulator's transport bar (SIM-1): one dense row at the head of the column, above each page's own toolbar —
- * not sticky, so it never contends with the toolbar for the top — and edged in the caution colour, so the simulator
+ * not sticky, so it never contends with the toolbar for the top — and edged in the practice colour (SIM-3, D-758), so the simulator
  * is never taken for his own journal at a glance (brief item 4: "the two apps are never confused").
  */
 .bar {
@@ -9,16 +9,16 @@
   align-items: center;
   gap: var(--space-2) var(--space-3);
   padding: var(--space-2) var(--space-3);
-  border-block-end: 2px solid var(--caution);
+  border-block-end: 2px solid var(--practice);
   background: var(--bg-surface);
   font-size: var(--text-sm);
 }
 
 .name {
   padding: 0 var(--space-2);
-  border: 1px solid var(--caution);
+  border: 1px solid var(--practice);
   border-radius: var(--radius);
-  color: var(--caution);
+  color: var(--practice);
   font-size: var(--text-xs);
   font-weight: 600;
 }
@@ -46,7 +46,7 @@
 }
 
 .live[data-live='true'] {
-  background: var(--caution);
+  background: var(--practice);
   opacity: 1;
   animation: pulse 1s ease-in-out infinite;
 }

@@ -18,6 +18,8 @@ import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
 import { isSim } from '../features/sim/simClock.ts'
 import { TransportBar } from '../features/sim/TransportBar.tsx'
+import { SimShell } from '../features/sim-switch/SimShell.tsx'
+import { SimEngineContext, useSimEngineState } from '../features/sim-switch/useSimEngine.ts'
 import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
@@ -38,10 +40,28 @@ import styles from './App.module.css'
 const PREFERENCES = <Preferences />
 
 /**
+ * **His journal's window holds the simulator too** (SIM-3 item 1, D-750): «کار | شبیه‌ساز» chooses which one it shows.
+ * The simulator's own page — the one framed inside it — is a journal and nothing more, so it gets no switch.
+ */
+export function App() {
+  return isSim() ? <Journal /> : <WindowWithSimulator />
+}
+
+function WindowWithSimulator() {
+  const engine = useSimEngineState()
+  return (
+    <SimEngineContext value={engine}>
+      {/* The simulator replaces his journal on screen rather than covering it: nothing of his reacts to its keys. */}
+      {engine.mode === 'sim' ? <SimShell /> : <Journal />}
+    </SimEngineContext>
+  )
+}
+
+/**
  * The whole app is a handful of routes (`#/terminal` since day 16, `#/backups` since UX-3, `#/settings` since SET-1). Rendering is a plain match on the parsed route — no route
  * table, no nested layouts, because there is nothing here that needs them.
  */
-export function App() {
+function Journal() {
   const route = useRoute()
   /** Presses of the sidebar's calculator item: `MonthPage` opens it over the journal it owns (D-367). */
   const [calculatorRequests, setCalculatorRequests] = useState(0)

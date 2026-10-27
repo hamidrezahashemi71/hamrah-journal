@@ -62,6 +62,7 @@ const OTHER_REMOVERS: Readonly<Record<string, { calls: number; why: string }>> =
   'server/live/shot-files.ts#createShotFiles': { calls: 1, why: 'a chart picture just taken onto its card, from MetaTrader’s Common shots folder — the EA’s out-tray, never under media/ (5L-C, D-547)' },
   'server/export/write-package.ts#writeDayPackage': { calls: 2, why: 'the AI package of one day being replaced, and its own temp folder — under the export root, never under the journal (D-542)' },
   'server/live/telegram.ts#createTelegramStore': { calls: 1, why: 'his Telegram settings, when he turns Telegram off — one named file under data/secrets/, never under media/ (5L-D, D-553)' },
+  'server/sim/engine.ts#takeEngineLock': { calls: 2, why: 'the simulator’s own engine.lock in its SIM root — a dead holder’s, and its own when the engine ends; never under data/ (rootRefusals runs first) nor media/ (SIM-3, D-750)' },
   'server/db/pre-migration-image.ts#imageBeforeMigrations': {
     calls: 3,
     why: 'its own image folder when the copy or its verification failed, so nothing half-written is left where a later reader would trust it; and the -shm and empty -wal the verification read leaves beside the copy (D-261b). It only ever removes inside the folder it just created, and never under media/',
