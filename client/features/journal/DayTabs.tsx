@@ -10,6 +10,8 @@ import { dayNumber, daysOfMonth, shortDayLabel } from './month.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { useNewsMark } from '../news-day/NewsBadge.tsx'
 import { useBalanceVeil } from '../day-rules/dayRules.ts'
+import { useDateVeil, weekdayOf } from '../sim/dateVeil.ts'
+import { SIM_WORDS } from '../sim/locale/index.ts'
 import styles from './DayTabs.module.css'
 
 /**
@@ -70,7 +72,10 @@ interface DayTabsProps {
 }
 
 export function DayTabs({ month, days: written, selected, today, loading = false, onSelect, news = NO_NEWS, accountId, children }: DayTabsProps) {
-  const days = daysOfMonth(month)
+  // A random day in the simulator (SIM-3d, D-759): one tab, «روز بازی» and its weekday — no date, no other day to reach.
+  const played = useDateVeil() !== null && selected !== null
+  const sim = useWords(SIM_WORDS)
+  const days = played ? [selected] : daysOfMonth(month)
   const { veiled } = useBalanceVeil(accountId)
   const words = useWords(JOURNAL_WORDS).days
   const newsMark = useNewsMark()
@@ -94,6 +99,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
           // own mark — the amber top edge — and the badge's words in its label and tooltip (D-567).
           const mark = newsMark(news[day])
           const off = isMarketClosedDay(day)
+          const veiledName = played ? `${sim.playedDay} · ${sim.weekdays[weekdayOf(day)]}` : null
 
           return (
             <Tabs.Trigger
@@ -101,9 +107,9 @@ export function DayTabs({ month, days: written, selected, today, loading = false
               value={day}
               // "9 Sep, 1 trade" — the date as the row list writes it, and the trades that closed on it (D-573).
               // The raw ISO date read as digit soup.
-              aria-label={mark === null ? words.tab(shortDayLabel(day), closed) : `${words.tab(shortDayLabel(day), closed)} · ${mark.badge}`}
+              aria-label={veiledName ?? (mark === null ? words.tab(shortDayLabel(day), closed) : `${words.tab(shortDayLabel(day), closed)} · ${mark.badge}`)}
               // The date in both calendars and the trades; a news day's releases below, one per line.
-              title={[`${shortDayLabel(day)} (${jalaliDayLabel(day)}) · ${words.trades(closed)}`, off ? words.marketClosed : null, mark?.title].filter(Boolean).join(LINE_BREAK)}
+              title={veiledName ?? [`${shortDayLabel(day)} (${jalaliDayLabel(day)}) · ${words.trades(closed)}`, off ? words.marketClosed : null, mark?.title].filter(Boolean).join(LINE_BREAK)}
               data-news-day={mark?.count}
               data-market-closed={off ? '' : undefined}
               data-day-net={net === null || net === 0 ? undefined : net > 0 ? 'profit' : 'loss'}
@@ -119,7 +125,7 @@ export function DayTabs({ month, days: written, selected, today, loading = false
                 .filter(Boolean)
                 .join(' ')}
             >
-              <span className="tabular" data-day-number>{dayNumber(day)}</span>
+              {veiledName === null ? <span className="tabular" data-day-number>{dayNumber(day)}</span> : <span data-played-day>{veiledName}</span>}
             </Tabs.Trigger>
           )
         })}

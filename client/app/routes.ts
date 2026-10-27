@@ -1,6 +1,6 @@
 import { monthHash } from '../../shared/routes-hash.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
-import { isMonth } from '../features/journal/month.ts'
+import { isMonth, monthOf } from '../features/journal/month.ts'
 
 /**
  * Route parsing, pure.
@@ -24,6 +24,11 @@ export type Route =
   /** The accounts he archived, and the way back for each (UX-1 item 4, D-366). */
   | { name: 'archived' }
   | { name: 'month'; accountId: string; month: string; day: string | null }
+  /**
+   * The simulator's played day with its date hidden (SIM-3d, D-759), before its day is known — the page's clock has not
+   * loaded — or after the veil was lifted. `#/accounts/:id/played`; never produced on his journal's page.
+   */
+  | { name: 'played'; accountId: string }
   /** What the MetaTrader terminal holds, read-only (day 16). Nothing links here yet. */
   | { name: 'terminal' }
   | { name: 'unknown' }
@@ -35,7 +40,16 @@ export type Route =
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
  */
-export function parseRoute(hash: string): Route {
+/**
+ * **A hidden date's veil** (SIM-3d, D-759): null on his journal and on a day played openly; otherwise the played day —
+ * null while the simulator's clock has not loaded. `client/features/sim/dateVeil.ts` says which; this file only obeys.
+ */
+export type DateVeil = { readonly day: string | null } | null
+
+/** The address's token for the veiled day: a word, never a date. */
+export const PLAYED_SEGMENT = 'played'
+
+export function parseRoute(hash: string, veil: DateVeil = null): Route {
   const withoutPrefix = hash.replace(/^#\/?/, '')
   const [path = '', query = ''] = withoutPrefix.split('?')
   const segments = path.split('/').filter((segment) => segment !== '')
@@ -51,6 +65,11 @@ export function parseRoute(hash: string): Route {
   const [, accountId, month] = segments
   if (segments.length !== 3 || accountId === undefined || month === undefined) {
     return { name: 'unknown' }
+  }
+  // The veiled day (D-759): its date comes from the veil, never from the address.
+  if (month === PLAYED_SEGMENT) {
+    const played = veil?.day ?? null
+    return played === null ? { name: 'played', accountId } : { name: 'month', accountId, month: monthOf(played), day: played }
   }
   if (!isMonth(month)) return { name: 'unknown' }
 
@@ -71,7 +90,10 @@ export function parseRoute(hash: string): Route {
 }
 
 /** The inverse: build a hash for a route. The only place URLs are assembled — a day's through `shared/routes-hash.ts`, which a reminder's message uses too. */
-export function routeToHash(route: Route): string {
+export function routeToHash(route: Route, veil: DateVeil = null): string {
+  // Under a veil every day of the journal is written as the one played day: no date reaches the address, and a move to
+  // another day — an arrow, a plan's day — lands back on it. The calendar is off by this one line (D-759).
+  if (route.name === 'played' || (route.name === 'month' && veil !== null)) return `#/accounts/${route.accountId}/${PLAYED_SEGMENT}`
   if (route.name === 'month') return monthHash(route.accountId, route.month, route.day)
   if (route.name === 'terminal') return '#/terminal'
   if (route.name === 'archived') return '#/archived'

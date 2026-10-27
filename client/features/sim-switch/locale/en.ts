@@ -30,9 +30,11 @@ const en = {
     save: 'Save',
     saved: 'Saved. A running simulator restarts on it.',
     close: 'Close',
-    packs: 'Packs (JSON)',
-    packsHint: 'Each pack: an id, its days as YYYY-MM-DD, and a name for one of your own.',
-    packsSave: 'Save packs',
+    /** SIM-3d (§86): a list per pack — a day from the bar file's calendar, × to remove; no JSON for him (D-760). */
+    packs: 'Packs',
+    packsHint: 'Add a day from the bar file’s calendar; × takes it out.',
+    packsAdd: '+ Day',
+    packsRemove: (day: string): string => `Remove ${day}`,
     packsSaved: 'Packs saved.',
   },
   /** The day picker (SIM-3 item 3). */

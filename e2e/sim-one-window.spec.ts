@@ -175,3 +175,78 @@ test('the simulator in his window: a packed day played, ended and read — and h
   expect(await (await page.request.get('/api/accounts')).text()).toBe(accountsBefore)
   expect(journalPrint(RUN.dataRoot)).toBe(before)
 })
+
+/**
+ * **SIM-3d** (owner's ruling 2026-10-27, D-759, D-760): a pack is a list — a day added from the bar file's calendar, one
+ * taken out with × — and a random day's date is nowhere in the framed journal: not its address (a token, through a
+ * reload too), not its tabs («Played day · Thursday»), not its month. The result names it only after «پایان روز»;
+ * the dates shown again lift the token. His journal, again, untouched.
+ */
+test('a random day, its date veiled in the framed journal until the day is ended — and packs edited as lists', async ({ page }) => {
+  test.setTimeout(240_000)
+  await english(page)
+  await page.goto('/')
+  await expect(modeChip(page, 'Work')).toHaveAttribute('aria-pressed', 'true')
+  const before = journalPrint(RUN.dataRoot)
+  await modeChip(page, 'Simulator').click()
+  await expect(page.locator('[data-sim-shell]')).toHaveAttribute('data-state', 'running', { timeout: 90_000 })
+
+  // The packs, as lists: no JSON field; × takes a day out, «+ Day» adds one from the file's own month.
+  await page.locator('[data-sim-settings-toggle]').click()
+  const red = page.locator('[data-sim-pack-edit="red"]')
+  await expect(page.locator('[data-sim-packs] textarea')).toHaveCount(0)
+  await red.locator(`[data-sim-pack-remove="${NOT_IN_FILE}"]`).click()
+  await expect(red.locator(`[data-sim-pack-edit-day="${NOT_IN_FILE}"]`)).toHaveCount(0)
+  await red.locator('[data-sim-pack-add="red"]').click()
+  await red.locator(`[data-sim-day="${NOT_IN_FILE}"]`).isDisabled().then((off) => { expect(off).toBe(true) }) // not in the file
+  await red.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`).click()
+  await expect(page.locator('[data-sim-packs] [role="status"]')).toHaveText('Packs saved.')
+  // The file, once the last press's save has landed: «Packs saved.» was also the remove's answer (seen red in a full run).
+  const redDays = (): string[] | undefined =>
+    (JSON.parse(fs.readFileSync(path.join(PORTS.root, 'packs.json'), 'utf8')) as { packs: { id: string; days: string[] }[] }).packs.find((pack) => pack.id === 'red')?.days
+  await expect.poll(redDays).toEqual([SIM_DAY, SIM_NEXT_DAY])
+  await page.locator('[data-sim-settings-toggle]').click()
+
+  // «Random day, date hidden»: the band says so, and the framed journal names no date anywhere.
+  await page.locator('[data-sim-day-toggle]').click()
+  await page.locator('[data-sim-random]').click()
+  await expect(page.locator('[data-sim-band-day]')).toHaveAttribute('data-sim-band-day', '', { timeout: 90_000 })
+  await expect(page.locator('[data-sim-shell]')).toHaveAttribute('data-state', 'running', { timeout: 90_000 })
+  const frame = page.frameLocator('[data-sim-frame]')
+  const framed = () => page.frames().find((one) => one.url().startsWith(`http://127.0.0.1:${String(PORTS.web)}/`))
+  const veiled = async (): Promise<void> => {
+    await expect(frame.getByRole('tab', { selected: true }).locator('[data-played-day]')).toHaveText('Played day · Thursday', { timeout: 30_000 })
+    await expect.poll(() => framed()?.url() ?? '').toMatch(/#\/accounts\/[^/?]+\/played$/)
+    // No date in the address: neither a `day=` nor a month segment (the account's id is a UUID, which may hold `1234-56`).
+    expect(framed()?.url()).not.toMatch(/day=|\/\d{4}-\d{2}(?:[/?]|$)/)
+    await expect(frame.locator('[data-day-number]')).toHaveCount(0)
+    await expect(frame.locator('[data-played-month]')).toHaveText('Played day')
+    await expect(frame.getByRole('button', { name: 'Previous month' })).toBeDisabled()
+  }
+  await veiled()
+  // A reload of the hidden day: the address is still the token, and no date is drawn.
+  await framed()?.evaluate(() => { window.location.reload() })
+  await veiled()
+
+  // The result before «پایان روز» names no date; after it, it does.
+  const bar = frame.locator('[data-sim-bar]')
+  await bar.locator('[data-sim-result-open]').click()
+  await expect(frame.locator('[data-sim-result="veiled"]')).toBeVisible()
+  await expect(frame.locator('[data-sim-result-date]')).toHaveCount(0)
+  await frame.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click()
+  await frame.locator('[data-day-end]').click()
+  await frame.getByRole('dialog').getByRole('button', { name: 'My decision' }).click()
+  await frame.locator('[data-day-end-save]').click()
+  await bar.locator('[data-sim-result-open]').click()
+  await expect(frame.locator('[data-sim-result-date]')).toContainText(SIM_NEXT_DAY)
+  await frame.getByRole('dialog').getByRole('button', { name: 'Close' }).last().click()
+
+  // The dates shown again: the token is lifted, and the address names the day.
+  await bar.locator('[data-sim-op="hide_dates"]').click()
+  await expect.poll(() => framed()?.url() ?? '').toContain(`day=${SIM_NEXT_DAY}`)
+  await expect(frame.getByRole('tab', { selected: true }).locator('[data-day-number]')).toHaveText('13')
+
+  await modeChip(page, 'Work').click()
+  await expect(page.locator('[data-sim-shell]')).toHaveCount(0)
+  expect(journalPrint(RUN.dataRoot)).toBe(before)
+})

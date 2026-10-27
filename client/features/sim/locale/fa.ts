@@ -32,6 +32,7 @@ const fa: Words<typeof en> = {
     bad: (what: string): string => `${what} با رقم‌های این نماد عدد درستی نیست`,
     replayDown: 'شبیه‌ساز جواب نمی‌دهد',
   },
+  playedDay: 'روز بازی',
   progress: 'جلسه از 01:00 تا 23:59',
   result: {
     open: 'نتیجهٔ روز',

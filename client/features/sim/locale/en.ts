@@ -33,6 +33,8 @@ const en = {
     bad: (what: string): string => `${what} is not a number at this symbol’s digits`,
     replayDown: 'the replay is not answering',
   },
+  /** SIM-3d (§86): the one day tab of a random day, and the month header's place, while its date is hidden. */
+  playedDay: 'Played day',
   /** SIM-3 (§86): the session's progress, 01:00 → 23:59, read aloud by its time. */
   progress: 'Session 01:00 → 23:59',
   /** SIM-3 item 5 (§86, PROPOSED): the one-screen session result. */

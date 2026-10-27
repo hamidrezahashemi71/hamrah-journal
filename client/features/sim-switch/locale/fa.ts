@@ -32,9 +32,10 @@ const fa: Words<typeof en> = {
     save: 'ذخیره',
     saved: 'ذخیره شد. شبیه‌سازِ روشن با آن دوباره راه می‌افتد.',
     close: 'بستن',
-    packs: 'بسته‌ها (JSON)',
-    packsHint: 'هر بسته: یک شناسه، روزهایش به شکل YYYY-MM-DD، و برای بستهٔ خودتان یک نام.',
-    packsSave: 'ذخیرهٔ بسته‌ها',
+    packs: 'بسته‌ها',
+    packsHint: 'روزی را از تقویم فایل کندل‌ها اضافه کنید؛ × آن را برمی‌دارد.',
+    packsAdd: '+ روز',
+    packsRemove: (day: string): string => `برداشتن ${day}`,
     packsSaved: 'بسته‌ها ذخیره شد.',
   },
   day: {

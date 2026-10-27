@@ -3396,3 +3396,14 @@ the launcher's own sentences (English, as a terminal's line is); the line above 
 | `result.nextDay` · `result.close` | its two buttons | Next day · Close | روز بعد · بستن |
 
 The result's rows are the daily review's own (§59), unchanged. **Q7 — «جلسه»** for the played session; «روز» is the alternative, but «نتیجهٔ روز» is already the button's. The keys (Space, the forward arrow, Shift with it) have no words of their own.
+
+**3d — the veiled day, and the packs as lists** (owner's ruling 2026-10-27; `client/features/sim/locale`, `client/features/sim-switch/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `playedDay` | the one day tab of a random day (with its weekday), and the month header's place | Played day · Thursday | روز بازی · پنجشنبه |
+| `form.packs` · `form.packsHint` | the settings' packs, replacing «بسته‌ها (JSON)» and its hint | Packs · Add a day from the bar file’s calendar; × takes it out. | بسته‌ها · روزی را از تقویم فایل کندل‌ها اضافه کنید؛ × آن را برمی‌دارد. |
+| `form.packsAdd` | a pack's button, opening the file's month | + Day | + روز |
+| `form.packsRemove` | a day's ×, read aloud | Remove 2026-10-14 | برداشتن 2026-10-14 |
+
+`form.packsSave` is gone: every press is saved. The result's date line, once «پایان روز» is pressed, is the date itself (`2025-03-13 · 23 اسفند`) and has no words. **Q8 — «روز بازی»** for the tab, the picker's own name (§86 3b), so the two read as one thing; «روز پنهان» is the alternative.

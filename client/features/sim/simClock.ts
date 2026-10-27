@@ -21,14 +21,15 @@ export function simClock(): SimClock | null {
   return simOf()?.clock ?? null
 }
 
-const subscribe = (changed: () => void): (() => void) => {
+/** Each clock the page's clock reads, announced — for a store that keeps only what it needs of it (`dateVeil.ts`). */
+export const subscribeSimClock = (changed: () => void): (() => void) => {
   window.addEventListener('hamrah-sim-clock', changed)
   return () => { window.removeEventListener('hamrah-sim-clock', changed) }
 }
 
 /** The clock the page is on, re-read whenever the page's clock reads a new one. */
 export function useSimClock(): SimClock | null {
-  return useSyncExternalStore(subscribe, simClock)
+  return useSyncExternalStore(subscribeSimClock, simClock)
 }
 
 /** One control (SIM-K3), through this journal to the replay; the page's clock follows the answer at once. False: refused. */

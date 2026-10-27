@@ -19,6 +19,8 @@ import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
 import { ChallengeLine } from '../prop-challenge/ChallengeLine.tsx'
 import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
+import { useDateVeil } from '../sim/dateVeil.ts'
+import { SIM_WORDS } from '../sim/locale/index.ts'
 import { useSideColumnFits } from '../side-column/useSideColumnFits.ts'
 import styles from './MonthHeader.module.css'
 
@@ -74,15 +76,19 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
   }
   // The sessions (FIELD-3, D-636): beside the day when the side column is drawn, else a row of their own under the calls.
   const { fits: sideColumn } = useSideColumnFits()
+  /** The month, or null while a random day's date is veiled. */
+  const dated = useDateVeil() === null ? month : null
+  const sim = useWords(SIM_WORDS)
 
   return (
     <header className={styles.header} ref={ref} data-sticky-bar data-sessions-row={sideColumn ? undefined : ''}>
       <div className={styles.monthNav}>
         {/* The arrows point the way the screen runs: the earlier month is at the start edge (13a, spec Part E). */}
-        <Button variant="ghost" size="sm" aria-label={words.previousMonth} onClick={() => { onShiftMonth(-1) }}>
+        <Button variant="ghost" size="sm" aria-label={words.previousMonth} disabled={dated === null} onClick={() => { onShiftMonth(-1) }}>
           <Arrow towards="start" />
         </Button>
-        <h2 className={styles.month}>
+        {/* A random day in the simulator (SIM-3d, D-759): no month to name, and no other month or «امروز» to go to. */}
+        {dated === null ? <h2 className={styles.month} data-played-month>{sim.playedDay}</h2> : <h2 className={styles.month}>
           {monthLabel(month)}
           {/*
             Jalali as a second label, never the structure — the month is still a Gregorian query (PHASE3 §11).
@@ -94,11 +100,11 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
               {jalaliMonthRange(month)}
             </bdi>
           </span>
-        </h2>
-        <Button variant="ghost" size="sm" aria-label={words.nextMonth} onClick={() => { onShiftMonth(1) }}>
+        </h2>}
+        <Button variant="ghost" size="sm" aria-label={words.nextMonth} disabled={dated === null} onClick={() => { onShiftMonth(1) }}>
           <Arrow towards="end" />
         </Button>
-        <Button variant="ghost" size="sm" onClick={onToday}>
+        <Button variant="ghost" size="sm" disabled={dated === null} onClick={onToday}>
           {words.today}
         </Button>
       </div>

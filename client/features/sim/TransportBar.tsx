@@ -5,6 +5,7 @@ import { SIM_SPEEDS, type SimClock, type SimClockOp } from '../../../shared/sim/
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, ChipGroup } from '../../design/index.ts'
 import { DayRulesContext } from '../day-rules/dayRules.ts'
+import { WEEKDAYS, type Weekday } from './dateVeil.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { useFollowClockDay } from './followClockDay.ts'
 import { ManualTrade } from './ManualTrade.tsx'
@@ -28,10 +29,8 @@ import styles from './TransportBar.module.css'
  * beside it (owner's first run F5, D-743). The page's day follows the clock (`useFollowClockDay`, F3, D-742).
  */
 const pad = (value: number): string => String(value).padStart(2, '0')
-/** `getUTCDay()`'s order, Sunday first. */
-const WEEKDAYS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const
 
-function moment(t: number): { day: string; time: string; weekday: (typeof WEEKDAYS)[number] } {
+function moment(t: number): { day: string; time: string; weekday: Weekday } {
   const at = new Date(t * 1000)
   return {
     day: `${String(at.getUTCFullYear())}-${pad(at.getUTCMonth() + 1)}-${pad(at.getUTCDate())}`,
@@ -126,7 +125,7 @@ function Bar({ clock }: { readonly clock: SimClock }) {
       </span>
       {down ? <p className={styles.down} role="alert">{words.replayDown}</p> : null}
       {resultDay === null || rules.accountId === null ? null : (
-        <SessionResult accountId={rules.accountId} day={resultDay} onClose={closeResult}
+        <SessionResult accountId={rules.accountId} day={resultDay} revealed={!hidden || ended} onClose={closeResult}
           onNextDay={() => { closeResult(); run({ op: 'next_day' }) }} />
       )}
     </section>

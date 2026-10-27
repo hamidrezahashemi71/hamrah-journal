@@ -162,6 +162,9 @@ function Journal() {
         {isSim() ? <TransportBar /> : null}
         {route.name === 'month' ? (
           <MonthPage accountId={route.accountId} month={route.month} day={route.day} />
+        ) : route.name === 'played' ? (
+          // The hidden day before its clock has come (SIM-3d, D-759): nothing of it is drawn, so no date can flash.
+          <div className={styles.page} aria-busy="true" data-date-veiled />
         ) : route.name === 'terminal' ? (
           <TerminalPage />
         ) : route.name === 'archived' ? (

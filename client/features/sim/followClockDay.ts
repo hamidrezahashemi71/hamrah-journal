@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 
 import type { SimClock } from '../../../shared/sim/clock.ts'
 import { localDay } from '../../../shared/time.ts'
+import { PLAYED_SEGMENT } from '../../app/routes.ts'
 import { navigateReplacing, useRoute } from '../../app/useRoute.ts'
 import { monthOf } from '../journal/month.ts'
 
@@ -22,16 +23,26 @@ export function dayToFollow(routeDay: string | null, lastToday: string | null, t
   return null
 }
 
-/** On the simulator's page only (`TransportBar`): re-checked on every clock it reads and every move of the route. */
+/**
+ * On the simulator's page only (`TransportBar`): re-checked on every clock it reads and every move of the route. And the
+ * veil's two moves (SIM-3d, D-759): an address that still names a date once the day is hidden is written again as the
+ * token, and the token, once the dates are shown again, as the day it stood for.
+ */
 export function useFollowClockDay(clock: SimClock): void {
   const route = useRoute()
   const lastToday = useRef<string | null>(null)
+  const hidden = clock.anchor.hide_dates
   useEffect(() => {
     const today = localDay()
     const before = lastToday.current
     lastToday.current = today
+    if (route.name === 'played') {
+      if (!hidden) navigateReplacing({ name: 'month', accountId: route.accountId, month: monthOf(today), day: today })
+      return
+    }
     if (route.name !== 'month') return
     const day = dayToFollow(route.day, before, today)
     if (day !== null) navigateReplacing({ ...route, month: monthOf(day), day })
-  }, [clock, route])
+    else if (hidden && !window.location.hash.endsWith(`/${PLAYED_SEGMENT}`)) navigateReplacing(route)
+  }, [clock, route, hidden])
 }

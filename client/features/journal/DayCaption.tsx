@@ -1,5 +1,6 @@
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsBadge } from '../news-day/NewsBadge.tsx'
+import { useDateVeil } from '../sim/dateVeil.ts'
 import { jalaliDayLabel } from './jalali.ts'
 import { shortDayLabel } from './month.ts'
 import styles from './DayCaption.module.css'
@@ -13,13 +14,19 @@ import styles from './DayCaption.module.css'
  * Gregorian day sits at the right and is read first, as the copy review wrote it (D-161, D-163).
  */
 export function DayCaption({ day, news }: { day: string; news?: NewsDay | undefined }) {
+  // A random day in the simulator (SIM-3d, D-759): its tab already says «روز بازی» and the weekday; no date here.
+  const veiled = useDateVeil() !== null
   return (
     <p className={styles.caption}>
-      <bdi dir="ltr">{shortDayLabel(day)}</bdi>
-      {' · '}
-      <bdi dir="rtl" lang="fa">
-        {jalaliDayLabel(day)}
-      </bdi>
+      {veiled ? null : (
+        <>
+          <bdi dir="ltr">{shortDayLabel(day)}</bdi>
+          {' · '}
+          <bdi dir="rtl" lang="fa">
+            {jalaliDayLabel(day)}
+          </bdi>
+        </>
+      )}
       {/* «خبر» / «خبر ×2» on a news day (WRAP-2 item 2a). */}
       <NewsBadge day={news} />
     </p>
