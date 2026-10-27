@@ -3437,7 +3437,7 @@ Every other retcode keeps «بروکر نپذیرفت (کد N)»; the five above
 | `zone` | the local clock's name: Tehran for Asia/Tehran, «local» for any other zone | Tehran · local | تهران · محلی |
 | `localTip` | a broker stamp's tooltip (cards, the guard strip) | 16:00 Tehran | 16:00 تهران |
 
-## 88. Fewer clicks from analysis to order (PLAN-2, D-765 … D-770) — **PROPOSED, for the owner's ruling**, except the rows marked *brief*
+## 88. Fewer clicks from analysis to order (PLAN-2, D-765 … D-770) — **APPROVED (2026-10-27)**: as proposed, except two rows the owner reworded — `absent.stale` and `planGates.warnOnly` (his «۱۰» written Latin, UX rule 5)
 
 Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in the PLAN-2 brief.
 
@@ -3457,7 +3457,7 @@ Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in
 | `absent.scale` | the definition's decimals differ from the terminal's | This symbol’s decimals differ from MetaTrader’s | رقم‌های اعشار این نماد با متاتریدر یکی نیست — *proposed* |
 | `absent.no-price` | no Bid or Ask | MetaTrader has no price for this symbol | متاتریدر برای این نماد قیمتی ندارد — *proposed* |
 | `absent.no-clock` | the broker's clock never measured | (price alerts' sentence) | price alerts' approved sentence, unchanged |
-| `absent.stale` | the quote is older than 10 s (a closed market) | MetaTrader’s price is more than 10 seconds old | قیمت متاتریدر بیش از 10 ثانیه قدیمی است — *proposed* |
+| `absent.stale` | the quote is older than 10 s (a closed market) | MetaTrader’s price is more than 10 seconds old | قیمت متاتریدر قدیمی است (بیش از 10 ثانیه — بازار بسته؟) — *owner's wording* |
 
 **Items 2 and 3 — «اصلاح» and the plan form's live rows** (`client/features/plan-executor/locale/{en,fa}.ts`)
 
@@ -3465,7 +3465,7 @@ Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in
 |---|---|---|---|
 | `fix` | beside a ✖ row of the send dialog that a box of the plan can fix | Fix | اصلاح — *brief* |
 | `planGates.notJudged` | the plan form, when the guard has not judged the day (S3–S6 folded into this line) | The guard is not reading this account right now — the day’s rules are checked when you send. | نگهبان این حساب را همین حالا نمی‌سنجد؛ قانون‌های روز هنگام ارسال سنجیده می‌شوند. — *proposed* |
-| `planGates.warnOnly` | the plan form, under its rows when one is ✖ | ✖ only warns here: the plan saves; sending stays shut until the row is ✓. | ✖ اینجا فقط هشدار است: پلن ذخیره می‌شود؛ ارسال تا ✓ شدن ردیف بسته می‌ماند. — *proposed* |
+| `planGates.warnOnly` | the plan form, under its rows when one is ✖ | ✖ only warns here: the plan saves; sending stays shut until the row is ✓. | اینجا ✖ فقط هشدار است — پلن ذخیره می‌شود، ارسال نه. — *owner's wording* |
 | `planGates.lotsAtCap` | beside the risk, under a ✖ S3 (D-770) | 0.05 lot keeps within the cap. | با 0.05 لات زیر سقف می‌ماند. — *proposed* |
 
 The rows themselves reuse §82's approved S1–S6 sentences, word for word: the form and the dialog say one thing.

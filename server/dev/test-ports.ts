@@ -38,7 +38,11 @@ export const CONNECTOR_PORT = 18813
 export const DEFAULT_WEB_PORT = 5173
 export const DEFAULT_API_PORT = 8799
 
-/** Four, measured on a 16-core machine. `--shards=N` overrides it; `MAX_SHARDS` caps it. */
+/**
+ * Four, measured on his 16-core machine (VERIFY-2, D-771): 4 shards 1227 s, 6 shards 1237 s, 8 shards 1470 s and red with
+ * timeouts — the suite is CPU-bound (100% throughout), so more shards only split the same cores. `--shards=N` overrides
+ * it; `MAX_SHARDS` caps it.
+ */
 export const DEFAULT_SHARDS = 4
 
 export interface TestShard {

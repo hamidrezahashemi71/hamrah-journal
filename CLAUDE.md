@@ -85,6 +85,10 @@ No Docker, no auth, no cloud, no ORM, no state-management library, no CSS framew
       The gate is its last lines — `ready to commit: yes` and the `tree:` it names. An e2e shard
       whose every failure is the network is retried once by itself; anything else is listed as
       FLAKY, never retried (D-691, D-692).
+    - **During work, only `verify:fast` and red-proofs on the one affected file. The full `pnpm verify`
+      runs exactly once, at the end, before the commit — with `--resume` on any drop** (VERIFY-2, D-773).
+    - **New e2e specs only for user journeys, geometry/RTL and cross-process paths.** UI logic goes to
+      component tests (Vitest + jsdom). The e2e count does not grow for logic a component test can pin.
 14. **Plan mode first, every session.** Show the plan, wait for approval.
 15. Every non-obvious decision gets three lines in `ARCHITECTURE.md` §6: what, why, what it rules out.
 16. After any diff touching schema, migrations, deletes, or the balance: run `data-integrity-reviewer`.
