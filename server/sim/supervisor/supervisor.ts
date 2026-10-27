@@ -43,6 +43,8 @@ export interface SupervisorOptions {
   readonly deadlineMs?: number
   /** The days a bar file holds (`days.ts`); the replay's own reading by default. */
   readonly listDays?: DayLister
+  /** A test's SIM page (`test-page.ts`): the frame's origin while running. Null or absent: the SIM journal's own. */
+  readonly page?: string | null
 }
 
 /** The engine's lifecycle, and the day picker's side (`day-control.ts`). */
@@ -107,7 +109,7 @@ export function createSimSupervisor(options: SupervisorOptions): SimSupervisor {
    */
   let journalPort: number | null = null
 
-  const pageUrl = (): string | null => (journalPort === null ? null : `http://127.0.0.1:${String(journalPort)}`)
+  const pageUrl = (): string | null => (journalPort === null ? null : (options.page ?? `http://127.0.0.1:${String(journalPort)}`))
 
   const answersAsOurs = async (): Promise<boolean> => {
     const page = pageUrl()

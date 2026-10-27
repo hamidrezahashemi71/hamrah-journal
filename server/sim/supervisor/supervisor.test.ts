@@ -6,11 +6,13 @@ import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
 
 import { SIM_ENGINE_API, type SimEngineStatus } from '../../../shared/sim/engine.ts'
+import { e2eShardRoot } from '../../db/e2e-root.ts'
 import { DEFAULT_DATA_ROOT } from '../../db/paths.ts'
 import { DEFAULT_SIM_ROOT, simLayout } from '../launch-config.ts'
 import { simEngineEnv } from './engine-env.ts'
 import { mountSimEngine } from './routes.ts'
 import { createSimSupervisor, isOurJournal, refusalLines, supervisorRefusals, type SimSupervisor } from './supervisor.ts'
+import { testSimPage } from './test-page.ts'
 
 /** The supervisor's own checks, before any process (SIM-3, D-750). The processes are `supervisor.integration.test.ts`'s. */
 describe('what the simulator inherits from his journal', () => {
@@ -132,6 +134,28 @@ describe('saving his packs', () => {
       expect(fs.existsSync(path.join(root, 'packs.json'))).toBe(false)
     } finally {
       fs.rmSync(work, { recursive: true, force: true })
+    }
+  })
+})
+
+/** A test's SIM page (SIM-3c): honoured under a test's journal only, and only on loopback, never his journal's port. */
+describe('a test run’s simulator page', () => {
+  const TEST = { HAMRAH_DATA_ROOT: e2eShardRoot(1), HAMRAH_SIM_CLIENT: 'none', HAMRAH_SIM_PAGE: 'http://127.0.0.1:5200' }
+
+  it('is taken under a test’s journal', () => {
+    expect(testSimPage(TEST)).toEqual({ client: 'none', page: 'http://127.0.0.1:5200' })
+  })
+
+  it('is never taken by his journal, whatever its environment says', () => {
+    expect(testSimPage({ ...TEST, HAMRAH_DATA_ROOT: '' })).toEqual({ client: null, page: null })
+    expect(testSimPage({ ...TEST, HAMRAH_DATA_ROOT: DEFAULT_DATA_ROOT })).toEqual({ client: null, page: null })
+    expect(testSimPage({ ...TEST, HAMRAH_DATA_ROOT: path.join(os.tmpdir(), 'journal') })).toEqual({ client: null, page: null })
+    expect(testSimPage({ HAMRAH_SIM_CLIENT: 'none', HAMRAH_SIM_PAGE: 'http://127.0.0.1:5200' })).toEqual({ client: null, page: null })
+  })
+
+  it('never frames another host, or his journal’s own port', () => {
+    for (const page of ['http://example.com:5200', 'http://localhost:5200', 'http://127.0.0.1:8787', 'http://127.0.0.1:5200/x', 'javascript:alert(1)']) {
+      expect(testSimPage({ ...TEST, HAMRAH_SIM_PAGE: page }).page, page).toBeNull()
     }
   })
 })

@@ -33,8 +33,8 @@ export const SIM_DAY = '2025-03-12'
 export const SIM_NEXT_DAY = '2025-03-13'
 const OFFSET_MINUTES = 120
 
-/** Four hours of bars from 01:05 on each day, gently moving, every minute present. */
-function bars(): BarRow[] {
+/** Four hours of bars from 01:05 on each day, gently moving, every minute present — sim-one-window.spec.ts plays them too. */
+export function simBars(): BarRow[] {
   return [SIM_DAY, SIM_NEXT_DAY].flatMap((day) => {
     const first = Date.parse(`${day}T01:05:00Z`) / 1000
     return Array.from({ length: 240 }, (_unused, minute): BarRow => {
@@ -67,7 +67,7 @@ export async function startSimulator(): Promise<Simulator> {
   fs.mkdirSync(path.join(root, 'mt5', 'exec'), { recursive: true })
 
   const barFile = path.join(root, 'XAUUSD_M1.csv')
-  fs.writeFileSync(barFile, exportText(bars()), 'ascii')
+  fs.writeFileSync(barFile, exportText(simBars()), 'ascii')
   const config = path.join(root, 'sim-replay.json')
   fs.writeFileSync(config, JSON.stringify({
     v: 1, bars: barFile, day: SIM_DAY, broker_offset_minutes: OFFSET_MINUTES, spread_points_fallback: 20,

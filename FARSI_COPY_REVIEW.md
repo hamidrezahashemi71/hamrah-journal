@@ -3383,4 +3383,16 @@ the launcher's own sentences (English, as a terminal's line is); the line above 
 | `form.packsSave` · `form.packsSaved` | its button and its answer | Save packs · Packs saved. | ذخیرهٔ بسته‌ها · بسته‌ها ذخیره شد. |
 
 **Q4 — «روزهای ترند / رنج / خبری / قرمز من»** are the brief's own four names. **Q5 — «بسته‌ها»** for the brief's "scenario packs"; «سناریوها» is the alternative.
-**Q6 — a random day hides its date in the band and the transport bar only.** The framed journal's day tabs, calendar and address still name it (D-754). Hiding those too is a change through his journal's own components — say if you want it, as its own item.
+**Q6 — a random day hides its date in the band and the transport bar only.** The framed journal's day tabs, calendar and address still name it (D-754). Hiding those too is a change through his journal's own components — say if you want it, as its own item. **Ruled 2026-10-27: yes, as SIM-3d** — and `form.packs` as a JSON field goes too, replaced there by a list per pack.
+
+**3c — the transport bar's progress, and the session result** (`client/features/sim/locale`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `progress` | the session's progress bar, read aloud | Session 01:00 → 23:59 | جلسه از 01:00 تا 23:59 |
+| `result.open` | the transport bar's button | Day result | نتیجهٔ روز |
+| `result.title` · `result.tag` | the result's title, and its tag | Session result · Simulator | نتیجهٔ جلسه · شبیه‌ساز |
+| `result.loading` · `result.failed` | while it is read, and when it cannot be | Reading the day… · The result could not be read: … | در حال خواندن روز… · نتیجه خوانده نشد: … |
+| `result.nextDay` · `result.close` | its two buttons | Next day · Close | روز بعد · بستن |
+
+The result's rows are the daily review's own (§59), unchanged. **Q7 — «جلسه»** for the played session; «روز» is the alternative, but «نتیجهٔ روز» is already the button's. The keys (Space, the forward arrow, Shift with it) have no words of their own.

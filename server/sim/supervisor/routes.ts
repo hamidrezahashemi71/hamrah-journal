@@ -8,6 +8,7 @@ import { SIM_DIST } from '../engine.ts'
 import { readPacks } from './packs-file.ts'
 import { filePickerFor, type FilePicker } from './pick-file.ts'
 import { createSimSupervisor, type SimSupervisor } from './supervisor.ts'
+import { testSimPage } from './test-page.ts'
 
 /**
  * **His journal's side of the simulator** (SIM-3, D-750): mounted by `main.ts` in WORK alone — the SIM journal never
@@ -89,8 +90,9 @@ export interface SimSupervisorWiring {
 
 /** His journal's supervisor, on `HAMRAH_SIM_ROOT` or the simulator's own folder beside the repository (D-739). */
 export function mountSimSupervisor(app: Hono, { workDataRoot, env, clientRoot }: SimSupervisorWiring): SimSupervisor {
+  const test = testSimPage(env)
   const supervisor = createSimSupervisor({
-    root: env.HAMRAH_SIM_ROOT?.trim() || DEFAULT_SIM_ROOT, workDataRoot, env, client: clientRoot ?? SIM_DIST,
+    root: env.HAMRAH_SIM_ROOT?.trim() || DEFAULT_SIM_ROOT, workDataRoot, env, client: test.client ?? clientRoot ?? SIM_DIST, page: test.page,
   })
   mountSimEngine(app, supervisor, filePickerFor(env))
   return supervisor

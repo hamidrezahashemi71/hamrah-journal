@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 import { DIRECTION_STORAGE_KEY, LANGUAGE_STORAGE_KEY } from './client/app/language.ts'
 import { HARNESS_PINS } from './e2e/harness-pins.ts'
-import { currentRun, WEB_ORIGIN } from './server/dev/test-ports.ts'
+import { MAX_SHARDS } from './server/db/e2e-root.ts'
+import { currentRun, DEFAULT_API_PORT, simWindowPorts, testShard, WEB_ORIGIN } from './server/dev/test-ports.ts'
 
 /**
  * **This config describes one shard, and the shard is whichever one the environment says.**
@@ -24,6 +25,7 @@ import { currentRun, WEB_ORIGIN } from './server/dev/test-ports.ts'
  */
 const RUN = currentRun()
 const BASE_URL = WEB_ORIGIN
+const SIM_WINDOW = simWindowPorts(testShard(RUN.api - DEFAULT_API_PORT + 1, MAX_SHARDS))
 
 /**
  * **English text in a right-to-left document** — what the `e2e-rtl` project runs every spec in (D-153).
@@ -146,8 +148,8 @@ export default defineConfig({
     },
     {
       name: 'e2e-rtl',
-      // sim.spec.ts starts one simulator per shard, so it runs once, in the default project (SIM-1).
-      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/, /[\\/]sim\.spec\.ts$/],
+      // sim.spec.ts and sim-one-window.spec.ts start one simulator per shard, so they run once, in the default project (SIM-1, SIM-3c).
+      testIgnore: [/\.setup\.ts$/, /[\\/]direction\.spec\.ts$/, /[\\/]sim\.spec\.ts$/, /[\\/]sim-one-window\.spec\.ts$/],
       dependencies: ['precondition-rtl'],
       use: { storageState: RTL_ENGLISH },
     },
@@ -218,6 +220,14 @@ export default defineConfig({
        * Under the shard's journal, so the reset empties it. `server/executor/exec-folder.test.ts` holds this line.
        */
       HAMRAH_EXEC_FOLDER: `${RUN.dataRoot}/mt5-exec`,
+      /**
+       * **The simulator this shard's window may start** (SIM-3c, `sim-one-window.spec.ts`): its own root beside the
+       * shard's journal, and the page the spec's own Vite serves — never his `hamrah-sim`, which a test journal refuses
+       * anyway (`supervisorRefusals`). Read under a test's journal only (`test-page.ts`).
+       */
+      HAMRAH_SIM_ROOT: SIM_WINDOW.root,
+      HAMRAH_SIM_CLIENT: 'none',
+      HAMRAH_SIM_PAGE: `http://127.0.0.1:${String(SIM_WINDOW.web)}`,
     },
     reuseExistingServer: false,
     timeout: 60_000,

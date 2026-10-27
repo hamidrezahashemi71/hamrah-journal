@@ -33,6 +33,18 @@ const en = {
     bad: (what: string): string => `${what} is not a number at this symbol’s digits`,
     replayDown: 'the replay is not answering',
   },
+  /** SIM-3 (§86): the session's progress, 01:00 → 23:59, read aloud by its time. */
+  progress: 'Session 01:00 → 23:59',
+  /** SIM-3 item 5 (§86, PROPOSED): the one-screen session result. */
+  result: {
+    open: 'Day result',
+    title: 'Session result',
+    tag: 'Simulator',
+    loading: 'Reading the day…',
+    failed: (why: string): string => `The result could not be read: ${why}`,
+    nextDay: 'Next day',
+    close: 'Close',
+  },
   weekdays: {
     sunday: 'Sunday',
     monday: 'Monday',

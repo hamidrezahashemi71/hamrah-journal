@@ -6,6 +6,7 @@ import { clockBasis } from '../../shared/clock-history.ts'
 import { UNKNOWN_NEWS_DAY } from '../../shared/news/news-days.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
+import type { SimDayResult } from '../../shared/sim/result.ts'
 import {
   DayReviewAnswersSchema, ExportRangeSchema, OpenFolderSchema,
   type CarryOver, type DayReview, type DayReviewPreview, type DayReviewSnapshot, type DayReviewView, type DayReviewWritten,
@@ -54,6 +55,7 @@ export interface DayReviewDeps {
  * `terminal-isolation.test.ts`).
  *
  * - `GET  …/days/:day`            what is stored, and whether the day has changed since — no MetaTrader read
+ * - `GET  …/days/:day/sim-result` the simulator's session result: the facts, no gate — the SIM journal's only (D-757)
  * - `GET  …/days/:day/preview`    the gate, and the computed facts when it is open — **writes nothing**
  * - `POST …/days/:day`            he saves: the gate is judged again here, then the review and its first snapshot
  * - `PUT  …/days/:day/answers`    his answers, changed afterwards — the snapshots are not touched
@@ -111,6 +113,16 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       const { id, day } = c.req.valid('param')
       const account = getAccount(db, id)
       return account === null ? c.json(notFound, 404) : c.json(stored(account, day))
+    })
+
+    // The simulator's session result (SIM-3, D-757): the facts with no gate — a read that writes nothing, of a day whose
+    // reconciliation against a replay proves nothing. The SIM journal's alone: his journal answers it 404.
+    .get('/accounts/:id/days/:day/sim-result', where, (c) => {
+      const { id, day } = c.req.valid('param')
+      const account = mode === 'SIM' ? getAccount(db, id) : null
+      if (account === null) return c.json(notFound, 404)
+      const result: SimDayResult = { mode: 'SIM', currency: account.currency, facts: factsOf(id, day) }
+      return c.json(result)
     })
 
     .get('/accounts/:id/days/:day/preview', where, async (c) => {

@@ -59,6 +59,21 @@
   .live[data-live='true'] { animation: none; }
 }
 
+/* The session's progress, 01:00 → 23:59 (SIM-3 item 4): a thin track, filled in the practice colour. */
+.progress {
+  inline-size: 8rem;
+  block-size: 0.375rem;
+  overflow: hidden;
+  border-radius: var(--radius);
+  background: var(--border);
+}
+
+.gone {
+  display: block;
+  block-size: 100%;
+  background: var(--practice);
+}
+
 .quote {
   color: var(--text-primary);
   font-variant-numeric: tabular-nums;

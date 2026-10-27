@@ -1,20 +1,26 @@
-import { useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useState } from 'react'
 
 import { formatScaled } from '../../../shared/price.ts'
 import { SIM_SPEEDS, type SimClock, type SimClockOp } from '../../../shared/sim/clock.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, ChipGroup } from '../../design/index.ts'
+import { DayRulesContext } from '../day-rules/dayRules.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { useFollowClockDay } from './followClockDay.ts'
 import { ManualTrade } from './ManualTrade.tsx'
+import { sessionOver, sessionProgress } from './progress.ts'
+import { SessionResult } from './SessionResult.tsx'
 import { controlSim, usePlayedT, useSimClock } from './simClock.ts'
+import { useSimKeys } from './useSimKeys.ts'
 import { SIM_WORDS } from './locale/index.ts'
 import styles from './TransportBar.module.css'
 
 /**
- * **The simulator's transport bar, SIM-1's plain one** (brief item 6; SIM-3 replaces it with the full bar and the
- * scenario packs). At the top of the SIM journal's column, on every view: the played moment on the broker's clock, and
- * play / pause, the speed, one bar, the next day, hide dates. Rendered only on the simulator's page (`App.tsx`).
+ * **The simulator's transport bar** (SIM-1's, made whole by SIM-3 item 4). At the top of the SIM journal's column, on
+ * every view: the played moment on the broker's clock, the session's progress 01:00 → 23:59, and play / pause, the
+ * speed, one bar, the next day, hide dates, the day's result — Space, the forward arrow and Shift with it from the
+ * keyboard (`useSimKeys`). Rendered only on the simulator's page (`App.tsx`). No jump to the next signal: there is
+ * no signal to jump to yet (SIG-C).
  *
  * The moment is T itself — broker-clock seconds (SIM-K1), so its digits are the broker's wall clock, read with UTC
  * getters. With dates hidden it says the weekday and the time only (SIM-K3; the journal's own date hiding is SIM-3's).
@@ -48,6 +54,7 @@ function Bar({ clock }: { readonly clock: SimClock }) {
   const { day, time, weekday } = moment(t)
   const { playing, speed, hide_dates: hidden } = clock.anchor
   const { quote } = clock
+  const progress = sessionProgress(t)
 
   const run = (op: SimClockOp): void => {
     setBusy(true)
@@ -55,6 +62,25 @@ function Bar({ clock }: { readonly clock: SimClock }) {
       .then((ok) => { setDown(!ok) }, () => { setDown(true) })
       .finally(() => { setBusy(false) })
   }
+  useSimKeys((key) => {
+    if (busy) return
+    run(key === 'toggle' ? { op: playing ? 'pause' : 'play' } : { op: key })
+  })
+
+  // The result (SIM-3 item 5): opened by «پایان روز» on the played day, by the clock reaching 23:59 — which pauses it —
+  // or by its button; once of itself per day, so closing it is not undone by the next clock read.
+  const rules = useContext(DayRulesContext)
+  const ended = rules.status === 'ready' && rules.today?.day === day && rules.today.day_end !== null
+  const over = sessionOver(t)
+  const [asked, setAsked] = useState<string | null>(null)
+  const [closed, setClosed] = useState<ReadonlySet<string>>(() => new Set())
+  const resultDay = asked ?? ((ended || over) && !closed.has(day) ? day : null)
+  const closeResult = (): void => {
+    if (resultDay !== null) setClosed((days) => new Set([...days, resultDay]))
+    setAsked(null)
+  }
+  const pauseAtEnd = useEffectEvent(() => { if (playing) run({ op: 'pause' }) })
+  useEffect(() => { if (over) pauseAtEnd() }, [over])
 
   return (
     <section className={styles.bar} aria-label={words.bar} data-sim-bar data-playing={playing}>
@@ -64,6 +90,9 @@ function Bar({ clock }: { readonly clock: SimClock }) {
         <span>{words.weekdays[weekday]}</span>
         {hidden ? null : <span data-sim-day={day}>{day} · {jalaliDayLabel(day)}</span>}
         <span className={styles.time}>{time}</span>
+      </span>
+      <span className={styles.progress} role="progressbar" aria-label={words.progress} aria-valuemin={0} aria-valuemax={1000} aria-valuenow={progress} data-sim-progress={progress}>
+        <span className={styles.gone} style={{ inlineSize: `${String(progress / 10)}%` }} />
       </span>
       {quote === null ? null : (
         <span className={styles.quote} data-sim-quote dir="ltr">
@@ -91,8 +120,15 @@ function Bar({ clock }: { readonly clock: SimClock }) {
           onClick={() => { run({ op: 'hide_dates', on: !hidden }) }}>
           {words.hideDates}
         </Button>
+        {rules.accountId === null ? null : (
+          <Button size="sm" variant="ghost" data-sim-result-open onClick={() => { setAsked(day) }}>{words.result.open}</Button>
+        )}
       </span>
       {down ? <p className={styles.down} role="alert">{words.replayDown}</p> : null}
+      {resultDay === null || rules.accountId === null ? null : (
+        <SessionResult accountId={rules.accountId} day={resultDay} onClose={closeResult}
+          onNextDay={() => { closeResult(); run({ op: 'next_day' }) }} />
+      )}
     </section>
   )
 }

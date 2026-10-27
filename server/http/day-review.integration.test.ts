@@ -64,9 +64,11 @@ interface World {
   readonly terminal?: number | 'absent'
   readonly now?: Date
   readonly clock?: 'measured' | 'unknown'
+  /** His journal unless said: the simulator's answers the session result (SIM-3). */
+  readonly mode?: 'WORK' | 'SIM'
 }
 
-async function journal({ terminal = 0, now = NEXT_MORNING, clock = 'measured' }: World = {}) {
+async function journal({ terminal = 0, now = NEXT_MORNING, clock = 'measured', mode }: World = {}) {
   const account = createAccount(temp.db, makeAccount({ name: 'FeneFX', mt5_account_number: LOGIN, opened_on: '2026-10-01', initial_balance_minor: INITIAL }))
   if (clock === 'measured') {
     recordOffset(temp.db, { account_id: account.id, login: LOGIN, broker_day: '2026-10-10', offset_minutes: 180, measured_at: '2026-10-10T12:00:00+03:30' })
@@ -91,7 +93,7 @@ async function journal({ terminal = 0, now = NEXT_MORNING, clock = 'measured' }:
   const app = new Hono()
   mountDayReview(app, {
     source: connectorAt(url), db: temp.db, now: () => clockNow, commit: COMMIT, mediaRoot: temp.mediaRoot, exportRoot: null, openFolder: () => undefined,
-    newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`,
+    newId: () => `00000000-0000-4000-8000-${String(++ids).padStart(12, '0')}`, mode,
   })
   const at = `/api/day-review/accounts/${account.id}/days/${DAY}`
   const json = (body: unknown): RequestInit => ({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
@@ -229,5 +231,29 @@ describe('a saved review', () => {
     expect(await (await seen(line?.review_id ?? '')).json()).toEqual({ seen: true })
     expect(await carryOver('2026-10-13')).toBeNull()
     expect(await (await seen(line?.review_id ?? '')).json()).toEqual({ seen: false })
+  })
+})
+
+/**
+ * **The simulator's session result** (SIM-3 item 5, D-757): the review's own facts, with no gate — the played day has
+ * not ended by any clock of his, and the replay's balance proves nothing — and nothing written. His journal has no such
+ * route: a 404, so a WORK page can never take a played day's facts for his.
+ */
+describe('the simulator’s session result', () => {
+  it('gives the day’s facts in SIM before the day has ended and with no terminal, and writes nothing', async () => {
+    const { account, app } = await journal({ mode: 'SIM', now: BEFORE_MIDNIGHT, terminal: 'absent' })
+    const response = await app.request(`/api/day-review/accounts/${account.id}/days/${DAY}/sim-result`)
+    expect(response.status).toBe(200)
+    const result = (await response.json()) as { mode: string; currency: string; facts: DayFacts }
+    expect(result).toMatchObject({ mode: 'SIM', currency: 'USD' })
+    expect(result.facts.trades).toMatchObject({ n: 1, closed_n: 1, net_minor: -942, r_sum_hundredths: -100, r_n: 1 })
+    expect(result.facts.process.adherence).toEqual({ yes: 1, partly: 0, no: 0, unanswered: 0 })
+    nothingWritten()
+  })
+
+  it('is not found in his journal', async () => {
+    const { account, app } = await journal()
+    expect((await app.request(`/api/day-review/accounts/${account.id}/days/${DAY}/sim-result`)).status).toBe(404)
+    nothingWritten()
   })
 })

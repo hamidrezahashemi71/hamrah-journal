@@ -1,4 +1,4 @@
-import { e2eShardRoot, MAX_SHARDS } from '../db/e2e-root.ts'
+import { E2E_DATA_ROOT, e2eShardRoot, MAX_SHARDS } from '../db/e2e-root.ts'
 import path from 'node:path'
 
 import { resolveDataRoot } from '../db/paths.ts'
@@ -83,6 +83,23 @@ export function simShardPorts(shard: TestShard): { api: number; web: number; rep
     web: SIM_E2E_BASES.web + shard.index - 1,
     replay: SIM_E2E_BASES.replay + shard.index - 1,
     dataRoot: path.join(shard.dataRoot, 'sim'),
+  }
+}
+
+/**
+ * **A shard's simulator started by its own WORK journal, for `sim-one-window.spec.ts`** (SIM-3c): the SIM journal and
+ * replay the supervisor starts from `sim.json`, and the Vite the frame shows — bases of their own, again none of his,
+ * `pnpm sim`'s, any shard's or SIM-1's spec's. Its root is a **sibling** of the shard's journal, never inside it: the
+ * supervisor refuses a SIM root inside the journal it runs beside (`rootRefusals`), and the spec hashes that journal.
+ */
+export const SIM_WINDOW_E2E_BASES = { journal: 8840, web: 5200, replay: 18840 } as const
+
+export function simWindowPorts(shard: TestShard): { journal: number; web: number; replay: number; root: string } {
+  return {
+    journal: SIM_WINDOW_E2E_BASES.journal + shard.index - 1,
+    web: SIM_WINDOW_E2E_BASES.web + shard.index - 1,
+    replay: SIM_WINDOW_E2E_BASES.replay + shard.index - 1,
+    root: path.join(E2E_DATA_ROOT, `sim-s${String(shard.index)}`),
   }
 }
 
