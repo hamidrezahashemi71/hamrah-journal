@@ -3,6 +3,8 @@ import { use, useEffect, useRef, useState } from 'react'
 import { LanguageContext, useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
 import { SIM_WORDS } from '../sim/locale/index.ts'
+import { jalaliDayLabel } from '../journal/jalali.ts'
+import { DayPicker } from './DayPicker.tsx'
 import { ModeSwitch } from './ModeSwitch.tsx'
 import { SimSettings } from './SimSettings.tsx'
 import { SIM_SWITCH_WORDS } from './locale/index.ts'
@@ -27,6 +29,7 @@ export function SimShell() {
   const language = use(LanguageContext)
   const frame = useRef<HTMLIFrameElement>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [pickerOpen, setPickerOpen] = useState(false)
   // The tab says which journal is on screen (SIM-1's «همراه — شبیه‌ساز»); his journal's own says its name again when it returns.
   const windowTitle = useWords(SIM_WORDS).windowTitle
   useEffect(() => { document.title = windowTitle }, [windowTitle])
@@ -41,10 +44,19 @@ export function SimShell() {
       <header className={styles.band}>
         <span className={styles.title}>{words.title}</span>
         <ModeSwitch />
+        {status === null ? null : (
+          <span className={styles.day} data-sim-band-day={status.day ?? ''} dir="auto">
+            {status.day === null ? words.day.hidden : <><span dir="ltr">{status.day}</span> · {jalaliDayLabel(status.day)}</>}
+          </span>
+        )}
+        <Button size="sm" variant="ghost" aria-expanded={pickerOpen} data-sim-day-toggle onClick={() => { setPickerOpen(!pickerOpen) }}>
+          {words.day.open}
+        </Button>
         <Button size="sm" variant="ghost" aria-expanded={showSettings} data-sim-settings-toggle onClick={() => { setSettingsOpen(!settingsOpen) }}>
           {words.settings}
         </Button>
       </header>
+      {pickerOpen ? <DayPicker onPicked={() => { setPickerOpen(false) }} /> : null}
       {showSettings ? <SimSettings key={status === null ? 'none' : 'read'} onClose={() => { setSettingsOpen(false) }} /> : null}
       {engine.unreachable ? <p className={styles.said} role="alert">{words.unreachable}</p> : null}
       {page !== null ? (

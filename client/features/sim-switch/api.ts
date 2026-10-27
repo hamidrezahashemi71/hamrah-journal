@@ -1,4 +1,5 @@
-import { SIM_ENGINE_API, SimEngineStatusSchema, SimPickedFileSchema, type SimEngineStatus, type SimSettings } from '../../../shared/sim/engine.ts'
+import { SIM_ENGINE_API, SimEngineStatusSchema, SimPickedFileSchema, type SimDayChoice, type SimEngineStatus, type SimSettings } from '../../../shared/sim/engine.ts'
+import { SIM_PACKS_API, SimDaysSchema, SimPacksSchema, type SimDays, type SimPacks } from '../../../shared/sim/packs.ts'
 
 /**
  * **His journal's calls about the simulator** (SIM-3, D-750) — to his own server, never to the simulator's: the
@@ -30,3 +31,26 @@ export async function pickBarFile(): Promise<string | null> {
   const response = await post('/pick-file')
   return response.ok ? SimPickedFileSchema.parse(await response.json()).path : null
 }
+
+/** The day picker (SIM-3 item 3): the bar file's days, the day to play, his packs as data. */
+export const readSimDays = async (): Promise<SimDays> => SimDaysSchema.parse(await (await fetch(`${SIM_ENGINE_API}/days`)).json())
+
+export const playSimDay = async (choice: SimDayChoice): Promise<SimEngineStatus> => statusFrom(await post('/day', choice))
+
+export interface PacksRead {
+  readonly packs: SimPacks | null
+  readonly text: string
+  readonly error: string | null
+}
+
+async function packsFrom(response: Response): Promise<PacksRead> {
+  const body = (await response.json()) as { packs?: unknown; text?: unknown; error?: unknown }
+  if (!response.ok) return { packs: null, text: '', error: typeof body.error === 'string' ? body.error : `HTTP ${String(response.status)}` }
+  return { packs: SimPacksSchema.parse(body.packs), text: typeof body.text === 'string' ? body.text : '', error: null }
+}
+
+export const readSimPacks = async (): Promise<PacksRead> => packsFrom(await fetch(SIM_PACKS_API))
+
+export const saveSimPacks = async (text: string): Promise<PacksRead> => packsFrom(await fetch(SIM_PACKS_API, {
+  method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text }),
+}))

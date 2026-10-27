@@ -1,0 +1,85 @@
+/*
+ * «روز بازی» (SIM-3 item 3): dense, scanned rather than read (UX rule 9) — a month as a strip of day numbers, then the
+ * packs as rows of chips. A day the file does not hold is disabled, never hidden: the list is his.
+ */
+.picker {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-block-end: 1px solid var(--border);
+  background: var(--bg-surface);
+}
+
+.month,
+.packs {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.row,
+.pack {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.monthName,
+.packName,
+.label {
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.packName {
+  min-inline-size: 8rem;
+  color: var(--text-primary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(7, 2.25rem);
+  gap: var(--space-1);
+}
+
+.day,
+.chip {
+  padding: var(--space-1);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.chip {
+  padding-inline: var(--space-2);
+}
+
+.day:disabled,
+.chip:disabled {
+  border-color: var(--border);
+  background: transparent;
+  color: var(--text-disabled);
+  cursor: default;
+}
+
+.day[aria-pressed='true'],
+.chip[aria-pressed='true'] {
+  border-color: var(--practice);
+  color: var(--practice);
+  font-weight: 600;
+}
+
+.said {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}

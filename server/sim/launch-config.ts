@@ -56,6 +56,8 @@ export const SimLaunchConfigSchema = z.strictObject({
   slippage_points: z.int().nonnegative().default(0),
   /** His EA's MaxLots / MaxRiskPct / MaxPendings, as the simulator's integers (SIM-2). Absent: the EA's own defaults. */
   executor: ExecutorLimitsSchema.default(EA_DEFAULT_LIMITS),
+  /** The day starts with its dates hidden (SIM-K3) — «روز تصادفی با تاریخ پنهان», SIM-3. Absent in an older file: shown. */
+  hide_dates: z.boolean().default(false),
 })
 export type SimLaunchConfig = z.infer<typeof SimLaunchConfigSchema>
 
@@ -77,6 +79,7 @@ export const DEFAULT_SIM_CONFIG: SimLaunchConfig = {
   ports: { journal: SIM_JOURNAL_PORT, replay: SIM_REPLAY_PORT },
   slippage_points: 0,
   executor: EA_DEFAULT_LIMITS,
+  hide_dates: false,
 }
 
 export interface SimLayout {
@@ -119,7 +122,7 @@ export function replayConfigOf(config: SimLaunchConfig): Record<string, unknown>
   return {
     v: config.v, bars: config.bars, day: config.day, broker_offset_minutes: config.broker_offset_minutes,
     spread_points_fallback: config.spread_points_fallback, account: config.account, symbol: config.symbol,
-    slippage_points: config.slippage_points, executor: config.executor,
+    slippage_points: config.slippage_points, executor: config.executor, hide_dates: config.hide_dates,
   }
 }
 

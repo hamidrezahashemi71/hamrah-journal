@@ -1,5 +1,6 @@
 """python sim/replay/run.py (--config <sim-replay.json> | --tape <recording.jsonl>) --recorder-folder <dir> [--port N]
                             [--exec-folder <dir> --token-file <SIM journal>/secrets/executor.json]
+       python sim/replay/run.py --list-days <bar file> --digits N      (SIM-3: the days it holds, one JSON line; serves nothing)
 
 Starts the replay connector on 127.0.0.1 (SIM-1). The order is the safety property, so it is written out:
 
@@ -34,7 +35,7 @@ from .terminal import make_terminal
 DEFAULT_PORT = 18823
 CONFIG_KEYS = {"v", "bars", "day", "broker_offset_minutes", "spread_points_fallback", "account", "symbol"}
 # SIM-2, optional so a SIM-1 config still plays: the slippage (SIM-F6) and the EA's limits - its defaults when absent.
-OPTIONAL_KEYS = {"slippage_points", "executor"}
+OPTIONAL_KEYS = {"slippage_points", "executor", "hide_dates"}
 EXECUTOR_KEYS = {"max_lots_hundredths", "max_risk_bp", "max_pendings"}
 EA_DEFAULTS = {"max_lots_hundredths": 20, "max_risk_bp": 100, "max_pendings": 2}
 ACCOUNT_KEYS = {"number", "server", "company", "currency", "balance_minor"}
@@ -88,17 +89,58 @@ def main(argv: list[str] | None = None) -> int:
     source = parser.add_mutually_exclusive_group(required=True)
     source.add_argument("--config", type=Path)
     source.add_argument("--tape", type=Path)
-    parser.add_argument("--recorder-folder", type=Path, required=True)
+    source.add_argument("--list-days", type=Path, help="print the days a bar file holds, as one JSON line, and exit (SIM-3)")
+    parser.add_argument("--digits", type=int, default=None, help="--list-days only: the symbol's digits")
+    parser.add_argument("--recorder-folder", type=Path, default=None)
     parser.add_argument("--port", type=int, default=DEFAULT_PORT)
     parser.add_argument("--exec-folder", type=Path, default=None, help="the SIM journal's HAMRAH_EXEC_FOLDER (SIM-2)")
     parser.add_argument("--token-file", type=Path, default=None, help="the SIM journal's executor token (SIM-2)")
     parser.add_argument("--broker-offset-minutes", type=int, default=180, help="the tape's only (a config names its own)")
     args = parser.parse_args(argv)
     try:
+        if args.list_days is not None:
+            return _list_days(args.list_days, args.digits)
+        if args.recorder_folder is None:
+            raise Refused("--recorder-folder is required to serve")
         return _serve(args)
     except (Refused, OSError, ValueError) as exc:
         print(f"hamrah sim replay refused to start: {exc}", file=sys.stderr, flush=True)
         return 2
+
+
+def _list_days(path: Path, digits: int | None) -> int:
+    """The broker days a bar file holds a bar on, read as the replay reads it to play (SIM-3, D-754): one parser."""
+    if digits is None or digits < 0:
+        raise Refused("--list-days needs the symbol's --digits")
+    bars = read_bar_text(path.read_text(encoding="ascii"), digits)
+    days = sorted({time.strftime("%Y-%m-%d", time.gmtime(bar.time)) for bar in bars})
+    print(json.dumps({"days": days}), flush=True)
+    return 0
+
+
+STARTS_FILE = "replay-starts.txt"
+
+
+def _count_start(root: Path, recorder: Path) -> int:
+    """How many times a replay started in this SIM root before this one - and one more, written (SIM-3, Book.number_from).
+
+    Kept beside the replay's config, never in the recorder folder: that one is MetaTrader's Common to the journal, and
+    holds the recorder's files and nothing else.
+    """
+    file = root / STARTS_FILE
+    if file.exists():
+        # A count that cannot be read is refused, never guessed: a guess could hand out an earlier start's tickets.
+        try:
+            before = int(file.read_text(encoding="ascii").strip())
+        except (OSError, ValueError) as exc:
+            raise Refused(f"{file} does not hold a count of starts; the simulator will not guess one") from exc
+    else:
+        # No count yet: a folder that already holds an earlier replay's files (SIM-2's, before the count) was started once.
+        before = 1 if recorder.is_dir() and any(path.is_file() for path in recorder.rglob("*")) else 0
+    written = root / f"{STARTS_FILE}.tmp"
+    written.write_text(str(before + 1), encoding="ascii")
+    os.replace(written, file)  # whole or not at all: a crash never leaves half a count
+    return before
 
 
 def _serve(args: argparse.Namespace) -> int:
@@ -114,12 +156,15 @@ def _serve(args: argparse.Namespace) -> int:
         if type(slippage) is not int or slippage < 0:
             raise Refused("slippage_points must be a whole number of points, 0 or more (SIM-F6)")
         login = played.account(start).number
+        hide_dates = config.get("hide_dates", False)
+        if type(hide_dates) is not bool:
+            raise Refused("hide_dates is true or false (SIM-3)")
         exec_folder = None if args.exec_folder is None else ExecFolder(args.exec_folder, login, args.token_file)
-        market = SimWorld(played, series, exec_folder, limits, slippage, start)
+        market = SimWorld(played, series, exec_folder, limits, slippage, start, _count_start(args.config.parent, args.recorder_folder))
         always_sample = True
     else:
         market = TapeMarket(args.tape.read_text(encoding="utf-8"))
-        start, offset_minutes, always_sample = market.first_time, args.broker_offset_minutes, False
+        start, offset_minutes, always_sample, hide_dates = market.first_time, args.broker_offset_minutes, False, False
 
     terminal = make_terminal(market)
     sys.modules["MetaTrader5"] = terminal  # step 2: before the connector is imported, anywhere
@@ -130,7 +175,7 @@ def _serve(args: argparse.Namespace) -> int:
     from .surface import make_replay_server
 
     offset_seconds = offset_minutes * 60
-    clock = Clock(start, market, lambda: time.time_ns() // 1_000_000)
+    clock = Clock(start, market, lambda: time.time_ns() // 1_000_000, hide_dates)
     account_number = market.account(start).number
     recorder = FakeRecorder(args.recorder_folder, market, account_number, offset_seconds)
     client = ReplayClient(terminal, market, clock, recorder, args.recorder_folder, offset_seconds, always_sample)

@@ -30,6 +30,14 @@ export function writeSimSettings(layout: SimLayout, settings: SimSettings): SimL
   return next
 }
 
+/** The day to play, and whether it starts with its dates hidden (a random day's are); the rest of the file kept. */
+export function writeSimDay(layout: SimLayout, day: string, hidden: boolean): SimLaunchConfig {
+  const next = SimLaunchConfigSchema.parse({ ...currentSimConfig(layout), day, hide_dates: hidden })
+  fs.mkdirSync(layout.root, { recursive: true })
+  fs.writeFileSync(layout.config, `${JSON.stringify(next, null, 2)}\n`)
+  return next
+}
+
 export function barsFound(config: SimLaunchConfig): boolean {
   try {
     return fs.statSync(config.bars).isFile()

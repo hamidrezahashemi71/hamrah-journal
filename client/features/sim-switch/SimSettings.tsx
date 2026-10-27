@@ -4,6 +4,7 @@ import { SIM_OFFSET_CHOICES } from '../../../shared/sim/engine.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, Select, TextInput } from '../../design/index.ts'
 import { pickBarFile } from './api.ts'
+import { PacksEditor } from './PacksEditor.tsx'
 import { SIM_SWITCH_WORDS } from './locale/index.ts'
 import { useSimEngine } from './useSimEngine.ts'
 import styles from './SimShell.module.css'
@@ -12,7 +13,7 @@ import styles from './SimShell.module.css'
  * **`sim.json`, as two fields** (SIM-3 item 2, D-753): the bar file — Windows' own file dialog, starting where the last
  * one was; the path field stays for pasting — and the broker's clock, from a short list with its daylight-saving note.
  * The practice account needs no field: the simulator makes it on its first start (F2, D-741). Saving restarts a
- * running engine on the new values.
+ * running engine on the new values. His scenario packs sit under them, as the file's own text (D-755).
  */
 export function SimSettings({ onClose }: { readonly onClose: () => void }) {
   const words = useWords(SIM_SWITCH_WORDS).form
@@ -58,6 +59,8 @@ export function SimSettings({ onClose }: { readonly onClose: () => void }) {
         </Field>
       </div>
       <p className={styles.note}>{words.account}</p>
+      {/* His packs (D-755): a raw JSON field, saved on its own button — not this form's. */}
+      <PacksEditor />
       <div className={styles.row}>
         <Button type="submit" size="sm" variant="primary" disabled={busy || bars.trim() === ''} data-sim-save>{words.save}</Button>
         <Button size="sm" variant="ghost" onClick={onClose}>{words.close}</Button>

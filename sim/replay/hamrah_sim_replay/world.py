@@ -31,7 +31,7 @@ EOL = "\r\n"
 
 
 class SimWorld:
-    def __init__(self, market: BarFileMarket, series: BarSeries, exec_folder: ExecFolder | None, limits: dict[str, int], slippage_points: int, start: int) -> None:
+    def __init__(self, market: BarFileMarket, series: BarSeries, exec_folder: ExecFolder | None, limits: dict[str, int], slippage_points: int, start: int, start_index: int = 0) -> None:
         spec = market.spec(market.played_symbol)
         assert spec is not None
         self._market = market
@@ -43,6 +43,7 @@ class SimWorld:
         account = market.account(start)
         self._account = account
         self.book = Book(spec.name, spec.digits, spec.value_per_unit_minor, account.balance_minor)
+        self.book.number_from(start_index)
         self._at = start
         self._last_bar = start - MINUTE  # the bar forming at the start is the first one played
         self.played_symbol = market.played_symbol

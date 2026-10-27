@@ -1,7 +1,7 @@
 import { createContext, use, useCallback, useEffect, useState } from 'react'
 
-import { SIM_HEARTBEAT_MS, type SimEngineStatus, type SimSettings } from '../../../shared/sim/engine.ts'
-import { heartbeatSimEngine, readSimEngine, saveSimSettings, startSimEngine } from './api.ts'
+import { SIM_HEARTBEAT_MS, type SimDayChoice, type SimEngineStatus, type SimSettings } from '../../../shared/sim/engine.ts'
+import { heartbeatSimEngine, playSimDay, readSimEngine, saveSimSettings, startSimEngine } from './api.ts'
 
 /**
  * **Which journal the window shows, and the simulator's engine behind it** (SIM-3 item 1, D-750).
@@ -23,6 +23,8 @@ export interface SimEngineControl {
   readonly enter: (mode: WindowMode) => void
   readonly start: () => void
   readonly saveSettings: (settings: SimSettings) => Promise<string | null>
+  /** Plays another day — the engine restarts on it (D-754). His sentence when it cannot, else null. */
+  readonly playDay: (choice: SimDayChoice) => Promise<string | null>
 }
 
 const STARTING_POLL_MS = 1_000
@@ -71,7 +73,16 @@ export function useSimEngineState(): SimEngineControl {
     }
   }, [])
 
-  return { mode, status, unreachable, enter, start, saveSettings }
+  const playDay = useCallback(async (choice: SimDayChoice): Promise<string | null> => {
+    try {
+      setStatus(await playSimDay(choice))
+      return null
+    } catch (cause: unknown) {
+      return cause instanceof Error ? cause.message : String(cause)
+    }
+  }, [])
+
+  return { mode, status, unreachable, enter, start, saveSettings, playDay }
 }
 
 export const SimEngineContext = createContext<SimEngineControl | null>(null)

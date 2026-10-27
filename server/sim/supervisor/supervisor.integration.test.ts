@@ -22,10 +22,11 @@ const LAUNCH = fileURLToPath(new URL('../launch.ts', import.meta.url))
 const scratch: string[] = []
 const supervisors: SimSupervisor[] = []
 
-const rows: BarRow[] = Array.from({ length: 30 }, (_, index) => {
+/** Two days of bars, so a day can be changed (SIM-3b): 30 minutes from 01:05 on 2025-03-12 and on 2025-03-13. */
+const rows: BarRow[] = ['2025-03-12', '2025-03-13'].flatMap((day) => Array.from({ length: 30 }, (_, index) => {
   const open = 400_000 + index * 10
-  return { time: brokerUnix('2025-03-12T01:05:00') + index * 60, open, high: open + 50, low: open - 50, close: open + 5 }
-})
+  return { time: brokerUnix(`${day}T01:05:00`) + index * 60, open, high: open + 50, low: open - 50, close: open + 5 }
+}))
 
 async function simRoot(options: { bars?: string } = {}): Promise<{ root: string; journalPort: number; replayPort: number }> {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-supervised-'))
@@ -114,6 +115,61 @@ describe('the supervisor runs the simulator as one child', () => {
     }
   }, 120_000)
 
+  /** «روز بازی» (SIM-3 item 3, D-754): a day restart, not a seek — and a random day starts with its date hidden. */
+  it('plays the day he picks, a random one with its date hidden, and refuses a day the file does not hold', async () => {
+    const { root, journalPort } = await simRoot()
+    const supervisor = supervise(root)
+    await supervisor.start()
+    await until(() => supervisor.status(), (status) => status.state === 'running', 'the engine ran')
+    const clock = async (): Promise<{ t: number; anchor: { hide_dates: boolean } }> =>
+      (await (await fetch(`http://127.0.0.1:${String(journalPort)}/api/sim/clock`)).json()) as { t: number; anchor: { hide_dates: boolean } }
+    // T is broker-clock seconds (SIM-K1): its UTC getters are the broker's wall clock, as the transport bar reads it.
+    const dayOf = (t: number): string => {
+      const at = new Date(t * 1000)
+      return `${String(at.getUTCFullYear())}-${String(at.getUTCMonth() + 1).padStart(2, '0')}-${String(at.getUTCDate()).padStart(2, '0')}`
+    }
+    expect(dayOf((await clock()).t)).toBe('2025-03-12')
+
+    expect((await supervisor.playDay({ day: '2025-03-13' })).state).toBe('starting')
+    expect(await until(() => supervisor.status(), (status) => status.state === 'running', 'it ran on the 13th')).toMatchObject({ day: '2025-03-13', hidden: false })
+    expect(dayOf((await clock()).t)).toBe('2025-03-13')
+
+    await supervisor.playDay({ random: true })
+    expect(await until(() => supervisor.status(), (status) => status.state === 'running', 'it ran on a random day')).toMatchObject({ day: null, hidden: true })
+    const hidden = await clock()
+    expect(hidden.anchor.hide_dates).toBe(true)
+    expect(dayOf(hidden.t)).toBe('2025-03-12') // the file's only other day
+
+    await expect(supervisor.playDay({ day: '2025-03-20' })).rejects.toThrow('holds no bar on 2025-03-20')
+  }, 180_000)
+
+  /**
+   * data-integrity-reviewer, SIM-3b BLOCKER: a day change is a fresh book, but the SIM journal keeps its cards by ticket —
+   * so the second day's first position must never carry the first day's number (`Book.number_from`).
+   */
+  it('never gives a second day’s trade the ticket of the first day’s', async () => {
+    const { root, journalPort } = await simRoot()
+    const supervisor = supervise(root)
+    const trade = async (): Promise<number> => {
+      // Paused at 01:00 with the first bar at 01:05: one step brings a forming bar to trade at.
+      await fetch(`http://127.0.0.1:${String(journalPort)}/api/sim/clock`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ op: 'step' }) })
+      const answer = (await (await fetch(`http://127.0.0.1:${String(journalPort)}/api/sim/trade`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ side: 'BUY', lots_hundredths: 1, sl_scaled: 390_000, tp_scaled: 0 }),
+      })).json()) as { ok: boolean; position?: number; error?: string }
+      if (answer.position === undefined) throw new Error(`the trade was refused: ${String(answer.error)}`)
+      return answer.position
+    }
+    await supervisor.start()
+    await until(() => supervisor.status(), (status) => status.state === 'running', 'the engine ran')
+    const first = await trade()
+    await supervisor.playDay({ day: '2025-03-13' })
+    await until(() => supervisor.status(), (status) => status.state === 'running', 'it ran on the 13th')
+    const second = await trade()
+    expect(first).toBe(5_000_001)
+    expect(second).not.toBe(first)
+    expect(second).toBe(6_000_001)
+  }, 180_000)
+
   it('stops the engine when the window falls silent (D-751)', async () => {
     const { root, journalPort } = await simRoot()
     const supervisor = supervise(root, 4_000)
@@ -128,6 +184,16 @@ describe('the supervisor runs the simulator as one child', () => {
     const stopped = await until(() => supervisor.status(), (status) => status.state === 'stopped', 'silence stopped it', 60_000)
     expect(stopped.refusals).toEqual([])
     expect(await listening(journalPort)).toBe(false)
+  }, 120_000)
+
+  it('refuses a count of starts it cannot read rather than guess one — a guess could reuse an earlier start’s tickets', async () => {
+    const { root } = await simRoot()
+    fs.writeFileSync(path.join(root, 'replay-starts.txt'), '')
+    const supervisor = supervise(root)
+    await supervisor.start()
+    const refused = await until(() => supervisor.status(), (status) => status.state !== 'starting', 'the launcher answered')
+    expect(refused.state).toBe('refused')
+    expect(refused.refusals.join('\n')).toContain('does not hold a count of starts')
   }, 120_000)
 
   it('says the launcher’s own refusal, sentence for sentence', async () => {

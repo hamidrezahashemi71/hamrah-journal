@@ -1,3 +1,5 @@
+import fs from 'node:fs'
+import os from 'node:os'
 import path from 'node:path'
 
 import { Hono } from 'hono'
@@ -8,7 +10,7 @@ import { DEFAULT_DATA_ROOT } from '../../db/paths.ts'
 import { DEFAULT_SIM_ROOT, simLayout } from '../launch-config.ts'
 import { simEngineEnv } from './engine-env.ts'
 import { mountSimEngine } from './routes.ts'
-import { isOurJournal, refusalLines, supervisorRefusals, type SimSupervisor } from './supervisor.ts'
+import { createSimSupervisor, isOurJournal, refusalLines, supervisorRefusals, type SimSupervisor } from './supervisor.ts'
 
 /** The supervisor's own checks, before any process (SIM-3, D-750). The processes are `supervisor.integration.test.ts`'s. */
 describe('what the simulator inherits from his journal', () => {
@@ -67,11 +69,11 @@ describe('the launcher’s refusal, as he reads it', () => {
 })
 
 describe('the settings route', () => {
-  const status: SimEngineStatus = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: false }
+  const status: SimEngineStatus = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: false, day: null, hidden: false }
   const saved: unknown[] = []
   const fake: SimSupervisor = {
     status: () => Promise.resolve(status), start: () => Promise.resolve(status), stop: () => Promise.resolve(), heartbeat: () => undefined,
-    saveSettings: (settings) => { saved.push(settings); return Promise.resolve(status) }, layout: simLayout(DEFAULT_SIM_ROOT),
+    saveSettings: (settings) => { saved.push(settings); return Promise.resolve(status) }, days: () => Promise.resolve({ days: [], error: null }), playDay: () => Promise.resolve(status), savePacks: () => ({ ok: false, error: 'not here' }), layout: simLayout(DEFAULT_SIM_ROOT),
   }
   const app = new Hono()
   mountSimEngine(app, fake, () => Promise.resolve(null))
@@ -92,11 +94,11 @@ describe('the settings route', () => {
 })
 
 describe('who may drive the engine', () => {
-  const status: SimEngineStatus = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: false }
+  const status: SimEngineStatus = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: false, day: null, hidden: false }
   let starts = 0
   const fake: SimSupervisor = {
     status: () => Promise.resolve(status), start: () => { starts += 1; return Promise.resolve(status) }, stop: () => Promise.resolve(),
-    heartbeat: () => undefined, saveSettings: () => Promise.resolve(status), layout: simLayout(DEFAULT_SIM_ROOT),
+    heartbeat: () => undefined, saveSettings: () => Promise.resolve(status), days: () => Promise.resolve({ days: [], error: null }), playDay: () => Promise.resolve(status), savePacks: () => ({ ok: false, error: 'not here' }), layout: simLayout(DEFAULT_SIM_ROOT),
   }
   const app = new Hono()
   mountSimEngine(app, fake, () => Promise.resolve(null))
@@ -114,5 +116,22 @@ describe('who may drive the engine', () => {
     expect((await start('cross-site')).status).toBe(403)
     expect((await start('same-site')).status).toBe(403)
     expect(starts).toBe(2)
+  })
+})
+
+/** data-integrity-reviewer, SIM-3b BLOCKER: his packs are written behind the same refusals as every other SIM write. */
+describe('saving his packs', () => {
+  it('is refused where a start would be — and writes nothing', () => {
+    const work = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-packs-work-'))
+    try {
+      const root = path.join(work, 'sim')
+      const supervisor = createSimSupervisor({ root, workDataRoot: work, env: {}, client: 'none' })
+      const answer = supervisor.savePacks('{"v":1,"packs":[]}')
+      expect(answer).toMatchObject({ ok: false })
+      expect(answer.ok ? '' : answer.error).toContain('inside his journal')
+      expect(fs.existsSync(path.join(root, 'packs.json'))).toBe(false)
+    } finally {
+      fs.rmSync(work, { recursive: true, force: true })
+    }
   })
 })

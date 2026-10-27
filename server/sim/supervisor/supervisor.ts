@@ -7,6 +7,8 @@ import { realOf } from '../../db/e2e-root.ts'
 import { DEFAULT_DATA_ROOT } from '../../db/paths.ts'
 import { DEFAULT_SIM_ROOT, rootRefusals, simLayout, type SimLayout } from '../launch-config.ts'
 import { simEngineEnv } from './engine-env.ts'
+import { createDayControl, type DayControl } from './day-control.ts'
+import { createDayLister, type DayLister } from './days.ts'
 import { barsFound, currentSimConfig, settingsOf, writeSimSettings } from './settings.ts'
 
 /**
@@ -39,9 +41,12 @@ export interface SupervisorOptions {
   /** What the launcher's `--client` gets: a built folder, or `none` (the e2e run's Vite serves the page). */
   readonly client: string
   readonly deadlineMs?: number
+  /** The days a bar file holds (`days.ts`); the replay's own reading by default. */
+  readonly listDays?: DayLister
 }
 
-export interface SimSupervisor {
+/** The engine's lifecycle, and the day picker's side (`day-control.ts`). */
+export interface SimSupervisor extends DayControl {
   status(): Promise<SimEngineStatus>
   start(): Promise<SimEngineStatus>
   stop(): Promise<void>
@@ -121,14 +126,18 @@ export function createSimSupervisor(options: SupervisorOptions): SimSupervisor {
     if (state === 'starting' || state === 'running') state = (await answersAsOurs()) ? 'running' : 'starting'
     let settings: SimSettings | null = null
     let found = false
+    let day: string | null = null
+    let hidden = false
     try {
       const config = currentSimConfig(layout)
       settings = settingsOf(config)
       found = barsFound(config)
+      hidden = config.hide_dates
+      day = hidden ? null : config.day
     } catch (cause: unknown) {
       if (state !== 'running' && state !== 'starting') refusals = [cause instanceof Error ? cause.message : String(cause)]
     }
-    return { state, page_url: state === 'running' ? pageUrl() : null, refusals, settings, bars_found: found }
+    return { state, page_url: state === 'running' ? pageUrl() : null, refusals, settings, bars_found: found, day, hidden }
   }
 
   const disarm = (): void => {
@@ -206,5 +215,10 @@ export function createSimSupervisor(options: SupervisorOptions): SimSupervisor {
     return start()
   }
 
-  return { status, start, stop, heartbeat, saveSettings, layout }
+  const dayControl = createDayControl({
+    layout, refusals: () => supervisorRefusals({ root: layout.root, workDataRoot: options.workDataRoot }),
+    listDays: options.listDays ?? createDayLister(simEngineEnv(options.env)), running: () => child !== null, stop, start,
+  })
+
+  return { status, start, stop, heartbeat, saveSettings, ...dayControl, layout }
 }

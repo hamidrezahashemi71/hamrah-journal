@@ -1,5 +1,7 @@
 import { z } from 'zod'
 
+import { LocalDaySchema } from '../schemas/primitives.ts'
+
 /**
  * **The simulator as his journal sees it: an engine it starts, shows and stops** (SIM-3, D-750). His journal (WORK)
  * serves these routes; the simulator's own journal never does. Nothing here is a SIM journal's data — only where the
@@ -29,8 +31,15 @@ export const SimEngineStatusSchema = z.strictObject({
   settings: SimSettingsSchema.nullable(),
   /** Whether the bar file named in the settings is there. */
   bars_found: z.boolean(),
+  /** The day it plays (SIM-3 item 3) — null when it was picked with its date hidden, so the band does not say it. */
+  day: LocalDaySchema.nullable(),
+  hidden: z.boolean(),
 })
 export type SimEngineStatus = z.infer<typeof SimEngineStatusSchema>
+
+/** «روز بازی»: a day of the bar file, or «روز تصادفی با تاریخ پنهان» — one the server picks and does not say (D-754). */
+export const SimDayChoiceSchema = z.union([z.strictObject({ day: LocalDaySchema }), z.strictObject({ random: z.literal(true) })])
+export type SimDayChoice = z.infer<typeof SimDayChoiceSchema>
 
 export const SimPickedFileSchema = z.strictObject({ path: z.string().nullable() })
 export type SimPickedFile = z.infer<typeof SimPickedFileSchema>

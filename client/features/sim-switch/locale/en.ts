@@ -30,6 +30,26 @@ const en = {
     save: 'Save',
     saved: 'Saved. A running simulator restarts on it.',
     close: 'Close',
+    packs: 'Packs (JSON)',
+    packsHint: 'Each pack: an id, its days as YYYY-MM-DD, and a name for one of your own.',
+    packsSave: 'Save packs',
+    packsSaved: 'Packs saved.',
+  },
+  /** The day picker (SIM-3 item 3). */
+  day: {
+    open: 'Day to play',
+    title: 'Day to play',
+    playing: 'Playing',
+    hidden: 'Date hidden',
+    earlier: 'Earlier month',
+    later: 'Later month',
+    random: 'Random day, date hidden',
+    reading: 'Reading the bar file…',
+    unread: 'The bar file could not be read:',
+    packs: 'Packs',
+    notInFile: 'not in the bar file',
+    empty: 'No days yet — add them under Settings → Packs.',
+    packNames: { trend: 'Trend days', range: 'Range days', news: 'News days', red: 'My red days' },
   },
 }
 

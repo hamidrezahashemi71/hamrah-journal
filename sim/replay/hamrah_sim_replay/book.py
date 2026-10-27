@@ -25,6 +25,9 @@ DEAL_BUY, DEAL_SELL = 0, 1
 ENTRY_IN, ENTRY_OUT = 0, 1
 REASON_CLIENT, REASON_EXPERT, REASON_SL, REASON_TP = 0, 3, 4, 5
 FIRST_ORDER, FIRST_DEAL = 5_000_001, 7_000_001
+# Each start of the replay in one folder numbers from its own million (SIM-3, data-integrity-reviewer): a restart is a
+# fresh book (D-746), but the SIM journal keeps its cards by ticket, so a second day's 5000001 would be the first's.
+TICKETS_PER_START = 1_000_000
 
 
 @dataclass
@@ -106,6 +109,11 @@ class Book:
     _next_order: int = FIRST_ORDER
     _next_deal: int = FIRST_DEAL
     _msc: dict[int, int] = field(default_factory=dict)
+
+    def number_from(self, start_index: int) -> None:
+        """The n-th start of the replay in this folder: its orders and deals from n million on, never an earlier start's."""
+        self._next_order = FIRST_ORDER + start_index * TICKETS_PER_START
+        self._next_deal = FIRST_DEAL + start_index * TICKETS_PER_START
 
     def empty(self) -> bool:
         return not (self.pendings or self.positions or self.deals or self.history)

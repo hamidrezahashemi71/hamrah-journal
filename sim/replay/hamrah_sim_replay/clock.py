@@ -54,11 +54,11 @@ def day_start(t: int) -> int:
 class Clock:
     """The controls of SIM-K3 over one anchor. Thread-safe: the HTTP server is threaded."""
 
-    def __init__(self, start: int, bars: Bars, wall_ms: Callable[[], int]) -> None:
+    def __init__(self, start: int, bars: Bars, wall_ms: Callable[[], int], hide_dates: bool = False) -> None:
         self._bars = bars
         self._wall_ms = wall_ms
         self._lock = threading.Lock()
-        self._anchor = Anchor(t=start, wall_ms=wall_ms(), speed=1, playing=False, hide_dates=False)
+        self._anchor = Anchor(t=start, wall_ms=wall_ms(), speed=1, playing=False, hide_dates=hide_dates)
 
     def now(self) -> int:
         with self._lock:

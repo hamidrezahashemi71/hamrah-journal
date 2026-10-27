@@ -3365,3 +3365,22 @@ the launcher's own sentences (English, as a terminal's line is); the line above 
 **Q1 — «کار | شبیه‌ساز»**, the brief's own two words, as the switch.
 **Q2 — «راه نیفتاد»** for a start that was refused, as he would say it of the terminal; «اجرا نشد» is the alternative.
 **Q3 — the DST note names FeneFX**: it is the one broker the simulator's default file comes from. A second broker's file would need its own sentence (C4).
+
+**3b — the day picker and the packs**
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `day.open` · `day.title` | the band's button, and the picker read aloud | Day to play | روز بازی |
+| `day.hidden` | the band, in place of the day, on a random day | Date hidden | تاریخ پنهان |
+| `day.earlier` · `day.later` | the month's ‹ and ›, read aloud | Earlier month · Later month | ماه قبل · ماه بعد |
+| `day.random` | the one-press button | Random day, date hidden | روز تصادفی با تاریخ پنهان |
+| `day.reading` · `day.unread` | while the replay reads the bar file, and when it cannot | Reading the bar file… · The bar file could not be read: | در حال خواندن فایل کندل‌ها… · فایل کندل‌ها خوانده نشد: |
+| `day.packs` | above the packs | Packs | بسته‌ها |
+| `day.packNames` | the four built-in packs (his own carry their own name) | Trend days · Range days · News days · My red days | روزهای ترند · روزهای رنج · روزهای خبری · روزهای قرمز من |
+| `day.notInFile` | a pack's day the bar file does not hold (its tooltip; the chip is disabled) | not in the bar file | در فایل کندل‌ها نیست |
+| `day.empty` | an empty pack | No days yet — add them under Settings → Packs. | هنوز روزی ندارد — در تنظیمات ← بسته‌ها اضافه کنید. |
+| `form.packs` · `form.packsHint` | the packs' JSON field in the settings, and its hint | Packs (JSON) · Each pack: an id, its days as YYYY-MM-DD, and a name for one of your own. | بسته‌ها (JSON) · هر بسته: یک شناسه، روزهایش به شکل YYYY-MM-DD، و برای بستهٔ خودتان یک نام. |
+| `form.packsSave` · `form.packsSaved` | its button and its answer | Save packs · Packs saved. | ذخیرهٔ بسته‌ها · بسته‌ها ذخیره شد. |
+
+**Q4 — «روزهای ترند / رنج / خبری / قرمز من»** are the brief's own four names. **Q5 — «بسته‌ها»** for the brief's "scenario packs"; «سناریوها» is the alternative.
+**Q6 — a random day hides its date in the band and the transport bar only.** The framed journal's day tabs, calendar and address still name it (D-754). Hiding those too is a change through his journal's own components — say if you want it, as its own item.
