@@ -81,8 +81,8 @@ function judgedOf(guard: GuardFacts, atMs = now.getTime()): JudgedDay {
   return { accountId, facts: guard, evaluation: evaluate(guard, []), deals: [deal({ entry: 'IN', commission_minor: -100, volume_lots_hundredths: 5, broker_time_unix: NOON - 2 * 86_400 })], atMs }
 }
 
-function beat(ageMs = 5_000): void {
-  fs.writeFileSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), formatHeartbeat({ login: LOGIN, mode: 'DRY_RUN', enabled: true, magic: 26_102_201, version: '1.00' }, '2026-10-12T12:00:00'))
+function beat(ageMs = 5_000, tradeAllowed: boolean | null = true): void {
+  fs.writeFileSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), formatHeartbeat({ login: LOGIN, mode: 'DRY_RUN', enabled: true, trade_allowed: tradeAllowed, magic: 26_102_201, version: '1.01' }, '2026-10-12T12:00:00'))
   const at = new Date(now.getTime() - ageMs)
   fs.utimesSync(path.join(folder, `heartbeat-${String(LOGIN)}.txt`), at, at)
 }
@@ -165,6 +165,14 @@ describe('the send', () => {
     expect(requests()).toEqual([])
   })
 
+  it('the terminal’s «Algo Trading» off — or an EA that does not say — refuses the send before any file (WRAP-3-LIVE item 1)', async () => {
+    beat(5_000, false)
+    expect((await sendIt(plan().id)).status).toBe(409)
+    beat(5_000, null)
+    expect((await sendIt(plan().id)).status).toBe(409)
+    expect(requests()).toEqual([])
+  })
+
   it('the preflight writes nothing and answers every gate and the numbers', async () => {
     const response = await app().request(`/api/executor/plans/${plan().id}/preflight`)
     const body = (await response.json()) as { verdict: { sendable: boolean; rows: unknown[] }; preview: Record<string, unknown> }
@@ -204,6 +212,13 @@ describe('the EA’s answers', () => {
     answer(order, 1, { status: 'REFUSED', reason: 'TOO_CLOSE' })
     pass().tick()
     expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'REFUSED', refusal: 'TOO_CLOSE' })
+  })
+
+  it('a send the terminal refused keeps its retcode — 10027, «Algo Trading» off, the first live send (WRAP-3-LIVE item 1)', async () => {
+    const order = await sent()
+    answer(order, 1, { status: 'REFUSED', reason: 'SEND_FAILED', code: 10_027 })
+    pass().tick()
+    expect(getExecutorOrder(temp.db, order.id)).toMatchObject({ status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_027 })
   })
 })
 
@@ -353,6 +368,6 @@ describe('«لغو سفارش» and the token', () => {
 
   it('the Settings line names the EA’s heartbeat and the switch', async () => {
     const body = (await (await app().request(`/api/executor/accounts/${accountId}`)).json()) as Record<string, unknown>
-    expect(body).toMatchObject({ executor_enabled: 1, login: LOGIN, heartbeat: { mode: 'DRY_RUN', enabled: true, version: '1.00', age_ms: 5_000 }, token: { set: true } })
+    expect(body).toMatchObject({ executor_enabled: 1, login: LOGIN, heartbeat: { mode: 'DRY_RUN', enabled: true, trade_allowed: true, version: '1.01', age_ms: 5_000 }, token: { set: true } })
   })
 })

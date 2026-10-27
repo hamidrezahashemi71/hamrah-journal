@@ -46,5 +46,8 @@ def format_ack(a: Ack) -> str:
 
 
 def format_heartbeat(login: int, enabled: bool, now: int) -> str:
-    """`ExecFormatHeartbeat`, with the simulator's mode: `SIM`, never DRY_RUN or LIVE (D-744)."""
-    return f"v=1\nlogin={login}\nmode=SIM\nenabled={'1' if enabled else '0'}\nmagic={MAGIC}\nversion={VERSION}\nat_broker={broker_text(now)}\nend=1\n"
+    """`ExecFormatHeartbeat`, with the simulator's mode: `SIM`, never DRY_RUN or LIVE (D-744).
+
+    `trade_allowed=1` always: the simulator has no «Algo Trading» button to be off (EA 1.01, WRAP-3-LIVE item 1, D-761).
+    """
+    return f"v=1\nlogin={login}\nmode=SIM\nenabled={'1' if enabled else '0'}\ntrade_allowed=1\nmagic={MAGIC}\nversion={VERSION}\nat_broker={broker_text(now)}\nend=1\n"

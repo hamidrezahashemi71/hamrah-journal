@@ -65,6 +65,7 @@ const words = {
     guardStale: '✖ The guard is not reading this account',
     heartbeatStale: '✖ The executor is not running in MetaTrader',
     eaDisabled: '✖ The executor in MetaTrader is switched off',
+    algoOff: '✖ Algo Trading is off in MetaTrader (Ctrl+E)',
     wrongLogin: (login: string) => `✖ MetaTrader has another account open (${login})`,
     switchOn: '✓ Plan execution from the journal is on',
     switchOff: '✖ Plan execution from the journal is off',
@@ -96,6 +97,10 @@ const words = {
     TOO_CLOSE: 'closer to the price than allowed', LOTS_INVALID: 'invalid lots', LOTS_ABOVE_MAX: 'lots above the executor’s cap',
     RISK_ABOVE_MAX: 'risk above the executor’s cap', MAX_PENDINGS: 'pending orders at their limit', EXPIRY_INVALID: 'invalid expiry',
     DISABLED: 'the executor is switched off', SEND_FAILED: 'the broker refused it',
+  },
+  terminalRefusals: {
+    10017: 'Trading is disabled on this account in MetaTrader', 10018: 'The market is closed', 10019: 'Not enough margin',
+    10025: 'There was nothing to change', 10027: 'Algo Trading is off in MetaTrader (Ctrl+E)',
   },
   retcode: (code: number) => ` (code ${String(code)})`,
   settings: {

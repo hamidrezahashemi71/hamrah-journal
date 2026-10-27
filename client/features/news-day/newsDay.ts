@@ -1,5 +1,5 @@
 import { brokerStampIso } from '../../../shared/broker-clock.ts'
-import { NEWS_LEAD_MINUTES } from '../../../shared/news/news-alerts.ts'
+import { NEWS_LEAD_MINUTES, NEWS_WINDOW_AFTER_MINUTES } from '../../../shared/news/news-alerts.ts'
 import { clockOf, newsOf, type NewsDay, type NewsDayEvent } from '../../../shared/news/news-days.ts'
 
 /**
@@ -47,6 +47,24 @@ export interface NewsPlanView {
   readonly next: NewsLine & { readonly past: boolean }
   readonly others: number
   readonly groups: readonly NewsGroup[]
+  /** How long until the next release — or that one was just released (WRAP-3-LIVE item 2, D-763). */
+  readonly countdown: Countdown
+}
+
+/**
+ * **The news line's countdown** (WRAP-3-LIVE item 2): «8 دقیقه دیگر» to the next release, in whole minutes rounded up —
+ * the minute it is in has not passed — and «در پنجره» for the 15 minutes after a release (R23's window after,
+ * `NEWS_WINDOW_AFTER_MINUTES`): the market is still moving on it. Null once the day's last window has closed.
+ */
+export type Countdown = { readonly state: 'ahead'; readonly minutes: number } | { readonly state: 'window' } | null
+
+const MINUTE_MS = 60_000
+
+function countdownOf(events: readonly NewsDayEvent[], nowMs: number): Countdown {
+  const released = (event: NewsDayEvent): number => nowMs - Date.parse(event.at)
+  if (events.some((event) => released(event) >= 0 && released(event) < NEWS_WINDOW_AFTER_MINUTES * MINUTE_MS)) return { state: 'window' }
+  const ahead = events.find((event) => released(event) < 0)
+  return ahead === undefined ? null : { state: 'ahead', minutes: Math.ceil(-released(ahead) / MINUTE_MS) }
 }
 
 export function newsPlan(day: NewsDay | undefined, nowMs: number): NewsPlanView | null {
@@ -55,7 +73,8 @@ export function newsPlan(day: NewsDay | undefined, nowMs: number): NewsPlanView 
   if (last === undefined) return null
   const isPast = (event: NewsDayEvent): boolean => Date.parse(event.at) <= nowMs
   const ahead = events.find((event) => !isPast(event))
-  if (ahead === undefined) return { next: { ...lineOf(last), past: true }, others: 0, groups: [] }
+  const countdown = countdownOf(events, nowMs)
+  if (ahead === undefined) return { next: { ...lineOf(last), past: true }, others: 0, groups: [], countdown }
 
   const groups: { minute: string; local: string; names: string[]; past: boolean }[] = []
   for (const event of events) {
@@ -65,7 +84,7 @@ export function newsPlan(day: NewsDay | undefined, nowMs: number): NewsPlanView 
     if (group?.minute === minute) group.names.push(event.name)
     else groups.push({ minute, local: clockOf(event.at), names: [event.name], past: isPast(event) })
   }
-  return { next: { ...lineOf(ahead), past: false }, others: events.length - 1, groups: groups.map(({ local, names, past }) => ({ local, names, past })) }
+  return { next: { ...lineOf(ahead), past: false }, others: events.length - 1, groups: groups.map(({ local, names, past }) => ({ local, names, past })), countdown }
 }
 
 /**

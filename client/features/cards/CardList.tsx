@@ -14,6 +14,7 @@ import { MissedButton, MissedLine } from '../missed-plan/MissedPlan.tsx'
 import { ExecutorLine } from '../plan-executor/ExecutorLine.tsx'
 import { usePlanExecutor } from '../plan-executor/PlanExecutorContext.tsx'
 import { SendButton } from '../plan-executor/SendButton.tsx'
+import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
@@ -106,6 +107,7 @@ export function CardList({
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
   const planExecutor = usePlanExecutor()
+  const dateVeil = useDateVeil()
 
   return (
     <>
@@ -171,12 +173,11 @@ export function CardList({
                 // decides where its controls sit (D-040).
                 actions={
                   <CardActions
+                    // «ثبت معامله» stays on the header whenever anything fits; the rest may go to «…» (D-762).
+                    {...(recordsAs !== null ? { primary: <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} /> } : {})}
                     onEdit={() => { onEdit(card) }}
                     onDelete={() => { onDelete(card) }}
                   >
-                    {recordsAs !== null && (
-                      <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} />
-                    )}
                     {/* An open plan holding no order may be withdrawn; one holding an order is closed by MetaTrader (D-359). */}
                     {recordsAs !== null && card.mt5_ticket === null && <WithdrawButton cardId={card.id} onChanged={onClosureChange} />}
                     {/* A recorded trade one open plan of his fits: one click names it (5L-B-fix) — the actions stay on a folded card. */}
@@ -194,8 +195,8 @@ export function CardList({
                 // Only on the rare row whose instant falls on another date than its tab. Ordering
                 // and the balance rail are by instant (D-026), so a date nothing shows is a row
                 // sorted by a value the reader cannot check — which is how a mis-dated card stayed
-                // invisible until it could be seen.
-                {...(filedElsewhere(card.day, card.occurred_at)
+                // invisible until it could be seen. Never while a random simulator day is veiled (WRAP-3-LIVE item 00).
+                {...(dateVeil === null && filedElsewhere(card.day, card.occurred_at)
                   ? { dateNote: shortDayLabel(instantDateOf(card.occurred_at, card.day)) }
                   : {})}
               />

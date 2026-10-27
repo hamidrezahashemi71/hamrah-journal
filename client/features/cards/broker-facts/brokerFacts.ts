@@ -21,11 +21,15 @@ export function hasBrokerFacts(facts: Partial<BrokerFacts> | undefined): facts i
  * The broker's stamp as it reads beside the card's own time: `11:35:33`, or with its date when the broker's
  * date is not the day the card is filed under (`2026-10-05 23:50:00`) — the New York close, mostly, and the
  * one case a time alone would misstate. The stamp carries no offset and is never converted here (D-276).
+ * **Never the date while a random simulator day is `veiled`** (WRAP-3-LIVE item 00, §86's ruling): the time alone.
  */
-export function brokerClockText(stamp: string, day: string): string {
+export function brokerClockText(stamp: string, day: string, dates: DateShown = 'shown'): string {
   const [date = '', time = ''] = stamp.split('T')
-  return date === day ? time : `${date} ${time}`
+  return date === day || dates === 'veiled' ? time : `${date} ${time}`
 }
+
+/** Whether a card may name a date — `veiled` only while the simulator plays a day with its dates hidden (D-759). */
+export type DateShown = 'shown' | 'veiled'
 
 /** The whole stamp, for the form's read-out — where the screen is compared with the row (`screen-vs-row.ts`). */
 export function brokerStampText(stamp: string): string {

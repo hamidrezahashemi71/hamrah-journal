@@ -3333,7 +3333,7 @@ copy layer's.
 **Q1 — «معاملهٔ دستی»**, the brief's own word, and «دستی» as the trade card already says it of a trade not from a plan.
 **Q2 — «لغزش … پوینت»** for slippage in points; «پیپ» would be a different unit on gold.
 
-## 86. The simulator inside his journal's window (SIM-3, D-750 … D-758) — **PROPOSED, for the owner's ruling**
+## 86. The simulator inside his journal's window (SIM-3, D-750 … D-760) — **APPROVED** (owner's rulings 2026-10-27, Q1–Q8 below)
 
 In `client/features/sim-switch/locale/{en,fa}.ts`: the switch on every toolbar of his journal, the simulator's band and its
 settings. One reworded line in `client/features/sim/locale/{en,fa}.ts`. Figures stay Latin (UX rule 5). A refusal's lines are
@@ -3362,9 +3362,9 @@ the launcher's own sentences (English, as a terminal's line is); the line above 
 | `form.save` · `form.saved` · `form.close` | the form's buttons and its answer | Save · Saved. A running simulator restarts on it. · Close | ذخیره · ذخیره شد. شبیه‌سازِ روشن با آن دوباره راه می‌افتد. · بستن |
 | `replayDown` (§83, reworded) | the transport bar, when the replay does not answer — no terminal any more | The replay is not answering — switch to Work and back to the Simulator. | شبیه‌ساز جواب نمی‌دهد — به «کار» بروید و دوباره به «شبیه‌ساز» برگردید. |
 
-**Q1 — «کار | شبیه‌ساز»**, the brief's own two words, as the switch.
-**Q2 — «راه نیفتاد»** for a start that was refused, as he would say it of the terminal; «اجرا نشد» is the alternative.
-**Q3 — the DST note names FeneFX**: it is the one broker the simulator's default file comes from. A second broker's file would need its own sentence (C4).
+**Q1 — «کار | شبیه‌ساز»**, the brief's own two words, as the switch. **Ruled: yes.**
+**Q2 — «راه نیفتاد»** for a start that was refused, as he would say it of the terminal; «اجرا نشد» is the alternative. **Ruled: «راه نیفتاد».**
+**Q3 — the DST note names FeneFX**: it is the one broker the simulator's default file comes from. A second broker's file would need its own sentence (C4). **Ruled: yes — one broker for now.**
 
 **3b — the day picker and the packs**
 
@@ -3382,20 +3382,20 @@ the launcher's own sentences (English, as a terminal's line is); the line above 
 | `form.packs` · `form.packsHint` | the packs' JSON field in the settings, and its hint | Packs (JSON) · Each pack: an id, its days as YYYY-MM-DD, and a name for one of your own. | بسته‌ها (JSON) · هر بسته: یک شناسه، روزهایش به شکل YYYY-MM-DD، و برای بستهٔ خودتان یک نام. |
 | `form.packsSave` · `form.packsSaved` | its button and its answer | Save packs · Packs saved. | ذخیرهٔ بسته‌ها · بسته‌ها ذخیره شد. |
 
-**Q4 — «روزهای ترند / رنج / خبری / قرمز من»** are the brief's own four names. **Q5 — «بسته‌ها»** for the brief's "scenario packs"; «سناریوها» is the alternative.
+**Q4 — «روزهای ترند / رنج / خبری / قرمز من»** are the brief's own four names. **Ruled: yes.** **Q5 — «بسته‌ها»** for the brief's "scenario packs"; «سناریوها» is the alternative. **Ruled: «بسته‌ها».**
 **Q6 — a random day hides its date in the band and the transport bar only.** The framed journal's day tabs, calendar and address still name it (D-754). Hiding those too is a change through his journal's own components — say if you want it, as its own item. **Ruled 2026-10-27: yes, as SIM-3d** — and `form.packs` as a JSON field goes too, replaced there by a list per pack.
 
 **3c — the transport bar's progress, and the session result** (`client/features/sim/locale`)
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `progress` | the session's progress bar, read aloud | Session 01:00 → 23:59 | جلسه از 01:00 تا 23:59 |
+| `progress` | the day's progress bar, read aloud | Day 01:00 → 23:59 | روز از 01:00 تا 23:59 |
 | `result.open` | the transport bar's button | Day result | نتیجهٔ روز |
-| `result.title` · `result.tag` | the result's title, and its tag | Session result · Simulator | نتیجهٔ جلسه · شبیه‌ساز |
+| `result.title` · `result.tag` | the result's title, and its tag | Day result · Simulator | نتیجهٔ روز · شبیه‌ساز |
 | `result.loading` · `result.failed` | while it is read, and when it cannot be | Reading the day… · The result could not be read: … | در حال خواندن روز… · نتیجه خوانده نشد: … |
 | `result.nextDay` · `result.close` | its two buttons | Next day · Close | روز بعد · بستن |
 
-The result's rows are the daily review's own (§59), unchanged. **Q7 — «جلسه»** for the played session; «روز» is the alternative, but «نتیجهٔ روز» is already the button's. The keys (Space, the forward arrow, Shift with it) have no words of their own.
+The result's rows are the daily review's own (§59), unchanged. **Q7 — «جلسه»** for the played session; «روز» is the alternative, but «نتیجهٔ روز» is already the button's. **Ruled: «روز»** — the whole app says «روز» and the button is «نتیجهٔ روز»: one word for one thing (the rows above are as ruled). The keys (Space, the forward arrow, Shift with it) have no words of their own.
 
 **3d — the veiled day, and the packs as lists** (owner's ruling 2026-10-27; `client/features/sim/locale`, `client/features/sim-switch/locale`)
 
@@ -3406,4 +3406,33 @@ The result's rows are the daily review's own (§59), unchanged. **Q7 — «جل�
 | `form.packsAdd` | a pack's button, opening the file's month | + Day | + روز |
 | `form.packsRemove` | a day's ×, read aloud | Remove 2026-10-14 | برداشتن 2026-10-14 |
 
-`form.packsSave` is gone: every press is saved. The result's date line, once «پایان روز» is pressed, is the date itself (`2025-03-13 · 23 اسفند`) and has no words. **Q8 — «روز بازی»** for the tab, the picker's own name (§86 3b), so the two read as one thing; «روز پنهان» is the alternative.
+`form.packsSave` is gone: every press is saved. The result's date line, once «پایان روز» is pressed, is the date itself (`2025-03-13 · 23 اسفند`) and has no words. **Q8 — «روز بازی»** for the tab, the picker's own name (§86 3b), so the two read as one thing; «روز پنهان» is the alternative. **Ruled: «روز بازی».**
+
+**Ruled with §86 (2026-10-27), not yet built — SIM item 00 of the next session:** while a random day is played, card timestamps and the alerts list show HH:MM only; the exports (`trades.csv`, `mode=SIM`) and the day-review page stay as they are — data, and the review opens after the date is revealed.
+
+## 87. The first live day's four findings (WRAP-3-LIVE, D-761 … D-764) — **APPROVED with the session's plan (2026-10-27)**, except the four rows marked *proposed*, **for the owner's ruling**
+
+Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in the WRAP-3-LIVE brief.
+
+**Item 1 — the terminal's own refusals** (`client/features/plan-executor/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `gates.algoOff` | the send dialog's S8 row, before the press, when the terminal's «Algo Trading» is off (or the EA does not say) | ✖ Algo Trading is off in MetaTrader (Ctrl+E) | ✖ الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) — *brief* |
+| `terminalRefusals.10027` | a refused order's line, retcode 10027 (in place of «بروکر نپذیرفت») | Algo Trading is off in MetaTrader (Ctrl+E) | الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) — *brief* |
+| `terminalRefusals.10017` | retcode 10017, trade disabled | Trading is disabled on this account in MetaTrader | معامله روی این حساب در متاتریدر بسته است — *proposed* |
+| `terminalRefusals.10018` | retcode 10018, market closed | The market is closed | بازار بسته است — *proposed* |
+| `terminalRefusals.10019` | retcode 10019, no money | Not enough margin | مارجین کافی نیست — *proposed* |
+| `terminalRefusals.10025` | retcode 10025, no changes | There was nothing to change | تغییری برای ثبت نبود — *proposed* |
+
+Every other retcode keeps «بروکر نپذیرفت (کد N)»; the five above keep « (کد N)» after their sentence.
+
+**Item 2 — local time beside broker time** (`client/features/settings`, `client/features/news-day`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `localClock.label` | Settings, the one choice (on by default) | Show local time | نمایش ساعت محلی — *brief* |
+| `planLine` | the news line | 15:30 broker · 16:00 Tehran · in 8 min | 15:30 بروکر · 16:00 تهران · 8 دقیقه دیگر — *brief* |
+| `inWindow` | the news line, inside a release's flat window | in the window | در پنجره — *brief* |
+| `zone` | the local clock's name: Tehran for Asia/Tehran, «local» for any other zone | Tehran · local | تهران · محلی |
+| `localTip` | a broker stamp's tooltip (cards, the guard strip) | 16:00 Tehran | 16:00 تهران |

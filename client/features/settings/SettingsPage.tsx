@@ -5,6 +5,7 @@ import { Toolbar } from '../../design/index.ts'
 import { AccountRulesSection } from '../day-rules/settings/AccountRulesSection.tsx'
 import { AiSourcesSection } from './ai-sources/AiSourcesSection.tsx'
 import { LiveQuoteSection } from './live-quote/LiveQuoteSection.tsx'
+import { LocalClockSection } from '../local-clock/LocalClockSection.tsx'
 import { SessionNotesSection } from '../sessions/settings/SessionNotesSection.tsx'
 import { TagsSection } from '../tags/settings/TagsSection.tsx'
 import { useSettingsLists } from './lists.ts'
@@ -52,6 +53,8 @@ export function SettingsPage() {
         <SessionNotesSection />
         {/* FIELD-1B: how often an open #trade card reads the price once pressed — this browser's, not the journal's. */}
         <LiveQuoteSection />
+        {/* WRAP-3-LIVE item 2: his clock beside the broker's — this browser's, not the journal's. */}
+        <LocalClockSection />
       </div>
     </div>
   )

@@ -12,6 +12,7 @@ import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listLiveCardsFrom } from '../repository/card-batch.ts'
 import { readSyncFacts } from '../repository/sync-journal.ts'
+import { clockSymbolFor } from '../repository/clock-symbol.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { loginOf, type DaySyncAnswer } from './day-sync.ts'
@@ -35,7 +36,7 @@ export async function readMissing(
   const account = getAccount(db, accountId)
   if (account === null) return null
   const window = historyWindowFor(account.opened_on, now)
-  const reading = await source.readHistory(window.from, window.to, signal)
+  const reading = await source.readHistory(window.from, window.to, signal, clockSymbolFor(db, account.id))
   if (reading.state !== 'present') {
     return { account, reading, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
   }

@@ -9,7 +9,12 @@ const en = {
   tooltip: (local: string, name: string, currency: string, broker: string): string => `${local} ${name} (${currency}) — ${broker} broker time`,
   /** The strip under the balance tile, on a news day only. */
   plan: 'News plan',
-  planLine: (name: string, local: string, flatBy: string): string => `${name} · ${local} · ${flatBy} flat or breakeven`,
+  planLine: (name: string, clocks: string, flatBy: string): string => `${name} · ${clocks} · ${flatBy} flat or breakeven`,
+  /** The line's clocks (WRAP-3-LIVE item 2, §87): the broker's, his own beside it unless he turned it off, the countdown. */
+  brokerClock: (hhmm: string): string => `${hhmm} broker`,
+  localClock: (hhmm: string, zone: string): string => `${hhmm} ${zone}`,
+  inMinutes: (minutes: number): string => `in ${String(minutes)} min`,
+  inWindow: 'in the window',
   /** The strip's toggle, collapsed or open (BUG-1, §65): the releases besides the next one. */
   more: (count: number): string => `and ${String(count)} more`,
   /** One minute's releases on one line, once the strip is open (BUG-1, §65). */

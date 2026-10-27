@@ -35,8 +35,8 @@ class StubClient:
         self.asked.append(symbol)
         return self._answer()
 
-    def deals(self, unix_from, unix_to):
-        self.asked.append((unix_from, unix_to))
+    def deals(self, unix_from, unix_to, clock_symbol=None):
+        self.asked.append((unix_from, unix_to) if clock_symbol is None else (unix_from, unix_to, clock_symbol))
         return self._answer()
 
     def bars(self, symbol, unix_from, unix_to):
@@ -229,6 +229,13 @@ class TestDeals:
         url = serve({})
         request(url + "/deals?from=1791244800&to=1791331200")
         assert serve.clients[-1].asked == [(1791244800, 1791331200)]
+
+    def test_passes_the_clock_symbol_when_the_journal_names_one(self, serve):
+        """WRAP-3-LIVE item 4: the symbol to sample the clock from when no deal gives one; empty is none."""
+        url = serve({})
+        request(url + "/deals?from=1&to=2&clock_symbol=XAUUSD")
+        request(url + "/deals?from=1&to=2&clock_symbol=")
+        assert serve.clients[-1].asked == [(1, 2, "XAUUSD"), (1, 2)]
 
     @pytest.mark.parametrize(
         "query",

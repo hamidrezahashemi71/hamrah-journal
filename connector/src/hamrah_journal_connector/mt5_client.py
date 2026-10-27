@@ -150,7 +150,7 @@ class Mt5Client:
                 self._detach()
                 raise
 
-    def deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
+    def deals(self, unix_from: int, unix_to: int, clock_symbol: str | None = None) -> dict[str, Any]:
         """The executed deals in a window, with the clock samples (day 21).
 
         **The bounds are integers, and that is load-bearing.** Measured on his
@@ -167,7 +167,7 @@ class Mt5Client:
         with self._lock:
             self._attach()
             try:
-                return self._read_deals(int(unix_from), int(unix_to))
+                return self._read_deals(int(unix_from), int(unix_to), clock_symbol)
             except TerminalAbsent:
                 self._detach()
                 raise
@@ -346,7 +346,7 @@ class Mt5Client:
         raw = {"symbol": info.name, "digits": info.digits, "bid": info.bid, "ask": info.ask, "time": info.time}
         return normalize_quote(raw, int(account.login), account.server)
 
-    def _read_deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
+    def _read_deals(self, unix_from: int, unix_to: int, clock_symbol: str | None = None) -> dict[str, Any]:
         account = mt5.account_info()
         if account is None:
             raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
@@ -372,13 +372,32 @@ class Mt5Client:
             digits[symbol] = int(info.digits)
             samples.append({"symbol": symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms})
 
+        # **No deal, so nothing to measure the clock from** (WRAP-3-LIVE item 4, D-764): a fresh account would never
+        # get a broker clock, and no rule could judge until its first fill. The journal names one symbol - its newest
+        # card's - sampled ONLY when no deal gave one, so the no-widening rule below (`_opening_orders`) still holds.
+        # A name the terminal cannot describe samples nothing: the clock stays unmeasured, as before; never an error.
+        if not samples and clock_symbol:
+            host_unix_ms = self._host_unix_ms()
+            info = mt5.symbol_info(clock_symbol)
+            if info is not None:
+                samples.append({"symbol": clock_symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms})
+
         recheck: dict[str, Any] | None = None
         if samples:
             self._sleep(QUOTE_ADVANCE_WAIT_SECONDS)
             symbol = str(samples[0]["symbol"])
             host_unix_ms = self._host_unix_ms()
-            info = self._symbol(symbol)
-            recheck = {"symbol": symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms}
+            if symbol == clock_symbol and not digits:
+                # The named symbol may stop being describable between its two reads: then nothing was measured, as
+                # with a name it never knew - the read is the deals', never failed by the clock's sample.
+                again = mt5.symbol_info(symbol)
+                if again is None:
+                    samples = []
+                else:
+                    recheck = {"symbol": symbol, "quote_time": int(again.time), "host_unix_ms": host_unix_ms}
+            else:
+                info = self._symbol(symbol)
+                recheck = {"symbol": symbol, "quote_time": int(info.time), "host_unix_ms": host_unix_ms}
 
         # One windowed order read serves both the opening orders (21C) and the
         # day's orders (23A). Taken after the clock's recheck, so any `symbol_info`

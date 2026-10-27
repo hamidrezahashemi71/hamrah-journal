@@ -67,3 +67,9 @@ export function instantOf(zone: string, y: number, m: number, d: number, hh: num
   guess = wall - zoneOffsetMin(zone, guess) * 60_000
   return guess
 }
+
+/**
+ * **The browser's own zone's name** (WRAP-3-LIVE item 2, D-763) — read here, the one file sanctioned to touch
+ * `Intl.DateTimeFormat`, and never a formatter: only the IANA name is read back, which carries no digit.
+ */
+export const browserTimeZone = (): string | undefined => Intl.DateTimeFormat().resolvedOptions().timeZone

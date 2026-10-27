@@ -21,7 +21,7 @@ from decimal import ROUND_FLOOR, ROUND_HALF_UP, Decimal, InvalidOperation
 
 STALE_SECONDS = 30
 MAGIC = 26102201
-VERSION = "1.00"
+VERSION = "1.01"
 RETCODE_DONE = 10009  # TRADE_RETCODE_DONE: what an order sent or removed answers on a demo server
 
 # The request's keys as the EA lists them (`ExecParseRequest`'s `allowed`), one string split - as the EA does it.

@@ -30,7 +30,7 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       actions={actions}
       dateNote={dateNote}
       // The broker's own clock beside his (day 23A): `12:05`, and under it `broker 11:35:33`.
-      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} />}
+      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} at={card.occurred_at} />}
       media={media}
       fold={fold}
       marks={marks}

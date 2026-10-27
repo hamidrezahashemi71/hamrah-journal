@@ -107,6 +107,8 @@
 }
 
 .trailing {
+  /* The action slot is placed from here: its inline-end edge is this group's inline-start edge (D-762). */
+  position: relative;
   flex: none;
   display: flex;
   align-items: center;
@@ -116,6 +118,8 @@
 /* The hashtag carries the kind. It is the artifact this app inherits from the Telegram channel
    it replaces, and it is a fixed rendering of `kind` — never stored, never typed by the user. */
 .hashtag {
+  /* The kind chip never shrinks: the meta truncates, the chip is read whole (WRAP-3-LIVE item 3, D-762). */
+  flex: none;
   color: var(--kind-accent);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
@@ -138,11 +142,41 @@
   font-variant-numeric: tabular-nums;
 }
 
+/*
+ * **The actions take no width from the header** (WRAP-3-LIVE item 3, owner's ruling 2026-10-27, D-762): absolute, in
+ * the card's fixed corner, growing toward the chip and never past it — `cardOverflow.tsx` measures the room and sends
+ * what does not fit to «…». Shown on hover or focus, over the meta on the row's own hover colour; one line, always.
+ */
 .actions {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: calc(100% + var(--space-1));
   display: flex;
+  align-items: center;
   gap: var(--space-1);
+  white-space: nowrap;
+  background: var(--bg-surface);
   opacity: 0;
   transition: opacity var(--motion-fast) var(--ease-out);
+}
+
+.actions > [data-action-item] {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+/* An action with nothing to show on this card takes no gap either. */
+.actions > [data-action-item]:empty {
+  display: none;
+}
+
+/* An action that did not fit: still mounted (its dialog lives in it), out of the flow, unseen — «…» presses it. */
+.actions > [data-action-overflow] {
+  position: absolute;
+  inset-inline-start: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 /* Keyboard users never get a hover, so the actions must appear on focus too — otherwise the

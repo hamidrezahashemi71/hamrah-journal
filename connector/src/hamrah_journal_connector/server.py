@@ -26,7 +26,7 @@ the read-only guard refuses one being added (R6).
                  login and server it was read beside (PLAN-1). Read from the same
                  `symbol_info` as /symbol - no further MetaTrader function. A side
                  with no price is null; 400 without a name; the same 503 and 502
-  GET /deals?from=<unix>&to=<unix>
+  GET /deals?from=<unix>&to=<unix>[&clock_symbol=<symbol>]
                  200 with the executed deals in that window, the account they
                  were read beside, how many balance rows were left out, and the
                  samples the journal measures the broker clock from; 400 unless
@@ -155,14 +155,17 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                     else:
                         self._reply(200, client.quote(name))
                 elif path == "/deals":
-                    window = _window(parse_qs(parsed.query))
+                    query = parse_qs(parsed.query)
+                    window = _window(query)
+                    # Optional (WRAP-3-LIVE item 4): the symbol to sample the clock from when no deal gives one.
+                    clock_symbol = (query.get("clock_symbol") or [""])[0].strip() or None
                     if window is None:
                         self._reply(
                             400,
                             {"ok": False, "error": "GET /deals needs ?from=<unix>&to=<unix>, whole seconds, from < to"},
                         )
                     else:
-                        self._reply(200, client.deals(*window))
+                        self._reply(200, client.deals(*window, clock_symbol=clock_symbol))
                 elif path == "/bars":
                     query = parse_qs(parsed.query)
                     symbol = (query.get("symbol") or [""])[0].strip()

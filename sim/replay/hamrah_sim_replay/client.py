@@ -83,9 +83,11 @@ class ReplayClient(Mt5Client):
     def bars(self, symbol: str, unix_from: int, unix_to: int) -> dict[str, Any]:
         return self._at(lambda t: Mt5Client.bars(self, symbol, unix_from, unix_to))
 
-    def deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
+    def deals(self, unix_from: int, unix_to: int, clock_symbol: str | None = None) -> dict[str, Any]:
+        # The journal's named symbol (WRAP-3-LIVE item 4, D-764) goes to the real code as it is - sampled there only
+        # when no deal gives one, exactly as on his terminal; SIM-C14 still adds the played symbol on a bar-file day.
         def read(t: int) -> dict[str, Any]:
-            answer = Mt5Client.deals(self, unix_from, unix_to)
+            answer = Mt5Client.deals(self, unix_from, unix_to, clock_symbol)
             if self._always_sample:
                 answer["clock"] = self._sampled(answer["clock"], t)
             return answer

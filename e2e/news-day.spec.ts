@@ -21,6 +21,8 @@ const FARSI: StorageState = { cookies: [], origins: [{ origin: WEB_ORIGIN, local
 test.use({ storageState: FARSI })
 
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+/** His zone, so the line names «تهران» whichever machine runs this (WRAP-3-LIVE item 2). */
+test.use({ timezoneId: 'Asia/Tehran' })
 
 /** A release at his `HH:MM`, the broker's clock 30 minutes behind it. */
 const release = (day: string, value_id: string, name: string, hhmm: string): NewsDayEvent => ({
@@ -78,15 +80,17 @@ test('the 2 px amber top edge is on the news day’s view only', async ({ page }
   await expect(panel(page)).toHaveCSS('border-top-width', '0px')
 })
 
-test('«برنامهٔ خبر» under the balance says each release at his time and when to be flat or at breakeven', async ({ page }) => {
+test('«برنامهٔ خبر» under the balance says each release at the broker’s time and his, how long until it, and when to be flat or at breakeven', async ({ page }) => {
   const { today } = todayAndYesterday()
+  // The first live day, 2026-10-27 at 15:52 his time: the line the owner asked for (WRAP-3-LIVE item 2).
+  await page.clock.setFixedTime(new Date(`${today}T15:52:00+03:30`))
   await answerNews(page, () => ({ [today]: { state: 'known', events: [release(today, '1', 'CPI', '16:00')] } }))
   const accountId = await accountByApi(page, 'News plan', NO_RULES)
   await openDayOf(page, accountId, today)
 
   const strip = page.locator('header[data-sticky-bar] [data-news-plan]')
   await expect(strip).toContainText('برنامهٔ خبر')
-  await expect(strip.locator('[data-news-plan-next]')).toHaveText('CPI · 16:00 · 15:45 ببند یا سربه‌سر')
+  await expect(strip.locator('[data-news-plan-next]')).toHaveText('CPI · 15:30 بروکر · 16:00 تهران · 8 دقیقه دیگر · 15:45 ببند یا سربه‌سر')
   await expect(strip.locator('[data-news-plan-toggle]')).toHaveCount(0)
 })
 
@@ -129,7 +133,7 @@ test('six releases: collapsed to the next one with «و 5 رویداد دیگر�
   await openDayOf(page, accountId, today)
 
   const strip = page.locator('header[data-sticky-bar] [data-news-plan]')
-  await expect(strip.locator('[data-news-plan-next]')).toHaveText('Retail Sales · 16:00 · 15:45 ببند یا سربه‌سر')
+  await expect(strip.locator('[data-news-plan-next]')).toHaveText('Retail Sales · 15:30 بروکر · 16:00 تهران · 240 دقیقه دیگر · 15:45 ببند یا سربه‌سر')
   await expect(strip.locator('[data-news-plan-line]')).toHaveCount(0)
   const toggle = strip.locator('[data-news-plan-toggle]')
   await expect(toggle).toHaveText('و 5 رویداد دیگر')

@@ -37,7 +37,7 @@ export type GateReason =
   | { readonly key: 'hours' } | { readonly key: 'near-rollover' }
   | { readonly key: 'no-live' } | { readonly key: 'plan-live' } | { readonly key: 'plan-placed' } | { readonly key: 'sibling-live' }
   | { readonly key: 'healthy'; readonly mode: Heartbeat['mode']; readonly version: string }
-  | { readonly key: 'guard-stale' } | { readonly key: 'heartbeat-stale' } | { readonly key: 'ea-disabled' } | { readonly key: 'wrong-login'; readonly login: number }
+  | { readonly key: 'guard-stale' } | { readonly key: 'heartbeat-stale' } | { readonly key: 'ea-disabled' } | { readonly key: 'algo-off' } | { readonly key: 'wrong-login'; readonly login: number }
   | { readonly key: 'switch-on' } | { readonly key: 'switch-off' } | { readonly key: 'no-token' } | { readonly key: 'no-login' }
   | { readonly key: 'no-facts' }
 
@@ -214,6 +214,8 @@ function s8({ judged, heartbeat, login }: SendFacts): GateRow {
   if (heartbeat === null || heartbeat.age_ms > HEARTBEAT_FRESH_MS) return row('S8', false, { key: 'heartbeat-stale' })
   if (login === null || heartbeat.beat.login !== login) return row('S8', false, { key: 'wrong-login', login: heartbeat.beat.login })
   if (!heartbeat.beat.enabled) return row('S8', false, { key: 'ea-disabled' })
+  // The terminal's «Algo Trading» button (WRAP-3-LIVE item 1, D-761): off, or not said by the EA, is ✖ before the press.
+  if (heartbeat.beat.trade_allowed !== true) return row('S8', false, { key: 'algo-off' })
   return row('S8', true, { key: 'healthy', mode: heartbeat.beat.mode, version: heartbeat.beat.version })
 }
 

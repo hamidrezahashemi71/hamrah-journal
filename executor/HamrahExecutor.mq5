@@ -28,7 +28,7 @@
 //| recorder (D-320): one EA, one file the guard reads whole (D-721).|
 //+------------------------------------------------------------------+
 #property copyright "Hamrah journal"
-#property version   "1.00"
+#property version   "1.01"
 #property description "Places one pending order per journal request, on the owner's press, and removes its own pending orders. Never a market order, never a position."
 
 #include <HamrahJournal\HamrahExecutorCore.mqh>
@@ -267,7 +267,8 @@ void Heartbeat(const bool killed)
   {
    ExecConfig cfg;
    ConfigNow(cfg);
-   if(!ExecWriteFile(EXEC_DIR, StringFormat("heartbeat-%I64d.txt", g_login), ExecFormatHeartbeat(cfg, Enabled && !killed, TimeTradeServer()), true))
+   const bool trade_allowed = TerminalInfoInteger(TERMINAL_TRADE_ALLOWED) != 0 && MQLInfoInteger(MQL_TRADE_ALLOWED) != 0;
+   if(!ExecWriteFile(EXEC_DIR, StringFormat("heartbeat-%I64d.txt", g_login), ExecFormatHeartbeat(cfg, Enabled && !killed, trade_allowed, TimeTradeServer()), true))
       PrintFormat("HamrahExecutor: the heartbeat could not be written (error %d); tried again in %d s.", GetLastError(), HEARTBEAT_SECONDS);
   }
 

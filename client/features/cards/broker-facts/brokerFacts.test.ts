@@ -12,6 +12,10 @@ describe('the broker’s facts on a card', () => {
     expect(brokerClockText('2026-10-05T23:50:00', '2026-10-06')).toBe('2026-10-05 23:50:00')
   })
 
+  it('never names the date while a random simulator day is veiled (WRAP-3-LIVE item 00)', () => {
+    expect(brokerClockText('2026-10-05T23:50:00', '2026-10-06', 'veiled')).toBe('23:50:00')
+  })
+
   it('reads the whole stamp for the form, with nothing converted', () => {
     expect(brokerStampText('2026-10-06T11:35:33')).toBe('2026-10-06 11:35:33')
   })

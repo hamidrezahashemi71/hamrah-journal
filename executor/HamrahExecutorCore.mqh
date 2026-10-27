@@ -16,7 +16,7 @@
 //| symbol's own digits (D-720).                                     |
 //+------------------------------------------------------------------+
 #define EXEC_DIR        "HamrahJournal\\exec\\"
-#define EXEC_VERSION    "1.00"
+#define EXEC_VERSION    "1.01"
 #define STALE_SECONDS   30
 
 enum ExecMode
@@ -338,10 +338,13 @@ string ExecFormatAck(const ExecAck &a)
    return(s + "at_broker=" + a.at_broker + "\nend=1\n");
   }
 
-string ExecFormatHeartbeat(const ExecConfig &cfg, const bool enabled, const datetime now)
+// `trade_allowed` (1.01, WRAP-3-LIVE item 1, D-761): the terminal's «Algo Trading» button AND this EA's own permission,
+// so the journal's send dialog says it is off BEFORE the press — 10027 was the first live send's refusal.
+string ExecFormatHeartbeat(const ExecConfig &cfg, const bool enabled, const bool trade_allowed, const datetime now)
   {
-   return(StringFormat("v=1\nlogin=%I64d\nmode=%s\nenabled=%s\nmagic=%I64d\nversion=%s\nat_broker=%s\nend=1\n",
-                       cfg.login, cfg.mode == LIVE ? "LIVE" : "DRY_RUN", enabled ? "1" : "0", cfg.magic, EXEC_VERSION, ExecTimeText(now)));
+   return(StringFormat("v=1\nlogin=%I64d\nmode=%s\nenabled=%s\ntrade_allowed=%s\nmagic=%I64d\nversion=%s\nat_broker=%s\nend=1\n",
+                       cfg.login, cfg.mode == LIVE ? "LIVE" : "DRY_RUN", enabled ? "1" : "0", trade_allowed ? "1" : "0", cfg.magic, EXEC_VERSION,
+                       ExecTimeText(now)));
   }
 
 // An answer with nothing in it but who it is for.

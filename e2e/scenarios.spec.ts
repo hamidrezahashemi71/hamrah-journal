@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressCardAction, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -59,7 +59,7 @@ test('two alternatives count once at the larger, and in full once one of them is
   await expect(strip(page).locator('[data-open-risk-grouped]')).toHaveCount(0)
 
   // --- He withdraws it: it is closed, the reminder has nothing left to remind him of, and nothing is at risk in plans.
-  await sweep.getByRole('button', { name: 'I withdrew this plan' }).click()
+  await pressCardAction(page, sweep, 'I withdrew this plan')
   await expect(sweep.locator('[data-plan-closure="WITHDRAWN"]')).toBeVisible()
   await expect(sweep.locator('[data-scenario-not-taken]')).toHaveCount(0)
   await expect(strip(page).getByText(/^Nothing open/)).toBeVisible()

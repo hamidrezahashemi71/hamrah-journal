@@ -50,6 +50,20 @@ describe('newsDays', () => {
     expect(day?.state === 'known' ? day.events.map((event) => event.ignored) : null).toEqual([true, false])
   })
 
+  it('keeps a US release at his 16:00 across the broker’s EU-DST change of 2026-10-25 (WRAP-3-LIVE item 2c)', () => {
+    // 08:30 New York (still EDT both weeks) is 12:30 UTC and 16:00 Tehran. The broker's clock (FeneFX) moved from UTC+3
+    // to UTC+2 on 10-25, so the file stamps it 15:30 before and 14:30 after — each read with that day's measured offset.
+    const usAt = (day: string, brokerHhmm: string): CalendarEvent =>
+      ({ ...release('1', '00:00'), at_unix: brokerMidnight(day) + Number(brokerHhmm.slice(0, 2)) * 3600 + Number(brokerHhmm.slice(3)) * 60 })
+    const local = (day: string, brokerHhmm: string, offsetMinutes: number): string | null => {
+      const coverage = { from_unix: brokerMidnight(day) - 86_400, to_unix: brokerMidnight(day) + 2 * 86_400, events: [usAt(day, brokerHhmm)] }
+      const read = newsDays({ calendar: coverage, currencies: new Set(['USD']), ignored: new Set(), days: [day], offsetMinutes, localIso: tehran })[day]
+      return read?.state === 'known' ? clockOf(read.events[0]?.at ?? '') : null
+    }
+    expect(local('2026-10-23', '15:30', 180)).toBe('16:00')
+    expect(local('2026-10-27', '14:30', 120)).toBe('16:00')
+  })
+
   it('names a release by its code when the terminal gave no ASCII name, and by its id when it gave neither', () => {
     const day = read(covering(release('1', '15:30', 'USD', ''), { ...release('2', '16:00', 'USD', ''), code: '' }))
     expect(day?.state === 'known' ? day.events.map((event) => event.name) : null).toEqual(['cpi-mm', 'release 2'])

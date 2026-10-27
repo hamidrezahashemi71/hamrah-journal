@@ -300,6 +300,43 @@ class TestDealsRead:
         assert answer["clock"] == {"samples": [], "recheck": None}
         assert "symbol_info" not in fresh_fake.calls
 
+    def test_no_deals_samples_the_clock_symbol_the_journal_names(self, fresh_fake):
+        """WRAP-3-LIVE item 4 (D-764): a fresh account has no deal, so nothing measured its broker's clock and no rule
+        could judge. The journal names one symbol - the newest card's - and with no deal to sample, that one is."""
+        fresh_fake.deals_result = ()
+        clock = reading_client().deals(*DAY, clock_symbol="XAUUSD")["clock"]
+        assert clock["samples"] == [{"symbol": "XAUUSD", "quote_time": QUOTE_TIME, "host_unix_ms": HOST_UNIX_MS}]
+        assert clock["recheck"] == {"symbol": "XAUUSD", "quote_time": QUOTE_TIME + 1, "host_unix_ms": HOST_UNIX_MS + 1500}
+
+    def test_the_clock_symbol_never_widens_a_read_that_has_deals(self, fresh_fake):
+        """The no-widening rule stands: with a deal's own symbol to sample, a named one is not added beside it."""
+        fresh_fake.deals_result = (US30_IN,)
+        clock = reading_client().deals(*DAY, clock_symbol="XAUUSD")["clock"]
+        assert [sample["symbol"] for sample in clock["samples"]] == ["US30"]
+
+    def test_a_clock_symbol_the_terminal_cannot_describe_samples_nothing(self, fresh_fake):
+        """Not an error: the read is the deals', and an unknown name only leaves the clock unmeasured, as before."""
+        fresh_fake.deals_result = ()
+        answer = reading_client().deals(*DAY, clock_symbol="NOSUCH")
+        assert answer["clock"] == {"samples": [], "recheck": None}
+
+    def test_a_clock_symbol_lost_between_its_two_reads_samples_nothing(self, fresh_fake):
+        """data-integrity-reviewer (D-764): deselected or disconnected between the sample and the re-read - the read is
+        still the deals', and the clock is simply not measured, never an error."""
+        fresh_fake.deals_result = ()
+        symbols = fresh_fake.symbols
+
+        class Once(dict):
+            seen = 0
+
+            def get(self, key, default=None):
+                Once.seen += 1
+                return symbols.get(key, default) if Once.seen == 1 else None
+
+        fresh_fake.symbols = Once()
+        answer = reading_client().deals(*DAY, clock_symbol="XAUUSD")
+        assert answer["clock"] == {"samples": [], "recheck": None}
+
     def test_a_day_of_deposits_only_omits_them_and_samples_nothing(self, fresh_fake):
         fresh_fake.deals_result = (DEPOSIT,)
         answer = reading_client().deals(*DAY)

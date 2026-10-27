@@ -39,7 +39,7 @@ export function ResultView({ card, definition, balanceAfterMinor, actions, dateN
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
       // The closing deal's own clock beside his (23B-1d), as on a `#trade`: `12:12`, and under it `broker 11:42:25`.
-      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} />}
+      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} at={card.occurred_at} />}
       actions={actions}
       dateNote={dateNote}
       media={media}

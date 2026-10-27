@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { openADay } from './helpers.ts'
+import { openADay, pressCardAction } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -11,6 +11,8 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
 
 const planRow = (page: Page): Locator => page.locator('ol > li').filter({ hasText: '#plan' })
 const openPlans = (page: Page): Locator => page.getByRole('region', { name: /^Open plans/ })
+/** The action itself — on the header when it fits beside the chip, in «…» when not (WRAP-3-LIVE item 3, D-762). */
+const withdrawAction = (page: Page): Locator => planRow(page).locator('[data-action-item]').filter({ hasText: 'I withdrew this plan' })
 
 test('he withdraws an open plan, it leaves the open plans, and "Reopen" puts it back', async ({ page }) => {
   await openADay(page, 'Withdraw a plan')
@@ -19,16 +21,16 @@ test('he withdraws an open plan, it leaves the open plans, and "Reopen" puts it 
   await page.reload()
   await expect(openPlans(page).getByText('XAUUSD')).toBeVisible()
 
-  await planRow(page).getByRole('button', { name: 'I withdrew this plan' }).click()
+  await pressCardAction(page, planRow(page), 'I withdrew this plan')
 
   await expect(planRow(page).locator('[data-plan-closure="WITHDRAWN"]')).toHaveText(/^Withdrawn at \d{2}:\d{2}\.\s*Reopen$/)
   await expect(openPlans(page).getByText('XAUUSD')).toHaveCount(0)
-  await expect(planRow(page).getByRole('button', { name: 'I withdrew this plan' })).toHaveCount(0)
+  await expect(withdrawAction(page)).toHaveCount(0)
   await expect(planRow(page).getByRole('button', { name: /^Record the/ })).toHaveCount(0)
 
   await planRow(page).getByRole('button', { name: 'Reopen' }).click()
 
   await expect(planRow(page).locator('[data-plan-closure]')).toHaveCount(0)
   await expect(openPlans(page).getByText('XAUUSD')).toBeVisible()
-  await expect(planRow(page).getByRole('button', { name: 'I withdrew this plan' })).toBeVisible()
+  await expect(withdrawAction(page)).toHaveCount(1)
 })

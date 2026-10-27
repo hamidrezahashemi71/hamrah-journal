@@ -4,6 +4,7 @@ import type { LiveSnapshot } from '../../shared/schemas/live.ts'
 import type { Db } from '../db/connection.ts'
 import { historyWindowFor } from '../http/deal-windows.ts'
 import { recordMeasuredClock } from '../http/record-clock.ts'
+import { clockSymbolFor } from '../repository/clock-symbol.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 
 /**
@@ -38,7 +39,8 @@ export function createDealsCache(deps: { readonly db: Db; readonly terminal: Pic
     if (cache !== null && fresh) return cache.read
 
     const window = historyWindowFor(account.opened_on, now)
-    const reading = await deps.terminal.readHistory(window.from, window.to)
+    // With no deal yet, the clock is sampled from the newest card's symbol, so a fresh account is judged (D-764).
+    const reading = await deps.terminal.readHistory(window.from, window.to, undefined, clockSymbolFor(deps.db, account.id))
     // The deals must be this login's: a terminal switched between the two reads answers for another account.
     const mine = reading.state === 'present' && reading.snapshot.account.number === snapshot.account.number
     if (mine) recordMeasuredClock(deps.db, account, reading.snapshot, now)

@@ -1,15 +1,18 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button } from '../../design/index.ts'
+import { LOCAL_CLOCK_WORDS } from '../local-clock/locale/index.ts'
+import { browserZoneName, useLocalClock } from '../local-clock/localClock.ts'
 import { NEWS_DAY_WORDS } from './locale/index.ts'
-import { newsPlan } from './newsDay.ts'
+import { newsPlan, type Countdown, type NewsLine } from './newsDay.ts'
 import styles from './NewsDay.module.css'
 
 /**
  * **«برنامهٔ خبر»** (WRAP-2 item 2c) — under the balance tile, a full-width line of its own (BUG-1, D-568). Collapsed it
- * is the next release — «CPI · 16:00 · 15:45 ببند یا سربه‌سر», his time and the existing rule's flat-or-breakeven time,
+ * is the next release — «CPI · 15:30 بروکر · 16:00 تهران · 8 دقیقه دیگر · 15:45 ببند یا سربه‌سر», the broker's time, his
+ * (unless he turned it off), the countdown (WRAP-3-LIVE item 2) and the existing rule's flat-or-breakeven time,
  * cut short on a narrow screen and whole in its tooltip — and «و 5 رویداد دیگر»; open, every release grouped by its
  * minute, past ones muted. Advice; no new rule. "Now" is read at render, as the size's news row reads it.
  *
@@ -19,8 +22,11 @@ import styles from './NewsDay.module.css'
  */
 export function NewsPlan({ day }: { day: NewsDay | undefined }) {
   const words = useWords(NEWS_DAY_WORDS)
+  const clockWords = useWords(LOCAL_CLOCK_WORDS)
+  const [localClock] = useLocalClock()
   const [open, setOpen] = useState(false)
-  const plan = newsPlan(day, Date.now())
+  const nowMs = useTicking()
+  const plan = newsPlan(day, nowMs)
   if (plan === null) {
     const quiet = day?.state === 'known'
     return (
@@ -30,7 +36,13 @@ export function NewsPlan({ day }: { day: NewsDay | undefined }) {
     )
   }
   const { next } = plan
-  const line = words.planLine(next.name, next.local, next.flatBy)
+  /** «15:30 بروکر · 16:00 تهران · 8 دقیقه دیگر» (WRAP-3-LIVE item 2, D-763): both figures the server's (D-348). */
+  const clocks = (line: NewsLine, countdown: Countdown): string => [
+    words.brokerClock(line.broker),
+    ...(localClock === 'shown' ? [words.localClock(line.local, clockWords.zone[browserZoneName()])] : []),
+    ...(countdown === null ? [] : [countdown.state === 'window' ? words.inWindow : words.inMinutes(countdown.minutes)]),
+  ].join(' · ')
+  const line = words.planLine(next.name, clocks(next, plan.countdown), next.flatBy)
   return (
     <section className={styles.plan} aria-label={words.plan} data-news-plan="plan">
       <span className={styles.planTitle}>{words.plan}</span>
@@ -51,4 +63,14 @@ export function NewsPlan({ day }: { day: NewsDay | undefined }) {
       )}
     </section>
   )
+}
+
+/** "Now", read again every 15 s — so the countdown moves while the page stays open. */
+function useTicking(): number {
+  const [nowMs, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    const timer = window.setInterval(() => { setNow(Date.now()) }, 15_000)
+    return () => { window.clearInterval(timer) }
+  }, [])
+  return nowMs
 }

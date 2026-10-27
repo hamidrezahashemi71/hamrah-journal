@@ -13,6 +13,7 @@ import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { readSyncFacts } from '../repository/sync-journal.ts'
+import { clockSymbolFor } from '../repository/clock-symbol.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
@@ -65,7 +66,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
     const account = getAccount(db, accountId)
     if (account === null) return null
     const window = dealWindowFor(day)
-    const reading = await source.readDeals(window.from, window.to, signal)
+    const reading = await source.readDeals(window.from, window.to, signal, clockSymbolFor(db, account.id))
     if (reading.state !== 'present') return { account, read: null, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
     recordMeasuredClock(db, account, reading.snapshot, now()) // the clock's history, before 10-25 (23B-3)
     // Read before the journal's facts, not among them: nothing may be written between those facts and the proposal —

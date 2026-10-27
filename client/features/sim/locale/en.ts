@@ -36,11 +36,11 @@ const en = {
   /** SIM-3d (§86): the one day tab of a random day, and the month header's place, while its date is hidden. */
   playedDay: 'Played day',
   /** SIM-3 (§86): the session's progress, 01:00 → 23:59, read aloud by its time. */
-  progress: 'Session 01:00 → 23:59',
-  /** SIM-3 item 5 (§86, PROPOSED): the one-screen session result. */
+  progress: 'Day 01:00 → 23:59',
+  /** SIM-3 item 5 (§86, APPROVED — Q7: «روز», one word for one thing): the one-screen result of the played day. */
   result: {
     open: 'Day result',
-    title: 'Session result',
+    title: 'Day result',
     tag: 'Simulator',
     loading: 'Reading the day…',
     failed: (why: string): string => `The result could not be read: ${why}`,

@@ -2,6 +2,9 @@ import { Fragment, type ReactNode } from 'react'
 
 import { formatMinor } from '../../../../shared/money.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { useLocalTip } from '../../local-clock/useLocalTip.ts'
+import { useDateVeil } from '../../sim/dateVeil.ts'
+import { clockTime } from '../time.ts'
 import { brokerClockText, brokerStampText, hasBrokerFacts, type BrokerFacts } from './brokerFacts.ts'
 import { exitPriceText, type ExitPrice } from './exitFacts.ts'
 import { BROKER_FACTS_WORDS } from './locale/index.ts'
@@ -51,13 +54,18 @@ export function BrokerCostsLine({ facts, currency }: FactsProps) {
  * («ساعت بروکر»), then the stamp, which breaks only between its date and its time. As one unbreakable line it ran out
  * of the 4rem column into the summary beside it (seen live on 2026-10-06; `e2e/broker-stamp.spec.ts` holds it).
  * The spaces stay in the text, so it still reads `broker 2026-10-06 11:35:33`.
+ *
+ * Its tooltip is the same instant on his clock — the card's own `at`, placed by the server with the measured clock
+ * (D-348) — unless he turned his clock off (WRAP-3-LIVE item 2, D-763).
  */
-export function BrokerClock({ stamp, day }: { stamp: string | null; day: string }): ReactNode {
+export function BrokerClock({ stamp, day, at }: { stamp: string | null; day: string; at: string }): ReactNode {
   const words = useWords(BROKER_FACTS_WORDS)
+  const veil = useDateVeil()
+  const tip = useLocalTip(clockTime(at))
   if (stamp === null) return undefined
-  const parts = brokerClockText(stamp, day).split(' ')
+  const parts = brokerClockText(stamp, day, veil === null ? 'shown' : 'veiled').split(' ')
   return (
-    <span className={styles.clock} data-broker-clock>
+    <span className={styles.clock} title={tip} data-broker-clock data-local-tip={tip}>
       <span>{words.brokerClock}</span>{' '}
       <bdi dir="ltr" className={styles.clockValue}>
         {parts.map((part, index) => (

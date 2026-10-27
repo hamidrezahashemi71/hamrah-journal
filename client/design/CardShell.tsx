@@ -1,8 +1,9 @@
 import * as Collapsible from '@radix-ui/react-collapsible'
 import { useDirection } from '@radix-ui/react-direction'
-import { Children, type CSSProperties, type ReactNode } from 'react'
+import { Children, useRef, type CSSProperties, type ReactNode } from 'react'
 
 import type { CardKindDefinition } from '../../shared/card-kinds/types.ts'
+import { CardOverflowContext, useActionFit } from './cardOverflow.tsx'
 import styles from './CardShell.module.css'
 
 /**
@@ -91,6 +92,11 @@ export interface CardFold {
 export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount, balance, actions, media, fold, marks, children }: CardShellProps) {
   // A row with nothing under its header has nothing to fold, so it offers no chevron (absence over a no-op).
   const folding = fold !== undefined && (Children.toArray(children).length > 0 || media !== undefined) ? fold : null
+  const header = useRef<HTMLDivElement>(null)
+  const chip = useRef<HTMLSpanElement>(null)
+  const slot = useRef<HTMLSpanElement>(null)
+  // Only a card with a «…» menu can send an action there; without one, every action stays inline.
+  const overflow = useActionFit({ header, chip, slot }, actions !== undefined && marks?.menu !== undefined)
   const body = (
     <>
       {children}
@@ -105,8 +111,12 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
         chevron]`, the last group pinned to the row's inline-end edge — on a rail row the header runs across the rail
         (CSS), so that edge is the same on every card. The lead truncates rather than pushing; the chevron's place is
         kept even on a row with nothing to fold, so Delete never moves by its width.
+
+        **The actions take no width** (WRAP-3-LIVE item 3, D-762): their slot is absolute, anchored at the menu's edge,
+        and reaches toward the chip only as far as the chip — what does not fit is in «…» (`cardOverflow.tsx`). So the
+        kind chip and the time are never squeezed, at rest or on hover.
       */}
-      <div className={styles.header}>
+      <div className={styles.header} ref={header}>
         <span className={styles.lead}>
           {/*
             A hashtag is the kind's canonical Latin name, never translated — and in a right-to-left page its
@@ -114,7 +124,7 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
             isolates it and adds no character to the text (D-155).
           */}
           {marks?.star}
-          <span className={styles.hashtag}>
+          <span className={styles.hashtag} ref={chip} data-card-chip>
             <bdi dir="ltr">{kind.hashtag}</bdi>
           </span>
           {meta !== undefined && <span className={styles.meta}>{meta}</span>}
@@ -122,9 +132,9 @@ export function CardShell({ kind, time, dateTime, dateNote, stamp, meta, amount,
         </span>
         {amount !== undefined && <span className={styles.amount}>{amount}</span>}
         <span className={styles.trailing}>
-          {actions !== undefined && <span className={styles.actions} data-card-actions>{actions}</span>}
+          {actions !== undefined && <span className={styles.actions} ref={slot} data-card-actions>{actions}</span>}
           {/* After the actions, before the chevron: on every card, so Edit and Delete move by its width alike (D-362). */}
-          {marks?.menu}
+          <CardOverflowContext value={overflow}>{marks?.menu}</CardOverflowContext>
           {/*
             A real <button> (Radix renders one), which is what keeps a press on it from opening the card:
             `OWN_CLICK_SELECTOR` ignores every button (D-208). The header around it still opens the card.

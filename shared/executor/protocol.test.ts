@@ -89,7 +89,7 @@ describe('an answer', () => {
 
 describe('the heartbeat', () => {
   it('round-trips, and is absent when partial', () => {
-    const beat = { login: 96_440, mode: 'DRY_RUN', enabled: true, magic: 26_102_201, version: '1.00' } as const
+    const beat = { login: 96_440, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.00' } as const
     const text = formatHeartbeat(beat, '2026-10-22T11:52:10')
     expect(parseHeartbeat(text)).toEqual(beat)
     expect(parseHeartbeat(text.slice(0, -7))).toBeNull()
@@ -98,12 +98,19 @@ describe('the heartbeat', () => {
 
   it('reads the simulator’s mode, SIM — and his EA’s two exactly as before (SIM-2, D-744)', () => {
     for (const mode of ['DRY_RUN', 'LIVE', 'SIM'] as const) {
-      const beat = { login: 96_440, mode, enabled: true, magic: 26_102_201, version: '1.00' } as const
+      const beat = { login: 96_440, mode, enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.01' } as const
       const text = formatHeartbeat(beat, '2026-10-22T11:52:10')
-      expect(text).toBe(`v=1\nlogin=96440\nmode=${mode}\nenabled=1\nmagic=26102201\nversion=1.00\nat_broker=2026-10-22T11:52:10\nend=1\n`)
+      expect(text).toBe(`v=1\nlogin=96440\nmode=${mode}\nenabled=1\ntrade_allowed=1\nmagic=26102201\nversion=1.01\nat_broker=2026-10-22T11:52:10\nend=1\n`)
       expect(parseHeartbeat(text)).toEqual(beat)
     }
-    expect(parseHeartbeat(formatHeartbeat({ login: 1, mode: 'SIM', enabled: true, magic: 1, version: '1.00' }, '2026-10-22T11:52:10').replace('mode=SIM', 'mode=sim'))).toBeNull()
+    expect(parseHeartbeat(formatHeartbeat({ login: 1, mode: 'SIM', enabled: true, trade_allowed: true, magic: 1, version: '1.00' }, '2026-10-22T11:52:10').replace('mode=SIM', 'mode=sim'))).toBeNull()
+  })
+
+  it('reads «Algo Trading» from the EA 1.01, and an older heartbeat without it as not known (WRAP-3-LIVE item 1)', () => {
+    const old = 'v=1\nlogin=96440\nmode=LIVE\nenabled=1\nmagic=26102201\nversion=1.00\nat_broker=2026-10-22T11:52:10\nend=1\n'
+    expect(parseHeartbeat(old)).toEqual({ login: 96_440, mode: 'LIVE', enabled: true, trade_allowed: null, magic: 26_102_201, version: '1.00' })
+    expect(parseHeartbeat(old.replace('enabled=1\n', 'enabled=1\ntrade_allowed=0\n'))?.trade_allowed).toBe(false)
+    expect(parseHeartbeat(old.replace('enabled=1\n', 'enabled=1\ntrade_allowed=yes\n'))).toBeNull()
   })
 })
 

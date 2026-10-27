@@ -1,6 +1,7 @@
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import type { ReactNode } from 'react'
 
+import { useCardOverflow } from './cardOverflow.tsx'
 import styles from './HeaderMenu.module.css'
 
 /**
@@ -12,12 +13,14 @@ import styles from './HeaderMenu.module.css'
  *
  * **One caller today — the tag picker — and the API is only what that picker needs** (scope-warden's limit): a
  * trigger, a heading, ticks that keep the menu open, one link out, and a line of text. Not a menu system: the card's
- * other actions stay where they are until he asks for them here.
+ * other actions stay where they are until he asks for them here. **He asked** (WRAP-3-LIVE item 3, D-762): an action that
+ * does not fit beside the kind chip is offered here, first, and the menu presses its real, hidden button.
  *
  * Rendered through a portal, unlike `SelectMenu`: a card is never inside a modal `<dialog>`, and in the page's own
  * stacking the menu must sit above the sticky day bar.
  */
 export function HeaderMenu({ label, children }: { label: string; children: ReactNode }) {
+  const overflow = useCardOverflow()
   return (
     <Menu.Root modal={false}>
       <Menu.Trigger className={styles.trigger} aria-label={label} title={label} data-card-menu>
@@ -26,6 +29,12 @@ export function HeaderMenu({ label, children }: { label: string; children: React
       <Menu.Portal>
         {/* React bubbles a portal's clicks up the component tree: `data-own-click` keeps a tick from opening the card (cardClick.ts). */}
         <Menu.Content className={styles.content} align="end" sideOffset={4} collisionPadding={8} data-card-menu-content data-own-click>
+          {overflow.map((entry) => (
+            <Menu.Item key={entry.key} className={styles.item} disabled={entry.disabled} onSelect={() => { entry.target.click() }} data-card-menu-action>
+              {entry.label}
+            </Menu.Item>
+          ))}
+          {overflow.length > 0 && <Menu.Separator className={styles.separator} />}
           {children}
         </Menu.Content>
       </Menu.Portal>

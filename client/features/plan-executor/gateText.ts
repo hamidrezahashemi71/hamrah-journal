@@ -56,6 +56,7 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
     case 'guard-stale': return gates.guardStale
     case 'heartbeat-stale': return gates.heartbeatStale
     case 'ea-disabled': return gates.eaDisabled
+    case 'algo-off': return gates.algoOff
     case 'wrong-login': return gates.wrongLogin(String(reason.login))
     case 'switch-on': return gates.switchOn
     case 'switch-off': return gates.switchOff
@@ -65,9 +66,24 @@ export function gateText(reason: GateReason, words: Words, money: (minor: number
   }
 }
 
+/**
+ * The retcodes the terminal itself answers with (WRAP-3-LIVE item 1, D-761) — said as what they are, never as «بروکر
+ * نپذیرفت»: 10027 is the «Algo Trading» button, seen live on 2026-10-27. Every other retcode is the broker's.
+ */
+export const TERMINAL_RETCODES = [10_017, 10_018, 10_019, 10_025, 10_027] as const
+type TerminalRetcode = (typeof TERMINAL_RETCODES)[number]
+const isTerminal = (code: number): code is TerminalRetcode => (TERMINAL_RETCODES as readonly number[]).includes(code)
+
+function refusalText(order: ExecutorOrder, words: Words): string {
+  if (order.refusal === null) return ''
+  if (order.refusal !== 'SEND_FAILED' || order.retcode === null) return words.refusals[order.refusal]
+  const said = isTerminal(order.retcode) ? words.terminalRefusals[order.retcode] : words.refusals.SEND_FAILED
+  return `${said}${words.retcode(order.retcode)}`
+}
+
 /** The plan's line for its newest request: its status, and the cancel written for it when there was one. */
 export function statusText(order: ExecutorOrder, words: Words): string {
-  const refused = order.refusal === null ? '' : `${words.refusals[order.refusal]}${order.retcode === null || order.refusal !== 'SEND_FAILED' ? '' : words.retcode(order.retcode)}`
+  const refused = refusalText(order, words)
   const status = (() => {
     switch (order.status) {
       case 'SENT': return words.status.SENT

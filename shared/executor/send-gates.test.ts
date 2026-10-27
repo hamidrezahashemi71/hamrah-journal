@@ -29,7 +29,7 @@ function judgedOf(guard: GuardFacts): SendFacts['judged'] {
 function input(over: Partial<SendFacts> = {}, guard: GuardFacts = facts()): SendFacts {
   return {
     plan: PLAN, today: '2026-10-12', judged: judgedOf(guard), accountRrMinHundredths: 200, dayEnded: false, live: [],
-    heartbeat: { beat: { login: 96_440, mode: 'DRY_RUN', enabled: true, magic: 26_102_201, version: '1.00' }, age_ms: 4_000 },
+    heartbeat: { beat: { login: 96_440, mode: 'DRY_RUN', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.00' }, age_ms: 4_000 },
     login: 96_440, switchOn: true, tokenSet: true, ...over,
   }
 }
@@ -147,12 +147,18 @@ describe('S7 — one live order', () => {
 
 describe('S8 — the guard and the EA are there', () => {
   it('a heartbeat 31 s old is stale; 29 s is not; a disabled EA or another login is ✖', () => {
-    const beat = { login: 96_440, mode: 'LIVE' as const, enabled: true, magic: 26_102_201, version: '1.00' }
+    const beat = { login: 96_440, mode: 'LIVE' as const, enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.00' }
     expect(gate(sendGates(input({ heartbeat: { beat, age_ms: 29_000 } })), 'S8')?.reason).toEqual({ key: 'healthy', mode: 'LIVE', version: '1.00' })
     expect(gate(sendGates(input({ heartbeat: { beat, age_ms: 31_000 } })), 'S8')?.reason.key).toBe('heartbeat-stale')
     expect(gate(sendGates(input({ heartbeat: null })), 'S8')?.reason.key).toBe('heartbeat-stale')
     expect(gate(sendGates(input({ heartbeat: { beat: { ...beat, enabled: false }, age_ms: 1_000 } })), 'S8')?.reason.key).toBe('ea-disabled')
     expect(gate(sendGates(input({ heartbeat: { beat: { ...beat, login: 61_000_001 }, age_ms: 1_000 } })), 'S8')?.reason).toEqual({ key: 'wrong-login', login: 61_000_001 })
+  })
+
+  it('the terminal’s «Algo Trading» off is ✖ before the press — and a heartbeat that does not say is ✖ too (WRAP-3-LIVE item 1)', () => {
+    const beat = { login: 96_440, mode: 'LIVE' as const, enabled: true, trade_allowed: false, magic: 26_102_201, version: '1.01' }
+    expect(gate(sendGates(input({ heartbeat: { beat, age_ms: 1_000 } })), 'S8')).toEqual({ gate: 'S8', pass: false, reason: { key: 'algo-off' } })
+    expect(gate(sendGates(input({ heartbeat: { beat: { ...beat, trade_allowed: null }, age_ms: 1_000 } })), 'S8')?.reason.key).toBe('algo-off')
   })
 })
 

@@ -162,7 +162,7 @@ describe('the EA’s double answers as the EA does', () => {
 
   it('beats as the EA does, in mode SIM', () => {
     const beat = parseHeartbeat(fs.readFileSync(path.join(exec, heartbeatFileOf(LOGIN)), 'ascii'))
-    expect(beat).toEqual({ login: LOGIN, mode: 'SIM', enabled: true, magic: 26_102_201, version: '1.00' })
+    expect(beat).toEqual({ login: LOGIN, mode: 'SIM', enabled: true, trade_allowed: true, magic: 26_102_201, version: '1.01' })
   })
 
   it('refuses a clock sent back once the account has traded', async () => {

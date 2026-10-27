@@ -717,6 +717,26 @@ describe('what the guard does not judge from', () => {
     expect(stored()).toEqual([])
   })
 
+  /**
+   * **A fresh account with no deal is judged** (WRAP-3-LIVE item 4, D-764; found in SIM-1): the connector sampled the
+   * clock only from returned deals, so this tick stopped at `clock` and judged nothing — R29 and R4 among the rules —
+   * until the first fill. The read now names the newest card's symbol, and with no deal that symbol is sampled.
+   */
+  it('judges a fresh account with no deal, its clock measured from its newest card’s symbol', async () => {
+    createCard(temp.db, makeCardOfKind(accountId, CARD_KINDS.TRADE, { day: '2026-10-06', symbol: 'XAUUSD' }), { by: 'owner' })
+    const empty = { ...HISTORY, deals: [], account: { ...HISTORY.account, balance_minor: 1_000_000 } }
+    const named = vi.fn((_from: number, _to: number, _signal?: AbortSignal, clockSymbol?: string | null) => Promise.resolve<DealsReading>({
+      state: 'present',
+      // What the connector does: the named symbol sampled when no deal gives one; with no name, nothing measured.
+      snapshot: clockSymbol === 'XAUUSD' ? empty : { ...empty, clock: { samples: [], recheck: null } },
+    }))
+    live = { state: 'present', snapshot: { account: { ...LIVE.account, balance_minor: 1_000_000, equity_minor: 1_000_000 }, positions: [] } }
+    const guard = createGuard({ db: temp.db, live: { readLive: () => Promise.resolve(live) }, terminal: { readHistory: named }, stops: { readRecorderFiles }, now: () => now, newId: () => testId('alert'), deliver })
+    await guard.tick()
+    expect(named.mock.calls[0]?.[3]).toBe('XAUUSD')
+    expect(guard.status()).toMatchObject({ state: 'watching', unavailable: [] })
+  })
+
   /** A measurement stored earlier places the day; R3 needs no deals, and every rule that does says so. */
   it('still fires R3 without the deals, names the rules it could not judge, and waits a minute before reading again', async () => {
     await guardOn().tick() // stores the clock's measurement, and this run's two alerts

@@ -31,13 +31,13 @@ export interface TerminalSource {
    * The window is deliberately generous, so which deals come back never depends on the clock verdict;
    * only the converted instant does.
    */
-  readDeals(unixFrom: number, unixTo: number, signal?: AbortSignal): Promise<DealsReading>
+  readDeals(unixFrom: number, unixTo: number, signal?: AbortSignal, clockSymbol?: string | null): Promise<DealsReading>
   /**
    * **The same read over the account's whole life** (day 23B-2) — "sync what's missing" and the reconciliation's
    * causes. One call, the same answer as `readDeals`, under a longer bound: a history of weeks is more rows to
    * convert than a day's, on top of the connector's own wait for the quote to move.
    */
-  readHistory(unixFrom: number, unixTo: number, signal?: AbortSignal): Promise<DealsReading>
+  readHistory(unixFrom: number, unixTo: number, signal?: AbortSignal, clockSymbol?: string | null): Promise<DealsReading>
 }
 
 export const DEFAULT_CONNECTOR_URL = 'http://127.0.0.1:18813'
@@ -145,12 +145,12 @@ export function createTerminalSource(
      * tell a live market from a closed one — so the bound that makes "absent" an answer rather than a
      * spinner has to allow for that wait. The wait is the connector's; the deadline is ours.
      */
-    async readDeals(unixFrom, unixTo, outer) {
-      return readDealsWithin(unixFrom, unixTo, outer, dealsTimeoutMs)
+    async readDeals(unixFrom, unixTo, outer, clockSymbol) {
+      return readDealsWithin(unixFrom, unixTo, outer, dealsTimeoutMs, clockSymbol ?? null)
     },
 
-    async readHistory(unixFrom, unixTo, outer) {
-      return readDealsWithin(unixFrom, unixTo, outer, historyTimeoutMs)
+    async readHistory(unixFrom, unixTo, outer, clockSymbol) {
+      return readDealsWithin(unixFrom, unixTo, outer, historyTimeoutMs, clockSymbol ?? null)
     },
   }
 
@@ -159,8 +159,11 @@ export function createTerminalSource(
     unixTo: number,
     outer: AbortSignal | undefined,
     bound: number,
+    clockSymbol: string | null,
   ): Promise<DealsReading> {
-    const response = await get(`/deals?from=${String(unixFrom)}&to=${String(unixTo)}`, outer, bound)
+    // The symbol to sample the clock from when the read has no deal (WRAP-3-LIVE item 4, D-764) — the connector's only.
+    const clock = clockSymbol === null ? '' : `&clock_symbol=${encodeURIComponent(clockSymbol)}`
+    const response = await get(`/deals?from=${String(unixFrom)}&to=${String(unixTo)}${clock}`, outer, bound)
     if (response === 'absent-connector') return { state: 'absent', reason: 'connector' }
 
     if (response.status === 503) return { state: 'absent', reason: 'terminal' }

@@ -28,7 +28,7 @@ export function BalanceOperationView({ card, definition, balanceAfterMinor, acti
       kind={definition}
       time={clockTime(card.occurred_at)}
       dateTime={card.occurred_at}
-      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} />}
+      stamp={<BrokerClock stamp={card.mt5_broker_time} day={card.day} at={card.occurred_at} />}
       actions={actions}
       dateNote={dateNote}
       media={media}

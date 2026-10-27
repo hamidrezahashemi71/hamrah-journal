@@ -130,6 +130,11 @@ export interface Heartbeat {
   readonly login: number
   readonly mode: (typeof HEARTBEAT_MODES)[number]
   readonly enabled: boolean
+  /**
+   * The terminal's «Algo Trading» button and the EA's own permission, both on (EA 1.01, WRAP-3-LIVE item 1, D-761) —
+   * `null` from an EA that does not write it: not known, which S8 reads as ✖, never as on.
+   */
+  readonly trade_allowed: boolean | null
   readonly magic: number
   readonly version: string
 }
@@ -197,6 +202,7 @@ export function formatAck(ack: Ack): string {
 }
 
 export function formatHeartbeat(heartbeat: Heartbeat, atBroker: string): string {
-  return linesOf([['login', String(heartbeat.login)], ['mode', heartbeat.mode], ['enabled', heartbeat.enabled ? '1' : '0'],
+  const allowed = heartbeat.trade_allowed === null ? [] : [['trade_allowed', heartbeat.trade_allowed ? '1' : '0'] as const]
+  return linesOf([['login', String(heartbeat.login)], ['mode', heartbeat.mode], ['enabled', heartbeat.enabled ? '1' : '0'], ...allowed,
     ['magic', String(heartbeat.magic)], ['version', heartbeat.version], ['at_broker', atBroker]])
 }

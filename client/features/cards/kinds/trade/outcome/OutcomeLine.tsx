@@ -13,6 +13,8 @@ import { formatRr } from '../../../risk/format.ts'
 import { useBalanceVeil } from '../../../../day-rules/dayRules.ts'
 import { Veiled } from '../../../../day-rules/Veiled.tsx'
 import { useSettlingCards } from '../../../settlements/settlements.ts'
+import { useDateVeil } from '../../../../sim/dateVeil.ts'
+import { CloseClock } from './CloseClock.tsx'
 import { excursionTexts } from './excursionText.ts'
 import { OUTCOME_WORDS } from './locale/index.ts'
 import styles from './OutcomeLine.module.css'
@@ -50,6 +52,8 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
   // G8 (D-667): the net of a trade that opened or closed today is «••••» while the balance is hidden. R stays.
   const lastDay = settling.reduce((latest, one) => (one.day > latest ? one.day : latest), card.day)
   const veiled = useBalanceVeil(card.account_id).veiled(lastDay)
+  // A random simulator day names no date, even a close's on another broker date (WRAP-3-LIVE item 00).
+  const dates = useDateVeil() === null ? 'shown' : 'veiled'
 
   if (outcome.state === 'open') {
     return (
@@ -74,7 +78,7 @@ export function OutcomeLine({ card, instruments, currency }: { card: Card; instr
             {close.broker_time === null ? (
               <span className={styles.note}>{words.noBrokerTime}</span>
             ) : (
-              <bdi dir="ltr">{brokerClockText(close.broker_time, card.day)}</bdi>
+              <CloseClock text={brokerClockText(close.broker_time, card.day, dates)} at={close.occurred_at} />
             )}
             {/* That close's own exit price, and its slippage when it was the stop or the target (D-462) — not R's. */}
             {settling.filter((one) => one.id === close.id).map((one) => <ExitFigures key={one.id} card={one} />)}

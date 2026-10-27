@@ -113,7 +113,7 @@ export function parseAck(text: string): Ack | null {
   }
 }
 
-const HEARTBEAT_KEYS = new Set(['login', 'mode', 'enabled', 'magic', 'version', 'at_broker'])
+const HEARTBEAT_KEYS = new Set(['login', 'mode', 'enabled', 'trade_allowed', 'magic', 'version', 'at_broker'])
 
 /** The EA's heartbeat file (spec §5) read back, or null. Its age is the file's own time, read by the caller. */
 export function parseHeartbeat(text: string): Heartbeat | null {
@@ -124,6 +124,10 @@ export function parseHeartbeat(text: string): Heartbeat | null {
   const enabled = member(['0', '1'] as const, pairs.get('enabled'))
   const magic = matching(/^[1-9]\d{0,9}$/, pairs.get('magic'))
   const version = matching(/^\d{1,3}\.\d{1,3}$/, pairs.get('version'))
+  // Optional: an EA before 1.01 does not write it (WRAP-3-LIVE item 1) — absent is not known; a value out of 0/1 is no file.
+  const allowedText = pairs.get('trade_allowed')
+  const allowed = allowedText === undefined ? null : member(['0', '1'] as const, allowedText)
   if (login === null || mode === null || enabled === null || magic === null || version === null) return null
-  return { login: Number(login), mode, enabled: enabled === '1', magic: Number(magic), version }
+  if (allowedText !== undefined && allowed === null) return null
+  return { login: Number(login), mode, enabled: enabled === '1', trade_allowed: allowed === null ? null : allowed === '1', magic: Number(magic), version }
 }

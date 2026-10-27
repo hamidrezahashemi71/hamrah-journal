@@ -26,6 +26,7 @@ describe('a gate row', () => {
     expect(gateText({ key: 'incomplete', missing: ['target', 'lots'] }, fa, money, mood)).toBe('✖ پلن کامل نیست: حد سود، حجم')
     expect(gateText({ key: 'revenge', until_broker_unix: Date.parse('2026-10-22T12:15:00Z') / 1000 }, en, money, mood)).toBe('✖ The window after a loss runs until 12:15 broker time')
     expect(gateText({ key: 'heartbeat-stale' }, fa, money, mood)).toBe('✖ اجراکننده در متاتریدر روشن نیست')
+    expect(gateText({ key: 'algo-off' }, fa, money, mood)).toBe('✖ الگو تریدینگ در متاتریدر خاموش است (Ctrl+E)')
   })
 })
 
@@ -35,6 +36,15 @@ describe('a sent order’s line', () => {
     expect(statusText({ ...ORDER, status: 'REFUSED', refusal: 'TOO_CLOSE' }, fa)).toBe('رد شد: نزدیک‌تر از حد مجاز به قیمت')
     expect(statusText({ ...ORDER, status: 'REFUSED', refusal: 'SEND_FAILED', retcode: 10_016 }, fa)).toBe('رد شد: بروکر نپذیرفت (کد 10016)')
     expect(statusText({ ...ORDER, status: 'FILLED' }, fa)).toBe('پر شد')
+  })
+
+  it('names the terminal’s own switch for a terminal-side retcode, never «بروکر نپذیرفت» (WRAP-3-LIVE item 1)', () => {
+    // The first live send, 2026-10-27 15:50: 10027 is the terminal's «Algo Trading» button, not the broker.
+    const refused = (retcode: number) => ({ ...ORDER, status: 'REFUSED' as const, refusal: 'SEND_FAILED' as const, retcode })
+    expect(statusText(refused(10_027), fa)).toBe('رد شد: الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) (کد 10027)')
+    expect(statusText(refused(10_027), en)).toBe('Refused: Algo Trading is off in MetaTrader (Ctrl+E) (code 10027)')
+    expect(statusText(refused(10_018), fa)).toBe('رد شد: بازار بسته است (کد 10018)')
+    expect(statusText(refused(10_016), fa)).toBe('رد شد: بروکر نپذیرفت (کد 10016)')
     expect(statusText({ ...ORDER, status: 'EXPIRED' }, fa)).toBe('منقضی شد')
   })
 

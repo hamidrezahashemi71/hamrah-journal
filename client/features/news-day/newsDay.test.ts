@@ -56,7 +56,18 @@ describe('newsPlan (BUG-1, D-568)', () => {
   it('once every release has passed is the last one, muted, with nothing to open', () => {
     expect(newsPlan(six, at('18:31'))).toEqual({
       next: { name: 'EIA Crude Oil Stocks Change', currency: 'USD', local: '18:30', broker: '18:00', flatBy: '18:15', past: true }, others: 0, groups: [],
+      countdown: { state: 'window' },
     })
+  })
+
+  it('counts down to the next release in whole minutes, and says «in the window» for 15 minutes after one (WRAP-3-LIVE item 2)', () => {
+    expect(newsPlan(six, at('15:52'))?.countdown).toEqual({ state: 'ahead', minutes: 8 })
+    // 7 min 30 s ahead is said as 8: the minute it is in has not passed.
+    expect(newsPlan(six, at('15:52') + 30_000)?.countdown).toEqual({ state: 'ahead', minutes: 8 })
+    expect(newsPlan(six, at('16:00'))?.countdown).toEqual({ state: 'window' })
+    expect(newsPlan(six, at('16:14'))?.countdown).toEqual({ state: 'window' })
+    expect(newsPlan(six, at('16:15'))?.countdown).toEqual({ state: 'ahead', minutes: 135 })
+    expect(newsPlan(six, at('18:45'))?.countdown).toBeNull()
   })
 
   it('has no toggle for one release, and is null for a day with none', () => {

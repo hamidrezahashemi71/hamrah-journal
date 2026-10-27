@@ -56,7 +56,8 @@ for (const theme of ['dark', 'light'] as const) {
     await postCard(page, { account_id: accountId, kind: 'RESULT', day: today, profit_minor: 12_345_678, loss_minor: 0, body: 'Paid' })
     await page.reload()
     await expect(page.locator('article')).toHaveCount(5)
-    await expect(page.getByRole('button', { name: 'I withdrew this plan' })).toHaveCount(1)
+    // The plan carries it — on the header when it fits, in «…» when not (WRAP-3-LIVE item 3, D-762); either way, one.
+    await expect(page.locator('[data-action-item]').filter({ hasText: 'I withdrew this plan' })).toHaveCount(1)
 
     expectOneCorner(await cornersOf(page, '[data-card-delete]'), 'Delete, folded')
     expectOneCorner(await cornersOf(page, '[data-card-edit]'), 'Edit, folded')

@@ -33,10 +33,10 @@ const fa: Words<typeof en> = {
     replayDown: 'شبیه‌ساز جواب نمی‌دهد',
   },
   playedDay: 'روز بازی',
-  progress: 'جلسه از 01:00 تا 23:59',
+  progress: 'روز از 01:00 تا 23:59',
   result: {
     open: 'نتیجهٔ روز',
-    title: 'نتیجهٔ جلسه',
+    title: 'نتیجهٔ روز',
     tag: 'شبیه‌ساز',
     loading: 'در حال خواندن روز…',
     failed: (why: string): string => `نتیجه خوانده نشد: ${why}`,

@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 import COMMON_EN from '../client/design/locale/en.ts'
 import type { CardImage } from '../shared/schemas/card-image.ts'
@@ -188,4 +188,16 @@ export async function tokenColour(page: Page, token: string): Promise<string> {
     probe.remove()
     return painted
   }, token)
+}
+
+/**
+ * **A card's action pressed where it is** (WRAP-3-LIVE item 3, D-762): on the header when it fits beside the kind chip,
+ * or as the «…» menu's own item, which presses the same, still-mounted button. Which one is the card's width's business.
+ */
+export async function pressCardAction(page: Page, card: Locator, name: string): Promise<void> {
+  const inline = card.getByRole('button', { name })
+  if (await inline.isVisible()) return inline.click()
+  await card.locator('[data-card-chip]').first().hover()
+  await card.locator('[data-card-menu]').first().click()
+  await page.getByRole('menuitem', { name }).click()
 }
