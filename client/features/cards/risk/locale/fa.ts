@@ -115,13 +115,33 @@ const fa = {
     noTarget: 'حد سود ندارد، پس R:R بررسی نمی‌شود.',
   },
   /** The same scales the English refusals pass — `HUNDREDTHS_SCALE`, never a copy of its value. */
+  /** PLAN-2 item 1 (§88): «قیمت لحظه‌ای» کنار «قیمت ورود». */
+  liveEntry: {
+    button: 'قیمت لحظه‌ای',
+    age: (seconds: number): string => `${String(seconds)} ثانیه پیش`,
+    noSymbol: 'اول نماد را انتخاب کنید',
+    noSide: 'اول جهت را انتخاب کنید',
+    absent: {
+      connector: 'اتصال به متاتریدر برقرار نیست',
+      route: 'اتصال به متاتریدر برقرار نیست',
+      terminal: 'ترمینال متاتریدر پاسخ نمی‌دهد',
+      unreadable: 'پاسخ متاتریدر خوانا نبود',
+      'other-account': 'متاتریدر روی حساب دیگری است',
+      'undefined-symbol': 'این حساب مشخصات این نماد را ثبت نکرده است',
+      scale: 'رقم‌های اعشار این نماد با متاتریدر یکی نیست',
+      'no-price': 'متاتریدر برای این نماد قیمتی ندارد',
+      'no-clock': 'ساعت بروکر هنوز برای این حساب سنجیده نشده است: اول یک روز را از متاتریدر همگام کنید.',
+      stale: 'قیمت متاتریدر بیش از 10 ثانیه قدیمی است',
+    },
+  },
   refuse: {
     price: (text: string, priceScale: number): string | null =>
       refusal(text, priceScale, 'قیمت معتبر نیست', (decimals) => `قیمت این نماد ${String(decimals)} رقم اعشار دارد`),
     volume: (text: string): string | null =>
       refusal(text, HUNDREDTHS_SCALE, 'حجم معتبر نیست', (decimals) => `حجم اینجا ${String(decimals)} رقم اعشار دارد`),
     percentage: (text: string): string | null =>
-      refusal(text, HUNDREDTHS_SCALE, 'درصد معتبر نیست', (decimals) => `درصد اینجا ${String(decimals)} رقم اعشار دارد`),
+      refusal(text, HUNDREDTHS_SCALE, 'درصد معتبر نیست', (decimals) => `درصد اینجا ${String(decimals)} رقم اعشار دارد`),
+
     /** §27, the same approved sentence as `position.pickSymbolFirst` (D-305). */
     awaitingScale: 'اول نماد را انتخاب کنید — قالب قیمت به آن بستگی دارد.',
   },

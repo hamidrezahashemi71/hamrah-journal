@@ -101,6 +101,25 @@ const en = {
     noFloor: 'No R:R floor set on this account.',
     noTarget: 'No target, so no R:R to check.',
   },
+  /** PLAN-2 item 1 (§88): «قیمت لحظه‌ای» beside the entry — his press reads MetaTrader's quote once and fills the box. */
+  liveEntry: {
+    button: 'Live price',
+    age: (seconds: number): string => `${String(seconds)} s ago`,
+    noSymbol: 'Pick the symbol first',
+    noSide: 'Pick the side first',
+    absent: {
+      connector: 'MetaTrader is not connected',
+      route: 'MetaTrader is not connected',
+      terminal: 'The MetaTrader terminal does not answer',
+      unreadable: 'MetaTrader’s answer could not be read',
+      'other-account': 'MetaTrader is on another account',
+      'undefined-symbol': 'This account has not defined this symbol',
+      scale: 'This symbol’s decimals differ from MetaTrader’s',
+      'no-price': 'MetaTrader has no price for this symbol',
+      'no-clock': 'The broker’s clock has not been measured for this account yet: sync a day from MetaTrader first.',
+      stale: 'MetaTrader’s price is more than 10 seconds old',
+    },
+  },
   /**
    * Why a box that will not read refuses the save, or `null` when it reads (or is empty). The English is the
    * parser's own sentence, through the functions `format.test.ts` pins — nothing written a second time.

@@ -1,0 +1,27 @@
+import { planGates, type PlanGateAnswer } from '../../shared/executor/plan-gates.ts'
+import type { PlanDraft } from '../../shared/schemas/plan-draft.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { getSetupInUse } from '../repository/setups.ts'
+import { dayFactsOf, freshJudged } from './day-facts.ts'
+import type { ExecutorDeps } from './service.ts'
+
+/**
+ * **The plan form's live rows** (PLAN-2 item 3, D-765): S1–S6 of a plan not yet saved, on the same day's facts the send
+ * dialog reads (`dayFactsOf`). A read: it writes nothing, and it asks MetaTrader nothing — the guard's last judging is
+ * what it judges against, as the dialog does. Null for an account that does not exist.
+ */
+export function previewPlan(deps: ExecutorDeps, draft: PlanDraft): PlanGateAnswer | null {
+  const account = getAccount(deps.db, draft.account_id)
+  if (account === null) return null
+  const instant = deps.now()
+  return planGates({
+    ...dayFactsOf(deps, account, freshJudged(deps, account.id, instant), instant),
+    plan: {
+      id: draft.card_id ?? '', day: draft.day, open: true,
+      symbol: draft.symbol, direction: draft.direction, entry_price_scaled: draft.entry_price_scaled, stop_price_scaled: draft.stop_price_scaled,
+      target_price_scaled: draft.target_price_scaled, volume_lots_hundredths: draft.volume_lots_hundredths, scenario_group_id: null,
+      setup_rr_min_hundredths: draft.setup_id === null ? null : (getSetupInUse(deps.db, draft.setup_id)?.rr_min_hundredths ?? null),
+      had_order: false,
+    },
+  })
+}

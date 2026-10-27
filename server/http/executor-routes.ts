@@ -6,8 +6,10 @@ import {
   heartbeatFileOf, TOKEN,
 } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
+import { PlanDraftSchema } from '../../shared/schemas/plan-draft.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import type { ExecFiles } from '../executor/exec-files.ts'
+import { previewPlan } from '../executor/plan-gates.ts'
 import { cancelByOwner, preflight, send, type ExecutorDeps } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -29,6 +31,12 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
   return new Hono()
     .get('/plans/:id/preflight', id, (c) => {
       const answer = preflight(deps, c.req.valid('param').id)
+      return answer === null ? c.json(notFound, 404) : c.json(answer)
+    })
+
+    /** The plan form's live rows (PLAN-2 item 3): S1–S6 of an unsaved draft. A read with a body — it writes nothing. */
+    .post('/plan-gates', zValidator('json', PlanDraftSchema), (c) => {
+      const answer = previewPlan(deps, c.req.valid('json'))
       return answer === null ? c.json(notFound, 404) : c.json(answer)
     })
 

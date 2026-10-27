@@ -13,7 +13,7 @@ import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { RISK_WORDS } from '../../risk/locale/index.ts'
 import { PositionFields } from '../../risk/PositionFields.tsx'
 import { usePositionForm } from '../../risk/PositionForm.tsx'
-import { checksOf, RiskPlanNote, RrPlanNote } from '../../risk/PositionNotes.tsx'
+import { checksOf } from '../../risk/PositionNotes.tsx'
 import { blankRiskError, positionErrors, positionPayload } from '../../risk/positionRules.ts'
 import {
   RiskGroup,
@@ -26,8 +26,14 @@ import { NoBalance } from '../../risk/RiskNotices.tsx'
 import { BreakEvenFigure, RiskReadout } from '../../risk/RiskReadout.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
+import { PlanGateRows } from '../../../plan-executor/PlanGateRows.tsx'
+import { usePlanGates } from '../../../plan-executor/usePlanGates.ts'
+import { useCardFormSupply } from '../../CardFormSupply.ts'
+import { planDraftOf } from './planDraft.ts'
 import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingExtras } from './planExtras.ts'
+import { LiveEntry } from './LiveEntry.tsx'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
+import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
 
 /**
  * The commitment: what he intends to do, written before he does it.
@@ -62,6 +68,7 @@ export function PlanForm({
   thresholds,
   exposure,
   draftKey,
+  focus,
   onSubmit,
   onCancel,
 }: CardFormProps) {
@@ -81,6 +88,12 @@ export function PlanForm({
   const [extras, setExtras] = useState(openingOfExtras)
   // A plan is advice, before the fact (D-140). Read by the read-out below and by nothing that saves.
   const checks = checksOf(position, thresholds)
+  // S1–S6 of the plan as it stands, live (PLAN-2 item 3, D-765) — read by the rows and the notes, never by the save (D-769).
+  const { accountId } = useCardFormSupply()
+  const gates = usePlanGates(planDraftOf({
+    accountId, cardId: card?.id, day, symbol: position.symbol, direction: position.direction, draft: position.draft,
+    setupId: extraColumns(extras).setup_id,
+  }))
 
   function buildPayload(): CardPayload | null {
     /**
@@ -147,11 +160,15 @@ export function PlanForm({
         value={body}
         onChange={setBody}
         label={words.fields.notes}
-        autoFocus
+        // The send dialog's «اصلاح» opens on the box its row is about (PLAN-2 item 2); otherwise, the notes.
+        autoFocus={focus === undefined}
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />
 
-      <PositionFields position={position} errors={errors}>
+      <PositionFields
+        position={position} errors={errors} focus={focus}
+        entryAside={<LiveEntry accountId={accountId} symbol={position.symbol} direction={position.direction} entryText={position.texts.entry} place={position.placeEntry} />}
+      >
         <TimeframeField
           value={timeframe}
           onChange={setTimeframe}
@@ -169,6 +186,7 @@ export function PlanForm({
           <RiskRow>
             <RiskPercentField
               value={position.texts.riskPct}
+              autoFocus={focus === 'risk'}
               onChange={(text) => { position.setText('riskPct', text) }}
               hint={words.hints.ofBalance}
               {...(errors.risk_pct_bp !== undefined ? { error: errors.risk_pct_bp } : {})}
@@ -182,6 +200,7 @@ export function PlanForm({
             <VolumeField
               label={words.fields.volumeLots}
               value={position.texts.volume}
+              autoFocus={focus === 'volume'}
               onChange={(text) => { position.setText('volume', text) }}
               hint={words.hints.computed}
               {...(errors.volume_lots_hundredths !== undefined
@@ -193,8 +212,9 @@ export function PlanForm({
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}
             currency={currency}
-            riskNote={<RiskPlanNote checks={checks} />}
-            rrNote={<RrPlanNote checks={checks} priceScale={position.instrument?.price_scale ?? null} />}
+            // The rows decide; these keep the number that fixes a ✖ (owner's ruling, D-770).
+            riskNote={<PlanRiskNote answer={gates} checks={checks} />}
+            rrNote={<PlanRrNote answer={gates} checks={checks} priceScale={position.instrument?.price_scale ?? null} entryScaled={position.draft.entryScaled} stopScaled={position.draft.stopScaled} targetScaled={position.draft.targetScaled} />}
             breakEven={<BreakEvenFigure derived={position.derived} />}
           />
           {/* What is already at stake, said while this plan can still change (14, D-204). Read by nothing that saves. */}
@@ -206,6 +226,7 @@ export function PlanForm({
             instruments={position.instruments}
             balanceMinor={balanceMinor}
           />
+          <PlanGateRows answer={gates} currency={currency} />
         </RiskGroup>
       )}
       <PlanExtrasFields cardId={card?.id} day={day} definition={definition} extras={extras} errors={errors} onChange={setExtras} />

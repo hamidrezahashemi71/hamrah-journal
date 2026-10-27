@@ -100,8 +100,15 @@ export const HEARTBEAT_FRESH_MS = 30_000
 
 const row = (gate: GateId, pass: boolean, reason: GateReason): GateRow => ({ gate, pass, reason })
 
+/**
+ * **When the rows are judged** (PLAN-2 item 3, D-765): at the send press, or while the plan is being written. A plan's
+ * moment leaves out what only the press can know — that it is still open and written today (its expiry) and the
+ * broker day's rollover — and S7–S9 are not computed for it at all (`plan-gates.ts`). Everything else is one rule.
+ */
+export type GateMoment = 'send' | 'plan'
+
 /** S1 — complete, stop and target on their sides, open, and written today (PLAN-SWEEP item 4). */
-function s1(plan: SendPlan, today: string | null): GateRow {
+export function s1(plan: SendPlan, today: string | null, moment: GateMoment = 'send'): GateRow {
   const missing: PlanField[] = []
   if (plan.symbol === null) missing.push('symbol')
   if (plan.direction === null) missing.push('side')
@@ -114,6 +121,7 @@ function s1(plan: SendPlan, today: string | null): GateRow {
   const long = plan.direction === 'LONG'
   if (long ? stop >= entry : stop <= entry) return row('S1', false, { key: 'stop-side' })
   if (long ? target <= entry : target >= entry) return row('S1', false, { key: 'target-side' })
+  if (moment === 'plan') return row('S1', true, { key: 'complete' })
   if (!plan.open) return row('S1', false, { key: 'not-open' })
   if (today === null || plan.day !== today) return row('S1', false, { key: 'not-today', plan_day: plan.day })
   return row('S1', true, { key: 'complete' })
@@ -133,7 +141,7 @@ export function planRiskMinor(facts: SendFacts): number | null | 'unpriced' {
   return distance + 2 * commissionForMinor(reference, lots)
 }
 
-function s2(plan: SendPlan, accountMin: number | null): GateRow {
+export function s2(plan: SendPlan, accountMin: number | null): GateRow {
   const rr = plan.entry_price_scaled === null || plan.stop_price_scaled === null || plan.target_price_scaled === null
     ? null : plannedRrHundredths(plan.entry_price_scaled, plan.stop_price_scaled, plan.target_price_scaled)
   const min = plan.setup_rr_min_hundredths !== null ? { value: plan.setup_rr_min_hundredths, source: 'setup' as const }
@@ -143,7 +151,7 @@ function s2(plan: SendPlan, accountMin: number | null): GateRow {
   return row('S2', rr >= min.value, { key: rr >= min.value ? 'rr-ok' : 'rr-below', rr_hundredths: rr, min_hundredths: min.value, source: min.source })
 }
 
-function s3(facts: SendFacts, risk: number | null | 'unpriced'): GateRow {
+export function s3(facts: SendFacts, risk: number | null | 'unpriced'): GateRow {
   if (facts.judged === null) return row('S3', false, { key: 'no-facts' })
   if (risk === 'unpriced') return row('S3', false, { key: 'unpriced' })
   if (risk === null) return row('S3', false, { key: 'exit-cost-unknown' })
@@ -155,7 +163,7 @@ function s3(facts: SendFacts, risk: number | null | 'unpriced'): GateRow {
   return row('S3', risk <= cap, { key: risk <= cap ? 'risk-ok' : 'risk-above', risk_minor: risk, cap_minor: cap })
 }
 
-function s4(facts: SendFacts, risk: number | null): GateRow {
+export function s4(facts: SendFacts, risk: number | null): GateRow {
   if (facts.judged === null) return row('S4', false, { key: 'no-facts' })
   const reached = dailyLimitReached(facts.judged)
   if (reached === null) return row('S4', false, { key: 'no-facts' })
@@ -166,7 +174,7 @@ function s4(facts: SendFacts, risk: number | null): GateRow {
   return row('S4', room >= risk, { key: room >= risk ? 'budget-ok' : 'budget-low', room_minor: room, risk_minor: risk })
 }
 
-function s5(facts: SendFacts, risk: number | null): GateRow {
+export function s5(facts: SendFacts, risk: number | null): GateRow {
   if (facts.judged === null) return row('S5', false, { key: 'no-facts' })
   const { facts: guard, evaluation } = facts.judged
   const rooms: { which: PropRoom; room: number | null }[] = []
@@ -181,7 +189,7 @@ function s5(facts: SendFacts, risk: number | null): GateRow {
   return row('S5', true, { key: 'prop-ok' })
 }
 
-function s6(facts: SendFacts): GateRow {
+export function s6(facts: SendFacts, moment: GateMoment = 'send'): GateRow {
   if (facts.dayEnded) return row('S6', false, { key: 'day-ended' })
   if (facts.judged === null) return row('S6', false, { key: 'no-facts' })
   const mood = moodGateClosed(facts.judged)
@@ -193,7 +201,7 @@ function s6(facts: SendFacts): GateRow {
   if (revenge === 'unknown') return row('S6', false, { key: 'no-facts' })
   if (revenge !== null) return row('S6', false, { key: 'revenge', until_broker_unix: revenge })
   if (outsideHours(facts.judged)) return row('S6', false, { key: 'hours' })
-  if (expiryOf(facts.judged.facts.brokerNowUnix) === null) return row('S6', false, { key: 'near-rollover' })
+  if (moment === 'send' && expiryOf(facts.judged.facts.brokerNowUnix) === null) return row('S6', false, { key: 'near-rollover' })
   return row('S6', true, { key: 'day-ok' })
 }
 

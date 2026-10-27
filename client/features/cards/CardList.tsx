@@ -160,7 +160,7 @@ export function CardList({
                 closure={closure}
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
-                offer={recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton planId={card.id} /></> : undefined}
+                offer={recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },

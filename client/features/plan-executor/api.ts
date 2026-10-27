@@ -1,8 +1,10 @@
 import { hc } from 'hono/client'
 
+import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
 import type { Heartbeat } from '../../../shared/executor/protocol.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
+import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
 import type { ExecutorAppType } from '../../../server/http/executor-routes.ts'
 import type { SendPreview } from '../../../server/executor/service.ts'
 import { unwrap } from '../../app/useResource.ts'
@@ -27,6 +29,11 @@ export interface ExecutorAccountView {
 
 export async function readPreflight(planId: string): Promise<Preflight> {
   return unwrap<Preflight>(await executor.plans[':id'].preflight.$get({ param: { id: planId } }))
+}
+
+/** The plan form's live rows (PLAN-2 item 3): S1–S6 of the draft as it stands. A read — nothing is saved by it. */
+export async function readPlanGates(draft: PlanDraft, signal: AbortSignal): Promise<PlanGateAnswer> {
+  return unwrap<PlanGateAnswer>(await executor['plan-gates'].$post({ json: draft }, { init: { signal } }))
 }
 
 /** His confirmed press. A ✖ answers 409 with the rows as they stand now — returned, not thrown, so the dialog redraws them. */

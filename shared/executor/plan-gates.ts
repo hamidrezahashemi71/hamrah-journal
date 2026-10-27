@@ -1,0 +1,53 @@
+import { planRiskMinor, s1, s2, s3, s4, s5, s6, type GateRow, type SendFacts } from './send-gates.ts'
+
+/**
+ * **S1–S6 while the plan is being written** (PLAN-2 item 3, D-765): the send dialog's own rows, from the same row
+ * functions, at the plan's moment (`GateMoment`). The form shows them live under «ریسک و حجم»; the dialog still
+ * judges all nine at the press.
+ *
+ * What only the press can know is not in the facts at all — a live order (S7), the EA's heartbeat (S8), the switch
+ * and the token (S9) — so the type says the form never sees them, and a row cannot be computed from an absent one.
+ *
+ * **A ✖ here warns and nothing else** (D-769): an incomplete plan may be saved on purpose, so nothing that saves
+ * reads these rows.
+ */
+export type PlanGateFacts = Omit<SendFacts, 'live' | 'heartbeat' | 'login' | 'switchOn' | 'tokenSet'>
+
+export interface PlanGateAnswer {
+  readonly rows: readonly GateRow[]
+  /** The plan's risk with its exit cost, as `sendGates` gives it. */
+  readonly risk_minor: number | null
+  /**
+   * **The number that fixes S3** (D-770): under a ✖ `risk-above`, the largest size on the lot step whose risk — exit
+   * cost included, by the row's own rule — is within the row's cap; null when the row is not that, or no size is.
+   */
+  readonly lots_at_cap_hundredths: number | null
+}
+
+export function planGates(facts: PlanGateFacts): PlanGateAnswer {
+  // The send-moment fields, as the row functions take one shape: none of S1–S6 reads them.
+  const full: SendFacts = { ...facts, live: [], heartbeat: null, login: null, switchOn: false, tokenSet: false }
+  const risk = planRiskMinor(full)
+  const known = typeof risk === 'number' ? risk : null
+  const rows = [s1(full.plan, full.today, 'plan'), s2(full.plan, full.accountRrMinHundredths), s3(full, risk), s4(full, known), s5(full, known), s6(full, 'plan')]
+  const s3row = rows[2]
+  return {
+    rows,
+    risk_minor: known,
+    lots_at_cap_hundredths: s3row?.reason.key === 'risk-above' ? lotsAtCap(full, s3row.reason.cap_minor) : null,
+  }
+}
+
+/** Down the lot step from the plan's own size, to the first whose risk is within the cap — never below the minimum lot. */
+function lotsAtCap(facts: SendFacts, capMinor: number): number | null {
+  const { plan, judged } = facts
+  const instrument = plan.symbol === null ? undefined : judged?.facts.instruments.get(plan.symbol)
+  if (instrument === undefined || plan.volume_lots_hundredths === null || instrument.lot_step <= 0) return null
+  const top = instrument.min_lot + Math.floor((plan.volume_lots_hundredths - instrument.min_lot) / instrument.lot_step) * instrument.lot_step
+  for (let lots = top; lots >= instrument.min_lot; lots -= instrument.lot_step) {
+    const risk = planRiskMinor({ ...facts, plan: { ...plan, volume_lots_hundredths: lots } })
+    if (typeof risk !== 'number') return null
+    if (risk <= capMinor) return lots
+  }
+  return null
+}

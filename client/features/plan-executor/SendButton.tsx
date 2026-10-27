@@ -1,13 +1,20 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 
 import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog } from '../../design/index.ts'
+import { CardFormBody } from '../cards/CardFormBody.tsx'
+import { useCardFormSupply } from '../cards/CardFormSupply.ts'
+import type { FieldFocus } from '../cards/kinds/types.ts'
+import { useCardWrite } from '../cards/useCardWrite.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { readPreflight, sendPlan, type Preflight } from './api.ts'
+import { fixFieldOf } from './fixField.ts'
 import { gateText } from './gateText.ts'
 import { PLAN_EXECUTOR_WORDS } from './locale/index.ts'
 import { usePlanExecutor } from './PlanExecutorContext.tsx'
@@ -17,7 +24,7 @@ import styles from './PlanExecutor.module.css'
  * **«ارسال به متاتریدر»** on an open #plan (EXEC-1 item 4, spec §5) — drawn only while the account's switch is on. It
  * opens the confirm dialog; nothing is sent from the card itself. Nothing is ever sent automatically (E-1).
  */
-export function SendButton({ planId }: { planId: string }) {
+export function SendButton({ plan }: { plan: Card }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const { enabled } = usePlanExecutor()
   const [open, setOpen] = useState(false)
@@ -25,7 +32,8 @@ export function SendButton({ planId }: { planId: string }) {
   return (
     <>
       <Button size="sm" variant="ghost" data-executor-send onClick={() => { setOpen(true) }}>{words.send}</Button>
-      {open && <SendDialog planId={planId} onClose={() => { setOpen(false) }} />}
+      {/* Out of the card's line: the dialog holds a form now (PLAN-2), and a form is no child of a paragraph. */}
+      {open && createPortal(<SendDialog plan={plan} onClose={() => { setOpen(false) }} />, document.body)}
     </>
   )
 }
@@ -33,28 +41,47 @@ export function SendButton({ planId }: { planId: string }) {
 /**
  * **The confirm dialog**: every number that will be sent, then every gate S1–S9 with ✓ or ✖ (spec §4.1). A ✖ keeps
  * «ارسال» disabled and writes nothing; the server judges every gate again at the press, so a row that turned red
- * while the dialog was open refuses the send and is redrawn. Nothing to lose by closing it, so it is never dirty.
+ * while the dialog was open refuses the send and is redrawn.
+ *
+ * **«اصلاح» fixes a ✖ in place** (PLAN-2 item 2, D-767): on a row a box of the plan can change (`fixFieldOf`), it
+ * opens the plan's own form inside this dialog, on that box, with its live rows (item 3). Saving it is an ordinary
+ * edit of the card — its history, its draft slot — and the dialog comes back to its rows, judged again. While the form
+ * holds an edit, `Esc` and × ask first (UX rule 2) and take him back to the rows, not out.
  */
-function SendDialog({ planId, onClose }: { planId: string; onClose: () => void }) {
+function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const moods = useWords(DAY_MOOD_WORDS).names
   const { currency, changed } = usePlanExecutor()
+  const supply = useCardFormSupply()
+  const [card, setCard] = useState(plan)
+  const [fixing, setFixing] = useState<FieldFocus | null>(null)
+  const [reads, setReads] = useState(0)
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const untouched = useRef(true)
+  const write = useCardWrite({
+    accountId: supply.accountId, card, kindId: card.kind, source: undefined, onCancel: () => { setFixing(null) },
+    onSaved: (_id, saved) => {
+      if (saved !== undefined) setCard(saved)
+      setFixing(null)
+      setReads((n) => n + 1)
+      supply.afterWrite()
+    },
+  })
 
   useEffect(() => {
     let live = true
-    readPreflight(planId).then((answer) => { if (live) setPreflight(answer) }, (cause: unknown) => { if (live) setError(cause instanceof Error ? cause.message : String(cause)) })
+    readPreflight(card.id).then((answer) => { if (live) setPreflight(answer) }, (cause: unknown) => { if (live) setError(cause instanceof Error ? cause.message : String(cause)) })
     return () => { live = false }
-  }, [planId])
+  }, [card.id, reads])
 
   const redraw = (verdict: SendVerdict | null): void => { if (verdict !== null && preflight !== null) setPreflight({ ...preflight, verdict }) }
   const send = async (): Promise<void> => {
     setBusy(true)
     setError(null)
     try {
-      const outcome = await sendPlan(planId)
+      const outcome = await sendPlan(card.id)
       if ('sent' in outcome) {
         changed()
         onClose()
@@ -65,6 +92,10 @@ function SendDialog({ planId, onClose }: { planId: string; onClose: () => void }
       setBusy(false)
     }
   }
+  const fix = (field: FieldFocus): void => {
+    untouched.current = true
+    setFixing(field)
+  }
 
   const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
   const preview = preflight?.preview
@@ -74,31 +105,48 @@ function SendDialog({ planId, onClose }: { planId: string; onClose: () => void }
     [words.rows.rr, preview.rr_hundredths === null ? null : formatScaled(preview.rr_hundredths, 100)],
     [words.rows.expires, preview.expires_broker === null ? null : words.expiresValue(preview.expires_broker.slice(11, 16))],
   ]
-  const sendable = preflight?.verdict.sendable === true
+  const sendable = fixing === null && preflight?.verdict.sendable === true
   return (
     <Dialog
-      open title={words.dialogTitle} onClose={onClose}
-      footer={
+      open title={words.dialogTitle}
+      dirty={() => fixing !== null && !untouched.current}
+      onClose={fixing === null ? onClose : write.handleClose}
+      // While the form is open its own Save and Cancel are the dialog's buttons; «ارسال» waits for the rows.
+      {...(fixing !== null ? {} : { footer: (
         <>
           <Button variant="secondary" onClick={onClose}>{words.cancel}</Button>
           <Button variant="primary" disabled={!sendable || busy} data-executor-confirm onClick={() => { void send() }}>{words.confirm}</Button>
         </>
-      }
+      ) })}
     >
-      {preflight === null && error === null && <p className={styles.muted}>{words.checking}</p>}
-      {preview !== undefined && (
-        <dl className={styles.numbers} data-executor-preview>
-          {rows.map(([label, value]) => (
-            <div key={label} className={styles.number}><dt>{label}</dt><dd dir="ltr">{value ?? words.unknown}</dd></div>
-          ))}
-        </dl>
+      {fixing !== null ? (
+        <div data-executor-fixing={fixing}>
+          <CardFormBody target={{ mode: 'edit', card }} day={card.day} untouched={untouched} focus={fixing} onSubmit={write.handleSubmit} onClose={write.handleClose} />
+        </div>
+      ) : (
+        <>
+          {preflight === null && error === null && <p className={styles.muted}>{words.checking}</p>}
+          {preview !== undefined && (
+            <dl className={styles.numbers} data-executor-preview>
+              {rows.map(([label, value]) => (
+                <div key={label} className={styles.number}><dt>{label}</dt><dd dir="ltr">{value ?? words.unknown}</dd></div>
+              ))}
+            </dl>
+          )}
+          {preflight?.verdict.rows.map((row) => {
+            const field = fixFieldOf(row)
+            return (
+              <div key={row.gate} className={styles.gateRow}>
+                <GateLine mark={row.pass ? 'pass' : 'shut'} gate={{ attribute: 'data-send-gate', value: row.gate }}>
+                  {gateText(row.reason, words, money, (mood) => moods[mood as keyof typeof moods])}
+                </GateLine>
+                {field !== null && <Button size="sm" variant="ghost" data-executor-fix={row.gate} onClick={() => { fix(field) }}>{words.fix}</Button>}
+              </div>
+            )
+          })}
+          {preflight !== null && !preflight.verdict.sendable && <p className={styles.muted} data-executor-blocked>{words.blocked}</p>}
+        </>
       )}
-      {preflight?.verdict.rows.map((row) => (
-        <GateLine key={row.gate} mark={row.pass ? 'pass' : 'shut'} gate={{ attribute: 'data-send-gate', value: row.gate }}>
-          {gateText(row.reason, words, money, (mood) => moods[mood as keyof typeof moods])}
-        </GateLine>
-      ))}
-      {preflight !== null && !sendable && <p className={styles.muted} data-executor-blocked>{words.blocked}</p>}
       {error !== null && <p className={styles.error} role="alert">{error}</p>}
     </Dialog>
   )

@@ -74,19 +74,14 @@ export function PriceField({
 }
 
 /** Lots, in the hundredths the column stores: `0.04` is `4`. */
-export function VolumeField({
-  label,
-  value,
-  onChange,
-  hint,
-  error,
-}: Omit<NumberFieldProps, 'label'> & { label?: string }) {
+export function VolumeField({ label, value, onChange, hint, error, autoFocus = false }: Omit<NumberFieldProps, 'label'> & { label?: string }) {
   const words = useWords(RISK_WORDS).fields
   return (
     <NumberBox
       label={label ?? words.volume}
       value={value}
       onChange={onChange}
+      autoFocus={autoFocus}
       placeholder="0.00"
       {...(hint !== undefined ? { hint } : {})}
       {...(error !== undefined ? { error } : {})}
@@ -95,13 +90,14 @@ export function VolumeField({
 }
 
 /** The risk he is asking for, as a percentage of the balance. `1.00` is one percent. */
-export function RiskPercentField({ value, onChange, hint, error }: Omit<NumberFieldProps, 'label'>) {
+export function RiskPercentField({ value, onChange, hint, error, autoFocus = false }: Omit<NumberFieldProps, 'label'>) {
   const words = useWords(RISK_WORDS).fields
   return (
     <NumberBox
       label={words.riskPct}
       value={value}
       onChange={onChange}
+      autoFocus={autoFocus}
       placeholder="1.00"
       {...(hint !== undefined ? { hint } : {})}
       {...(error !== undefined ? { error } : {})}
@@ -187,14 +183,12 @@ function placeholderFor(priceScale: number): string {
  * card is the Symbol box's `—` (D-114), which also empties the prices; two ways to do it would be one
  * too many.
  */
-export function DirectionField({
-  value,
-  onChange,
-  error,
-}: {
+export function DirectionField({ value, onChange, error, autoFocus = false }: {
   value: Direction | null
   onChange: (direction: Direction) => void
   error?: string
+  /** Open with the caret here — the send dialog's «اصلاح» (PLAN-2 item 2). */
+  autoFocus?: boolean
 }) {
   const words = useWords(RISK_WORDS).fields
   return (
@@ -204,6 +198,7 @@ export function DirectionField({
           id={id}
           describedBy={describedBy}
           invalid={invalid}
+          autoFocus={autoFocus}
           // Null shows the placeholder and selects nothing — Radix's own behaviour for `''`, which is
           // D-120. There is no `—` *item* here: an unset direction is arrived in, never chosen.
           value={value}
@@ -229,16 +224,13 @@ export function DirectionField({
  * The empty option is real: a card with no position on it has no symbol either, and a plan that is
  * still only words must be savable.
  */
-export function SymbolField({
-  value,
-  onChange,
-  instruments,
-  error,
-}: {
+export function SymbolField({ value, onChange, instruments, error, autoFocus = false }: {
   value: string | null
   onChange: (symbol: string | null) => void
   instruments: readonly Instrument[]
   error?: string
+  /** Open with the caret here — the send dialog's «اصلاح» (PLAN-2 item 2). */
+  autoFocus?: boolean
 }) {
   const words = useWords(RISK_WORDS).fields
   return (
@@ -249,6 +241,7 @@ export function SymbolField({
           describedBy={describedBy}
           invalid={invalid}
           value={value}
+          autoFocus={autoFocus}
           onChange={(next) => { onChange(next === NO_VALUE ? null : next) }}
           /**
            * Choosing `—` takes the position off the card (D-114), so it is a real, selectable item — and

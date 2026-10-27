@@ -167,9 +167,17 @@ export interface CardFormProps {
    * reason: the frame owns the machinery, the kind owns only its own fields.
    */
   draftKey: string
+  /**
+   * The one box the form opens on (PLAN-2 item 2: the send dialog's «اصلاح» names the field its row is about). A form
+   * without that box ignores it, as a kind with no position ignores `instruments`; absent, the form's own first box.
+   */
+  focus?: FieldFocus
   onSubmit: (input: CardWriteInput, attachImages: AttachImages) => Promise<void>
   onCancel: () => void
 }
+
+/** A box a form can open on — named by what it holds, never by which kind's form holds it. */
+export type FieldFocus = 'symbol' | 'direction' | 'entry' | 'stop' | 'target' | 'risk' | 'volume'
 
 /**
  * **What is already at stake when a plan is written** (14, D-204, D-205). Advice only: read by the plan form's

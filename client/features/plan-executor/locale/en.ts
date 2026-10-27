@@ -102,6 +102,13 @@ const words = {
     10017: 'Trading is disabled on this account in MetaTrader', 10018: 'The market is closed', 10019: 'Not enough margin',
     10025: 'There was nothing to change', 10027: 'Algo Trading is off in MetaTrader (Ctrl+E)',
   },
+  /** PLAN-2 (§88): «اصلاح» on a send dialog's ✖ row, and the plan form's live rows. */
+  fix: 'Fix',
+  planGates: {
+    notJudged: 'The guard is not reading this account right now — the day’s rules are checked when you send.',
+    warnOnly: '✖ only warns here: the plan saves; sending stays shut until the row is ✓.',
+    lotsAtCap: (lots: string) => `${lots} lot keeps within the cap.`,
+  },
   retcode: (code: number) => ` (code ${String(code)})`,
   settings: {
     title: 'Plan execution',

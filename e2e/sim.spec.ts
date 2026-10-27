@@ -117,21 +117,41 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   await expect(bar.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`)).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`day=${SIM_NEXT_DAY}`)) // the page follows its clock's day (F3)
 
+  // His rule: 1 % of the balance a trade (R4, S3). The plan is drawn at 1.00 lot — 180.00 to the stop, over that cap —
+  // and fixed in the send dialog itself (PLAN-2 item 2): «اصلاح» → the risk % → 0.10 % → saved → S3 ✓ → «Send».
+  expect((await page.request.patch(api(`/api/accounts/${accountId}`), { data: { risk_pct_max_bp: 100 } })).ok()).toBe(true)
   // A BUY_LIMIT under the lows of each twenty minutes (2899.60 bid, 2899.76 ask), its target over the highs.
   const plan = await page.request.post(api('/api/cards'), {
-    data: { account_id: accountId, kind: 'PLAN', day: SIM_NEXT_DAY, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 289_980, stop_price_scaled: 289_800, target_price_scaled: 290_180, volume_lots_hundredths: 10, risk_pct_bp: 10, risk_input_mode: 'PERCENT' },
+    data: { account_id: accountId, kind: 'PLAN', day: SIM_NEXT_DAY, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 289_980, stop_price_scaled: 289_800, target_price_scaled: 290_180, volume_lots_hundredths: 100, risk_pct_bp: 180, risk_input_mode: 'PERCENT' },
   })
   expect(plan.status(), await plan.text()).toBe(201)
   const planId = ((await plan.json()) as { id: string }).id
+  const revisions = async (): Promise<number> => ((await (await page.request.get(api(`/api/cards/${planId}/revisions`))).json()) as unknown[]).length
+  const before = await revisions()
 
-  // The guard judges the new day on its next tick; his dialog reads the gates once, when it opens.
-  await expect.poll(async () => ((await (await page.request.get(api(`/api/executor/plans/${planId}/preflight`))).json()) as { verdict: { sendable: boolean } }).verdict.sendable, { timeout: 60_000 }).toBe(true)
+  // The guard judges the new day on its next tick: every row ✓ but the risk cap.
+  const shut = async (): Promise<string[]> => ((await (await page.request.get(api(`/api/executor/plans/${planId}/preflight`))).json()) as { verdict: { rows: { gate: string; pass: boolean }[] } })
+    .verdict.rows.filter((row) => !row.pass).map((row) => row.gate)
+  await expect.poll(shut, { timeout: 60_000 }).toEqual(['S3'])
   await page.reload()
   await unfoldAll(page)
   await expect(bar.locator('[data-sim-slippage="0"]')).toHaveText('Slippage 0 pt')
-  // His own button and dialog, on this plan's card, every gate ✓ once the guard has judged the played day.
   await page.locator(`[data-card-id="${planId}"] [data-executor-send]`).click()
-  await expect(page.getByRole('dialog').locator('[data-executor-confirm]')).toBeEnabled({ timeout: 30_000 })
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.locator('[data-send-gate="S3"]')).toHaveAttribute('data-gate-mark', 'shut')
+  await expect(dialog.locator('[data-executor-confirm]')).toBeDisabled()
+  await dialog.locator('[data-executor-fix="S3"]').click()
+  // The plan's own form, inside the dialog, on the risk % — its live rows say the same S3 ✖, as a warning.
+  await expect(dialog.locator('[data-executor-fixing="risk"]')).toBeVisible()
+  await expect(dialog.getByLabel('Risk %', { exact: true })).toBeFocused()
+  await expect(dialog.locator('[data-plan-gate="S3"]')).toHaveAttribute('data-gate-mark', 'warn')
+  await dialog.getByLabel('Risk %', { exact: true }).fill('0.10')
+  await expect(dialog.locator('[data-plan-gate="S3"]')).toHaveAttribute('data-gate-mark', 'pass')
+  await page.keyboard.press('Control+Enter')
+  // Saved as an ordinary edit — one more line of its history — and the dialog never closed: its rows judged again.
+  await expect(dialog.locator('[data-send-gate="S3"]')).toHaveAttribute('data-gate-mark', 'pass')
+  await expect(dialog.locator('[data-executor-confirm]')).toBeEnabled({ timeout: 30_000 })
+  expect(await revisions()).toBe(before + 1)
   await page.getByRole('dialog').locator('[data-executor-confirm]').click()
   await expect(page.locator('[data-executor-status="PLACED"]')).toBeVisible({ timeout: 30_000 })
 

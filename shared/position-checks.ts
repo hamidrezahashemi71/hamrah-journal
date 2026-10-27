@@ -184,7 +184,7 @@ function rrBelowMin(figures: PositionFigures, rrMinHundredths: number, actualHun
  * exact reward falls between ticks, nearest can land a tick short: a 0.29 stop at a 1.25 floor gives 0.36,
  * which prints 1.24 beside a note saying it reaches 1.25 (`data-integrity-reviewer`, 11e).
  */
-function targetReaching(entry: number, stop: number, floor: number): number | null {
+export function targetReaching(entry: number, stop: number, floor: number): number | null {
   const distance = Math.abs(entry - stop)
   if (distance === 0) return null
   const reward = Math.floor((distance * floor + 99) / 100)

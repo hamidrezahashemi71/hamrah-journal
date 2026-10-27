@@ -6,23 +6,22 @@ import {
   execIdOf, formatRequest, heartbeatFileOf, lotsTextOf, priceTextOf, requestFileOf, type CancelReason, type ExecRequest,
 } from '../../shared/executor/protocol.ts'
 import { parseHeartbeat } from '../../shared/executor/protocol-read.ts'
-import { JUDGED_FRESH_MS, sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
+import { sendGates, type CommissionFallback, type SendFacts, type SendVerdict } from '../../shared/executor/send-gates.ts'
 import { plannedRrHundredths, riskPctBpOf } from '../../shared/risk.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { isLiveAt, type ExecutorOrder } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
-import { headerCallDay } from '../http/account-broker-day.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { getCard } from '../repository/cards.ts'
-import { getDayEnd } from '../repository/day-ends.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import { execIdTaken, insertExecutorOrder, listLiveOrders, markCancelled, markUnsent, planHadAnOrder } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import { listOpenPlans } from '../repository/open-plans.ts'
 import { getSetupInUse } from '../repository/setups.ts'
+import { dayFactsOf, freshJudged } from './day-facts.ts'
 import type { ExecFiles } from './exec-files.ts'
 import type { ExecutorTokenStore } from './token-store.ts'
 
@@ -74,9 +73,7 @@ function contextOf(deps: ExecutorDeps, planId: string): Context | null {
   const account = getAccount(deps.db, plan.account_id)
   if (account === null) return null
   const instant = deps.now()
-  const judged = deps.judgedOf(account.id)
-  const fresh = judged !== null && judged.accountId === account.id && instant.getTime() - judged.atMs <= JUDGED_FRESH_MS ? judged : null
-  return { plan, account, judged: fresh, instant }
+  return { plan, account, judged: freshJudged(deps, account.id, instant), instant }
 }
 
 function heartbeatOf(deps: ExecutorDeps, login: number | null, instant: Date): SendFacts['heartbeat'] {
@@ -89,10 +86,10 @@ function heartbeatOf(deps: ExecutorDeps, login: number | null, instant: Date): S
 }
 
 function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context): SendFacts {
-  const today = headerCallDay(deps.db, account, instant)
   const live = listLiveOrders(deps.db, account.id, instant.toISOString())
     .map((order) => ({ plan_card_id: order.plan_card_id, scenario_group_id: order.plan_card_id === null ? null : (getCard(deps.db, order.plan_card_id)?.scenario_group_id ?? null) }))
   return {
+    ...dayFactsOf(deps, account, judged, instant),
     plan: {
       id: plan.id, day: plan.day, open: listOpenPlans(deps.db, account.id).some((open) => open.id === plan.id),
       symbol: plan.symbol, direction: plan.direction, entry_price_scaled: plan.entry_price_scaled, stop_price_scaled: plan.stop_price_scaled,
@@ -100,16 +97,11 @@ function factsOf(deps: ExecutorDeps, { plan, account, judged, instant }: Context
       setup_rr_min_hundredths: plan.setup_id === null ? null : (getSetupInUse(deps.db, plan.setup_id)?.rr_min_hundredths ?? null),
       had_order: planHadAnOrder(deps.db, plan.id),
     },
-    today,
-    judged: judged === null ? null : { facts: judged.facts, evaluation: judged.evaluation, deals: judged.deals },
-    accountRrMinHundredths: account.rr_min_hundredths,
-    dayEnded: today !== null && getDayEnd(deps.db, account.id, today) !== null,
     live,
     heartbeat: heartbeatOf(deps, account.mt5_account_number, instant),
     login: account.mt5_account_number,
     switchOn: getGuardSettings(deps.db, account.id).executor_enabled === 1,
     tokenSet: deps.token.read() !== null,
-    commissionFallback: deps.commissionFallback ?? null,
   }
 }
 

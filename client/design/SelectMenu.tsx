@@ -72,6 +72,8 @@ interface SelectMenuProps {
   items: readonly SelectMenuItem[]
   /** Shown when nothing is selected. An em dash — punctuation, so it is not a translatable string. */
   placeholder?: ReactNode
+  /** Open with the caret here — the send dialog's «اصلاح» on a plan with no symbol or side (PLAN-2 item 2). */
+  autoFocus?: boolean
 }
 
 export function SelectMenu({
@@ -82,6 +84,7 @@ export function SelectMenu({
   onChange,
   items,
   placeholder = '—',
+  autoFocus = false,
 }: SelectMenuProps) {
   /**
    * **What Radix is given and what the DOM reports are one expression, read twice** — found by D-120's
@@ -117,6 +120,7 @@ export function SelectMenu({
     >
       <Select.Trigger
         id={id}
+        autoFocus={autoFocus}
         aria-describedby={describedBy}
         aria-invalid={invalid || undefined}
         /**

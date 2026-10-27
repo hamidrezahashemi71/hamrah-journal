@@ -11,6 +11,7 @@ import { Button, Toolbar } from '../../design/index.ts'
 import { JOURNAL_WORDS } from './locale/index.ts'
 import { ScratchCalculator, useCalculatorOpen } from '../calculator/ScratchCalculator.tsx'
 import { CardFormDialog, type CardFormTarget } from '../cards/CardFormDialog.tsx'
+import { CardFormSupplyContext, type CardFormSupply } from '../cards/CardFormSupply.ts'
 import { DayRead } from '../cards/DayRead.tsx'
 import { CardDeletionLayer } from '../cards/deletion/CardDeletionLayer.tsx'
 import { useCardDeletion } from '../cards/deletion/useCardDeletion.ts'
@@ -106,6 +107,12 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const currency = account.data?.currency ?? 'USD'
   const thresholds = thresholdsOf(account.data)
   const instrumentRows = instruments.data ?? NO_INSTRUMENTS
+  // What every card form here is handed besides its card — the card dialog's and the send dialog's «اصلاح» (D-767).
+  // The balance a NEW card's risk % is measured on; an existing card uses its own frozen one (Part 3 §14).
+  const supply: CardFormSupply = {
+    accountId, instruments: instrumentRows, balanceMinor: view.data?.balance_minor ?? null, currency, thresholds,
+    exposure: data.exposure, imagesOf: (cardId) => dayView.data?.images[cardId] ?? [], afterWrite: reloadAfterWrite,
+  }
 
   /** Recordable now: the open plans — **none until the balance loads**, which the trade's risk % is measured on. */
   const canRecord = view.data !== null
@@ -120,6 +127,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
 
   return (
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
+    <CardFormSupplyContext value={supply}>
     <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
     <div className={styles.page}>
       {/*
@@ -203,21 +211,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       {composing !== null && (
         <CardFormDialog
           target={composing}
-          accountId={accountId}
           // A trade recorded from the open-plans strip with no day selected is filed under today —
           // it is being recorded as it fills. Every other target opens from a selected day.
           day={day ?? today}
-          // The images the card being edited already has, from the day the list is showing. A
-          // new card has none, and the dialog is opened from this same data, so there is nothing
-          // to fetch.
-          images={composing.mode === 'edit' ? (dayView.data?.images[composing.card.id] ?? []) : []}
-          instruments={instrumentRows}
-          // The balance a NEW card's risk percentage is measured against. An existing card uses
-          // its own frozen `balance_at_plan_minor` instead (Part 3 §14), which the form picks.
-          balanceMinor={view.data?.balance_minor ?? null}
-          currency={currency}
-          thresholds={thresholds}
-          exposure={data.exposure}
           onCancel={() => { setComposing(null) }}
           onSaved={(cardId) => {
             planFrom.onSaved(cardId)
@@ -246,5 +242,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       )}
     </div>
     </DayRead>
+    </CardFormSupplyContext>
   )
 }

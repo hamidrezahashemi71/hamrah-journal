@@ -66,6 +66,8 @@ test('a plan under his R:R says so beside the R:R, clears at 2R, and saves anywa
   // Back under 2R, and saved regardless: the journal records what he did (B1).
   await fill(page, 'Target', '4401.50')
   await expect(readout(page)).toContainText('Under your 2.00 minimum.')
+  // The plan form's live S2 row says the same, as a warning — and the save below goes through it (PLAN-2, D-769).
+  await expect(dialog(page).locator('[data-plan-gate="S2"]')).toHaveAttribute('data-gate-mark', 'warn')
   await dialog(page).getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
   await expect(page.locator('ol > li').filter({ hasText: '#plan' })).toContainText('R:R1.50')

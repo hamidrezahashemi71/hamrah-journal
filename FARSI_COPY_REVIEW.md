@@ -3410,7 +3410,7 @@ The result's rows are the daily review's own (§59), unchanged. **Q7 — «جل�
 
 **Ruled with §86 (2026-10-27), not yet built — SIM item 00 of the next session:** while a random day is played, card timestamps and the alerts list show HH:MM only; the exports (`trades.csv`, `mode=SIM`) and the day-review page stay as they are — data, and the review opens after the date is revealed.
 
-## 87. The first live day's four findings (WRAP-3-LIVE, D-761 … D-764) — **APPROVED with the session's plan (2026-10-27)**, except the four rows marked *proposed*, **for the owner's ruling**
+## 87. The first live day's four findings (WRAP-3-LIVE, D-761 … D-764) — **APPROVED (2026-10-27)**: with the session's plan, and the four *proposed* rows by the owner's ruling — 10017 reworded «… غیرفعال است» so it does not read like 10018's «بازار بسته است»; 10018, 10019, 10025 as proposed
 
 Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in the WRAP-3-LIVE brief.
 
@@ -3420,10 +3420,10 @@ Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in
 |---|---|---|---|
 | `gates.algoOff` | the send dialog's S8 row, before the press, when the terminal's «Algo Trading» is off (or the EA does not say) | ✖ Algo Trading is off in MetaTrader (Ctrl+E) | ✖ الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) — *brief* |
 | `terminalRefusals.10027` | a refused order's line, retcode 10027 (in place of «بروکر نپذیرفت») | Algo Trading is off in MetaTrader (Ctrl+E) | الگو تریدینگ در متاتریدر خاموش است (Ctrl+E) — *brief* |
-| `terminalRefusals.10017` | retcode 10017, trade disabled | Trading is disabled on this account in MetaTrader | معامله روی این حساب در متاتریدر بسته است — *proposed* |
-| `terminalRefusals.10018` | retcode 10018, market closed | The market is closed | بازار بسته است — *proposed* |
-| `terminalRefusals.10019` | retcode 10019, no money | Not enough margin | مارجین کافی نیست — *proposed* |
-| `terminalRefusals.10025` | retcode 10025, no changes | There was nothing to change | تغییری برای ثبت نبود — *proposed* |
+| `terminalRefusals.10017` | retcode 10017, trade disabled | Trading is disabled on this account in MetaTrader | معامله روی این حساب در متاتریدر غیرفعال است — *owner, 2026-10-27* (was «… بسته است») |
+| `terminalRefusals.10018` | retcode 10018, market closed | The market is closed | بازار بسته است — *approved as proposed* |
+| `terminalRefusals.10019` | retcode 10019, no money | Not enough margin | مارجین کافی نیست — *approved as proposed* |
+| `terminalRefusals.10025` | retcode 10025, no changes | There was nothing to change | تغییری برای ثبت نبود — *approved as proposed* |
 
 Every other retcode keeps «بروکر نپذیرفت (کد N)»; the five above keep « (کد N)» after their sentence.
 
@@ -3436,3 +3436,36 @@ Every other retcode keeps «بروکر نپذیرفت (کد N)»; the five above
 | `inWindow` | the news line, inside a release's flat window | in the window | در پنجره — *brief* |
 | `zone` | the local clock's name: Tehran for Asia/Tehran, «local» for any other zone | Tehran · local | تهران · محلی |
 | `localTip` | a broker stamp's tooltip (cards, the guard strip) | 16:00 Tehran | 16:00 تهران |
+
+## 88. Fewer clicks from analysis to order (PLAN-2, D-765 … D-770) — **PROPOSED, for the owner's ruling**, except the rows marked *brief*
+
+Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in the PLAN-2 brief.
+
+**Item 1 — «قیمت لحظه‌ای» under the plan's entry** (`client/features/cards/risk/locale/{en,fa}.ts`, `liveEntry`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `button` | the press under «قیمت ورود» | Live price | قیمت لحظه‌ای — *brief* |
+| `age` | beside it, while the box holds the price taken | 2 s ago | 2 ثانیه پیش — *brief* |
+| `noSymbol` | the greyed button's tooltip, no symbol yet | Pick the symbol first | اول نماد را انتخاب کنید — *proposed* |
+| `noSide` | the same, no side yet | Pick the side first | اول جهت را انتخاب کنید — *proposed* |
+| `absent.connector` / `route` | after a press: the connector is not there | MetaTrader is not connected | اتصال به متاتریدر برقرار نیست — *proposed* |
+| `absent.terminal` | the connector answers, the terminal does not | The MetaTrader terminal does not answer | ترمینال متاتریدر پاسخ نمی‌دهد — *proposed* |
+| `absent.unreadable` | an answer that does not parse | MetaTrader’s answer could not be read | پاسخ متاتریدر خوانا نبود — *proposed* |
+| `absent.other-account` | the terminal is on another login | MetaTrader is on another account | متاتریدر روی حساب دیگری است — *proposed* |
+| `absent.undefined-symbol` | the account defines no such symbol | This account has not defined this symbol | این حساب مشخصات این نماد را ثبت نکرده است — the price alerts' existing sentence (`refused.unknown-symbol`) |
+| `absent.scale` | the definition's decimals differ from the terminal's | This symbol’s decimals differ from MetaTrader’s | رقم‌های اعشار این نماد با متاتریدر یکی نیست — *proposed* |
+| `absent.no-price` | no Bid or Ask | MetaTrader has no price for this symbol | متاتریدر برای این نماد قیمتی ندارد — *proposed* |
+| `absent.no-clock` | the broker's clock never measured | (price alerts' sentence) | price alerts' approved sentence, unchanged |
+| `absent.stale` | the quote is older than 10 s (a closed market) | MetaTrader’s price is more than 10 seconds old | قیمت متاتریدر بیش از 10 ثانیه قدیمی است — *proposed* |
+
+**Items 2 and 3 — «اصلاح» and the plan form's live rows** (`client/features/plan-executor/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `fix` | beside a ✖ row of the send dialog that a box of the plan can fix | Fix | اصلاح — *brief* |
+| `planGates.notJudged` | the plan form, when the guard has not judged the day (S3–S6 folded into this line) | The guard is not reading this account right now — the day’s rules are checked when you send. | نگهبان این حساب را همین حالا نمی‌سنجد؛ قانون‌های روز هنگام ارسال سنجیده می‌شوند. — *proposed* |
+| `planGates.warnOnly` | the plan form, under its rows when one is ✖ | ✖ only warns here: the plan saves; sending stays shut until the row is ✓. | ✖ اینجا فقط هشدار است: پلن ذخیره می‌شود؛ ارسال تا ✓ شدن ردیف بسته می‌ماند. — *proposed* |
+| `planGates.lotsAtCap` | beside the risk, under a ✖ S3 (D-770) | 0.05 lot keeps within the cap. | با 0.05 لات زیر سقف می‌ماند. — *proposed* |
+
+The rows themselves reuse §82's approved S1–S6 sentences, word for word: the form and the dialog say one thing.

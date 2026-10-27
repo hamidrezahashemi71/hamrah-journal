@@ -2,6 +2,7 @@ import { useId, type ReactNode } from 'react'
 
 import { useWords } from '../../../app/locale/useWords.ts'
 import { RISK_WORDS } from './locale/index.ts'
+import type { FieldFocus } from '../kinds/types.ts'
 import type { PositionForm } from './PositionForm.tsx'
 import {
   DirectionField,
@@ -57,10 +58,16 @@ export function PositionFields({
   position,
   errors,
   children,
+  entryAside,
+  focus,
 }: {
   position: PositionFieldsSource
   errors: Record<string, string>
   children?: ReactNode
+  /** A line under the prices that belongs to the entry — the plan's «قیمت لحظه‌ای» (PLAN-2 item 1); the parent's. */
+  entryAside?: ReactNode
+  /** The box to open on (PLAN-2 item 2: the send dialog's «اصلاح») — absent, none of these. */
+  focus?: FieldFocus | undefined
 }) {
   const words = useWords(RISK_WORDS).position
   const pickNoteId = useId()
@@ -80,11 +87,13 @@ export function PositionFields({
           value={position.symbol}
           onChange={position.setSymbol}
           instruments={position.instruments}
+          autoFocus={focus === 'symbol'}
           {...(errors.symbol !== undefined ? { error: errors.symbol } : {})}
         />
         <DirectionField
           value={position.direction}
           onChange={position.setDirection}
+          autoFocus={focus === 'direction'}
           {...(errors.direction !== undefined ? { error: errors.direction } : {})}
         />
         {children}
@@ -96,6 +105,7 @@ export function PositionFields({
           priceScale={scale}
           inertNote={pickNoteId}
           value={position.texts.entry}
+          autoFocus={focus === 'entry'}
           onChange={(text) => { position.setText('entry', text) }}
           {...(errors.entry_price_scaled !== undefined
             ? { error: errors.entry_price_scaled }
@@ -106,6 +116,7 @@ export function PositionFields({
           priceScale={scale}
           inertNote={pickNoteId}
           value={position.texts.stop}
+          autoFocus={focus === 'stop'}
           onChange={(text) => { position.setText('stop', text) }}
           {...(errors.stop_price_scaled !== undefined ? { error: errors.stop_price_scaled } : {})}
         />
@@ -114,12 +125,14 @@ export function PositionFields({
           priceScale={scale}
           inertNote={pickNoteId}
           value={position.texts.target}
+          autoFocus={focus === 'target'}
           onChange={(text) => { position.setText('target', text) }}
           {...(errors.target_price_scaled !== undefined
             ? { error: errors.target_price_scaled }
             : {})}
         />
       </RiskRow>
+      {entryAside}
       {scale === null && <PickSymbolFirst id={pickNoteId} />}
     </RiskGroup>
   )
