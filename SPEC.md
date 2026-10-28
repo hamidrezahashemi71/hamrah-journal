@@ -36,7 +36,7 @@ PDF/HTML export · rich-text editor · mobile layout · Docker · CI · i18n fra
 undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` D-006).
 
 > **A light theme left this list on 2026-09-16**, by the owner's approval of
-> `PHASE4_SHELL_AND_POLISH_SPEC.md` §4 — he asked for it, and that spec rules it in. It is edited here rather
+> `docs/specs/PHASE4_SHELL_AND_POLISH_SPEC.md` §4 — he asked for it, and that spec rules it in. It is edited here rather
 > than recorded only in the decision log because this list is the fence `scope-warden` enforces and the
 > document `CLAUDE.md` makes the tie-breaker: a scope change written anywhere else leaves the next session
 > reading a fence that is no longer true. Built on 13b as one more block in `tokens.css`, held to the same
@@ -46,7 +46,7 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > recorded as D-386): the journal may read MetaTrader on a timer **for the live features only**, and store the
 > alerts it measures. It warns and never acts — "it never places, modifies or cancels an order" below is unchanged,
 > and a warning still never blocks a save. Statistics, charts and every other item of the list above stay out; the
-> rest of MetaTrader integration is `PHASE2_MT5_FILL_SPEC.md`'s and the day sync's, each ruled in on its own.
+> rest of MetaTrader integration is `docs/specs/PHASE2_MT5_FILL_SPEC.md`'s and the day sync's, each ruled in on its own.
 > The guard's **daily risk budget and profit lock** (`HAMRAH_LIVE_ASSISTANT_ADDENDUM_B` v0.3, part 1; D-403 … D-410) are
 > part of it: more figures it measures and warns about, and still nothing it does. A prop-firm rule tracker stays out.
 >
@@ -86,13 +86,13 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > **Nothing else moved.** Mobile layout is still out: the 600px column is a reading measure, not a responsive
 > layout. And the budget did not move either — this cost hours that came out of the same day.
 >
-> **An installed web app is not a desktop shell** (2026-09-16, 13c). `PHASE4_SHELL_AND_POLISH_SPEC.md` §6
+> **An installed web app is not a desktop shell** (2026-09-16, 13c). `docs/specs/PHASE4_SHELL_AND_POLISH_SPEC.md` §6
 > approved a manifest, a no-cache service worker and a logon script that starts the built server. That is still
 > the browser — Chrome's own window around the same client, with no wrapper, no native code and nothing to
 > package — so D-006's line stands: **Electron and Tauri remain out.** Written here so the fence and the approved
 > spec do not disagree (D-183's reason). See D-194–D-198.
 
-> **Two derived figures are not the statistics this list refuses** (2026-09-16, 14). `PROMPT_DAY14.md` built a
+> **Two derived figures are not the statistics this list refuses** (2026-09-16, 14). `docs/history/PROMPT_DAY14.md` built a
 > **break-even win rate** — `1 / (1 + R)` from *one* plan's R:R, the rate that plan needs — and **risk in open
 > plans** — the money the plans still open would lose at their stops, summed and divided by today's balance. Neither
 > reads the outcome of a closed trade: no win rate *achieved*, no expectancy, no R-distribution, no adherence. Those
@@ -156,7 +156,7 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **MetaTrader's Bid and Ask in the scratch calculator**, beside the entry he typed, so a difference between his
 >   chart and his terminal is seen before a plan is saved. Read through the connector from the `symbol_info` call it
 >   already makes; shown only while at most ten seconds old; **never stored and never an input to any figure**
->   (`ADDENDUM_live_quotes.md` §3, §5; D-532). Not a price in the toolbar, not live P/L, not a "fill from quote"
+>   (`docs/specs/ADDENDUM_live_quotes.md` §3, §5; D-532). Not a price in the toolbar, not live P/L, not a "fill from quote"
 >   button — the addendum's A, B and C are all still unbuilt.
 > - **Repeated alerts shown as one row** in the day's strip — display only; the event log is append-only (D-531).
 >
@@ -321,18 +321,18 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 
 1. **It never places, modifies or cancels an order.** Any MetaTrader integration is **read-only, forever**: it may
    read symbols, orders, positions, deals and the account, and nothing else. How that is enforced when a connector
-   exists — a guard test over the connector source — is specified in `PHASE2_MT5_FILL_SPEC.md` §4. **It was built on
+   exists — a guard test over the connector source — is specified in `docs/specs/PHASE2_MT5_FILL_SPEC.md` §4. **It was built on
    day 16, first, before any connector code** (D-234): `shared/read-only-connector.test.ts`. **Know what it is:** a
    token scan, weaker than a syntax-tree walk, that allows eight named calls and refuses every runtime name
    resolver it knows of. It allows *calls*, not *fields*. Its rules and limits are D-236 and D-237.
 2. **A warning never blocks a save.** Risk, R:R and loss-limit warnings are advice about his own discipline; the
-   save is always his (`PHASE2_PLAN_CARD_SPEC.md` §6). **This is about his judgement, and only that.** A
+   save is always his (`docs/specs/PHASE2_PLAN_CARD_SPEC.md` §6). **This is about his judgement, and only that.** A
    *mismatch between two systems* — the terminal logged into one account, the card belonging to another — is not
-   a judgement but an error, and it **refuses** (`PHASE2_MT5_FILL_SPEC.md` §17, D-244). Read that section before
+   a judgement but an error, and it **refuses** (`docs/specs/PHASE2_MT5_FILL_SPEC.md` §17, D-244). Read that section before
    making any refusal in the MetaTrader path "consistent" with this rule; the two are different things.
 
 Every other document points here rather than restating it (D-228). Before 2026-09-17 three of them cited
-"`CLAUDE.md`'s advisory-only rule", which never existed (`CLAIMS_AUDIT.md`).
+"`CLAUDE.md`'s advisory-only rule", which never existed (`docs/history/CLAIMS_AUDIT.md`).
 
 > **Copying a plan's numbers is not MetaTrader integration** (2026-09-16, 14b). A saved plan's size, entry, stop and
 > target each copy to the clipboard, for him to paste into MT5's order ticket. The app writes a string to the
@@ -359,7 +359,7 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 ### Phase 2 — approved, deferred, with a trigger
 
 One feature has been approved for **after** this build closes: a fifth card kind, `#plan`, carrying a
-position-size calculator and risk warnings. Its specification is `PHASE2_PLAN_CARD_SPEC.md`.
+position-size calculator and risk warnings. Its specification is `docs/specs/PHASE2_PLAN_CARD_SPEC.md`.
 
 **Trigger: days 10–11 closed, plus one week of real journal use.** Not a date.
 
@@ -564,7 +564,7 @@ Two moves, and one credit.
 
 | Move | From → to | Why |
 |---|---|---|
-| **`web-design-guidelines` remediation** — the review pass itself ran on day 9 as planned; acting on most of what it found did not | day 9 → **day 10** | Day 9's scope, once the audits were done, measured ~13 h against 8. The pass was run in parallel with the build rather than cut, so it produced a **file:line punch list** (`DAY10_PUNCH_LIST.md`) instead of the line "do a review pass". Everything it found that was *correctness* — a drop handler that navigated the browser away and destroyed an unsaved card, day tabs that went keyboard-dead after a month change, dialogs that dropped focus on close — was fixed on day 9. What moved is the polish tier. |
+| **`web-design-guidelines` remediation** — the review pass itself ran on day 9 as planned; acting on most of what it found did not | day 9 → **day 10** | Day 9's scope, once the audits were done, measured ~13 h against 8. The pass was run in parallel with the build rather than cut, so it produced a **file:line punch list** (`docs/history/DAY10_PUNCH_LIST.md`) instead of the line "do a review pass". Everything it found that was *correctness* — a drop handler that navigated the browser away and destroyed an unsaved card, day tabs that went keyboard-dead after a month change, dialogs that dropped focus on close — was fixed on day 9. What moved is the polish tier. |
 | **Jalali dates** | day 10 → **day 11, if hours remain** | Displaced by the row above. Unchanged in status: still the only item that is neither correctness nor daily-logging speed, and still the first thing to go. |
 | **Guard tests** *(credit, not a move)* | day 10 → **done on day 9** | Day 10's "guard tests" line is largely discharged: the kind-literal AST guard (D-062) and the `affectsBalance` registry guards (D-063) shipped today. Roughly what the punch list costs day 10, so the day is close to a wash. |
 
@@ -613,7 +613,7 @@ against the real journal, with the files checked on disk at every step.
 ### Phase 2 — split into four sessions, 2026-09-12, before the build
 
 Phase 2's trigger fired: days 1–10 closed and the owner back-filled real `#trade` cards by hand,
-which produced Part 2 of `PHASE2_PLAN_CARD_SPEC.md`. The brief named seven items as "today". Planned
+which produced Part 2 of `docs/specs/PHASE2_PLAN_CARD_SPEC.md`. The brief named seven items as "today". Planned
 honestly they measured **20.0 h of build** against an 8-hour day, so `scope-warden` split them. The
 split was decided **in the plan, before any code**, which is the point of recording it here.
 
@@ -719,7 +719,7 @@ running:
 |---|---|---|
 | **11c′** ✅ | the DOM round-trip e2e spec · the absence-as-zero guard · `from_plan_card_id` declared, write-once · `linkedFrom` · D-091 enforced in the repository · restore ordering + backup link validation · `listOpenPlans` + route · migration 0004 + its query-plan test | ~10 |
 | 11c″ | "Record the trade" (a linked `#trade` seeded from the plan) · the open-plans list UI · the plan → trade e2e · the scratch calculator (Part 4 §18) | ~4.5 |
-| 11d | the lightbox + click-to-open (`PHASE2_CARD_INTERACTION_SPEC.md`) · the three warnings | TBD |
+| 11d | the lightbox + click-to-open (`docs/specs/PHASE2_CARD_INTERACTION_SPEC.md`) · the three warnings | TBD |
 
 **This also splits "Done means".** 11c′ proves the link is correct, enforced, restorable and indexed.
 11c″ makes it something he presses.
@@ -749,7 +749,7 @@ claimed here.
 | session | contents | h |
 |---|---|---|
 | **11c″** ✅ | the Symbol box shows what it writes (D-114) · "Record the trade" (D-115, D-116) · the open-plans strip (D-117) · the scratch calculator (D-118) · three files split (D-119) · the §7 standing rule | 5.75 planned |
-| 11d | the lightbox and click-to-open (`PHASE2_CARD_INTERACTION_SPEC.md`) — one interaction model, built together | TBD |
+| 11d | the lightbox and click-to-open (`docs/specs/PHASE2_CARD_INTERACTION_SPEC.md`) — one interaction model, built together | TBD |
 | 11e | the three warnings (risk over threshold, R:R under threshold, `warnings_fired`) | TBD |
 | unscheduled | D-120: Direction / Risk % defaults displayed on an untouched plan — needs design first | — |
 
@@ -789,7 +789,7 @@ What the brief did not contain:
 - **Two premises did not match the repo, and the repo won.** The "empty image column" was the balance rail
   (D-133). The day-10 punch list's B1 and B3 keyboard paths the spec asks to re-check **were never built** —
   no `#day-panel`, no `aria-disabled` in `ImageStrip` — so the paths that do exist were protected instead,
-  and those two items remain open in `DAY10_PUNCH_LIST.md`.
+  and those two items remain open in `docs/history/DAY10_PUNCH_LIST.md`.
 - **A1 found a defect the addendum did not list**: money that is not a whole basis point cannot be recorded.
   The owner ruled for snapping on leaving the box. That ruling also removed a draft field `scope-warden`
   had approved (`riskBudgetMinor`): once the box always shows the recorded request after it is left, sizing
@@ -845,7 +845,7 @@ What the brief did not contain:
 
 ### Phase 3 — Farsi, right to left, and Radix primitives: closed 2026-09-15, after 12b-3, with a named remainder
 
-`PHASE3_LOCALIZATION_AND_UI_SPEC.md` planned ~25 h in three seams. It took four sessions, each cut by `scope-warden`
+`docs/specs/PHASE3_LOCALIZATION_AND_UI_SPEC.md` planned ~25 h in three seams. It took four sessions, each cut by `scope-warden`
 **in the plan, before any code**. Hours were not separately timed, so no actual is claimed.
 
 | session | contents |
@@ -878,7 +878,7 @@ logical properties, locale digits, key parity, literal text, and the whole e2e s
 
 ### Phase 4 — the shell: closed 2026-09-16, after 13c, with two items named and unbuilt
 
-`PHASE4_SHELL_AND_POLISH_SPEC.md` planned ~26 h in three seams. It took four sessions, each cut by `scope-warden`
+`docs/specs/PHASE4_SHELL_AND_POLISH_SPEC.md` planned ~26 h in three seams. It took four sessions, each cut by `scope-warden`
 in the plan, before any code. As in phase 3, hours were not separately timed, so no actual is claimed.
 
 | session | contents |
@@ -897,15 +897,15 @@ and Symbol and Direction are real styled controls. The browser caches nothing of
 
 | item | spec | went to |
 |---|---|---|
-| **motion** — dialog open, tab change, a card arriving after save | §7 (rows 7–8) | **remaining, approved, gate: the week** (D-201, `PHASE5_BEFORE_MT5_SPEC.md` §6): ~1.5 h. The tokens and the reduced-motion rule landed in 13b; the uses did not |
-| **skeletons** instead of loading words, delayed ~180 ms | §8 | **remaining, approved, gate: the week** (D-201, `PHASE5_BEFORE_MT5_SPEC.md` §6): ~2.5 h. The loading words are unchanged |
+| **motion** — dialog open, tab change, a card arriving after save | §7 (rows 7–8) | **remaining, approved, gate: the week** (D-201, `docs/specs/PHASE5_BEFORE_MT5_SPEC.md` §6): ~1.5 h. The tokens and the reduced-motion rule landed in 13b; the uses did not |
+| **skeletons** instead of loading words, delayed ~180 ms | §8 | **remaining, approved, gate: the week** (D-201, `docs/specs/PHASE5_BEFORE_MT5_SPEC.md` §6): ~2.5 h. The loading words are unchanged |
 | offline caching | §10 | **out**, and guarded (D-198) |
 | a navigation-only offline fallback in the worker | §6.2 | **not needed** — Chrome 152 offered the install without a fetch handler (D-198) |
 | Tailwind, shadcn, a true Jalali calendar, MetaTrader, statistics, a `cards` rebuild | §10 | **out**, unchanged |
 
 **Remaining — PHASE4 §7 motion and §8 skeletons, ~4 h, for one short session.** Already approved. **Gate: the week**
-(`PHASE5_BEFORE_MT5_SPEC.md` §6): the week says which loads actually feel slow. *(This said "no usage trigger is
-needed" until 2026-09-17; PHASE5 set the gate and the two disagreed — `CLAIMS_AUDIT.md` D.)* The designs are in D-201. The rule that governs it is the brief's: *if adding
+(`docs/specs/PHASE5_BEFORE_MT5_SPEC.md` §6): the week says which loads actually feel slow. *(This said "no usage trigger is
+needed" until 2026-09-17; PHASE5 set the gate and the two disagreed — `docs/history/CLAIMS_AUDIT.md` D.)* The designs are in D-201. The rule that governs it is the brief's: *if adding
 motion requires changing a test's waits, the motion is too slow.*
 
 **No feature was added, and none was removed to make the column fit** (§3, §10).
@@ -913,7 +913,7 @@ motion requires changing a test's waits, the motion is too slow.*
 ### 14 — before the first week of real use, 2026-09-16
 
 The last building session before a week of real trading, for three items from
-`TRADING_MATH_AUDIT_AND_PLACEMENT.md` that protect the account during exactly that week, and one guard. Its rule:
+`docs/specs/TRADING_MATH_AUDIT_AND_PLACEMENT.md` that protect the account during exactly that week, and one guard. Its rule:
 **nothing in it reads the outcome of a closed trade.**
 
 | item | what | decision |
@@ -936,7 +936,7 @@ it; that was the owner's choice.
 ### 14c – 14g, 15 and 15b — the first real week's findings, then the audit, 2026-09-16 to 2026-09-17
 
 *Brought up to date on 15b. The log stopped at 14b for five sessions; that is a stale record, not stale work
-(`CLAIMS_AUDIT.md` D).*
+(`docs/history/CLAIMS_AUDIT.md` D).*
 
 | session | contents | decisions |
 |---|---|---|
@@ -945,14 +945,14 @@ it; that was the owner's choice.
 | **14e** ✅ | copy icons on `#trade` · a deleted card is marked, not removed (migration 0007) and can be restored whole · its named omissions | D-217–D-219 |
 | **14f** ✅ | a rule's answer is within, broken or unchecked · the day's trade/result tally · the kept-rule tone · the `#result` form asks for the net figure | D-220–D-223 |
 | **14g** ✅ | a deleted card can be destroyed, from its deleted row only · the dialog states what goes with it · the storage read-out | D-224–D-226 |
-| **15** ✅ | `PHASE5_BEFORE_MT5_SPEC.md` §1 answered: `ADD COLUMN` can carry a cross-column CHECK, held by a test · `CLAIMS_AUDIT.md` | D-227 |
+| **15** ✅ | `docs/specs/PHASE5_BEFORE_MT5_SPEC.md` §1 answered: `ADD COLUMN` can carry a cross-column CHECK, held by a test · `docs/history/CLAIMS_AUDIT.md` | D-227 |
 | **15b** ✅ | documents only: the audit's rulings applied — MT5 Amendment 2 §13.1.1 reached the repo · the advisory-only rule given one home · the ticket index versus soft delete ruled · the result→trade link gated · the streak table corrected · the `.sql` banner narrowed · this log. Then the owner's follow-up rulings: 0002 left unedited, and §3's rebuild banner corrected · the ticket namespaced (`ORDER`/`POSITION`/`DEAL`), unique per kind · the read-only guard built first | D-228–D-235 |
 | **16** ✅ | the MetaTrader phase begins, no card filled: the read-only guard first, proven red · the connector ported into `connector/` (no demo gate, no credentials, never starts a terminal) · `GET /api/terminal`, optional by construction · `#/terminal` lists pending orders and open positions, read-only, linked from nowhere · the `App.tsx` literal remainder, with the ratchet's empty-list defect fixed by ruling. Then the owner's rulings for the fill: the journal account is bound to one broker account and a mismatch **refuses** · the connector starts at logon, never from a button | D-236–D-245 |
 | **17** ✅ | the day view he uses: the balance and the day's controls stay on screen · the picker moved to the top of the day (the card is still filed at its end) · a day always opens folded and the preference is gone · **a delete is a 15-second window with a countdown, then the card is destroyed — the owner's reversal of 14g §1 for the common case, recorded with both arguments** · a selection in the deleted-cards view · the e2e API stopped running under a file watcher | D-246–D-250 |
 
 **Removed on 15b: the "next" row under 11e** that named Day-10 B1 and B3. Both were **done on 12a** (D-147,
 D-148; the 12a row below says so). The row was never struck, and on 2026-09-17 it put a 2.5-hour line for finished
-work into `PHASE5_BEFORE_MT5_SPEC.md` §3 — a stale record that made finished work look pending.
+work into `docs/specs/PHASE5_BEFORE_MT5_SPEC.md` §3 — a stale record that made finished work look pending.
 
 ### A recurring defect class — read before touching dates
 
