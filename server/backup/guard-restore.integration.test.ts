@@ -1,3 +1,6 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
@@ -41,6 +44,8 @@ const MINE = {
   // PROP-2 (0042): every ceiling and the tracker set, none of them the default.
   prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'balance_sod' as const, prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'trailing' as const,
   prop_phase: '2' as const, prop_target_bp: 1_000, prop_min_trading_days: 5,
+  // SURVIVE-1 (0046): R32 set, a safety of 2.0, a second chance and a list of one — none of them the default.
+  strategy_max_dd_r_hundredths: 1_100, survival_safety_hundredths: 200, prop_chance_again: 1 as const, allowed_setups: ['SP2L'],
   // GREEN-2 (0041): one mood that ends the day and the balance hidden — neither the default either.
   end_moods: ['GREEDY' as const], balance_intraday: 0 as const,
   // GREEN-3 (0043): his own FIRST_TOUCH words and a shorter urge window — neither the default.
@@ -138,7 +143,8 @@ describe('the live guard across a restore', () => {
 describe('pyramid legs and profit-lock days across a restore', () => {
   const legOf = (accountId: string, overrides: Partial<PyramidLegRow> = {}): PyramidLegRow => ({
     account_id: accountId, position_id: 386_788_801, broker_day: '2026-10-12', pyramid_id: 'DEAL:342040905', leg_index: 1,
-    room_before_minor: 200_000, allowed_risk_minor: 100_000, risk_minor: 100_000, broker_time: '2026-10-12T11:46:38', occurred_at: AT, ...overrides,
+    room_before_minor: 200_000, allowed_risk_minor: 100_000, risk_minor: 100_000, broker_time: '2026-10-12T11:46:38', occurred_at: AT,
+    survive_state: 'at_risk', ...overrides, // SURVIVE-1 (0046): not the default, so a restore that dropped it shows
   })
   const lockOf = (accountId: string): ProfitLockDay => ({
     account_id: accountId, broker_day: '2026-10-12', trigger_day_pnl_minor: 200_500, peak_day_pnl_minor: 260_000,
@@ -147,7 +153,7 @@ describe('pyramid legs and profit-lock days across a restore', () => {
 
   function withFacts() {
     const made = journal()
-    const legs = [legOf(made.account.id), legOf(made.account.id, { position_id: 386_788_950, leg_index: 2, allowed_risk_minor: null, risk_minor: 49_600 })]
+    const legs = [legOf(made.account.id), legOf(made.account.id, { position_id: 386_788_950, leg_index: 2, allowed_risk_minor: null, risk_minor: 49_600, survive_state: null })]
     for (const leg of legs) recordLeg(temp.db, leg)
     seeLockDay(temp.db, { account_id: made.account.id, broker_day: '2026-10-12', trigger_day_pnl_minor: 200_500, day_pnl_minor: 200_500, broker_time: '2026-10-12T13:00:00' })
     seeLockDay(temp.db, { account_id: made.account.id, broker_day: '2026-10-12', trigger_day_pnl_minor: 200_500, day_pnl_minor: 260_000, broker_time: '2026-10-12T13:10:00' })
@@ -178,6 +184,19 @@ describe('pyramid legs and profit-lock days across a restore', () => {
     expect(listAllLegs(temp.db)).toEqual(legs)
     expect(listAllLockDays(temp.db)).toEqual([lock])
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
+  })
+
+  it('a leg from a backup before 0046 restores with its state not recorded — never as «بله»', () => {
+    const { legs, backUp, restore } = withFacts()
+    const name = backUp()
+    const file = path.join(temp.backupsRoot, name, 'journal.json')
+    const journal = JSON.parse(fs.readFileSync(file, 'utf8')) as { pyramid_legs: Record<string, unknown>[] }
+    for (const leg of journal.pyramid_legs) delete leg.survive_state
+    fs.writeFileSync(file, JSON.stringify(journal))
+
+    restore(name)
+
+    expect(listAllLegs(temp.db)).toEqual(legs.map((leg) => ({ ...leg, survive_state: null })))
   })
 
   it('go with their account when it is deleted', () => {

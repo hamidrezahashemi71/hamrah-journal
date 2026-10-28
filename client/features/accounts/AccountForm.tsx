@@ -13,6 +13,7 @@ import { BrokerAccountField } from './BrokerAccountField.tsx'
 import { isSim } from '../sim/simClock.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import { parseThresholds, ThresholdFields, type ThresholdRefusals, type ThresholdTexts } from './ThresholdFields.tsx'
+import { useSurvivalBp } from '../survive/useSurvival.ts'
 import styles from './AccountForm.module.css'
 
 /**
@@ -48,6 +49,7 @@ const ACCOUNT_TYPES: readonly { readonly value: Account['account_type']; readonl
 
 export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormProps) {
   const words = useWords(ACCOUNTS_WORDS).form
+  const survivalBp = useSurvivalBp(account?.id ?? null)
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
 
@@ -220,7 +222,7 @@ export function AccountForm({ mode, account, onSubmit, onCancel }: AccountFormPr
 
         <BrokerAccountField value={mt5Account} refused={mt5AccountRefused} onChange={setMt5Account} />
 
-        <ThresholdFields texts={thresholds} onChange={setThresholds} refused={thresholdRefusals} />
+        <ThresholdFields texts={thresholds} onChange={setThresholds} refused={thresholdRefusals} survivalBp={survivalBp} />
       </div>
 
       {submitError !== null && (

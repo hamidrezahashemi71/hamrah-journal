@@ -1,8 +1,10 @@
 import { parseDecimalToScaled } from '../../../shared/price.ts'
+import { bpText } from '../../../shared/live-guard/prop.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Field, PERCENT_STEP, StepperInput, type StepSpec } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
+import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 
 /**
  * **The account's rules** — the most one position may risk, the least R:R he takes (D-138), and the most a day may
@@ -84,19 +86,25 @@ export function ThresholdFields({
   texts,
   onChange,
   refused,
+  survivalBp = null,
 }: {
   texts: ThresholdTexts
   onChange: (texts: ThresholdTexts) => void
   refused: ThresholdRefusals
+  /** R32 (SURVIVE-1): a risk per trade typed above it is warned in place — the hint says so; nothing is refused. */
+  survivalBp?: number | null
 }) {
   const words = useWords(ACCOUNTS_WORDS).form
   const labels = useWords(COMMON_WORDS).step
+  const survival = useWords(SURVIVE_WORDS).survival
+  const typedRisk = readTwoDecimals(texts.riskPctMax)
+  const aboveSurvival = survivalBp !== null && typeof typedRisk === 'number' && typedRisk > survivalBp
 
   return (
     <>
       <Field
         label={words.maxRisk}
-        hint={words.maxRiskHint}
+        hint={aboveSurvival ? survival.above(bpText(survivalBp)) : words.maxRiskHint}
         {...(refused.riskPctMax === true ? { error: words.maxRiskError } : {})}
       >
         {({ id, describedBy, invalid }) => (

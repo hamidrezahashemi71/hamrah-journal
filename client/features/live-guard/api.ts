@@ -1,6 +1,7 @@
 import { hc } from 'hono/client'
 
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
+import type { Finding } from '../../../shared/survive/consistency.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
 import type { DayRules, ExecRules, GuardSettings, GuardThresholds, PropRules } from '../../../shared/schemas/guard-settings.ts'
@@ -30,6 +31,17 @@ export interface AlertsAnswer {
   /** The high-impact releases he marked «نادیده» on this account (5L-D). */
   ignored_news: string[]
   guard: GuardStatus
+  /** «سازگاری قوانین»: his rules against his prop's, from Settings at the read (SURVIVE-1). Absent from an older server. */
+  rule_findings?: Finding[]
+}
+
+/**
+ * Fired after a save that can change «سازگاری قوانین» — «قوانین پراپ», the thresholds, the account editor — so the
+ * strip reads again at once instead of on its next beat (SURVIVE-1: "the line disappears the moment the field is fixed").
+ */
+export const RULES_CHANGED = 'hamrah:rules'
+export const announceRulesChanged = (): void => {
+  window.dispatchEvent(new Event(RULES_CHANGED))
 }
 
 /** The thresholds stored for an account — his current rules when he has never saved the form. */

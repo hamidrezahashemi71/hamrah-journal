@@ -37,7 +37,7 @@ const words: Words<typeof en> = {
   openRiskCap: (room: string): ReactNode => sentence('حد ریسک باز: ', ltr(room), ' جا'),
   openRiskCapLots: (room: string, lots: string): ReactNode => sentence('حد ریسک باز: ', ltr(room), ' جا — حداکثر ', ltr(lots), ' لات'),
   // §80 — PROPOSED (PROP-2): the cap that binds, named.
-  capName: { 'open-risk': 'حد ریسک باز', 'daily-dd': 'افت روزانهٔ پراپ', 'total-dd': 'افت کل پراپ' },
+  capName: { 'open-risk': 'حد ریسک باز', 'daily-dd': 'افت روزانهٔ پراپ', 'total-dd': 'افت کل پراپ', survival: 'سقف ریسک بقا' },
   bindingCap: (name: string, room: string): ReactNode => sentence('سقف حاکم: ', name, ' — ', ltr(room), ' جا'),
   bindingCapLots: (name: string, room: string, lots: string): ReactNode => sentence('سقف حاکم: ', name, ' — ', ltr(room), ' جا — حداکثر ', ltr(lots), ' لات'),
   capUnknown: (names: string): ReactNode => sentence('سقف ', names, ' نامعلوم — حجم با آن محدود نشد.'),

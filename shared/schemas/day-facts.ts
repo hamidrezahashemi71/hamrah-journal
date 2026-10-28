@@ -12,6 +12,7 @@ import { NewsFactSchema } from './news-fact.ts'
 import { PropFactSchema } from './prop-fact.ts'
 import { EntryFactSchema } from './entry-fact.ts'
 import { EntrySourceFactSchema, SweepFactSchema } from './exec-fact.ts'
+import { SurviveFactSchema } from './survive-fact.ts'
 import { DayEndFactSchema, ExitsFactSchema, MissedFactSchema } from './day-close-fact.ts'
 import { AnalysisSourceSchema, PlanFactSchema, PlanFactV9Schema, SourceAccuracySchema } from './plan-fact.ts'
 import { PlanAdherenceSchema } from './trade-review.ts'
@@ -33,9 +34,11 @@ import { PlanAdherenceSchema } from './trade-review.ts'
  *   closed, and how the day ended — and a missed plan's state is `missed`, no longer `open`.
  * - **v10** (EXEC-1, D-710): v9 and where the day's entries came from — «ورود از پلن: n از m · دستی: k» — and how many of
  *   the day's plans the next morning's sweep withdrew or marked missed (PLAN-SWEEP).
+ * - **v11** (SURVIVE-1, D-780): v10 and «فردا معامله می‌کنم؟» at the day's entries, and «قوانین: سازگار / N ناسازگاری».
  */
 export { EntrySourceFactSchema, SweepFactSchema, type EntrySourceFact, type SweepFact } from './exec-fact.ts'
 export { CeilingFactSchema, type CeilingFact } from './ceiling-fact.ts'
+export { SurviveFactSchema, type SurviveFact } from './survive-fact.ts'
 export { NewsEventFactSchema, NewsFactSchema, type NewsFact } from './news-fact.ts'
 export { PropFactSchema, type PropFact } from './prop-fact.ts'
 export { EntryFactSchema, type EntryFact } from './entry-fact.ts'
@@ -48,7 +51,7 @@ export {
 } from './plan-fact.ts'
 export { DayEndFactSchema, ExitsFactSchema, MissedFactSchema, type DayEndFact, type ExitsFact, type MissedFact, type MissedRow } from './day-close-fact.ts'
 
-export const DAY_FACTS_VERSION = 10
+export const DAY_FACTS_VERSION = 11
 
 const Count = z.int().nonnegative()
 
@@ -226,16 +229,15 @@ export const DayFactsV9Schema = z.strictObject({
 export type DayFactsV9 = z.infer<typeof DayFactsV9Schema>
 
 /** v10: v9 and where the entries came from, and what the next morning's sweep decided of the day's plans. */
-export const DayFactsSchema = z.strictObject({
-  ...DayFactsV9Schema.shape,
-  facts_version: z.literal(DAY_FACTS_VERSION),
-  entries: EntrySourceFactSchema,
-  sweep: SweepFactSchema,
-})
+export const DayFactsV10Schema = z.strictObject({ ...DayFactsV9Schema.shape, facts_version: z.literal(10), entries: EntrySourceFactSchema, sweep: SweepFactSchema })
+export type DayFactsV10 = z.infer<typeof DayFactsV10Schema>
+
+/** v11: v10 and «فردا» at the day's entries, and «سازگاری قوانین». */
+export const DayFactsSchema = z.strictObject({ ...DayFactsV10Schema.shape, facts_version: z.literal(DAY_FACTS_VERSION), survive: SurviveFactSchema })
 export type DayFacts = z.infer<typeof DayFactsSchema>
 
 /** Whatever a stored snapshot holds: every version ever written, told apart by `facts_version`. */
 export const StoredDayFactsSchema = z.discriminatedUnion('facts_version', [
-  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsV7Schema, DayFactsV8Schema, DayFactsV9Schema, DayFactsSchema,
+  DayFactsV1Schema, DayFactsV2Schema, DayFactsV3Schema, DayFactsV4Schema, DayFactsV5Schema, DayFactsV6Schema, DayFactsV7Schema, DayFactsV8Schema, DayFactsV9Schema, DayFactsV10Schema, DayFactsSchema,
 ])
 export type StoredDayFacts = z.infer<typeof StoredDayFactsSchema>

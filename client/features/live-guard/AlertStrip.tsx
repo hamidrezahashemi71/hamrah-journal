@@ -14,6 +14,8 @@ import { DayEndButton } from '../day-end/DayEndButton.tsx'
 import { dayGates } from '../sizing/gates.ts'
 import { SIZING_WORDS } from '../sizing/locale/index.ts'
 import { SizingPanel } from '../sizing/SizingPanel.tsx'
+import { SURVIVE_WORDS } from '../survive/locale/index.ts'
+import { surviveNotices } from '../survive/surviveText.ts'
 import { AlertList } from './AlertList.tsx'
 import { AlertRow } from './AlertRow.tsx'
 import { alertNotes, alertText, pushNote, telegramNote } from './alertText.ts'
@@ -70,6 +72,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const words = useWords(LIVE_GUARD_WORDS)
   const dayRuleWords = useWords(DAY_RULES_WORDS)
   const sizingWords = useWords(SIZING_WORDS)
+  const surviveWords = useWords(SURVIVE_WORDS)
   const live = day === today
   // GREEN-2: Q1's gate for the sizing panel's row, and G8's veil over the budget's money — today's alone.
   const rules = useDayRules(accountId)
@@ -101,6 +104,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       <StripRows
         guard={now === null || status === null ? null : { state: now.state, line: status }}
         budget={now === null ? [] : budgetLines(now, accountId, words, veiled ? percentOfDayStart(now) : moneyIn(currency))}
+        {...surviveNotices(now, accountId, data?.rule_findings, surviveWords)}
         prop={now === null ? null : propLine(now, accountId, words)}
         ceilings={now === null ? null : ceilingLine(now, accountId, words)}
         trades={now === null ? null : tradesLine(now, accountId, words)}
@@ -108,7 +112,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
         lookouts={now === null ? [] : lookoutLines(now, accountId, words)}
         dayEnd={live && rules !== null && rules.day !== null && <DayEndButton accountId={accountId} ended={rules.day_end} />}
         sizing={guard !== null && now?.state === 'watching' && now.account_id === accountId && (
-          <SizingPanel budget={now.budget} sizing={now.sizing} prop={now.prop} propDrawdown={now.prop_drawdown ?? null} instruments={instruments} accountName={accountName} currency={currency}
+          <SizingPanel budget={now.budget} sizing={now.sizing} prop={now.prop} propDrawdown={now.prop_drawdown ?? null} survive={now.survive ?? null} instruments={instruments} accountName={accountName} currency={currency}
             weights={guard.weights} balanceAtDayStartMinor={now.balance_at_day_start_minor}
             gates={gates} firstTouchWarning={rules?.first_touch_warning ?? null} />
         )}

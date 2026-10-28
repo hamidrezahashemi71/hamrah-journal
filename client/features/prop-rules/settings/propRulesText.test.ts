@@ -14,6 +14,7 @@ import { parsePropRules, propTextsOf, type PropRulesTexts } from './propRulesTex
 const DEFAULTS: PropRulesTexts = {
   propOpenRisk: '', propFloating: '', propBasis: 'balance_sod',
   dailyDd: '', dailyBasis: 'equity_sod', totalDd: '', totalMode: 'static', phase: 'none', target: '', minDays: '',
+  worstDd: '', safety: '1.50', chanceAgain: 0, allowedSetups: null,
 }
 const typed = (overrides: Partial<PropRulesTexts>) => parsePropRules({ ...DEFAULTS, ...overrides })
 
@@ -24,6 +25,7 @@ describe('the stored prop rules as text', () => {
       prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 1, prop_basis: 'equity_now' as const,
       prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'balance_sod' as const, prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'trailing' as const,
       prop_phase: 'funded' as const, prop_target_bp: 1_000, prop_min_trading_days: 5,
+      strategy_max_dd_r_hundredths: 1_100, survival_safety_hundredths: 150, prop_chance_again: 0 as const, allowed_setups: ['SP2L'],
     }
     expect(parsePropRules(propTextsOf(fenefx))).toEqual({ ok: true, settings: fenefx })
   })

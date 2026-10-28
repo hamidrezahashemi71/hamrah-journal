@@ -22,9 +22,14 @@ export interface PlanGateAnswer {
    * cost included, by the row's own rule — is within the row's cap; null when the row is not that, or no size is.
    */
   readonly lots_at_cap_hundredths: number | null
+  /**
+   * **The setup lock** (SURVIVE-1 §3, D-781): the plan's setup is off the account's list — a row of its own beside
+   * S1–S6, never one of them, so it can never make a plan unsendable (C7): it warns, and nothing reads it to refuse.
+   */
+  readonly setup_outside: boolean
 }
 
-export function planGates(facts: PlanGateFacts): PlanGateAnswer {
+export function planGates(facts: PlanGateFacts, setupOutside = false): PlanGateAnswer {
   // The send-moment fields, as the row functions take one shape: none of S1–S6 reads them.
   const full: SendFacts = { ...facts, live: [], heartbeat: null, login: null, switchOn: false, tokenSet: false }
   const risk = planRiskMinor(full)
@@ -35,6 +40,7 @@ export function planGates(facts: PlanGateFacts): PlanGateAnswer {
     rows,
     risk_minor: known,
     lots_at_cap_hundredths: s3row?.reason.key === 'risk-above' ? lotsAtCap(full, s3row.reason.cap_minor) : null,
+    setup_outside: setupOutside,
   }
 }
 

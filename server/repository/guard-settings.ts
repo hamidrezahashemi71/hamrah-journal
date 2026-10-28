@@ -26,7 +26,7 @@ import type { Db } from '../db/connection.ts'
  * **Three forms, three statements** (D-668, D-679): the account editor writes the thresholds, «قوانین روز» the day's
  * rules and «قوانین پراپ» the prop firm's, each naming only its own columns — so a save of one never writes back a copy
  * of another's it read earlier.
- * `end_moods` is a JSON array in the table (0041) and an array everywhere above this file.
+ * `end_moods` (0041) and `allowed_setups` (0046, null or an array) are JSON in the table and arrays everywhere above this file.
  */
 
 const THRESHOLD_COLUMNS = [
@@ -39,6 +39,7 @@ const PROP_RULE_COLUMNS = [
   'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis',
   'prop_daily_dd_max_bp', 'prop_daily_dd_basis', 'prop_total_dd_max_bp', 'prop_total_dd_mode',
   'prop_phase', 'prop_target_bp', 'prop_min_trading_days',
+  'strategy_max_dd_r_hundredths', 'survival_safety_hundredths', 'prop_chance_again', 'allowed_setups',
 ] as const
 /** 0044 (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
 const EXEC_RULE_COLUMNS = ['executor_enabled', 'stale_plans'] as const
@@ -46,14 +47,21 @@ const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COL
 const SETTINGS = ALL_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${SETTINGS}, updated_at`
 
-/** A row as the table gives it, `end_moods` read back into the array it was written from. */
+/** The columns held as JSON text in the table and as arrays above it. */
+const JSON_COLUMNS = ['end_moods', 'allowed_setups'] as const
+
+/** A row as the table gives it, each JSON column read back into the array it was written from (a NULL stays null). */
 function fromTable(row: Record<string, unknown>): Record<string, unknown> {
-  return typeof row.end_moods === 'string' ? { ...row, end_moods: JSON.parse(row.end_moods) as unknown } : row
+  const read = JSON_COLUMNS.flatMap((column): [string, unknown][] => { const text = row[column]; return typeof text === 'string' ? [[column, JSON.parse(text) as unknown]] : [] })
+  return { ...row, ...Object.fromEntries(read) }
 }
 
-/** A row as the table takes it: `end_moods` as its JSON text. */
-const toTable = <T extends { readonly end_moods?: readonly string[] }>(row: T): Record<string, unknown> =>
-  row.end_moods === undefined ? row : { ...row, end_moods: JSON.stringify(row.end_moods) }
+/** A row as the table takes it: each JSON column as its text; an absent or null one is left as it is. */
+function toTable(row: object): Record<string, unknown> {
+  const values = row as Record<string, unknown>
+  const written = JSON_COLUMNS.flatMap((column): [string, string][] => { const value = values[column]; return Array.isArray(value) ? [[column, JSON.stringify(value)]] : [] })
+  return { ...values, ...Object.fromEntries(written) }
+}
 
 /** The thresholds an account is guarded by: its row, or the defaults when it has none. */
 export function getGuardSettings(db: Db, accountId: string): GuardSettings {

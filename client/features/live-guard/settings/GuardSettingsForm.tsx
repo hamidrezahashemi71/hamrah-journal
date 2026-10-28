@@ -5,7 +5,7 @@ import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { Button, Field, StepperInput, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
-import { readGuardSettings, saveGuardSettings } from '../api.ts'
+import { announceRulesChanged, readGuardSettings, saveGuardSettings } from '../api.ts'
 import { LIVE_GUARD_WORDS } from '../locale/index.ts'
 import { SuggestionButtons } from '../../day-context/SuggestionButtons.tsx'
 import { maskClock } from './clockMask.ts'
@@ -62,6 +62,7 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
     setState({ phase: 'saving' })
     try {
       await saveGuardSettings(accountId, parsed.settings)
+      announceRulesChanged() // SURVIVE-1: the budget, the adds and the day end are in «سازگاری قوانین»
       onSaved()
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.

@@ -1,9 +1,13 @@
 import { brokerDayOfUnix, brokerMidnight, DAY_SECONDS } from '../../shared/broker-day.ts'
 import type { Card } from '../../shared/schemas/card.ts'
+import { numberOfTicket } from '../../shared/live-guard/facts.ts'
 import { tradeStamps, type StampInput, type TradeStamps } from '../../shared/trade-stamps/stamps.ts'
 import type { Db } from '../db/connection.ts'
 import { isTrade } from '../domain/day-review/input.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { getGuardSettings } from '../repository/guard-settings.ts'
+import { listLegsOfPositions } from '../repository/pyramid-facts.ts'
+import { listAllSetups } from '../repository/setups.ts'
 import { listCardsInDays, listTicketedCards } from '../repository/card-batch.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
 import { listDayMoodsIn } from '../repository/day-moods.ts'
@@ -38,6 +42,10 @@ export function readStampInput(db: Db, accountId: string, day: string): StampInp
   const settlingOfTrades = listSettlingCards(db, accountId, trades.map((card) => card.id))
   const settling = byId([...window.filter((card) => card.settles_card_id !== null), ...settlingOfTrades])
   const login = getAccount(db, accountId)?.mt5_account_number ?? null
+  // SURVIVE-1: each leg's frozen «فردا» by its position, and the account's setup list — one read each (D-779, D-781).
+  const positions = named(trades.map((card) => card.mt5_position_ticket))
+  const legs = listLegsOfPositions(db, accountId, positions.map((ticket) => Number(numberOfTicket(ticket))))
+  const allowed = getGuardSettings(db, accountId).allowed_setups
 
   return {
     trades,
@@ -46,6 +54,8 @@ export function readStampInput(db: Db, accountId: string, day: string): StampInp
     moods: listDayMoodsIn(db, accountId, [shift(day, -1), day]),
     offsets: login === null ? [] : listOffsetsFor(db, accountId, login),
     executorPositions: listExecutorPositions(db, accountId), // «از پلن / دستی» (EXEC-1, D-710)
+    survive: new Map(legs.map((leg) => [`POSITION:${String(leg.position_id)}`, leg.survive_state])),
+    ...(allowed === null ? {} : { setupLock: { allowed, names: new Map(listAllSetups(db).map((setup) => [setup.id, setup.name])) } }),
   }
 }
 

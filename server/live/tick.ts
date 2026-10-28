@@ -10,6 +10,7 @@ import { splitDay } from '../../shared/live-guard/split-day.ts'
 import type { ReaderState } from '../../shared/live-guard/notify/plan-pushes.ts'
 import { sizingStatusOf } from '../../shared/live-guard/sizing-status.ts'
 import { budgetStatusOf, type GuardStatus } from '../../shared/live-guard/status.ts'
+import { frozenState } from '../../shared/survive/tomorrow.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { sideOfDeal } from '../../shared/schemas/deal.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
@@ -105,7 +106,6 @@ export function createGuard(deps: GuardDeps): Guard {
   const recording = createRecording({
     db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
   })
-
   const keepMoves = createLevelMoveLook({
     db: deps.db, newId: deps.newId, ...(deps.afterWrite === undefined ? {} : { afterWrite: deps.afterWrite }), ...(deps.report === undefined ? {} : { report: deps.report }),
   })
@@ -208,7 +208,7 @@ export function createGuard(deps: GuardDeps): Guard {
         if (recordAlert(deps.db, event)) stored.push(event)
       }
       for (const leg of evaluation.pyramids?.fresh ?? []) {
-        recordLeg(deps.db, { account_id: account.id, broker_day, ...rowOf(leg), broker_time, occurred_at: at })
+        recordLeg(deps.db, { account_id: account.id, broker_day, ...rowOf(leg), broker_time, occurred_at: at, survive_state: frozenState(evaluation.survive) })
       }
       // H-PYR-1b: on a day the lock holds, how far the day's P/L went after it — a reading that exists nowhere later.
       const lock = [...fired, ...evaluation.alerts].find((alert) => alert.rule === 'R13')
@@ -226,8 +226,7 @@ export function createGuard(deps: GuardDeps): Guard {
       unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, scale_differs: evaluation.scaleDiffers, no_recorder: evaluation.noRecorder,
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
-      prop: evaluation.prop,
-      prop_drawdown: evaluation.propDrawdown,
+      prop: evaluation.prop, prop_drawdown: evaluation.propDrawdown, survive: evaluation.survive,
       trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
       recorded_at: recording.recordedAt(),
       moves_at: keepMoves.movesAt(),

@@ -18,6 +18,9 @@ const words: Words<typeof en> = {
   mood: (name: string) => `حال: ${name}`,
   // APPROVED with the EXEC-1 plan, 2026-10-23 (FARSI_COPY_REVIEW §82).
   entrySource: { PLAN_EXECUTOR: 'از پلن', MANUAL: 'دستی' },
+  // SURVIVE-1 — FARSI_COPY_REVIEW §89, PROPOSED: his brief's «فردا: بله/در خطر», and «ستاپ خارج از فهرست».
+  tomorrow: { yes: 'فردا: بله', at_risk: 'فردا: در خطر', no: 'فردا: نه', unknown: 'فردا: نامشخص' },
+  setupOutside: 'ستاپ خارج از فهرست',
 }
 
 export default words

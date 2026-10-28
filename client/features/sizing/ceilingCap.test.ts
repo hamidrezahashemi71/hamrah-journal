@@ -87,3 +87,33 @@ describe('a ceiling that leaves no room, or whose room is unknown', () => {
     expect(ask().ceiling_cap).toBeUndefined()
   })
 })
+
+/**
+ * **R32, the fourth cap** (SURVIVE-1, D-777): the survival risk per trade in money of the day's start balance. His
+ * account's figures, on this one: 0.73 % of 100,000.00 is 730.00 — 0.73 lot at a 10.00 stop.
+ *
+ * Red-proofs, each against this file alone: R32 left out of the caps; its room said as "full" when it holds no lot;
+ * the early return kept for an account with R32 and no ceiling — each turned a case below red.
+ */
+describe('R32, the survival cap', () => {
+  const R32 = { bp: 73, dd_r_hundredths: 1_100, safety_hundredths: 150, total_bp: 1_200, room_minor: 73_000 }
+  const withSurvival = (survival: typeof R32 | null) =>
+    ({ sizing: { per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {}, survival } })
+
+  it('binds and names itself when it is the tightest — with no ceiling set at all', () => {
+    expect(ask(withSurvival(R32))).toMatchObject({
+      blocked: [],
+      size: { state: 'sized', volume_lots_hundredths: 73, risk_minor: 73_000 },
+      ceiling_cap: { binding: { key: 'survival', room_minor: 73_000, volume_lots_hundredths: 73 }, unknown: [], full: [] },
+    })
+  })
+
+  it('gives way to a ceiling with less room, and is never "full"', () => {
+    expect(ask({ ...withSurvival(R32), propDrawdown: drawdownOf(30_000, null) }).ceiling_cap?.binding).toMatchObject({ key: 'daily-dd', volume_lots_hundredths: 30 })
+    expect(ask(withSurvival({ ...R32, room_minor: 500 }))).toMatchObject({ blocked: [], ceiling_cap: { binding: { key: 'survival', volume_lots_hundredths: 0 }, full: [] } })
+  })
+
+  it('says nothing while R32 is off', () => {
+    expect(ask(withSurvival(null)).ceiling_cap).toBeUndefined()
+  })
+})

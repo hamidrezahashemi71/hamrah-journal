@@ -20,6 +20,8 @@ import { listRecordedFrom } from '../repository/recorded-cards.ts'
 import { listScenarioMembers } from '../repository/scenario-groups.ts'
 import { listSettledCards, listSettlingCards } from '../repository/settling-cards.ts'
 import { listAllSetups } from '../repository/setups.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { openFindings, ruleFindings } from '../../shared/survive/consistency.ts'
 import { readStampInput } from './trade-stamps-input.ts'
 
 const ids = (cards: readonly Card[]): string[] => cards.map((card) => card.id)
@@ -46,6 +48,8 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
   const recorded = listRecordedFrom(db, accountId, ids(plans))
   const linkedPlans = listSettledCards(db, accountId, named(trades.map((trade) => trade.from_plan_card_id)))
   const pyramids = new Set(named(trades.map((trade) => trade.pyramid_id)))
+  const account = getAccount(db, accountId)
+  const settings = getGuardSettings(db, accountId)
 
   return {
     day,
@@ -63,7 +67,7 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     aiSources: listAllAiSources(db),
     alerts: listAlertsOfBrokerDay(db, accountId, day),
     lock: getLockDay(db, accountId, day),
-    settings: getGuardSettings(db, accountId),
+    settings,
     contexts: listDayContexts(db, accountId, day),
     moods: listDayMoods(db, accountId, day),
     news,
@@ -71,5 +75,7 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     stamps: readStampInput(db, accountId, day),
     dayEnd: getDayEnd(db, accountId, day), // GREEN-3: the tab's day, as `day_moods` is keyed
     sweeps: listClosingSweepsOfCards(db, ids(plans)), // PLAN-SWEEP: what the next morning decided of these plans
+    // SURVIVE-1: «سازگاری قوانین» as Settings stand at this read — open findings only, (f) is information (D-780).
+    ...(account === null ? {} : { ruleFindings: openFindings(ruleFindings(account, settings)).map((finding) => finding.key) }),
   }
 }

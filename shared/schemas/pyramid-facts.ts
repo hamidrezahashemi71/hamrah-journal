@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { BrokerTimeSchema, IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
+import { SurviveStateSchema } from './survive.ts'
 
 /**
  * **What the live guard keeps of a pyramid's legs and of a profit-lock day** (`pyramid_legs`, `profit_lock_days`,
@@ -30,6 +31,11 @@ export const PyramidLegSchema = z.strictObject({
   risk_minor: MinorAmountSchema.nonnegative(),
   broker_time: BrokerTimeSchema,
   occurred_at: IsoInstantSchema,
+  /**
+   * SURVIVE-1 (0046, D-779): "do I trade tomorrow?" as the tick that first saw this leg answered it, the leg already in
+   * the worst case. Null is "not recorded" — a leg seen before 0046, or a backup from before it — never read as `yes`.
+   */
+  survive_state: SurviveStateSchema.nullable().default(null),
 })
 
 /** A broker day the profit lock began on: the day's P/L at the trigger, its peak since, and the last the guard saw. */

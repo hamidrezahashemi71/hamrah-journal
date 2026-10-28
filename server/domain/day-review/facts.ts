@@ -7,6 +7,7 @@ import type { DayReviewInput } from './input.ts'
 import { planFacts } from './plans.ts'
 import { processFacts, timeFacts } from './process.ts'
 import { ceilingFacts, propFacts, riskFacts } from './risk.ts'
+import { surviveFact } from './survive.ts'
 import { tradeFacts } from './trades.ts'
 
 /**
@@ -44,6 +45,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     // EXEC-1 (D-710): «ورود از پلن: n از m · دستی: k», and what the next morning's sweep decided of the day's plans.
     entries: entrySourceFacts(input),
     sweep: sweepFacts(input),
+    // SURVIVE-1 (D-780): «فردا» at each entry as the guard froze it, and «قوانین» as Settings stood at the review.
+    survive: surviveFact(input),
   }
 }
 
@@ -61,12 +64,15 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  *   is unknown while the recorder is off, and neither is an edit of the day.
  * - each trade's `moves` (STOP-HIST-1) — the recorder's lines of a stop he moved, kept as the live guard reads them and
  *   by the owner's backfill: one arriving after the review is MetaTrader's record reaching the journal, not his edit.
+ * - `rule_findings` (SURVIVE-1) — his Settings as they are now, not his day, exactly as `time` is.
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   if (stored.facts_version === DAY_FACTS_VERSION) return canonical(stored) !== canonical(now)
+  // v11's `survive` (SURVIVE-1) no older snapshot held: read away — a leg state is frozen, but an older review never saw it.
+  if (stored.facts_version === 10) return canonical(stored) !== canonical({ ...now, facts_version: 10, survive: undefined })
   // v10's `entries` and `sweep` (EXEC-1) no older snapshot held: read away — a plan swept the next morning does not mark
   // the review of its day changed, nor does a fill the ledger learns of later.
-  if (stored.facts_version === 9) return canonical(stored) !== canonical({ ...now, facts_version: 9, entries: undefined, sweep: undefined })
+  if (stored.facts_version === 9) return canonical(stored) !== canonical({ ...now, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined })
   // An older snapshot is compared with what its version held — so a new version alone never marks every reviewed day
   // as changed. Every older version is read against `now` as v8 held it (GREEN-3): no missed setups, exits or day end,
   // and a plan he has marked missed since reads `open`, as it did then.
@@ -104,10 +110,11 @@ function asV8(now: DayFacts): Readonly<Record<string, unknown>> {
     day_end: undefined,
     entries: undefined, // v10
     sweep: undefined,
+    survive: undefined, // v11
   }
 }
 
-const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves'])
+const NOT_AN_EDIT: ReadonlySet<string> = new Set(['name', 'time', 'in_window', 'news', 'moves', 'rule_findings'])
 
 /** JSON with every object's keys in one order, so two equal facts are one string whatever order they were built in. */
 function canonical(value: unknown): string {

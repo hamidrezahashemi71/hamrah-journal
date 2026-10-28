@@ -4,6 +4,7 @@ import type { PropFigures } from './prop.ts'
 import type { PropDrawdown } from './prop-drawdown.ts'
 import type { ReaderState } from './notify/plan-pushes.ts'
 import type { SizingStatus } from './sizing-status.ts'
+import type { SurviveFacts } from '../survive/tomorrow.ts'
 
 /** The daily risk budget as the day view shows it (5L-B1, `budget.ts`). */
 export interface BudgetStatus {
@@ -79,6 +80,12 @@ export type GuardStatus =
        * older server sent, which is "not measured" too.
        */
       readonly prop_drawdown?: PropDrawdown | null
+      /**
+       * «فردا معامله می‌کنم؟»'s rows as this judging measured them (SURVIVE-1, `shared/survive/tomorrow.ts`) — the strip
+       * and the sizing panel judge them with `tomorrowAnswer`. Null when the day was not measured; absent from an older
+       * server's status, which is "not measured" too.
+       */
+      readonly survive?: SurviveFacts | null
       /**
        * The day's trades against his most (GREEN-2, Q2) — positions, as R6 counts them (`positions-today.ts`). Null
        * when no most is set, or today's deals were not read.

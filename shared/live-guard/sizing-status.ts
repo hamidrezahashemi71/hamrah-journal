@@ -4,6 +4,7 @@ import { lockStops, perTradeRiskMinor, referenceCommissions, type CommissionRefe
 import type { Evaluation } from './evaluate.ts'
 import type { GuardFacts } from './facts.ts'
 import { earlierLegs, positionIdOf } from './pyramid-view.ts'
+import { survivalRiskBp, survivalRiskMinor } from '../survive/survival-risk.ts'
 
 /**
  * **What the sizing panel needs beyond the budget line** (5L-B2; Addendum B §6) — worked on the server from the same
@@ -19,6 +20,9 @@ import { earlierLegs, positionIdOf } from './pyramid-view.ts'
  *   the deals do not say which pyramid an open position belongs to — nothing is guessed.
  * - `lock_stops` — while the profit lock holds: per open position, the stop that would secure the lock's level. Null
  *   when the lock is not active, or what the stops secure is not known.
+ * - `survival` (SURVIVE-1, D-777) — R32: the survival risk per trade, the three figures it is worked from, and its money
+ *   of the day's start balance — the sizing panel's fourth cap. Null while R32 is off.
+ * - `allowed_setups` (SURVIVE-1 §3, D-781) — the account's setup list, for the panel's warning; null is any setup.
  */
 export interface SizingStatus {
   readonly per_trade_minor: number | null
@@ -36,6 +40,26 @@ export interface SizingStatus {
   readonly lock_stops: readonly { readonly ticket: string; readonly symbol: string; readonly price_scale: number; readonly stop_scaled: number }[] | null
   /** Per symbol, what its newest opening deal paid — the commission the lots reserve. A symbol never traded has none. */
   readonly commissions: Readonly<Record<string, CommissionReference>>
+  /** Absent from an older server's status, which is "off" too. */
+  readonly survival?: SurvivalCap | null
+  readonly allowed_setups?: readonly string[] | null
+}
+
+export interface SurvivalCap {
+  readonly bp: number
+  readonly dd_r_hundredths: number
+  readonly safety_hundredths: number
+  readonly total_bp: number
+  /** The survival risk in money, of the day's start balance — as the per-trade risk is (`riskBudgetMinor`). */
+  readonly room_minor: number
+}
+
+/** R32 of these settings, against the day's start balance. Null while R32 is off. */
+export function survivalCapOf(settings: GuardFacts['settings'], balanceAtDayStartMinor: number): SurvivalCap | null {
+  const { prop_total_dd_max_bp: total, strategy_max_dd_r_hundredths: dd, survival_safety_hundredths: safety } = settings
+  const bp = survivalRiskBp(total, dd, safety)
+  if (bp === null || total === null || dd === null) return null
+  return { bp, dd_r_hundredths: dd, safety_hundredths: safety, total_bp: total, room_minor: survivalRiskMinor(bp, balanceAtDayStartMinor) }
 }
 
 /** B6's test: the stop at the entry or beyond it. Two prices compared — no instrument needed. A stopless leg is not. */
@@ -84,5 +108,7 @@ export function sizingStatusOf(
       return stop_scaled === undefined ? [] : [{ ticket: position.ticket, symbol: position.symbol, price_scale: position.price_scale, stop_scaled }]
     }),
     commissions: referenceCommissions(history),
+    survival: survivalCapOf(facts.settings, figures.balance_at_day_start_minor),
+    allowed_setups: facts.settings.allowed_setups,
   }
 }

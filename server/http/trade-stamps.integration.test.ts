@@ -6,6 +6,9 @@ import { BY_OWNER } from '../repository/card-revisions.ts'
 import { createCard, listCardsByDay } from '../repository/cards.ts'
 import { addDayMood } from '../repository/day-moods.ts'
 import { deleteCard } from '../repository/deleted-cards.ts'
+import { savePropRules } from '../repository/guard-settings.ts'
+import { recordLeg } from '../repository/pyramid-facts.ts'
+import { DEFAULT_PROP_RULES } from '../../shared/schemas/guard-settings.ts'
 import { makeAccount, makeCardOfKind, makeResultCard, makeTradeCard, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
@@ -63,11 +66,38 @@ describe('the day read’s trade stamps', () => {
       has_plan: true, plan_age_min: 6, since_last_loss_min: 5, trade_no: 2, streak_before: ['L'],
       session: 'london', minutes_to_ny_open: 69, entry_mood: 'GREEDY',
       entry_source: null, // EXEC-1: a trade holding no MetaTrader position — not known, never MANUAL
+      alive_tomorrow: null, setup_outside: false, // SURVIVE-1: no leg row for a hand-typed trade, and no setup list
     })
     // A leg is leg 1's position: its number and streak are leg 1's on the broker's 10-17 — the days around leg 1 are
     // read too — while its loss gap is its own fill's.
     expect(stamps[leg2.id]).toMatchObject({ trade_no: 2, streak_before: ['L'], since_last_loss_min: 44, session: 'london' })
     expect(leg1.day).toBe('2026-10-17')
+  })
+
+  /**
+   * SURVIVE-1 (D-779, D-781): «فردا» from the leg row the guard wrote for the trade's position, and the setup list from
+   * the account's prop rules. Red-proofs, each against this file alone: the leg rows read by another account; the list
+   * never read — each turned this case red.
+   */
+  it('takes «فردا» from the guard’s leg row of the position, and the setup lock from the account’s list', () => {
+    const account = createAccount(temp.db, makeAccount())
+    const other = createAccount(temp.db, makeAccount({ id: testId('other'), name: 'Other' }))
+    const leg = (accountId: string, position: number, state: 'yes' | 'at_risk') => recordLeg(temp.db, {
+      account_id: accountId, position_id: position, broker_day: DAY, pyramid_id: `DEAL:${String(position)}`, leg_index: 1, room_before_minor: 20_000,
+      allowed_risk_minor: 7_300, risk_minor: 7_300, broker_time: '2026-10-20T15:00:00', occurred_at: instantOf('2026-10-20T15:00:00'), survive_state: state,
+    })
+    leg(account.id, 385_816_903, 'at_risk')
+    leg(other.id, 385_816_999, 'yes')
+    savePropRules(temp.db, account.id, { ...DEFAULT_PROP_RULES, allowed_setups: ['SP2L'] }, instantOf('2026-10-20T09:00:00'))
+    const trade = (broker: string, over: Partial<Card>): Card =>
+      createCard(temp.db, makeTradeCard(account.id, { day: DAY, mt5_broker_time: broker, occurred_at: instantOf(broker), ...over }), BY_OWNER)
+    const seen = trade('2026-10-20T15:00:00', { mt5_position_ticket: 'POSITION:385816903', setup_id: 'SP2L@1.0' })
+    const elsewhere = trade('2026-10-20T16:00:00', { mt5_position_ticket: 'POSITION:385816999', setup_id: 'NONE' })
+
+    const stamps = dayAttachments(temp.db, account.id, listCardsByDay(temp.db, account.id, DAY)).trade_stamps
+
+    expect(stamps[seen.id]).toMatchObject({ alive_tomorrow: 'at_risk', setup_outside: false })
+    expect(stamps[elsewhere.id]).toMatchObject({ alive_tomorrow: null, setup_outside: true })
   })
 
   it('reads nothing for a day with no trade', () => {

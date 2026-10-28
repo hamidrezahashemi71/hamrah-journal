@@ -32,7 +32,7 @@ const words = {
     'total-dd-full': 'An entry is not possible within the prop total drawdown.',
   },
   /** PROP-2, §80: the cap that binds among the open-risk limit and the firm's two ceilings — named, with its room. */
-  capName: { 'open-risk': 'open-risk limit', 'daily-dd': 'prop daily drawdown', 'total-dd': 'prop total drawdown' },
+  capName: { 'open-risk': 'open-risk limit', 'daily-dd': 'prop daily drawdown', 'total-dd': 'prop total drawdown', survival: 'survival risk' },
   bindingCap: (name: string, room: string): ReactNode => `Binding cap: ${name} — ${room} left`,
   bindingCapLots: (name: string, room: string, lots: string): ReactNode => `Binding cap: ${name} — ${room} left — at most ${lots} lot`,
   capUnknown: (names: string): ReactNode => `Not capped by the ${names}: its room is unknown.`,

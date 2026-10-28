@@ -24,6 +24,7 @@ import { r27OpenRisk, r28FloatingLoss } from './r27-r28-prop.ts'
 import { r29MoodGate } from './r29-mood-gate.ts'
 import { r30DailyDrawdown, r31TotalDrawdown } from './r30-r31-prop-drawdown.ts'
 import type { GuardRule } from './rule.ts'
+import { surviveFacts, type SurviveFacts } from '../survive/tomorrow.ts'
 
 /**
  * **The live guard's one evaluator** (5L-A, spec §2: "one tested source of truth"). Pure: facts in, alerts out.
@@ -59,6 +60,8 @@ export interface Evaluation {
   readonly prop: PropFigures | null
   /** The prop firm's daily and total drawdown (`prop-drawdown.ts`), for the strip and the sizing cap. */
   readonly propDrawdown: PropDrawdown | null
+  /** «فردا معامله می‌کنم؟»'s rows (SURVIVE-1, `shared/survive/tomorrow.ts`) — the strip's line and each new leg's frozen state. */
+  readonly survive: SurviveFacts | null
 }
 
 /**
@@ -83,5 +86,6 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
     else if (verdict === 'no-recorder') noRecorder.push(rule.id)
     else alerts.push(...verdict)
   }
-  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids, prop, propDrawdown }
+  const survive = surviveFacts({ budget, propDrawdown, dailyLossBp: facts.limits.daily_loss_max_bp, chanceAgain: facts.settings.prop_chance_again })
+  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids, prop, propDrawdown, survive }
 }

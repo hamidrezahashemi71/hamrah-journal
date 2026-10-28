@@ -3,6 +3,7 @@ import { Hono } from 'hono'
 import { z } from 'zod'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import { ruleFindings } from '../../shared/survive/consistency.ts'
 import { DayRulesSchema, ExecRulesSchema, GuardThresholdsSchema, PropRulesSchema } from '../../shared/schemas/guard-settings.ts'
 import { NewsValueIdSchema } from '../../shared/schemas/news-ignore.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
@@ -30,15 +31,18 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
     /** The alerts of one of his day tabs, oldest first, beside what the guard is doing now. */
     .get('/accounts/:id/alerts', zValidator('query', z.strictObject({ day: LocalDaySchema })), (c) => {
       const id = c.req.param('id')
-      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      const account = getAccount(db, id)
+      if (account === null) return c.json({ error: 'not found' } as const, 404)
       const { day } = c.req.valid('query')
       // `pushes`: what became of each level-2 and level-3 alert on its way to his phone (0019). A level-1 alert has none.
       // `telegram`: the same for Telegram (0032), and `ignored_news` the releases he marked «نادیده» (5L-D).
       // `telegram_skips` the alerts the gate held back, and `muted_today` the lines he muted for their broker day (FIELD-1C).
+      // `rule_findings`: his rules against his prop's, worked from Settings at this read (SURVIVE-1, D-782) — never an
+      // alert row, never sent anywhere, so the strip's line goes the moment a save fixes the field.
       return c.json({
         alerts: listAlertsOfDay(db, id, day), pushes: listPushesOfDay(db, id, day), telegram: listTelegramSendsOfDay(db, id, day),
         telegram_skips: listTelegramSkipsOfDay(db, id, day), muted_today: listMutedTodayOfDay(db, id, day),
-        ignored_news: listIgnoredNews(db, id), guard: status(),
+        ignored_news: listIgnoredNews(db, id), guard: status(), rule_findings: ruleFindings(account, getGuardSettings(db, id)),
       })
     })
     /**

@@ -16,6 +16,7 @@ import type { ScenarioMember } from '../../../shared/schemas/scenario.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { StampInput } from '../../../shared/trade-stamps/stamps.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
+import type { FindingKey } from '../../../shared/schemas/survive.ts'
 
 /**
  * **Everything a day's facts are computed from — read by the repository, handed in whole** (D-541). The functions in
@@ -63,6 +64,8 @@ export interface DayReviewInput {
   readonly dayEnd: DayEnd | null
   /** What the next morning's sweep decided of the day's plans (PLAN-SWEEP, `plan_sweeps`); absent is none. */
   readonly sweeps?: readonly PlanSweep[]
+  /** «سازگاری قوانین»'s open findings, from Settings at the read (SURVIVE-1, D-780); absent is not read — never "none". */
+  readonly ruleFindings?: readonly FindingKey[]
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

@@ -22,17 +22,26 @@ export interface PropRulesTexts {
   phase: PropPhase | 'none'
   target: string
   minDays: string
+  /** R32 (SURVIVE-1): the strategy's worst drawdown in R and the safety factor — both decimals with two places. */
+  worstDd: string
+  safety: string
+  /** Whether a breach of the total limit leaves a second chance — a choice. */
+  chanceAgain: 0 | 1
+  /** The setup names this account trades; null is any — chosen from the setups, never typed. */
+  allowedSetups: readonly string[] | null
 }
 
 /** The boxes — every setting that is typed rather than chosen. */
-export type PropBox = 'propOpenRisk' | 'propFloating' | 'dailyDd' | 'totalDd' | 'target' | 'minDays'
+export type PropBox = 'propOpenRisk' | 'propFloating' | 'dailyDd' | 'totalDd' | 'target' | 'minDays' | 'worstDd' | 'safety'
 
 export type PropRulesRefusals = Partial<Record<PropBox, true>>
 
 /** `settings`, as the account editor's parse names its own — PROP-1's cases moved here word for word (D-679). */
 export type PropRulesParse = { ok: true; settings: PropRules } | { ok: false; refused: PropRulesRefusals }
 
-type Typed = 'prop_open_risk_max_bp' | 'prop_floating_loss_max_bp' | 'prop_daily_dd_max_bp' | 'prop_total_dd_max_bp' | 'prop_target_bp' | 'prop_min_trading_days'
+type Typed =
+  | 'prop_open_risk_max_bp' | 'prop_floating_loss_max_bp' | 'prop_daily_dd_max_bp' | 'prop_total_dd_max_bp' | 'prop_target_bp' | 'prop_min_trading_days'
+  | 'strategy_max_dd_r_hundredths' | 'survival_safety_hundredths'
 
 const BOX_OF: Record<Typed, PropBox> = {
   prop_open_risk_max_bp: 'propOpenRisk',
@@ -41,6 +50,8 @@ const BOX_OF: Record<Typed, PropBox> = {
   prop_total_dd_max_bp: 'totalDd',
   prop_target_bp: 'target',
   prop_min_trading_days: 'minDays',
+  strategy_max_dd_r_hundredths: 'worstDd',
+  survival_safety_hundredths: 'safety',
 }
 
 /** The step buttons of each box (UX-3 item 2): the schema's own bounds, as the account editor's boxes have. */
@@ -51,7 +62,14 @@ export const PROP_STEP_OF: Record<PropBox, StepSpec> = {
   totalDd: stepOf('prop_total_dd_max_bp', 'percent'),
   target: stepOf('prop_target_bp', 'percent'),
   minDays: stepOf('prop_min_trading_days', 'whole'),
+  // Hundredths step as basis points do: 0.01 a press, so 'percent' is the same arithmetic for R and for the factor.
+  worstDd: stepOf('strategy_max_dd_r_hundredths', 'percent'),
+  safety: stepOf('survival_safety_hundredths', 'percent'),
 }
+
+/** A count of hundredths is shown and read exactly as basis points are — two places, no float (rule 1). */
+const hundredthsOf = percentOf
+const readHundredths = readPercent
 
 export function propTextsOf(rules: PropRules): PropRulesTexts {
   return {
@@ -65,6 +83,10 @@ export function propTextsOf(rules: PropRules): PropRulesTexts {
     phase: rules.prop_phase ?? 'none',
     target: percentOf(rules.prop_target_bp),
     minDays: countOf(rules.prop_min_trading_days),
+    worstDd: hundredthsOf(rules.strategy_max_dd_r_hundredths),
+    safety: hundredthsOf(rules.survival_safety_hundredths),
+    chanceAgain: rules.prop_chance_again,
+    allowedSetups: rules.allowed_setups,
   }
 }
 
@@ -76,6 +98,8 @@ export function parsePropRules(texts: PropRulesTexts): PropRulesParse {
     prop_total_dd_max_bp: readPercent(texts.totalDd),
     prop_target_bp: readPercent(texts.target),
     prop_min_trading_days: readWhole(texts.minDays),
+    strategy_max_dd_r_hundredths: readHundredths(texts.worstDd),
+    survival_safety_hundredths: readHundredths(texts.safety),
   }
   // Every refusal is collected, so a form with two bad boxes marks both.
   const refused: PropRulesRefusals = {}
@@ -86,6 +110,8 @@ export function parsePropRules(texts: PropRulesTexts): PropRulesParse {
     ...Object.fromEntries(typed.map((field) => [field, read[field] ?? null])),
     prop_basis: texts.propBasis, prop_daily_dd_basis: texts.dailyBasis, prop_total_dd_mode: texts.totalMode,
     prop_phase: texts.phase === 'none' ? null : texts.phase,
+    prop_chance_again: texts.chanceAgain,
+    allowed_setups: texts.allowedSetups === null ? null : [...texts.allowedSetups],
   })
   if (!checked.success) {
     for (const issue of checked.error.issues) {

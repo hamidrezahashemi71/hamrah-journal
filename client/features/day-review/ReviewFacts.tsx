@@ -11,6 +11,7 @@ import { clockTimeSeconds } from '../cards/time.ts'
 import { clockOf, historyLine } from '../day-context/history.ts'
 import { DAY_CONTEXT_WORDS } from '../day-context/locale/index.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
+import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 import { ReviewClose } from './close/ReviewClose.tsx'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
@@ -29,6 +30,7 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
   const tags = useWords(REVIEW_WORDS)
   const contexts = useWords(DAY_CONTEXT_WORDS).context
   const moods = useWords(DAY_MOOD_WORDS).names
+  const survive = useWords(SURVIVE_WORDS).review
   const { trades, process, risk, plans, time } = facts
   const money = (minor: number | null): ReactNode => (minor === null ? words.notMeasured : <Money minor={minor} currency={currency} />)
   const of = (count: number): ReactNode => words.of(count, process.n)
@@ -138,6 +140,18 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
       )}
       {'sweep' in facts && facts.sweep.withdrawn_n + facts.sweep.missed_n > 0 && (
         <Row label={words.sweep} name="sweep">{words.sweepLine(facts.sweep.withdrawn_n, facts.sweep.missed_n)}</Row>
+      )}
+      {/* v11 (SURVIVE-1): «فردا» at the day's entries as the guard froze it, and «قوانین» as Settings stood at the review. */}
+      {'survive' in facts && facts.survive.entries.n > 0 && (
+        <Row label={survive.tomorrow} name="survive">
+          {survive.tomorrowLine(String(facts.survive.entries.yes_n), String(facts.survive.entries.at_risk_n), String(facts.survive.entries.no_n),
+            String(facts.survive.entries.unknown_n), String(facts.survive.entries.unrecorded_n))}
+        </Row>
+      )}
+      {'survive' in facts && (
+        <Row label={survive.rules} name="rules">
+          {facts.survive.rule_findings === null ? survive.rulesUnread : facts.survive.rule_findings.length === 0 ? survive.rulesClean : survive.rulesOpen(String(facts.survive.rule_findings.length))}
+        </Row>
       )}
 
       {plans.n > 0 && <Row label={words.plans}>{words.plansLine(plans.n, plans.filled_n, plans.not_taken_n, plans.closed_n, plans.open_n)}</Row>}

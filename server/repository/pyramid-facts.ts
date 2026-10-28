@@ -10,8 +10,8 @@ import type { Db } from '../db/connection.ts'
  * never rewritten, its peak only rises, and its last figure is the newest. Instants arrive as arguments.
  */
 
-const LEG_COLUMNS = 'account_id, position_id, broker_day, pyramid_id, leg_index, room_before_minor, allowed_risk_minor, risk_minor, broker_time, occurred_at'
-const LEG_VALUES = '@account_id, @position_id, @broker_day, @pyramid_id, @leg_index, @room_before_minor, @allowed_risk_minor, @risk_minor, @broker_time, @occurred_at'
+const LEG_COLUMNS = 'account_id, position_id, broker_day, pyramid_id, leg_index, room_before_minor, allowed_risk_minor, risk_minor, broker_time, occurred_at, survive_state'
+const LEG_VALUES = '@account_id, @position_id, @broker_day, @pyramid_id, @leg_index, @room_before_minor, @allowed_risk_minor, @risk_minor, @broker_time, @occurred_at, @survive_state'
 
 /** True when the leg is new — false when this position already has its row. */
 export function recordLeg(db: Db, leg: PyramidLegRow): boolean {

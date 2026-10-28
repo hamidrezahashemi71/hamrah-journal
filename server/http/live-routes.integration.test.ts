@@ -4,7 +4,7 @@ import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { recordAlert } from '../repository/alert-events.ts'
+import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
 import { listAllGuardSettings } from '../repository/guard-settings.ts'
 import { makeAccount, testId } from '../test-support/fixtures.ts'
@@ -29,6 +29,9 @@ afterEach(() => {
 })
 
 const NOW = new Date('2026-10-12T12:30:00+03:30')
+
+/** `makeAccount` is a PROP account with no prop rule and no day end set: «سازگاری قوانین» names both (SURVIVE-1). */
+const UNSET_PROP = [expect.objectContaining({ key: 'a' }), expect.objectContaining({ key: 'e' })]
 
 function journal(status: GuardStatus = { state: 'off' }) {
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot, now: () => NOW })
@@ -71,13 +74,30 @@ describe('GET /api/live/accounts/:id/alerts', () => {
     openPush(temp.db, { ...unsent, alert_id: yesterday.id })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
     expect(answer.status).toBe(200)
-    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching })
+    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching, rule_findings: UNSET_PROP })
   })
 
   it('answers no alerts and the guard’s state for a quiet day', async () => {
     const { app, account } = journal({ state: 'absent', reason: 'terminal' })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
-    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' } })
+    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' }, rule_findings: UNSET_PROP })
+  })
+
+  /**
+   * SURVIVE-1 §4 (D-782): worked from Settings at the read, so the finding goes on the very next read after the save
+   * that fixes it — no tick, no guard, no alert row. Red-proof: the findings left out of the read.
+   */
+  it('answers «سازگاری قوانین» from Settings as they are at the read', async () => {
+    const { app } = journal()
+    const prop = createAccount(temp.db, makeAccount({ account_type: 'PROP', daily_loss_max_bp: 200, risk_pct_max_bp: 73 }))
+    const read = async () => ((await (await app.request(`/api/live/accounts/${prop.id}/alerts?day=2026-10-12`)).json()) as { rule_findings: { key: string }[] }).rule_findings
+    expect((await read()).map((finding) => finding.key)).toEqual(['a', 'e'])
+
+    const fenefx = { ...DEFAULT_PROP_RULES, prop_daily_dd_max_bp: 500, prop_total_dd_max_bp: 1_200, prop_target_bp: 1_000, prop_min_trading_days: 5 }
+    const saved = await app.request(`/api/live/accounts/${prop.id}/prop-rules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(fenefx) })
+    expect(saved.status).toBe(200)
+    expect((await read()).map((finding) => finding.key)).toEqual(['e'])
+    expect(listAllAlerts(temp.db)).toEqual([])
   })
 
   it('never answers another account’s alerts', async () => {

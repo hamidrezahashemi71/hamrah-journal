@@ -1,0 +1,55 @@
+/*
+ * «سازگاری قوانین» (SURVIVE-1 §4): a framed block at the top of «حساب», one compact row per finding — the title, the
+ * two figures side by side, and the way to the field. No colour: a finding is a setting to fix, and the weight and the
+ * words carry it (D-140); information (f) is quieter than an inconsistency.
+ */
+.banner {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--text-sm);
+}
+
+.row,
+.info {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.row .title {
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+.info .title {
+  color: var(--text-secondary);
+}
+
+.detail,
+.where {
+  color: var(--text-secondary);
+}
+
+.fix {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}

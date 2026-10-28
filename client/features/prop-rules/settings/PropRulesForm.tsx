@@ -6,9 +6,10 @@ import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { Button, Field, Select, StepperInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
-import { readGuardSettings, savePropRules } from '../../live-guard/api.ts'
+import { announceRulesChanged, readGuardSettings, savePropRules } from '../../live-guard/api.ts'
 import { LIVE_GUARD_WORDS } from '../../live-guard/locale/index.ts'
 import settings from '../../settings/Settings.module.css'
+import { SurvivalFields } from '../../survive/SurvivalFields.tsx'
 import { parsePropRules, PROP_STEP_OF, propTextsOf, type PropBox, type PropRulesRefusals, type PropRulesTexts } from './propRulesText.ts'
 import styles from './PropRulesForm.module.css'
 
@@ -26,7 +27,8 @@ type Choice = keyof typeof CHOICES
  * rules — PROP-1's two limits and their basis, the firm's daily and total drawdown with theirs (R30, R31), and the
  * challenge the header tracks. Saved by their own route, so the account editor's thresholds and «قوانین روز» are never
  * written from here, nor these from there. PROP-1's boxes keep their names (`data-guard-setting`). Everything they do
- * is a warning; nothing blocks a save.
+ * is a warning; nothing blocks a save. SURVIVE-1 adds R32, the second chance and the setup list (`SurvivalFields`), and a
+ * save is announced so «سازگاری قوانین» reads again at once (`RULES_CHANGED`).
  */
 export function PropRulesForm({ account }: { account: Account }) {
   const words = useWords(LIVE_GUARD_WORDS).ceiling.settings
@@ -51,6 +53,7 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
     setSaid('saving')
     try {
       await savePropRules(account.id, parsed.settings)
+      announceRulesChanged()
       setSaid('saved')
     } catch {
       // Nothing is cleared. Whatever was typed is still typed.
@@ -94,6 +97,7 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
           {choose('phase', words.phase, words.phaseOptions satisfies Readonly<Record<PropPhase | 'none', string>>)}
           {box('target', words.target, words.targetHint, prop.error, 'decimal')}
           {box('minDays', words.minDays, words.minDaysHint, words.minDaysError, 'numeric')}
+          <SurvivalFields texts={texts} set={set} box={(name, label, hint) => box(name, label, hint, prop.error, 'decimal')} />
         </div>
       </fieldset>
       <div className={settings.inline}>

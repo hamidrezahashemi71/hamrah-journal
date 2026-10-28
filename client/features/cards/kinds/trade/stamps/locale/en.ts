@@ -15,6 +15,9 @@ const words = {
   mood: (name: string) => `mood: ${name}`,
   /** EXEC-1 (D-710) — `FARSI_COPY_REVIEW.md` §82, APPROVED with the EXEC-1 plan (2026-10-23): whether the order that opened it came from a plan. */
   entrySource: { PLAN_EXECUTOR: 'from plan', MANUAL: 'manual' },
+  // SURVIVE-1 (§89, PROPOSED): «فردا» as the guard froze it when the position was first seen, and the setup lock.
+  tomorrow: { yes: 'tomorrow: yes', at_risk: 'tomorrow: at risk', no: 'tomorrow: no', unknown: 'tomorrow: unknown' },
+  setupOutside: 'setup off the list',
 }
 
 export default words

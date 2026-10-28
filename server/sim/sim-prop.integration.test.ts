@@ -58,6 +58,7 @@ describe('a SIM account with the firm’s limits', () => {
     await sim.send('PUT', `/api/live/accounts/${accountId}/prop-rules`, {
       prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod', prop_daily_dd_max_bp: 10, prop_daily_dd_basis: 'balance_sod',
       prop_total_dd_max_bp: null, prop_total_dd_mode: 'static', prop_phase: '1', prop_target_bp: null, prop_min_trading_days: null,
+      strategy_max_dd_r_hundredths: null, survival_safety_hundredths: 150, prop_chance_again: 0, allowed_setups: null, // SURVIVE-1 (0046)
     })
     await sim.send('POST', '/api/sim/clock', { op: 'speed', speed: 30 })
     await sim.send('POST', '/api/sim/clock', { op: 'play' })

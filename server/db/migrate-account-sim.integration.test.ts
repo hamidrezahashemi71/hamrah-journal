@@ -53,10 +53,8 @@ const insertRaw = (overrides: Record<string, unknown>): void => {
 }
 
 describe('0045 on a journal that already exists', () => {
-  it('is the one after 0044, and the last', () => {
-    const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
+  it('is the one after 0044', () => {
     expect(BEFORE.at(-1)).toBe('0044_exec1.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
   })
 
   it('keeps every account — every column, in its place — and every card, and leaves no reference broken', () => {

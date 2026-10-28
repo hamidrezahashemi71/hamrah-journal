@@ -47,6 +47,8 @@ const LIVE_READERS: Readonly<Record<string, string>> = {
   'client/features/sizing/ceilingCap.ts': 'the firm’s ceilings (PROP-2) — sizes a leg in each ceiling’s room as the panel does, and writes nothing',
   'shared/executor/send-gates.ts': 'S3–S5 (EXEC-1) — the plan’s risk with its exit cost, as the panel reserves it, against R4’s cap and the rooms; writes no card',
   'shared/executor/day-gates.ts': 'S4 and E-6 (EXEC-1) — R9’s room left now, against a send or a live order’s risk; writes no card',
+  'shared/survive/tomorrow.ts': '«فردا معامله می‌کنم؟» (SURVIVE-1) — the budget’s worst case against each limit, frozen as a state on the leg row only; writes no card',
+  'shared/survive/consistency.ts': 'finding (d) (SURVIVE-1) — a full pyramid sized by D-411’s formulas in basis points of Settings alone; reads no stop, writes no card',
 }
 
 /** The recorded measure: the stop a card holds, and the functions that turn it into a risk or an R multiple. */

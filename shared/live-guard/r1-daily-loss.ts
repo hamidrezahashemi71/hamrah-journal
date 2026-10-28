@@ -13,9 +13,12 @@ import type { GuardRule } from './rule.ts'
  * Each alert records `deals_until_unix`, the stamp of the newest deal its own read held: R2 judges "after the limit"
  * from that, the broker's clock, and never from the alert's own time (`r2-open-after-limit.ts`).
  */
+/** Where R1's level 2 is reached — what SURVIVE-1's «در خطر» reads for his own limit too (D-778). */
+export const DAILY_LOSS_L2_PCT = 75
+
 const STEPS: readonly { readonly percent: number; readonly level: AlertLevel }[] = [
   { percent: 100, level: 3 },
-  { percent: 75, level: 2 },
+  { percent: DAILY_LOSS_L2_PCT, level: 2 },
   { percent: 50, level: 1 },
 ]
 

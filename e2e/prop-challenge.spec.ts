@@ -15,6 +15,8 @@ import { postCard, todayAndYesterday } from './journal-api.ts'
  * - The header says «Phase 1 · target 10% · reached …% · trading days 0 of 5 · total drawdown 0.0% of 12%» — what is
  *   reached veiled with the balance on a prop account (G8), the rest not — and the breach banner at 12 % down.
  * - The strip says the two ceilings after PROP-1's line, in a span of its own.
+ * - SURVIVE-1 (D-777, D-782): «سازگاری قوانین» above the forms names (a) while the ceilings are empty, and drops it the
+ *   moment the save lands — no reload; R32's box says the survival risk it gives as it is typed.
  *
  * Red-proofs, each against this file alone: the prop form saving through the thresholds' route; the challenge line
  * drawn on an account with no phase; the banner drawn before the limit — each turned a case below red.
@@ -31,6 +33,8 @@ const FENEFX = {
   prop_open_risk_max_bp: null, prop_floating_loss_max_bp: null, prop_basis: 'balance_sod',
   prop_daily_dd_max_bp: 500, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: 1_200, prop_total_dd_mode: 'static',
   prop_phase: '1', prop_target_bp: 1_000, prop_min_trading_days: 5,
+  // SURVIVE-1 (0046): the prop-rules route takes the whole set — R32 off, no second chance, any setup.
+  strategy_max_dd_r_hundredths: null, survival_safety_hundredths: 150, prop_chance_again: 0, allowed_setups: null,
 }
 
 async function setPropRules(page: Page, accountId: string, rules: Record<string, unknown>): Promise<void> {
@@ -48,17 +52,24 @@ test('«Prop rules» saves FeneFX’s ceilings and challenge, and reads them bac
   const box = (key: string) => form.locator(`[data-guard-setting="${key}"]`)
   await expect(box('dailyDd')).toHaveValue('')
   await expect(box('phase')).toHaveValue('none')
+  const banner = section.locator('[data-rules-banner]')
+  await expect(banner.locator('[data-rule-finding="a"]')).toBeVisible()
 
   await box('dailyDd').fill('5')
   await box('totalDd').fill('12')
   await box('target').fill('10')
   await box('minDays').fill('5')
   await box('phase').selectOption('1')
+  await box('worstDd').fill('11')
+  await expect(form.getByText('Survival risk 0.73 %')).toBeVisible()
   await form.locator('[data-prop-rules-save]').click()
   await expect(form.locator('[data-prop-rules-said="saved"]')).toBeVisible()
+  // The ceilings are set: (a) goes without a reload; (e), the empty day end, is the account editor's and stays.
+  await expect(banner.locator('[data-rule-finding="a"]')).toHaveCount(0)
+  await expect(banner.locator('[data-rule-finding="e"]')).toBeVisible()
 
   const stored = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
-  expect(stored).toMatchObject({ ...FENEFX, budget_bp: 200, max_trades_per_day: null })
+  expect(stored).toMatchObject({ ...FENEFX, strategy_max_dd_r_hundredths: 1_100, budget_bp: 200, max_trades_per_day: null })
 
   // Half a day is refused beside its box, and nothing is sent.
   await box('minDays').fill('4.5')

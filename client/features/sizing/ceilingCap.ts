@@ -10,9 +10,13 @@ import type { SizingInput } from './sizingAnswer.ts'
  * **The tightest cap wins, and it is named** — PROP-1's open-risk limit among them. A ceiling whose room is not known
  * (a start equity that could not be read, an open risk that is not known) caps nothing and is said as unknown: no cap is
  * guessed, as PROP-1 rules for its own.
+ *
+ * **R32 is the fourth** (SURVIVE-1, D-777): the survival risk per trade — the strategy's worst drawdown fitted under the
+ * prop's total limit — in money of the day's start balance, sized as the others are. It is never "full": it is a size,
+ * not a room that runs out, so it caps and names itself and never refuses.
  */
-export type CapKey = 'open-risk' | 'daily-dd' | 'total-dd'
-export type CeilingKey = Exclude<CapKey, 'open-risk'>
+export type CapKey = 'open-risk' | 'daily-dd' | 'total-dd' | 'survival'
+export type CeilingKey = Exclude<CapKey, 'open-risk' | 'survival'>
 
 export interface Cap {
   readonly key: CapKey
@@ -44,23 +48,27 @@ const ceilingRooms = (drawdown: PropDrawdown): readonly { readonly key: CeilingK
   ...(drawdown.total === null ? [] : [{ key: 'total-dd' as const, room: drawdown.total.room_minor }]),
 ]
 
-/** Null when neither ceiling is set: then the open-risk cap is PROP-1's alone, as it was. */
+/** Null when neither ceiling nor R32 is set: then the open-risk cap is PROP-1's alone, as it was. */
 export function ceilingCaps(input: SizingInput, openRisk: Cap | null): CeilingCaps | null {
   const drawdown = input.propDrawdown ?? null
-  if (drawdown === null || (drawdown.daily === null && drawdown.total === null)) return null
-  const rooms = ceilingRooms(drawdown)
+  const survival = input.sizing.survival ?? null
+  const rooms = drawdown === null ? [] : ceilingRooms(drawdown)
+  if (rooms.length === 0 && survival === null) return null
   const caps: Cap[] = [
     ...(openRisk === null ? [] : [openRisk]),
     ...rooms.flatMap(({ key, room }) => (room === null ? [] : [{ key, room_minor: room, volume_lots_hundredths: capLots(input, room) }])),
+    ...(survival === null ? [] : [{ key: 'survival' as const, room_minor: survival.room_minor, volume_lots_hundredths: capLots(input, survival.room_minor) }]),
   ]
   return {
     binding: caps.reduce<Cap | null>((tightest, cap) => (tightest === null || tighter(cap, tightest) ? cap : tightest), null),
     unknown: rooms.filter(({ room }) => room === null).map(({ key }) => key),
-    full: caps.flatMap((cap) => (cap.key !== 'open-risk' && (cap.room_minor <= 0 || cap.volume_lots_hundredths === 0) ? [cap.key] : [])),
+    full: caps.flatMap((cap) => (isCeiling(cap.key) && (cap.room_minor <= 0 || cap.volume_lots_hundredths === 0) ? [cap.key] : [])),
   }
 }
 
-/** Fewer lots binds; with no stop typed, the least room. A tie keeps the earlier — PROP-1's limit, then the daily. */
+const isCeiling = (key: CapKey): key is CeilingKey => key === 'daily-dd' || key === 'total-dd'
+
+/** Fewer lots binds; with no stop typed, the least room. A tie keeps the earlier — PROP-1's limit, the daily, the total, R32. */
 function tighter(cap: Cap, than: Cap): boolean {
   if (cap.volume_lots_hundredths !== null && than.volume_lots_hundredths !== null) return cap.volume_lots_hundredths < than.volume_lots_hundredths
   return cap.room_minor < than.room_minor

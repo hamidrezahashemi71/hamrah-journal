@@ -176,6 +176,8 @@ test('what is saved reads back as typed, an empty box is off, and the save close
     // PROP-2: the firm's ceilings and the challenge are «قوانین پراپ»'s — off on an account that never saved them.
     prop_daily_dd_max_bp: null, prop_daily_dd_basis: 'equity_sod', prop_total_dd_max_bp: null, prop_total_dd_mode: 'static',
     prop_phase: null, prop_target_bp: null, prop_min_trading_days: null,
+    // SURVIVE-1 (0046): R32, the second chance and the setup list are «قوانین پراپ»'s too — at their defaults.
+    strategy_max_dd_r_hundredths: null, survival_safety_hundredths: 150, prop_chance_again: 0, allowed_setups: null,
     // GREEN-2: the day's rules are «قوانین روز»'s, not this form's — an account that never saved them keeps their defaults.
     max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null,
     // GREEN-3: «قوانین روز»'s two more, likewise at their defaults.

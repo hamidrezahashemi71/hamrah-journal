@@ -187,11 +187,16 @@ describe('a tick', () => {
         pyramids: [{ symbol: 'XAUUSD', direction: 'LONG', legs: 1, at_risk: 1, at_risk_legs: [1], earlier: [null] }],
         // 5L-B: what the newest opening deal on the symbol paid — 0.35 for 0.05 lot — is what the panel's lots reserve.
         commissions: { XAUUSD: { paid_minor: 35, volume_lots_hundredths: 5 } },
+        // SURVIVE-1: R32 is off and the account trades any setup.
+        survival: null, allowed_setups: null,
       },
       // PROP-1: both prop limits are off on this account; the basis and the floating P/L are still measured.
       prop: { basis: 'balance_sod', basis_minor: 1_005_000, open_risk: null, floating: null, floating_minor: -915 },
       // PROP-2: both of the firm's ceilings are off on this account.
       prop_drawdown: { daily: null, total: null },
+      // SURVIVE-1: his own 2 % (201.00) is the one limit; the position has no stop, so its worst case is «نامشخص» — the
+      // day's 91.35 realized loss is what is certain.
+      survive: { limits: [{ limit: 'own-daily', limit_minor: 20_100, worst_minor: null, floor_minor: 9_135, l2_pct: 75 }], unknown: 'no-stop', last_chance: false },
       // GREEN-2: no most trades set on this account, so the strip has no «معامله n از max».
       trades: null,
     })
@@ -576,6 +581,8 @@ describe('pyramids: what the guard writes down as it sees it (5L-B2)', () => {
   const LEG = {
     account_id: '', position_id: 386_000_001, broker_day: '2026-10-06', pyramid_id: 'DEAL:342000003', leg_index: 1,
     room_before_minor: 11_000, allowed_risk_minor: 5_500, risk_minor: 5_000, broker_time: '2026-10-06T14:00:00', occurred_at: '2026-10-06T14:30:00+03:30',
+    // SURVIVE-1 (0046): 91.35 lost + 50.00 to the stop, under 75 % of his own 201.00 — and kept when the day's loss grows.
+    survive_state: 'yes',
   }
 
   it('sizes a leg once, at the first tick its risk is known — and never again, on the next tick or after a restart', async () => {

@@ -17,6 +17,7 @@ import { DAY_RULES_CHANGED } from '../api.ts'
 import { DAY_RULES_WORDS } from '../locale/index.ts'
 import { PropRulesForm } from '../../prop-rules/settings/PropRulesForm.tsx'
 import { ExecRulesForm } from '../../plan-executor/settings/ExecRulesForm.tsx'
+import { RulesBanner } from '../../survive/RulesBanner.tsx'
 import settings from '../../settings/Settings.module.css'
 
 const MAX_TRADES_STEP = stepOf('max_trades_per_day', 'whole')
@@ -31,6 +32,8 @@ const MAX_TRADES_STEP = stepOf('max_trades_per_day', 'whole')
  * finished challenge may still be given its firm's rules to read its figures back (the header's tracker).
  *
  * **And «اجرای پلن» last** (EXEC-1, PLAN-SWEEP): the executor's switch, the sweep's mode, the EA's heartbeat, the token.
+ *
+ * **«سازگاری قوانین» first** (SURVIVE-1 §4): his rules against his prop's, above every form that fixes them.
  */
 export function AccountRulesSection() {
   const words = useWords(DAY_RULES_WORDS).settings
@@ -55,6 +58,7 @@ export function AccountRulesSection() {
               </Select>
             )}
           </Field>
+          <RulesBanner key={`banner-${account.id}`} accountId={account.id} />
           <Rules key={account.id} account={account} />
           <PropRulesForm key={`prop-${account.id}`} account={account} />
           <ExecRulesForm key={`exec-${account.id}`} account={account} />

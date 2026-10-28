@@ -16,6 +16,7 @@ import { ArchiveAccountDialog } from './ArchiveAccountDialog.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
 import { openingBalanceWarning, type OpeningBalanceWarning as OpeningBalanceWarningFacts } from '../../../shared/reconcile/opening-balance-cards.ts'
 import { createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
+import { announceRulesChanged } from '../live-guard/api.ts'
 import { OpeningBalanceWarning } from './opening-balance/OpeningBalanceWarning.tsx'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './AccountsPage.module.css'
@@ -77,6 +78,7 @@ export function AccountsPage() {
 
   async function saveEdit(account: Account, input: AccountInput): Promise<void> {
     await updateAccount(account.id, input)
+    announceRulesChanged() // SURVIVE-1: the risk per trade and the daily loss limit are in «سازگاری قوانین»
     setPending(null)
     setPanel({ mode: 'none' })
     accounts.reload()

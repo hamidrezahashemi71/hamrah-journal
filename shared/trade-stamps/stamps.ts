@@ -2,6 +2,9 @@ import { brokerSessionAt, minutesToNyOpen, type BrokerSessionId } from '../sessi
 import type { Measurement } from '../clock-history.ts'
 import type { Card } from '../schemas/card.ts'
 import type { Mood } from '../schemas/day-mood.ts'
+import type { SurviveState } from '../schemas/survive.ts'
+import { effectiveSetup } from '../setups/index.ts'
+import { setupOutside } from '../survive/setup-lock.ts'
 import { tradeOutcome } from '../trade-outcome.ts'
 import { brokerWall, minutesBetween, moodAt, type BrokerWall, type MoodRow } from './broker-wall.ts'
 
@@ -25,6 +28,11 @@ import { brokerWall, minutesBetween, moodAt, type BrokerWall, type MoodRow } fro
  * - `entry_source` (EXEC-1 item 8, D-710): PLAN_EXECUTOR when the leg's position is one the executor's fill opened — the
  *   ledger's `position_ticket`, from the EA's FILLED answer — MANUAL when the ledger was read and holds no such position,
  *   null when it was not read or the leg holds no position ticket (a hand-typed trade): unknown is never MANUAL.
+ * - `alive_tomorrow` (SURVIVE-1, D-779): «فردا معامله می‌کنم؟» as the guard answered it on the tick that first saw the
+ *   leg's position — the one stamp that is **stored**, on `pyramid_legs` (0046), because live equity and stops cannot
+ *   be rebuilt. Null when no row holds it: a hand-typed trade, a leg seen before 0046, a position the guard never saw.
+ * - `setup_outside` (SURVIVE-1 §3, D-781): the leg's setup — its own, or leg 1's — is off the account's list. Read
+ *   against the list as it stands; false while the list is off or the leg is untagged.
  */
 export type EntrySource = 'PLAN_EXECUTOR' | 'MANUAL'
 export type StreakMark = 'W' | 'L' | 'B'
@@ -39,14 +47,22 @@ export interface TradeStamps {
   readonly minutes_to_ny_open: number | null
   readonly entry_mood: Mood | null
   readonly entry_source: EntrySource | null
+  readonly alive_tomorrow: SurviveState | null
+  readonly setup_outside: boolean
 }
 
 type StampCard = Pick<
   Card,
   | 'id' | 'kind' | 'account_id' | 'occurred_at' | 'mt5_broker_time' | 'mt5_ticket' | 'from_plan_card_id' | 'pyramid_id' | 'leg_index'
   | 'settles_card_id' | 'profit_minor' | 'loss_minor' | 'commission_minor' | 'swap_minor' | 'amount_minor' | 'entry_price_scaled'
-  | 'stop_price_scaled' | 'volume_lots_hundredths' | 'day' | 'mt5_position_ticket'
+  | 'stop_price_scaled' | 'volume_lots_hundredths' | 'day' | 'mt5_position_ticket' | 'setup_id'
 >
+
+/** The account's setup list (null is off) and every setup's name by id — what `setup_outside` reads. */
+export interface SetupLock {
+  readonly allowed: readonly string[] | null
+  readonly names: ReadonlyMap<string, string | null>
+}
 
 export interface StampInput {
   /** Every trade the read window holds, and any leg 1 from outside it. */
@@ -59,6 +75,10 @@ export interface StampInput {
   readonly offsets: readonly Measurement[]
   /** The positions the executor's fills opened (`POSITION:<n>`); null or absent when the ledger was not read. */
   readonly executorPositions?: ReadonlySet<string> | null
+  /** Each leg's frozen «فردا» by its position (`POSITION:<n>`, from `pyramid_legs`); absent is "not recorded". */
+  readonly survive?: ReadonlyMap<string, SurviveState | null>
+  /** Absent: no list, nothing is outside. */
+  readonly setupLock?: SetupLock
 }
 
 /** Nothing to stamp from — a day read with no trade, and the tests' empty day. */
@@ -117,6 +137,12 @@ function entrySourceOf(leg: StampCard, positions: ReadonlySet<string> | null): E
   return positions.has(leg.mt5_position_ticket) ? 'PLAN_EXECUTOR' : 'MANUAL'
 }
 
+function outsideOf(leg: StampCard, first: StampCard, lock: SetupLock | undefined): boolean {
+  const setup = effectiveSetup(leg.setup_id, first.setup_id)
+  if (lock === undefined || setup === null) return false
+  return setupOutside(lock.allowed, { id: setup.id, name: lock.names.get(setup.id) ?? null })
+}
+
 export function tradeStamps(input: StampInput): ReadonlyMap<string, TradeStamps> {
   const positions = positionsOf(input.trades, input.offsets)
   const closes = new Map(positions.map((position) => [position, closeOf(position, input.settling)]))
@@ -153,6 +179,8 @@ export function tradeStamps(input: StampInput): ReadonlyMap<string, TradeStamps>
         minutes_to_ny_open: wall.minuteOfDay === null ? null : minutesToNyOpen(wall.minuteOfDay),
         entry_mood: mood?.mood ?? null,
         entry_source: entrySourceOf(leg, input.executorPositions ?? null),
+        alive_tomorrow: leg.mt5_position_ticket === null ? null : input.survive?.get(leg.mt5_position_ticket) ?? null,
+        setup_outside: outsideOf(leg, first, input.setupLock),
       })
     }
   }

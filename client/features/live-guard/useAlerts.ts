@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 
 import { useResource, type Resource } from '../../app/useResource.ts'
-import { readAlerts, type AlertsAnswer } from './api.ts'
+import { readAlerts, RULES_CHANGED, type AlertsAnswer } from './api.ts'
 
 /** How often today's alerts are re-read. The server's guard looks at MetaTrader on the same beat. */
 export const REFRESH_MS = 5000
@@ -31,6 +31,14 @@ export function useAlerts(accountId: string, day: string | null, live: boolean):
       window.clearInterval(timer)
     }
   }, [live, guardRuns, reload])
+
+  // A saved rule is read again at once, past day or today, guard or none: «سازگاری قوانین» is Settings, not MetaTrader.
+  useEffect(() => {
+    window.addEventListener(RULES_CHANGED, reload)
+    return () => {
+      window.removeEventListener(RULES_CHANGED, reload)
+    }
+  }, [reload])
 
   return alerts
 }

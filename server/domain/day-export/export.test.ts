@@ -181,7 +181,7 @@ describe('trades.csv', () => {
   it('writes every stamp of a trade, and the absent ones empty — never a zero', () => {
     const stamps = {
       has_plan: false, plan_age_min: null, since_last_loss_min: 5, trade_no: 2, streak_before: ['L', 'W'] as const,
-      session: 'london' as const, minutes_to_ny_open: 69, entry_mood: 'GREEDY' as const, entry_source: 'PLAN_EXECUTOR' as const,
+      session: 'london' as const, minutes_to_ny_open: 69, entry_mood: 'GREEDY' as const, entry_source: 'PLAN_EXECUTOR' as const, alive_tomorrow: null, setup_outside: false,
     }
     const row = tradesCsv([{ ...rows[0] as CsvTrade, stamps }], 'USD', [SETUP]).trimEnd().split(EOL)[1]?.trimEnd() ?? ''
     expect(row.split(',').slice(29, 36)).toEqual(['', '5', '2', 'L W', 'london', '69', 'GREEDY'])
@@ -276,7 +276,7 @@ describe('day.md', () => {
   it('writes a trade’s stamps as one line under its position, and nothing for a card without them', () => {
     const stamps = {
       has_plan: true, plan_age_min: 15, since_last_loss_min: null, trade_no: 1, streak_before: [],
-      session: 'london' as const, minutes_to_ny_open: null, entry_mood: 'CALM' as const, entry_source: null,
+      session: 'london' as const, minutes_to_ny_open: null, entry_mood: 'CALM' as const, entry_source: null, alive_tomorrow: null, setup_outside: false,
     }
     const stamped = dayMarkdown({ ...base, stamps: { [trade.id]: stamps } })
     expect(stamped).toContain('- Entry: london · trade 1 · plan 15 min before entry · mood calm (آرام/متمرکز)\n')

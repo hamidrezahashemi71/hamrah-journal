@@ -13,9 +13,13 @@ import styles from './AlertStrip.module.css'
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, prop, ceilings, trades, phone, lookouts, dayEnd, sizing }: {
+export function StripRows({ guard, budget, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, sizing }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
   budget: readonly ReactNode[]
+  /** «فردا معامله می‌کنم؟» (SURVIVE-1, D-783): the notices row's first line — the guard's first question. */
+  survive: { readonly line: readonly ReactNode[]; readonly state: string; readonly hint: string } | null
+  /** «قوانین: N ناسازگاری» (SURVIVE-1 §4): muted, after it, while a finding is open. */
+  rules: string | null
   /** The prop firm's two limits (PROP-1, D-650): the notices row's first line, with what floating means as its tooltip. */
   prop: { readonly line: ReactNode; readonly hint: string } | null
   /** The prop firm's own ceilings (PROP-2, D-676): right after PROP-1's line, a span of its own. */
@@ -33,6 +37,8 @@ export function StripRows({ guard, budget, prop, ceilings, trades, phone, lookou
   sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
+    ...(survive === null ? [] : [<span key="survive" data-survive={survive.state} title={survive.hint}>{survive.line.map((part, index) => <span key={index}>{part}</span>)}</span>]),
+    ...(rules === null ? [] : [<span key="rules" data-rule-findings className={styles.muted}>{rules}</span>]),
     ...(prop === null ? [] : [<span key="prop" data-prop title={prop.hint}>{prop.line}</span>]),
     ...(ceilings === null ? [] : [<span key="ceilings" data-prop-ceilings title={ceilings.hint}>{ceilings.line}</span>]),
     ...(trades === null ? [] : [<span key="trades" data-trades={trades.full ? 'full' : 'open'}>{trades.line}</span>]),

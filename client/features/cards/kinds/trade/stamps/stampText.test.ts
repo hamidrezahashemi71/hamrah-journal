@@ -10,7 +10,7 @@ import { STAMP_SEPARATOR, stampParts } from './stampText.ts'
 const NAMES = Object.fromEntries(Object.entries(MOOD_LABELS).map(([mood, label]) => [mood, label.fa])) as Record<Mood, string>
 const NONE: TradeStamps = {
   has_plan: false, plan_age_min: null, since_last_loss_min: null, trade_no: null, streak_before: [],
-  session: null, minutes_to_ny_open: null, entry_mood: null, entry_source: null,
+  session: null, minutes_to_ny_open: null, entry_mood: null, entry_source: null, alive_tomorrow: null, setup_outside: false,
 }
 const line = (stamps: Partial<TradeStamps>, words = fa): string => stampParts({ ...NONE, ...stamps }, words, NAMES).join(STAMP_SEPARATOR)
 
@@ -34,6 +34,11 @@ describe('a trade’s stamp line', () => {
     expect(line({ has_plan: true, plan_age_min: 30, entry_source: 'PLAN_EXECUTOR' })).toBe('پلن 30 دقیقه قبل از ورود · از پلن')
     expect(line({ entry_source: 'MANUAL' })).toBe('بدون پلن · دستی')
     expect(line({ entry_source: 'PLAN_EXECUTOR' }, en)).toBe('no plan · from plan')
+  })
+
+  it('ends with «فردا» as the guard froze it, and the setup lock — nothing for a state not recorded (SURVIVE-1)', () => {
+    expect(line({ entry_source: 'MANUAL', alive_tomorrow: 'at_risk', setup_outside: true })).toBe('بدون پلن · دستی · فردا: در خطر · ستاپ خارج از فهرست')
+    expect(line({ alive_tomorrow: 'yes' }, en)).toBe('no plan · tomorrow: yes')
   })
 
   it('leaves out every part that does not exist — only «بدون پلن» is said', () => {

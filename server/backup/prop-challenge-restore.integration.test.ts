@@ -50,7 +50,7 @@ describe('0042 across a restore', () => {
 
     restore(name)
 
-    expect(propOf(account.id)).toEqual({ ...PROP_1, ...PROP_2 })
+    expect(propOf(account.id)).toEqual({ ...DEFAULT_PROP_RULES, ...PROP_1, ...PROP_2 }) // 0046's four at their defaults
     expect(temp.db.pragma('foreign_key_check')).toEqual([])
   })
 

@@ -13,6 +13,8 @@ import { executorRoutes } from '../http/executor-routes.ts'
 import type { JudgedDay } from '../live/judged-day.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordOffset } from '../repository/broker-clock-offsets.ts'
+import { savePropRules } from '../repository/guard-settings.ts'
+import { DEFAULT_PROP_RULES } from '../../shared/schemas/guard-settings.ts'
 import { makeAccount } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createExecFiles } from './exec-files.ts'
@@ -96,5 +98,20 @@ describe('the plan form’s rows', () => {
     for (let asking = 0; asking < 5; asking += 1) await rowsOf(draft({ volume_lots_hundredths: 5 + asking }))
     expect(everything()).toBe(before)
     expect(fs.readdirSync(folder)).toEqual([])
+  })
+
+  /**
+   * SURVIVE-1 §3 (D-781): the setup lock beside the rows, never one of them — S1–S6 are the same either way. Red-proof:
+   * the account's list never read.
+   */
+  it('says when the draft’s setup is off the account’s list — by name, every version — and changes no row', async () => {
+    const outside = async (setup_id: string | null) => ((await (await ask(draft({ setup_id }))).json()) as { setup_outside: boolean; rows: GateRow[] })
+    expect((await outside('NONE')).setup_outside).toBe(false) // no list: nothing is outside
+    savePropRules(temp.db, accountId, { ...DEFAULT_PROP_RULES, allowed_setups: ['SP2L'] }, '2026-10-12T09:00:00+03:30')
+    expect((await outside('SP2L@1.0')).setup_outside).toBe(false)
+    expect((await outside(null)).setup_outside).toBe(false) // not tagged yet
+    const none = await outside('NONE')
+    expect(none.setup_outside).toBe(true)
+    expect(none.rows).toEqual((await outside('SP2L@1.0')).rows)
   })
 })

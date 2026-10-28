@@ -27,6 +27,11 @@
   text-overflow: ellipsis;
 }
 
+/* «قوانین: N ناسازگاری» (SURVIVE-1): quieter than the notices beside it — a setting to fix, not a figure of now. */
+.muted {
+  color: var(--text-faint);
+}
+
 /* The sizing fold: one line folded, as tall as he opens it. */
 .sizingRow {
   min-block-size: 1lh;

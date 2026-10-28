@@ -191,7 +191,7 @@ describe('a day with none of these', () => {
   it('stamps a lone hand-typed trade with nothing but «no plan»', () => {
     expect(stampOf({ trades: [trade('t', '2026-10-20T01:00:00', { mt5_broker_time: null })] }, 't')).toEqual({
       has_plan: false, plan_age_min: null, since_last_loss_min: null, trade_no: null, streak_before: [],
-      session: null, minutes_to_ny_open: null, entry_mood: null, entry_source: null,
+      session: null, minutes_to_ny_open: null, entry_mood: null, entry_source: null, alive_tomorrow: null, setup_outside: false,
     })
   })
 })
@@ -212,5 +212,34 @@ describe('where the entry came from (EXEC-1 item 8, D-710)', () => {
     expect(tradeStamps(input({ trades: [fromPlan], executorPositions: null })).get('a')?.entry_source).toBeNull()
     const typed = trade('t', '2026-10-20T10:00:00', { mt5_position_ticket: null })
     expect(tradeStamps(input({ trades: [typed], executorPositions: new Set([POSITION]) })).get('t')?.entry_source).toBeNull()
+  })
+})
+
+/**
+ * SURVIVE-1 (D-779, D-781). Red-proofs, each against this file alone: a leg with no row read as «بله»; a later leg judged
+ * by its own empty setup instead of leg 1's; the list compared by setup id — each turned a case below red.
+ */
+describe('«فردا» as the guard froze it, and the setup lock', () => {
+  const POSITION = 'POSITION:385816903'
+  it('takes each leg’s frozen state by its position; none for a leg with no row or no position', () => {
+    const seen = trade('a', '2026-10-27T10:00:00', { mt5_position_ticket: POSITION })
+    const unseen = trade('b', '2026-10-27T11:00:00', { mt5_position_ticket: 'POSITION:385816999' })
+    const typed = trade('c', '2026-10-27T12:00:00', { mt5_position_ticket: null })
+    const read = tradeStamps(input({ trades: [seen, unseen, typed], survive: new Map([[POSITION, 'at_risk'], ['POSITION:385816999', null]]) }))
+    expect([read.get('a'), read.get('b'), read.get('c')].map((stamps) => stamps?.alive_tomorrow)).toEqual(['at_risk', null, null])
+    expect(tradeStamps(input({ trades: [seen] })).get('a')?.alive_tomorrow).toBeNull()
+  })
+
+  it('marks a setup off the account’s list — by name, every version — and a later leg by leg 1’s', () => {
+    const names = new Map<string, string | null>([['SP2L@1.0', 'SP2L'], ['sp2l-1-1', 'SP2L'], ['brk', 'BRK'], ['NONE', null]])
+    const lock = { allowed: ['SP2L'], names }
+    const leg1 = trade('l1', '2026-10-27T10:00:00', { setup_id: 'brk', mt5_ticket: 'DEAL:1', pyramid_id: 'DEAL:1', leg_index: 1 })
+    const leg2 = trade('l2', '2026-10-27T10:30:00', { setup_id: null, mt5_ticket: 'DEAL:2', pyramid_id: 'DEAL:1', leg_index: 2 })
+    const newer = trade('n', '2026-10-27T11:00:00', { setup_id: 'sp2l-1-1' })
+    const none = trade('x', '2026-10-27T12:00:00', { setup_id: 'NONE' })
+    const untagged = trade('u', '2026-10-27T13:00:00', { setup_id: null })
+    const read = tradeStamps(input({ trades: [leg1, leg2, newer, none, untagged], setupLock: lock }))
+    expect(['l1', 'l2', 'n', 'x', 'u'].map((id) => read.get(id)?.setup_outside)).toEqual([true, true, false, true, false])
+    expect(tradeStamps(input({ trades: [leg1] })).get('l1')?.setup_outside).toBe(false)
   })
 })

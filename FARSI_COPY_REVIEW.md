@@ -3469,3 +3469,57 @@ Figures stay Latin (UX rule 5). Rows marked *brief* are the owner's own words in
 | `planGates.lotsAtCap` | beside the risk, under a ✖ S3 (D-770) | 0.05 lot keeps within the cap. | با 0.05 لات زیر سقف می‌ماند. — *proposed* |
 
 The rows themselves reuse §82's approved S1–S6 sentences, word for word: the form and the dialog say one thing.
+
+
+## 89. Alive for tomorrow, the survival risk, the setup lock, rule consistency (SURVIVE-1, D-777 … D-784) — **PROPOSED, for the owner's ruling**
+
+Figures stay Latin (UX rule 5), a percentage with a space before its sign. Rows marked *brief* are the owner's own words in the SURVIVE-1 brief (2026-10-27); *proposed* are this session's.
+
+**The strip and the sizing panel** (`client/features/survive/locale/{en,fa}.ts`, `tomorrow.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `question` | the strip's notices row, first; the sizing panel's row | Trade tomorrow? | فردا معامله می‌کنم؟ — *brief* |
+| `yes` | the worst case inside every limit | yes | بله — *brief* |
+| `atRisk` | past level 2 of a limit | at risk: {limit} reaches {x} % | در خطر: {limit} به {x} % می‌رسد — *brief* |
+| `no` | the worst case breaches a limit | no: {limit} is breached | نه: {limit} نقض می‌شود — *brief* |
+| `unknown.no-stop` | a position has no stop | unknown — a position has no stop | نامشخص — پوزیشنی بدون حد ضرر — «نامشخص» *brief*, the rest *proposed* |
+| `unknown.unpriced` / `exit-cost` / `basis` / `room` | the other four reasons | … | نامشخص — نمادی که ژورنال قیمتش را نمی‌داند / هزینهٔ بستن پوزیشن معلوم نیست / اکوئیتی شروع روز خوانده نشد / جای باقی‌ماندهٔ سقف پراپ سنجیده نشد — *proposed* |
+| `limit.own-daily` / `prop-daily` / `prop-total` | the limit named | your daily loss limit / the prop’s daily drawdown / the prop’s total drawdown | حد ضرر روزانهٔ خودت / افت روزانهٔ پراپ / افت کل پراپ — the last two §80's |
+| `lastChance` | after the line, no second chance and R31 at 60 % | breach = account over, no second chance | نقض = پایان حساب، بدون شانس دوم — *brief* |
+| `hint` | the line's tooltip | If every open stop is hit now: … It only warns. | اگر همین حالا همهٔ حد ضررهای باز بخورد: حد روزانهٔ خودت، و دو سقف پراپ. فقط هشدار می‌دهد. — *proposed* |
+| `rules.strip` | the strip, muted, while a finding is open | Rules: {n} inconsistent | قوانین: {n} ناسازگاری — *brief* |
+| `survival.label` | the sizing panel's R32 row | Survival risk 0.73 % (worst drawdown 11R × 1.5 in 12 %) | ریسک بقا 0.73 % (بدترین افت 11R × 1.5 در 12 %) — *brief* |
+| `survival.capName` | «سقف حاکم: …» when R32 binds (`sizing/locale`) | survival risk | سقف ریسک بقا — *brief* |
+| `setupOutside` | the sizing panel's and the plan form's ⚠ row | Setup is not on this account’s list | ستاپ خارج از فهرست این حساب — *brief* |
+
+**Settings → «حساب»** (`rules.*`, `settings.*`, `survival.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `rules.title` | the banner's heading | Rule consistency | سازگاری قوانین — *brief* |
+| `rules.clean` | no finding | Your rules and the prop’s agree. | قوانین خودت و پراپ با هم سازگارند. — *proposed* |
+| `rules.finding.a` | (a) | Prop rules incomplete — R30/R31 are silent | قوانین پراپ ناقص — R30/R31 ساکت‌اند — *brief* |
+| `rules.finding.b-loss` / `b-budget` | (b), split by which cap | Your daily loss cap / daily risk budget is not tighter than the prop’s | سقف ضرر روزانهٔ خودت / بودجهٔ ریسک روزانهٔ خودت از سقف پراپ تنگ‌تر نیست — the brief's «سقف خودت از سقف پراپ تنگ‌تر نیست», naming which |
+| `rules.finding.c` | (c) | Risk per trade above the survival risk | ریسک هر معامله بالاتر از ریسک بقا — *brief* |
+| `rules.finding.d` | (d) | A full pyramid goes past the prop’s floating limit | پیرامید کامل از ریسک شناور پراپ رد می‌شود — *brief* |
+| `rules.finding.e` | (e) | Broker day end is empty — … | پایان روز بروکر خالی — پوزیشن شبانه و مبنای افت روزانه نامشخص — *brief* |
+| `rules.finding.f` | (f), information | The prop’s total trails while your own halving measures from the balance peak — different bases | افت کل پراپ شناور است و نصف‌شدن خودت از سقف بالانس — مبناها فرق دارند — *proposed* |
+| `rules.pair` | a finding's two figures | yours 1 % · prop 0.73 % | خودت 1 % · پراپ 0.73 % — *proposed* |
+| `rules.missing` | (a)'s empty fields | empty: daily drawdown, profit target | خالی: افت روزانه، هدف سود — *proposed* |
+| `rules.fix` / `inAccountEditor` | the way to the field | Fix / {field} — in the account editor | اصلاح (§88's word) / {field} — در ویرایش حساب — *proposed* |
+| `settings.worstDd` | «قوانین پراپ» | Strategy’s worst drawdown (R) | بدترین افت استراتژی (R) — *proposed* |
+| `survival.live` | that box's hint, as he types | Survival risk 0.73 % | ریسک بقا 0.73 % — *brief* |
+| `settings.safety` | «قوانین پراپ» | Safety factor | ضریب اطمینان — *proposed* |
+| `settings.chanceAgain` + options | «قوانین پراپ» | After a total-drawdown breach: No second chance / A second chance | بعد از نقض افت کل: شانس دوم ندارد / شانس دوم دارد — the brief's «شانس دوم: ندارد» |
+| `settings.setups` + hint | «قوانین پراپ» | Setups this account trades — none ticked: any setup … | ستاپ‌های این حساب — هیچ‌کدام علامت نخورده: هر ستاپی … — *proposed* |
+| `survival.above` | the account editor's risk-per-trade hint, above R32 | Above the survival risk 0.73 % — see Settings → Account. | بالاتر از ریسک بقا 0.73 % — تنظیمات ← حساب. — *proposed* |
+
+**The trade's stamp line and the day review** (`cards/kinds/trade/stamps/locale`, `survive/locale` `review.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `tomorrow.*` | the stamp line | tomorrow: yes / at risk / no / unknown | فردا: بله / در خطر / نه / نامشخص — *brief* («فردا: بله/در خطر») |
+| `setupOutside` | the stamp line | setup off the list | ستاپ خارج از فهرست — *proposed* |
+| `review.tomorrow` + line | the review's v11 row | Tomorrow, at entry: yes 1 · at risk 1 · no 0 · unknown 0 · not recorded 2 | فردا، هنگام ورود: بله 1 · در خطر 1 · نه 0 · نامشخص 0 · ثبت نشده 2 — *proposed* |
+| `review.rules` | the review's v11 row | Rules: consistent / {n} inconsistent / not read | قوانین: سازگار / {n} ناسازگاری / خوانده نشد — *brief* («قوانین: سازگار / N ناسازگاری») |

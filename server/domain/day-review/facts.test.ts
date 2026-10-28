@@ -234,7 +234,7 @@ describe('whether a day has changed since its snapshot', () => {
   const beforeMood = JSON.parse(JSON.stringify({ ...withoutV9(frozen), mood: undefined, prop: undefined, entry: undefined, ceiling: undefined })) as Omit<typeof frozen, 'facts_version'>
 
   it('is no for the same day computed again, whatever order its keys come in', () => {
-    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, prop: frozen.prop, entry: frozen.entry, ceiling: frozen.ceiling, missed: frozen.missed, exits: frozen.exits, day_end: frozen.day_end, entries: frozen.entries, sweep: frozen.sweep, facts_version: frozen.facts_version })) as typeof frozen
+    const reordered = JSON.parse(JSON.stringify({ time: frozen.time, plans: frozen.plans, risk: frozen.risk, process: frozen.process, trades: frozen.trades, day: frozen.day, context: frozen.context, news: frozen.news, mood: frozen.mood, prop: frozen.prop, entry: frozen.entry, ceiling: frozen.ceiling, missed: frozen.missed, exits: frozen.exits, day_end: frozen.day_end, entries: frozen.entries, sweep: frozen.sweep, survive: frozen.survive, facts_version: frozen.facts_version })) as typeof frozen
     expect(factsDiffer(frozen, dayFacts(input({ cards: [one] })))).toBe(false)
     expect(factsDiffer(frozen, reordered)).toBe(false)
   })
@@ -307,7 +307,7 @@ describe('whether a day has changed since its snapshot', () => {
     const release = (value_id: string, ignored: boolean) => ({ value_id, name: `R${value_id}`, code: 'x', currency: 'USD', at_broker_unix: 0, at, ignored })
     expect(dayFacts(input({ news: { state: 'known', events: [release('1', false), release('2', true)] } })).news).toEqual({ state: 'known', events: [{ name: 'R1', currency: 'USD', at }] })
     expect(dayFacts(input()).news).toEqual({ state: 'unknown' })
-    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(10)
+    expect(StoredDayFactsSchema.parse(dayFacts(input({ news: { state: 'known', events: [release('1', false)] } }))).facts_version).toBe(11)
   })
 
   it('is yes when the day’s context calls differ from the ones frozen', () => {
