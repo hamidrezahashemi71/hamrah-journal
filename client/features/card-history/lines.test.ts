@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { changeLine, CUT, cut, EMPTY_SIDE, LONG_TEXT, valueText, type ValueContext } from './lines.ts'
+import { localDateTime } from '../../../shared/time.ts'
+import { changeLine, CUT, cut, EMPTY_SIDE, LONG_TEXT, revisionStamp, valueText, type ValueContext } from './lines.ts'
 
 /**
  * **A line of a card's history, as words** (FIELD-1E, D-606): the form's label, each side as the card shows such a
@@ -33,5 +34,14 @@ describe('a change line', () => {
     expect(cut('ب'.repeat(LONG_TEXT))).toEqual({ shown: 'ب'.repeat(LONG_TEXT), full: null })
     // Counted in characters, not UTF-16 units: an emoji is one.
     expect(cut('📰'.repeat(LONG_TEXT)).full).toBeNull()
+  })
+})
+
+describe('a save’s stamp', () => {
+  it('names the day and the time, and the time alone while a random SIM day is played (§86)', () => {
+    const at = '2026-10-21T14:05:00+03:30'
+    expect(revisionStamp(at, false)).toBe(localDateTime(at))
+    expect(revisionStamp(at, true)).toBe(localDateTime(at).slice(11))
+    expect(revisionStamp(at, true)).toMatch(/^\d{2}:\d{2}$/)
   })
 })

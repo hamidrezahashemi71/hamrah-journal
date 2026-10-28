@@ -8,6 +8,7 @@ import { useResource } from '../../../app/useResource.ts'
 import { Button, Dialog } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { shortDayLabel } from '../../journal/month.ts'
+import { useDateVeil } from '../../sim/dateVeil.ts'
 import { getCardKindUi } from '../kinds/index.ts'
 import { clockTime, instantDateOf } from '../time.ts'
 import { deleteCardPermanently, readPermanentLoss, readPermanentLossOf, type PermanentLoss } from './api.ts'
@@ -61,6 +62,9 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
   const words = useWords(DELETION_WORDS).permanent
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
+  // A random SIM day names no date while it is played (§86) — the clock alone. The backups' line keeps its date: that is
+  // when a backup was taken, not the day being played.
+  const veiled = useDateVeil() !== null
 
   /**
    * One card at a time, each on its own terms: a card that refuses does not spare the rest, which he also chose.
@@ -110,7 +114,7 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
             <bdi dir="ltr">{getCardKind(each.kind).hashtag}</bdi>
           </span>
           <span className={`${styles.time} tabular`}>{clockTime(each.occurred_at)}</span>
-          <span className={styles.day}>{each.day}</span>
+          {!veiled && <span className={styles.day}>{each.day}</span>}
         </p>
       ))}
 

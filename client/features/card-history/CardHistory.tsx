@@ -7,12 +7,12 @@ import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { CardRevision, RevisionImage } from '../../../shared/schemas/card-revision.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { setupTitle } from '../../../shared/setups/index.ts'
-import { localDateTime } from '../../../shared/time.ts'
 import { useLanguage, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { useSettingsLists } from '../settings/lists.ts'
+import { useDateVeil } from '../sim/dateVeil.ts'
 import { readRevisions } from './api.ts'
-import { changeLine, type SideText, type ValueContext } from './lines.ts'
+import { changeLine, revisionStamp, type SideText, type ValueContext } from './lines.ts'
 import { HISTORY_WORDS } from './locale/index.ts'
 import styles from './CardHistory.module.css'
 
@@ -65,10 +65,12 @@ function HistoryList({ card, count, images, instruments }: CardHistoryProps) {
 
 function RevisionItem({ card, revision, images, context }: { card: Card; revision: CardRevision; images: readonly CardImage[]; context: ValueContext }) {
   const actor = ACTOR_LABELS[revision.actor][context.language]
+  // A random SIM day names no date while it is played (§86).
+  const veiled = useDateVeil() !== null
   return (
     <li className={styles.revision} data-revision={revision.seq} data-actor={revision.actor}>
       <div className={styles.head}>
-        <time className={styles.time} dateTime={revision.at} dir="ltr">{localDateTime(revision.at)}</time>
+        <time className={styles.time} dateTime={revision.at} dir="ltr">{revisionStamp(revision.at, veiled)}</time>
         <span className={styles.actor} data-actor-badge={revision.actor}>{actor}</span>
       </div>
       <ul className={styles.lines}>

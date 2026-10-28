@@ -84,3 +84,12 @@ export function cut(text: string): SideText {
   const chars = Array.from(text)
   return chars.length <= LONG_TEXT ? { shown: text, full: null } : { shown: `${chars.slice(0, LONG_TEXT).join('')}${CUT}`, full: text }
 }
+
+/**
+ * **When a save happened, as its line says it** — his clock's day and time, or the time alone while a random SIM day
+ * is played (owner's ruling 2026-10-27, §86: HH:MM only under the veil; exports and the day review unchanged).
+ */
+export function revisionStamp(at: string, veiled: boolean): string {
+  const shown = localDateTime(at)
+  return veiled ? shown.slice(11) : shown
+}
