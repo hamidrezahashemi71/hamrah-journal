@@ -169,7 +169,7 @@ mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(C
 const newId = (): string => crypto.randomUUID()
 // The recorder's news calendar (5L-D), one reader for the alerts, the news-day marks and the day review (WRAP-2).
 const calendar = createCalendarSource({ files: createNotifyFiles(notifyFolder(process.env)) })
-const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(INSTANCE), commissionFree: INSTANCE === 'SIM' })
+const GUARD_ON = mountLiveGuard({ app, db, mediaRoot: MEDIA_ROOT, dataRoot: DATA_ROOT, secretsRoot: SECRETS_ROOT, env: process.env, calendar, connectorUrl: CONNECTOR_URL, terminal, bars, stops: stopFiles, newId, origin: CLIENT_URL, afterWrite: () => { dailyBackup.afterWrite() }, ...alertOutputsFor(INSTANCE), commissionFree: INSTANCE === 'SIM', instance: INSTANCE })
 
 // The daily review (D-541): its gate reads MetaTrader's balance, so it is mounted here, not inside `createApp` (D-241).
 mountDayReview(app, { source: terminal, db, now: () => new Date(), newId, commit: IDENTITY.commit, mediaRoot: MEDIA_ROOT, exportRoot: EXPORT_ROOT, openFolder: folderOpenerFor(process.env), calendar, mode: INSTANCE, slippagePoints: SIM?.slippagePoints })

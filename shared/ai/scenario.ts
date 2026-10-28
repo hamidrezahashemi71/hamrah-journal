@@ -1,0 +1,79 @@
+import { z } from 'zod'
+
+import { decimalProblem, parsePriceToScaled } from '../price.ts'
+
+/**
+ * **A scenario in Claude's answer, as the starting values of a #plan** (AI-1A item 2, D-802). Pure.
+ *
+ * The contract (`server/ai/contract.ts`) asks every scenario to be written twice: in Farsi for him to read, and once
+ * more as a fenced `scenario` block — one JSON object, its prices **as strings** exactly as the context pack prints
+ * them. «ساخت #plan» appears only when that block reads; its numbers go into the plan form through the price parser,
+ * so no float ever holds a price (rule 1's spirit for prices, D-022). One schema, no versions, no extra fields
+ * (scope-warden's cut).
+ */
+export const SCENARIO_FENCE = /```scenario[ \t]*\r?\n([\s\S]*?)\r?\n```/
+
+const Price = z.string().trim().min(1).max(24)
+const Line = z.string().trim().min(1).max(500)
+
+export const ScenarioSchema = z.strictObject({
+  symbol: z.string().trim().min(1).max(32),
+  direction: z.enum(['LONG', 'SHORT']),
+  entry: Price,
+  stop: Price,
+  target: Price,
+  trigger: Line,
+  invalidation: Line,
+})
+export type Scenario = z.infer<typeof ScenarioSchema>
+
+/** The first scenario block of an answer, or null when there is none or it does not read. */
+export function parseScenario(answer: string): Scenario | null {
+  const block = SCENARIO_FENCE.exec(answer)?.[1]
+  if (block === undefined) return null
+  let json: unknown
+  try {
+    json = JSON.parse(block)
+  } catch {
+    return null
+  }
+  const parsed = ScenarioSchema.safeParse(json)
+  return parsed.success ? parsed.data : null
+}
+
+/** The answer as he reads it: the machine block taken out, the Farsi left. */
+export function withoutScenarioBlock(answer: string): string {
+  return answer.replace(SCENARIO_FENCE, '').trim()
+}
+
+export interface ScenarioSeed {
+  readonly symbol: string
+  readonly direction: 'LONG' | 'SHORT'
+  readonly entry_price_scaled: number
+  readonly stop_price_scaled: number
+  readonly target_price_scaled: number
+  readonly trigger: string
+  readonly invalidation: string
+}
+
+/**
+ * The scenario's numbers at the instrument's scale — or null, and no button, when a price does not read at that scale,
+ * the stop is not on the losing side or the target not on the winning side. A plan opened from a scenario that cannot
+ * be saved would be a form he must repair with nothing to say which number came from Claude.
+ */
+export function scenarioSeedOf(scenario: Scenario, priceScale: number): ScenarioSeed | null {
+  const prices = [scenario.entry, scenario.stop, scenario.target]
+  if (prices.some((price) => decimalProblem(price, priceScale) !== null)) return null
+  const [entry, stop, target] = prices.map((price) => parsePriceToScaled(price, priceScale)) as [number, number, number]
+  const long = scenario.direction === 'LONG'
+  if (long ? !(stop < entry && entry < target) : !(target < entry && entry < stop)) return null
+  return {
+    symbol: scenario.symbol,
+    direction: scenario.direction,
+    entry_price_scaled: entry,
+    stop_price_scaled: stop,
+    target_price_scaled: target,
+    trigger: scenario.trigger,
+    invalidation: scenario.invalidation,
+  }
+}

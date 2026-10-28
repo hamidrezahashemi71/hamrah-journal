@@ -105,6 +105,8 @@ const fa = {
     liveOrders: (count: number): ReactNode => sentence(strong(`${String(count)} سفارش معلق`), ' فرستاده از پلن شاید هنوز در متاتریدر منتظر باشد. تا وقتی هست حساب حذف نمی‌شود — اول روی پلنش «لغو سفارش» را بزنید.'),
     // PROPOSED — FARSI_COPY_REVIEW §90 (WAIT-1).
     waitTasks: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} کار فهرست انتظارِ`), ' خود حساب را هم حذف می‌کند.'),
+    // PROPOSED, for the owner's ruling (FARSI_COPY_REVIEW §91).
+    aiDays: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} روز گفت‌وگو با Claude`), ' را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

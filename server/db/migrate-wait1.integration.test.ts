@@ -67,10 +67,10 @@ const SEEDS = [
 ]
 
 describe('0047 on a journal that already exists', () => {
-  it('is the one after 0046, and the last', () => {
+  it('is the one after 0046', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0046_survive1.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0046_survive1.sql')
   })
 
   it('copies every reminder unchanged, owned by its note and by no task', () => {

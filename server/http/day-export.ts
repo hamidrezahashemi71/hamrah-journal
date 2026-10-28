@@ -9,7 +9,7 @@ import { tradeStamps } from '../../shared/trade-stamps/stamps.ts'
 import { localDateTime } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { tradesCsv, type CsvTrade } from '../domain/day-export/csv.ts'
-import { dayMarkdown } from '../domain/day-export/markdown.ts'
+import { dayMarkdown, type DayExport } from '../domain/day-export/markdown.ts'
 import { daysBetween, folderOf, maskLogin, nameWithoutLogin } from '../domain/day-export/names.ts'
 import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
 import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
@@ -50,6 +50,29 @@ export interface ExportDeps {
  * - Images are copied under the name of their own file; the journal's media folder is only read.
  */
 export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }: ExportDeps & { exportRoot: string }, account: Account, day: string): string | null {
+  const read = readDayExport({ db, calendar }, account, day)
+  if (read === null) return null
+  return writeDayPackage(exportRoot, mediaRoot, {
+    alias: folderOf(account, listAccounts(db)),
+    day,
+    markdown: dayMarkdown(read.markdown),
+    csv: tradesCsv(read.trades, account.currency, read.markdown.setups, mode, slippagePoints?.(day) ?? null),
+    images: read.images,
+  }, newId())
+}
+
+/** What one day's package is written from — `day.md`'s input, its images, `trades.csv`'s rows. */
+export interface DayExportRead {
+  readonly markdown: DayExport
+  readonly images: readonly PackageImage[]
+  readonly trades: readonly CsvTrade[]
+}
+
+/**
+ * **One day, read as the exporter reads it** — and as «گفت‌وگو»'s context pack reads today (AI-1A, D-800): one read, so
+ * the pack can never say of a day what the export would not. Null when the day holds no card.
+ */
+export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calendar'>, account: Account, day: string): DayExportRead | null {
   const input = readDayReviewInput(db, account.id, day, newsDayOf(db, calendar, account, day))
   if (input.cards.length === 0) return null
 
@@ -89,18 +112,16 @@ export function exportDay({ db, mediaRoot, exportRoot, newId, calendar, mode, sl
     return [{ fact, card, priceScale: priceScaleOf(card.symbol), closedAt, tags: tags[card.id] ?? [], revisions: edits(card.id), stamps: stamps[card.id] ?? null, entryType, results }]
   })
 
-  return writeDayPackage(exportRoot, mediaRoot, {
-    alias: folderOf(account, listAccounts(db)),
-    day,
-    markdown: dayMarkdown({
+  return {
+    markdown: {
       day, accountName: nameWithoutLogin(account.name, account.mt5_account_number), maskedLogin: maskLogin(account.mt5_account_number), currency: account.currency,
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, moods: input.moods, news: facts.news,
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
-    }),
-    csv: tradesCsv(trades, account.currency, input.setups, mode, slippagePoints?.(day) ?? null),
+    },
     images,
-  }, newId())
+    trades,
+  }
 }
 
 /**

@@ -329,6 +329,26 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: projects, tags, sub-tasks; a done-today list or «دوباره» (scope-warden cut); keyboard reorder; any
 >   sync; notifications beyond FIELD-1C's reminder; counts or colour that hurry; per-account lists in the UI.
 
+> **AI-1A (owner's brief of 2026-10-22, inputs and plan-mode rulings of 2026-10-28; D-795…D-803)** — «گفت‌وگو», Claude
+> beside today's tab, replacing the third window he sent screenshots to. The server alone holds the key and calls the
+> API. One migration, 0048. Scope-warden: approved with cuts.
+> - **IN**: a box in the side column under the waiting list, today's tab only: the day's conversation, the token meter in
+>   its heading, a question with up to 4 pasted screenshots (Ctrl+V), Ctrl+Enter to send, the answer streamed. The
+>   conversation is kept per account and broker day (`ai_threads`, `ai_messages`); the screenshots are not (D-797).
+> - **IN**: every question carries today's context pack — DAY-REVIEW-1's `day.md` for today's last 10 cards, the rules in
+>   force, the guard's figures, today's #plans as the day's confirmed levels — and the fixed prompt contract (D-800,
+>   D-801). Nothing from another day.
+> - **IN**: the time gates in code, on by default: MORNING before the allowed hours, ALERT for one yes/no question within
+>   10 minutes of an R24 on a #plan, EVENING after «پایان روز». Shut — the thread still readable — while a position is
+>   open or not known to be flat, in the simulator, without a key or past the day's budget (D-799, D-803).
+> - **IN**: a daily token budget per account (50,000 by default), a hard stop with no retry; the model per account
+>   (`claude-sonnet-5-5` by default); the key in `secrets/` with its expiry date, the box saying so from 7 days out; a
+>   refused key or spent credit said in plain Farsi.
+> - **IN**: «ذخیره به‌عنوان #analysis» (author AI, the existing fields) and «ساخت #plan» (the plan form seeded from the
+>   answer's scenario; his Ctrl+Enter creates it) — one click each, nothing written without it.
+> - **Still OUT**: attaching another day (a later item); the morning card, the evening draft and weekly mining (AI-1B…D);
+>   SIG-A's proposal in the pack until SIG-A exists; any call while a position is open; retries; advice on a position.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

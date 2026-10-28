@@ -1,0 +1,106 @@
+import { AiMessageSchema, AiThreadSchema, type AiMessage, type AiThread } from '../../shared/schemas/ai-thread.ts'
+import type { Db } from '../db/connection.ts'
+
+/**
+ * **«گفت‌وگو»: each day's conversation** (migration 0048, AI-1A, D-795…) — one thread per account and broker day, its
+ * messages numbered from 1.
+ *
+ * - **Spend is never stored**: the day's meter is the sum of its answers' tokens, read by `tokensUsed` every time.
+ * - **Written plain**: the UNIQUEs on `(account_id, broker_day)` and `(thread_id, seq)` refuse a second write loudly.
+ * - Ids and instants arrive as arguments; every row passes its schema both ways.
+ *
+ * The account's delete takes them by cascade, and its confirmation counts them (rule 6). A saved answer's card, if
+ * ever deleted for good, leaves the answer standing with `saved_card_id` NULL.
+ */
+const THREAD_COLUMNS = 'id, account_id, broker_day, created_at'
+const MESSAGE_COLUMNS = 'id, thread_id, seq, role, body, image_count, gate, model, input_tokens, output_tokens, outcome, saved_card_id, created_at'
+
+const threadOf = (row: unknown): AiThread => AiThreadSchema.parse(row)
+const messageOf = (row: unknown): AiMessage => AiMessageSchema.parse(row)
+
+export function getAiThread(db: Db, accountId: string, day: string): AiThread | null {
+  const row: unknown = db.prepare(`SELECT ${THREAD_COLUMNS} FROM ai_threads WHERE account_id = ? AND broker_day = ?`).get(accountId, day)
+  return row === undefined ? null : threadOf(row)
+}
+
+export function addAiThread(db: Db, thread: AiThread): AiThread {
+  const row = AiThreadSchema.parse(thread)
+  db.prepare(`INSERT INTO ai_threads (${THREAD_COLUMNS}) VALUES (@id, @account_id, @broker_day, @created_at)`).run(row)
+  return row
+}
+
+/** The day's thread, written the first time he asks. */
+export function aiThreadFor(db: Db, accountId: string, day: string, newId: () => string, at: string): AiThread {
+  return getAiThread(db, accountId, day) ?? addAiThread(db, { id: newId(), account_id: accountId, broker_day: day, created_at: at })
+}
+
+export function listAiMessages(db: Db, threadId: string): AiMessage[] {
+  const rows: unknown[] = db.prepare(`SELECT ${MESSAGE_COLUMNS} FROM ai_messages WHERE thread_id = ? ORDER BY seq`).all(threadId)
+  return rows.map(messageOf)
+}
+
+export function getAiMessage(db: Db, id: string): (AiMessage & { readonly account_id: string; readonly broker_day: string }) | null {
+  const row = db
+    .prepare(`SELECT ${MESSAGE_COLUMNS.split(', ').map((column) => `m.${column}`).join(', ')}, t.account_id, t.broker_day
+                FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id WHERE m.id = ?`)
+    .get(id) as (Record<string, unknown> & { account_id: string; broker_day: string }) | undefined
+  if (row === undefined) return null
+  const { account_id, broker_day, ...message } = row
+  return { ...messageOf(message), account_id, broker_day }
+}
+
+/** The next message, numbered after the thread's last. Call inside the caller's transaction. */
+export function addAiMessage(db: Db, message: Omit<AiMessage, 'seq'>): AiMessage {
+  const last = db.prepare('SELECT COALESCE(MAX(seq), 0) AS seq FROM ai_messages WHERE thread_id = ?').get(message.thread_id) as { seq: number }
+  const row = AiMessageSchema.parse({ ...message, seq: last.seq + 1 })
+  db.prepare(
+    `INSERT INTO ai_messages (${MESSAGE_COLUMNS})
+     VALUES (@id, @thread_id, @seq, @role, @body, @image_count, @gate, @model, @input_tokens, @output_tokens, @outcome, @saved_card_id, @created_at)`,
+  ).run(row)
+  return row
+}
+
+/** The day's meter: every answer's input and output tokens, a failed one's too — they were spent (D-798). */
+export function tokensUsed(db: Db, accountId: string, day: string): number {
+  const row = db
+    .prepare(`SELECT COALESCE(SUM(m.input_tokens + m.output_tokens), 0) AS used
+                FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
+               WHERE t.account_id = ? AND t.broker_day = ?`)
+    .get(accountId, day) as { used: number }
+  return row.used
+}
+
+/** Whether he has asked his one ALERT question since `since` — compared as instants, whatever the offsets (D-799). */
+export function alertQuestionSince(db: Db, accountId: string, day: string, since: string): boolean {
+  const row = db
+    .prepare(`SELECT 1 FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
+               WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND m.gate = 'ALERT'
+                 AND unixepoch(m.created_at, 'subsec') >= unixepoch(?, 'subsec') LIMIT 1`)
+    .get(accountId, day, since)
+  return row !== undefined
+}
+
+/** An answer saved as an #analysis — once: a second save of the same answer is refused by the caller. */
+export function markAiMessageSaved(db: Db, id: string, cardId: string): void {
+  db.prepare('UPDATE ai_messages SET saved_card_id = ? WHERE id = ? AND saved_card_id IS NULL').run(cardId, id)
+}
+
+/** Every thread as a backup holds it — ordered so two backups of one journal are byte-equal. */
+export function listAllAiThreads(db: Db): AiThread[] {
+  const rows: unknown[] = db.prepare(`SELECT ${THREAD_COLUMNS} FROM ai_threads ORDER BY account_id, broker_day`).all()
+  return rows.map(threadOf)
+}
+
+export function listAllAiMessages(db: Db): AiMessage[] {
+  const rows: unknown[] = db.prepare(`SELECT ${MESSAGE_COLUMNS} FROM ai_messages ORDER BY thread_id, seq`).all()
+  return rows.map(messageOf)
+}
+
+/** A message as it was, by a restore — its own `seq`, never renumbered. */
+export function putBackAiMessage(db: Db, message: AiMessage): void {
+  const row = AiMessageSchema.parse(message)
+  db.prepare(
+    `INSERT INTO ai_messages (${MESSAGE_COLUMNS})
+     VALUES (@id, @thread_id, @seq, @role, @body, @image_count, @gate, @model, @input_tokens, @output_tokens, @outcome, @saved_card_id, @created_at)`,
+  ).run(row)
+}

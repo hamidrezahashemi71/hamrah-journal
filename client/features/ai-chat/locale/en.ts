@@ -1,0 +1,77 @@
+import type { AiClosedReason } from '../../../../shared/ai/gate.ts'
+import type { AiRefusal } from '../../../../shared/ai/wire.ts'
+import type { AiGate } from '../../../../shared/schemas/ai-thread.ts'
+
+/**
+ * «گفت‌وگو» — Claude beside the day, and its settings under «حساب» (AI-1A) — `FARSI_COPY_REVIEW.md` §91, PROPOSED.
+ * Calm on purpose: no colour that hurries, nothing that counts down. Figures are Latin (UX rule 5).
+ */
+const reasons: Readonly<Record<AiClosedReason | Exclude<AiRefusal, AiClosedReason> | 'KEY' | 'CREDIT' | 'OTHER', string>> = {
+  SIM: 'Off in the simulator',
+  NO_KEY: 'No API key — Settings → Account',
+  KEY_EXPIRED: 'The key has expired — enter a new one in Settings → Account',
+  POSITION: 'Position open — the conversation is off until it closes',
+  BUDGET: 'Today’s budget is spent',
+  NO_WINDOW: 'No allowed trading hours are set — the morning conversation needs them',
+  OUTSIDE_GATES: 'Closed now — open before the allowed hours, for 10 minutes after a price alert on a plan, and after «End of day»',
+  BUSY: 'The previous answer is still on its way',
+  NO_DAY: 'The broker’s day is not measured yet',
+  KEY: 'Key invalid or expired',
+  CREDIT: 'API credit is spent',
+  OTHER: 'No answer came — send it again',
+}
+
+const en = {
+  title: 'Conversation',
+  close: 'Fold the conversation',
+  rail: 'Conversation with Claude. Press to open.',
+  /** The meter in the header: tokens used of the day’s budget. */
+  meter: (used: string, budget: string): string => `${used} / ${budget}`,
+  meterLabel: 'Tokens used today of the daily budget',
+  gates: { MORNING: 'Morning', ALERT: 'Alert — one yes/no question', EVENING: 'Evening', ANY: 'Open' } satisfies Readonly<Record<AiGate, string>>,
+  reasons,
+  /** From 7 days out: «the key expires in 7 days». */
+  expires: (days: number): string => (days === 0 ? 'The key expires today' : `The key expires in ${String(days)} ${days === 1 ? 'day' : 'days'}`),
+  empty: 'Ask about today. Only today is sent.',
+  placeholder: 'A question about today… (Ctrl+V a screenshot, Ctrl+Enter to send)',
+  send: 'Send',
+  sending: 'Answering…',
+  images: (count: number): string => `${String(count)} ${count === 1 ? 'image' : 'images'}`,
+  removeImage: 'Remove this image',
+  failed: 'Unfinished',
+  saveAnalysis: 'Save as #analysis',
+  makePlan: 'Make #plan',
+  /** The plan's body, from the scenario: its two lines. */
+  trigger: 'Trigger',
+  invalidation: 'Invalidation',
+  saved: 'Saved',
+  saveError: 'Not saved.',
+  imageTooLarge: 'An image larger than 5 MB is not sent.',
+  imageType: 'Only PNG, JPEG, WebP or GIF.',
+  tooMany: 'At most 4 images.',
+  loadError: 'The conversation was not read.',
+  settings: {
+    title: 'Conversation (Claude)',
+    intro: 'Claude is asked only from the server, with today’s journal. The key is one for the whole journal.',
+    key: 'API key (from the Console)',
+    keyHint: 'Enter it here only. A key pasted anywhere else counts as burned.',
+    keySet: (last4: string, expires: string): string => `Saved — …${last4}, expires ${expires}`,
+    keyNone: 'No key yet.',
+    replace: 'Replace',
+    expiresOn: 'Expires on (from the Console)',
+    keySave: 'Save key',
+    keySaved: 'Key saved.',
+    keyError: 'A key starts with sk-ant- and needs its expiry date.',
+    model: 'Model',
+    budget: 'Daily budget (tokens)',
+    gates: 'Time gates: morning, alert, evening',
+    gatesHint: 'Off: any time no position is open.',
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    saveError: 'Not saved.',
+    loadError: 'The conversation’s settings were not read.',
+  },
+}
+
+export default en

@@ -38,6 +38,7 @@ import { listAllExecutorOrders } from '../repository/executor-orders.ts'
 import { listAllPlanSweeps } from '../repository/plan-sweeps.ts'
 import { listSessionNotes } from '../repository/session-notes.ts'
 import { listAllWaitTasks } from '../repository/wait-tasks.ts'
+import { listAllAiMessages, listAllAiThreads } from '../repository/ai-threads.ts'
 import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
  * Taking a backup.
@@ -106,6 +107,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     card_revisions: listAllRevisions(db), // 0037
     session_notes: listSessionNotes(db), // 0039
     wait_tasks: listAllWaitTasks(db), // 0047
+    ai_threads: listAllAiThreads(db), // 0048
+    ai_messages: listAllAiMessages(db), // 0048
     executor_orders: listAllExecutorOrders(db), // 0044
     plan_sweeps: listAllPlanSweeps(db),
   })

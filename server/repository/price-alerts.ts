@@ -35,6 +35,17 @@ export function listArmedPriceAlerts(db: Db, accountId: string): PriceAlert[] {
   return rows.map(fromRow)
 }
 
+/**
+ * The account's most recently fired alert that was set from a card — «گفت‌وگو»'s ALERT gate asks whether it fired within
+ * the last 10 minutes and whether that card is a #plan (AI-1A, D-799). Null when none has fired.
+ */
+export function latestFiredCardAlert(db: Db, accountId: string): PriceAlert | null {
+  const row: unknown = db
+    .prepare(`SELECT ${COLUMNS} FROM price_alerts WHERE account_id = ? AND state = 'fired' AND card_id IS NOT NULL ORDER BY unixepoch(fired_at, 'subsec') DESC, id LIMIT 1`)
+    .get(accountId)
+  return row === undefined ? null : fromRow(row)
+}
+
 /** Every account with an armed alert of one day — each one's own broker day says whether it has ended. */
 export function accountsWithDayAlerts(db: Db): string[] {
   const rows = db.prepare(`SELECT DISTINCT account_id AS id FROM price_alerts WHERE state = 'armed' AND multi_day = 0 ORDER BY account_id`).all() as { id: string }[]

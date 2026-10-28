@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
-import { DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
 import type { ProfitLockDay, PyramidLegRow } from '../../shared/schemas/pyramid-facts.ts'
 import { createAccount, deleteAccount } from '../repository/accounts.ts'
 import type { AlertPush } from '../../shared/schemas/alert-push.ts'
@@ -52,6 +52,8 @@ const MINE = {
   first_touch_warning: 'تاچ اول — زیر 0.5R', missed_urge_minutes: 30,
   // EXEC-1 (0044): the executor's switch on and the sweep automatic — neither the default.
   executor_enabled: 1 as const, stale_plans: 'AUTO_MISSED' as const,
+  // AI-1A (0048): another model, a smaller budget and the gates off — none of them the default.
+  ai_model: 'claude-opus-5-5', ai_daily_budget_tokens: 20_000, ai_time_gates: 0 as const,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({
@@ -132,6 +134,22 @@ describe('the live guard across a restore', () => {
     expect(BackupSchema.safeParse(before0018).success).toBe(true)
     // And one written at 0018, before the pushes existed: its alerts come back with no push, as they were.
     expect(BackupSchema.safeParse({ ...before0018, account_guard_settings, alert_events }).success).toBe(true)
+  })
+
+  it('restores a settings row from before 0048 with «گفت‌وگو»’s defaults, as the migration would have left it', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ ai_model, ai_daily_budget_tokens, ai_time_gates, ...row }) => {
+      expect([ai_model, ai_daily_budget_tokens, ai_time_gates]).toEqual(['claude-opus-5-5', 20_000, 0])
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+
+    restore(stored.name)
+
+    expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...AI_DEFAULTS })
   })
 })
 

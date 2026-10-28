@@ -19,6 +19,7 @@ import { putBackTagRows } from './restore-tags.ts'
 import { putBackExecutorRows, refuseLosingLiveOrders } from './restore-executor.ts'
 import { putBackSessionNotes } from './restore-session-notes.ts'
 import { putBackWaitTasks } from './restore-wait-tasks.ts'
+import { putBackAiThreads } from './restore-ai-threads.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { refuseOtherInstance } from './restore-instance.ts'
@@ -211,6 +212,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)
       putBackSessionNotes(db, journal) // his session notes, when the file holds them (0039)
       putBackExecutorRows(db, journal) // the executor's ledger and the sweep's decisions, after their cards (0044)
+      putBackAiThreads(db, journal) // «گفت‌وگو»'s days, after the cards a saved answer names (0048)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

@@ -184,6 +184,8 @@ test('what is saved reads back as typed, an empty box is off, and the save close
     first_touch_warning: 'تاچ اول — دو برندهٔ تاچ اول هر دو زیر 0.5R بودند', missed_urge_minutes: 60,
     // EXEC-1 (0044): «اجرای پلن»'s switch and the sweep's mode, not this form's — OFF and ASK on an account that never saved them.
     executor_enabled: 0, stale_plans: 'ASK',
+    // AI-1A (0048): «گفت‌وگو»'s three, the owner's defaults — not this form's.
+    ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
   })
   const again = await openTheForm(page, name)
   // What the server stored is what is shown: `2.5` as `2.50`, the budget as it is stored.

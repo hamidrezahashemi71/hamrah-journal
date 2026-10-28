@@ -125,6 +125,11 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_wait_tasks_1: 'wait_tasks.id — the waiting-list loop, one id once',
   uq_wait_task_doing: 'at most one task under way — the waiting-list loop, counting DOING',
   uq_reminder_open_per_wait_task: 'one open reminder per waiting-list task — the waiting-list loop, keyed on its task',
+  // 0048 (AI-1A). In `journal.json`, pre-flighted by `aiThreadIssues` (backup-ai-threads.ts).
+  sqlite_autoindex_ai_threads_1: 'ai_threads.id — the conversation loop, one id once',
+  sqlite_autoindex_ai_threads_2: 'one conversation per (account, broker day) — the conversation loop',
+  sqlite_autoindex_ai_messages_1: 'ai_messages.id — the message loop, one id once',
+  sqlite_autoindex_ai_messages_2: 'one message per (conversation, seq) — the message loop',
 }
 
 function uniqueIndexes(): string[] {

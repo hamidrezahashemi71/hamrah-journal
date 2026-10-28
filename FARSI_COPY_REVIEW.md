@@ -3565,3 +3565,58 @@ Figures stay Latin (UX rule 5); minutes are written with a prime, «15′». Row
 - Q1: «رد» for skip, as the brief has it — or «بعداً» (later), since a skipped task goes to the bottom, not away?
 - Q2: «یادآوری در پایان» — or the shorter «زنگ پایان»?
 - Q3: the four kind words — keep, or his own?
+
+## 91. «گفت‌وگو» — Claude beside the day (AI-1A, D-795 … D-803) — **PROPOSED, for the owner's ruling**
+
+Figures stay Latin (UX rule 5): his «کلید ۷ روز دیگر منقضی می‌شود» is written «کلید 7 روز دیگر منقضی می‌شود». Rows marked *his* are the owner's own words (the AI-1 brief, 2026-10-22, and his inputs of 2026-10-28); *proposed* are this session's. Calm on purpose: nothing counts down or hurries; the meter is faint.
+
+**The box** (`client/features/ai-chat/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the box's heading | Conversation | گفت‌وگو — *his* |
+| `close` / `rail` | the fold button; the folded rail's label | Fold the conversation / Conversation with Claude. Press to open. | جمع کردن گفت‌وگو / گفت‌وگو با Claude. برای باز کردن بزنید. — *proposed* (as §90) |
+| `meter` / `meterLabel` | the meter in the heading, and its label | 12,400 / 50,000 · Tokens used today of the daily budget | 12,400 / 50,000 · توکن مصرف‌شدهٔ امروز از بودجهٔ روزانه — *proposed* |
+| `gates.*` | the line under the thread while open | Morning · Alert — one yes/no question · Evening · Open | صبح · هشدار — یک سؤال بله/خیر · عصر · آزاد — *proposed* |
+| `reasons.SIM` | shut in the simulator | Off in the simulator | در شبیه‌ساز خاموش است — *his* |
+| `reasons.POSITION` | shut while a position is open or not known to be flat | Position open — the conversation is off until it closes | پوزیشن باز — گفت‌وگو تا بسته شدن خاموش است — *his* |
+| `reasons.BUDGET` | the day's budget spent | Today's budget is spent | بودجهٔ امروز تمام شد — *his* |
+| `reasons.KEY` | the API refused the key (401/403) | Key invalid or expired | کلید نامعتبر یا منقضی — *his* |
+| `reasons.CREDIT` | the API credit is spent (402) | API credit is spent | اعتبار API تمام شده — *his* |
+| `reasons.NO_KEY` | no key saved | No API key — Settings → Account | کلید API تنظیم نشده — تنظیمات ← حساب — *proposed* |
+| `reasons.KEY_EXPIRED` | past the expiry date he entered | The key has expired — enter a new one in Settings → Account | کلید منقضی شده — کلید تازه را در تنظیمات ← حساب وارد کنید — *proposed* |
+| `reasons.NO_WINDOW` | gates on, no allowed hours set | No allowed trading hours are set — the morning conversation needs them | ساعت مجاز معامله تعریف نشده — گفت‌وگوی صبح بدون آن باز نمی‌شود — *proposed* |
+| `reasons.OUTSIDE_GATES` | gates on, none open now | Closed now — open before the allowed hours, for 10 minutes after a price alert on a plan, and after «End of day» | الان بسته است — صبح پیش از ساعت مجاز، 10 دقیقه پس از هشدار قیمتِ یک پلن، و پس از «پایان روز» باز است — *proposed* |
+| `reasons.BUSY` / `NO_DAY` / `OTHER` | an answer still coming; no broker day; no answer | The previous answer is still on its way / The broker's day is not measured yet / No answer came — send it again | پاسخ قبلی هنوز در راه است / روز بروکر هنوز اندازه‌گیری نشده / پاسخی نرسید — دوباره بفرستید — *proposed* |
+| `expires` | from 7 days before the key's expiry | The key expires in 7 days · The key expires today | کلید 7 روز دیگر منقضی می‌شود — *his* · کلید امروز منقضی می‌شود — *proposed* |
+| `empty` | no question yet today | Ask about today. Only today is sent. | از امروز بپرسید. فقط امروز فرستاده می‌شود. — *proposed* |
+| `placeholder` / `send` / `sending` | the question box | A question about today… (Ctrl+V a screenshot, Ctrl+Enter to send) / Send / Answering… | سؤالی دربارهٔ امروز… (Ctrl+V تصویر، Ctrl+Enter ارسال) / ارسال / در حال پاسخ… — *proposed* |
+| `images` / `removeImage` | the question's screenshots | 2 images / Remove this image | 2 تصویر / برداشتن این تصویر — *proposed* |
+| `imageTooLarge` / `imageType` / `tooMany` | a screenshot refused | An image larger than 5 MB is not sent. / Only PNG, JPEG, WebP or GIF. / At most 4 images. | تصویر بزرگ‌تر از 5 MB فرستاده نمی‌شود. / فقط PNG، JPEG، WebP یا GIF. / حداکثر 4 تصویر. — *proposed* |
+| `failed` | an answer cut off by an error | Unfinished | ناتمام — *proposed* |
+| `saveAnalysis` / `makePlan` | an answer's two buttons | Save as #analysis / Make #plan | ذخیره به‌عنوان #analysis / ساخت #plan — *his* |
+| `trigger` / `invalidation` | the seeded #plan's two lines | Trigger: … / Invalidation: … | شرط ورود: … / ابطال: … — *proposed* |
+| `saved` / `saveError` / `loadError` | after a save; a failed save or read | Saved / Not saved. / The conversation was not read. | ذخیره شد / ذخیره نشد. / گفت‌وگو خوانده نشد. — *proposed* |
+
+**Settings → «حساب»** (`settings.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` / `intro` | the section | Conversation (Claude) / Claude is asked only from the server, with today's journal. The key is one for the whole journal. | گفت‌وگو (Claude) / Claude فقط از سرور و با ژورنالِ امروز پرسیده می‌شود. کلید برای همهٔ حساب‌ها یکی است. — *proposed* |
+| `key` / `keyHint` | the masked key field | API key (from the Console) / Enter it here only. A key pasted anywhere else counts as burned. | کلید API (از Console) / فقط اینجا وارد کنید. کلیدی که جای دیگری چسبانده شده، سوخته حساب می‌شود. — *proposed* (the hint is his rule) |
+| `keySet` / `keyNone` / `replace` | after a save — the key is never shown again | Saved — …3333, expires 2026-11-27 / No key yet. / Replace | ذخیره شده — …3333، انقضا 2026-11-27 / هنوز کلیدی نیست. / جایگزینی — *proposed* |
+| `expiresOn` / `keySave` / `keySaved` / `keyError` | the expiry date and the key's save | Expires on (from the Console) / Save key / Key saved. / A key starts with sk-ant- and needs its expiry date. | تاریخ انقضا (از Console) / ذخیرهٔ کلید / کلید ذخیره شد. / کلید با sk-ant- شروع می‌شود و تاریخ انقضا لازم است. — *proposed* |
+| `model` / `budget` | per account | Model / Daily budget (tokens) | مدل / بودجهٔ روزانه (توکن) — *proposed* |
+| `gates` / `gatesHint` | the time-gate lock, on by default | Time gates: morning, alert, evening / Off: any time no position is open. | قفل زمانی: صبح، هشدار، عصر / خاموش: هر وقت پوزیشنی باز نباشد. — *proposed* |
+| `save` · `saving` · `saved` · `saveError` · `loadError` | the form | Save · Saving… · Saved. · Not saved. · The conversation's settings were not read. | ذخیره · در حال ذخیره… · ذخیره شد. · ذخیره نشد. · تنظیمات گفت‌وگو خوانده نشد. — *proposed* |
+
+**The account's delete** (`accounts/locale` `delete.aiDays`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `delete.aiDays` | the account's delete confirmation, when it holds conversations (rule 6) | It also deletes 3 days of conversation with Claude. | این کار 3 روز گفت‌وگو با Claude را هم حذف می‌کند. — *proposed* |
+
+**Questions for the owner**
+- Q1: «شرط ورود» and «ابطال» for a scenario's trigger and invalidation — or «تریگر» / «نقض سناریو», or your own?
+- Q2: the gate words «صبح · هشدار · عصر · آزاد» — keep, or your own?
+- Q3: «الان بسته است — …» names all three gates in one line; shorter, e.g. «خارج از ساعت گفت‌وگو»?

@@ -179,7 +179,8 @@ test('asks for nothing of its own: the same requests with the box as without, an
   const without = await loadAt(1280)
   const withBox = await loadAt(1400)
   await expect(lines(page)).toHaveCount(6)
-  expect(withBox).toEqual(without)
+  // The column's one route is «گفت‌وگو»'s own (AI-1A), drawn only with the column — the feed adds none.
+  expect(withBox).toEqual([...without, `GET /api/ai/accounts/${accountId}/today`].sort())
 
   seen.length = 0
   await feed(page).getByRole('button', { name: 'Fold the position events' }).click()

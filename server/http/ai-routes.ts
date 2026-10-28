@@ -1,0 +1,76 @@
+import { zValidator } from '@hono/zod-validator'
+import { Hono } from 'hono'
+import { streamSSE } from 'hono/streaming'
+import { z } from 'zod'
+
+import { AiKeyInputSchema } from '../../shared/ai/key.ts'
+import { AiQuestionSchema, type AiStreamEvent } from '../../shared/ai/wire.ts'
+import { IdSchema } from '../../shared/schemas/primitives.ts'
+import { localDay } from '../../shared/time.ts'
+import { saveAnswerAsAnalysis } from '../ai/save.ts'
+import { aiToday, createAiAsker, keyStatusOf, type AiDeps } from '../ai/service.ts'
+import { latestRevisionId } from '../repository/card-revisions.ts'
+import { getAccount } from '../repository/accounts.ts'
+import { setRevisionHeader } from './revision-header.ts'
+
+/**
+ * **«گفت‌وگو»'s routes** (AI-1A, D-795…D-802), mounted at `/api/ai` beside the live guard, whose status says whether a
+ * position is open. **No answer of these ever carries the key**: the key route answers whether one is set, its last
+ * four characters and the days left; the rest never read it at all.
+ */
+const notFound = { error: 'not found' } as const
+const id = zValidator('param', z.strictObject({ id: IdSchema }))
+
+export function aiRoutes(deps: AiDeps) {
+  const ask = createAiAsker(deps)
+
+  return new Hono()
+    /** The box's state for today: the gate's verdict, the meter, the key's status and the day's conversation. */
+    .get('/accounts/:id/today', id, (c) => {
+      const account = getAccount(deps.db, c.req.valid('param').id)
+      if (account === null) return c.json(notFound, 404)
+      return c.json(aiToday(deps, account))
+    })
+
+    /**
+     * One question, answered as server-sent events (`AiStreamEvent`): pieces of the answer, then `done` or `refused`.
+     * If the page goes away, the call still runs to its end and is written — what it spent is in the meter either way.
+     */
+    .post('/accounts/:id/messages', id, zValidator('json', AiQuestionSchema), (c) => {
+      const account = getAccount(deps.db, c.req.valid('param').id)
+      if (account === null) return c.json(notFound, 404)
+      const question = c.req.valid('json')
+      return streamSSE(c, async (stream) => {
+        let gone = false
+        stream.onAbort(() => { gone = true })
+        let written = Promise.resolve()
+        const emit = (event: AiStreamEvent): void => {
+          if (gone) return
+          written = written.then(() => stream.writeSSE({ data: JSON.stringify(event) })).catch(() => { gone = true })
+        }
+        await ask(account, question, emit)
+        await written
+      })
+    })
+
+    /** «ذخیره به‌عنوان #analysis»: the card, with its revision 0 in the header for his screenshots to join (D-604). */
+    .post('/messages/:id/save-analysis', id, (c) => {
+      const saved = saveAnswerAsAnalysis(deps.db, c.req.valid('param').id, deps.now, deps.newId)
+      if (!saved.ok) return c.json({ error: saved.refused }, saved.refused === 'NOT_FOUND' ? 404 : 409)
+      setRevisionHeader(c, latestRevisionId(deps.db, saved.card.id))
+      return c.json(saved.card, 201)
+    })
+
+    /** Settings → «حساب»: whether a key is set, its last four, the day it expires and the days left — never the key. */
+    .get('/key', (c) => c.json(keyStatusOf(deps.keys, localDay(deps.now()))))
+
+    /** The key, into `data/secrets/` — the answer never carries it (D-795). */
+    .put('/key', zValidator('json', AiKeyInputSchema), (c) => {
+      const { key, expires_on } = c.req.valid('json')
+      deps.keys.write({ key, expires_on })
+      return c.json(keyStatusOf(deps.keys, localDay(deps.now())))
+    })
+}
+
+export const AI_PATH = '/api/ai'
+export type AiAppType = ReturnType<typeof aiRoutes>

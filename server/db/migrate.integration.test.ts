@@ -44,7 +44,9 @@ describe('migrations', () => {
     expect(tables).toEqual([
       'account_guard_settings', // 0018
       'accounts',
+      'ai_messages', // 0048
       'ai_sources', // 0029
+      'ai_threads', // 0048
       'alert_events', // 0018
       'alert_pushes', // 0019
       'broker_clock_offsets', // 0015
@@ -107,6 +109,7 @@ describe('migrations', () => {
     // 0030 (PLAN-1) rebuilt `cards` a fifth time — the seven recreated — and added a plan's group and its analysis.
     expect(indexes).toEqual([
       'idx_accounts_mt5',
+      'idx_ai_messages_saved_card', // 0048
       'idx_alert_events_day', // 0018
       'idx_card_tags_tag', // 0036
       'idx_cards_account_day',

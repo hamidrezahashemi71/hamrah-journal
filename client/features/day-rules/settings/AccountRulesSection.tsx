@@ -17,6 +17,7 @@ import { DAY_RULES_CHANGED } from '../api.ts'
 import { DAY_RULES_WORDS } from '../locale/index.ts'
 import { PropRulesForm } from '../../prop-rules/settings/PropRulesForm.tsx'
 import { ExecRulesForm } from '../../plan-executor/settings/ExecRulesForm.tsx'
+import { AiRulesForm } from '../../ai-chat/settings/AiRulesForm.tsx'
 import { RulesBanner } from '../../survive/RulesBanner.tsx'
 import settings from '../../settings/Settings.module.css'
 
@@ -62,6 +63,7 @@ export function AccountRulesSection() {
           <Rules key={account.id} account={account} />
           <PropRulesForm key={`prop-${account.id}`} account={account} />
           <ExecRulesForm key={`exec-${account.id}`} account={account} />
+          <AiRulesForm key={`ai-${account.id}`} account={account} />
         </>
       )}
     </section>

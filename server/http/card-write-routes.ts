@@ -1,7 +1,9 @@
 import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
+import type { z } from 'zod'
 
 import { offersReminder } from '../../shared/card-kinds/reminder.ts'
+import type { Card } from '../../shared/schemas/card.ts'
 import { CreateCardInputSchema, NO_RECORDED_STOPS, UpdateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
@@ -19,39 +21,46 @@ import { setRevisionHeader } from './revision-header.ts'
  */
 const notFound = { error: 'not found' } as const
 
+/**
+ * **A new card as `POST /api/cards` writes it** — the four columns the server owns or defaults, the rest as parsed. Also
+ * «گفت‌وگو»'s «ذخیره به‌عنوان #analysis» (AI-1A, D-802), so an answer saved as a card is created exactly as one he
+ * typed. Call inside the caller's transaction.
+ *
+ * The position columns ride in on the spread rather than being named one by one, which is what keeps a column added in
+ * a future migration out of this function entirely: they are already parsed, already defaulted to null by
+ * `CardRowSchema`, and this layer holds no rules about them.
+ */
+export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInputSchema>, 'reminder'>, at: string, now: () => Date, newId: () => string): Card {
+  const day = input.day ?? localDay(now())
+  return cards.createCard(db, {
+    ...input,
+    day,
+    occurred_at: input.occurred_at ?? at,
+    timeframe: input.timeframe ?? null,
+    body: input.body ?? '',
+    profit_minor: input.profit_minor ?? null,
+    loss_minor: input.loss_minor ?? null,
+    balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
+    deleted_at: null, settles_card_id: null, starred: 0, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
+    sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
+    id: newId(),
+    created_at: at,
+    updated_at: at,
+  }, BY_OWNER)
+}
+
 export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
-    /**
-     * The position columns ride in on the spread rather than being named one by one, which is
-     * what keeps a column added in a future migration out of this route entirely: they are
-     * already parsed, already defaulted to null by `CardRowSchema`, and this layer holds no rules
-     * about them. Only the four the server owns or defaults are written out below.
-     */
+    /** A new card — `createCardNow`, and a #note's reminder with it. */
     .post('/cards', zValidator('json', CreateCardInputSchema), (c) => {
       const { reminder, ...input } = c.req.valid('json')
-      const at = stamp()
-      const day = input.day ?? localDay(now())
       // A #note's «یادآور» rides in the same request (FIELD-1C, Q4): written with the card in one transaction, or neither.
       if (reminder !== undefined && !offersReminder(input.kind)) return c.json({ error: 'this kind has no reminder' } as const, 400)
 
       const card = db.transaction(() => {
-        const created = cards.createCard(db, {
-          ...input,
-          day,
-          occurred_at: input.occurred_at ?? at,
-          timeframe: input.timeframe ?? null,
-          body: input.body ?? '',
-          profit_minor: input.profit_minor ?? null,
-          loss_minor: input.loss_minor ?? null,
-          balance_at_plan_minor: balanceAtPlan(db, input.kind, input.account_id),
-          deleted_at: null, settles_card_id: null, starred: 0, ...NO_RECORDED_STOPS, // only the day sync links a result (D-334) or sets these (D-375)
-          sort_index: nextSortIndex(cards.getMaxSortIndex(db, input.account_id, day)),
-          id: newId(),
-          created_at: at,
-          updated_at: at,
-        }, BY_OWNER)
+        const created = createCardNow(db, input, stamp(), now, newId)
         applyCardReminder(db, created, reminder, now(), newId)
         return created
       })()

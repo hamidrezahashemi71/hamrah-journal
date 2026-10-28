@@ -1,4 +1,5 @@
 import {
+  AiRulesSchema,
   DayRulesSchema,
   DEFAULT_GUARD_SETTINGS,
   ExecRulesSchema,
@@ -6,6 +7,7 @@ import {
   GuardSettingsSchema,
   GuardThresholdsSchema,
   PropRulesSchema,
+  type AiRules,
   type DayRules,
   type ExecRules,
   type GuardSettings,
@@ -43,7 +45,9 @@ const PROP_RULE_COLUMNS = [
 ] as const
 /** 0044 (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
 const EXEC_RULE_COLUMNS = ['executor_enabled', 'stale_plans'] as const
-const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS]
+/** 0048 (AI-1A): «گفت‌وگو»'s model, daily budget and time gates. */
+const AI_RULE_COLUMNS = ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates'] as const
+const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${SETTINGS}, updated_at`
 
@@ -105,6 +109,12 @@ export function savePropRules(db: Db, accountId: string, rules: PropRules, updat
 /** The «اجرا» form's save — the executor's switch and the sweep's mode, and only them (0044). */
 export function saveExecRules(db: Db, accountId: string, rules: ExecRules, updatedAt: string): GuardSettings {
   upsert(db, accountId, EXEC_RULE_COLUMNS, ExecRulesSchema.parse(rules), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** «گفت‌وگو»'s save — the model, the day's budget and the time gates, and only them (0048, D-796). */
+export function saveAiRules(db: Db, accountId: string, rules: AiRules, updatedAt: string): GuardSettings {
+  upsert(db, accountId, AI_RULE_COLUMNS, AiRulesSchema.parse(rules), updatedAt)
   return getGuardSettings(db, accountId)
 }
 

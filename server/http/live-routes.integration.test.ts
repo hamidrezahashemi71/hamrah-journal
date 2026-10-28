@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
-import { DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
+import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
@@ -135,6 +135,7 @@ describe('the guard’s thresholds', () => {
       ...mine, max_trades_per_day: null, end_moods: ['IMPATIENT', 'GREEDY', 'ANGRY'], balance_intraday: null, ...DEFAULT_PROP_RULES,
       first_touch_warning: DEFAULT_GUARD_SETTINGS.first_touch_warning, missed_urge_minutes: DEFAULT_GUARD_SETTINGS.missed_urge_minutes,
       ...EXEC_DEFAULTS, // 0044: the executor's switch and the sweep's mode, not the editor's either
+      ...AI_DEFAULTS, // 0048: «گفت‌وگو»'s three, nor these
     }
     const saved = await put(account.id, mine)
     expect(saved.status).toBe(200)
@@ -183,9 +184,9 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
     expect((await put(account.id, thresholds)).status).toBe(200)
     const saved = await putRules(app, account.id, RULES)
     expect(saved.status).toBe(200)
-    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS })
+    expect(await saved.json()).toEqual({ ...thresholds, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS, ...AI_DEFAULTS })
     // And the thresholds' save, after it, leaves the three as they are.
-    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS })
+    expect(await (await put(account.id, { ...thresholds, revenge_minutes: 20 })).json()).toEqual({ ...thresholds, revenge_minutes: 20, ...RULES, ...DEFAULT_PROP_RULES, ...EXEC_DEFAULTS, ...AI_DEFAULTS })
   })
 
   it('starts an account with no row on the thresholds’ defaults', async () => {
@@ -210,6 +211,29 @@ describe('«قوانین روز» — the day’s rules (GREEN-2, D-668)', () =>
   it('answers 404 for an account that is not there', async () => {
     const { app } = journal()
     expect((await putRules(app, testId('ghost'), RULES)).status).toBe(404)
+  })
+})
+
+describe('«گفت‌وگو»’s three — model, daily budget, time gates (AI-1A, D-796)', () => {
+  const putAi = (app: ReturnType<typeof journal>['app'], id: string, body: unknown) =>
+    app.request(`/api/live/accounts/${id}/ai-rules`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+  const AI = { ai_model: 'claude-opus-5-5', ai_daily_budget_tokens: 20_000, ai_time_gates: 0 }
+
+  it('saves the three and leaves every other setting as it was', async () => {
+    const { app, account, put } = journal()
+    const thresholds = { ...THRESHOLDS, no_stop_seconds: 45 }
+    expect((await put(account.id, thresholds)).status).toBe(200)
+    expect(await (await putAi(app, account.id, AI)).json()).toEqual({ ...DEFAULT_GUARD_SETTINGS, ...thresholds, ...AI })
+  })
+
+  it.each([
+    ['a budget under 1000', { ...AI, ai_daily_budget_tokens: 999 }],
+    ['a model that is not Claude', { ...AI, ai_model: 'gpt-5' }],
+    ['a key in the body', { ...AI, key: 'sk-ant-api03-x' }],
+  ])('refuses %s', async (_name, body) => {
+    const { app, account } = journal()
+    expect((await putAi(app, account.id, body)).status).toBe(400)
+    expect(listAllGuardSettings(temp.db)).toEqual([])
   })
 })
 

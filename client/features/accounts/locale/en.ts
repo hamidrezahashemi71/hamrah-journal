@@ -118,6 +118,7 @@ const en = {
     liveOrders: (count: number): ReactNode => sentence(createElement('strong', null, describe(count, 'pending order')), ' sent from a plan may still be waiting in MetaTrader. The account is not deleted while it is — press «Cancel order» on its plan first.'),
     /** WAIT-1 — `FARSI_COPY_REVIEW.md` §90, PROPOSED: the account's own waiting-list tasks (rule 6). */
     waitTasks: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'waiting-list task')), ' of its own.'),
+    aiDays: (count: number): ReactNode => sentence('It also deletes ', createElement('strong', null, describe(count, 'day')), ' of conversation with Claude.'),
     error: 'Could not delete the account.',
   },
 }

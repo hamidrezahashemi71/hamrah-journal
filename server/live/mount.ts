@@ -1,6 +1,10 @@
 import type { Hono } from 'hono'
 
+import type { JournalInstance } from '../../shared/sim/instance.ts'
+import { createClaudeClient } from '../ai/claude.ts'
+import { createAiKeyStore } from '../ai/key-store.ts'
 import type { Db } from '../db/connection.ts'
+import { AI_PATH, aiRoutes } from '../http/ai-routes.ts'
 import { DAY_CONTEXT_PATH, dayContextRoutes } from '../http/day-context-routes.ts'
 import { DAY_MOOD_PATH, dayMoodRoutes } from '../http/day-mood-routes.ts'
 import { NEWS_DAYS_PATH, newsDayRoutes } from '../http/news-day-routes.ts'
@@ -56,6 +60,8 @@ export interface LiveGuardWiring {
   readonly toast: Toast
   /** SIM only: its broker charges no commission, so the send gates may price a plan before the first deal (D-747). */
   readonly commissionFree?: boolean
+  /** His journal or the simulator's: «گفت‌وگو» is off in the simulator — nothing is spent on a replayed day (D-803). */
+  readonly instance: JournalInstance
 }
 
 /**
@@ -71,7 +77,7 @@ export interface LiveGuardWiring {
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -100,6 +106,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(DAY_MOOD_PATH, dayMoodRoutes({ db, now: () => new Date(), newId }))
   // Which days are news days (WRAP-2): the calendar file read, whether the loop runs or not.
   app.route(NEWS_DAYS_PATH, newsDayRoutes({ db, calendar }))
+  // «گفت‌وگو» (AI-1A): beside the guard, whose status says whether a position is open; the key read from `secrets/` per call.
+  const guardStatus = () => (on ? guard.status() : { state: 'off' as const })
+  app.route(AI_PATH, aiRoutes({ db, now: () => new Date(), newId, keys: createAiKeyStore(secretsRoot), client: createClaudeClient(), status: guardStatus, sim: instance === 'SIM', calendar }))
   // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.
   const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).

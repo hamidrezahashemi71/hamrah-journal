@@ -1,6 +1,5 @@
 import { z } from 'zod'
 
-import { planLinkRefusal, settlesLinkRefusal } from '../card-kinds/link.ts'
 import { AccountSchema } from './account.ts'
 import { AiSourceSchema } from './ai-source.ts'
 import { AlertEventSchema } from './alert-event.ts'
@@ -29,6 +28,8 @@ import { DayReviewSchema, DayReviewSnapshotSchema } from './day-review.ts'
 import { LevelMoveSchema } from './level-move.ts'
 import { NewsIgnoreSchema } from './news-ignore.ts'
 import { PriceAlertSchema } from './price-alert.ts'
+import { AI_THREAD_BACKUP_SHAPE, aiThreadIssues } from './backup-ai-threads.ts'
+import { cardLinkIssues } from './backup-card-links.ts'
 import { hygieneIssues } from './backup-hygiene.ts'
 import { TAG_BACKUP_SHAPE, tagIssues } from './backup-tags.ts'
 import { REVISION_BACKUP_SHAPE, revisionIssues } from './backup-revisions.ts'
@@ -147,6 +148,7 @@ const BackupShapeSchema = z.strictObject({
   ...TAG_BACKUP_SHAPE, // his tags and the cards that carry them (0036, FIELD-1D) — `backup-tags.ts`
   ...REVISION_BACKUP_SHAPE, // every card's edit history (0037, FIELD-1E) — `backup-revisions.ts`
   ...JOURNAL_LIST_BACKUP_SHAPE, ...EXECUTOR_BACKUP_SHAPE, // session notes (0039), the waiting list (0047); the executor's ledger and the sweeps (0044)
+  ...AI_THREAD_BACKUP_SHAPE, // «گفت‌وگو»'s days (0048) — `backup-ai-threads.ts`; never the key
 })
 
 /**
@@ -185,6 +187,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of tagIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0036
   for (const issue of revisionIssues(backup.card_revisions ?? [], cardIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0037
   for (const issue of journalListIssues(backup, accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0039, 0047
+  for (const issue of aiThreadIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0048
   for (const issue of executorIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0044
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)
@@ -199,39 +202,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
     }
   })
 
-  /**
-   * **The link from a trade to its plan**, judged by the same rule the repository applies (D-091).
-   *
-   * Added on 11c′ with the link itself. Without it a hand-damaged file whose trade points at a
-   * missing plan, a note, or another account's plan would be refused at step 4 — after the files
-   * were copied — as a raw constraint string, or as a `CardLinkRefused` mid-transaction. Same *when*
-   * argument as the references above.
-   */
-  const cardsById = new Map(backup.cards.map((card) => [card.id, card]))
-  backup.cards.forEach((card, index) => {
-    if (card.from_plan_card_id === null) return
-    const refusal = planLinkRefusal(card, cardsById.get(card.from_plan_card_id) ?? null)
-    if (refusal !== null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['cards', index, 'from_plan_card_id'],
-        message: `card ${card.id}: ${refusal} — this backup is damaged`,
-      })
-    }
-  })
-
-  /** **The link from a result to the trade it settles** (0014), by the repository's rule for it, for the same reason. */
-  backup.cards.forEach((card, index) => {
-    if (card.settles_card_id === null) return
-    const refusal = settlesLinkRefusal(card, cardsById.get(card.settles_card_id) ?? null)
-    if (refusal !== null) {
-      ctx.addIssue({
-        code: 'custom',
-        path: ['cards', index, 'settles_card_id'],
-        message: `card ${card.id}: ${refusal} — this backup is damaged`,
-      })
-    }
-  })
+  for (const issue of cardLinkIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a trade's plan, a result's trade — `backup-card-links.ts`
 
   backup.card_images.forEach((image, index) => {
     if (!cardIds.has(image.card_id)) {

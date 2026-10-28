@@ -1,0 +1,101 @@
+import { AI_KEY_WARN_DAYS } from '../../../shared/ai/key.ts'
+import { parseScenario, scenarioSeedOf, withoutScenarioBlock, type Scenario } from '../../../shared/ai/scenario.ts'
+import type { AiRefusal, AiToday } from '../../../shared/ai/wire.ts'
+import type { AiGate, AiMessage } from '../../../shared/schemas/ai-thread.ts'
+import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
+import type { CardSeed } from '../cards/kinds/types.ts'
+
+/**
+ * **What «گفت‌وگو»'s box shows, worked out from what the server said** (AI-1A). Pure, so every state the box can be in
+ * is a test, not a screen to click through. The server judges again before every call: a box that thinks it is open
+ * is still refused by a closed gate.
+ */
+export interface BoxView {
+  /** Why the input is off — or null while he may ask. The thread stays readable either way. */
+  readonly reason: AiRefusal | null
+  /** The gate he would ask under, while open. */
+  readonly gate: AiGate | null
+  /** Days until the key expires, from 7 days out; null otherwise. */
+  readonly expiresIn: number | null
+  readonly canSend: boolean
+}
+
+export function boxView(today: AiToday | null, sending: boolean): BoxView {
+  if (today === null) return { reason: null, gate: null, expiresIn: null, canSend: false }
+  const key = today.key
+  const expiresIn = key.set && key.days_left >= 0 && key.days_left <= AI_KEY_WARN_DAYS ? key.days_left : null
+  if (today.day === null) return { reason: 'NO_DAY', gate: null, expiresIn, canSend: false }
+  if (!today.verdict.open) return { reason: today.verdict.reason, gate: null, expiresIn, canSend: false }
+  return { reason: sending ? 'BUSY' : null, gate: today.verdict.gate, expiresIn, canSend: !sending }
+}
+
+/** Tokens as he reads them: Latin digits, grouped — «12,400» — built from the integer, never through a locale (D-144). */
+export const tokens = (count: number): string => String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+
+/** An answer as the box draws it: the Farsi, and the scenario when its block reads. */
+export function answerOf(message: Pick<AiMessage, 'body'>): { readonly text: string; readonly scenario: Scenario | null } {
+  return { text: withoutScenarioBlock(message.body), scenario: parseScenario(message.body) }
+}
+
+/**
+ * «ساخت #plan»'s starting values: the scenario's symbol, side and three prices at the instrument's scale, its trigger
+ * and invalidation as the plan's text, and the analysis it was saved as when it was. Null — and no button — when the
+ * symbol is not one this account defines, or a price does not read at its scale (`scenarioSeedOf`).
+ */
+export function planSeedOf(
+  scenario: Scenario,
+  priceScaleOf: (symbol: string) => number | null,
+  analysisCardId: string | null,
+  labels: { readonly trigger: string; readonly invalidation: string },
+): CardSeed | null {
+  const scale = priceScaleOf(scenario.symbol)
+  const seed = scale === null ? null : scenarioSeedOf(scenario, scale)
+  if (seed === null) return null
+  return {
+    symbol: seed.symbol,
+    direction: seed.direction,
+    entry_price_scaled: seed.entry_price_scaled,
+    stop_price_scaled: seed.stop_price_scaled,
+    target_price_scaled: seed.target_price_scaled,
+    body: `${labels.trigger}: ${seed.trigger}\n${labels.invalidation}: ${seed.invalidation}`,
+    ...(analysisCardId === null ? {} : { analysis_card_id: analysisCardId }),
+  }
+}
+
+export const AI_BOX_KEY = 'hamrah.aiBox'
+const draftKeyOf = (accountId: string, day: string): string => `hamrah.aiDraft.${accountId}.${day}`
+
+/** Open or folded, per browser — open by default: the box is where he asks. */
+export function readAiOpen(storage: () => ReadableStorage): boolean {
+  try {
+    return storage().getItem(AI_BOX_KEY) !== 'folded'
+  } catch {
+    return true
+  }
+}
+
+export function writeAiOpen(storage: () => WritableStorage, open: boolean): void {
+  try {
+    storage().setItem(AI_BOX_KEY, open ? 'open' : 'folded')
+  } catch {
+    // The browser refused: the box still opens or folds, and opens again on the next load.
+  }
+}
+
+/** The question he is writing survives a reload, per account and day (UX rule 4). */
+export function readAiDraft(storage: () => ReadableStorage, accountId: string, day: string): string {
+  try {
+    return storage().getItem(draftKeyOf(accountId, day)) ?? ''
+  } catch {
+    return ''
+  }
+}
+
+export function writeAiDraft(storage: () => WritableStorage & { removeItem: (key: string) => void }, accountId: string, day: string, text: string): void {
+  try {
+    if (text === '') storage().removeItem(draftKeyOf(accountId, day))
+    else storage().setItem(draftKeyOf(accountId, day), text)
+  } catch {
+    // The browser refused: the text stays on screen until the page goes.
+  }
+}

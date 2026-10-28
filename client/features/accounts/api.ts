@@ -34,6 +34,7 @@ export interface AccountChildCounts {
   live_orders: number
   /** Its own waiting-list tasks (0047, WAIT-1) — never the journal's, which belong to no account and stay. */
   wait_tasks: number
+  ai_days: number
 }
 
 export interface AccountInput {
