@@ -18,6 +18,7 @@ import { putBackGuardRows } from './restore-guard.ts'
 import { putBackTagRows } from './restore-tags.ts'
 import { putBackExecutorRows, refuseLosingLiveOrders } from './restore-executor.ts'
 import { putBackSessionNotes } from './restore-session-notes.ts'
+import { putBackWaitTasks } from './restore-wait-tasks.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { refuseOtherInstance } from './restore-instance.ts'
@@ -204,6 +205,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       // Closed plans after their cards; the file's own only — they belong to cards, which the file replaces (D-359).
       for (const closure of journal.plan_closures ?? []) putBackClosure(db, closure)
       // The live guard's rows (0018 onward): the file's own only, as the cards are — all went with the accounts above.
+      putBackWaitTasks(db, journal) // his waiting list, when the file holds it (0047) — before the reminders, which may be a task's
       putBackGuardRows(db, journal)
       putBackTagRows(db, journal) // his tags, then the cards' (0036)
       putBackRevisionRows(db, journal) // every card's history, a revision 0 for a card the file has none for (0037)

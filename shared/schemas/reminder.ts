@@ -4,7 +4,8 @@ import { IdSchema, IsoInstantSchema, LocalDaySchema } from './primitives.ts'
 
 /**
  * **«یادآور» on a #note** (`reminders`, migration 0035; FIELD-1C, owner's brief of 2026-10-18; D-587). The DDL holds
- * the same rules by name.
+ * the same rules by name. **Since 0047 its owner is a #note or a waiting-list task, exactly one** (WAIT-1, D-787): a
+ * task started with «یادآوری در پایان» rings when its minutes are up, through the same pass and channels.
  *
  * pending → fired → done; a ring can be snoozed ten minutes (→ snoozed → fired again); a repeating reminder goes back to
  * pending at its next time. Done ones are kept, and hidden. Never an alert: not in `alert_events`, the day review or a
@@ -50,7 +51,9 @@ const hasItsFacts = (row: Facts): boolean =>
 export const ReminderSchema = z
   .strictObject({
     id: IdSchema,
-    card_id: IdSchema,
+    card_id: IdSchema.nullable(),
+    // A backup from before 0047 carries no such key: its reminders are all a note's.
+    wait_task_id: IdSchema.nullable().default(null),
     due_at: IsoInstantSchema,
     repeat: ReminderRepeatSchema,
     channel_browser: z.boolean(),
@@ -65,14 +68,18 @@ export const ReminderSchema = z
     created_at: IsoInstantSchema,
     updated_at: IsoInstantSchema,
   })
+  .refine((row) => (row.card_id === null) !== (row.wait_task_id === null), 'a reminder belongs to a note or to a waiting-list task — exactly one')
   .refine((row) => row.channel_browser || row.channel_telegram, 'at least one channel')
   .refine(hasItsFacts, 'a snooze has its time, a ring its time, and Telegram its state only on its channel')
 
-/** A reminder as the page lists it: with its note's account, day and first line. */
+/**
+ * A reminder as the page lists it: with its note's account, day and first line — or, for a waiting-list task's, no
+ * account and no day (it belongs to no day's page) and the task's title as its line.
+ */
 export const ReminderViewSchema = z.strictObject({
   reminder: ReminderSchema,
-  account_id: IdSchema,
-  day: LocalDaySchema,
+  account_id: IdSchema.nullable(),
+  day: LocalDaySchema.nullable(),
   first_line: z.string(),
 })
 

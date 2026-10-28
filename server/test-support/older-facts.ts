@@ -16,5 +16,6 @@ export function withoutV9(facts: DayFacts): Record<string, unknown> {
     entries: undefined, // v10 (EXEC-1)
     sweep: undefined,
     survive: undefined, // v11 (SURVIVE-1)
+    waiting: undefined, // v12 (WAIT-1)
   }
 }

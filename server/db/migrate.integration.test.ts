@@ -78,6 +78,7 @@ describe('migrations', () => {
       'telegram_prefs', // 0035
       'telegram_sends', // 0032
       'telegram_skips', // 0035
+      'wait_tasks', // 0047
     ])
   })
 
@@ -130,10 +131,13 @@ describe('migrations', () => {
       'idx_pyramid_legs_day', // 0021
       'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
+      'idx_wait_tasks_order', // 0047
       'uq_card_revisions_card_seq', // 0037
       'uq_level_move', // 0034
       'uq_reminder_open_per_card', // 0035
+      'uq_reminder_open_per_wait_task', // 0047
       'uq_tags_account_name', // 0036
+      'uq_wait_task_doing', // 0047
     ])
   })
 

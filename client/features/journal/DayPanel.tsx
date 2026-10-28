@@ -35,6 +35,7 @@ import { PriceAlerts, PriceAlertsReserved } from '../price-alerts/PriceAlerts.ts
 import { PositionFeed } from '../position-feed/PositionFeed.tsx'
 import { SessionsBox } from '../sessions/SessionsBox.tsx'
 import { SideColumn } from '../side-column/SideColumn.tsx'
+import { WaitBox } from '../wait/WaitBox.tsx'
 import { DayTally } from './DayTally.tsx'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { newsLines } from '../news-day/newsDay.ts'
@@ -152,10 +153,9 @@ export function DayPanel({
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
       {/* The day's one read of the guard, for the alert strip and the open #trade cards alike (FIELD-1B, D-580). */}
       <DayGuardScope accountId={accountId} day={day} today={today}><PlanFromCardContext.Provider value={onPlan}>
-      {/* Beside the column, when the window leaves room (D-636): the sessions now (FIELD-3), then today's position events (FIELD-1G, D-624). */}
-      {day !== null && (
+      {day !== null && ( /* Beside the column, when the window leaves room (D-636): the sessions now (FIELD-3), the waiting list (WAIT-1), today's position events (FIELD-1G, D-624). */
         <SideColumn>
-          <SessionsBox />
+          <SessionsBox /><WaitBox accountId={accountId} live={day === today} />
           <PositionFeed accountId={accountId} day={day} today={today} view={dayView.data} instruments={instruments} folds={folds} filter={filter} />
         </SideColumn>
       )}

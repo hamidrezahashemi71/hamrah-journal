@@ -10,7 +10,7 @@ import { askOnce, pageNotifications, showRings, shownStore, type NotificationApi
 const ring = (fired_at: string): ReminderView => ({
   account_id: '00000000-0000-4000-8000-0000000000aa', day: '2026-10-18', first_line: 'NFP at 16:30',
   reminder: {
-    id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', due_at: fired_at, repeat: 'none',
+    id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', wait_task_id: null, due_at: fired_at, repeat: 'none',
     channel_browser: true, channel_telegram: false, status: 'fired', snoozed_until: null, fired_at, late: false,
     telegram_state: null, telegram_attempts: 0, telegram_next_at: null, created_at: fired_at, updated_at: fired_at,
   },

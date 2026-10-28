@@ -19,6 +19,7 @@ import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
 import { ChallengeLine } from '../prop-challenge/ChallengeLine.tsx'
 import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
+import { WaitStrip } from '../wait/WaitStrip.tsx'
 import { useDateVeil } from '../sim/dateVeil.ts'
 import { SIM_WORDS } from '../sim/locale/index.ts'
 import { useSideColumnFits } from '../side-column/useSideColumnFits.ts'
@@ -128,7 +129,8 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         loaded, the two rows stand empty at their heights.
       */}
       {account !== null ? <HeaderCalls accountId={account.id} day={day} /> : <><div className={styles.contextRow} data-header-row="context" /><div className={styles.historyRow} data-header-row="history" /></>}
-      {!sideColumn && <div className={styles.sessionsRow} data-header-row="sessions"><SessionsStrip /></div>}
+      {/* The waiting list shares the sessions' reserved line, at its end (WAIT-1, D-791): no row of its own, nothing moves. */}
+      {!sideColumn && <div className={styles.sessionsRow} data-header-row="sessions"><SessionsStrip /><WaitStrip /></div>}
       <div className={styles.balance} data-balance-tile>
         {/* The tile is titled with the account's name (HEADER-1, the owner's reference layout). */}
         <span className={styles.titleRow}>

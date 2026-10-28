@@ -14,7 +14,7 @@ import { visible } from './card-visibility.ts'
  */
 
 const COLUMNS = [
-  'id', 'card_id', 'due_at', 'repeat', 'channel_browser', 'channel_telegram', 'status', 'snoozed_until', 'fired_at', 'late',
+  'id', 'card_id', 'wait_task_id', 'due_at', 'repeat', 'channel_browser', 'channel_telegram', 'status', 'snoozed_until', 'fired_at', 'late',
   'telegram_state', 'telegram_attempts', 'telegram_next_at', 'created_at', 'updated_at',
 ] as const
 const SELECT = COLUMNS.map((column) => `r.${column}`).join(', ')
@@ -54,7 +54,7 @@ export function setReminderOfCard(db: Db, cardId: string, input: ReminderInput, 
   const first = new Date(input.due_at)
   const due_at = input.repeat === 'weekdays' ? nowIsoWithOffset(nextOccurrence(first, 'weekdays', new Date(first.getTime() - 1000))) : input.due_at
   const next: Reminder = {
-    id: open?.id ?? newId(), card_id: cardId, due_at, repeat: input.repeat,
+    id: open?.id ?? newId(), card_id: cardId, wait_task_id: null, due_at, repeat: input.repeat,
     channel_browser: input.channels.browser, channel_telegram: input.channels.telegram,
     status: 'pending', snoozed_until: null, fired_at: open?.fired_at ?? null, late: false,
     telegram_state: null, telegram_attempts: 0, telegram_next_at: null, created_at: open?.created_at ?? at, updated_at: at,
@@ -99,16 +99,20 @@ export class ReminderNotOffered extends Error {
 /** The whole row, written only while it still has the status it was computed from. Answers whether it was. */
 export function writeReminder(db: Db, reminder: Reminder, from: Reminder['status']): boolean {
   const row = toRow(reminder)
-  const sets = COLUMNS.filter((column) => column !== 'id' && column !== 'card_id' && column !== 'created_at').map((column) => `${column} = @${column}`).join(', ')
+  const sets = COLUMNS.filter((column) => column !== 'id' && column !== 'card_id' && column !== 'wait_task_id' && column !== 'created_at').map((column) => `${column} = @${column}`).join(', ')
   return db.prepare(`UPDATE reminders SET ${sets} WHERE id = @id AND status = @from`).run({ ...row, from }).changes === 1
 }
 
-/** Pending or snoozed reminders of live cards: what the pass asks whether it is time for. */
+/**
+ * Pending or snoozed reminders of live notes and of tasks: what the pass asks whether it is time for. A note's reminder
+ * is the page's while its note is live; a waiting-list task's always (WAIT-1, D-787) — the task has no bin: a deleted
+ * task took its reminder with it. Written out, not left to `c.deleted_at` reading NULL off the join.
+ */
 export function listWaitingReminders(db: Db): Reminder[] {
   const rows = db
     .prepare(
-      `SELECT ${SELECT} FROM reminders r JOIN cards c ON c.id = r.card_id
-        WHERE r.status IN ('pending', 'snoozed') AND ${visible('live', 'c')} ORDER BY r.id`,
+      `SELECT ${SELECT} FROM reminders r LEFT JOIN cards c ON c.id = r.card_id
+        WHERE r.status IN ('pending', 'snoozed') AND ((r.card_id IS NOT NULL AND ${visible('live', 'c')}) OR r.wait_task_id IS NOT NULL) ORDER BY r.id`,
     )
     .all() as Raw[]
   return rows.map(fromRow)
@@ -138,30 +142,44 @@ export function markReminderUnsent(db: Db, id: string, at: string): void {
   db.prepare(`UPDATE reminders SET telegram_state = 'failed', telegram_next_at = NULL, updated_at = ? WHERE id = ? AND telegram_state = 'pending'`).run(at, id)
 }
 
-/** What the page lists: every reminder not done, of a live card, soonest first, with its note's account, day and first line. */
+/**
+ * What the page lists: every reminder not done, of a live note or of a task, soonest first — a note's with its account,
+ * day and first line; a task's with no account and no day, and its title as its line (WAIT-1, D-787).
+ */
 export function listOpenReminders(db: Db): ReminderView[] {
   const rows = db
     .prepare(
-      `SELECT ${SELECT}, c.account_id AS card_account_id, c.day AS card_day, c.body AS card_body
-         FROM reminders r JOIN cards c ON c.id = r.card_id
-        WHERE r.status <> 'done' AND ${visible('live', 'c')}
+      `SELECT ${SELECT}, c.account_id AS card_account_id, c.day AS card_day, c.body AS card_body, w.title AS task_title
+         FROM reminders r LEFT JOIN cards c ON c.id = r.card_id LEFT JOIN wait_tasks w ON w.id = r.wait_task_id
+        WHERE r.status <> 'done' AND ((r.card_id IS NOT NULL AND ${visible('live', 'c')}) OR r.wait_task_id IS NOT NULL)
         ORDER BY unixepoch(CASE WHEN r.status = 'snoozed' THEN r.snoozed_until ELSE r.due_at END), r.id`,
     )
-    .all() as (Raw & { card_account_id: string; card_day: string; card_body: string | null })[]
-  return rows.map(({ card_account_id, card_day, card_body, ...raw }) => ({
-    reminder: fromRow(raw), account_id: card_account_id, day: card_day, first_line: firstLine(card_body ?? ''),
+    .all() as (Raw & { card_account_id: string | null; card_day: string | null; card_body: string | null; task_title: string | null })[]
+  return rows.map(({ card_account_id, card_day, card_body, task_title, ...raw }) => ({
+    reminder: fromRow(raw), account_id: card_account_id, day: card_day, first_line: task_title ?? firstLine(card_body ?? ''),
   }))
 }
 
 /**
- * A note's account, day and first line — what a ring's message says and links to. **In any state**: the ring happened
+ * What a ring's message says and links to: a note's account, day and first line — **in any state**: the ring happened
  * while the note was live (the due read joins the live cards), and a note filed in the bin after it still gets its
- * retry (`data-integrity-reviewer`). Null only for a note destroyed — whose reminder went with it.
+ * retry (`data-integrity-reviewer`) — or a task's title, with no account and no day: no link (WAIT-1, D-787). Null only
+ * for an owner destroyed — whose reminder went with it.
  */
-export function noteOfRing(db: Db, cardId: string): { account_id: string; day: string; first_line: string } | null {
-  const row = db.prepare('SELECT c.account_id, c.day, c.body FROM cards c WHERE c.id = ?').get(cardId) as
+export function subjectOfRing(db: Db, reminder: Pick<Reminder, 'card_id' | 'wait_task_id'>): { account_id: string | null; day: string | null; first_line: string } | null {
+  if (reminder.wait_task_id !== null) {
+    const task = db.prepare('SELECT title FROM wait_tasks WHERE id = ?').get(reminder.wait_task_id) as { title: string } | undefined
+    return task === undefined ? null : { account_id: null, day: null, first_line: task.title }
+  }
+  const row = db.prepare('SELECT c.account_id, c.day, c.body FROM cards c WHERE c.id = ?').get(reminder.card_id) as
     { account_id: string; day: string; body: string | null } | undefined
   return row === undefined ? null : { account_id: row.account_id, day: row.day, first_line: firstLine(row.body ?? '') }
+}
+
+/** The one reminder of a waiting-list task that is not done (WAIT-1, D-787). */
+export function getOpenReminderOfWaitTask(db: Db, taskId: string): Reminder | null {
+  const raw = db.prepare(`SELECT ${SELECT} FROM reminders r WHERE r.wait_task_id = ? AND r.status <> 'done'`).get(taskId) as Raw | undefined
+  return raw === undefined ? null : fromRow(raw)
 }
 
 /** A card's reminders, done ones too — what its permanent delete takes with it, stated in its confirmation (rule 6). */

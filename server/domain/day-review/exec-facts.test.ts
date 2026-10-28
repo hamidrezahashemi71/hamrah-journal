@@ -60,7 +60,7 @@ describe('a v9 snapshot', () => {
   it('is not changed by v10’s figures — and v9 refuses facts carrying them', () => {
     const one = trade('2026-10-22T10:00:00', 'POSITION:1')
     const v10 = dayFacts(input([one], new Set(['POSITION:1'])))
-    const v9 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...v10, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined })))
+    const v9 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...v10, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined, waiting: undefined })))
     expect(v9.facts_version).toBe(9)
     expect(factsDiffer(v9, dayFacts(input([one], null)))).toBe(false)
     expect(StoredDayFactsSchema.safeParse({ ...v10, facts_version: 9 }).success).toBe(false)
@@ -81,7 +81,7 @@ describe('day.md’s v10 lines', () => {
 
   it('an older snapshot says nothing of either', () => {
     const v10 = dayFacts(input([trade('2026-10-22T10:00:00', 'POSITION:1')], new Set(['POSITION:1'])))
-    const v9 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...v10, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined })))
+    const v9 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...v10, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined, waiting: undefined })))
     expect(execFactLines(v9)).toEqual([])
   })
 })

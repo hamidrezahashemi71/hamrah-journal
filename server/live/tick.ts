@@ -226,7 +226,7 @@ export function createGuard(deps: GuardDeps): Guard {
       unavailable: evaluation.unavailable, unpriced: evaluation.unpriced, scale_differs: evaluation.scaleDiffers, no_recorder: evaluation.noRecorder,
       budget: budgetStatusOf(evaluation.budget, locked),
       sizing: sizingStatusOf(facts, evaluation, locked, account.rr_min_hundredths, read?.deals ?? []),
-      prop: evaluation.prop, prop_drawdown: evaluation.propDrawdown, survive: evaluation.survive,
+      prop: evaluation.prop, prop_drawdown: evaluation.propDrawdown, survive: evaluation.survive, open_positions: snapshot.positions.length,
       trades: settings.max_trades_per_day === null || evaluation.figures === null ? null : { n: positionsOpenedToday(facts, evaluation.figures), max: settings.max_trades_per_day },
       recorded_at: recording.recordedAt(),
       moves_at: keepMoves.movesAt(),

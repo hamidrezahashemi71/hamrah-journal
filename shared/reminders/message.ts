@@ -18,13 +18,15 @@ export const REMINDER_MESSAGE_WORDS: Record<AppLanguage, { readonly reminder: st
 export function reminderMessage(input: {
   readonly firstLine: string
   readonly late: boolean
-  readonly accountId: string
-  readonly day: string
+  /** Null with `day` for a waiting-list task's reminder (WAIT-1, D-787): it belongs to no day, so no link is sent. */
+  readonly accountId: string | null
+  readonly day: string | null
   readonly origin: string
   readonly language: AppLanguage
 }): string {
   const words = REMINDER_MESSAGE_WORDS[input.language]
   const late = input.late ? ` (${words.late})` : ''
-  const link = `${input.origin}/${monthHash(input.accountId, input.day.slice(0, 7), input.day)}`
-  return `🔔 ${words.reminder} · ${input.firstLine}${late}\n${link}`
+  const line = `🔔 ${words.reminder} · ${input.firstLine}${late}`
+  if (input.accountId === null || input.day === null) return line
+  return `${line}\n${input.origin}/${monthHash(input.accountId, input.day.slice(0, 7), input.day)}`
 }

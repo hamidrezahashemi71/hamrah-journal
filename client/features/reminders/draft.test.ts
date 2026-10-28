@@ -46,7 +46,7 @@ describe('sameDraft and the draft round trip', () => {
   it('opens an existing reminder at the time it rings next, and comes back whole from a stored draft', () => {
     const due = nowIsoWithOffset(new Date(2026, 9, 19, 9, 0))
     const opened = draftOf({
-      id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', due_at: due, repeat: 'daily',
+      id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', wait_task_id: null, due_at: due, repeat: 'daily',
       channel_browser: false, channel_telegram: true, status: 'pending', snoozed_until: null, fired_at: null, late: false,
       telegram_state: null, telegram_attempts: 0, telegram_next_at: null, created_at: due, updated_at: due,
     }, NOW)

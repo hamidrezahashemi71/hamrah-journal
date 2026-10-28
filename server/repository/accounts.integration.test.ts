@@ -336,7 +336,7 @@ describe('countAccountChildren', () => {
     createCard(temp.db, otherCard, { by: 'owner' })
     createCardImage(temp.db, makeImage(otherCard.id), { by: 'owner' })
 
-    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3, moods: 0, day_ends: 0, executor_orders: 0, live_orders: 0 })
+    expect(countAccountChildren(temp.db, mine.id)).toEqual({ cards: 2, images: 3, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 3, moods: 0, day_ends: 0, executor_orders: 0, live_orders: 0, wait_tasks: 0 })
   })
 
   /** Rule 6 (CTX-1), counted in days by his ruling (§63 Q4): a day whose call he changed is still one day. */
@@ -371,6 +371,23 @@ describe('countAccountChildren', () => {
     expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ reminders: 3 })
     expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ reminders: 3 })
     expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ reminders: 1 })
+  })
+
+  /** Rule 6 (WAIT-1): an account's own waiting-list tasks go with it; the journal's — of no account — stay. */
+  it('counts the account’s own waiting-list tasks, none of another’s or the journal’s, and deletes only its own', () => {
+    const [mine, theirs] = [makeAccount(), makeAccount()]
+    createAccount(temp.db, mine)
+    createAccount(temp.db, theirs)
+    const task = (accountId: string | null) => temp.db.prepare(`INSERT INTO wait_tasks (id, account_id, title, note, kind, minutes, status, order_index, created_at)
+      VALUES (?, ?, 'x', '', 'NONE', 10, 'TODO', 99, ?)`).run(testId('wait'), accountId, INSTANT)
+    task(mine.id)
+    task(mine.id)
+    task(theirs.id)
+    const journalWide = (temp.db.prepare('SELECT COUNT(*) AS n FROM wait_tasks WHERE account_id IS NULL').get() as { n: number }).n
+    expect(countAccountChildren(temp.db, mine.id)).toMatchObject({ wait_tasks: 2 })
+    expect(deleteAccount(temp.db, temp.mediaRoot, mine.id)).toMatchObject({ wait_tasks: 2 })
+    expect(countAccountChildren(temp.db, theirs.id)).toMatchObject({ wait_tasks: 1 })
+    expect(temp.db.prepare('SELECT COUNT(*) AS n FROM wait_tasks WHERE account_id IS NULL').get()).toEqual({ n: journalWide })
   })
 
   it('counts his tags, archived ones too, and none of another’s (FIELD-1D, rule 6)', () => {
@@ -415,7 +432,7 @@ describe('countAccountChildren', () => {
   it('reports zeroes for an account with nothing under it', () => {
     const account = makeAccount()
     createAccount(temp.db, account)
-    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0, moods: 0, day_ends: 0, executor_orders: 0, live_orders: 0 })
+    expect(countAccountChildren(temp.db, account.id)).toEqual({ cards: 0, images: 0, reviews: 0, price_alerts: 0, contexts: 0, reminders: 0, tags: 0, revisions: 0, moods: 0, day_ends: 0, executor_orders: 0, live_orders: 0, wait_tasks: 0 })
   })
 })
 

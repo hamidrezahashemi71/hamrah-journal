@@ -83,7 +83,11 @@
 /* The active sessions: one line, reserved whether or not one is open, so a session's end moves nothing below it. */
 .sessionsRow {
   grid-area: sessions;
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
   min-width: 0;
+  overflow: hidden;
   font-size: var(--text-xs);
   block-size: 1lh;
 }

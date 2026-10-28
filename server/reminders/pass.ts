@@ -9,9 +9,9 @@ import {
   countReminderTry,
   listDueReminderSends,
   listWaitingReminders,
-  noteOfRing,
   markReminderSent,
   markReminderUnsent,
+  subjectOfRing,
   writeReminder,
 } from '../repository/reminders.ts'
 
@@ -22,7 +22,8 @@ import {
  *
  * 1. **What is due rings** — `schedule.ts` says what ringing does — and only a reminder of a live note: one in the bin
  *    waits, and rings late once it is restored. A reminder missed while the service was down rings once, on the first
- *    tick after the start, marked late («دیرکرد»).
+ *    tick after the start, marked late («دیرکرد»). A waiting-list task's reminder (WAIT-1, D-787) rings the same way; its
+ *    message names the task and links to no day.
  * 2. **Its Telegram message goes out**, counted before it goes, never awaited, one retry ten seconds on; a second
  *    failure — or no Telegram set up — is «ارسال نشد» on the reminder. Never silent, and the log line names the reminder
  *    and the redacted reason only: no token, no chat, no text.
@@ -61,7 +62,7 @@ export function createReminderPass(deps: {
     const settings = deps.store.read()
     for (const reminder of listDueReminderSends(deps.db, Math.floor(now.getTime() / 1000))) {
       if (inFlight.has(reminder.id)) continue
-      const note = noteOfRing(deps.db, reminder.card_id)
+      const note = subjectOfRing(deps.db, reminder)
       // Telegram turned off since it rang, or its second try never answered: said, not dropped.
       if (settings === null || reminder.telegram_attempts >= 2 || note === null) {
         markReminderUnsent(deps.db, reminder.id, at)

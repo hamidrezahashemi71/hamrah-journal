@@ -3523,3 +3523,45 @@ Figures stay Latin (UX rule 5), a percentage with a space before its sign. Rows 
 | `setupOutside` | the stamp line | setup off the list | ستاپ خارج از فهرست — *proposed* |
 | `review.tomorrow` + line | the review's v11 row | Tomorrow, at entry: yes 1 · at risk 1 · no 0 · unknown 0 · not recorded 2 | فردا، هنگام ورود: بله 1 · در خطر 1 · نه 0 · نامشخص 0 · ثبت نشده 2 — *proposed* |
 | `review.rules` | the review's v11 row | Rules: consistent / {n} inconsistent / not read | قوانین: سازگار / {n} ناسازگاری / خوانده نشد — *brief* («قوانین: سازگار / N ناسازگاری») |
+
+
+## 90. The waiting list (WAIT-1, D-785 … D-791) — **PROPOSED, for the owner's ruling**
+
+Figures stay Latin (UX rule 5); minutes are written with a prime, «15′». Rows marked *brief* are the owner's own words in the WAIT-1 brief (2026-10-22/28); *proposed* are this session's. Calm on purpose: no word counts what is left or hurries.
+
+**The box and the narrow line** (`client/features/wait/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the box's heading | Waiting list | فهرست انتظار — *brief* |
+| `close` / `rail` | the fold button; the folded rail's label | Fold the waiting list / Waiting list. Press to open. | جمع کردن فهرست انتظار / فهرست انتظار. برای باز کردن بزنید. — *proposed* (as §76's sessions box) |
+| `idle` | the box opened by itself after ten quiet minutes | Waiting time — take the top task | وقت انتظار — بالاترین کار را بردار — *brief* |
+| `minutes` | a task's minutes | 15′ | 15′ |
+| `kinds.*` | the kind chip; the form's picker | project · study · body · life · no kind | پروژه · مطالعه · بدن · زندگی · بدون نوع — *proposed* («بدون نوع» only in the form, never on a row) |
+| `start` / `done` / `skip` | the top task's actions | Start / Done / Skip | شروع / تمام / رد — *brief* |
+| `remind` | the tickbox beside «شروع» | Remind me at the end | یادآوری در پایان — *proposed* |
+| `left` | the task under way | 9′ left | 9′ مانده — *proposed* |
+| `timeUp` | its minutes are up — muted, no toast | Time is up | وقت تمام — *proposed* |
+| `empty` | no task on the list | Nothing on the list. Add a short task away from the chart. | فهرست خالی است. یک کار کوتاه دور از چارت اضافه کنید. — *proposed* |
+| `add` / `edit` / `delete` | the box's actions (edit/delete on hover or focus) | Add / Edit / Delete | افزودن / ویرایش / حذف — *proposed* (the app's own words) |
+| `form.*` | the task dialog | Task · Note · Kind · Minutes · Save · Cancel | کار · یادداشت · نوع · دقیقه · ذخیره · انصراف — *proposed* |
+| `form.blank` / `form.tooLong` | the title's problems | Write the task. / At most 80 characters. | کار را بنویسید. / حداکثر 80 نویسه. — *proposed* |
+| `confirmDelete` / `keep` | the delete confirmation | Delete this task? / Keep | این کار حذف شود؟ / نگه دار — *proposed* |
+| `reminders` | the delete confirmation, when it takes reminders (rule 6) | Its 2 reminders go with it. | 2 یادآورش هم حذف می‌شود. — *proposed* |
+| `countError` | the count could not be read; the delete waits | What goes with it could not be counted. | شمارش آنچه با آن حذف می‌شود ممکن نشد. — *proposed* |
+| `move` | the drag handle's label | Drag to move | برای جابه‌جایی بکشید — *proposed* |
+| `stripLabel` | a screen with no side column: «انتظار: <task> · 15′» | Waiting: | انتظار: — *brief* |
+| `loadError` / `saveError` | a failed read / press | The waiting list was not read. / Not saved. | فهرست انتظار خوانده نشد. / ذخیره نشد. — *proposed* |
+
+**The day review, the account's delete, and the ring** (`wait/locale` `review.*`, `accounts/locale` `delete.waitTasks`, `shared/reminders/message.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `review.label` + `line` | the review's v12 row, only on a day he used the list | Waiting tasks done: 3 (40 min) | کارهای انتظار انجام‌شده: 3 (40 دقیقه) — *brief* |
+| `delete.waitTasks` | the account's delete confirmation, when it holds tasks of its own | It also deletes 2 waiting-list tasks of its own. | این کار 2 کار فهرست انتظارِ خود حساب را هم حذف می‌کند. — *proposed* |
+| (Telegram) | a task's reminder ringing | 🔔 Reminder · {task} | 🔔 یادآوری · {task} — §70's approved words; no day link (the task belongs to no day) |
+
+**Questions for the owner**
+- Q1: «رد» for skip, as the brief has it — or «بعداً» (later), since a skipped task goes to the bottom, not away?
+- Q2: «یادآوری در پایان» — or the shorter «زنگ پایان»?
+- Q3: the four kind words — keep, or his own?

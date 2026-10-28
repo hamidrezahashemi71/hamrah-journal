@@ -47,6 +47,8 @@ export function dayFacts(input: DayReviewInput): DayFacts {
     sweep: sweepFacts(input),
     // SURVIVE-1 (D-780): «فردا» at each entry as the guard froze it, and «قوانین» as Settings stood at the review.
     survive: surviveFact(input),
+    // WAIT-1 (D-790): the waiting-list tasks done that day, and their minutes — null when not read.
+    waiting: input.waiting === undefined ? null : { done_n: input.waiting.done_n, minutes: input.waiting.minutes },
   }
 }
 
@@ -68,11 +70,13 @@ export function dayFacts(input: DayReviewInput): DayFacts {
  */
 export function factsDiffer(stored: StoredDayFacts, now: DayFacts): boolean {
   if (stored.facts_version === DAY_FACTS_VERSION) return canonical(stored) !== canonical(now)
+  // v12's `waiting` (WAIT-1) no older snapshot held: read away — a task done later does not mark an older review changed.
+  if (stored.facts_version === 11) return canonical(stored) !== canonical({ ...now, facts_version: 11, waiting: undefined })
   // v11's `survive` (SURVIVE-1) no older snapshot held: read away — a leg state is frozen, but an older review never saw it.
-  if (stored.facts_version === 10) return canonical(stored) !== canonical({ ...now, facts_version: 10, survive: undefined })
+  if (stored.facts_version === 10) return canonical(stored) !== canonical({ ...now, facts_version: 10, survive: undefined, waiting: undefined })
   // v10's `entries` and `sweep` (EXEC-1) no older snapshot held: read away — a plan swept the next morning does not mark
   // the review of its day changed, nor does a fill the ledger learns of later.
-  if (stored.facts_version === 9) return canonical(stored) !== canonical({ ...now, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined })
+  if (stored.facts_version === 9) return canonical(stored) !== canonical({ ...now, facts_version: 9, entries: undefined, sweep: undefined, survive: undefined, waiting: undefined })
   // An older snapshot is compared with what its version held — so a new version alone never marks every reviewed day
   // as changed. Every older version is read against `now` as v8 held it (GREEN-3): no missed setups, exits or day end,
   // and a plan he has marked missed since reads `open`, as it did then.
@@ -111,6 +115,7 @@ function asV8(now: DayFacts): Readonly<Record<string, unknown>> {
     entries: undefined, // v10
     sweep: undefined,
     survive: undefined, // v11
+    waiting: undefined, // v12
   }
 }
 

@@ -36,6 +36,8 @@ export function hygieneIssues(
 
   ;(backup.reminders ?? []).forEach((reminder, index) => {
     once(`reminder/${reminder.id}`, ['reminders', index, 'id'], `reminder ${reminder.id}`)
+    // A waiting-list task's reminder (0047) is judged with the task, by `backup-wait-tasks.ts`.
+    if (reminder.card_id === null) return
     if (reminder.status !== 'done') once(`open-reminder/${reminder.card_id}`, ['reminders', index, 'card_id'], `an open reminder of card ${reminder.card_id}`)
     if (!cardIds.has(reminder.card_id)) missing(['reminders', index, 'card_id'], `reminder ${reminder.id} belongs to card ${reminder.card_id}`)
   })

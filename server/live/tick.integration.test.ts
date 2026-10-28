@@ -199,6 +199,8 @@ describe('a tick', () => {
       survive: { limits: [{ limit: 'own-daily', limit_minor: 20_100, worst_minor: null, floor_minor: 9_135, l2_pct: 75 }], unknown: 'no-stop', last_chance: false },
       // GREEN-2: no most trades set on this account, so the strip has no «معامله n از max».
       trades: null,
+      // WAIT-1: the one position MetaTrader holds — the waiting list is not flat.
+      open_positions: 1,
     })
   })
 
@@ -329,6 +331,8 @@ describe('a tick', () => {
     live = { state: 'present', snapshot: { ...LIVE, account: { ...LIVE.account, balance_minor: 990_000 }, positions: [] } }
     await guard.tick()
     expect(readHistory).toHaveBeenCalledTimes(3)
+    // WAIT-1: flat now, and the status says so — the waiting list may count its quiet minutes from here.
+    expect(guard.status()).toMatchObject({ state: 'watching', open_positions: 0 })
   })
 
   /** A new broker day needs no read: yesterday's loss becomes history at the split, and R1 starts clean. */

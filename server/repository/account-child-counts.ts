@@ -2,7 +2,7 @@ import { LIVE_STATUSES } from '../../shared/schemas/executor-order.ts'
 import type { Db } from '../db/connection.ts'
 
 /** What an account holds of his own, counted for its delete confirmation (rule 6). */
-export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; live_orders: number }
+export interface AccountChildCounts { cards: number; images: number; reviews: number; price_alerts: number; contexts: number; reminders: number; tags: number; revisions: number; moods: number; day_ends: number; executor_orders: number; live_orders: number; wait_tasks: number }
 
 /**
  * What a delete confirmation must be able to state truthfully (SPEC.md §5).
@@ -20,6 +20,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * Since 0044 the orders he sent from a plan (EXEC-1), and of them the live ones by themselves: an order still waiting in
  * MetaTrader is not removed by deleting the account, so the dialog says so before he confirms. Never a sweep row
  * (PLAN-SWEEP): it only says who decided a withdrawal or a mark on a plan already counted.
+ * Since 0047 an account's own waiting-list tasks (WAIT-1) — never the journal's, which belong to no account and stay —
+ * and their reminders among the reminders: they go with the tasks.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db
@@ -29,13 +31,15 @@ export function countAccountChildren(db: Db, id: string): AccountChildCounts {
               (SELECT COUNT(*) FROM day_reviews WHERE account_id = @id) AS reviews,
               (SELECT COUNT(*) FROM price_alerts WHERE account_id = @id) AS price_alerts,
               (SELECT COUNT(DISTINCT day) FROM day_contexts WHERE account_id = @id) AS contexts,
-              (SELECT COUNT(*) FROM reminders r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id) AS reminders,
+              (SELECT COUNT(*) FROM reminders r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id)
+                + (SELECT COUNT(*) FROM reminders r JOIN wait_tasks w ON w.id = r.wait_task_id WHERE w.account_id = @id) AS reminders,
               (SELECT COUNT(*) FROM tags WHERE account_id = @id) AS tags,
               (SELECT COUNT(*) FROM card_revisions r JOIN cards c ON c.id = r.card_id WHERE c.account_id = @id AND r.seq > 0) AS revisions,
               (SELECT COUNT(*) FROM day_moods WHERE account_id = @id) AS moods,
               (SELECT COUNT(*) FROM day_ends WHERE account_id = @id) AS day_ends,
               (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id) AS executor_orders,
-              (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id AND status IN (${LIVE_STATUSES.map((status) => `'${status}'`).join(', ')})) AS live_orders`,
+              (SELECT COUNT(*) FROM executor_orders WHERE account_id = @id AND status IN (${LIVE_STATUSES.map((status) => `'${status}'`).join(', ')})) AS live_orders,
+              (SELECT COUNT(*) FROM wait_tasks WHERE account_id = @id) AS wait_tasks`,
     )
     .get({ id })
   return counts as AccountChildCounts

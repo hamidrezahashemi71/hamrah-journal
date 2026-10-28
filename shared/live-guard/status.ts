@@ -92,6 +92,11 @@ export type GuardStatus =
        */
       readonly trades: { readonly n: number; readonly max: number } | null
       /**
+       * The positions MetaTrader holds open on this login now (WAIT-1, D-789) — what the waiting list reads "flat" from.
+       * Absent from an older server's status, which the list reads as "cannot tell", never as flat.
+       */
+      readonly open_positions?: number
+      /**
        * When the guard last wrote a card by itself (5L-B) — null until it has, in this run of the journal. The day
        * view re-reads its cards and the reconciliation when this moves.
        */

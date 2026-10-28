@@ -33,7 +33,7 @@ import { hygieneIssues } from './backup-hygiene.ts'
 import { TAG_BACKUP_SHAPE, tagIssues } from './backup-tags.ts'
 import { REVISION_BACKUP_SHAPE, revisionIssues } from './backup-revisions.ts'
 import { EXECUTOR_BACKUP_SHAPE, executorIssues } from './backup-executor.ts'
-import { SESSION_NOTE_BACKUP_SHAPE, sessionNoteIssues } from './backup-session-notes.ts'
+import { JOURNAL_LIST_BACKUP_SHAPE, journalListIssues } from './backup-wait-tasks.ts'
 import { ReminderSchema } from './reminder.ts'
 import { TelegramMuteSchema, TelegramPrefsRowSchema, TelegramSkipSchema } from './telegram-prefs.ts'
 import { TelegramSendSchema } from './telegram-send.ts'
@@ -146,7 +146,7 @@ const BackupShapeSchema = z.strictObject({
   telegram_mutes_today: z.array(TelegramMuteSchema).optional(),
   ...TAG_BACKUP_SHAPE, // his tags and the cards that carry them (0036, FIELD-1D) — `backup-tags.ts`
   ...REVISION_BACKUP_SHAPE, // every card's edit history (0037, FIELD-1E) — `backup-revisions.ts`
-  ...SESSION_NOTE_BACKUP_SHAPE, ...EXECUTOR_BACKUP_SHAPE, // session notes (0039); the executor's ledger and the sweeps (0044) — their own files
+  ...JOURNAL_LIST_BACKUP_SHAPE, ...EXECUTOR_BACKUP_SHAPE, // session notes (0039), the waiting list (0047); the executor's ledger and the sweeps (0044)
 })
 
 /**
@@ -184,7 +184,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of hygieneIssues(backup, accountIds, cardIds, alertIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0035
   for (const issue of tagIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0036
   for (const issue of revisionIssues(backup.card_revisions ?? [], cardIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0037
-  for (const issue of sessionNoteIssues(backup.session_notes ?? [])) ctx.addIssue({ code: 'custom', ...issue }) // 0039
+  for (const issue of journalListIssues(backup, accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0039, 0047
   for (const issue of executorIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0044
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)

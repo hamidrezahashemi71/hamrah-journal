@@ -45,10 +45,20 @@ export function SidebarReminders({ accountId }: { accountId: string | null }) {
         <ul className={styles.list}>
           {list.map(({ reminder, account_id, day, first_line }) => (
             <li key={reminder.id} className={styles.item} data-reminder-item={reminder.status}>
-              <button type="button" className={styles.open} onClick={() => { navigate({ name: 'month', accountId: account_id, month: monthOf(day), day }) }}>
-                <bdi dir="ltr" className={styles.due}>{whenLabel(reminder, today)}</bdi>
-                <span className={styles.line} dir="auto">{first_line}</span>
-              </button>
+              {account_id !== null && day !== null
+                ? (
+                    <button type="button" className={styles.open} onClick={() => { navigate({ name: 'month', accountId: account_id, month: monthOf(day), day }) }}>
+                      <bdi dir="ltr" className={styles.due}>{whenLabel(reminder, today)}</bdi>
+                      <span className={styles.line} dir="auto">{first_line}</span>
+                    </button>
+                  )
+                : (
+                    // A waiting-list task's (WAIT-1, D-787): it belongs to no day, so there is nowhere to go.
+                    <span className={styles.open} data-reminder-wait>
+                      <bdi dir="ltr" className={styles.due}>{whenLabel(reminder, today)}</bdi>
+                      <span className={styles.line} dir="auto">{first_line}</span>
+                    </span>
+                  )}
               {(reminder.late || reminder.telegram_state === 'failed') && (
                 <span className={styles.note}>
                   {reminder.late && reminder.fired_at !== null && <span className={styles.mark}>{words.late} </span>}

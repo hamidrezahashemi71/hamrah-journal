@@ -32,6 +32,8 @@ export interface AccountChildCounts {
   /** The orders he sent from a plan (0044, EXEC-1); and of them the live ones, which deleting the account does not remove. */
   executor_orders: number
   live_orders: number
+  /** Its own waiting-list tasks (0047, WAIT-1) — never the journal's, which belong to no account and stay. */
+  wait_tasks: number
 }
 
 export interface AccountInput {

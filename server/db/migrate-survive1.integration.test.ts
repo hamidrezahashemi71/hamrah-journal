@@ -53,10 +53,10 @@ const LEG_COLUMNS = 'account_id, position_id, broker_day, pyramid_id, leg_index,
 const LEG_VALUES = `?, ?, '2026-10-27', 'DEAL:342040905', 1, 20000, 7300, 7300, '2026-10-27T11:46:38', ?`
 
 describe('0046 on a journal that already exists', () => {
-  it('is the one after 0045, and the last', () => {
+  it('is the one after 0045', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0045_account_sim.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0045_account_sim.sql')
   })
 
   it('keeps every account, setting and leg; R32 starts off and every leg seen so far is "not recorded"', () => {

@@ -66,6 +66,8 @@ export interface DayReviewInput {
   readonly sweeps?: readonly PlanSweep[]
   /** «سازگاری قوانین»'s open findings, from Settings at the read (SURVIVE-1, D-780); absent is not read — never "none". */
   readonly ruleFindings?: readonly FindingKey[]
+  /** The waiting-list tasks done on the day by his clock, and their minutes (WAIT-1, D-790); absent is not read — never "none". */
+  readonly waiting?: { readonly done_n: number; readonly minutes: number }
 }
 
 /** A plan: the kind that may be one of several scenarios. Asked of the registry, never by naming the kind. */

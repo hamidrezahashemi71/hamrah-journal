@@ -22,6 +22,7 @@ import { listSettledCards, listSettlingCards } from '../repository/settling-card
 import { listAllSetups } from '../repository/setups.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { openFindings, ruleFindings } from '../../shared/survive/consistency.ts'
+import { countWaitTasksDone } from '../repository/wait-tasks.ts'
 import { readStampInput } from './trade-stamps-input.ts'
 
 const ids = (cards: readonly Card[]): string[] => cards.map((card) => card.id)
@@ -76,6 +77,7 @@ export function readDayReviewInput(db: Db, accountId: string, day: string, news:
     dayEnd: getDayEnd(db, accountId, day), // GREEN-3: the tab's day, as `day_moods` is keyed
     sweeps: listClosingSweepsOfCards(db, ids(plans)), // PLAN-SWEEP: what the next morning decided of these plans
     // SURVIVE-1: «سازگاری قوانین» as Settings stand at this read — open findings only, (f) is information (D-780).
+    waiting: countWaitTasksDone(db, accountId, day), // WAIT-1: the waiting-list tasks done on his day (D-790)
     ...(account === null ? {} : { ruleFindings: openFindings(ruleFindings(account, settings)).map((finding) => finding.key) }),
   }
 }

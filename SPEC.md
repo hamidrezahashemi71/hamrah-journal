@@ -315,6 +315,20 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   settings for it (line count, side, interval); a second poller or a request of its own; the #NN on the card's
 >   header (scope-warden deferred it — D-627 — until the owner confirms it again).
 
+> **WAIT-1 (owner's idea of 2026-10-22, brief and plan-mode ruling of 2026-10-28; D-785…D-791)** — «فهرست انتظار», a
+> pre-written list of 5–30-minute tasks away from the market for the idle minutes between setups. Journal-side only: no
+> recorder, no connector, nothing placed. One migration, 0047. Scope-warden: approved with cuts.
+> - **IN**: `wait_tasks` (title ≤ 80, note, kind PROJECT/STUDY/BODY/LIFE/NONE, 5–30 minutes, TODO → DOING → DONE, SKIPPED
+>   to the bottom), seeded once with his eight; one list for the journal. A box under the sessions box, folded by
+>   default: «شروع» on the top task with «یادآوری در پایان», a quiet countdown, «تمام», «رد», add/edit/delete, drag to
+>   reorder, Space to start or finish. With no side column, one line at the end of the sessions' row.
+> - **IN**: the end-of-task ring is a FIELD-1C reminder: `reminders` belongs to a #note or a task, exactly one.
+> - **IN**: the box opens itself once after ten quiet minutes in a session (flat by the guard, no pending plan), never
+>   while a position is open, a plan is pending or the page cannot tell; a position opening folds it.
+> - **IN**: day facts v12 — «کارهای انتظار انجام‌شده: 3 (40 دقیقه)».
+> - **Still OUT**: projects, tags, sub-tasks; a done-today list or «دوباره» (scope-warden cut); keyboard reorder; any
+>   sync; notifications beyond FIELD-1C's reminder; counts or colour that hurry; per-account lists in the UI.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

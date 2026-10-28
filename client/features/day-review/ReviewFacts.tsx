@@ -12,6 +12,7 @@ import { clockOf, historyLine } from '../day-context/history.ts'
 import { DAY_CONTEXT_WORDS } from '../day-context/locale/index.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
+import { WAIT_WORDS } from '../wait/locale/index.ts'
 import { ReviewClose } from './close/ReviewClose.tsx'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
@@ -31,6 +32,7 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
   const contexts = useWords(DAY_CONTEXT_WORDS).context
   const moods = useWords(DAY_MOOD_WORDS).names
   const survive = useWords(SURVIVE_WORDS).review
+  const waiting = useWords(WAIT_WORDS).review
   const { trades, process, risk, plans, time } = facts
   const money = (minor: number | null): ReactNode => (minor === null ? words.notMeasured : <Money minor={minor} currency={currency} />)
   const of = (count: number): ReactNode => words.of(count, process.n)
@@ -147,6 +149,10 @@ export function ReviewFacts({ facts, currency }: { facts: StoredDayFacts; curren
           {survive.tomorrowLine(String(facts.survive.entries.yes_n), String(facts.survive.entries.at_risk_n), String(facts.survive.entries.no_n),
             String(facts.survive.entries.unknown_n), String(facts.survive.entries.unrecorded_n))}
         </Row>
+      )}
+      {/* WAIT-1 (D-790): only a day he used the list — no «0» to read as a score. */}
+      {'waiting' in facts && facts.waiting !== null && facts.waiting.done_n > 0 && (
+        <Row label={waiting.label} name="waiting">{waiting.line(facts.waiting.done_n, facts.waiting.minutes)}</Row>
       )}
       {'survive' in facts && (
         <Row label={survive.rules} name="rules">

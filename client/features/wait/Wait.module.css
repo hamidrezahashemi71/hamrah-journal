@@ -1,0 +1,135 @@
+/*
+ * «فهرست انتظار» (WAIT-1, D-785): calm on purpose — the text's own colours and the design tokens, no red, no count of
+ * what is left. One dense line per task (UX rule 9); the top task carries its action under it; a row's edit and delete
+ * show on hover or focus only, so the list reads as a list, not as a toolbar.
+ */
+.box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  outline: none;
+}
+
+.idle {
+  margin: 0;
+  color: var(--text-secondary);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-faint);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding-block: 2px;
+  color: var(--text-secondary);
+}
+
+/* The task under way and the one at the top are read first: the text's own colour. */
+.row[data-wait-task='DOING'],
+.row:first-child {
+  color: var(--text-primary);
+}
+
+.row[data-wait-task='SKIPPED'] {
+  color: var(--text-faint);
+}
+
+.handle {
+  flex: none;
+  color: var(--text-faint);
+  cursor: grab;
+  user-select: none;
+}
+
+.title {
+  flex: 1 1 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kind {
+  flex: none;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.minutes {
+  flex: none;
+  white-space: nowrap;
+}
+
+.actions {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+/* Edit and delete: there when he reaches for them. */
+.secondary {
+  display: none;
+}
+
+.row:hover .secondary,
+.row:focus-within .secondary {
+  display: inline-flex;
+}
+
+.remind {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+/* Under the header on a narrow screen: one line in the sessions row, at its end; what does not fit is cut. */
+.strip {
+  display: flex;
+  flex: 0 1 auto;
+  align-items: baseline;
+  gap: var(--space-2);
+  min-inline-size: 0;
+  overflow: hidden;
+  margin-inline-start: auto;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.stripTitle {
+  min-inline-size: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.stripAction {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.stripAction:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

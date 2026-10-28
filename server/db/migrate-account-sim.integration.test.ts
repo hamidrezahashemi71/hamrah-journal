@@ -81,6 +81,11 @@ describe('0045 on a journal that already exists', () => {
     const account = createAccount(journal, makeAccount())
     createCard(journal, makeCard(account.id), BY_OWNER)
     apply()
+    // The account's delete is today's code, which counts tables added after 0045 (0047's waiting list): the journal is
+    // brought to today's schema first, as `pnpm db:migrate` would bring his.
+    const after = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql') && file > MIGRATION).sort()
+    for (const file of after) fs.copyFileSync(path.join(MIGRATIONS_DIR, file), path.join(scratch, file))
+    expect(migrateDeliberately(journal, scratch)).toEqual(after)
     expect(deleteAccount(journal, temp.mediaRoot, account.id)).toMatchObject({ cards: 1 })
     expect(journal.prepare('SELECT COUNT(*) AS n FROM cards').get()).toEqual({ n: 0 })
   })

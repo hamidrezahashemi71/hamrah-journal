@@ -13,7 +13,7 @@ const local = (day: number, hour: number, minute = 0): Date => new Date(2026, 9,
 const iso = (date: Date): string => nowIsoWithOffset(date)
 
 const reminder = (over: Partial<Reminder> = {}): Reminder => ({
-  id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', due_at: iso(local(16, 9)), repeat: 'none',
+  id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', wait_task_id: null, due_at: iso(local(16, 9)), repeat: 'none',
   channel_browser: true, channel_telegram: true, status: 'pending', snoozed_until: null, fired_at: null, late: false,
   telegram_state: null, telegram_attempts: 0, telegram_next_at: null, created_at: iso(local(15, 9)), updated_at: iso(local(15, 9)), ...over,
 })

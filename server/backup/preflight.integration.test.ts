@@ -121,6 +121,10 @@ const COVERED: Record<string, string> = {
   // 0044 (EXEC-1, PLAN-SWEEP). In `journal.json`, pre-flighted by `executorIssues` (backup-executor.ts).
   sqlite_autoindex_executor_orders_1: 'executor_orders.id — the ledger loop, one id once',
   sqlite_autoindex_plan_sweeps_1: 'one decision per (plan, broker day) — the sweep loop',
+  // 0047 (WAIT-1). In `journal.json`, pre-flighted by `waitTaskIssues` (backup-wait-tasks.ts); a task's reminder with it.
+  sqlite_autoindex_wait_tasks_1: 'wait_tasks.id — the waiting-list loop, one id once',
+  uq_wait_task_doing: 'at most one task under way — the waiting-list loop, counting DOING',
+  uq_reminder_open_per_wait_task: 'one open reminder per waiting-list task — the waiting-list loop, keyed on its task',
 }
 
 function uniqueIndexes(): string[] {

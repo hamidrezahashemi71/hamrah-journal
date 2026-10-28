@@ -24,6 +24,7 @@ import { accountRoutes } from './account-routes.ts'
 import { deletedCardRoutes } from './deleted-cards.ts'
 import { planRoutes } from './plans.ts'
 import { reminderRoutes } from './reminder-routes.ts'
+import { waitTaskRoutes } from './wait-task-routes.ts'
 import { settingsRoutes } from './settings-routes.ts'
 import { tagRoutes } from './tag-routes.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
@@ -227,8 +228,7 @@ export function createApp({
     .route('/api', accountRoutes({ db, now, mediaRoot }))
     /** The Settings page's two lists, setups and AI sources — `settings-routes.ts` (SET-1, 0029). */
     .route('/api', settingsRoutes({ db, now, newId }))
-    /** His #note reminders: the sidebar's list, set, snooze and done — `reminder-routes.ts` (FIELD-1C, D-587). */
-    .route('/api', reminderRoutes({ db, now, newId }))
+    .route('/api', reminderRoutes({ db, now, newId })).route('/api', waitTaskRoutes({ db, now, newId })) // reminders (FIELD-1C, D-587); «فهرست انتظار» (WAIT-1, D-785)
     /** His tags, a card's tags and its ★ — none of them a card edit — `tag-routes.ts` (FIELD-1D, D-593, D-594). */
     .route('/api', tagRoutes({ db, now, newId }))
     /** A card's images — attach, reorder, remove — each joining its save's revision — `card-image-routes.ts` (D-604). */

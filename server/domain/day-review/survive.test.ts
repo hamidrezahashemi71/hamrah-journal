@@ -58,7 +58,7 @@ describe('«قوانین» at the review', () => {
 describe('a v10 snapshot', () => {
   it('is not changed by v11’s block — and v10 refuses facts carrying it', () => {
     const v11 = dayFacts(input(DAY_OF_FOUR, FROZEN, []))
-    const v10 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...v11, facts_version: 10, survive: undefined })))
+    const v10 = StoredDayFactsSchema.parse(JSON.parse(JSON.stringify({ ...v11, facts_version: 10, survive: undefined, waiting: undefined })))
     expect(v10.facts_version).toBe(10)
     expect(factsDiffer(v10, dayFacts(input(DAY_OF_FOUR, new Map(), ['a'])))).toBe(false)
     expect(StoredDayFactsSchema.safeParse({ ...v11, facts_version: 10 }).success).toBe(false)

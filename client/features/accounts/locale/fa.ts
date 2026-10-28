@@ -103,6 +103,8 @@ const fa = {
     // APPROVED with the EXEC-1 plan, 2026-10-23 (FARSI_COPY_REVIEW §82).
     executorOrders: (count: number): ReactNode => sentence('این کار سابقهٔ ', strong(`${String(count)} سفارشِ فرستاده از پلن`), ' را هم حذف می‌کند.'),
     liveOrders: (count: number): ReactNode => sentence(strong(`${String(count)} سفارش معلق`), ' فرستاده از پلن شاید هنوز در متاتریدر منتظر باشد. تا وقتی هست حساب حذف نمی‌شود — اول روی پلنش «لغو سفارش» را بزنید.'),
+    // PROPOSED — FARSI_COPY_REVIEW §90 (WAIT-1).
+    waitTasks: (count: number): ReactNode => sentence('این کار ', strong(`${String(count)} کار فهرست انتظارِ`), ' خود حساب را هم حذف می‌کند.'),
     error: 'حساب حذف نشد.',
   },
 } satisfies Words<typeof en>

@@ -13,7 +13,7 @@ const at = (secondsFromNow: number): string => new Date(NOW.getTime() + secondsF
 const view = (over: Partial<Reminder> = {}): ReminderView => ({
   account_id: '00000000-0000-4000-8000-0000000000aa', day: '2026-10-18', first_line: 'NFP',
   reminder: {
-    id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', due_at: at(600), repeat: 'none',
+    id: '00000000-0000-4000-8000-000000000001', card_id: '00000000-0000-4000-8000-000000000002', wait_task_id: null, due_at: at(600), repeat: 'none',
     channel_browser: true, channel_telegram: true, status: 'pending', snoozed_until: null, fired_at: null, late: false,
     telegram_state: null, telegram_attempts: 0, telegram_next_at: null, created_at: at(-3600), updated_at: at(-3600), ...over,
   },
