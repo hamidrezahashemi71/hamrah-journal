@@ -24,3 +24,6 @@ playwright-report/
 
 # The owner's scratch research notes — not source (owner, 2026-10-23). Anchored, so the trusted tree hash equals HEAD^{tree}.
 /research/
+
+# tsc -b's incremental cache — build output, not source (TIDY-1, D-775). Anchored, so the trusted tree hash equals HEAD^{tree}.
+/tsconfig.tsbuildinfo
