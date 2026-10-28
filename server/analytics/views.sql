@@ -1,0 +1,141 @@
+-- ANALYTICS-1 — the read-only views every analytic read goes through (D-792, D-793).
+--
+-- TEMP views: they live in the connection that runs this file and are never written into the journal's file. A
+-- persistent view would be a write to `data/hamrah.db`, would ride along in every backup, and would make SQLite refuse
+-- the `ALTER TABLE x_new RENAME TO x` of a table-rebuild migration (0045's shape) while it named `x`.
+--
+-- What is here is the FROZEN half of each dataset: which rows exist, and the columns read as stored. Every figure
+-- derived on read (net, R, risk, excursion, the entry stamps, a plan's state) is added by `derive/` from the one
+-- function the card itself uses — never a second implementation here. `columns/` documents every column of both halves.
+--
+-- Rules held here: soft-deleted cards are never a row; a price or a volume is a decimal string printed from its scaled
+-- integer by integer division and remainder (no float, ever); a missing figure is NULL, never 0. The decimal expression
+-- is spelled out per column because SQLite has no functions of its own; `views.integration.test.ts` holds every one of
+-- them equal to `formatScaled` and round-tripping through `parseScaled`.
+--
+-- No card kind is named here (ARCHITECTURE.md §3): `{{TRADE_KINDS}}` and `{{PLAN_KINDS}}` are filled in by
+-- `install.ts` from the registry, through the same `isTrade` / `isPlan` the derived half picks its rows with.
+
+DROP VIEW IF EXISTS temp.v_trades_enriched;
+CREATE TEMP VIEW v_trades_enriched AS
+SELECT
+  c.id                                                    AS card_id,
+  c.account_id                                            AS account_id,
+  CASE a.account_type WHEN 'SIM' THEN 'SIM' ELSE 'WORK' END AS mode,
+  a.currency                                              AS currency,
+  c.day                                                   AS journal_day,
+  c.occurred_at                                           AS occurred_at,
+  c.symbol                                                AS symbol,
+  c.direction                                             AS direction,
+  c.timeframe                                             AS timeframe,
+  CASE WHEN c.entry_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.entry_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.entry_price_scaled < 0, '-', ''), abs(c.entry_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.entry_price_scaled) % i.price_scale) END AS entry,
+  CASE WHEN c.stop_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.stop_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.stop_price_scaled < 0, '-', ''), abs(c.stop_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.stop_price_scaled) % i.price_scale) END AS stop,
+  CASE WHEN c.target_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.target_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.target_price_scaled < 0, '-', ''), abs(c.target_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.target_price_scaled) % i.price_scale) END AS target,
+  CASE WHEN c.avg_exit_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.avg_exit_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.avg_exit_price_scaled < 0, '-', ''), abs(c.avg_exit_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.avg_exit_price_scaled) % i.price_scale) END AS exit,
+  CASE WHEN c.volume_lots_hundredths IS NULL THEN NULL
+       ELSE printf('%d.%02d', c.volume_lots_hundredths / 100, c.volume_lots_hundredths % 100) END AS lots,
+  c.from_plan_card_id                                     AS from_plan_card_id,
+  p.entry_type                                            AS entry_type,
+  (SELECT group_concat(coalesce(r.exit_reason, '-'), ' ' ORDER BY r.occurred_at, r.id) FROM cards r
+    WHERE r.settles_card_id = c.id AND r.deleted_at IS NULL)  AS exit_reason,
+  (SELECT group_concat(coalesce(r.exit_why, '-'), ' ' ORDER BY r.occurred_at, r.id) FROM cards r
+    WHERE r.settles_card_id = c.id AND r.deleted_at IS NULL)  AS exit_why,
+  (SELECT group_concat(t.value, ' ') FROM json_each(c.mistake_tags) t) AS mistake_tags,
+  c.pyramid_id                                            AS pyramid_id,
+  c.leg_index                                             AS leg_index
+FROM cards c
+JOIN accounts a ON a.id = c.account_id
+LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
+LEFT JOIN cards p ON p.id = c.from_plan_card_id AND p.deleted_at IS NULL
+WHERE c.kind IN ({{TRADE_KINDS}}) AND c.deleted_at IS NULL;
+
+DROP VIEW IF EXISTS temp.v_plans_enriched;
+CREATE TEMP VIEW v_plans_enriched AS
+SELECT
+  c.id                                                    AS card_id,
+  c.account_id                                            AS account_id,
+  CASE a.account_type WHEN 'SIM' THEN 'SIM' ELSE 'WORK' END AS mode,
+  a.currency                                              AS currency,
+  c.day                                                   AS journal_day,
+  c.occurred_at                                           AS occurred_at,
+  c.symbol                                                AS symbol,
+  c.direction                                             AS direction,
+  c.timeframe                                             AS timeframe,
+  CASE WHEN c.entry_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.entry_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.entry_price_scaled < 0, '-', ''), abs(c.entry_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.entry_price_scaled) % i.price_scale) END AS entry,
+  CASE WHEN c.stop_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.stop_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.stop_price_scaled < 0, '-', ''), abs(c.stop_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.stop_price_scaled) % i.price_scale) END AS stop,
+  CASE WHEN c.target_price_scaled IS NULL OR i.price_scale IS NULL THEN NULL WHEN i.price_scale = 1 THEN printf('%d', c.target_price_scaled)
+       ELSE printf('%s%d.%0*d', iif(c.target_price_scaled < 0, '-', ''), abs(c.target_price_scaled) / i.price_scale, length(i.price_scale) - 1, abs(c.target_price_scaled) % i.price_scale) END AS target,
+  CASE WHEN c.volume_lots_hundredths IS NULL THEN NULL
+       ELSE printf('%d.%02d', c.volume_lots_hundredths / 100, c.volume_lots_hundredths % 100) END AS lots,
+  c.entry_type                                            AS entry_type,
+  c.plan_source                                           AS plan_source,
+  pc.source                                               AS closure_source,
+  pc.order_state                                          AS closure_order_state,
+  pc.closed_at                                            AS closed_at,
+  sw.choice                                               AS sweep_choice,
+  sw.actor                                                AS sweep_actor,
+  sw.broker_day                                           AS sweep_broker_day,
+  sw.at                                                   AS sweep_at,
+  c.missed_at                                             AS missed_at,
+  c.hypo_outcome                                          AS hypo_outcome,
+  c.hypo_at                                               AS hypo_at,
+  (SELECT count(*) FROM cards t WHERE t.from_plan_card_id = c.id AND t.kind IN ({{TRADE_KINDS}}) AND t.deleted_at IS NULL) AS trades_n
+FROM cards c
+JOIN accounts a ON a.id = c.account_id
+LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
+LEFT JOIN plan_closures pc ON pc.card_id = c.id
+-- The latest sweep of the plan: its last broker day, which is also its last decision (one row per plan and day).
+LEFT JOIN plan_sweeps sw ON sw.card_id = c.id
+  AND sw.broker_day = (SELECT max(s2.broker_day) FROM plan_sweeps s2 WHERE s2.card_id = c.id)
+WHERE c.kind IN ({{PLAN_KINDS}}) AND c.deleted_at IS NULL;
+
+DROP VIEW IF EXISTS temp.v_days;
+CREATE TEMP VIEW v_days AS
+SELECT
+  d.account_id                                            AS account_id,
+  CASE a.account_type WHEN 'SIM' THEN 'SIM' ELSE 'WORK' END AS mode,
+  a.currency                                              AS currency,
+  d.day                                                   AS journal_day,
+  (SELECT m.mood FROM day_moods m WHERE m.account_id = d.account_id AND m.broker_day = d.day ORDER BY unixepoch(m.at, 'subsec'), m.rowid LIMIT 1) AS mood_first,
+  (SELECT m.mood FROM day_moods m WHERE m.account_id = d.account_id AND m.broker_day = d.day ORDER BY unixepoch(m.at, 'subsec') DESC, m.rowid DESC LIMIT 1) AS mood_last,
+  e.ended_by                                              AS day_end_by,
+  e.ended_at                                              AS day_end_at
+FROM (SELECT DISTINCT account_id, day FROM cards WHERE deleted_at IS NULL) d
+JOIN accounts a ON a.id = d.account_id
+LEFT JOIN day_ends e ON e.account_id = d.account_id AND e.broker_day = d.day;
+
+-- Empty until BRK-1 adds its columns to `cards` (BRK-2's outcome columns ride in the same migration). The shape is the
+-- contract now, so a notebook written today reads BRK-1's data without a change. Every threshold among these is a ratio
+-- or an ATR multiple, never a price-unit constant (R3), and every input is from completed bars only (R4).
+DROP VIEW IF EXISTS temp.v_breakouts;
+CREATE TEMP VIEW v_breakouts AS
+SELECT
+  CAST(NULL AS TEXT)    AS card_id,
+  CAST(NULL AS TEXT)    AS account_id,
+  CAST(NULL AS TEXT)    AS mode,
+  CAST(NULL AS TEXT)    AS journal_day,
+  CAST(NULL AS TEXT)    AS kind,
+  CAST(NULL AS TEXT)    AS brk_level,
+  CAST(NULL AS TEXT)    AS brk_level_source,
+  CAST(NULL AS INTEGER) AS brk_touch_count,
+  CAST(NULL AS INTEGER) AS brk_compression_bp,
+  CAST(NULL AS INTEGER) AS brk_overlap_bp,
+  CAST(NULL AS TEXT)    AS brk_approach,
+  CAST(NULL AS INTEGER) AS brk_bar_body_bp,
+  CAST(NULL AS INTEGER) AS brk_bar_size_bp,
+  CAST(NULL AS TEXT)    AS brk_room_r,
+  CAST(NULL AS TEXT)    AS brk_session,
+  CAST(NULL AS INTEGER) AS brk_news_minutes,
+  CAST(NULL AS TEXT)    AS brk_atr,
+  CAST(NULL AS TEXT)    AS brk_computed_at,
+  CAST(NULL AS TEXT)    AS brk_outcome,
+  CAST(NULL AS TEXT)    AS brk_outcome_at,
+  CAST(NULL AS TEXT)    AS brk_mfe_r,
+  CAST(NULL AS TEXT)    AS brk_atr_at_stamp
+WHERE 0;

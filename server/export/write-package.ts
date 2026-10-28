@@ -44,15 +44,36 @@ export function writeDayPackage(exportRoot: string, mediaRoot: string, pack: Day
   }
   const account = path.join(root, pack.alias)
   const target = path.join(account, pack.day)
-  const temporary = path.join(account, `.tmp-${tempName}`)
-  const previous = path.join(account, `.old-${tempName}`)
   if (!target.startsWith(root + path.sep)) throw new Error('an export is written inside the export root, and nowhere else')
 
-  fs.mkdirSync(path.join(temporary, 'images'), { recursive: true })
-  try {
+  writeFolderWhole(account, pack.day, tempName, (temporary) => {
+    fs.mkdirSync(path.join(temporary, 'images'))
     fs.writeFileSync(path.join(temporary, 'day.md'), pack.markdown, 'utf8')
     fs.writeFileSync(path.join(temporary, 'trades.csv'), pack.csv, 'utf8')
     for (const image of pack.images) fs.copyFileSync(resolveMediaPath(mediaRoot, image.mediaPath), path.join(temporary, 'images', image.file))
+  })
+  return path.join(pack.alias, pack.day)
+}
+
+/**
+ * **A folder written whole or not at all** — the day package's swap (above), shared with the analytics export
+ * (ANALYTICS-1). `fill` writes into a temp folder beside the target; only then is the old folder MOVED aside, the new
+ * one renamed into its place, and the old one removed. A failure at any step leaves the previous folder standing,
+ * whole, and removes only this call's temp folder. Both names are under `parent`; nothing else is touched.
+ */
+export function writeFolderWhole(parent: string, name: string, tempName: string, fill: (temporary: string) => void): void {
+  // Checked here, not only by callers: this function renames and REMOVES folders, so a `..` or a separator in either
+  // name must never be able to point it outside `parent` (data-integrity-reviewer, ANALYTICS-1).
+  for (const segment of [name, tempName]) {
+    if (!SAFE_SEGMENT.test(segment) || segment === '.' || segment === '..') throw new Error(`not a file name an export may use: ${segment}`)
+  }
+  const target = path.join(parent, name)
+  const temporary = path.join(parent, `.tmp-${tempName}`)
+  const previous = path.join(parent, `.old-${tempName}`)
+
+  fs.mkdirSync(temporary, { recursive: true })
+  try {
+    fill(temporary)
     const replaces = fs.existsSync(target)
     if (replaces) fs.renameSync(target, previous)
     try {
@@ -65,11 +86,10 @@ export function writeDayPackage(exportRoot: string, mediaRoot: string, pack: Day
     fs.rmSync(temporary, { recursive: true, force: true })
     throw cause
   }
-  // The new package is in place. A previous one that cannot be removed now is litter beside it, not a failed export.
+  // The new folder is in place. A previous one that cannot be removed now is litter beside it, not a failed export.
   try {
     fs.rmSync(previous, { recursive: true, force: true })
   } catch {
-    // Left beside the day's folder, under a name no day has.
+    // Left beside the folder, under a name no export uses.
   }
-  return path.join(pack.alias, pack.day)
 }

@@ -100,7 +100,7 @@ export function sourceText(source: AnalysisSource): string {
  * by Excel as one. Text starting with `=`, `+` or `@` is written after an apostrophe, which Excel shows as text. A
  * leading `-` is left alone: it is how every negative figure here starts, and no figure starts with the other three.
  */
-function cell(text: string): string {
+export function cell(text: string): string {
   const plain = /^[=+@]/.test(text) ? `'${text}` : text
   return /[",\r\n]/.test(plain) ? `"${plain.replaceAll('"', '""')}"` : plain
 }

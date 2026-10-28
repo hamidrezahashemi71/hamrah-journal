@@ -1,0 +1,47 @@
+import { IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
+
+const R5_NOTE = 'R5: report it beside its money column; Σ of this and Σ of the money can differ in sign'
+const STAMPS = 'tradeStamps (shared/trade-stamps/stamps.ts, GREEN-1) — as the card shows it'
+const NO_STAMP = 'the trade is not stamped (its day could not be read), or'
+
+/** `v_trades_enriched` — one row per live #trade card, a pyramid leg being its own row. */
+export const TRADE_COLUMNS: readonly ColumnDoc[] = [
+  ...IDENTITY,
+  { name: 'symbol', unit: UNIT.text, source: 'cards.symbol', origin: 'frozen', nullMeans: 'a hand-typed trade naming no symbol' },
+  { name: 'direction', unit: 'LONG or SHORT', source: 'cards.direction', origin: 'frozen', nullMeans: 'not said' },
+  { name: 'timeframe', unit: UNIT.text, source: 'cards.timeframe', origin: 'frozen', nullMeans: 'not said' },
+  priceColumn('entry', 'entry_price_scaled'),
+  priceColumn('stop', 'stop_price_scaled — the stop when set, the only stop R is measured against (D-375)'),
+  priceColumn('target', 'target_price_scaled'),
+  priceColumn('exit', 'avg_exit_price_scaled — the volume-weighted exit MetaTrader filled'),
+  { name: 'lots', unit: UNIT.lots, source: 'cards.volume_lots_hundredths ÷ 100', origin: 'frozen', nullMeans: 'not set' },
+  { name: 'state', unit: 'open or closed', source: 'tradeOutcome (shared/trade-outcome.ts): closed once any card settles it', origin: 'derived', nullMeans: 'never empty' },
+  { name: 'risk_at_entry', unit: UNIT.money, source: 'initialRiskMinor (shared/trade-outcome.ts): the money between entry and the stop when set, at the volume', origin: 'derived', nullMeans: 'no stop, no volume, or no definition of the symbol — never 0', rule: 'R5' },
+  { name: 'net', unit: UNIT.money, source: 'tradeOutcome: every settling card\'s net plus the trade\'s own commission and swap', origin: 'derived', nullMeans: 'the trade is still open', rule: 'R5' },
+  { name: 'r', unit: UNIT.r, source: `tradeOutcome: net ÷ risk_at_entry, rounded half away from zero. ${R5_NOTE}`, origin: 'derived', nullMeans: 'open, or no risk_at_entry to divide by — never 0', rule: 'R5' },
+  { name: 'mfe_money', unit: UNIT.money, source: 'riskForVolumeMinor (shared/risk.ts) of the move from entry to the best price reached, at the volume; negative when it never went his way', origin: 'derived', nullMeans: 'no excursion reading (EXIT-PRICE part 2), or no definition of the symbol', rule: 'R5' },
+  { name: 'mfe_r', unit: UNIT.r, source: `tradeExcursion (shared/excursion.ts): that move ÷ the stop distance — price R, not money R. ${R5_NOTE}`, origin: 'derived', nullMeans: 'no excursion reading, or no stop — never 0', rule: 'R5' },
+  { name: 'mae_money', unit: UNIT.money, source: 'riskForVolumeMinor of the move from entry to the worst price reached, at the volume; negative is against him', origin: 'derived', nullMeans: 'no excursion reading, or no definition of the symbol', rule: 'R5' },
+  { name: 'mae_r', unit: UNIT.r, source: `tradeExcursion: that move ÷ the stop distance. ${R5_NOTE}`, origin: 'derived', nullMeans: 'no excursion reading, or no stop — never 0', rule: 'R5' },
+  { name: 'capture_pct', unit: UNIT.pct, source: 'r ÷ mfe_r × 100, rounded half away from zero (BRK-3\'s capture): realised money R — costs included — over the best price R, so not a pure share of the price move', origin: 'derived', nullMeans: 'r or mfe_r is empty, or mfe_r ≤ 0 (no favourable move to divide by)' },
+  { name: 'broker_day', unit: UNIT.day, source: 'brokerWall (shared/trade-stamps/broker-wall.ts): the broker\'s calendar day of the fill — a different wall from journal_day, never mixed with it', origin: 'derived', nullMeans: 'the broker\'s clock cannot be known for this trade' },
+  { name: 'setup', unit: 'setup name and version; none = his "no setup"', source: 'effectiveSetup (shared/setups): its own, else its pyramid\'s leg 1', origin: 'derived', nullMeans: 'no setup named' },
+  { name: 'from_plan_card_id', unit: UNIT.id, source: 'cards.from_plan_card_id — the #plan it was recorded from (v_plans_enriched.card_id). A plan since deleted keeps its id here and has no row there', origin: 'frozen', nullMeans: 'not recorded from a plan' },
+  { name: 'plan_age_min', unit: UNIT.minutes, source: `${STAMPS}: plan's instant to the fill, to the nearest minute`, origin: 'derived', nullMeans: `${NO_STAMP} it has no plan — never 0` },
+  { name: 'entry_type', unit: 'SP2L_E1 … OTHER (GREEN-3)', source: 'its plan\'s cards.entry_type, read through from_plan_card_id', origin: 'frozen', nullMeans: 'no plan, or the plan names none' },
+  { name: 'exit_reason', unit: 'STOP, TARGET or OTHER per closing card, space-separated; - for a close with none', source: 'MetaTrader\'s cards.exit_reason of each settling #result, oldest first — one token per close, so the n-th token is the n-th close', origin: 'frozen', nullMeans: 'open: no close yet' },
+  { name: 'exit_why', unit: 'GREEN-3 reasons per closing card, space-separated; - for a close he gave none', source: 'his own cards.exit_why of each settling #result, oldest first — one token per close', origin: 'frozen', nullMeans: 'open: no close yet' },
+  { name: 'mistake_tags', unit: 'tag keys, space-separated', source: 'cards.mistake_tags, in his order', origin: 'frozen', nullMeans: 'none tagged' },
+  { name: 'since_last_loss_min', unit: UNIT.minutes, source: `${STAMPS}: from the latest loss of the broker day that closed before the fill`, origin: 'derived', nullMeans: `${NO_STAMP} no earlier loss that day` },
+  { name: 'trade_no', unit: UNIT.count, source: `${STAMPS}: the position's number in the broker day (a pyramid is one position)`, origin: 'derived', nullMeans: `${NO_STAMP} the broker's clock cannot be known` },
+  { name: 'streak_before', unit: 'W, L or B per earlier closed position, space-separated', source: `${STAMPS}: how the day's earlier positions ended`, origin: 'derived', nullMeans: 'none closed before it' },
+  { name: 'session', unit: 'broker session id', source: `${STAMPS}: by the broker's wall clock`, origin: 'derived', nullMeans: `${NO_STAMP} the broker's clock cannot be known` },
+  { name: 'minutes_to_ny_open', unit: UNIT.minutes, source: `${STAMPS}: signed, by the broker's wall clock`, origin: 'derived', nullMeans: `${NO_STAMP} the broker's clock cannot be known` },
+  { name: 'entry_mood', unit: 'CALM … BORED', source: `${STAMPS}: the mood in force at the fill`, origin: 'derived', nullMeans: `${NO_STAMP} no mood set before it` },
+  { name: 'entry_source', unit: 'PLAN_EXECUTOR or MANUAL', source: `${STAMPS} (EXEC-1)`, origin: 'derived', nullMeans: 'not known — never read as MANUAL' },
+  { name: 'alive_tomorrow', unit: 'yes, at_risk, no or unknown', source: 'pyramid_legs.survive_state, frozen on the tick that first saw the position (SURVIVE-1)', origin: 'derived', nullMeans: 'not recorded: hand-typed, before 0046, or never seen by the guard — never read as yes' },
+  { name: 'setup_outside', unit: UNIT.yn, source: `${STAMPS}: the setup is off the account's list as the list stands now (SURVIVE-1)`, origin: 'derived', nullMeans: 'the trade is not stamped' },
+  { name: 'context_in_force', unit: 'UP, DOWN or RANGE', source: 'contextAt (shared/day-context/alignment.ts): his latest day-context call at or before the fill, on the journal day', origin: 'derived', nullMeans: 'no call made before the fill' },
+  { name: 'pyramid_id', unit: 'DEAL:<ticket> of leg 1', source: 'cards.pyramid_id', origin: 'frozen', nullMeans: 'not a pyramid leg' },
+  { name: 'leg_index', unit: UNIT.count, source: 'cards.leg_index, 1 for the first leg', origin: 'frozen', nullMeans: 'not a pyramid leg' },
+]

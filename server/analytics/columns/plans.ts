@@ -1,0 +1,33 @@
+import { IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
+
+/**
+ * `v_plans_enriched` — one row per live #plan, **taken or not**. The untaken ones are first-class rows on purpose: what he
+ * anticipated and did not act on is the unbiased sample of his anticipation, which the taken trades alone cannot be.
+ */
+export const PLAN_COLUMNS: readonly ColumnDoc[] = [
+  ...IDENTITY,
+  { name: 'symbol', unit: UNIT.text, source: 'cards.symbol', origin: 'frozen', nullMeans: 'not said' },
+  { name: 'direction', unit: 'LONG or SHORT', source: 'cards.direction', origin: 'frozen', nullMeans: 'not said' },
+  { name: 'timeframe', unit: UNIT.text, source: 'cards.timeframe', origin: 'frozen', nullMeans: 'not said' },
+  priceColumn('entry', 'entry_price_scaled'),
+  priceColumn('stop', 'stop_price_scaled'),
+  priceColumn('target', 'target_price_scaled'),
+  { name: 'lots', unit: UNIT.lots, source: 'cards.volume_lots_hundredths ÷ 100', origin: 'frozen', nullMeans: 'not set' },
+  { name: 'risk_at_entry', unit: UNIT.money, source: 'initialRiskMinor (shared/trade-outcome.ts): the money between the plan\'s entry and stop, at its volume', origin: 'derived', nullMeans: 'no stop, no volume, or no definition of the symbol — never 0', rule: 'R5' },
+  { name: 'setup', unit: 'setup name and version; none = his "no setup"', source: 'cards.setup_id, named by setupName', origin: 'derived', nullMeans: 'no setup named' },
+  { name: 'entry_type', unit: 'SP2L_E1 … OTHER (GREEN-3)', source: 'cards.entry_type', origin: 'frozen', nullMeans: 'not said' },
+  { name: 'plan_source', unit: 'PENDING_ORDER or OPEN_POSITION', source: 'cards.plan_source', origin: 'frozen', nullMeans: 'written by hand, from no order' },
+  { name: 'state', unit: 'filled, closed, not_taken, open or missed', source: 'planFacts (server/domain/day-review/plans.ts) — the state the card shows: a trade recorded from it, a closure, a filled either/or alternative, his «از دست رفت»', origin: 'derived', nullMeans: 'never empty' },
+  { name: 'outcome', unit: 'open, not_read, target, stop, other or mixed', source: 'planOutcome: how its trade\'s closes ended, by MetaTrader\'s reasons', origin: 'derived', nullMeans: 'the plan did not fill' },
+  { name: 'trades_n', unit: UNIT.count, source: 'live #trade cards recorded from it (cards.from_plan_card_id)', origin: 'frozen', nullMeans: 'never empty; 0 is untaken' },
+  { name: 'closure_source', unit: 'BROKER or WITHDRAWN', source: 'plan_closures.source', origin: 'frozen', nullMeans: 'not closed' },
+  { name: 'closure_order_state', unit: 'CANCELED, EXPIRED or REJECTED', source: 'plan_closures.order_state — what the broker did to its order', origin: 'frozen', nullMeans: 'not closed by the broker, or not said' },
+  { name: 'closed_at', unit: UNIT.instant, source: 'plan_closures.closed_at', origin: 'frozen', nullMeans: 'not closed' },
+  { name: 'sweep_choice', unit: 'WITHDRAWN, MISSED or KEPT', source: 'plan_sweeps.choice of its latest sweep (the plan sweep: the next morning\'s decision of a plan left open)', origin: 'frozen', nullMeans: 'never swept' },
+  { name: 'sweep_actor', unit: 'owner or system', source: 'plan_sweeps.actor of that sweep', origin: 'frozen', nullMeans: 'never swept' },
+  { name: 'sweep_broker_day', unit: UNIT.day, source: 'plan_sweeps.broker_day of that sweep', origin: 'frozen', nullMeans: 'never swept' },
+  { name: 'sweep_at', unit: UNIT.instant, source: 'plan_sweeps.at of that sweep', origin: 'frozen', nullMeans: 'never swept' },
+  { name: 'missed_at', unit: UNIT.utc, source: 'cards.missed_at — when he marked it «از دست رفت» (GREEN-3)', origin: 'frozen', nullMeans: 'not marked missed' },
+  { name: 'hypo_outcome', unit: 'TARGET, STOP, NEITHER or AMBIGUOUS', source: 'cards.hypo_outcome — what the missed plan would have done by the broker day\'s M1 bars', origin: 'frozen', nullMeans: 'not missed, or not read (no bars, no levels, day not over)' },
+  { name: 'hypo_at', unit: UNIT.utc, source: 'cards.hypo_at — the bar that decided it', origin: 'frozen', nullMeans: 'no hypo_outcome' },
+]

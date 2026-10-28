@@ -1,0 +1,39 @@
+import { definitionFor } from '../../../shared/instrument-definition.ts'
+import { initialRiskMinor } from '../../../shared/trade-outcome.ts'
+import { setupName } from '../../domain/day-export/csv.ts'
+import type { DayReviewInput } from '../../domain/day-review/input.ts'
+import { planFacts } from '../../domain/day-review/plans.ts'
+import { tradeFacts } from '../../domain/day-review/trades.ts'
+import { blankToNull, countCell, hundredthsCell, moneyCell, type Cells } from './cells.ts'
+
+/**
+ * **The derived columns of the day's plans, keyed by card id** (D-793) — the state and outcome the card shows
+ * (`planFacts`), so an untaken plan is a row with its reason: closed, not_taken beside a filled alternative, missed, or
+ * still open. Its risk is `initialRiskMinor`, the same money a trade's R is measured by.
+ */
+export function derivePlans(input: DayReviewInput): Map<string, Cells> {
+  const rows = new Map<string, Cells>()
+  for (const fact of planFacts(input).rows) {
+    const card = input.cards.find((one) => one.id === fact.card_id)
+    if (card === undefined) throw new Error(`plan ${fact.card_id} has facts but no card of the day`)
+    rows.set(card.id, {
+      risk_at_entry: moneyCell(initialRiskMinor(card, definitionFor(input.instruments, card.symbol) ?? undefined)),
+      setup: blankToNull(setupName(input.setups, card.setup_id)),
+      state: fact.state,
+      outcome: fact.outcome,
+    })
+  }
+  return rows
+}
+
+/** **The day's sums, as the daily review counts them** (`tradeFacts`) — net beside Σ R, never one without the other (R5). */
+export function deriveDay(input: DayReviewInput): Cells {
+  const trades = tradeFacts(input)
+  return {
+    trades_n: countCell(trades.n),
+    closed_n: countCell(trades.closed_n),
+    net: moneyCell(trades.net_minor),
+    r_sum: hundredthsCell(trades.r_sum_hundredths),
+    r_n: countCell(trades.r_n),
+  }
+}

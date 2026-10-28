@@ -60,7 +60,7 @@ const OTHER_REMOVERS: Readonly<Record<string, { calls: number; why: string }>> =
   'server/backup/store.ts#prune': { calls: 2, why: 'backups past BACKUPS_KEPT, and crashed temp folders' },
   'server/db/reset.ts#resetDataRoot': { calls: 2, why: 'db:reset, which refuses data/ unless its path is typed (D-202)' },
   'server/live/shot-files.ts#createShotFiles': { calls: 1, why: 'a chart picture just taken onto its card, from MetaTrader’s Common shots folder — the EA’s out-tray, never under media/ (5L-C, D-547)' },
-  'server/export/write-package.ts#writeDayPackage': { calls: 2, why: 'the AI package of one day being replaced, and its own temp folder — under the export root, never under the journal (D-542)' },
+  'server/export/write-package.ts#writeFolderWhole': { calls: 2, why: 'an export folder being replaced — the AI package of a day (D-542) or an analytics export (D-794) — and its own temp folder, under the export root, never under the journal' },
   'server/live/telegram.ts#createTelegramStore': { calls: 1, why: 'his Telegram settings, when he turns Telegram off — one named file under data/secrets/, never under media/ (5L-D, D-553)' },
   'server/sim/engine.ts#takeEngineLock': { calls: 2, why: 'the simulator’s own engine.lock in its SIM root — a dead holder’s, and its own when the engine ends; never under data/ (rootRefusals runs first) nor media/ (SIM-3, D-750)' },
   'server/db/pre-migration-image.ts#imageBeforeMigrations': {
