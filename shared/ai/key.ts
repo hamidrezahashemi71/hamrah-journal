@@ -7,8 +7,12 @@ import { LocalDaySchema } from '../schemas/primitives.ts'
  * journal, stored in `secrets/anthropic.json` with the date the Console says it expires — never in the database, a
  * backup, an export or an answer to the page, which sees only whether one is set, its last four characters and the
  * days left.
+ *
+ * **The journal is not the authority on a key's format — Anthropic is** (AI-1B item 00, D-804): the prefix and any
+ * run of non-space characters. A real Console key was refused by the narrower `[A-Za-z0-9_-]` set; a key that reads
+ * here and is still wrong is the API's 401 to judge, said in plain Farsi («کلید نامعتبر یا منقضی»).
  */
-export const AI_KEY = /^sk-ant-[A-Za-z0-9_-]{20,200}$/
+export const AI_KEY = /^sk-ant-\S{20,300}$/
 
 export const AiKeyInputSchema = z.strictObject({
   key: z.string().trim().regex(AI_KEY),
@@ -16,6 +20,9 @@ export const AiKeyInputSchema = z.strictObject({
   expires_on: LocalDaySchema,
 })
 export type AiKeyInput = z.infer<typeof AiKeyInputSchema>
+
+/** `PUT /api/ai/key`'s error when `data/secrets/` refused the write — the form's «ذخیره در secrets ناموفق». */
+export const AI_KEY_WRITE_FAILED = 'SECRETS_WRITE'
 
 /** What the page is told — never the key. */
 export type AiKeyStatus =

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { AiToday } from '../../../shared/ai/wire.ts'
-import { answerOf, boxView, planSeedOf, tokens } from './box.ts'
+import { answerOf, boxView, planSeedOf, serverOlderThanPage, tokens } from './box.ts'
 import { createSseReader } from './sse.ts'
 
 /**
@@ -62,5 +62,16 @@ describe('the stream reader', () => {
     const wire = 'data: {"type":"delta","text":"سل"}\n\ndata: {"type":"delta","text":"ام"}\n\ndata: {"type":"refused","reason":"BUDGET"}\n\n'
     const got = [wire.slice(0, 7), wire.slice(7, 40), wire.slice(40)].flatMap((chunk) => reader.push(chunk))
     expect(got).toEqual([{ type: 'delta', text: 'سل' }, { type: 'delta', text: 'ام' }, { type: 'refused', reason: 'BUDGET' }])
+  })
+})
+
+describe('a server older than the page (AI-1B item 00)', () => {
+  const A = 'a'.repeat(40)
+  const B = 'b'.repeat(40)
+  it('says restart only when both commits are known and differ', () => {
+    expect(serverOlderThanPage(A, B)).toBe(true)
+    expect(serverOlderThanPage(A, A)).toBe(false)
+    expect(serverOlderThanPage(null, B)).toBe(false)
+    expect(serverOlderThanPage(A, null)).toBe(false)
   })
 })

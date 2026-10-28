@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 
-import { AiKeyInputSchema, type AiKeyStatus } from '../../../../shared/ai/key.ts'
+import type { AiKeyStatus } from '../../../../shared/ai/key.ts'
 import { AI_BUDGET_BOUNDS, AiModelSchema } from '../../../../shared/schemas/ai-settings.ts'
 import type { Account } from '../../../../shared/schemas/account.ts'
 import type { GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
@@ -11,6 +11,7 @@ import { readGuardSettings } from '../../live-guard/api.ts'
 import settings from '../../settings/Settings.module.css'
 import { readAiKey, saveAiKey, saveAiRules } from '../api.ts'
 import { AI_CHAT_WORDS } from '../locale/index.ts'
+import { keyInputOf, keyRefusalText, type KeyRefusal } from './key-save.ts'
 
 /**
  * **Settings → «حساب» → «گفت‌وگو (Claude)»** (AI-1A, D-795, D-796): the key — the journal's one, typed here only, masked,
@@ -34,7 +35,10 @@ function Loaded({ account, stored, keyStatus, reloadKey }: { account: Account; s
   const [replacing, setReplacing] = useState(false)
   const [key, setKey] = useState('')
   const [expires, setExpires] = useState('')
-  const [keySaid, setKeySaid] = useState<'saved' | 'refused' | null>(null)
+  const [keySaid, setKeySaid] = useState<'saved' | KeyRefusal | null>(null)
+  /** The PUT's own answer, shown at once — the last four never wait on a second read (AI-1B item 00). */
+  const [savedStatus, setSavedStatus] = useState<AiKeyStatus | null>(null)
+  const keyNow = savedStatus ?? keyStatus
   const budgetNumber = /^\d{1,7}$/.test(budget) ? Number(budget) : null
   const budgetOk = budgetNumber !== null && budgetNumber >= AI_BUDGET_BOUNDS.min && budgetNumber <= AI_BUDGET_BOUNDS.max
   const modelOk = AiModelSchema.safeParse(model).success
@@ -52,37 +56,37 @@ function Loaded({ account, stored, keyStatus, reloadKey }: { account: Account; s
     }
   }
   async function saveKey(): Promise<void> {
-    const input = AiKeyInputSchema.safeParse({ key, expires_on: expires })
-    if (!input.success) return void setKeySaid('refused')
-    try {
-      await saveAiKey(input.data)
-      // The key leaves the page the moment it is saved: show-once.
-      setKey('')
-      setExpires('')
-      setReplacing(false)
-      setKeySaid('saved')
-      reloadKey()
-    } catch {
-      setKeySaid('refused')
-    }
+    const checked = keyInputOf(key, expires)
+    if (!checked.ok) return void setKeySaid(checked.refused)
+    const outcome = await saveAiKey(checked.input)
+    // Refused: what he typed stays typed, and the line names what failed.
+    if (outcome.state !== 'saved') return void setKeySaid(outcome)
+    // The key leaves the page the moment it is saved: show-once.
+    setKey('')
+    setExpires('')
+    setReplacing(false)
+    setSavedStatus(outcome.status)
+    setKeySaid('saved')
+    reloadKey()
   }
-  const showKeyField = keyStatus !== null && (!keyStatus.set || replacing)
+  const showKeyField = keyNow !== null && (!keyNow.set || replacing)
+  const keyError = keySaid === null || keySaid === 'saved' ? null : keyRefusalText(keySaid, words)
 
   return (
     <form className={settings.form} noValidate data-ai-rules-form onSubmit={(event) => { void save(event) }}>
       <fieldset className={settings.form} data-ai-rules>
         <legend className={settings.legend}>{words.title}</legend>
         <p className={settings.intro}>{words.intro}</p>
-        {keyStatus !== null && keyStatus.set && !replacing && (
+        {keyNow !== null && keyNow.set && !replacing && (
           <p className={settings.intro} role="status" data-ai-key="set">
-            {words.keySet(keyStatus.last4, keyStatus.expires_on)}{' '}
+            {words.keySet(keyNow.last4, keyNow.expires_on)}{' '}
             <Button size="sm" variant="ghost" type="button" onClick={() => { setReplacing(true); setKeySaid(null) }} data-ai-key-replace>{words.replace}</Button>
           </p>
         )}
-        {keyStatus !== null && !keyStatus.set && <p className={settings.intro} data-ai-key="none">{words.keyNone}</p>}
+        {keyNow !== null && !keyNow.set && <p className={settings.intro} data-ai-key="none">{words.keyNone}</p>}
         {showKeyField && (
           <>
-            <Field label={words.key} hint={words.keyHint} {...(keySaid === 'refused' ? { error: words.keyError } : {})}>
+            <Field label={words.key} hint={words.keyHint} {...(keyError === null ? {} : { error: keyError })}>
               {({ id, describedBy, invalid }) => (
                 <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={key} data-ai-key-input
                   onChange={(event) => { setKey(event.target.value.trim()); setKeySaid(null) }} />

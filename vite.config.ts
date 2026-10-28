@@ -92,6 +92,9 @@ const WEB_PORT = Number(process.env.HAMRAH_WEB_PORT ?? 5173)
 export default defineConfig({
   root: 'client',
   plugins: [react(), brandIcons(), buildIdentity()],
+  // The commit this page was built from, baked into the bundle: «گفت‌وگو» compares it with `/api/health`'s, and says
+  // when the server is older than the page (AI-1B item 00, D-804). Read at the build's (or the dev server's) start.
+  define: { __HAMRAH_PAGE_COMMIT__: JSON.stringify(readGitCommit(fileURLToPath(new URL('.', import.meta.url)))) },
   resolve: {
     alias: {
       '@shared': fileURLToPath(new URL('./shared', import.meta.url)),

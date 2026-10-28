@@ -179,8 +179,9 @@ test('asks for nothing of its own: the same requests with the box as without, an
   const without = await loadAt(1280)
   const withBox = await loadAt(1400)
   await expect(lines(page)).toHaveCount(6)
-  // The column's one route is «گفت‌وگو»'s own (AI-1A), drawn only with the column — the feed adds none.
-  expect(withBox).toEqual([...without, `GET /api/ai/accounts/${accountId}/today`].sort())
+  // The column's routes are «گفت‌وگو»'s own, drawn only with the column — the feed adds none: its day (AI-1A), and, with
+  // no key set as here, the server's commit for the restart line (AI-1B item 00).
+  expect(withBox).toEqual([...without, `GET /api/ai/accounts/${accountId}/today`, 'GET /api/health'].sort())
 
   seen.length = 0
   await feed(page).getByRole('button', { name: 'Fold the position events' }).click()

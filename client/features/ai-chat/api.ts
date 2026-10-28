@@ -1,6 +1,6 @@
 import { hc } from 'hono/client'
 
-import type { AiKeyInput, AiKeyStatus } from '../../../shared/ai/key.ts'
+import { AI_KEY_WRITE_FAILED, type AiKeyInput, type AiKeyStatus } from '../../../shared/ai/key.ts'
 import type { AiQuestion, AiStreamEvent, AiToday } from '../../../shared/ai/wire.ts'
 import { revisionOf } from '../../../shared/card-revisions/header.ts'
 import type { AiRules } from '../../../shared/schemas/ai-settings.ts'
@@ -9,6 +9,7 @@ import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
 import type { AiAppType } from '../../../server/http/ai-routes.ts'
 import type { LiveAppType } from '../../../server/http/live-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
+import type { KeySaveOutcome } from './settings/key-save.ts'
 import { createSseReader } from './sse.ts'
 
 /**
@@ -26,8 +27,28 @@ export async function readAiKey(signal: AbortSignal): Promise<AiKeyStatus> {
   return unwrap<AiKeyStatus>(await ai.key.$get(undefined, { init: { signal } }))
 }
 
-export async function saveAiKey(input: AiKeyInput): Promise<AiKeyStatus> {
-  return unwrap<AiKeyStatus>(await ai.key.$put({ json: input }))
+/** The key, sent once. Never throws: each way of not saving is its own outcome (AI-1B item 00, D-804). */
+export async function saveAiKey(input: AiKeyInput): Promise<KeySaveOutcome> {
+  let response: Response
+  try {
+    response = await ai.key.$put({ json: input })
+  } catch {
+    return { state: 'unreachable' }
+  }
+  if (response.ok) return { state: 'saved', status: (await response.json()) as AiKeyStatus }
+  const body: unknown = await response.json().catch(() => null)
+  const secrets = typeof body === 'object' && body !== null && 'error' in body && body.error === AI_KEY_WRITE_FAILED
+  return secrets ? { state: 'secrets' } : { state: 'server', code: response.status }
+}
+
+/** The commit the running server loaded (`/api/health`, D-308) — null when it names none or the read fails. */
+export async function readServerCommit(signal: AbortSignal): Promise<string | null> {
+  try {
+    const body: unknown = await (await fetch('/api/health', { signal })).json()
+    return typeof body === 'object' && body !== null && 'commit' in body && typeof body.commit === 'string' ? body.commit : null
+  } catch {
+    return null
+  }
 }
 
 export async function saveAiRules(accountId: string, rules: AiRules): Promise<GuardSettings> {

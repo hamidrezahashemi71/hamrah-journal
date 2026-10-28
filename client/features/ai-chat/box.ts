@@ -29,6 +29,15 @@ export function boxView(today: AiToday | null, sending: boolean): BoxView {
   return { reason: sending ? 'BUSY' : null, gate: today.verdict.gate, expiresIn, canSend: !sending }
 }
 
+/**
+ * **The server is running other code than this page was built from** (AI-1B item 00, D-804; owner 2026-10-28 23:11):
+ * the page's baked commit against the one `/api/health` says the process loaded. An old server without a route reads
+ * as a missing key or a box that will not load; this is what tells him to restart. Unknown on either side says nothing.
+ */
+export function serverOlderThanPage(pageCommit: string | null, serverCommit: string | null): boolean {
+  return pageCommit !== null && serverCommit !== null && pageCommit !== serverCommit
+}
+
 /** Tokens as he reads them: Latin digits, grouped — «12,400» — built from the integer, never through a locale (D-144). */
 export const tokens = (count: number): string => String(count).replace(/\B(?=(\d{3})+(?!\d))/g, ',')
 

@@ -3620,3 +3620,18 @@ Figures stay Latin (UX rule 5): his «کلید ۷ روز دیگر منقضی م�
 - Q1: «شرط ورود» and «ابطال» for a scenario's trigger and invalidation — or «تریگر» / «نقض سناریو», or your own?
 - Q2: the gate words «صبح · هشدار · عصر · آزاد» — keep, or your own?
 - Q3: «الان بسته است — …» names all three gates in one line; shorter, e.g. «خارج از ساعت گفت‌وگو»?
+
+## 92. The key form's four failures and the restart line (AI-1B item 00, D-804) — **PROPOSED, for the owner's ruling**
+
+His words (2026-10-28 23:11) are the four lines and the restart sentence; the rest is this session's. Figures are Latin.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `settings.keyFormat` | the key does not read as `sk-ant-…` (replaces `keyError`) | The key's format is wrong — it starts with sk-ant- | قالب کلید نادرست — با sk-ant- شروع می‌شود — *his*, the tail *proposed* |
+| `settings.keyDate` | no expiry date | The expiry date is required | تاریخ انقضا لازم است — *his* |
+| `settings.keyServer` | the server answered with another code, or not at all | The server did not answer (code 404) / The server did not answer | سرور پاسخ نداد (کد 404) / سرور پاسخ نداد — *his* |
+| `settings.keySecrets` | `data/secrets/` refused the write | Saving to secrets failed | ذخیره در secrets ناموفق — *his* |
+| `restart` | the box, beside «کلید API تنظیم نشده» or the load error, when the server's commit is not the page's | The journal's server is older than this page — restart the journal | سرور از این صفحه قدیمی‌تر است — ژورنال را دوباره راه‌اندازی کنید — the second half *his*, the first *proposed* |
+
+**Questions for the owner**
+- Q1: keep the tail «— با sk-ant- شروع می‌شود» on the format line, or just «قالب کلید نادرست»?

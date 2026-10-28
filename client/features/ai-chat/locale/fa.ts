@@ -6,6 +6,7 @@ import type en from './en.ts'
  * 2026-10-28: «گفت‌وگو», «در شبیه‌ساز خاموش است», «بودجهٔ امروز تمام شد», «پوزیشن باز — گفت‌وگو تا بسته شدن خاموش
  * است», «کلید ۷ روز دیگر منقضی می‌شود» (its 7 written Latin, UX rule 5), «کلید نامعتبر یا منقضی», «اعتبار API تمام
  * شده», «ذخیره به‌عنوان #analysis», «ساخت #plan». The rest are proposed. Figures are Latin.
+ * §92 (AI-1B item 00): the key's four failure lines and the restart line, his words of 2026-10-28 23:11.
  */
 const words: Words<typeof en> = {
   title: 'گفت‌وگو',
@@ -46,6 +47,7 @@ const words: Words<typeof en> = {
   imageType: 'فقط PNG، JPEG، WebP یا GIF.',
   tooMany: 'حداکثر 4 تصویر.',
   loadError: 'گفت‌وگو خوانده نشد.',
+  restart: 'سرور از این صفحه قدیمی‌تر است — ژورنال را دوباره راه‌اندازی کنید',
   settings: {
     title: 'گفت‌وگو (Claude)',
     intro: 'Claude فقط از سرور و با ژورنالِ امروز پرسیده می‌شود. کلید برای همهٔ حساب‌ها یکی است.',
@@ -57,7 +59,10 @@ const words: Words<typeof en> = {
     expiresOn: 'تاریخ انقضا (از Console)',
     keySave: 'ذخیرهٔ کلید',
     keySaved: 'کلید ذخیره شد.',
-    keyError: 'کلید با sk-ant- شروع می‌شود و تاریخ انقضا لازم است.',
+    keyFormat: 'قالب کلید نادرست — با sk-ant- شروع می‌شود',
+    keyDate: 'تاریخ انقضا لازم است',
+    keySecrets: 'ذخیره در secrets ناموفق',
+    keyServer: (code: number | null): string => (code === null ? 'سرور پاسخ نداد' : `سرور پاسخ نداد (کد ${String(code)})`),
     model: 'مدل',
     budget: 'بودجهٔ روزانه (توکن)',
     gates: 'قفل زمانی: صبح، هشدار، عصر',

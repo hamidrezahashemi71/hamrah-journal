@@ -3,7 +3,7 @@ import { Hono } from 'hono'
 import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 
-import { AiKeyInputSchema } from '../../shared/ai/key.ts'
+import { AI_KEY_WRITE_FAILED, AiKeyInputSchema } from '../../shared/ai/key.ts'
 import { AiQuestionSchema, type AiStreamEvent } from '../../shared/ai/wire.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import { localDay } from '../../shared/time.ts'
@@ -64,10 +64,18 @@ export function aiRoutes(deps: AiDeps) {
     /** Settings → «حساب»: whether a key is set, its last four, the day it expires and the days left — never the key. */
     .get('/key', (c) => c.json(keyStatusOf(deps.keys, localDay(deps.now()))))
 
-    /** The key, into `data/secrets/` — the answer never carries it (D-795). */
+    /**
+     * The key, into `data/secrets/` — the answer never carries it (D-795). A write that fails is its own answer, so the
+     * form can say «ذخیره در secrets ناموفق» and not a format error (AI-1B item 00, D-804).
+     */
     .put('/key', zValidator('json', AiKeyInputSchema), (c) => {
       const { key, expires_on } = c.req.valid('json')
-      deps.keys.write({ key, expires_on })
+      try {
+        deps.keys.write({ key, expires_on })
+      } catch (cause: unknown) {
+        console.error(cause instanceof Error ? cause.message : 'the key could not be written')
+        return c.json({ error: AI_KEY_WRITE_FAILED }, 500)
+      }
       return c.json(keyStatusOf(deps.keys, localDay(deps.now())))
     })
 }

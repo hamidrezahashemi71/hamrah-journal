@@ -4,6 +4,7 @@ import path from 'node:path'
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { AI_KEY_WRITE_FAILED } from '../../shared/ai/key.ts'
 import type { AiStreamEvent, AiToday } from '../../shared/ai/wire.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
@@ -205,5 +206,16 @@ describe('the key', () => {
     for (const answer of answers) expect(answer).not.toContain(KEY.slice(0, 20))
     expect(JSON.parse(answers[1] ?? '')).toEqual({ set: true, last4: '3333', expires_on: '2026-11-04', days_left: 7 })
     expect(fs.readdirSync(secrets)).toEqual(['anthropic.json'])
+  })
+
+  it('a write data/secrets refuses is its own answer, not a format error (AI-1B item 00)', async () => {
+    const hono = new Hono()
+    const refusing = { read: () => null, write: () => { throw new Error('EACCES: permission denied') } }
+    hono.route(AI_PATH, aiRoutes({ db: temp.db, now: () => now, newId, keys: refusing, client: fake, status, sim: false }))
+    const put = await hono.request(`${AI_PATH}/key`, { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ key: KEY, expires_on: '2026-11-04' }) })
+    expect(put.status).toBe(500)
+    const body = await put.text()
+    expect(JSON.parse(body)).toEqual({ error: AI_KEY_WRITE_FAILED })
+    expect(body).not.toContain(KEY.slice(0, 20))
   })
 })

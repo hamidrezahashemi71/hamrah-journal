@@ -12,9 +12,10 @@ import { commitImages } from '../cards/images/api.ts'
 import type { PendingImage } from '../cards/images/staged.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
-import { askAi, readAiToday, saveAnswerAsAnalysis } from './api.ts'
+import { PAGE_COMMIT } from '../../app/page-commit.ts'
+import { askAi, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
 import { AiComposer } from './AiComposer.tsx'
-import { answerOf, boxView, planSeedOf, readAiOpen, tokens, writeAiOpen } from './box.ts'
+import { answerOf, boxView, planSeedOf, readAiOpen, serverOlderThanPage, tokens, writeAiOpen } from './box.ts'
 import { imageOf } from './images.ts'
 import { AI_CHAT_WORDS } from './locale/index.ts'
 import styles from './AiChat.module.css'
@@ -46,6 +47,10 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   /** The screenshots each answer's question carried, for its «ذخیره» — this page's memory only (D-797). */
   const sent = useRef(new Map<string, readonly PendingImage[]>())
   const view = boxView(today.data, streaming !== null)
+  // Asked only when the line could be shown — a box with a key and a server that answers asks nothing more of it.
+  const mayBeOld = today.error !== null || view.reason === 'NO_KEY'
+  const serverCommit = useResource((signal) => (mayBeOld ? readServerCommit(signal) : Promise.resolve(null)), [mayBeOld ? 1 : 0])
+  const restart = mayBeOld && serverOlderThanPage(PAGE_COMMIT, serverCommit.data ?? null)
   const toggle = (next: boolean): void => { writeAiOpen(() => window.localStorage, next); setOpen(next) }
   const priceScaleOf = (symbol: string): number | null => definitionFor(instruments, symbol)?.price_scale ?? null
 
@@ -96,6 +101,7 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
           <p className={`${styles.meter} tabular`} dir="ltr" title={words.meterLabel} aria-label={words.meterLabel} data-ai-meter>{words.meter(tokens(meter.used), tokens(meter.budget))}</p>
         )}
         {today.error !== null && <p className={styles.note} role="alert">{words.loadError}</p>}
+        {restart && <p className={styles.note} role="alert" data-ai-restart>{words.restart}</p>}
         {view.expiresIn !== null && <p className={styles.note} data-ai-expires={view.expiresIn}>{words.expires(view.expiresIn)}</p>}
         {today.data !== null && today.data.thread.length === 0 && streaming === null && <p className={styles.note}>{words.empty}</p>}
         <ol className={styles.thread}>
