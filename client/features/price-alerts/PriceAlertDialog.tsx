@@ -6,7 +6,7 @@ import { PRICE_ALERT_DIRECTIONS, PRICE_ALERT_NOTE_MAX, type PriceAlertDirection 
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { PriceAlertRefusal } from '../../../server/http/price-alert-routes.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
-import { Button, Dialog, Field, Select, TextInput } from '../../design/index.ts'
+import { Button, Dialog, Field, Select, TextInput, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { setPriceAlert } from './api.ts'
 import { PRICE_ALERT_WORDS } from './locale/index.ts'
@@ -19,7 +19,7 @@ import styles from './PriceAlerts.module.css'
  * - **From a #plan or an #analysis it is linked to that card** (`cardId`), and opens on the card's symbol.
  * - **The level is checked as he types**, at the instrument's scale and with no float (`decimalProblem`) — the same
  *   rule the server applies when it is sent. The server also reads the price now and refuses a level already passed;
- *   that refusal is said under the box, and what he typed stays (UX rule 4).
+ *   that refusal is said under the box, and what he typed stays (UX rule 4). A save that fails is a toast (D-818).
  * - A modal with boxes (D-574): no click beside it closes it, and `Esc` or × asks first once a box holds anything. `Ctrl+Enter` sets it.
  */
 export function PriceAlertDialog({ accountId, instruments, symbol, cardId, onClose, onSet }: {
@@ -34,26 +34,28 @@ export function PriceAlertDialog({ accountId, instruments, symbol, cardId, onClo
   const words = useWords(PRICE_ALERT_WORDS)
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
+  const say = useToast()
   const [form, setForm] = useState({ symbol: symbol ?? instruments[0]?.symbol ?? '', price: '', direction: 'up' as PriceAlertDirection, note: '', multiDay: false })
-  const [state, setState] = useState<{ busy: boolean; error: string | null; refused: PriceAlertRefusal | null; shown: boolean }>({ busy: false, error: null, refused: null, shown: false })
+  const [state, setState] = useState<{ busy: boolean; refused: PriceAlertRefusal | null; shown: boolean }>({ busy: false, refused: null, shown: false })
   const instrument = definitionFor(instruments, form.symbol) ?? undefined
   const priceWrong = instrument === undefined || form.price.trim() === '' || decimalProblem(form.price, instrument.price_scale) !== null
 
   const change = (next: Partial<typeof form>): void => {
     setForm({ ...form, ...next })
-    setState({ busy: false, error: null, refused: null, shown: state.shown })
+    setState({ busy: false, refused: null, shown: state.shown })
   }
 
   async function save(): Promise<void> {
     if (state.busy) return
     if (priceWrong) return void setState({ ...state, shown: true })
-    setState({ busy: true, error: null, refused: null, shown: true })
+    setState({ busy: true, refused: null, shown: true })
     try {
       const outcome = await setPriceAlert(accountId, { symbol: form.symbol, price: form.price.trim(), direction: form.direction, note: form.note.trim(), card_id: cardId, multi_day: form.multiDay })
       if (outcome.state === 'set') return void onSet()
-      setState({ busy: false, error: null, refused: outcome.reason, shown: true })
+      setState({ busy: false, refused: outcome.reason, shown: true })
     } catch (cause: unknown) {
-      setState({ busy: false, error: errorText(cause, words.saveError), refused: null, shown: true })
+      setState({ busy: false, refused: null, shown: true })
+      say({ key: 'price-alert-save', tone: 'error', text: errorText(cause, words.saveError) })
     }
   }
 
@@ -115,7 +117,6 @@ export function PriceAlertDialog({ accountId, instruments, symbol, cardId, onClo
           <span className={styles.hint}>{words.multiDayHint}</span>
         </label>
         {state.refused === 'no-clock' && <p className={styles.error} role="alert">{words.refused['no-clock']}</p>}
-        {state.error !== null && <p className={styles.error} role="alert">{state.error}</p>}
       </form>
     </Dialog>
   )

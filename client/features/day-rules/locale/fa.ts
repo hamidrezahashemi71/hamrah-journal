@@ -11,8 +11,6 @@ const words: Words<typeof en> = {
   banner: (mood: string): string => `حال ثبت‌شده: ${mood} — طبق قانون Q1 امروز تمام است`,
   gateRow: (mood: string): string => `✖ Q1 — حال ${mood} ثبت شد؛ امروز تمام است`,
   settings: {
-    title: 'حساب',
-    intro: 'قوانین روز معاملاتی یک حساب. فقط هشدار می‌دهند؛ هیچ چیزی مسدود نمی‌شود.',
     account: 'حساب',
     noAccount: 'هنوز حسابی ساخته نشده است.',
     // §80 — PROPOSED (PROP-2): an archived account in the picker.
@@ -32,9 +30,6 @@ const words: Words<typeof en> = {
     missedUrge: 'دقیقه‌های «حس جبران؟» بعد از ستاپ از دست‌رفته',
     missedUrgeHint: 'تا این چند دقیقه بعد از «از دست رفت»، پنل حجم ⚠ «حس جبران؟» نشان می‌دهد. 0 یعنی غیرفعال.',
     missedUrgeError: 'یک عدد صحیح بین 0 و 240 وارد کنید، مثلاً 60.',
-    save: 'ذخیره',
-    saving: 'در حال ذخیره…',
-    saved: 'ذخیره شد.',
     loadError: 'قوانین روز خوانده نشد.',
     saveError: 'ذخیره نشد — دوباره امتحان کنید.',
   },

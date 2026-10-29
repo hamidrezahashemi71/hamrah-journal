@@ -208,3 +208,38 @@ export async function pressCardAction(page: Page, card: Locator, name: string): 
     throw new Error(`«${name}» is in neither place yet`)
   }).toPass({ timeout: 15_000 })
 }
+
+/**
+ * **A toast, by what it is** (UX-6B, D-818) — its `key`, as `say({ key, … })` gave it. A toast is drawn inside the
+ * newest open modal, else on the page, so this finds it wherever it is. Assert that there is exactly one — the same
+ * message twice is one toast, refreshed — and its words on `[data-toast-text]`, which holds them and nothing else
+ * (the ✓ and the × are beside it).
+ */
+export function toastOf(page: Page, key: string): Locator {
+  return page.locator(`[data-toast="${key}"]`)
+}
+
+export type SettingsCategory = 'account' | 'connections' | 'chat' | 'alerts' | 'journal' | 'backup' | 'sim'
+
+/**
+ * **Settings, at one category** (UX-6B, D-819) — `#/settings/<category>`, for the account given (else the last one he
+ * was on). Waits for the pane to be that category's.
+ */
+export async function openSettings(page: Page, category: SettingsCategory, accountId?: string): Promise<void> {
+  await page.goto(`/#/settings/${category}${accountId === undefined ? '' : `?account=${encodeURIComponent(accountId)}`}`)
+  await expect(page.locator(`[data-settings-pane="${category}"]`)).toBeVisible()
+}
+
+/**
+ * The category's one «ذخیره» (UX-6B): pressed, and its toast awaited — `Saved.` and exactly one. A toast left from an
+ * earlier save is closed first, so the one awaited is this press's and not the last one's.
+ */
+export async function saveSettings(page: Page, category: SettingsCategory): Promise<void> {
+  const toast = toastOf(page, `settings-${category}`)
+  if (await toast.count() > 0) await toast.locator('[data-toast-close]').click()
+  await expect(toast).toHaveCount(0)
+  await page.locator('[data-settings-save]').click()
+  await expect(toast).toHaveCount(1)
+  await expect(toast).toHaveAttribute('data-toast-tone', 'success')
+  await expect(toast.locator('[data-toast-text]')).toHaveText('Saved.')
+}

@@ -14,12 +14,11 @@ import styles from './OpeningBalanceWarning.module.css'
  * plainly when the two are equal — the exact-sum rule would then count that money twice. Nothing is saved until he
  * presses "Save anyway"; "Back" returns him to the form with everything he typed still in it.
  */
-export function OpeningBalanceWarning({ warning, currency, busy, error, onSave, onBack }: {
+export function OpeningBalanceWarning({ warning, currency, busy, onSave, onBack }: {
   warning: Warning
   currency: string
   busy: boolean
-  /** A save that failed: said here, and the warning stays — nothing he typed is lost. */
-  error: string | null
+  /** A save that fails is the category's toast (UX-6B, D-818); nothing he typed is lost. */
   onSave: () => void
   onBack: () => void
 }) {
@@ -39,7 +38,6 @@ export function OpeningBalanceWarning({ warning, currency, busy, error, onSave, 
       </ul>
       <p>{words.sum(money(warning.sum_minor), money(warning.new_initial_minor))}</p>
       {warning.counted_twice && <p className={styles.twice} data-counted-twice>{words.twice}</p>}
-      {error !== null && <p className={styles.twice} role="alert">{error}</p>}
       <div className={styles.actions}>
         <Button variant="secondary" disabled={busy} onClick={onSave}>{words.save}</Button>
         <Button variant="ghost" disabled={busy} onClick={onBack}>{words.back}</Button>

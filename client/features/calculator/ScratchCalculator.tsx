@@ -70,15 +70,13 @@ interface ScratchCalculatorProps {
   thresholds: Thresholds
   /** Open a new plan with this calculation in its boxes. Absent: no button. */
   onPlan?: ((seed: CardSeed) => void) | undefined
-  /** A plan was saved from this calculator since it opened: say so, and that another may follow. */
-  planSaved?: boolean
   onClose: () => void
 }
 
 /** Hoisted: nothing here is ever refused, so there are never field errors to place. */
 const NO_ERRORS: Record<string, string> = {}
 
-export function ScratchCalculator({ accountId, instruments, balanceMinor, currency, thresholds, onPlan, planSaved = false, onClose }: ScratchCalculatorProps) {
+export function ScratchCalculator({ accountId, instruments, balanceMinor, currency, thresholds, onPlan, onClose }: ScratchCalculatorProps) {
   // The boxes and hints a plan card also has are the risk form's words; only the calculator's own are its own.
   const words = useWords(CALCULATOR_WORDS)
   const riskWords = useWords(RISK_WORDS)
@@ -224,9 +222,8 @@ export function ScratchCalculator({ accountId, instruments, balanceMinor, curren
           <WeightBreakdown weight={weightOf(risk.draft.direction)} inputs={weights} baseRiskBp={risk.draft.riskPctBp} />
         </RiskGroup>
       )}
-      {/* One line, and only one of the two: a plan saved from here outranks what the next one still needs. */}
-      {onPlan !== undefined && planSaved && <p className={styles.status} role="status" data-calculator="plan-saved">{words.planSaved}</p>}
-      {onPlan !== undefined && !planSaved && seed === null && <p className={styles.status} id={needsId}>{words.toPlanNeeds}</p>}
+      {/* A plan saved from here is the page's toast (D-818); this line says only what the next one still needs. */}
+      {onPlan !== undefined && seed === null && <p className={styles.status} id={needsId}>{words.toPlanNeeds}</p>}
     </Dialog>
   )
 }

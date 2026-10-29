@@ -78,12 +78,6 @@
   color: var(--mood-low);
 }
 
-.error {
-  color: var(--loss);
-  font-size: var(--text-xs);
-  white-space: nowrap;
-}
-
 .menu {
   z-index: 30;
   min-inline-size: 17rem;

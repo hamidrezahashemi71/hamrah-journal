@@ -96,6 +96,38 @@ const en = {
     deleteBody: 'No card names it, so nothing else changes.',
     deleteConfirm: 'Delete source',
   },
+  /**
+   * UX-6B (D-819) — the category page. `FARSI_COPY_REVIEW.md` §95, **PROPOSED**; the seven category names are the
+   * owner's own words (his brief, 2026-10-29).
+   */
+  categories: {
+    label: 'Settings categories',
+    account: 'Account',
+    connections: 'Connections',
+    chat: 'Conversation',
+    alerts: 'Alerts',
+    journal: 'Journal',
+    backup: 'Backup',
+    sim: 'Simulator',
+  },
+  search: {
+    label: 'Search settings',
+    empty: 'No setting by that name.',
+  },
+  archivedFacts: 'An archived account’s details cannot be edited here; restore it first.',
+  save: {
+    save: 'Save',
+    saving: 'Saving…',
+    saved: 'Saved.',
+    failed: (block: string, reason: string): string => `${block}: not saved — ${reason}`,
+    refused: (block: string): string => `${block}: not saved — correct the marked boxes.`,
+    savedBefore: (blocks: string): string => `(Saved before it: ${blocks}.)`,
+  },
+  leave: {
+    title: 'Not saved — leave?',
+    stay: 'Stay',
+    leave: 'Leave',
+  },
 }
 
 export default en

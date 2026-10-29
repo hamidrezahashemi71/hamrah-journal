@@ -121,8 +121,8 @@ export function Sidebar({ route, open, onToggle, journal, onOpenCalculator, draw
             {calculator.title}
           </button>
         </li>
-        <Item section="backups" current={section} href="#/backups" label={backup.title} />
-        <Item section="settings" current={section} href="#/settings" label={settings.title} />
+        <Item section="backups" current={section} href={routeToHash({ name: 'settings', category: 'backup', accountId: null })} label={backup.title} />
+        <Item section="settings" current={section} href={routeToHash({ name: 'settings', category: 'account', accountId: shown?.id ?? null })} label={settings.title} />
       </ul>
       {/* The open account's reminders, soonest first (FIELD-1C; §70 Q3): read once above every page, filtered here. */}
       <SidebarReminders accountId={shown?.id ?? null} />

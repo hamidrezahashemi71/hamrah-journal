@@ -1,6 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { accountByApi } from './account-api.ts'
+import { openSettings, saveSettings } from './helpers.ts'
 
 /**
  * **The live guard's thresholds form, on the account** (5L-A-2). All of it is real: the form reads and writes the
@@ -9,9 +10,11 @@ import { accountByApi } from './account-api.ts'
  * What it holds: an account that never saved the form shows his current rules; a bad box is refused beside itself
  * and nothing is sent; what is saved reads back as typed; and an empty box is "off", stored as null.
  *
- * **UX-3:** a save that went through closes the edit panel, as the account's own save does (D-436) — so what was stored
- * is read on the form opened again; a clock box writes its own colon; and a count or a percentage has two step buttons
- * and answers the wheel only while it holds the focus (D-435).
+ * **UX-3:** a clock box writes its own colon, and a count or a percentage has two step buttons and answers the wheel
+ * only while it holds the focus (D-435).
+ *
+ * **UX-6B (D-820):** the form is in Settings → «حساب» now, reached by the account row's pencil as before, and saved by the
+ * category's one «ذخیره» — so what was stored is read on the form opened again by the same way in.
  */
 const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
 
@@ -19,24 +22,23 @@ async function openTheForm(page: Page, name: string) {
   await page.goto('/#/accounts')
   await page.reload()
   await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Edit' }).click()
+  await expect(page.locator('[data-settings-pane="account"]')).toBeVisible()
   const form = page.locator('[data-guard-settings]')
   await expect(form.getByRole('heading', { name: 'Live guard' })).toBeVisible()
   return { form, box: (key: string) => form.locator(`[data-guard-setting="${key}"]`) }
 }
 
 /**
- * **«قوانین پراپ», where PROP-2 moved it** (D-679): Settings → «حساب», under «قوانین روز», with its own save. The two
- * PROP-1 cases below reach it here; what they type and what they hold of it are as PROP-1 wrote them.
+ * **«قوانین پراپ», where PROP-2 moved it** (D-679): Settings → «حساب», under «قوانین روز» — saved by the category's one
+ * «ذخیره» since UX-6B. The two PROP-1 cases below reach it here; what they type and what they hold of it are as PROP-1
+ * wrote them. `press` is the bare press (a refusal is then read beside its box); `saveSettings` awaits «Saved.».
  */
 async function openThePropRules(page: Page, accountId: string) {
-  await page.goto('/#/settings')
+  await openSettings(page, 'account', accountId)
   await page.reload()
-  const section = page.locator('[data-settings="account-rules"]')
-  await section.locator('[data-rules-account]').selectOption(accountId)
-  const form = section.locator('[data-prop-rules-form]')
-  const save = async (): Promise<void> => { await form.getByRole('button', { name: 'Save prop rules' }).click() }
-  const saved = form.locator('[data-prop-rules-said="saved"]')
-  return { form, save, saved, box: (key: string) => form.locator(`[data-guard-setting="${key}"]`) }
+  const form = page.locator('[data-prop-rules-form]')
+  const press = async (): Promise<void> => { await page.locator('[data-settings-save]').click() }
+  return { form, press, box: (key: string) => form.locator(`[data-guard-setting="${key}"]`) }
 }
 
 const stored = async (page: Page, accountId: string): Promise<unknown> =>
@@ -84,15 +86,14 @@ test('an account that never saved the prop rules shows them off, of the day’s 
 /** PROP-1 (D-644): «قوانین پراپ» is a group of its own form (D-679) — one press saves it, and it reads back. */
 test('the prop rules save and read back as typed, the equity chosen as their basis', async ({ page }, testInfo) => {
   const accountId = await accountByApi(page, `Guard form prop (${testInfo.project.name})`, NO_RULES)
-  const { form, box, save, saved } = await openThePropRules(page, accountId)
+  const { form, box } = await openThePropRules(page, accountId)
   // A group of its own, named by its legend.
   await expect(form.getByRole('group', { name: 'Prop rules' })).toBeVisible()
 
   await box('propOpenRisk').fill('2')
   await box('propFloating').fill('1.5')
   await box('propBasis').selectOption('equity_now')
-  await save()
-  await expect(saved).toBeVisible()
+  await saveSettings(page, 'account')
 
   expect(await stored(page, accountId)).toMatchObject({ prop_open_risk_max_bp: 200, prop_floating_loss_max_bp: 150, prop_basis: 'equity_now' })
   const again = await openThePropRules(page, accountId)
@@ -102,11 +103,10 @@ test('the prop rules save and read back as typed, the equity chosen as their bas
 
   // An empty box switches its rule off again; a limit of nothing is refused beside itself.
   await again.box('propOpenRisk').fill('0')
-  await again.save()
+  await again.press()
   await expect(again.form.getByText('Enter a percentage from 0.01 to 100.00, like 2.00 — or leave it empty to switch the rule off.')).toBeVisible()
   await again.box('propOpenRisk').fill('')
-  await again.save()
-  await expect(again.saved).toBeVisible()
+  await saveSettings(page, 'account')
   expect(await stored(page, accountId)).toMatchObject({ prop_open_risk_max_bp: null, prop_floating_loss_max_bp: 150 })
 })
 
@@ -124,7 +124,7 @@ test('a bad box is refused beside itself, nothing is sent, and what was typed st
   await box('allowedFrom').fill('09:00')
   await box('lockLevel').fill('2.01')
   await box('rollover').fill('24:00')
-  await form.getByRole('button', { name: 'Save thresholds' }).click()
+  await page.locator('[data-settings-save]').click()
 
   await expect(form.getByText('Enter a percentage from 0.01 up to “Profit lock at”')).toBeVisible()
   await expect(form.getByText('Enter a time like 23:55.')).toBeVisible()
@@ -140,7 +140,7 @@ test('a bad box is refused beside itself, nothing is sent, and what was typed st
   expect(await stored(page, accountId)).toMatchObject({ no_stop_seconds: 60, drawdown_max_bp: 300, allowed_from_minute: null, lock_level_bp: 100, rollover_minute: null })
 })
 
-test('what is saved reads back as typed, an empty box is off, and the save closes the panel', async ({ page }, testInfo) => {
+test('what is saved reads back as typed, an empty box is off, and nothing is left unsaved', async ({ page }, testInfo) => {
   const name = `Guard form save (${testInfo.project.name})`
   const accountId = await accountByApi(page, name, NO_RULES)
   const { form, box } = await openTheForm(page, name)
@@ -163,10 +163,9 @@ test('what is saved reads back as typed, an empty box is off, and the save close
   // The colon is the mask's, and a colon he typed after one digit is honoured: these two are 09:00 and 00:00 on screen.
   await expect(box('allowedFrom')).toHaveValue('09:00')
   await expect(box('rollover')).toHaveValue('00:00')
-  await form.getByRole('button', { name: 'Save thresholds' }).click()
-  // UX-3: the panel closes — this form and the account's own with it — as the account's own save does.
-  await expect(form).toHaveCount(0)
-  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0)
+  await saveSettings(page, 'account')
+  // UX-6B: the pane stays, and with the edit written there is nothing left to save.
+  await expect(page.locator('[data-settings-save]')).toBeDisabled()
 
   expect(await stored(page, accountId)).toEqual({
     no_stop_seconds: 45, revenge_minutes: null, allowed_from_minute: 540, allowed_to_minute: 1_260, drawdown_max_bp: 250,
@@ -224,7 +223,7 @@ test('a clock box writes its own colon, and a time that is not one is refused on
   // The mask does not judge: 25:99 can be typed, and the save refuses it with the sentence it always had.
   await box('allowedTo').pressSequentially('2599')
   await expect(box('allowedTo')).toHaveValue('25:99')
-  await form.getByRole('button', { name: 'Save thresholds' }).click()
+  await page.locator('[data-settings-save]').click()
   await expect(form.getByText('Enter a time like 09:00.')).toBeVisible()
   await expect(box('allowedTo')).toHaveAttribute('aria-invalid', 'true')
   await expect(box('allowedTo')).toHaveValue('25:99')

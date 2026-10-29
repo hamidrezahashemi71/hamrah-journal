@@ -68,7 +68,7 @@ test.describe('at phone width', () => {
 
     await toggle.click()
     await drawer.getByRole('link', { name: 'Settings' }).click()
-    await expect(page).toHaveURL(/#\/settings$/)
+    await expect(page).toHaveURL(/#\/settings\/account(\?|$)/)
     await expect(backdrop).toHaveCount(0)
   })
 

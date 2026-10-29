@@ -12,7 +12,7 @@ import { survivalOf } from './surviveText.ts'
 
 /**
  * **«قوانین پراپ»'s SURVIVE-1 rows** (D-777, D-781): R32's two boxes — with the survival risk they give, live from what
- * is typed, «ریسک بقا 0.73 %» — the second chance, and the setups this account trades. A part of `PropRulesForm`, kept
+ * is typed, «ریسک بقا 0.73 %» — the second chance, and the setups this account trades. A part of `PropRulesBlock`, kept
  * apart so that form stays one screen: the texts and the save are the form's, this only draws the rows.
  */
 export function SurvivalFields({ texts, set, box }: {

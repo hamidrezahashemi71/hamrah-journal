@@ -4,7 +4,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import { linkCandidates } from '../../../shared/card-kinds/link.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Field, Select } from '../../design/index.ts'
+import { Button, Field, Select, useToast } from '../../design/index.ts'
 import { useDayCards } from '../cards/dayCards.ts'
 import { clockTime } from '../cards/time.ts'
 import { linkToPlan } from './api.ts'
@@ -18,46 +18,44 @@ import styles from './PlanLink.module.css'
  * the server fills the column only while it is empty, and refuses another plan afterwards.
  *
  * Two controls over one write (`linkToPlan`): the proposal on the card, when exactly one plan of his fits, and the
- * field in the trade's form, where he chooses among his open plans. Neither is part of the form's save.
+ * field in the trade's form, where he chooses among his open plans. Neither is part of the form's save. A refusal is
+ * said where each control says things: the proposal's in a toast (D-818), the field's under the field.
  */
-function useLinking(onLinked: () => void) {
+function useLinking(onLinked: () => void, onRefused: (text: string | null) => void) {
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
 
-  /** The card as the link left it — or null, with the refusal on screen. */
+  /** The card as the link left it — or null, with the refusal said. */
   const link = async (cardId: string, planId: string): Promise<Card | null> => {
     setBusy(true)
-    setError(null)
+    onRefused(null)
     try {
       const card = await linkToPlan(cardId, planId)
       onLinked()
       return card
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      onRefused(cause instanceof Error ? cause.message : String(cause))
       return null
     } finally {
       setBusy(false)
     }
   }
-  return { busy, error, link }
+  return { busy, link }
 }
 
 /** **"Link to your #plan of 15:21"** — on a card the server proposes one plan for; nothing on every other card. */
 export function LinkPlanButton({ card }: { card: Pick<Card, 'id' | 'kind'> }) {
   const words = useWords(PLAN_LINK_WORDS)
   const { proposals, onLinked } = usePlanLinks()
-  const { busy, error, link } = useLinking(onLinked)
+  const say = useToast()
+  const { busy, link } = useLinking(onLinked, (text) => { if (text !== null) say({ key: `plan-link-${card.id}`, tone: 'error', text }) })
   const proposal = proposals.find((one) => one.trade_id === card.id)
   const source = getCardKind(card.kind).linkedFrom
   if (proposal === undefined || source === null) return null
 
   return (
-    <>
-      <Button size="sm" variant="ghost" disabled={busy} data-plan-proposal onClick={() => { void link(card.id, proposal.plan_id) }}>
-        {words.propose(getCardKind(source).hashtag, clockTime(proposal.plan_occurred_at))}
-      </Button>
-      {error !== null && <span className={styles.error} role="alert">{error}</span>}
-    </>
+    <Button size="sm" variant="ghost" disabled={busy} data-plan-proposal onClick={() => { void link(card.id, proposal.plan_id) }}>
+      {words.propose(getCardKind(source).hashtag, clockTime(proposal.plan_occurred_at))}
+    </Button>
   )
 }
 
@@ -73,7 +71,8 @@ export function PlanLinkField({ card, onLinkedCard }: { card: Card | undefined; 
   const words = useWords(PLAN_LINK_WORDS)
   const { openPlans, onLinked } = usePlanLinks()
   const dayCards = useDayCards()
-  const { busy, error, link } = useLinking(onLinked)
+  const [error, setError] = useState<string | null>(null)
+  const { busy, link } = useLinking(onLinked, setError)
   const [chosen, setChosen] = useState('')
   const [linked, setLinked] = useState<Card | null>(null)
 

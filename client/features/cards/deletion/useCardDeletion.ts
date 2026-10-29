@@ -2,6 +2,7 @@ import { useEffect, useEffectEvent, useState } from 'react'
 
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { useToast } from '../../../design/index.ts'
 import { deleteCardPermanently, restoreCard } from './api.ts'
 import { DELETION_WORDS } from './locale/index.ts'
 import {
@@ -35,6 +36,9 @@ import {
  * clock and the requests. If the tab or the app closes before zero, **nothing is destroyed** and the card stays
  * soft-deleted — no server-side scheduler, which is what 14d §2 refused for backups. 14e's deleted-cards view is
  * where those cards live, with its own manual permanent delete.
+ *
+ * A card that could not be destroyed or restored is said in a toast (D-818): it outlives the strip, and the card is
+ * still in the journal, deleted.
  */
 
 export { DELETE_WINDOW_MS }
@@ -54,8 +58,6 @@ export interface CardDeletion {
   deleting: Card | null
   /** The window the strip offers back — null when nothing is pending here, or the strip has been dismissed. */
   pending: PendingDeletion | null
-  /** Said when something could not be destroyed or restored; the card is still in the journal, deleted. */
-  failure: string | null
   /** Moves on every delete, restore and destruction — the day's deleted list re-reads on it. */
   version: number
   ask: (card: Card) => void
@@ -92,7 +94,7 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
   const [askingDay, setAskingDay] = useState(false)
   const [batches, setBatches] = useState<readonly DeleteBatch[]>([])
   const [now, setNow] = useState(() => Date.now())
-  const [failure, setFailure] = useState<string | null>(null)
+  const say = useToast()
   const [version, setVersion] = useState(0)
 
   function wrote(): void {
@@ -118,7 +120,7 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
           }
         }
       }
-      if (failed) setFailure(words.notDeleted)
+      if (failed) say({ key: 'card-deletion', tone: 'error', text: words.notDeleted })
       wrote()
     })()
   })
@@ -142,12 +144,8 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
   return {
     deleting,
     pending: visible === null ? null : { cards: visible.cards, secondsLeft: secondsLeft(visible, now) },
-    failure,
     version,
-    ask: (card) => {
-      setFailure(null)
-      setDeleting(card)
-    },
+    ask: (card) => { setDeleting(card) },
     cancel: () => { setDeleting(null) },
     /**
      * Just soft-deleted. It joins the window running **in this place**, and that window's clock restarts. A window
@@ -163,10 +161,7 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
       wrote()
     },
     askingDay,
-    askDay: () => {
-      setFailure(null)
-      setAskingDay(true)
-    },
+    askDay: () => { setAskingDay(true) },
     cancelDay: () => { setAskingDay(false) },
     deletedDay: (cards) => {
       const moment = Date.now()
@@ -188,7 +183,6 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
     undo: () => {
       if (visible === null) return
       setBatches((current) => withoutBatch(current, visible))
-      setFailure(null)
       void (async () => {
         let failed = false
         for (const card of visible.cards) {
@@ -198,7 +192,7 @@ export function useCardDeletion({ place, busy, onWrite }: CardDeletionOptions): 
             failed = true
           }
         }
-        if (failed) setFailure(words.notRestored)
+        if (failed) say({ key: 'card-deletion', tone: 'error', text: words.notRestored })
         wrote()
       })()
     },

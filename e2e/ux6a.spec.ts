@@ -4,6 +4,7 @@ import type { WaitTask } from '../shared/schemas/wait-task.ts'
 import { localDay } from '../shared/time.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { goldPlan, postCard } from './journal-api.ts'
+import { openSettings } from './helpers.ts'
 
 /**
  * **UX-6A, what only a browser can show** (D-809 … D-815). Three tests, by scope-warden's cut: the logic is pinned in
@@ -79,9 +80,14 @@ test('every button on the day, the accounts and Settings has a name — and none
   await page.goto('/#/accounts')
   await expect(page.getByRole('button', { name: 'Edit' }).first()).toBeAttached()
   await sweep('the accounts')
-  await page.goto('/#/settings')
+  // Settings is seven panes since UX-6B (D-819): every one of them swept, not only the one the address lands on.
+  for (const category of ['account', 'connections', 'chat', 'alerts', 'journal', 'backup', 'sim'] as const) {
+    await openSettings(page, category, accountId)
+    await sweep(`Settings › ${category}`)
+  }
+  await expect(page.locator('[data-settings="tags"]')).toHaveCount(0)
+  await openSettings(page, 'journal', accountId)
   await expect(page.locator('[data-settings="tags"]')).toBeVisible()
-  await sweep('Settings')
 })
 
 test('a waiting task keeps its whole title while its icons show, the tag fields share one line, and a hint opens on hover and on focus', async ({ page }, testInfo) => {
@@ -121,7 +127,7 @@ test('a waiting task keeps its whole title while its icons show, the tag fields 
 
   // --- Settings → tags, at the app's minimum width (D-368).
   await page.setViewportSize({ width: 640, height: 900 })
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   const add = page.locator('[data-settings="tags"] [data-tag-add]')
   await expect(add.locator('[data-tag-emoji]')).toBeVisible()
   // The three read in one frame: Settings is still drawing the sections above, and three reads could straddle a shift.

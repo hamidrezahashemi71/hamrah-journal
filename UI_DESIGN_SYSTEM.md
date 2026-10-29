@@ -7,7 +7,7 @@ disagree, **the code is the fact**, and the disagreement is a row in §8 for the
 
 Enforced, not only written: `client/design/palette-use.test.ts` (no colour outside `tokens.css`),
 `logical-properties.test.ts` (no physical left/right), `contrast.test.ts` and `tokens.test.ts` (contrast, both themes),
-`design-system-doc.test.ts` (§3 is exactly the shelf; §4 sources exist; §5 is not built yet).
+`design-system-doc.test.ts` (§3 is exactly the shelf; §4 sources exist; nothing in §5 is built).
 **Changing a rule here is an edit to this file in the same diff as the code** — the doc test makes the shelf half of
 that mechanical.
 
@@ -28,7 +28,7 @@ The laws, each binding:
    a toast only reports an action just completed and never carries information found nowhere else.
 3. **Numerals are Latin** in both locales (UX rule 5) — tabular where they align (`.tabular`). Persian digits only inside
    prose a model wrote.
-4. **4-px grid.** Space comes from the `--space-*` scale (§2.3); the off-scale values that exist are §8 rows.
+4. **4-px grid.** Space comes from the `--space-*` scale (§2.3); the 2-px ones get `--space-hairline` (§8 Q6–Q7, DS-2).
 5. **Logical CSS properties only.** `inline-start/end`, `block-start/end`; direction is set once on `<html dir>`.
    Mirroring exceptions: charts, numeric inputs and prices, hashtags, code/hashes, clock times.
 6. **WCAG 2.1 AA on both themes**: text ≥ 4.5:1, a non-text boundary or indicator ≥ 3:1, measured from `tokens.css` in
@@ -152,6 +152,27 @@ Source: `client/design/ChipGroup.tsx` · Exports: `ChipGroup`
 - Stamps (a kept rule, a broker stamp, a news badge) are the same visual language read-only: words + a quiet tone.
 - Don't: a multi-choice in this control (its own control if ever needed); a chip that editorialises («you oversized»).
 
+### Toast
+Source: `client/design/Toast.tsx` · Exports: `ToastProvider`, `useToast`
+- **What**: the event channel of law 2 — «ذخیره شد», «ذخیره نشد: …» — what a press just did. `ToastProvider` once in
+  `App.tsx`; `useToast()` → `say({ key, tone, text, action? })`. The rules are data in `toastQueue.ts` (unit-tested).
+- **Where**: the bottom **inline-end** corner by logical inset (bottom-left in Farsi, bottom-right in English). Each open
+  `Dialog` lends its own host element, so a toast raised over a modal is drawn inside the top layer and its × works.
+- **Lifetime**: success and info leave after **4 s**; the clock stops while pointed at or focused. **Errors stay until
+  closed** (× with a label). Esc closes the focused toast and never the modal under it.
+- **Stack**: newest nearest the corner; at most three, the oldest out first — the oldest that is not an error, so a
+  failure is never pushed out unread; the same `key` within its life is one toast, refreshed.
+- **Anatomy**: glyph + words (✓ / ✖ / •), at most one action. Ground `--bg-raised`, edge `--border-strong`, text
+  `--text-primary`; an error's glyph `--loss`. Radius `--radius`, padding `--space-2 --space-3`, `--text-sm`.
+- **A11y**: `role="status"` for success and info, `role="alert"` for errors; never takes the focus.
+- **Motion**: appears with a fade and a small rise over `--motion`; leaves at once. Under `prefers-reduced-motion` it
+  appears without moving.
+- **Inline or toast (D-818)**: a toast reports the outcome of a press; what the outcome leaves behind is on the page.
+  A line that tells him what to do next, or holds figures found nowhere else (export result, sync counts, a refusal
+  explaining why nothing happened), is a state and stays inline. So are field validation (`Field` `error`), live
+  figures and load errors. `client/design/no-inline-results.test.ts` holds it.
+- **Don't**: carry information found nowhere else; announce a state that needs action (that is a badge).
+
 ### Tooltip
 Source: `client/design/Tooltip.tsx` · Exports: `Tooltip`
 - Radix Tooltip: opens on hover **and** focus (300 ms, 150 ms skip), closes on Esc and leave; `dir="auto"`; no portal,
@@ -227,41 +248,33 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
 - Users: position feed, sessions, wait list, AI box. Don't: a box with its own chrome.
 
+### Settings category page
+Source: `client/features/settings/SettingsCategories.tsx`, `client/features/settings/CategoryForm.tsx`, `client/features/settings/registry.ts`
+- **Layout**: a nav column at the inline-start (right in Farsi) and the pane beside it; where the column is too narrow
+  for both (a container query, D-625's rule), the nav stacks above and its items wrap. Each category: a drawn icon
+  (`aria-hidden`) + its name; the current one `aria-current="page"` with a ground step and the heavier weight — not
+  colour alone. `#/settings/<category>?account=<id>`.
+- **Registry**: every setting is in exactly one block of one category (`registry.ts`); `registry.test.ts` reads the
+  schemas that store them, so an orphan or a duplicate is red. A block saves through the category (`category`), on its
+  own (`secret` — a token or a key, never in another write), by its rows (`rows`), or as pressed (`instant`).
+- **Search**: a box at the top of the nav (`dir="auto"`) matching block titles and field labels (either yeh and kaf,
+  ZWNJ ignored); non-matching categories go `--text-faint`, the matching block in the pane gets a hairline at 3:1;
+  «تنظیمی با این نام نیست» when nothing matches; Enter opens the first match.
+- **Save**: **one «ذخیره» per category** (sticky at the pane's foot), disabled until something is dirty and nothing
+  dirty is invalid; Enter in a box or Ctrl+Enter presses it. Dirty blocks are written in the pane's order through
+  their own routes, stopping at the first that fails; one toast says the outcome. A category of secrets only
+  («اتصال‌ها») has no category save.
+- **Dirty guard**: any move away with an edit — another category, account, page, the back button — asks «ذخیره نشده —
+  بروم؟» (§3 Dialog's question pattern, `closeButton="none"`); a reload gets the browser's own question.
+- The account a category is about is the page's picker, over the pane wherever a block is one account's.
+- Don't: a block with its own «ذخیره» unless it holds a secret or saves by rows; a second home for a setting.
+
 ---
 
-## 5. Specified, not built — UX-6B builds these from this text
+## 5. Specified, not built
 
-When one is built, its entry moves to §3 (or §4) in the same diff; the doc test is red until it does.
-
-### Toast
-Planned: `client/design/Toast.tsx`
-- **What**: the event channel of law 2 — «ذخیره شد», «ذخیره نشد: …» — replacing every inline save message app-wide.
-  Field-level validation stays inline (`Field` `error`).
-- **Where**: the bottom **inline-end** corner, by logical inset (`inset-inline-end`, `inset-block-end`): bottom-left in
-  Farsi, bottom-right in English. Above the page, below a modal's top layer only if rendered outside it — a toast raised
-  from a dialog must still be visible.
-- **Lifetime**: success and info auto-dismiss after **4 s**; the timer pauses while pointed at or focused. **Errors
-  persist until closed** (× with a label). Esc closes the focused toast.
-- **Stack**: newest nearest the corner, older ones pushed away; at most three visible, the oldest dismissed first; the
-  same message twice within its lifetime is one toast, not two.
-- **Anatomy**: glyph + words (✓ / ✖ — never colour alone), optional one action. Ground `--bg-raised`, edge `--border-strong`,
-  text `--text-primary`; an error's glyph in `--loss`. Radius `--radius`, padding `--space-2 --space-3`, `--text-sm`.
-- **A11y**: `role="status"` (polite) for success; `role="alert"` for errors; never steals focus.
-- **Motion**: slide/fade over `--motion`; with `prefers-reduced-motion`, appear and disappear without movement.
-- **Don't**: carry information found nowhere else; announce a state that needs action (that is a badge).
-
-### Settings category page
-Planned: `client/features/settings/SettingsCategories.tsx`
-- **Layout**: a nav column at the inline-start (right in Farsi) and the content pane beside it; below the app's minimum
-  width the nav stacks above. Each category: an icon (drawn, `aria-hidden`) + its name; the current one `aria-current="page"`
-  and a ground step — not colour alone.
-- **Search**: a box at the top of the nav (`dir="auto"`) filtering by setting label; categories with no match dim, a
-  match is highlighted in the pane; empty result says so.
-- **Save**: **one save button per category**, disabled while nothing changed; result reported by Toast. Secrets (tokens,
-  keys) keep their own show-once save inside their category.
-- **Dirty guard**: leaving a category with unsaved changes asks «ذخیره نشده — بروم؟» (same Dialog question pattern as §3).
-- Keyboard: nav items are a list of links/buttons, arrows not required; the pane's first field after the heading.
-- The categories themselves are UX-6B's owner ruling, not this document's.
+When one is built, its entry moves to §3 (or §4) in the same diff; the doc test is red until it does. Nothing is
+specified and unbuilt today — DS-1's two (the Toast, the Settings category page) were built by UX-6B.
 
 ---
 
@@ -270,11 +283,14 @@ Planned: `client/features/settings/SettingsCategories.tsx`
 - **Day view**: toolbar → month header → «وضعیت روز» accordion (§4) → day tabs (Gregorian + Jalali, today's rule) →
   cards in `CardShell` rows, single column ≤ `--column-max`; side column beside it when it fits; panels from sticky bars
   via `BelowBar`.
-- **Settings**: today one long column of sections; UX-6B makes it §5's category page.
+- **Settings**: the category page of §4 — `#/settings/<category>`; the account editor, the simulator's settings and
+  the backups live there too (UX-6B, D-820). The toolbar keeps theme and language as well (D-821).
 - **Stats page (STATS-1)**: the equity-over-time chart is the flagship. **Charts are LTR in both locales**, Latin
   digits, axes labelled with units (`R`, `%`, `USD`), **n on every cell or tile**, below the minimum n a muted «نمونه کم»
   with no value; no dual y-axes, no pies; a chart's title is the question it answers; charts consume analytics reads
-  (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path).
+  (ANALYTICS-1) and compute nothing. Chart internals are on the CSS lint allowlist (`charts/` path). **Chart colours are
+  specified here, as tokens with their `tokens.test.ts` rows, when STATS-1 builds the first chart** (§8 Q8) — none
+  exist before then.
 - **Simulator**: every SIM view wears the `--practice` band and transport bar; the journal never does — the hue says
   "this is not the real journal", the words say it too.
 
@@ -282,7 +298,7 @@ Planned: `client/features/settings/SettingsCategories.tsx`
 
 ## 7. Accessibility bar and the visual matrix
 
-- Contrast: `contrast.test.ts` — every ink × every ground (6 grounds), both themes, ≥ 4.5:1 except the pinned §8 list;
+- Contrast: `contrast.test.ts` — every ink × every ground (6 grounds), both themes, ≥ 4.5:1 except the pinned shrink-only list (§8 Q10–Q11, DS-2);
   `tokens.test.ts` — controls' edges, tags, star, focus ring, today mark at 3:1; quiet tones' saturation.
 - Keyboard: every control reachable; one focus ring; Esc closes modals and tooltips; the shortcuts of CLAUDE.md UX rule 2.
 - Every icon-only control has an accessible name and a tooltip (`IconButton`, `InfoHint`, `SideBox`).
@@ -295,23 +311,23 @@ Planned: `client/features/settings/SettingsCategories.tsx`
 
 ---
 
-## 8. Decisions for the owner (drift between code and v0, and shortfalls found)
+## 8. Rulings on the drift between code and v0 (owner, 2026-10-29)
 
-The code is what ships today. Nothing here was changed by DS-1.
+DS-1 found these twelve; the owner ruled on each (recorded by UX-6B, no token changed by that session). A row that
+says DS-2 or VERIFY-3 is decided and queued there; it becomes code — `tokens.css` and its test in the same diff — in
+that session.
 
-| # | Topic | Code (fact) | v0 said | Options |
-|---|---|---|---|---|
-| Q1 | Type scale | 11 · 13 · 15 · 19 · 24 · 30 | 12 · 13 · 14 · 16 · 20 · 24 · 32 | keep code (and amend v0's line) · move to v0 (visual change everywhere) |
-| Q2 | Weights | 400 · 500 · 600 (500 in 25 sheets) | two per screen (400, 600) | keep three · fold 500 into 400/600 |
-| Q3 | Fonts | Vazirmatn for both scripts; one leading 1.5 | Inter for Latin + Vazirmatn; Persian leading 1.7 | keep · add Inter (a font file + a token) · a Persian leading token |
-| Q4 | Radii | 2 px / 4 px | 6 px / 10 px | keep · adopt v0 |
-| Q5 | `--radius-md` | used in `day-review/DayReview.module.css:91`, **never defined** → renders square | — | define it · point at `--radius` · remove the line (square stays) |
-| Q6 | Spacing scale | no 64; nothing at 2 px | `4 8 12 16 24 32 48 64` | keep · add `--space-16` when first needed |
-| Q7 | Off-scale spacing | `2px` in ~20 gaps/paddings (Sidebar, DayTabs, Stepper, chips…); `1px` AiChat; `3px` MoodControl; `20px` Tags; `0.1rem`/`0.15rem` CardShell; `0.85em` Money, `0.5rem` Stepper font | 4-px grid | a `--space-half` (2 px) token, converting with no visual change · round to the grid (visual change) · leave |
-| Q8 | Missing v0 tokens | no `--accent`, `--warn`, `--info`, `--band`, `--chart-1…6` | listed | add with STATS-1 (charts) · never `--accent` (code chose a neutral ring — law 8) |
-| Q9 | Light backdrop | `--backdrop` is the same ink dim on paper | — | keep · a lighter paper dim |
-| Q10 | Contrast shortfalls (dark) | `--text-faint` on `--bg-raised` 3.98, on `--bg-hover` 3.98, on `--bg-raised-hover` 3.26; `--text-secondary` and `--mood-low` on `--bg-raised-hover` 4.03; `--loss` 4.33 and `--practice` 4.38 on `--bg-raised-hover` | AA on every pair | lighten `--text-faint` / darken `--bg-raised-hover` · accept on hover grounds |
-| Q11 | Contrast shortfalls (light) | `--text-faint` 4.34, `--profit` 4.29, `--loss` 4.45 on `--bg-hover`; `--profit` 4.45 on `--bg-raised-hover` | AA on every pair | deepen `--jade-deep`/`--clay-deep`/`--paper-600` · lighten `--bg-hover` |
-| Q12 | Visual tests | no screenshot suite, no greyscale (monochrome) pass, no axe-core; the light theme and Farsi text are not a full run | Playwright screenshots × {fa-RTL, en-LTR} × {light, dark} + greyscale + axe | add (axe is a dependency) · keep geometry specs only |
+| # | Topic | Rule | Lands |
+|---|---|---|---|
+| Q1 | Type scale | **The code is the fact**: 11 · 13 · 15 · 19 · 24 · 30 (§2.2). v0's scale is history. | closed |
+| Q2 | Weights | **The code is the fact**: three — 400 · 500 · 600. | closed |
+| Q3 | Fonts | **The code is the fact**: Vazirmatn for both scripts, one leading (1.5 body). | closed |
+| Q4 | Radii | **The code is the fact**: `--radius-sm` 2 px, `--radius` 4 px. | closed |
+| Q5 | `--radius-md` | Defined, as **the card radius**; `day-review/DayReview.module.css:91` then renders as meant. | DS-2 |
+| Q6–Q7 | Spacing | Add **`--space-hairline: 2px`** and point the ~20 two-pixel gaps and paddings at it. **The 4-px scale stays law for everything else.** | DS-2 |
+| Q8 | v0-only tokens | Not part of this system and removed from this document. **Chart colours arrive with STATS-1**, under §6. | done (UX-6B) |
+| Q9 | Light backdrop | **A lighter backdrop in the light theme** (a paper dim, not the ink one). | DS-2 |
+| Q10–Q11 | Contrast shortfalls | As DS-2 is queued: the smallest lightness moves that clear 4.5:1, both themes; until then the pinned shrink-only list holds them (`contrast.test.ts`). | DS-2 |
+| Q12 | Visual tests | Screenshot, greyscale and axe suites belong to **VERIFY-3**, once the gate is cheaper; geometry specs hold layout until then. | VERIFY-3 |
 
-Each answer edits this table into a rule (and `tokens.css` where it says so), with its test in the same diff.
+A rule here changes only with an edit to this table in the same diff as the code it governs.

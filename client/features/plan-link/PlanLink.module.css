@@ -1,6 +1,6 @@
 /*
  * A trade's plan link (5L-B-fix): the select and its button on one row, the linked plan as one quiet line in secondary
- * ink, and a refusal in the loss colour, like every other error line.
+ * ink. A refusal is the field's own error, or a toast (D-818).
  */
 .row {
   display: flex;
@@ -12,10 +12,4 @@
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
   color: var(--text-secondary);
-}
-
-.error {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-xs);
-  color: var(--loss);
 }

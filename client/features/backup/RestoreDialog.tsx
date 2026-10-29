@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
-import { Button, Dialog } from '../../design/index.ts'
+import { Button, Dialog, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { restoreBackup, type JournalCounts } from './api.ts'
 import { takenAtLabel } from './labels.ts'
@@ -24,7 +24,8 @@ const PRE_RESTORE_FOLDER = 'data/backups/_pre-restore'
  * `DeleteAccountDialog`: the entire value of a confirmation is that its numbers are right.
  *
  * `dismiss` is left at `backdrop`: the whole content is a question, so clicking away is plainly
- * "no" (D-068). Nothing is typed here that a stray click could destroy.
+ * "no" (D-068). Nothing is typed here that a stray click could destroy. A restore that fails keeps the dialog open and
+ * says why in a toast drawn over it (D-818).
  */
 interface RestoreDialogProps {
   open: boolean
@@ -36,7 +37,7 @@ interface RestoreDialogProps {
 
 export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: RestoreDialogProps) {
   const [restoring, setRestoring] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const backupWords = useWords(BACKUP_WORDS)
   const words = backupWords.restoreDialog
   const common = useWords(COMMON_WORDS)
@@ -44,7 +45,6 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
 
   async function handleRestore(): Promise<void> {
     setRestoring(true)
-    setError(null)
     try {
       await restoreBackup(backup.name)
       onRestored()
@@ -52,7 +52,7 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
       // The server's own sentence, not a status code: a refused restore says *why* — a missing
       // screenshot, a damaged file — and that is the whole difference between "try again" and
       // "that backup is not usable" (D-025). It stays English (D-159).
-      setError(errorText(cause, words.error))
+      say({ key: 'backup-restore', tone: 'error', text: errorText(cause, words.error) })
     } finally {
       setRestoring(false)
     }
@@ -97,12 +97,6 @@ export function RestoreDialog({ open, backup, journal, onCancel, onRestored }: R
           </span>,
         )}
       </p>
-
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
     </Dialog>
   )
 }

@@ -79,6 +79,8 @@ const en = {
   },
   settings: {
     title: 'Conversation (Claude)',
+    /** UX-6B: the key's own block in Settings → «اتصال‌ها» — §95, PROPOSED. */
+    keyTitle: 'Claude key',
     intro: 'Claude is asked only from the server, with today’s journal. The key is one for the whole journal.',
     key: 'API key (from the Console)',
     keyHint: 'Enter it here only. A key pasted anywhere else counts as burned.',
@@ -96,9 +98,6 @@ const en = {
     budget: 'Daily budget (tokens)',
     gates: 'Time gates: morning, alert, evening',
     gatesHint: 'Off: any time no position is open.',
-    save: 'Save',
-    saving: 'Saving…',
-    saved: 'Saved.',
     saveError: 'Not saved.',
     loadError: 'The conversation’s settings were not read.',
   },

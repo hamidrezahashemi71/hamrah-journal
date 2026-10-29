@@ -76,6 +76,8 @@ const words: Words<typeof en> = {
   },
   settings: {
     title: 'گفت‌وگو (Claude)',
+    // §95 — PROPOSED (UX-6B).
+    keyTitle: 'کلید Claude',
     intro: 'Claude فقط از سرور و با ژورنالِ امروز پرسیده می‌شود. کلید برای همهٔ حساب‌ها یکی است.',
     key: 'کلید API (از Console)',
     keyHint: 'فقط اینجا وارد کنید. کلیدی که جای دیگری چسبانده شده، سوخته حساب می‌شود.',
@@ -93,9 +95,6 @@ const words: Words<typeof en> = {
     budget: 'بودجهٔ روزانه (توکن)',
     gates: 'قفل زمانی: صبح، هشدار، عصر',
     gatesHint: 'خاموش: هر وقت پوزیشنی باز نباشد.',
-    save: 'ذخیره',
-    saving: 'در حال ذخیره…',
-    saved: 'ذخیره شد.',
     saveError: 'ذخیره نشد.',
     loadError: 'تنظیمات گفت‌وگو خوانده نشد.',
   },

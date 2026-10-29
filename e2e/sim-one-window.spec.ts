@@ -12,6 +12,7 @@ import { currentRun, DEFAULT_API_PORT, simWindowPorts, testShard } from '../serv
 import { exportText } from '../server/test-support/bar-day.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { goldPlan } from './journal-api.ts'
+import { toastOf } from './helpers.ts'
 import { SIM_DAY, SIM_LOGIN, SIM_NEXT_DAY, simBars } from './sim-harness.ts'
 
 /**
@@ -191,8 +192,11 @@ test('a random day, its date veiled in the framed journal until the day is ended
   await modeChip(page, 'Simulator').click()
   await expect(page.locator('[data-sim-shell]')).toHaveAttribute('data-state', 'running', { timeout: 90_000 })
 
-  // The packs, as lists: no JSON field; × takes a day out, «+ Day» adds one from the file's own month.
-  await page.locator('[data-sim-settings-toggle]').click()
+  // The packs, as lists: no JSON field; × takes a day out, «+ Day» adds one from the file's own month. Their one home is
+  // Settings → «شبیه‌ساز» (UX-6B, D-820): the band's «Settings» goes there, back in his journal's view.
+  await page.locator('[data-sim-settings-link]').click()
+  await expect(page.locator('[data-settings-pane="sim"]')).toBeVisible()
+  await expect(page.locator('[data-sim-shell]')).toHaveCount(0)
   const red = page.locator('[data-sim-pack-edit="red"]')
   await expect(page.locator('[data-sim-packs] textarea')).toHaveCount(0)
   await red.locator(`[data-sim-pack-remove="${NOT_IN_FILE}"]`).click()
@@ -200,12 +204,15 @@ test('a random day, its date veiled in the framed journal until the day is ended
   await red.locator('[data-sim-pack-add="red"]').click()
   await red.locator(`[data-sim-day="${NOT_IN_FILE}"]`).isDisabled().then((off) => { expect(off).toBe(true) }) // not in the file
   await red.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`).click()
-  await expect(page.locator('[data-sim-packs] [role="status"]')).toHaveText('Packs saved.')
+  await expect(toastOf(page, 'sim-packs')).toHaveCount(1)
+  await expect(toastOf(page, 'sim-packs').locator('[data-toast-text]')).toHaveText('Packs saved.')
   // The file, once the last press's save has landed: «Packs saved.» was also the remove's answer (seen red in a full run).
   const redDays = (): string[] | undefined =>
     (JSON.parse(fs.readFileSync(path.join(PORTS.root, 'packs.json'), 'utf8')) as { packs: { id: string; days: string[] }[] }).packs.find((pack) => pack.id === 'red')?.days
   await expect.poll(redDays).toEqual([SIM_DAY, SIM_NEXT_DAY])
-  await page.locator('[data-sim-settings-toggle]').click()
+  // Back to the simulator: still running — the switch shows it again, it does not start it again.
+  await modeChip(page, 'Simulator').click()
+  await expect(page.locator('[data-sim-shell]')).toHaveAttribute('data-state', 'running', { timeout: 90_000 })
 
   // «Random day, date hidden»: the band says so, and the framed journal names no date anywhere.
   await page.locator('[data-sim-day-toggle]').click()

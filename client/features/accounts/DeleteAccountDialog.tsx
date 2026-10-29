@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, Dialog } from '../../design/index.ts'
+import { Button, Dialog, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { deleteAccount, readAccountCounts } from './api.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
@@ -15,7 +15,8 @@ import styles from './DeleteAccountDialog.module.css'
  * The counts are read from the server when the dialog opens rather than passed in from a list
  * that may be minutes stale, because the whole value of this dialog is that the number is right.
  * Until they arrive the confirm button stays disabled: offering to delete before knowing what
- * would be deleted is the thing this is meant to prevent.
+ * would be deleted is the thing this is meant to prevent. A delete that fails keeps the dialog open and says why in a
+ * toast (D-818).
  */
 interface DeleteAccountDialogProps {
   accountId: string
@@ -37,19 +38,18 @@ export function DeleteAccountDialog({
     [open ? accountId : null],
   )
   const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const words = useWords(ACCOUNTS_WORDS).delete
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
 
   async function handleDelete(): Promise<void> {
     setDeleting(true)
-    setError(null)
     try {
       await deleteAccount(accountId)
       onDeleted()
     } catch (cause: unknown) {
-      setError(errorText(cause, words.error))
+      say({ key: 'account-delete', tone: 'error', text: errorText(cause, words.error) })
     } finally {
       setDeleting(false)
     }
@@ -115,12 +115,6 @@ export function DeleteAccountDialog({
           <Button variant="ghost" size="sm" onClick={counts.reload}>
             {common.tryAgain}
           </Button>
-        </p>
-      )}
-
-      {error !== null && (
-        <p className={styles.warning} role="alert">
-          {error}
         </p>
       )}
     </Dialog>

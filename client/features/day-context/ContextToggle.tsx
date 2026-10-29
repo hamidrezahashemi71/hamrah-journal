@@ -5,7 +5,7 @@ import type { Resource } from '../../app/useResource.ts'
 import { currentContext } from '../../../shared/day-context/alignment.ts'
 import { CONTEXT_NOTE_MAX, type DayContext, type DayContextsView, type DayContextValue } from '../../../shared/schemas/day-context.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { setDayContext } from './api.ts'
 import { DAY_CONTEXT_WORDS } from './locale/index.ts'
 import styles from './ContextToggle.module.css'
@@ -21,29 +21,30 @@ const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
  * - **Only the current day takes one** (the server judges, `refused`): a past day shows its calls, and no buttons.
  * - Esc leaves the note only while it is empty (rule UX-2); Enter sets it.
  * - **One line, never wrapping** (BUG-2, D-569): whatever follows the choices — unset, the calls, the reason, why a day
- *   takes none, a failed save — shares one status line, cut with an ellipsis and whole in its tooltip. Only the reason
- *   being typed takes a second line, while he types it (owner, 2026-10-15).
+ *   takes none — shares one status line, cut with an ellipsis and whole in its tooltip. Only the reason being typed
+ *   takes a second line, while he types it (owner, 2026-10-15). A failed save is a toast (D-818), the reason kept typed.
  */
 export function ContextToggle({ accountId, day, calls }: { accountId: string; day: string; calls: Resource<DayContextsView | null> }) {
   const words = useWords(DAY_CONTEXT_WORDS)
   const [choosing, setChoosing] = useState<DayContextValue | null>(null)
   const [note, setNote] = useState('')
-  const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const [saving, setSaving] = useState(false)
+  const say = useToast()
 
   const rows: readonly DayContext[] = calls.data?.rows ?? []
   const current = currentContext(rows)
   const editable = calls.data !== null && calls.data.refused === null
 
   async function save(context: DayContextValue): Promise<void> {
-    setState('saving')
+    setSaving(true)
     try {
       await setDayContext(accountId, day, { context, note: note.trim() })
       setChoosing(null)
       setNote('')
-      setState('idle')
     } catch {
-      setState('failed')
+      say({ key: 'day-context', tone: 'error', text: words.saveError })
     }
+    setSaving(false)
   }
 
   function onNoteKey(event: KeyboardEvent<HTMLInputElement>): void {
@@ -58,16 +59,15 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
         {CHOICES.map((choice) => (
           <button
             key={choice} type="button" className={`${styles.choice} ${styles[choice]}`}
-            aria-pressed={current?.context === choice} disabled={!editable || state === 'saving'}
+            aria-pressed={current?.context === choice} disabled={!editable || saving}
             data-context-choice={choice}
-            onClick={() => { setChoosing(choice); setState('idle') }}
+            onClick={() => { setChoosing(choice) }}
           >
             {words.context[choice]}
           </button>
         ))}
       </div>
       <StatusLine>
-        {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
         {current === null && <span>{words.unset}</span>}
         {current !== null && current.note !== '' && <bdi dir="auto">{current.note}</bdi>}
         {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span>{words.pastDay}</span>}
@@ -79,7 +79,7 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
             className={styles.note} dir="auto" autoFocus maxLength={CONTEXT_NOTE_MAX} placeholder={words.note} aria-label={words.note}
             value={note} onChange={(event) => { setNote(event.target.value) }} onKeyDown={onNoteKey} data-context-note
           />
-          <Button size="sm" variant="primary" disabled={state === 'saving'} onClick={() => { void save(choosing) }}>
+          <Button size="sm" variant="primary" disabled={saving} onClick={() => { void save(choosing) }}>
             {words.set} {words.context[choosing]}
           </Button>
           <Button size="sm" variant="ghost" onClick={() => { setChoosing(null); setNote('') }}>{words.cancel}</Button>

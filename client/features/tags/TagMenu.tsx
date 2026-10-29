@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { tagLabel } from '../../../shared/schemas/tag.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { routeToHash } from '../../app/routes.ts'
-import { HeaderMenu, HeaderMenuCheck, HeaderMenuLabel, HeaderMenuLink, HeaderMenuNote, HeaderMenuSeparator } from '../../design/index.ts'
+import { HeaderMenu, HeaderMenuCheck, HeaderMenuLabel, HeaderMenuLink, HeaderMenuNote, HeaderMenuSeparator, useToast } from '../../design/index.ts'
 import { setCardTags } from './api.ts'
 import { useDayTags } from './dayTags.ts'
 import { TAG_WORDS } from './locale/index.ts'
@@ -21,20 +21,19 @@ export function TagMenu({ cardId }: { cardId: string }) {
   const stored = tags.byCard[cardId] ?? []
   // What he ticked, held only while the day still says what it said then: the day's re-read then wins (as ★'s).
   const [ticked, setTicked] = useState<{ readonly from: string; readonly to: readonly string[] } | null>(null)
-  const [failed, setFailed] = useState(false)
+  const say = useToast()
   const carried = ticked !== null && ticked.from === stored.join(',') ? ticked.to : stored
   const offered = tags.list.filter((tag) => tag.archived_at === null || carried.includes(tag.id))
 
   async function tick(id: string, on: boolean): Promise<void> {
     const next = on ? [...carried, id] : carried.filter((one) => one !== id)
     setTicked({ from: stored.join(','), to: next })
-    setFailed(false)
     try {
       await setCardTags(cardId, next)
       tags.changed()
     } catch {
       setTicked(null)
-      setFailed(true)
+      say({ key: `card-tags-${cardId}`, tone: 'error', text: words.saveError })
     }
   }
 
@@ -54,9 +53,8 @@ export function TagMenu({ cardId }: { cardId: string }) {
           {tag.archived_at !== null && <span> · {words.archived}</span>}
         </HeaderMenuCheck>
       ))}
-      {failed && <HeaderMenuNote role="alert">{words.saveError}</HeaderMenuNote>}
       <HeaderMenuSeparator />
-      <HeaderMenuLink href={routeToHash({ name: 'settings' })}>{words.manage}</HeaderMenuLink>
+      <HeaderMenuLink href={routeToHash({ name: 'settings', category: 'journal', accountId: null })}>{words.manage}</HeaderMenuLink>
     </HeaderMenu>
   )
 }

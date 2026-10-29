@@ -4,6 +4,7 @@ import { definitionFor } from '../../../../../../shared/instrument-definition.ts
 import type { Card } from '../../../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../../../shared/schemas/instrument.ts'
 import { useWords } from '../../../../../app/locale/useWords.ts'
+import { useToast } from '../../../../../design/index.ts'
 import { useQuote } from '../../../../calculator/useQuote.ts'
 import { writeToClipboard, type CopyOutcome } from '../../../risk/clipboard.ts'
 import { STRIP_WORDS } from './locale/index.ts'
@@ -23,8 +24,8 @@ type Pressed = { readonly which: StripPart | 'all'; readonly outcome: CopyOutcom
  * - **The type follows the quote now** (`useQuote`, the calculator's own read: only while it is fresh, judged on the
  *   server against the account's login and the symbol's scale). No quote — markets shut, no terminal — and it is the
  *   plain side, never a guess. Nothing is stored.
- * - **A copy that is refused selects the text** and says so, so Ctrl+C still gets it; silence would leave the
- *   clipboard holding the previous figure.
+ * - **A copy that is refused selects the text** and says so beside it, so Ctrl+C still gets it; silence would leave
+ *   the clipboard holding the previous figure. A copy that went through is a toast (D-818).
  * - Left to right whatever the page's language: it is MetaTrader's order, read in MetaTrader's order.
  */
 export function OrderStrip({ card, instruments }: { card: Card; instruments: readonly Instrument[] }) {
@@ -37,6 +38,7 @@ function Strip({ card, instrument }: { card: Card; instrument: Instrument }) {
   const words = useWords(STRIP_WORDS)
   const fresh = useQuote(card.account_id, card.symbol)
   const [pressed, setPressed] = useState<Pressed | null>(null)
+  const say = useToast()
   const timer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
   const pieces = useRef<HTMLSpanElement>(null)
@@ -52,6 +54,7 @@ function Strip({ card, instrument }: { card: Card; instrument: Instrument }) {
     if (call !== latest.current) return
     if (outcome === 'failed' && shown !== null) window.getSelection()?.selectAllChildren(shown)
     setPressed({ which, outcome })
+    if (outcome === 'copied') say({ key: 'order-strip', tone: 'success', text: words.copied })
     timer.current = window.setTimeout(() => { setPressed(null) }, HOLD_MS[outcome])
   }
 
@@ -84,8 +87,6 @@ function Strip({ card, instrument }: { card: Card; instrument: Instrument }) {
       >
         {words.copyAll}
       </button>
-      {/* Present and empty from the start, so the announcement is heard when the text arrives. */}
-      <span role="status" className={styles.said} dir="auto">{pressed?.outcome === 'copied' ? words.copied : ''}</span>
       {pressed?.outcome === 'failed' && <span role="alert" className={styles.failed} dir="auto">{words.failed}</span>}
     </div>
   )

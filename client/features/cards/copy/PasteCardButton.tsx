@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { BelowBar, Button } from '../../../design/index.ts'
+import { Button, useToast } from '../../../design/index.ts'
 import { pasteCard } from './api.ts'
 import { useCardClipboard } from './cardClipboard.ts'
 import { COPY_WORDS } from './locale/index.ts'
@@ -16,7 +16,8 @@ import styles from './Copy.module.css'
  * bare key that silently wrote a card with its images would be the wrong thing to hit by accident.
  *
  * A source that has gone since it was copied says so and empties the clipboard, so the control does not stay there
- * offering something it cannot do. Any other failure keeps it, and says what the server said.
+ * offering something it cannot do. Any other failure keeps it, and says what the server said. Either is a toast (D-818),
+ * which outlives the control: "gone" is said after it has left.
  */
 interface PasteCardButtonProps {
   accountId: string
@@ -30,43 +31,30 @@ export function PasteCardButton({ accountId, day, onPasted }: PasteCardButtonPro
   const errorText = useErrorText()
   const clipboard = useCardClipboard()
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const { copied } = clipboard
 
   async function paste(cardId: string): Promise<void> {
     setBusy(true)
-    setError(null)
     try {
       const result = await pasteCard(cardId, accountId, day)
       if ('gone' in result) {
         clipboard.clear()
-        setError(words.gone)
+        say({ key: 'card-paste', tone: 'error', text: words.gone })
       } else {
         onPasted()
       }
     } catch (cause: unknown) {
-      setError(errorText(cause, words.error))
+      say({ key: 'card-paste', tone: 'error', text: errorText(cause, words.error) })
     }
     setBusy(false)
   }
 
-  return (
-    <>
-      {copied !== null && (
-        <Button variant="ghost" size="sm" data-paste-card disabled={busy} title={words.pasteTitle(copied.firstLine)} onClick={() => void paste(copied.cardId)}>
-          <PasteIcon />
-          <span className={styles.label}>{busy ? words.pasting : words.paste}</span>
-        </Button>
-      )}
-      {/* Below the bar, so the bar stays one line (D-369). It outlives the control: "gone" is said after it has left. */}
-      {error !== null && (
-        <BelowBar>
-          <p className={styles.error} role="alert" data-paste-error>
-            {error}
-          </p>
-        </BelowBar>
-      )}
-    </>
+  return copied === null ? null : (
+    <Button variant="ghost" size="sm" data-paste-card disabled={busy} title={words.pasteTitle(copied.firstLine)} onClick={() => void paste(copied.cardId)}>
+      <PasteIcon />
+      <span className={styles.label}>{busy ? words.pasting : words.paste}</span>
+    </Button>
   )
 }
 

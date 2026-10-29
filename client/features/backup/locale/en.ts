@@ -55,7 +55,7 @@ const en = {
    * **A press that found nothing to save** (21C) — `FARSI_COPY_REVIEW.md` §26, **proposed**.
    *
    * It names the time, so the answer is a fact about his journal rather than a refusal: the backup he was
-   * about to take already exists. Said where `saved` is said, in the same quiet line.
+   * about to take already exists. Said where `saved` is said, in the same toast.
    */
   unchanged: (at: ReactNode): ReactNode =>
     sentence('Nothing has changed since the backup taken ', at, ' — no new copy was needed.'),

@@ -1,6 +1,6 @@
 /*
  * A plan's closure (day 23B-5): one quiet line under its position, in secondary ink — a closed plan is information, not
- * an alarm. A refusal is the loss colour, like every other error line.
+ * an alarm. A refusal is a toast (D-818).
  */
 .line {
   display: flex;
@@ -10,10 +10,4 @@
   margin: var(--space-1) 0 0;
   font-size: var(--text-xs);
   color: var(--text-secondary);
-}
-
-.error {
-  margin: var(--space-1) 0 0;
-  font-size: var(--text-xs);
-  color: var(--loss);
 }

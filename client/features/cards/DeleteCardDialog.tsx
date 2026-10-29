@@ -4,7 +4,7 @@ import { getCardKind } from '../../../shared/card-kinds/index.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, Dialog } from '../../design/index.ts'
+import { Button, Dialog, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { deleteCard, readCardCounts } from './api.ts'
 import { getCardKindUi } from './kinds/index.ts'
@@ -24,7 +24,8 @@ import styles from './DeleteCardDialog.module.css'
  * The counts are read when the dialog opens rather than passed in from a list that may be
  * minutes stale, because the whole value of this dialog is that the number is right. Until they
  * arrive the confirm button stays disabled: offering to delete before knowing what would be
- * deleted is the thing this exists to prevent.
+ * deleted is the thing this exists to prevent. A delete that fails keeps the dialog open and says why in a toast
+ * (D-818).
  */
 interface DeleteCardDialogProps {
   card: Card
@@ -35,7 +36,7 @@ interface DeleteCardDialogProps {
 export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialogProps) {
   const counts = useResource((signal) => readCardCounts(card.id, signal), [card.id])
   const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
 
   const definition = getCardKind(card.kind)
   const kindLabel = useWords(getCardKindUi(card.kind).words).label
@@ -45,12 +46,11 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
 
   async function handleDelete(): Promise<void> {
     setDeleting(true)
-    setError(null)
     try {
       await deleteCard(card.id)
       onDeleted()
     } catch (cause: unknown) {
-      setError(errorText(cause, words.delete.error))
+      say({ key: 'card-delete', tone: 'error', text: errorText(cause, words.delete.error) })
     } finally {
       setDeleting(false)
     }
@@ -118,12 +118,6 @@ export function DeleteCardDialog({ card, onCancel, onDeleted }: DeleteCardDialog
           <Button variant="ghost" size="sm" onClick={counts.reload}>
             {common.tryAgain}
           </Button>
-        </p>
-      )}
-
-      {error !== null && (
-        <p className={styles.warning} role="alert">
-          {error}
         </p>
       )}
     </Dialog>

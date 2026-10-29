@@ -236,7 +236,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           thresholds={thresholds}
           // Needs the balance a new plan is sized against, as "Record the trade" does (`canRecord`).
           onPlan={canRecord ? planFrom.start : undefined}
-          planSaved={planFrom.saved}
           onClose={() => { planFrom.forget(); setCalculating(false) }}
         />
       )}

@@ -61,8 +61,9 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // in at 250 — its debt paid off, and it left this list. An entry removed, never to return.
   // Day 21C: the deal fill's instant would have taken this past its ceiling, so the three "when" values
   // and the two rules relating them moved to `useWhenFields.ts` — which is also where the date/time
-  // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off.
-  'client/features/cards/CardFormFrame.tsx': 384,
+  // defect class now lives in one place, beside `time.ts`'s arithmetic. Twelve lines paid off. UX-6B: a failed save
+  // became a toast (D-818), and its line under the form went — seven more.
+  'client/features/cards/CardFormFrame.tsx': 377,
   // Day 22: the inert price box (D-305) and a third notice would have grown this, so the three sentences a
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off. PLAN-2: «اصلاح» opens on a box, so
   // four boxes take `autoFocus`; their props moved onto one line each, and seven more lines paid off.

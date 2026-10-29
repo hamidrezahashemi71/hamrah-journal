@@ -27,9 +27,6 @@ const words: Words<typeof en> = {
   settings: {
     title: 'سشن‌ها',
     intro: 'یک خط برای هر سشن؛ راهنمای خط آن سشن',
-    save: 'ذخیره',
-    saving: 'در حال ذخیره…',
-    saved: 'ذخیره شد.',
     saveError: 'ذخیره نشد.',
     loadError: 'یادداشت‌ها خوانده نشد.',
   },

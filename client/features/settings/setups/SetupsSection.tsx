@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { SetupInUse } from '../../../../shared/schemas/setup.ts'
 import { setupTitle } from '../../../../shared/setups/index.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog, IconButton } from '../../../design/index.ts'
+import { Button, Dialog, IconButton, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { REVIEW_WORDS } from '../../cards/kinds/trade/review/locale/index.ts'
 import { retireSetup } from '../api.ts'
@@ -81,20 +81,23 @@ export function SetupsSection() {
   )
 }
 
-/** The confirmation for the one thing on this page that is not undone, stating the true count (CLAUDE.md rule 6). */
+/** The confirmation for the one thing on this page that is not undone, stating the true count (CLAUDE.md rule 6); a
+ * retire that fails keeps it open and says why in a toast (D-818). */
 function RetireDialog({ setup, onClose, onRetired }: { setup: SetupInUse; onClose: () => void; onRetired: () => void }) {
   const words = useWords(SETTINGS_WORDS).retire
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
-  const [state, setState] = useState<{ readonly busy: boolean; readonly error: string | null }>({ busy: false, error: null })
+  const say = useToast()
+  const [busy, setBusy] = useState(false)
 
   async function retire(): Promise<void> {
-    setState({ busy: true, error: null })
+    setBusy(true)
     try {
       await retireSetup(setup.id)
       onRetired()
     } catch (cause: unknown) {
-      setState({ busy: false, error: errorText(cause, words.error) })
+      setBusy(false)
+      say({ key: 'setup-retire', tone: 'error', text: errorText(cause, words.error) })
     }
   }
 
@@ -106,12 +109,11 @@ function RetireDialog({ setup, onClose, onRetired }: { setup: SetupInUse; onClos
       footer={
         <>
           <Button variant="secondary" onClick={onClose}>{common.cancel}</Button>
-          <Button variant="danger" disabled={state.busy} data-setup-retire-confirm onClick={() => { void retire() }}>{state.busy ? words.retiring : words.confirm}</Button>
+          <Button variant="danger" disabled={busy} data-setup-retire-confirm onClick={() => { void retire() }}>{busy ? words.retiring : words.confirm}</Button>
         </>
       }
     >
       <p className={styles.line}>{words.body(String(setup.cards))}</p>
-      {state.error !== null && <p className={styles.error} role="alert">{state.error}</p>}
     </Dialog>
   )
 }

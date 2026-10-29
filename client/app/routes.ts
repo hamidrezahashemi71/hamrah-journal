@@ -1,6 +1,7 @@
 import { monthHash } from '../../shared/routes-hash.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { isMonth, monthOf } from '../features/journal/month.ts'
+import { DEFAULT_CATEGORY, isCategory, type CategoryId } from '../features/settings/categories.ts'
 
 /**
  * Route parsing, pure.
@@ -17,10 +18,11 @@ import { isMonth, monthOf } from '../features/journal/month.ts'
 
 export type Route =
   | { name: 'accounts' }
-  /** Backup and restore, on a page of their own since UX-3 (item 4, D-437) — they were a panel under the accounts. */
-  | { name: 'backups' }
-  /** The two lists he keeps himself — setups and AI sources (SET-1, D-505). */
-  | { name: 'settings' }
+  /**
+   * **Settings, by category** (UX-6B, D-819) — and the account its blocks are about, when the address names one.
+   * Backup and restore are its «پشتیبان» since UX-6B; `#/backups` (UX-3's own page, D-437) still lands there.
+   */
+  | { name: 'settings'; category: CategoryId; accountId: string | null }
   /** The accounts he archived, and the way back for each (UX-1 item 4, D-366). */
   | { name: 'archived' }
   | { name: 'month'; accountId: string; month: string; day: string | null }
@@ -35,7 +37,7 @@ export type Route =
 
 /**
  * `#/accounts` · `#/accounts/:id/:month` · `#/accounts/:id/:month?day=YYYY-MM-DD` · `#/terminal` · `#/archived` ·
- * `#/backups` · `#/settings`
+ * `#/settings` · `#/settings/:category` · `#/settings/:category?account=:id` · `#/backups` (= `#/settings/backup`)
  *
  * Anything malformed resolves to `unknown` rather than throwing: a hand-edited URL should land
  * on a "not found" screen, not a blank page with an exception behind it.
@@ -57,8 +59,13 @@ export function parseRoute(hash: string, veil: DateVeil = null): Route {
   if (segments.length === 0) return { name: 'accounts' }
   if (segments[0] === 'terminal') return segments.length === 1 ? { name: 'terminal' } : { name: 'unknown' }
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
-  if (segments[0] === 'backups') return segments.length === 1 ? { name: 'backups' } : { name: 'unknown' }
-  if (segments[0] === 'settings') return segments.length === 1 ? { name: 'settings' } : { name: 'unknown' }
+  if (segments[0] === 'backups') return segments.length === 1 ? { name: 'settings', category: 'backup', accountId: null } : { name: 'unknown' }
+  if (segments[0] === 'settings') {
+    const category = segments[1] ?? DEFAULT_CATEGORY
+    if (segments.length > 2 || !isCategory(category)) return { name: 'unknown' }
+    const accountId = new URLSearchParams(query).get('account')
+    return { name: 'settings', category, accountId: accountId === null || accountId === '' ? null : accountId }
+  }
   if (segments[0] !== 'accounts') return { name: 'unknown' }
   if (segments.length === 1) return { name: 'accounts' }
 
@@ -97,7 +104,6 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
   if (route.name === 'month') return monthHash(route.accountId, route.month, route.day)
   if (route.name === 'terminal') return '#/terminal'
   if (route.name === 'archived') return '#/archived'
-  if (route.name === 'backups') return '#/backups'
-  if (route.name === 'settings') return '#/settings'
+  if (route.name === 'settings') return `#/settings/${route.category}${route.accountId === null ? '' : `?account=${encodeURIComponent(route.accountId)}`}`
   return '#/accounts'
 }

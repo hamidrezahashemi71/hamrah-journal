@@ -18,6 +18,9 @@ const fa = {
   /** Approved by the owner in planning, 13b — `ظاهر` for the theme, `روشن`/`تیره` for its two settings. */
   preferences: {
     language: 'زبان',
+    theme: 'ظاهر',
+    light: 'روشن',
+    dark: 'تیره',
     /** UX-3 — §46، پیشنهادی؛ «ظاهر»، «روشن» و «تیره» واژه‌های تأییدشدهٔ خودش‌اند. */
     toLight: 'تغییر به ظاهر روشن',
     toDark: 'تغییر به ظاهر تیره',
@@ -39,6 +42,10 @@ const fa = {
   },
   // §94 — PROPOSED (UX-6A).
   hint: 'راهنما',
+  // §95 — PROPOSED (UX-6B).
+  toast: {
+    close: 'بستن پیام',
+  },
 } satisfies Words<typeof en>
 
 export default fa

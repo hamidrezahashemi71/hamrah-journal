@@ -9,17 +9,17 @@ import type { Route } from '../routes.ts'
  */
 export type Section = 'journal' | 'accounts' | 'archived' | 'terminal' | 'backups' | 'settings' | null
 
-const SECTION: Readonly<Record<Route['name'], Section>> = {
+const SECTION: Readonly<Record<Exclude<Route['name'], 'settings'>, Section>> = {
   month: 'journal',
   played: 'journal',
   accounts: 'accounts',
   archived: 'archived',
   terminal: 'terminal',
-  backups: 'backups',
-  settings: 'settings',
   unknown: null,
 }
 
+/** Settings' «پشتیبان» is the sidebar's «پشتیبان» item (UX-6B): backups kept their own way in. */
 export function sectionOf(route: Route): Section {
+  if (route.name === 'settings') return route.category === 'backup' ? 'backups' : 'settings'
   return SECTION[route.name]
 }

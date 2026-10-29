@@ -70,10 +70,6 @@
   color: var(--text-secondary);
 }
 
-.said {
-  color: var(--text-primary);
-}
-
 .failed {
   color: var(--loss);
 }

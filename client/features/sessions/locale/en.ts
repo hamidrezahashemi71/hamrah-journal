@@ -24,9 +24,6 @@ const en = {
   settings: {
     title: 'Sessions',
     intro: 'One line per session — a guide to that session’s line.',
-    save: 'Save',
-    saving: 'Saving…',
-    saved: 'Saved.',
     saveError: 'Not saved.',
     loadError: 'The notes could not be read.',
   },

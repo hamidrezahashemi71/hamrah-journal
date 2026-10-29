@@ -15,8 +15,6 @@ const en = {
   gateRow: (mood: string): string => `✖ Q1 — mood ${mood} logged; the day is over`,
   /** Settings → «حساب» → «قوانین روز» (D-668). */
   settings: {
-    title: 'Account',
-    intro: 'Rules of one account’s trading day. They warn; nothing is ever blocked.',
     account: 'Account',
     noAccount: 'No account yet.',
     /** PROP-2 (§80): an archived account in the picker, after the open ones. */
@@ -35,9 +33,6 @@ const en = {
     missedUrge: 'Minutes of «an urge to make it back?» after a missed setup',
     missedUrgeHint: 'For this many minutes after «missed», the sizing panel shows ⚠ «an urge to make it back?». 0 is off.',
     missedUrgeError: 'Enter a whole number from 0 to 240, e.g. 60.',
-    save: 'Save',
-    saving: 'Saving…',
-    saved: 'Saved.',
     loadError: 'The day rules could not be read.',
     saveError: 'Not saved — try again.',
   },

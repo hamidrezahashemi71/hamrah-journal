@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay, pasteImage, PNG_BASE64, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pasteImage, PNG_BASE64, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -174,7 +174,9 @@ test('the copy icons in an unfolded plan still open nothing', async ({ page, con
   const plan = row(page, '#plan')
   await plan.hover()
   await plan.getByRole('button', { name: 'Copy entry' }).click()
-  await expect(plan.getByText('Copied', { exact: true })).toBeVisible()
+  await expect(toastOf(page, 'copy-figure')).toHaveCount(1)
+  await expect(toastOf(page, 'copy-figure')).toBeVisible()
+  await expect(toastOf(page, 'copy-figure').locator('[data-toast-text]')).toHaveText('Copied')
   await expect(anyDialog(page), 'a copy icon opened the card').toHaveCount(0)
   await expect(chevron(plan), 'nor did it fold anything').toHaveAttribute('aria-expanded', 'true')
 })

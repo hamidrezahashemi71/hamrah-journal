@@ -4,6 +4,7 @@ import { useWords } from '../app/locale/useWords.ts'
 import { Button } from './Button.tsx'
 import styles from './Dialog.module.css'
 import { COMMON_WORDS } from './locale/index.ts'
+import { useToastHost } from './Toast.tsx'
 
 /**
  * A modal, on the native `<dialog>` element.
@@ -118,6 +119,15 @@ export function Dialog({
     if (!open && element.open) element.close()
   }, [open])
 
+  // While open, toasts are drawn inside this modal: the page under it is inert, and a toast there would be covered (D-818).
+  const registerToastHost = useToastHost()
+  const toastHost = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const element = toastHost.current
+    if (!open || element === null || registerToastHost === null) return
+    return registerToastHost(element)
+  }, [open, registerToastHost])
+
   return (
     <dialog
       ref={ref}
@@ -170,6 +180,7 @@ export function Dialog({
           </button>
         )}
       </div>
+      <div ref={toastHost} data-toast-host />
       {asking && (
         <DiscardPrompt
           onKeep={() => { setAsking(false) }}

@@ -1,0 +1,147 @@
+import type { Language } from '../../app/language.ts'
+import { wordsFor, type LocalePair } from '../../app/locale/useWords.ts'
+import type { Words } from '../../app/locale/words.ts'
+import { COMMON_WORDS } from '../../design/locale/index.ts'
+import { ACCOUNTS_WORDS } from '../accounts/locale/index.ts'
+import { AI_CHAT_WORDS } from '../ai-chat/locale/index.ts'
+import { BACKUP_WORDS } from '../backup/locale/index.ts'
+import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
+import { LIVE_GUARD_WORDS } from '../live-guard/locale/index.ts'
+import { LIVE_TRADE_WORDS } from '../live-trade/locale/index.ts'
+import { LOCAL_CLOCK_WORDS } from '../local-clock/locale/index.ts'
+import { PLAN_EXECUTOR_WORDS } from '../plan-executor/locale/index.ts'
+import { SESSIONS_WORDS } from '../sessions/locale/index.ts'
+import { SIM_SWITCH_WORDS } from '../sim-switch/locale/index.ts'
+import { SURVIVE_WORDS } from '../survive/locale/index.ts'
+import { TAG_WORDS } from '../tags/locale/index.ts'
+import type { CategoryId } from './categories.ts'
+import { SETTINGS_WORDS } from './locale/index.ts'
+import { TELEGRAM_WORDS } from './telegram/locale/index.ts'
+import { TELEGRAM_RULES_WORDS } from './telegram-rules/locale/index.ts'
+
+/**
+ * **Every setting, in exactly one category** (UX-6B, D-819) — the registry the page draws from and searches, and that
+ * `registry.test.ts` holds against the schemas: an orphan field, or one in two blocks, is red.
+ *
+ * A **block** is one part of a category's pane — what one existing route (or this browser's storage) writes. `settings`
+ * names what it holds, as `<store>.<field>`; `save` says how it is written:
+ * - `category`: through the category's one «ذخیره» (it registers with `CategoryForm`);
+ * - `secret`: its own show-once save — a token or a key never rides in another write (C2);
+ * - `rows`: a list whose rows are pressed one by one, each saved at once (setups, tags, packs, backups);
+ * - `instant`: applied as pressed, outside the save — theme and language, which the toolbar also offers (D-821).
+ * `labels` are the words the block shows, for the search box — the same locale entries it renders.
+ */
+export const BLOCK_IDS = [
+  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules',
+  'telegram', 'ai-key', 'executor-token',
+  'ai-rules',
+  'telegram-rules',
+  'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'local-clock', 'theme', 'language',
+  'backups',
+  'sim-settings', 'sim-packs',
+] as const
+
+export type BlockId = (typeof BLOCK_IDS)[number]
+export type BlockSave = 'category' | 'secret' | 'rows' | 'instant'
+
+export interface BlockEntry {
+  readonly category: CategoryId
+  readonly save: BlockSave
+  /** What it holds, `<store>.<field>`. */
+  readonly settings: readonly string[]
+  /** Its title first, then its fields' labels — in the language on screen. */
+  readonly labels: (language: Language) => readonly string[]
+  /** Drawn only in his journal's window (the simulator's own journal has no engine to set). */
+  readonly where?: 'journal-window'
+}
+
+/** A block's words, read from the locale pair it renders with. */
+const from = <W>(pair: LocalePair<W>, pick: (words: Words<W>) => readonly string[]) => (language: Language): readonly string[] => pick(wordsFor(pair, language))
+
+const prefixed = (store: string, fields: readonly string[]): readonly string[] => fields.map((field) => `${store}.${field}`)
+
+export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
+  'account-facts': {
+    category: 'account', save: 'category',
+    settings: prefixed('account', ['name', 'account_type', 'broker', 'currency', 'opened_on', 'initial_balance_minor', 'risk_pct_max_bp', 'rr_min_hundredths', 'daily_loss_max_bp', 'mt5_account_number']),
+    labels: from(ACCOUNTS_WORDS, (w) => [w.form.name, w.form.type, w.form.broker, w.form.currency, w.form.openedOn, w.form.startingBalance, w.form.maxRisk, w.form.minRr, w.form.dailyLoss]),
+  },
+  'guard-rules': {
+    category: 'account', save: 'category',
+    settings: prefixed('guard', ['no_stop_seconds', 'revenge_minutes', 'allowed_from_minute', 'allowed_to_minute', 'drawdown_max_bp', 'budget_bp', 'lock_trigger_bp', 'lock_level_bp', 'rollover_minute', 'max_adds', 'auto_record', 'ctx_with_bp', 'ctx_range_bp', 'ctx_against_bp', 'news_weight_bp']),
+    labels: from(LIVE_GUARD_WORDS, ({ settings: w }) => [w.title, w.noStop, w.revenge, w.drawdown, w.hoursFrom, w.hoursTo, w.budget, w.lockTrigger, w.lockLevel, w.rollover, w.maxAdds, w.autoRecord, w.ctxWith, w.ctxRange, w.ctxAgainst, w.newsWeight]),
+  },
+  'day-rules': {
+    category: 'account', save: 'category',
+    settings: prefixed('guard', ['max_trades_per_day', 'end_moods', 'balance_intraday', 'first_touch_warning', 'missed_urge_minutes']),
+    labels: from(DAY_RULES_WORDS, ({ settings: w }) => [w.dayRules, w.maxTrades, w.endMoods, w.balance, w.firstTouch, w.missedUrge]),
+  },
+  'prop-rules': {
+    category: 'account', save: 'category',
+    settings: prefixed('guard', [
+      'prop_open_risk_max_bp', 'prop_floating_loss_max_bp', 'prop_basis', 'prop_daily_dd_max_bp', 'prop_daily_dd_basis', 'prop_total_dd_max_bp',
+      'prop_total_dd_mode', 'prop_phase', 'prop_target_bp', 'prop_min_trading_days', 'strategy_max_dd_r_hundredths', 'survival_safety_hundredths',
+      'prop_chance_again', 'allowed_setups',
+    ]),
+    labels: (language) => {
+      const guard = wordsFor(LIVE_GUARD_WORDS, language)
+      const survive = wordsFor(SURVIVE_WORDS, language).settings
+      const [prop, ceiling] = [guard.prop.settings, guard.ceiling.settings]
+      return [prop.title, prop.openRisk, prop.floating, prop.basis, ceiling.dailyDd, ceiling.dailyBasis, ceiling.totalDd, ceiling.totalMode, ceiling.phase, ceiling.target, ceiling.minDays,
+        survive.worstDd, survive.safety, survive.chanceAgain, survive.setups]
+    },
+  },
+  'exec-rules': {
+    category: 'account', save: 'category',
+    settings: prefixed('guard', ['executor_enabled', 'stale_plans']),
+    labels: from(PLAN_EXECUTOR_WORDS, ({ settings: w }) => [w.title, w.switch, w.sweep]),
+  },
+  telegram: {
+    category: 'connections', save: 'secret',
+    settings: prefixed('telegram', ['token', 'chat_id', 'proxy_url', 'levels', 'language']),
+    labels: from(TELEGRAM_WORDS, (w) => [w.title, w.token, w.chatId, w.proxy, w.levels, w.language]),
+  },
+  'ai-key': {
+    category: 'connections', save: 'secret',
+    settings: prefixed('ai-key', ['key', 'expires_on']),
+    labels: from(AI_CHAT_WORDS, ({ settings: w }) => [w.keyTitle, w.key, w.expiresOn]),
+  },
+  'executor-token': {
+    category: 'connections', save: 'secret',
+    settings: ['secret.executor_token'],
+    labels: from(PLAN_EXECUTOR_WORDS, ({ settings: w }) => [w.tokenTitle, w.token]),
+  },
+  'ai-rules': {
+    category: 'chat', save: 'category',
+    settings: prefixed('guard', ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates']),
+    labels: from(AI_CHAT_WORDS, ({ settings: w }) => [w.title, w.model, w.budget, w.gates]),
+  },
+  'telegram-rules': {
+    category: 'alerts', save: 'category',
+    settings: prefixed('telegram-prefs', ['muted_rules', 'repeat_minutes']),
+    labels: from(TELEGRAM_RULES_WORDS, (w) => [w.title, w.send, w.repeat]),
+  },
+  setups: { category: 'journal', save: 'rows', settings: ['list.setups'], labels: from(SETTINGS_WORDS, (w) => [w.setups.title]) },
+  'ai-sources': { category: 'journal', save: 'rows', settings: ['list.ai_sources'], labels: from(SETTINGS_WORDS, (w) => [w.sources.title]) },
+  tags: { category: 'journal', save: 'rows', settings: ['list.tags'], labels: from(TAG_WORDS, (w) => [w.title]) },
+  'session-notes': {
+    category: 'journal', save: 'category', settings: ['list.session_notes'],
+    labels: from(SESSIONS_WORDS, (w) => [w.settings.title, ...Object.values(w.names)]),
+  },
+  'live-quote': { category: 'journal', save: 'category', settings: ['browser.quote_interval'], labels: from(LIVE_TRADE_WORDS, ({ settings: w }) => [w.title, w.every]) },
+  'local-clock': { category: 'journal', save: 'category', settings: ['browser.local_clock'], labels: from(LOCAL_CLOCK_WORDS, (w) => [w.label]) },
+  theme: { category: 'journal', save: 'instant', settings: ['browser.theme'], labels: from(COMMON_WORDS, (w) => [w.preferences.theme]) },
+  language: { category: 'journal', save: 'instant', settings: ['browser.language'], labels: from(COMMON_WORDS, (w) => [w.preferences.language]) },
+  backups: { category: 'backup', save: 'rows', settings: ['list.backups'], labels: from(BACKUP_WORDS, (w) => [w.title]) },
+  'sim-settings': {
+    category: 'sim', save: 'category', where: 'journal-window',
+    settings: prefixed('sim', ['bars', 'broker_offset_minutes']),
+    labels: from(SIM_SWITCH_WORDS, ({ form: w }) => [w.title, w.bars, w.offset]),
+  },
+  'sim-packs': { category: 'sim', save: 'rows', where: 'journal-window', settings: ['list.sim_packs'], labels: from(SIM_SWITCH_WORDS, ({ form: w }) => [w.packs]) },
+}
+
+/** A category's blocks, in the order the pane draws and the save writes them. */
+export function blocksOf(category: CategoryId): readonly BlockId[] {
+  return BLOCK_IDS.filter((id) => BLOCKS[id].category === category)
+}

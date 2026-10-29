@@ -5,6 +5,7 @@ import { MOOD_ASK_PIN_KEY } from '../client/features/day-mood/moodAsked.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { openSettings, saveSettings } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -44,15 +45,13 @@ async function setPropRules(page: Page, accountId: string, rules: Record<string,
 
 test('«Prop rules» saves FeneFX’s ceilings and challenge, and reads them back', async ({ page }, testInfo) => {
   const accountId = await accountByApi(page, `FeneFX rules (${testInfo.project.name})`, NO_RULES)
-  await page.goto('/#/settings')
+  await openSettings(page, 'account', accountId)
   await page.reload()
-  const section = page.locator('[data-settings="account-rules"]')
-  await section.locator('[data-rules-account]').selectOption(accountId)
-  const form = section.locator('[data-prop-rules-form]')
+  const form = page.locator('[data-prop-rules-form]')
   const box = (key: string) => form.locator(`[data-guard-setting="${key}"]`)
   await expect(box('dailyDd')).toHaveValue('')
   await expect(box('phase')).toHaveValue('none')
-  const banner = section.locator('[data-rules-banner]')
+  const banner = page.locator('[data-settings-pane="account"] [data-rules-banner]')
   await expect(banner.locator('[data-rule-finding="a"]')).toBeVisible()
 
   await box('dailyDd').fill('5')
@@ -62,8 +61,7 @@ test('«Prop rules» saves FeneFX’s ceilings and challenge, and reads them bac
   await box('phase').selectOption('1')
   await box('worstDd').fill('11')
   await expect(form.getByText('Survival risk 0.73 %')).toBeVisible()
-  await form.locator('[data-prop-rules-save]').click()
-  await expect(form.locator('[data-prop-rules-said="saved"]')).toBeVisible()
+  await saveSettings(page, 'account')
   // The ceilings are set: (a) goes without a reload; (e), the empty day end, is the account editor's and stays.
   await expect(banner.locator('[data-rule-finding="a"]')).toHaveCount(0)
   await expect(banner.locator('[data-rule-finding="e"]')).toBeVisible()
@@ -73,12 +71,14 @@ test('«Prop rules» saves FeneFX’s ceilings and challenge, and reads them bac
 
   // Half a day is refused beside its box, and nothing is sent.
   await box('minDays').fill('4.5')
-  await form.locator('[data-prop-rules-save]').click()
+  await page.locator('[data-settings-save]').click()
   await expect(form.getByText('Enter a whole number of days from 1 to 365 — or leave it empty.')).toBeVisible()
   expect(await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()).toMatchObject({ prop_min_trading_days: 5 })
 
+  // Put back as stored, so nothing is unsaved (UX-6B's guard would ask before the reload), then read afresh.
+  await box('minDays').fill('5')
+  await expect(page.locator('[data-settings-save]')).toBeDisabled()
   await page.reload()
-  await section.locator('[data-rules-account]').selectOption(accountId)
   await expect(box('dailyDd')).toHaveValue('5.00')
   await expect(box('totalDd')).toHaveValue('12.00')
   await expect(box('dailyBasis')).toHaveValue('equity_sod')

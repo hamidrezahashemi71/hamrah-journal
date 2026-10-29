@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import type { CardImage } from '../shared/schemas/card-image.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { PNG_BASE64, unfoldAll } from './helpers.ts'
+import { PNG_BASE64, toastOf, unfoldAll } from './helpers.ts'
 import { loss, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -149,7 +149,8 @@ test('pasting a card that was deleted since it was copied says so, pastes nothin
   await switchTo(page, to, today)
   await pasteButton(page).click()
 
-  await expect(page.locator('[data-paste-error]')).toHaveText('The copied card is no longer there, so nothing was pasted.')
+  await expect(toastOf(page, 'card-paste')).toHaveCount(1)
+  await expect(toastOf(page, 'card-paste').locator('[data-toast-text]')).toHaveText('The copied card is no longer there, so nothing was pasted.')
   await expect(pasteButton(page)).toHaveCount(0)
   await expect(page.locator('ol > li')).toHaveCount(0)
   expect((await dayOf(page, to, today)).cards).toEqual([])

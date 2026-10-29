@@ -2,14 +2,15 @@ import { useEffect, useRef, useState } from 'react'
 
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
+import { useToast } from '../../../design/index.ts'
 import { writeToClipboard, type CopyOutcome } from './clipboard.ts'
-import { clipboardValueOf, COPY_FIELDS, type CopyField, type CopySource } from './clipboardValue.ts'
+import { clipboardValueOf, type CopyField, type CopySource } from './clipboardValue.ts'
 import { RISK_WORDS } from './locale/index.ts'
 import styles from './CopyFigure.module.css'
 
 type CopyState = 'idle' | CopyOutcome
 
-/** How long each outcome stays on the icon. A failure stays longer: it has to be read, not just glimpsed. */
+/** How long each outcome stays on the icon. A failure stays longer: it has to be seen, not just glimpsed. */
 const HOLD_MS: Record<Exclude<CopyState, 'idle'>, number> = { copied: 1500, failed: 5000 }
 
 /**
@@ -20,15 +21,17 @@ const HOLD_MS: Record<Exclude<CopyState, 'idle'>, number> = { copied: 1500, fail
  *   click surface (`cardClick.ts`) — the rule that exists so a new control needs no second mechanism.
  * - **A failure is said out loud.** `writeText` can reject, and `navigator.clipboard` is absent outside a secure
  *   context (anything but localhost or HTTPS). Silence there means he pastes whatever the clipboard held before —
- *   the previous figure, into the wrong box — so a failure is an alert that says exactly that.
+ *   the previous figure, into the wrong box — so a failure is an error toast that says exactly that, and stays until
+ *   closed (D-818); a copy that went through is a success toast.
  * - **Nothing on the card moves.** The icon is laid over the figure's label and shown only while the figure is
- *   pointed at, has keyboard focus, or is showing an outcome (`PositionSummary.module.css`, `.revealing`); the
- *   messages float beneath it. The icon is `aria-hidden` and the button is named by `aria-label`, so until something
- *   happens the figure's text is still `Entry4400.00` (`column.spec.ts`).
+ *   pointed at, has keyboard focus, or is showing an outcome (`PositionSummary.module.css`, `.revealing`). The icon is
+ *   `aria-hidden` and the button is named by `aria-label`, so the figure's text is always `Entry4400.00`
+ *   (`column.spec.ts`).
  */
 export function CopyFigure({ field, card, instrument }: { field: CopyField; card: CopySource; instrument: Pick<Instrument, 'price_scale'> }) {
   const words = useWords(RISK_WORDS).copy
   const [state, setState] = useState<CopyState>('idle')
+  const say = useToast()
   const timer = useRef<number | undefined>(undefined)
   const latest = useRef(0)
   useEffect(() => () => { window.clearTimeout(timer.current) }, [])
@@ -38,7 +41,7 @@ export function CopyFigure({ field, card, instrument }: { field: CopyField; card
 
   /**
    * Only the latest click may speak. A second click while the first write is still pending would otherwise leave the
-   * first one's timer running, and a 1.5 s "copied" hold could end a later failure's 5 s alert early
+   * first one's timer running, and a 1.5 s "copied" hold could end a later failure's 5 s hold early
    * (`data-integrity-reviewer`, 14b).
    */
   async function copy(text: string): Promise<void> {
@@ -47,13 +50,12 @@ export function CopyFigure({ field, card, instrument }: { field: CopyField; card
     const outcome = await writeToClipboard(text)
     if (call !== latest.current) return
     setState(outcome)
+    say(outcome === 'copied' ? { key: 'copy-figure', tone: 'success', text: words.done } : { key: 'copy-figure', tone: 'error', text: words.failed })
     timer.current = window.setTimeout(() => { setState('idle') }, HOLD_MS[outcome])
   }
 
   return (
-    // The first two figures open their messages towards the end, the last two towards the start, so a message stays
-    // on the card whichever edge of the ledger it starts from.
-    <span className={styles.anchor} data-align={COPY_FIELDS.indexOf(field) < COPY_FIELDS.length / 2 ? 'start' : 'end'}>
+    <span className={styles.anchor}>
       <button
         type="button"
         className={styles.copy}
@@ -64,15 +66,6 @@ export function CopyFigure({ field, card, instrument }: { field: CopyField; card
       >
         <Icon state={state} />
       </button>
-      {/* Present and empty from the start, so the announcement is heard when the text arrives. */}
-      <span role="status" className={state === 'copied' ? styles.bubble : styles.quiet}>
-        {state === 'copied' ? words.done : ''}
-      </span>
-      {state === 'failed' && (
-        <span role="alert" className={`${styles.bubble} ${styles.failed}`}>
-          {words.failed}
-        </span>
-      )}
     </span>
   )
 }

@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { accountByApi, openDayOf } from './account-api.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
+import { openSettings } from './helpers.ts'
 
 /**
  * **His own tags, ★ and the day's filter** (FIELD-1D, D-593…D-598), against the real server: a tag made in Settings,
@@ -23,9 +24,8 @@ test('a tag made in Settings goes on a card from its «…» menu, shows folded,
   const accountId = await accountByApi(page, 'Tags', NO_RULES)
   const note = await postCard(page, { account_id: accountId, kind: 'NOTE', day: today, body: 'London open, waiting.' })
 
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal', accountId)
   const section = page.locator('[data-settings="tags"]')
-  await section.locator('[data-tags-account]').selectOption(accountId)
   const add = section.locator('[data-tag-add]')
   await add.locator('[data-tag-name]').fill('news')
   await add.locator('[data-tag-emoji]').fill('📰')

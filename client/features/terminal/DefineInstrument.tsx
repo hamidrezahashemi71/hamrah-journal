@@ -7,7 +7,7 @@ import { ticketNumber } from '../../../shared/schemas/primitives.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import type { Words } from '../../app/locale/words.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { formatLots } from '../cards/risk/format.ts'
 import { defineInstrument, readDefinition, type DefinitionAnswer } from './definitionApi.ts'
@@ -27,6 +27,7 @@ import styles from './DefineInstrument.module.css'
  * It reads when it is shown and when he asks again; never on a timer. **The server decides** — it re-reads the
  * terminal on the confirm, and a refusal comes back as its own new answer, which replaces the preview here. Used by
  * the day sync (under a deal of a symbol the account does not define) and by `#/terminal` (before the first trade).
+ * A confirm that fails is a toast (D-818); the offer stays, to be confirmed again.
  */
 interface DefineInstrumentProps {
   symbol: string
@@ -44,19 +45,19 @@ export function DefineInstrument({ symbol, onDefined, onCancel }: DefineInstrume
   /** A refused confirm's answer — the server's judgement at the moment of the write — shown in place of the preview. */
   const [refused, setRefused] = useState<DefinitionAnswer | null>(null)
   const [saving, setSaving] = useState(false)
-  const [failed, setFailed] = useState<string | null>(null)
+  const say = useToast()
+  const failed = (text: string): void => { say({ key: `define-${symbol}`, tone: 'error', text }) }
   const { define, spec } = words
 
   async function confirm(): Promise<void> {
-    setFailed(null)
     setSaving(true)
     try {
       const result = await defineInstrument(symbol)
       if (result.state === 'defined') onDefined(result.instrument)
       else if (result.state === 'refused') setRefused(result.answer)
-      else setFailed(result.error)
+      else failed(result.error)
     } catch (cause: unknown) {
-      setFailed(errorText(cause, define.failed))
+      failed(errorText(cause, define.failed))
     } finally {
       setSaving(false)
     }
@@ -118,7 +119,6 @@ export function DefineInstrument({ symbol, onDefined, onCancel }: DefineInstrume
         <div className={styles.define} data-define={symbol} data-define-state="offer">
           <p className={styles.question}>{define.question(symbol, view.facts.account)}</p>
           <Facts facts={view.facts} />
-          {failed !== null && <p className={styles.error} role="alert">{failed}</p>}
           <div className={styles.actions}>
             <Button variant="primary" size="sm" disabled={saving} onClick={() => void confirm()}>{define.confirm}</Button>
             <Button variant="secondary" size="sm" disabled={saving} onClick={onCancel}>{define.cancel}</Button>

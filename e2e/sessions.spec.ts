@@ -2,6 +2,7 @@ import { expect, test, type Page } from '@playwright/test'
 
 import { SESSIONS_STORAGE_KEY } from '../client/features/sessions/sessionsOpen.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
+import { openSettings, saveSettings } from './helpers.ts'
 
 /**
  * **«سشن‌های معاملاتی»** (FIELD-3, owner 2026-10-19, D-634…D-637): the exchanges open now, beside the day where the side
@@ -104,11 +105,10 @@ test('a note saved in Settings is the session line’s tooltip, marked by a dot 
   const accountId = await accountByApi(page, 'Sessions notes', NO_RULES)
   const note = 'Only after the Asian high breaks'
 
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   const form = page.locator('[data-session-notes-form]')
   await form.locator('[data-session-note="london"]').fill(note)
-  await form.locator('[data-session-notes-save]').click()
-  await expect(form.locator('[data-session-notes-said="saved"]')).toHaveText('Saved.')
+  await saveSettings(page, 'journal')
 
   await openDayOf(page, accountId, MONDAY)
   await expect(line(page, 'london')).toHaveAttribute('title', note)
@@ -116,11 +116,10 @@ test('a note saved in Settings is the session line’s tooltip, marked by a dot 
   await expect(line(page, 'tokyo')).not.toHaveAttribute('title', /./)
   await expect(line(page, 'tokyo').locator('[data-session-note-dot]')).toHaveCount(0)
 
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   await expect(form.locator('[data-session-note="london"]')).toHaveValue(note)
   await form.locator('[data-session-note="london"]').fill('')
-  await form.locator('[data-session-notes-save]').click()
-  await expect(form.locator('[data-session-notes-said="saved"]')).toBeVisible()
+  await saveSettings(page, 'journal')
   await openDayOf(page, accountId, MONDAY)
   await expect(line(page, 'london').locator('[data-session-note-dot]')).toHaveCount(0)
 })

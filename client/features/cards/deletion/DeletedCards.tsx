@@ -5,7 +5,7 @@ import type { Card } from '../../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../../shared/schemas/instrument.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button } from '../../../design/index.ts'
+import { Button, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { getCardKindUi } from '../kinds/index.ts'
 import { CARDS_WORDS } from '../locale/index.ts'
@@ -29,7 +29,8 @@ import styles from './DeletedCards.module.css'
  *
  * **Several at once** (day 17 §3): each row can be selected, and one press destroys the selection with 14g's dialog
  * stating the totals across all of them. 14g §1's rule is unchanged — still only from here, still two acts — and
- * the friction that matters is the second confirmation, not repeating it once per card.
+ * the friction that matters is the second confirmation, not repeating it once per card. A restore that fails is a
+ * toast (D-818); the card stays in the list.
  */
 interface DeletedCardsProps {
   accountId: string
@@ -143,18 +144,17 @@ function DeletedCard({ card, currency, instruments, selected, onSelect, onRestor
   const errorText = useErrorText()
   const [folded, setFolded] = useState(true)
   const [restoring, setRestoring] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const [destroying, setDestroying] = useState(false)
   const { View, Summary } = getCardKindUi(card.kind)
 
   async function restore(): Promise<void> {
     setRestoring(true)
-    setError(null)
     try {
       await restoreCard(card.id)
       onRestored()
     } catch (cause: unknown) {
-      setError(errorText(cause, words.strip.error))
+      say({ key: `card-restore-${card.id}`, tone: 'error', text: errorText(cause, words.strip.error) })
       setRestoring(false)
     }
   }
@@ -184,11 +184,6 @@ function DeletedCard({ card, currency, instruments, selected, onSelect, onRestor
           </>
         }
       />
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
       {destroying && (
         <PermanentDeleteDialog
           cards={[card]}

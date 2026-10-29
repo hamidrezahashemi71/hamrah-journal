@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test'
 import { dayFacts } from '../server/domain/day-review/facts.ts'
 import type { CarryOver, DayReview, DayReviewAnswers, DayReviewView } from '../shared/schemas/day-review.ts'
 import { NO_STAMP_INPUT } from '../shared/trade-stamps/stamps.ts'
-import { openADay } from './helpers.ts'
+import { openADay, toastOf } from './helpers.ts'
 import { accountOnPage, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -147,7 +147,8 @@ test('a review is written from a draft that survives a reload and a failed save,
 
   // --- A failed save keeps the text on screen and says so; the next one is taken (Ctrl+Enter, as on a card).
   await form.getByLabel('One thing for tomorrow').press('Control+Enter')
-  await expect(form.getByRole('alert')).toContainText('The review was not saved. Your answers are still here.')
+  await expect(toastOf(page, 'day-review')).toHaveCount(1)
+  await expect(toastOf(page, 'day-review')).toContainText('The review was not saved. Your answers are still here.')
   await expect(form.getByLabel('Best thing today')).toHaveValue('منتظر ستاپ ماندم')
   await form.getByRole('button', { name: 'Save review' }).click()
 

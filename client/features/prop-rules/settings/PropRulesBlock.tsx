@@ -1,17 +1,18 @@
-import { useState, type FormEvent, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 import type { Account } from '../../../../shared/schemas/account.ts'
 import type { GuardSettings, PropPhase } from '../../../../shared/schemas/guard-settings.ts'
-import { useWords } from '../../../app/locale/useWords.ts'
+import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, Select, StepperInput, type FieldHelp } from '../../../design/index.ts'
+import { Field, Select, StepperInput, type FieldHelp } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { announceRulesChanged, readGuardSettings, savePropRules } from '../../live-guard/api.ts'
 import { LIVE_GUARD_WORDS } from '../../live-guard/locale/index.ts'
+import { useDirty, useSettingsBlock, type BlockProps } from '../../settings/CategoryForm.tsx'
 import settings from '../../settings/Settings.module.css'
 import { SurvivalFields } from '../../survive/SurvivalFields.tsx'
 import { parsePropRules, PROP_STEP_OF, propTextsOf, type PropBox, type PropRulesRefusals, type PropRulesTexts } from './propRulesText.ts'
-import styles from './PropRulesForm.module.css'
+import styles from './PropRulesBlock.module.css'
 
 /** The choices, in the order the form offers them. */
 const CHOICES = {
@@ -30,7 +31,11 @@ type Choice = keyof typeof CHOICES
  * is a warning; nothing blocks a save. SURVIVE-1 adds R32, the second chance and the setup list (`SurvivalFields`), and a
  * save is announced so «سازگاری قوانین» reads again at once (`RULES_CHANGED`).
  */
-export function PropRulesForm({ account }: { account: Account }) {
+export function PropRulesBlock({ account }: BlockProps) {
+  return account === null ? null : <PropRules key={account.id} account={account} />
+}
+
+function PropRules({ account }: { account: Account }) {
   const words = useWords(LIVE_GUARD_WORDS).ceiling.settings
   const stored = useResource((signal) => readGuardSettings(account.id, signal), [account.id])
   if (stored.error !== null) return <p className={settings.error} role="alert">{words.loadError}</p>
@@ -43,24 +48,29 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
   const step = useWords(COMMON_WORDS).step
   const [texts, setTexts] = useState<PropRulesTexts>(() => propTextsOf(stored))
   const [refused, setRefused] = useState<PropRulesRefusals>({})
-  const [said, setSaid] = useState<'saving' | 'saved' | 'failed' | null>(null)
+  const errorText = useErrorText()
+  const { dirty, markSaved } = useDirty(texts)
 
-  async function save(event: FormEvent): Promise<void> {
-    event.preventDefault()
-    const parsed = parsePropRules(texts)
-    setRefused(parsed.ok ? {} : parsed.refused)
-    if (!parsed.ok) return void setSaid(null)
-    setSaid('saving')
-    try {
-      await savePropRules(account.id, parsed.settings)
-      announceRulesChanged()
-      setSaid('saved')
-    } catch {
-      // Nothing is cleared. Whatever was typed is still typed.
-      setSaid('failed')
-    }
-  }
-  const set = (next: Partial<PropRulesTexts>): void => { setTexts({ ...texts, ...next }); setSaid(null) }
+  useSettingsBlock('prop-rules', {
+    dirty,
+    valid: true,
+    save: async () => {
+      const sent = texts
+      const parsed = parsePropRules(texts)
+      setRefused(parsed.ok ? {} : parsed.refused)
+      if (!parsed.ok) return { state: 'refused' }
+      try {
+        await savePropRules(account.id, parsed.settings)
+        announceRulesChanged()
+        markSaved(sent)
+        return { state: 'saved' }
+      } catch (cause: unknown) {
+        // Nothing is cleared. Whatever was typed is still typed.
+        return { state: 'failed', reason: errorText(cause, words.saveError) }
+      }
+    },
+  })
+  const set = (next: Partial<PropRulesTexts>): void => { setTexts({ ...texts, ...next }) }
 
   // `help`: a hint is an (i) beside the label; a note — a live figure — stays as text under the box (D-814).
   const box = (name: PropBox, label: string, help: FieldHelp, error: string, mode: 'decimal' | 'numeric'): ReactNode => (
@@ -83,7 +93,7 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
   )
 
   return (
-    <form className={settings.form} noValidate data-prop-rules-form onSubmit={(event) => { void save(event) }}>
+    <div className={`${settings.section} ${settings.form}`} data-prop-rules-form>
       <fieldset className={styles.group} data-prop-rules>
         <legend className={settings.legend}>{prop.title}</legend>
         <p className={settings.intro}>{prop.intro}</p>
@@ -101,13 +111,6 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
           <SurvivalFields texts={texts} set={set} box={(name, label, help) => box(name, label, help, prop.error, 'decimal')} />
         </div>
       </fieldset>
-      <div className={settings.inline}>
-        <Button type="submit" variant="primary" disabled={said === 'saving'} data-prop-rules-save>
-          {said === 'saving' ? words.saving : words.save}
-        </Button>
-      </div>
-      {said === 'saved' && <p className={settings.intro} role="status" data-prop-rules-said="saved">{words.saved}</p>}
-      {said === 'failed' && <p className={settings.error} role="alert" data-prop-rules-said="failed">{words.saveError}</p>}
-    </form>
+    </div>
   )
 }

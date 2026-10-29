@@ -6,6 +6,7 @@ import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
+import { openSettings, saveSettings } from './helpers.ts'
 
 /**
  * **GREEN-2 — the day's rules on screen** (D-662…D-669). The rules are the server's and the shared code's, held by
@@ -48,25 +49,20 @@ async function answerGuard(page: Page, accountId: string, day: string, trades: E
 
 test('«Day rules» saves the three, and the account editor’s thresholds are left as they were', async ({ page }, testInfo) => {
   const accountId = await accountByApi(page, `Day rules (${testInfo.project.name})`, NO_RULES)
-  await page.goto('/#/settings')
-  await page.reload()
-  const section = page.locator('[data-settings="account-rules"]')
-  await section.locator('[data-rules-account]').selectOption(accountId)
-  const form = section.locator('[data-day-rules-form]')
+  await openSettings(page, 'account', accountId)
+  const form = page.locator('[data-day-rules-form]')
   // A prop account: the balance is off during the day until he says otherwise.
   await expect(form.locator('[data-day-rule="balance"]')).not.toBeChecked()
   await expect(form.locator('[data-end-mood="GREEDY"]')).toBeChecked()
   await expect(form.locator('[data-end-mood="CALM"]')).not.toBeChecked()
   await form.locator('[data-day-rule="maxTrades"]').fill('2')
   await form.locator('[data-end-mood="IMPATIENT"]').uncheck()
-  await form.locator('[data-day-rules-save]').click()
-  await expect(form.locator('[data-day-rules-said="saved"]')).toBeVisible()
+  await saveSettings(page, 'account')
 
   const stored = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
   expect(stored).toMatchObject({ max_trades_per_day: 2, end_moods: ['GREEDY', 'ANGRY'], balance_intraday: null, no_stop_seconds: 60, budget_bp: 200 })
   await form.locator('[data-day-rule="balance"]').check()
-  await form.locator('[data-day-rules-save]').click()
-  await expect(form.locator('[data-day-rules-said="saved"]')).toBeVisible()
+  await saveSettings(page, 'account')
   expect(await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()).toMatchObject({ balance_intraday: 1 })
 })
 
@@ -83,9 +79,9 @@ test('a mood of his day’s end puts the banner on every view, and a calm one af
   await expect(banner(page)).toHaveAttribute('role', 'alert')
   await setMood(page, accountId, today, 'CALM')
   // Read afresh after the calm mood — a new load, so the answer is the server's now, not one kept from before it.
-  await page.goto('/#/settings')
+  await openSettings(page, 'account', accountId)
   await page.reload()
-  await expect(page.locator('[data-settings="account-rules"]')).toBeVisible()
+  await expect(page.locator('[data-day-rules-form]')).toBeVisible()
   await expect(banner(page)).toHaveText('Mood logged: Greedy — per rule Q1 the day is over')
   await page.goto('/#/accounts')
   await expect(banner(page)).toBeVisible()

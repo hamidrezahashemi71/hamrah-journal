@@ -5,7 +5,7 @@ import type { AlertLevel } from '../../../../shared/schemas/alert-event.ts'
 import { LANGUAGE_NAMES } from '../../../app/language.ts'
 import { useErrorText, useLanguage, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, TextInput } from '../../../design/index.ts'
+import { Button, Field, TextInput, useToast } from '../../../design/index.ts'
 import { readTelegram, removeTelegram, reportAppLanguage, saveTelegram, testTelegram } from './api.ts'
 import { TELEGRAM_WORDS } from './locale/index.ts'
 import styles from '../Settings.module.css'
@@ -20,6 +20,9 @@ const LANGUAGES: readonly TelegramLanguage[] = ['app', 'fa', 'en']
  *
  * **The token box is never filled back.** Once one is set the page knows only its last four characters; an empty box
  * keeps it. What a test or a failed send says comes from the server, with the token masked there.
+ *
+ * **In Settings → «اتصال‌ها»** since UX-6B (D-820), saved by its own button: everything here lives in the secrets file
+ * beside the token, so no other write ever carries any of it. What a press did is a toast (D-818).
  */
 export function TelegramSection() {
   const words = useWords(TELEGRAM_WORDS)
@@ -44,7 +47,8 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
   const [view, setView] = useState(first)
   const [form, setForm] = useState({ token: '', chatId: first.configured ? first.chat_id : '', proxy: first.configured ? (first.proxy_url ?? '') : '', levels: first.levels, language: first.language })
   const [shown, setShown] = useState(false)
-  const [said, setSaid] = useState<{ busy: 'save' | 'test' | 'remove' | null; line: ReactNode; failed: boolean }>({ busy: null, line: null, failed: false })
+  const say = useToast()
+  const [busy, setBusy] = useState<'save' | 'test' | 'remove' | null>(null)
   useEffect(() => { setView(first) }, [first])
 
   const problems = {
@@ -54,15 +58,18 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
   }
   const change = (next: Partial<typeof form>): void => {
     setForm({ ...form, ...next })
-    setSaid({ busy: null, line: null, failed: false })
   }
 
-  async function act(busy: 'save' | 'test' | 'remove', run: () => Promise<ReactNode>): Promise<void> {
-    setSaid({ busy, line: null, failed: false })
+  /** One press, one toast: what it did, or why it did not (`failed` — a test Telegram refused is a failure too). */
+  async function act(press: 'save' | 'test' | 'remove', run: () => Promise<{ line: ReactNode; failed: boolean }>): Promise<void> {
+    setBusy(press)
     try {
-      setSaid({ busy: null, line: await run(), failed: false })
+      const { line, failed } = await run()
+      say({ key: 'telegram', tone: failed ? 'error' : 'success', text: line })
     } catch (cause: unknown) {
-      setSaid({ busy: null, line: errorText(cause, words.saveError), failed: true })
+      say({ key: 'telegram', tone: 'error', text: errorText(cause, words.saveError) })
+    } finally {
+      setBusy(null)
     }
   }
 
@@ -74,20 +81,20 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
       // The app's language now, so «زبان فعلی اپ» is right from this save on, even before any switch (WRAP-2).
       await reportAppLanguage(appLanguage)
       setView(await saveTelegram({ token: form.token, chat_id: form.chatId, proxy_url: form.proxy, levels: [...form.levels].sort(), language: form.language }))
-      setForm({ ...form, token: '' })
-      return words.saved
+      setForm((current) => ({ ...current, token: '' }))
+      return { line: words.saved, failed: false }
     })
   }
   const test = (): void => {
     void act('test', async () => {
       const outcome = await testTelegram()
-      return outcome.ok ? words.testSent : words.testFailed(outcome.error === 'no-token' ? words.needsToken : outcome.error)
+      return outcome.ok ? { line: words.testSent, failed: false } : { line: words.testFailed(outcome.error === 'no-token' ? words.needsToken : outcome.error), failed: true }
     })
   }
   const remove = (): void => {
     void act('remove', async () => {
       setView(await removeTelegram())
-      return words.removed
+      return { line: words.removed, failed: false }
     })
   }
   const error = (problem: string | undefined) => (shown && problem !== undefined ? { error: problem } : {})
@@ -132,11 +139,10 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
         ))}
       </fieldset>
       <div className={styles.inline}>
-        <Button type="submit" variant="primary" disabled={said.busy !== null} data-telegram-save>{said.busy === 'save' ? words.saving : words.save}</Button>
-        <Button variant="secondary" disabled={said.busy !== null || !view.configured} data-telegram-test onClick={test}>{said.busy === 'test' ? words.testing : words.test}</Button>
-        {view.configured && <Button variant="ghost" disabled={said.busy !== null} data-telegram-remove onClick={remove}>{words.remove}</Button>}
+        <Button type="submit" variant="primary" disabled={busy !== null} data-telegram-save>{busy === 'save' ? words.saving : words.save}</Button>
+        <Button variant="secondary" disabled={busy !== null || !view.configured} data-telegram-test onClick={test}>{busy === 'test' ? words.testing : words.test}</Button>
+        {view.configured && <Button variant="ghost" disabled={busy !== null} data-telegram-remove onClick={remove}>{words.remove}</Button>}
       </div>
-      {said.line !== null && <p className={said.failed ? styles.error : styles.intro} role="status" data-telegram-said>{said.line}</p>}
     </form>
   )
 }

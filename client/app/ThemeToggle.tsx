@@ -1,8 +1,7 @@
-import { useEffect, useState } from 'react'
-
 import { Button } from '../design/index.ts'
-import { applyTheme, prefersLight, readTheme, resolveTheme, writeTheme, type Theme } from './theme.ts'
+import type { Theme } from './theme.ts'
 import { ThemeIcon } from './ThemeIcon.tsx'
+import { useTheme } from './useTheme.ts'
 
 /**
  * **The theme control** — `PHASE4_SHELL_AND_POLISH_SPEC.md` §4, beside the language control in every toolbar.
@@ -26,22 +25,8 @@ import { ThemeIcon } from './ThemeIcon.tsx'
  * `aria-pressed`, because the name already says which way it goes.
  */
 export function ThemeToggle({ switchTo }: { switchTo: Readonly<Record<Theme, string>> }) {
-  const [stored, setStored] = useState<Theme | null>(() => readTheme(() => window.localStorage))
-  const [systemLight, setSystemLight] = useState(prefersLight)
-
-  useEffect(() => {
-    const query = window.matchMedia('(prefers-color-scheme: light)')
-    const follow = (event: MediaQueryListEvent): void => { setSystemLight(event.matches) }
-    query.addEventListener('change', follow)
-    return () => { query.removeEventListener('change', follow) }
-  }, [])
-
-  // Derived during render, not copied into state by an effect (`rerender-derived-state-no-effect`).
-  const current = resolveTheme(stored, systemLight)
-
-  // The attribute is the side effect, and `applyTheme` is its one writer — `main.tsx` sets the same value
-  // before the first render, so this only ever re-states it or moves it.
-  useEffect(() => { applyTheme(current) }, [current])
+  // One store with Settings → «ژورنال»'s choice (UX-6B, D-821): it follows the system until a press, and applies.
+  const [current, choose] = useTheme()
 
   const other: Theme = current === 'dark' ? 'light' : 'dark'
 
@@ -52,9 +37,7 @@ export function ThemeToggle({ switchTo }: { switchTo: Readonly<Record<Theme, str
       aria-label={switchTo[other]}
       title={switchTo[other]}
       data-theme-icon={current === 'dark' ? 'moon' : 'sun'}
-      onClick={() => {
-        if (writeTheme(() => window.localStorage, other)) setStored(other)
-      }}
+      onClick={() => { choose(other) }}
     >
       <ThemeIcon theme={current} />
     </Button>

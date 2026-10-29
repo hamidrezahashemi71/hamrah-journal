@@ -1,0 +1,156 @@
+import { expect, test, type Locator, type Page } from '@playwright/test'
+
+import { accountByApi } from './account-api.ts'
+import { openSettings, saveSettings, toastOf } from './helpers.ts'
+
+/**
+ * **Settings by category, and the toast** (UX-6B, D-818, D-819) — only what a real browser can prove. The rules of a
+ * category's one save, the search and the toast's queue are pure and held by Vitest (`categorySave.test.ts`,
+ * `toastQueue.test.ts`, `registry.test.ts`); here: where things are drawn in both directions, a toast over a modal, what
+ * a save actually sends, and the question before leaving. Every spec runs LTR (`e2e`) and RTL (`e2e-rtl`, D-153).
+ *
+ * The edits here are this test's own: a browser's local clock (this context's storage), the test's own account — never
+ * a journal-wide row another spec reads.
+ */
+const NO_RULES = { risk_pct_max_bp: null, rr_min_hundredths: null }
+
+const boxOf = async (locator: Locator, what: string): Promise<{ x: number; y: number; width: number; height: number }> => {
+  const box = await locator.boundingBox()
+  if (box === null) throw new Error(`${what} is not drawn`)
+  return box
+}
+const isRtl = (page: Page): Promise<boolean> => page.evaluate(() => document.documentElement.dir === 'rtl')
+
+test('the nav is at the inline-start, a toast at the inline-end, and the keyboard reaches the pane and its save', async ({ page }) => {
+  await page.setViewportSize({ width: 1330, height: 900 })
+  await openSettings(page, 'journal')
+  const rtl = await isRtl(page)
+  const nav = await boxOf(page.locator('[data-settings-nav]'), 'the nav')
+  const pane = await boxOf(page.locator('[data-settings-pane="journal"]'), 'the pane')
+  if (rtl) expect(nav.x, 'right to left: the nav is right of the pane').toBeGreaterThan(pane.x)
+  else expect(nav.x, 'left to right: the nav is left of the pane').toBeLessThan(pane.x)
+  // The current category is said, not only shown.
+  await expect(page.locator('[data-settings-category="journal"]')).toHaveAttribute('aria-current', 'page')
+
+  // A nav item is a link: Enter on it moves, and Tab from the nav's end lands in the pane.
+  await page.locator('[data-settings-category="alerts"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-settings-pane="alerts"]')).toBeVisible()
+  await page.locator('[data-settings-category="journal"]').focus()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
+  await page.locator('[data-settings-category="sim"]').focus()
+  await page.keyboard.press('Tab')
+  expect(await page.evaluate(() => document.activeElement?.closest('[data-settings-pane]') !== null), 'Tab from the nav is in the pane').toBe(true)
+
+  // A tick, and Ctrl+Enter is the category's «ذخیره»: one toast, in the bottom inline-end corner.
+  const save = page.locator('[data-settings-save]')
+  await expect(save).toBeDisabled()
+  await page.locator('[data-local-clock]').focus()
+  await page.keyboard.press('Space')
+  await expect(save).toBeEnabled()
+  await page.keyboard.press('Control+Enter')
+  const toast = toastOf(page, 'settings-journal')
+  await expect(toast).toHaveCount(1)
+  await expect(toast).toHaveAttribute('role', 'status')
+  await expect(toast.locator('[data-toast-text]')).toHaveText('Saved.')
+  await expect(save).toBeDisabled()
+  const drawn = await boxOf(toast, 'the toast')
+  const width = page.viewportSize()?.width ?? 0
+  if (rtl) expect(drawn.x, 'right to left: bottom-left').toBeLessThan(width / 2)
+  else expect(drawn.x + drawn.width, 'left to right: bottom-right').toBeGreaterThan(width / 2)
+  expect(drawn.y + drawn.height, 'at the bottom').toBeGreaterThan(900 / 2)
+  // A success leaves by itself.
+  await expect(toast).toHaveCount(0, { timeout: 10_000 })
+})
+
+test('a toast raised inside a dialog is drawn in it — Esc and × close the toast and never the dialog', async ({ page }) => {
+  await page.route('**/api/setups', (route) => (route.request().method() === 'POST' ? route.fulfill({ status: 500, json: { error: 'The store refused it.' } }) : route.continue()))
+  await openSettings(page, 'journal')
+  await page.locator('[data-setup-add]').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Name', { exact: true }).fill('Toast over a dialog')
+  await dialog.getByLabel('Version', { exact: true }).fill('1')
+  await dialog.locator('[data-setup-save]').click()
+
+  const toast = dialog.locator('[data-toast]')
+  await expect(toast).toHaveCount(1)
+  await expect(toast).toBeVisible()
+  await expect(toast).toHaveAttribute('role', 'alert')
+  await expect(toast).toHaveAttribute('data-toast-tone', 'error')
+  // An error stays until closed; the typed text is still typed (UX rule 4).
+  await expect(dialog.getByLabel('Name', { exact: true })).toHaveValue('Toast over a dialog')
+
+  await toast.locator('[data-toast-close]').focus()
+  await page.keyboard.press('Escape')
+  await expect(toast).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+
+  await dialog.locator('[data-setup-save]').click()
+  await expect(toast).toHaveCount(1)
+  await toast.locator('[data-toast-close]').click()
+  await expect(toast).toHaveCount(0)
+  await expect(dialog).toBeVisible()
+})
+
+test('a «حساب» save sends that category’s routes, in the pane’s order, and nothing else', async ({ page }, testInfo) => {
+  const name = `Category writes (${testInfo.project.name})`
+  const accountId = await accountByApi(page, name, NO_RULES)
+  await openSettings(page, 'account', accountId)
+  const writes: string[] = []
+  page.on('request', (request) => {
+    if (request.method() !== 'GET' && request.url().includes('/api/')) writes.push(`${request.method()} ${new URL(request.url()).pathname}`)
+  })
+
+  await page.locator('[data-account-facts]').getByLabel('Name', { exact: true }).fill(`${name} renamed`)
+  await page.locator('[data-guard-setting="noStopSeconds"]').fill('45')
+  await page.locator('[data-day-rule="maxTrades"]').fill('3')
+  await saveSettings(page, 'account')
+
+  expect(writes).toEqual([
+    `PATCH /api/accounts/${accountId}`,
+    `PUT /api/live/accounts/${accountId}/guard-settings`,
+    `PUT /api/live/accounts/${accountId}/day-rules`,
+  ])
+  expect(writes.filter((write) => /telegram|ai\/key|executor\/token/.test(write))).toEqual([])
+  expect(await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json()).toMatchObject({ no_stop_seconds: 45, max_trades_per_day: 3 })
+})
+
+test('leaving a category with an edit asks first — the nav, the sidebar and the back button alike', async ({ page }) => {
+  await openSettings(page, 'journal')
+  const clock = page.locator('[data-local-clock]')
+  const was = await clock.isChecked()
+  await clock.click()
+  // The edit is registered once the category's «ذخیره» comes alive — a move a frame earlier would not be asked about.
+  await expect(page.locator('[data-settings-save]')).toBeEnabled()
+  const question = page.getByRole('dialog', { name: 'Not saved — leave?' })
+
+  await page.locator('[data-settings-category="alerts"]').click()
+  await expect(question).toBeVisible()
+  await expect(page).toHaveURL(/#\/settings\/journal/)
+  await question.locator('[data-leave="stay"]').click()
+  await expect(question).toHaveCount(0)
+  await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
+  await expect(clock).toBeChecked({ checked: !was })
+
+  await page.locator('[data-sidebar]').getByRole('link', { name: 'Accounts', exact: true }).click()
+  await expect(question).toBeVisible()
+  await question.locator('[data-leave="go"]').click()
+  await expect(page).toHaveURL(/#\/accounts$/)
+  await expect(question).toHaveCount(0)
+
+  // Nothing was saved: the tick is as it was before. Reached by the app's own links, so the back button below moves
+  // within this page as his does — a `goto` would load a new document, and back would leave it, not this category.
+  await page.locator('[data-sidebar]').getByRole('link', { name: 'Settings', exact: true }).click()
+  await page.locator('[data-settings-category="journal"]').click()
+  await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
+  await expect(clock).toBeChecked({ checked: was })
+  await clock.click()
+  await expect(page.locator('[data-settings-save]')).toBeEnabled()
+  await page.goBack()
+  await expect(question).toBeVisible()
+  await expect(page).toHaveURL(/#\/settings\/journal/)
+  await question.locator('[data-leave="stay"]').click()
+  await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
+  await expect(clock).toBeChecked({ checked: !was })
+})

@@ -90,6 +90,35 @@ const fa: Words<typeof en> = {
     deleteBody: 'هیچ کارتی آن را نام نبرده، پس چیز دیگری عوض نمی‌شود.',
     deleteConfirm: 'حذف نام',
   },
+  // §95 — PROPOSED (UX-6B). نام هفت دسته واژه‌های خود اوست.
+  categories: {
+    label: 'دسته‌های تنظیمات',
+    account: 'حساب',
+    connections: 'اتصال‌ها',
+    chat: 'گفت‌وگو',
+    alerts: 'هشدارها',
+    journal: 'ژورنال',
+    backup: 'پشتیبان',
+    sim: 'شبیه‌ساز',
+  },
+  search: {
+    label: 'جستجو در تنظیمات',
+    empty: 'تنظیمی با این نام نیست.',
+  },
+  archivedFacts: 'جزئیات حساب بایگانی‌شده این‌جا ویرایش نمی‌شود؛ اول آن را برگردانید.',
+  save: {
+    save: 'ذخیره',
+    saving: 'در حال ذخیره…',
+    saved: 'ذخیره شد.',
+    failed: (block: string, reason: string): string => `${block}: ذخیره نشد — ${reason}`,
+    refused: (block: string): string => `${block}: ذخیره نشد — خانه‌های علامت‌خورده را درست کنید.`,
+    savedBefore: (blocks: string): string => `(پیش از آن ذخیره شد: ${blocks}.)`,
+  },
+  leave: {
+    title: 'ذخیره نشده — بروم؟',
+    stay: 'بمانم',
+    leave: 'بروم',
+  },
 }
 
 export default fa

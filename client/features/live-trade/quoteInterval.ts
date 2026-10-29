@@ -1,5 +1,3 @@
-import { useCallback, useState } from 'react'
-
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
 import { intervalOf, type IntervalMs } from './livePoll.ts'
 
@@ -28,14 +26,4 @@ export function writeQuoteInterval(interval: IntervalMs, storage: () => Writable
   } catch {
     return false
   }
-}
-
-/** The Settings control's state: read once, written on each choice. */
-export function useQuoteInterval(): readonly [IntervalMs, (interval: IntervalMs) => void] {
-  const [interval, setChosen] = useState(() => readQuoteInterval())
-  const choose = useCallback((next: IntervalMs) => {
-    setChosen(next)
-    writeQuoteInterval(next)
-  }, [])
-  return [interval, choose]
 }

@@ -1,6 +1,9 @@
 import { useState } from 'react'
 
 import { kindFilledFrom } from '../../../shared/card-kinds/index.ts'
+import { useWords } from '../../app/locale/useWords.ts'
+import { useToast } from '../../design/index.ts'
+import { CALCULATOR_WORDS } from '../calculator/locale/index.ts'
 import type { CardFormTarget } from '../cards/CardFormDialog.tsx'
 import { draftKey, draftSlot } from '../cards/draft.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
@@ -26,7 +29,8 @@ import { forgetDraft } from '../cards/useCardDraft.ts'
  *
  * The calculator stays open behind the form. Once a plan is saved from it, the next plan made from it is offered that
  * plan as its either/or alternative (`suggested`) — a starting value in the form's box, which he can clear. Closing
- * the calculator forgets it: the next sitting is another analysis.
+ * the calculator forgets it: the next sitting is another analysis. Each plan saved from it is a toast, which says that
+ * another may follow (D-818).
  *
  * ## The draft slot
  *
@@ -46,6 +50,8 @@ export function usePlanFromCalculator({ accountId, day, composing, compose }: {
 }) {
   /** The plan the calculation before this one was saved as, while the calculator stays open. */
   const [lastPlan, setLastPlan] = useState<string | null>(null)
+  const words = useWords(CALCULATOR_WORDS)
+  const say = useToast()
   const definition = kindFilledFrom('ORDER', 'opening')
   const fromCalculator = composing?.mode === 'seeded'
 
@@ -57,10 +63,12 @@ export function usePlanFromCalculator({ accountId, day, composing, compose }: {
     },
     /** Offered to the form as the new plan's alternative — only to a form this button opened. */
     suggested: fromCalculator ? lastPlan : null,
-    /** Whether a plan was saved from the calculator since it opened: it says so, and that another may follow. */
-    saved: lastPlan !== null,
-    /** A card was saved: remembered when it is this button's plan. */
-    onSaved: (cardId: string): void => { if (fromCalculator) setLastPlan(cardId) },
+    /** A card was saved: remembered, and said, when it is this button's plan. */
+    onSaved: (cardId: string): void => {
+      if (!fromCalculator) return
+      setLastPlan(cardId)
+      say({ key: 'calculator-plan', tone: 'success', text: words.planSaved })
+    },
     /** The calculator closed: the sitting is over. */
     forget: (): void => { setLastPlan(null) },
   }

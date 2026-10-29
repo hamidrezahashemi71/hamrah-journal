@@ -8,16 +8,12 @@ import { useResource } from '../../app/useResource.ts'
 import { Button, IconButton, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { monthOf } from '../journal/month.ts'
-import { GuardSettingsForm } from '../live-guard/settings/GuardSettingsForm.tsx'
 import { AccountReconcile } from '../reconcile/AccountReconcile.tsx'
 import { AccountForm } from './AccountForm.tsx'
 import { AccountRow } from './AccountRow.tsx'
 import { ArchiveAccountDialog } from './ArchiveAccountDialog.tsx'
 import { DeleteAccountDialog } from './DeleteAccountDialog.tsx'
-import { openingBalanceWarning, type OpeningBalanceWarning as OpeningBalanceWarningFacts } from '../../../shared/reconcile/opening-balance-cards.ts'
-import { createAccount, listAccounts, readOpeningBalanceCards, updateAccount, type AccountInput } from './api.ts'
-import { announceRulesChanged } from '../live-guard/api.ts'
-import { OpeningBalanceWarning } from './opening-balance/OpeningBalanceWarning.tsx'
+import { createAccount, listAccounts, type AccountInput } from './api.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
 import styles from './AccountsPage.module.css'
 
@@ -28,19 +24,21 @@ import styles from './AccountsPage.module.css'
  * lint rule that guards the registry rightly objects to the word being borrowed for anything
  * else. Keeping the vocabulary narrow is the point.
  */
-type Panel = { mode: 'none' } | { mode: 'create' } | { mode: 'edit'; account: Account }
+type Panel = { mode: 'none' } | { mode: 'create' }
 
 /**
  * **The accounts, and nothing else** (UX-3 item 4, D-437): the archived accounts and the backups each have their own
  * page and their own sidebar item, so this screen no longer repeats either underneath the list.
+ *
+ * **An account is edited in Settings → «حساب»** since UX-6B (owner's ruling 2026-10-29, D-820): its facts, its
+ * thresholds and the guard's rules, beside its day and prop rules — one place for everything that is his rule. A row's
+ * pencil goes there; creating, archiving and deleting stay here.
  */
 export function AccountsPage() {
   const accounts = useResource(listAccounts, [])
   const [panel, setPanel] = useState<Panel>({ mode: 'none' })
   const [deleting, setDeleting] = useState<Account | null>(null)
   const [archiving, setArchiving] = useState<Account | null>(null)
-  const [pending, setPending] = useState<{ account: Account; input: AccountInput; warning: OpeningBalanceWarningFacts } | null>(null)
-  const [saving, setSaving] = useState<{ busy: boolean; error: string | null }>({ busy: false, error: null })
   const words = useWords(ACCOUNTS_WORDS)
   const common = useWords(COMMON_WORDS)
   /**
@@ -49,39 +47,11 @@ export function AccountsPage() {
    */
   const listed = accounts.data?.filter((account) => account.archived_at === null) ?? null
 
-  function closePanel(): void {
-    setPending(null)
-    setPanel({ mode: 'none' })
-  }
-
   async function handleCreate(input: AccountInput): Promise<void> {
     const created = await createAccount(input)
     setPanel({ mode: 'none' })
     // Straight into the new account's current month — the next thing he wants is to write in it.
     navigate({ name: 'month', accountId: created.id, month: monthOf(localDay()), day: localDay() })
-  }
-
-  /**
-   * **A changed initial balance waits for his answer when `#balance` cards precede the first trade** (D-357 (1), 23B-5,
-   * D-361): the warning names them and their sum. The form stays open behind it, so "Back" loses nothing he typed.
-   */
-  async function handleEdit(account: Account, input: AccountInput): Promise<void> {
-    if (input.initial_balance_minor !== account.initial_balance_minor) {
-      const warning = openingBalanceWarning(await readOpeningBalanceCards(account.id), account.initial_balance_minor, input.initial_balance_minor)
-      if (warning !== null) {
-        setPending({ account, input, warning })
-        return
-      }
-    }
-    await saveEdit(account, input)
-  }
-
-  async function saveEdit(account: Account, input: AccountInput): Promise<void> {
-    await updateAccount(account.id, input)
-    announceRulesChanged() // SURVIVE-1: the risk per trade and the daily loss limit are in «سازگاری قوانین»
-    setPending(null)
-    setPanel({ mode: 'none' })
-    accounts.reload()
   }
 
   return (
@@ -135,42 +105,9 @@ export function AccountsPage() {
           <section className={styles.panel}>
             <h2 className={styles.panelTitle}>{words.new}</h2>
             <AccountForm
-              mode="create"
               onSubmit={handleCreate}
               onCancel={() => { setPanel({ mode: 'none' }) }}
             />
-          </section>
-        )}
-
-        {panel.mode === 'edit' && (
-          <section className={styles.panel}>
-            {/* Same trap as the meta row below: on the heading the attribute resolved against the
-                `E` of "Edit" and never saw the name. It belongs on the name. */}
-            <h2 className={styles.panelTitle}>{words.editTitle(<span dir="auto">{panel.account.name}</span>)}</h2>
-            <AccountForm
-              mode="edit"
-              account={panel.account}
-              onSubmit={(input) => handleEdit(panel.account, input)}
-              onCancel={closePanel}
-            />
-            {/* Its save closes the panel as the account's own does (UX-3 item 3, D-436) — two saves on one panel, one way out. */}
-            <GuardSettingsForm accountId={panel.account.id} onSaved={closePanel} />
-            {pending !== null && (
-              <OpeningBalanceWarning
-                warning={pending.warning}
-                currency={pending.account.currency}
-                busy={saving.busy}
-                error={saving.error}
-                onSave={() => {
-                  setSaving({ busy: true, error: null })
-                  saveEdit(pending.account, pending.input).then(
-                    () => { setSaving({ busy: false, error: null }) },
-                    (cause: unknown) => { setSaving({ busy: false, error: cause instanceof Error ? cause.message : String(cause) }) },
-                  )
-                }}
-                onBack={() => { setPending(null) }}
-              />
-            )}
           </section>
         )}
 
@@ -182,7 +119,7 @@ export function AccountsPage() {
                 account={account}
                 actions={
                   <>
-                    <IconButton icon="edit" label={words.row.edit} onClick={() => { setPanel({ mode: 'edit', account }) }} />
+                    <IconButton icon="edit" label={words.row.edit} data-account-edit onClick={() => { navigate({ name: 'settings', category: 'account', accountId: account.id }) }} />
                     {/* Reversible, and asked about all the same since UX-3 (D-439): it moves to `#/archived`, whole. */}
                     <Button size="sm" variant="ghost" data-archive-account onClick={() => { setArchiving(account) }}>
                       {words.row.archive}

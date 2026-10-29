@@ -8,7 +8,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { useMinuteNow } from '../../app/clock/useMinuteNow.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { commitImages } from '../cards/images/api.ts'
 import type { PendingImage } from '../cards/images/staged.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
@@ -28,6 +28,7 @@ import styles from './AiChat.module.css'
  * thread stays readable when it is. An answer streams in place, quietly. Each answer offers «ذخیره به‌عنوان #analysis»
  * and, when it holds a scenario that reads, «ساخت #plan» — nothing is written until he clicks, and the plan only on his
  * Ctrl+Enter in its form. The server judges every question again: what this box shows never opens a closed gate.
+ * A card written, or an answer not saved, is a toast (D-818); why a question or a morning card was refused stays here.
  */
 export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   accountId: string
@@ -44,8 +45,9 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   const today = useResource((signal) => readAiToday(accountId, signal), [accountId, day, Math.floor(minute / 60_000)])
   const [streaming, setStreaming] = useState<{ question: string; images: number; text: string } | null>(null)
   const [said, setSaid] = useState<string | null>(null)
+  const say = useToast()
   const [round, setRound] = useState(0)
-  const [saving, setSaving] = useState<Record<string, 'saving' | 'failed'>>({})
+  const [saving, setSaving] = useState<ReadonlySet<string>>(new Set())
   const [making, setMaking] = useState(false)
   /** The screenshots each answer's question carried, for its «ذخیره» — this page's memory only (D-797). */
   const sent = useRef(new Map<string, readonly PendingImage[]>())
@@ -82,26 +84,28 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   }
 
   async function saveAnalysis(message: AiMessage): Promise<void> {
-    setSaving((was) => ({ ...was, [message.id]: 'saving' }))
+    setSaving((was) => new Set(was).add(message.id))
     try {
       const { card, revision } = await saveAnswerAsAnalysis(message.id)
       await commitImages(card.id, sent.current.get(message.id) ?? [], [], () => undefined, revision)
-      setSaving((was) => Object.fromEntries(Object.entries(was).filter(([id]) => id !== message.id)))
       onSaved()
     } catch {
-      setSaving((was) => ({ ...was, [message.id]: 'failed' }))
+      say({ key: `ai-save-${message.id}`, tone: 'error', text: words.saveError })
     }
+    setSaving((was) => new Set([...was].filter((id) => id !== message.id)))
     today.reload()
   }
 
-  /** «کارت صبح» (AI-1B): the server's own steps; the card lands in the day, or one line says why not. */
+  /** «کارت صبح» (AI-1B): the server's own steps; the card lands in the day (a toast says so), or one line says why not. */
   async function morningCard(): Promise<void> {
     setSaid(null)
     setMaking(true)
     try {
       const outcome = await makeMorningCard(accountId)
-      setSaid(outcome.state === 'made' ? words.morning.made : morningRefusalText(outcome.refusal, words))
-      if (outcome.state === 'made') onSaved()
+      if (outcome.state === 'made') {
+        say({ key: 'ai-morning', tone: 'success', text: words.morning.made })
+        onSaved()
+      } else setSaid(morningRefusalText(outcome.refusal, words))
     } catch {
       setSaid(words.reasons.OTHER)
     }
@@ -136,7 +140,7 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
             if (morningOf !== null) return <MorningAnswer key={message.id} message={message} symbol={morningOf} priceScaleOf={priceScaleOf} onPlan={onPlan} />
             const asked = message.role === 'USER' ? morningSymbolOf(message.body) : null
             if (asked !== null) return <li key={message.id} className={styles.mine} dir="auto" data-ai-morning-question>{words.morning.question(asked)}</li>
-            return <Row key={message.id} message={message} state={saving[message.id] ?? null} priceScaleOf={priceScaleOf} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
+            return <Row key={message.id} message={message} saving={saving.has(message.id)} priceScaleOf={priceScaleOf} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
           })}
           {streaming !== null && (
             <>
@@ -157,9 +161,9 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
 }
 
 /** One message: his question, or Claude's answer with its two buttons. */
-function Row({ message, state, priceScaleOf, onPlan, onSave }: {
+function Row({ message, saving, priceScaleOf, onPlan, onSave }: {
   message: AiMessage
-  state: 'saving' | 'failed' | null
+  saving: boolean
   priceScaleOf: (symbol: string) => number | null
   onPlan?: ((seed: CardSeed) => void) | undefined
   onSave: () => void
@@ -177,10 +181,9 @@ function Row({ message, state, priceScaleOf, onPlan, onSave }: {
       {message.outcome === 'ANSWERED' && (
         <span className={styles.actions}>
           {message.saved_card_id === null
-            ? <Button size="sm" variant="ghost" disabled={state === 'saving'} onClick={onSave} data-ai-save>{words.saveAnalysis}</Button>
+            ? <Button size="sm" variant="ghost" disabled={saving} onClick={onSave} data-ai-save>{words.saveAnalysis}</Button>
             : <span className={styles.meta} data-ai-saved>{words.saved}</span>}
           {seed !== null && onPlan !== undefined && <Button size="sm" variant="ghost" onClick={() => { onPlan(seed) }} data-ai-plan>{words.makePlan}</Button>}
-          {state === 'failed' && <span className={styles.meta} role="alert">{words.saveError}</span>}
         </span>
       )}
     </li>

@@ -1,6 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, toastOf } from './helpers.ts'
 import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -172,7 +172,8 @@ test('a card that cannot be brought back says so, and the ones that can are back
   })
 
   await strip(page).getByRole('button', { name: 'Undo' }).click()
-  await expect(page.getByRole('alert')).toContainText('could not be brought back')
+  await expect(toastOf(page, 'card-deletion')).toHaveCount(1)
+  await expect(toastOf(page, 'card-deletion')).toContainText('could not be brought back')
   await expect
     .poll(() => dayState(page, accountId), 'one came back; the other is still deleted, not destroyed')
     .toEqual({ live: 2, deleted: 1 })

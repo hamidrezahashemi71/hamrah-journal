@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page, type TestInfo } from '@playwrigh
 import type { AiSourceInUse } from '../shared/schemas/ai-source.ts'
 import type { SetupInUse } from '../shared/schemas/setup.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { dialogClosed, discardPrompt } from './helpers.ts'
+import { dialogClosed, discardPrompt, openSettings } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -42,7 +42,11 @@ test('a setup is defined, used on a trade, changed into a new version without to
   // --- The sidebar's item leads to the page, which lists the two setups every journal begins with.
   await page.goto('/#/accounts')
   await page.getByRole('link', { name: 'Settings' }).click()
-  await expect(page).toHaveURL(/#\/settings$/)
+  await expect(page).toHaveURL(/#\/settings\/account(\?|$)/)
+  // UX-6B (D-819): Settings opens on «حساب»; the lists he keeps are «ژورنال»'s, one press away in the nav.
+  await page.locator('[data-settings-category="journal"]').click()
+  await expect(page).toHaveURL(/#\/settings\/journal(\?|$)/)
+  await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
   await expect(setupRow(page, 'SP2L v1.0')).toContainText('8 checklist items')
   await expect(setupRow(page, 'SP2L v1.0')).toContainText('own exit plan')
   const builtIn = setupRow(page, 'No setup (discretionary)')
@@ -99,7 +103,7 @@ test('a setup is defined, used on a trade, changed into a new version without to
     await released
     await route.continue()
   })
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   await setupRow(page, `${name} v1`).locator('[data-setup-edit]').click()
   release() // and every later read goes straight through: the promise stays resolved
   await expect(dialog(page).locator('[data-setup-new-version]')).toHaveCount(0)
@@ -189,7 +193,7 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await dialogClosed(page)
 
   // --- Settings: renaming the source renames it on the card, with no card written.
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   await sourceRow(page, name).locator('[data-ai-source-rename]').click()
   await sourceRow(page, '').locator('[data-ai-source-name]').fill(`${name} Pro`)
   await page.keyboard.press('Enter')
@@ -204,7 +208,7 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   expect(day.cards.find((card) => card.id === written.id)?.author_source_id).toBe(added?.id)
 
   // --- Hidden, it leaves a new card's select and stays on the card that names it — whose own form still offers it.
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   await sourceRow(page, `${name} Pro`).locator('[data-ai-source-hide]').click()
   await expect(sourceRow(page, `${name} Pro`)).toHaveAttribute('data-ai-source-state', 'hidden')
   await openDayOf(page, accountId, today)
@@ -220,7 +224,7 @@ test('an AI is named from a note’s form, renamed on the Settings page and on i
   await dialogClosed(page)
 
   // --- A source no card names is added on the page, and deleted after one confirmation.
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   const adder = page.locator('[data-ai-source-add]')
   await adder.getByLabel('New AI name').fill(spare)
   await adder.getByRole('button', { name: 'Add' }).click()

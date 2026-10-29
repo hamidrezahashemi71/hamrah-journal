@@ -23,6 +23,10 @@ const en = {
    */
   preferences: {
     language: 'Language',
+    /** UX-6B: the pair's labels in Settings → «ژورنال» (D-821) — «ظاهر», «روشن», «تیره» are his approved words (§13). */
+    theme: 'Theme',
+    light: 'Light',
+    dark: 'Dark',
     /** The theme button's name and tooltip: what a press does (UX-3, D-441) — `FARSI_COPY_REVIEW.md` §46, **PROPOSED**. */
     toLight: 'Switch to light theme',
     toDark: 'Switch to dark theme',
@@ -44,6 +48,10 @@ const en = {
   },
   /** The (i) beside a field's label whose tooltip holds its hint (UX-6A item 6, D-814) — `FARSI_COPY_REVIEW.md` §94, **PROPOSED**. */
   hint: 'Help',
+  /** The toast's × (UX-6B, D-818) — `FARSI_COPY_REVIEW.md` §95, **PROPOSED**. */
+  toast: {
+    close: 'Dismiss',
+  },
 }
 
 export default en

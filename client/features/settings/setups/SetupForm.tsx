@@ -4,7 +4,7 @@ import type { SetupInUse } from '../../../../shared/schemas/setup.ts'
 import { isSetupInUse, planSetupEdit, type SetupEdit } from '../../../../shared/setups/edit.ts'
 import { setupTitle } from '../../../../shared/setups/index.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog, Field, InfoHint, TextArea, TextInput } from '../../../design/index.ts'
+import { Button, Dialog, Field, InfoHint, TextArea, TextInput, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { createSetup, saveSetup } from '../api.ts'
 import { SETTINGS_WORDS } from '../locale/index.ts'
@@ -24,16 +24,17 @@ type Refusal = Extract<SetupEdit, { how: 'refused' }>['reason']
  * under the old label, or renaming a version in use, is refused in words under the box concerned. The server decides
  * again when it is sent, and its answer is shown the same way.
  *
- * A save that fails keeps everything typed (UX rule 4). `Ctrl+Enter` saves; `Esc` cancels, asking first once he has
+ * A save that fails keeps everything typed (UX rule 4), and says why in a toast (D-818). `Ctrl+Enter` saves; `Esc` cancels, asking first once he has
  * changed anything (D-574), as on a card.
  */
 export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | null; onClose: () => void; onSaved: () => void }) {
   const words = useWords(SETTINGS_WORDS).form
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
+  const say = useToast()
   const [form, setForm] = useState<SetupFormState>(() => openingForm(setup))
   const [problems, setProblems] = useState<SetupFormProblems>({})
-  const [state, setState] = useState<{ readonly busy: boolean; readonly error: string | null; readonly refused: Refusal | null }>({ busy: false, error: null, refused: null })
+  const [state, setState] = useState<{ readonly busy: boolean; readonly refused: Refusal | null }>({ busy: false, refused: null })
 
   const input = formInput(form)
   const plan = setup === null ? null : planSetupEdit(setup, isSetupInUse(setup), input)
@@ -42,7 +43,7 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
 
   const change = (next: SetupFormState): void => {
     setForm(next)
-    setState({ busy: false, error: null, refused: null })
+    setState({ busy: false, refused: null })
   }
 
   async function save(): Promise<void> {
@@ -51,7 +52,7 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
     if (state.busy || Object.keys(found).length > 0 || plan?.how === 'refused') return
     if (plan?.how === 'unchanged') return void onClose()
 
-    setState({ busy: true, error: null, refused: null })
+    setState({ busy: true, refused: null })
     try {
       if (setup === null) {
         await createSetup(input)
@@ -59,10 +60,11 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
       }
       const result = await saveSetup(setup.id, input)
       if (result.state === 'saved') return void onSaved()
-      setState({ busy: false, error: null, refused: result.reason })
+      setState({ busy: false, refused: result.reason })
     } catch (cause: unknown) {
       // Nothing is cleared. Whatever was typed is still typed.
-      setState({ busy: false, error: errorText(cause, words.saveError), refused: null })
+      setState({ busy: false, refused: null })
+      say({ key: 'setup-save', tone: 'error', text: errorText(cause, words.saveError) })
     }
   }
 
@@ -145,7 +147,6 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
             <Button variant="secondary" size="sm" data-setup-item-add onClick={() => { change(addItem(form)) }}>{words.addItem}</Button>
           </div>
         </fieldset>
-        {state.error !== null && <p className={styles.error} role="alert">{state.error}</p>}
       </form>
     </Dialog>
   )

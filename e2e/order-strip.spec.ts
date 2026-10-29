@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { openADay, unfoldAll } from './helpers.ts'
+import { openADay, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -48,7 +48,8 @@ test('the strip copies each piece and the whole order, and names the type from t
 
   await strip.locator('[data-strip-piece="stop"]').click()
   expect(await readClipboard(page)).toBe('3352.10')
-  await expect(strip.getByRole('status')).toHaveText('Copied')
+  await expect(toastOf(page, 'order-strip')).toHaveCount(1)
+  await expect(toastOf(page, 'order-strip').locator('[data-toast-text]')).toHaveText('Copied')
 
   await strip.getByRole('button', { name: 'Copy all' }).click()
   expect(await readClipboard(page)).toBe('Buy Limit\t1.50\t3358.42\t3352.10\t3371.30')

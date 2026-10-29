@@ -5,7 +5,7 @@ import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
 import { SWEEP_ASK_PIN_KEY } from '../client/features/plan-sweep/sweepPin.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
-import { unfoldAll } from './helpers.ts'
+import { openSettings, saveSettings, toastOf, unfoldAll } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -89,26 +89,28 @@ test('yesterday’s open plan is asked about at the day’s first open; «Decide
   await expect(page.locator(`[data-card-id="${old.id}"] [data-plan-closure="WITHDRAWN"]`).first()).toBeVisible()
 })
 
-test('Settings → «Account» saves the switch and the sweep’s mode, and shows only the token’s last four', async ({ page }, testInfo) => {
+test('Settings → «Account» saves the switch and the sweep’s mode; «Connections» shows only the token’s last four', async ({ page }, testInfo) => {
   const accountId = await accountByApi(page, `Exec settings (${testInfo.project.name})`, NO_RULES)
-  await page.goto(`/#/settings`)
-  const section = page.locator('[data-settings="account-rules"]')
-  await section.locator('[data-rules-account]').selectOption(accountId)
-  const form = section.locator('[data-exec-rules-form]')
-  await expect(form.locator('[data-exec-heartbeat="none"]')).toHaveText('The executor is not running in MetaTrader')
-  await form.locator('[data-exec-rule="executor_enabled"]').check()
-  await form.locator('[data-exec-rule="stale_plans"]').selectOption('AUTO_WITHDRAW')
-  await form.locator('[data-exec-rules-save]').click()
-  await expect(form.locator('[data-exec-rules-said="saved"]')).toBeVisible()
+  // UX-6B (D-820): the switch and the sweep are the account's rules, in «حساب», saved by its one «ذخیره».
+  await openSettings(page, 'account', accountId)
+  const rules = page.locator('[data-exec-rules]')
+  await rules.locator('[data-exec-rule="executor_enabled"]').check()
+  await rules.locator('[data-exec-rule="stale_plans"]').selectOption('AUTO_WITHDRAW')
+  await saveSettings(page, 'account')
   const saved = await (await page.request.get(`/api/live/accounts/${accountId}/guard-settings`)).json() as Record<string, unknown>
   expect(saved).toMatchObject({ executor_enabled: 1, stale_plans: 'AUTO_WITHDRAW' })
 
+  // The EA's heartbeat and the token are a connection, in «اتصال‌ها», with the token's own show-once save.
+  await openSettings(page, 'connections', accountId)
+  const form = page.locator('[data-executor-token]')
+  await expect(form.locator('[data-exec-heartbeat="none"]')).toHaveText('The executor is not running in MetaTrader')
   await form.locator('[data-exec-token]').fill('short')
   await form.locator('[data-exec-token-save]').click()
   await expect(form.getByRole('alert')).toContainText('The token was not saved')
   await form.locator('[data-exec-token]').fill('e2e-token-0123456789wxyz')
   await form.locator('[data-exec-token-save]').click()
-  await expect(form.locator('[data-exec-token-said="saved"]')).toBeVisible()
+  await expect(toastOf(page, 'executor-token')).toHaveCount(1)
+  await expect(toastOf(page, 'executor-token')).toContainText('The token is saved.')
   await expect(form).toContainText('A token is set (…wxyz)')
   await expect(form.locator('[data-exec-token]')).toHaveValue('')
 })

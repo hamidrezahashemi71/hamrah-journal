@@ -4,7 +4,7 @@ import { DAY_END_NOTE_MAX, DAY_END_REASONS, type DayEndReason } from '../../../s
 import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
-import { Button, ChipGroup, Dialog, Field, TextInput } from '../../design/index.ts'
+import { Button, ChipGroup, Dialog, Field, TextInput, useToast } from '../../design/index.ts'
 import { endDay, undoDayEnd } from './api.ts'
 import { DAY_END_WORDS } from './locale/index.ts'
 import styles from './DayEnd.module.css'
@@ -13,24 +13,29 @@ import styles from './DayEnd.module.css'
  * **«پایان روز» in the guard strip** (GREEN-3 D, JOURNAL_REVIEW §1 rule 4: «پایان روز، تصمیم است نه اتفاق»). On a day
  * not ended: the button, and a small dialog — why, in six chips, and one optional line. On an ended day: why, and
  * «برگرداندن», today's only. It warns and blocks nothing: the sizing panel shows «روز تمام شده», and the size is still given.
+ * A press that fails says why in a toast (D-818); the dialog stays open with what he chose.
  */
 export function DayEndButton({ accountId, ended }: { accountId: string; ended: DayRulesToday['day_end'] }) {
   const words = useWords(DAY_END_WORDS)
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
 
   if (ended !== null) {
     const undo = async (): Promise<void> => {
       setBusy(true)
-      setError(null)
-      try { await undoDayEnd(accountId) } catch (cause) { setError(cause instanceof Error ? cause.message : String(cause)) } finally { setBusy(false) }
+      try {
+        await undoDayEnd(accountId)
+      } catch (cause) {
+        say({ key: 'day-end', tone: 'error', text: cause instanceof Error ? cause.message : String(cause) })
+      } finally {
+        setBusy(false)
+      }
     }
     return (
       <span className={styles.ended} data-day-ended={ended.ended_by}>
         {words.ended(words.reasons[ended.ended_by])}
         <button type="button" className={styles.press} disabled={busy} data-day-end-undo onClick={() => { void undo() }}>{words.undo}</button>
-        {error !== null && <span className={styles.error} role="alert">{error}</span>}
       </span>
     )
   }
@@ -49,18 +54,17 @@ function DayEndDialog({ accountId, onClose }: { accountId: string; onClose: () =
   const [reason, setReason] = useState<DayEndReason | null>(null)
   const [note, setNote] = useState('')
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
 
   const save = async (): Promise<void> => {
     if (reason === null) return
     setBusy(true)
-    setError(null)
     try {
       await endDay(accountId, { ended_by: reason, note: note.trim() })
       onClose()
     } catch (cause) {
       // A failed save keeps what he chose on screen (UX rule 4), and says why.
-      setError(cause instanceof Error ? cause.message : String(cause))
+      say({ key: 'day-end', tone: 'error', text: cause instanceof Error ? cause.message : String(cause) })
     } finally {
       setBusy(false)
     }
@@ -85,7 +89,6 @@ function DayEndDialog({ accountId, onClose }: { accountId: string; onClose: () =
             onKeyDown={(event) => { if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) { event.preventDefault(); void save() } }} />
         )}
       </Field>
-      {error !== null && <p className={styles.error} role="alert">{error}</p>}
     </Dialog>
   )
 }

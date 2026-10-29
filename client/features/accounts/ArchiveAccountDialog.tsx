@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Dialog } from '../../design/index.ts'
+import { Button, Dialog, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { archiveAccount } from './api.ts'
 import { ACCOUNTS_WORDS } from './locale/index.ts'
@@ -16,7 +16,8 @@ import styles from './DeleteAccountDialog.module.css'
  * **No counts, and no "cannot be undone"**: nothing is removed, so CLAUDE.md rule 6 has nothing to state — the body
  * says where the account goes and that it comes back. Putting it back, on `#/archived`, stays one press.
  *
- * A failed archive is said here and the dialog stays, so the answer is never somewhere he is not looking.
+ * A failed archive keeps the dialog open and says so in a toast drawn over it (D-818), so the answer is never somewhere
+ * he is not looking.
  */
 interface ArchiveAccountDialogProps {
   accountId: string
@@ -27,18 +28,17 @@ interface ArchiveAccountDialogProps {
 
 export function ArchiveAccountDialog({ accountId, accountName, onCancel, onArchived }: ArchiveAccountDialogProps) {
   const [archiving, setArchiving] = useState(false)
-  const [failed, setFailed] = useState(false)
+  const say = useToast()
   const words = useWords(ACCOUNTS_WORDS)
   const common = useWords(COMMON_WORDS)
 
   async function handleArchive(): Promise<void> {
     setArchiving(true)
-    setFailed(false)
     try {
       await archiveAccount(accountId)
       onArchived()
     } catch {
-      setFailed(true)
+      say({ key: 'account-archive', tone: 'error', text: words.row.archiveError })
     } finally {
       setArchiving(false)
     }
@@ -62,11 +62,6 @@ export function ArchiveAccountDialog({ accountId, accountName, onCancel, onArchi
       }
     >
       <p className={styles.line}>{words.archive.body}</p>
-      {failed && (
-        <p className={styles.warning} role="alert">
-          {words.row.archiveError}
-        </p>
-      )}
     </Dialog>
   )
 }

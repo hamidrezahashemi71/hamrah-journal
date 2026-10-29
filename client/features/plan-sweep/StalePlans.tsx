@@ -4,7 +4,7 @@ import { formatScaled } from '../../../shared/price.ts'
 import type { StalePlan, SweepChoice } from '../../../shared/schemas/plan-sweep.ts'
 import { SWEEP_CHOICES } from '../../../shared/schemas/plan-sweep.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, ChipGroup, Dialog } from '../../design/index.ts'
+import { Button, ChipGroup, Dialog, useToast } from '../../design/index.ts'
 import { useDayRules } from '../day-rules/dayRules.ts'
 import { answerStalePlans, readStalePlans, type StalePlans as Stale } from './api.ts'
 import { PLAN_SWEEP_WORDS } from './locale/index.ts'
@@ -24,7 +24,8 @@ function writeLater(key: string): void {
  * **«پلن‌های باز دیروز»** (PLAN-SWEEP item 1) — at the day's first open on a new broker day, every plan still open from
  * an earlier day, each with «کنار گذاشتن» · «از دست رفت» · «نگه دار». Saved only with a choice for every plan; Esc or
  * «بعداً» puts it off, and the header chip «2 پلن دیروز» opens it again. In ASK mode only — an AUTO mode has decided
- * them on the server before this reads (`plan-sweep/pass.ts`). Read again when the broker day turns.
+ * them on the server before this reads (`plan-sweep/pass.ts`). Read again when the broker day turns. A save that fails
+ * keeps the dialog open with his choices, and says why in a toast (D-818).
  */
 export function StalePlans({ accountId, onDecided }: { accountId: string; onDecided: () => void }) {
   const words = useWords(PLAN_SWEEP_WORDS)
@@ -64,19 +65,18 @@ function StaleDialog({ accountId, plans, onLater, onSaved }: { accountId: string
   const words = useWords(PLAN_SWEEP_WORDS)
   const [choices, setChoices] = useState<Readonly<Record<string, SweepChoice>>>({})
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const complete = plans.every((plan) => choices[plan.card_id] !== undefined)
 
   const save = async (): Promise<void> => {
     if (!complete) return
     setBusy(true)
-    setError(null)
     try {
       await answerStalePlans(accountId, plans.map((plan) => ({ card_id: plan.card_id, choice: choices[plan.card_id] ?? 'KEPT' })))
       onSaved()
     } catch (cause) {
       // A failed save keeps his choices on screen (UX rule 4), and says why.
-      setError(cause instanceof Error ? cause.message : String(cause))
+      say({ key: 'stale-plans', tone: 'error', text: cause instanceof Error ? cause.message : String(cause) })
     } finally {
       setBusy(false)
     }
@@ -108,7 +108,6 @@ function StaleDialog({ accountId, plans, onLater, onSaved }: { accountId: string
           </li>
         ))}
       </ul>
-      {error !== null && <p className={styles.error} role="alert">{error}</p>}
     </Dialog>
   )
 }

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 
 import type { SimPacks } from '../../../shared/sim/packs.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { readSimDays, readSimPacks } from './api.ts'
 import { MonthGrid } from './MonthGrid.tsx'
@@ -15,7 +15,8 @@ import styles from './DayPicker.module.css'
  * **«روز بازی» — which day the simulator plays** (SIM-3 item 3, D-754, D-755): a month of the bar file's own days (the
  * replay's reading of it, so nothing is offered that will not play), «روز تصادفی با تاریخ پنهان» as one button, and his
  * packs — named lists of days, data he edits in the settings. A pack's day the file does not hold is shown, disabled:
- * the list is his, the file decides what plays. Choosing a day restarts the engine on it — a fresh book (D-746).
+ * the list is his, the file decides what plays. Choosing a day restarts the engine on it — a fresh book (D-746); an
+ * engine that refuses says why in a toast (D-818).
  */
 export function DayPicker({ onPicked }: { readonly onPicked: () => void }) {
   const words = useWords(SIM_SWITCH_WORDS).day
@@ -23,7 +24,7 @@ export function DayPicker({ onPicked }: { readonly onPicked: () => void }) {
   const [days, setDays] = useState<readonly string[] | null>(null)
   const [unread, setUnread] = useState<string | null>(null)
   const [packs, setPacks] = useState<SimPacks | null>(null)
-  const [said, setSaid] = useState<string | null>(null)
+  const say = useToast()
   const [busy, setBusy] = useState(false)
   const current = engine?.status?.day ?? null
 
@@ -43,7 +44,7 @@ export function DayPicker({ onPicked }: { readonly onPicked: () => void }) {
   const play = (choice: { day: string } | { random: true }): void => {
     setBusy(true)
     engine.playDay(choice)
-      .then((error) => { setSaid(error); if (error === null) onPicked() }, () => undefined)
+      .then((error) => { if (error === null) onPicked(); else say({ key: 'sim-day', tone: 'error', text: error }) }, () => undefined)
       .finally(() => { setBusy(false) })
   }
 
@@ -73,7 +74,6 @@ export function DayPicker({ onPicked }: { readonly onPicked: () => void }) {
           ))}
         </div>
       )}
-      {said === null ? null : <p className={styles.said} role="alert" dir="auto">{said}</p>}
     </section>
   )
 }

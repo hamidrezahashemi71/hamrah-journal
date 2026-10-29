@@ -14,8 +14,6 @@ const en = {
   /** Settings → «برچسب‌ها». */
   title: 'Tags',
   intro: 'Your own labels for any card, beside its hashtag — several per card. Archive a tag to hide it from the menu; the cards that carry it keep it.',
-  account: 'Account',
-  noAccount: 'Make an account first: tags belong to one.',
   name: 'Name',
   nameHint: 'Up to 20 characters.',
   colour: 'Colour',
@@ -25,7 +23,6 @@ const en = {
   cancel: 'Cancel',
   edit: 'Edit',
   saving: 'Saving…',
-  saved: 'Saved.',
   archive: 'Archive',
   restore: 'Restore',
   archivedList: 'Archived',

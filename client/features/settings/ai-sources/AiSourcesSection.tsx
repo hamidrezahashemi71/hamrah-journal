@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import type { AiSourceInUse } from '../../../../shared/schemas/ai-source.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog, Field, IconButton, TextInput } from '../../../design/index.ts'
+import { Button, Dialog, Field, IconButton, TextInput, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { clampLabel } from '../../cards/author/author.ts'
 import { createAiSource, deleteAiSource, updateAiSource } from '../api.ts'
@@ -18,19 +18,21 @@ import styles from '../Settings.module.css'
  * on its cards. Delete is offered only for a source no card names, and is still confirmed. The table refuses the same
  * delete (its foreign key), and the server says so in words; this only keeps the button from offering it.
  *
- * Each change is its own request and is read back at once. One that fails says why beside the row, and what he typed
- * stays in its box (UX rule 4) — a name already taken, whatever its capitals, is the usual reason.
+ * Each change is its own request and is read back at once. One that fails says why — a row's in a toast (D-818), a new
+ * name's under its box — and what he typed stays in its box (UX rule 4); a name already taken, whatever its capitals,
+ * is the usual reason.
  */
 export function AiSourcesSection() {
   const words = useWords(SETTINGS_WORDS).sources
   const errorText = useErrorText()
+  const say = useToast()
   const { sources, reload } = useSettingsLists()
   const [name, setName] = useState('')
   const [renaming, setRenaming] = useState<{ readonly id: string; readonly name: string } | null>(null)
   const [deleting, setDeleting] = useState<AiSourceInUse | null>(null)
-  const [failed, setFailed] = useState<{ readonly at: string; readonly error: string } | null>(null)
+  const [failed, setFailed] = useState<string | null>(null)
 
-  /** One change: run it, read the list again, and say beside `at` why it did not go through. */
+  /** One change: run it, read the list again, and say why it did not go through — under the new name's box, or a toast. */
   async function change(at: string, run: () => Promise<unknown>, then: () => void = () => undefined): Promise<void> {
     setFailed(null)
     try {
@@ -38,7 +40,9 @@ export function AiSourcesSection() {
       then()
       reload()
     } catch (cause: unknown) {
-      setFailed({ at, error: errorText(cause, words.error) })
+      const error = errorText(cause, words.error)
+      if (at === 'new') setFailed(error)
+      else say({ key: `ai-source-${at}`, tone: 'error', text: error })
     }
   }
 
@@ -71,15 +75,14 @@ export function AiSourcesSection() {
                 <div className={styles.what}>
                   <span className={styles.name}><bdi>{source.name}</bdi></span>
                   {source.hidden === 1 && <span className={styles.meta}>{words.hidden}</span>}
-                  {failed?.at === source.id && <p className={`${styles.description} ${styles.error}`} role="alert">{failed.error}</p>}
                 </div>
               )}
               <div className={styles.actions}>
-                {renaming?.id !== source.id && <Button variant="ghost" size="sm" data-ai-source-rename onClick={() => { setFailed(null); setRenaming({ id: source.id, name: source.name }) }}>{words.rename}</Button>}
+                {renaming?.id !== source.id && <Button variant="ghost" size="sm" data-ai-source-rename onClick={() => { setRenaming({ id: source.id, name: source.name }) }}>{words.rename}</Button>}
                 <Button variant="ghost" size="sm" data-ai-source-hide onClick={() => { void change(source.id, () => updateAiSource(source.id, { hidden: source.hidden === 0 ? 1 : 0 })) }}>
                   {source.hidden === 0 ? words.hide : words.show}
                 </Button>
-                <IconButton icon="delete" label={words.delete} disabled={source.cards > 0} data-ai-source-delete onClick={() => { setFailed(null); setDeleting(source) }} />
+                <IconButton icon="delete" label={words.delete} disabled={source.cards > 0} data-ai-source-delete onClick={() => { setDeleting(source) }} />
                 {source.cards > 0 && <span className={styles.meta} data-ai-source-in-use>{words.inUse(String(source.cards))}</span>}
               </div>
             </li>
@@ -88,7 +91,7 @@ export function AiSourcesSection() {
       )}
 
       <form className={styles.inline} onSubmit={add} data-ai-source-add>
-        <Field label={words.newName} {...(failed?.at === 'new' ? { error: failed.error } : {})}>
+        <Field label={words.newName} {...(failed === null ? {} : { error: failed })}>
           {({ id, describedBy, invalid }) => (
             <TextInput id={id} aria-describedby={describedBy} invalid={invalid} value={name} onChange={(event) => { setName(clampLabel(event.target.value)); setFailed(null) }} />
           )}

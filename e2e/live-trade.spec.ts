@@ -9,7 +9,7 @@ import type { GuardStatus } from '../shared/live-guard/status.ts'
 import type { QuoteAnswer } from '../shared/quote.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
-import { unfoldAll } from './helpers.ts'
+import { openSettings, saveSettings, unfoldAll } from './helpers.ts'
 import { goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -216,10 +216,12 @@ test('says MetaTrader cannot be reached when it never answers, and shows no figu
 
 test('reads at the interval chosen in Settings, and never faster than 30 s', async ({ page }) => {
   const { terminal, card, accountId, today } = await liveDay(page, 'Live interval')
-  await page.goto('/#/settings')
+  await openSettings(page, 'journal')
   const choice = page.locator('[data-live-quote-interval="120000"]')
   await expect(page.locator('[data-live-quote-interval="30000"]')).toBeChecked()
   await choice.check()
+  // UX-6B (D-819): kept by «ژورنال»'s one «ذخیره», like every box of the pane.
+  await saveSettings(page, 'journal')
   await openDayOf(page, accountId, today)
   await unfoldAll(page)
   await toggle(card).click()

@@ -14,6 +14,7 @@ import type { BrokerSpec } from '../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { localDay } from '../shared/time.ts'
 import { openDayOf } from './account-api.ts'
+import { toastOf } from './helpers.ts'
 
 /**
  * **A symbol is defined for one account, from its own terminal, once** (INSTR-1, migration 0027).
@@ -259,7 +260,8 @@ test('the MetaTrader page names the account whose definitions it shows, and defi
   expect(await factsOf(question)).toMatchObject({ price_scale: '3 (scale 1000)', max_lot: '50.00' })
   const before = listed
   await question.getByRole('button', { name: 'Define this symbol' }).click()
-  await expect(region.getByRole('status').filter({ hasText: 'XAUUSD is now defined for this account.' })).toBeVisible()
+  await expect(toastOf(page, 'define-instrument')).toHaveCount(1)
+  await expect(toastOf(page, 'define-instrument')).toContainText('XAUUSD is now defined for this account.')
   expect(definition.posts).toBe(1)
   // The page re-read its list: the definition now has its own specification region, and the box is empty again.
   await expect.poll(() => listed).toBeGreaterThan(before)

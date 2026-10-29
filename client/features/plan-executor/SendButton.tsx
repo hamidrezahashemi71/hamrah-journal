@@ -6,7 +6,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Dialog } from '../../design/index.ts'
+import { Button, Dialog, useToast } from '../../design/index.ts'
 import { CardFormBody } from '../cards/CardFormBody.tsx'
 import { useCardFormSupply } from '../cards/CardFormSupply.ts'
 import type { FieldFocus } from '../cards/kinds/types.ts'
@@ -47,6 +47,8 @@ export function SendButton({ plan }: { plan: Card }) {
  * opens the plan's own form inside this dialog, on that box, with its live rows (item 3). Saving it is an ordinary
  * edit of the card — its history, its draft slot — and the dialog comes back to its rows, judged again. While the form
  * holds an edit, `Esc` and × ask first (UX rule 2) and take him back to the rows, not out.
+ *
+ * A send that fails keeps the dialog open and says why in a toast (D-818); rows that could not be read say so here.
  */
 function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
@@ -58,7 +60,8 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
   const [reads, setReads] = useState(0)
   const [preflight, setPreflight] = useState<Preflight | null>(null)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const say = useToast()
   const untouched = useRef(true)
   const write = useCardWrite({
     accountId: supply.accountId, card, kindId: card.kind, source: undefined, onCancel: () => { setFixing(null) },
@@ -72,14 +75,13 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
 
   useEffect(() => {
     let live = true
-    readPreflight(card.id).then((answer) => { if (live) setPreflight(answer) }, (cause: unknown) => { if (live) setError(cause instanceof Error ? cause.message : String(cause)) })
+    readPreflight(card.id).then((answer) => { if (live) setPreflight(answer) }, (cause: unknown) => { if (live) setLoadError(cause instanceof Error ? cause.message : String(cause)) })
     return () => { live = false }
   }, [card.id, reads])
 
   const redraw = (verdict: SendVerdict | null): void => { if (verdict !== null && preflight !== null) setPreflight({ ...preflight, verdict }) }
   const send = async (): Promise<void> => {
     setBusy(true)
-    setError(null)
     try {
       const outcome = await sendPlan(card.id)
       if ('sent' in outcome) {
@@ -87,7 +89,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
         onClose()
       } else redraw(outcome.refused)
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : String(cause))
+      say({ key: 'executor-send', tone: 'error', text: cause instanceof Error ? cause.message : String(cause) })
     } finally {
       setBusy(false)
     }
@@ -125,7 +127,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
         </div>
       ) : (
         <>
-          {preflight === null && error === null && <p className={styles.muted}>{words.checking}</p>}
+          {preflight === null && loadError === null && <p className={styles.muted}>{words.checking}</p>}
           {preview !== undefined && (
             <dl className={styles.numbers} data-executor-preview>
               {rows.map(([label, value]) => (
@@ -147,7 +149,7 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
           {preflight !== null && !preflight.verdict.sendable && <p className={styles.muted} data-executor-blocked>{words.blocked}</p>}
         </>
       )}
-      {error !== null && <p className={styles.error} role="alert">{error}</p>}
+      {loadError !== null && <p className={styles.error} role="alert">{loadError}</p>}
     </Dialog>
   )
 }

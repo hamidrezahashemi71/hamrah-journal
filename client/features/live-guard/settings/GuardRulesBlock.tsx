@@ -1,16 +1,17 @@
-import { useState, type FormEvent } from 'react'
+import { useState } from 'react'
 
 import type { GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, InfoHint, StepperInput, TextInput } from '../../../design/index.ts'
+import { Field, InfoHint, StepperInput, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { announceRulesChanged, readGuardSettings, saveGuardSettings } from '../api.ts'
 import { LIVE_GUARD_WORDS } from '../locale/index.ts'
 import { SuggestionButtons } from '../../day-context/SuggestionButtons.tsx'
 import { maskClock } from './clockMask.ts'
 import { parseGuardSettings, STEP_OF, textsOf, type Box, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
-import styles from './GuardSettingsForm.module.css'
+import { useDirty, useSettingsBlock, type BlockProps } from '../../settings/CategoryForm.tsx'
+import styles from './GuardRulesBlock.module.css'
 import settings from '../../settings/Settings.module.css'
 
 /**
@@ -28,52 +29,59 @@ import settings from '../../settings/Settings.module.css'
  * fails keeps what he typed (UX rule 4), and the form is its own — saving it never touches the account above.
  *
  * **UX-3:** a count or a percentage has its two step buttons (`STEP_OF`); a clock box writes its own colon
- * (`maskClock`); and a save that went through tells the page (`onSaved`), which closes the panel as the account's own
- * save does — so there is no "Saved." line any more: the panel closing is the answer.
+ * (`maskClock`).
+ *
+ * **UX-6B (D-820):** in Settings → «حساب», under the account's own boxes, and saved by the category's «ذخیره» through
+ * its own route — so its save still never touches the account above, nor the day's or the prop firm's rules below.
  */
-export function GuardSettingsForm({ accountId, onSaved }: { accountId: string; onSaved: () => void }) {
+export function GuardRulesBlock({ account }: BlockProps) {
   const words = useWords(LIVE_GUARD_WORDS).settings
-  const { data, error } = useResource((signal) => readGuardSettings(accountId, signal), [accountId])
+  // The account editor's own part: as its facts, not edited on an archived account (`AccountFactsBlock` says why).
+  const accountId = account === null || account.archived_at !== null ? null : account.id
+  const { data, error } = useResource((signal) => (accountId === null ? Promise.resolve(null) : readGuardSettings(accountId, signal)), [accountId])
+  if (accountId === null) return null
 
   return (
     <section className={styles.section} aria-label={words.title} data-guard-settings>
       <h3 className={styles.title}>{words.title}</h3>
       <p className={styles.intro}>{words.intro}</p>
       {error !== null && <p className={styles.error} role="alert">{words.loadError}</p>}
-      {data !== null && <Loaded key={accountId} accountId={accountId} stored={data} onSaved={onSaved} />}
+      {data !== null && <Loaded key={accountId} accountId={accountId} stored={data} />}
     </section>
   )
 }
 
-function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: GuardSettings; onSaved: () => void }) {
+function Loaded({ accountId, stored }: { accountId: string; stored: GuardSettings }) {
   const words = useWords(LIVE_GUARD_WORDS).settings
   const step = useWords(COMMON_WORDS).step
   const errorText = useErrorText()
   const [texts, setTexts] = useState<GuardSettingsTexts>(() => textsOf(stored))
   const [autoRecord, setAutoRecord] = useState(stored.auto_record === 1)
   const [refused, setRefused] = useState<GuardSettingsRefusals>({})
-  const [state, setState] = useState<{ phase: 'idle' | 'saving' } | { phase: 'failed'; error: string }>({ phase: 'idle' })
+  const { dirty, markSaved } = useDirty({ texts, autoRecord })
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
-    event.preventDefault()
-    const parsed = parseGuardSettings(texts, autoRecord)
-    setRefused(parsed.ok ? {} : parsed.refused)
-    if (!parsed.ok) return void setState({ phase: 'idle' })
-
-    setState({ phase: 'saving' })
-    try {
-      await saveGuardSettings(accountId, parsed.settings)
-      announceRulesChanged() // SURVIVE-1: the budget, the adds and the day end are in «سازگاری قوانین»
-      onSaved()
-    } catch (cause: unknown) {
-      // Nothing is cleared. Whatever was typed is still typed.
-      setState({ phase: 'failed', error: errorText(cause, words.saveError) })
-    }
-  }
+  useSettingsBlock('guard-rules', {
+    dirty,
+    valid: true,
+    save: async () => {
+      const sent = { texts, autoRecord }
+      const parsed = parseGuardSettings(texts, autoRecord)
+      setRefused(parsed.ok ? {} : parsed.refused)
+      if (!parsed.ok) return { state: 'refused' }
+      try {
+        await saveGuardSettings(accountId, parsed.settings)
+        announceRulesChanged() // SURVIVE-1: the budget, the adds and the day end are in «سازگاری قوانین»
+        markSaved(sent)
+        return { state: 'saved' }
+      } catch (cause: unknown) {
+        // Nothing is cleared. Whatever was typed is still typed.
+        return { state: 'failed', reason: errorText(cause, words.saveError) }
+      }
+    },
+  })
 
   const type = (name: Box, text: string): void => {
     setTexts({ ...texts, [name]: text })
-    setState({ phase: 'idle' })
   }
 
   const box = (name: Box, label: string, hint: string, error: string, placeholder: string, mode: 'numeric' | 'decimal' | 'clock') => {
@@ -93,7 +101,7 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
   }
 
   return (
-    <form className={styles.form} onSubmit={(event) => void handleSubmit(event)} noValidate>
+    <div className={styles.form}>
       <div className={styles.grid}>
         {box('noStopSeconds', words.noStop, words.noStopHint, words.noStopError, '60', 'numeric')}
         {box('revengeMinutes', words.revenge, words.revengeHint, words.revengeError, '15', 'numeric')}
@@ -113,18 +121,12 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
       </div>
       <span className={settings.tickRow}>
         <label className={styles.tick}>
-          <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked); setState({ phase: 'idle' }) }} />
+          <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked) }} />
           <span>{words.autoRecord}</span>
         </label>
         <InfoHint text={words.autoRecordHint} />
       </span>
       {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
-      {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}
-      <div className={styles.actions}>
-        <Button variant="secondary" type="submit" disabled={state.phase === 'saving'}>
-          {state.phase === 'saving' ? words.saving : words.save}
-        </Button>
-      </div>
-    </form>
+    </div>
   )
 }

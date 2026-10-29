@@ -77,6 +77,20 @@
   gap: var(--space-2) var(--space-3);
 }
 
+/*
+ * The name takes the room and gives it back, the emoji box needs little (UX-6B): in Settings' pane, beside its nav, the
+ * three still share their line at the app's minimum width — sized by their content, the emoji went under the name.
+ */
+.fields > :nth-child(1) {
+  flex: 1 1 6rem;
+  min-inline-size: 0;
+}
+
+/* Wide enough for «ایموجی (اختیاری)» / "Emoji (optional)" on one line, so its label row is the others' height. */
+.fields > :nth-child(3) {
+  flex: 0 0 7.5rem;
+}
+
 .colour {
   display: inline-flex;
   align-items: center;

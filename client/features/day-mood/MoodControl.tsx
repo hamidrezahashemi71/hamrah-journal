@@ -5,6 +5,7 @@ import { currentMood } from '../../../shared/day-mood/current.ts'
 import { MOOD_NOTE_MAX, MOODS, NOT_ONE_LINE, type DayMoodsView, type Mood } from '../../../shared/schemas/day-mood.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import type { Resource } from '../../app/useResource.ts'
+import { useToast } from '../../design/index.ts'
 import { setDayMood } from './api.ts'
 import { DAY_MOOD_WORDS } from './locale/index.ts'
 import { markAsked, wasAsked } from './moodAsked.ts'
@@ -24,12 +25,13 @@ const oneLine = (text: string): string => text.replace(new RegExp(NOT_ONE_LINE.s
  *   tooltip says: «یادداشت فقط با تغییر حال و هوا ثبت می‌شود»; the box is emptied, so the ignored note cannot ride on
  *   the next mood. The server holds the same rule.
  * - **Only the current day takes one** (the server judges, `refused`): a past day shows its last mood, and no menu.
- * - A failed save says so beside the chip and keeps the note typed (UX rule 4).
+ * - A failed save says so in a toast (D-818) and keeps the note typed (UX rule 4).
  */
 export function MoodControl({ accountId, day, moods }: { accountId: string; day: string; moods: Resource<DayMoodsView> }) {
   const words = useWords(DAY_MOOD_WORDS)
   const [note, setNote] = useState('')
-  const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
+  const [saving, setSaving] = useState(false)
+  const say = useToast()
   const [open, setOpen] = useState(false)
 
   const current = currentMood(moods.data?.rows ?? [])
@@ -57,14 +59,14 @@ export function MoodControl({ accountId, day, moods }: { accountId: string; day:
   async function pick(mood: Mood): Promise<void> {
     // The mood in force: nothing to write, and its note is dropped with it (Q3) — never left to ride on the next mood.
     if (current?.mood === mood) { setNote(''); return }
-    setState('saving')
+    setSaving(true)
     try {
       await setDayMood(accountId, day, { mood, note: oneLine(note) })
       setNote('')
-      setState('idle')
     } catch {
-      setState('failed')
+      say({ key: 'day-mood', tone: 'error', text: words.saveError })
     }
+    setSaving(false)
   }
 
   // Keys typed into the note are the note's: Radix's menu would take a letter as a search and move the focus to an item.
@@ -77,9 +79,8 @@ export function MoodControl({ accountId, day, moods }: { accountId: string; day:
 
   return (
     <span className={styles.mood}>
-      {state === 'failed' && <span className={styles.error} role="alert">{words.saveError}</span>}
       <Menu.Root modal={false} open={open} onOpenChange={setOpen}>
-        <Menu.Trigger className={`${styles.chip} ${tone}`} disabled={state === 'saving'} aria-label={words.chip(name)} title={words.chip(name)} data-mood-chip data-day-mood={current?.mood ?? 'UNSET'}>
+        <Menu.Trigger className={`${styles.chip} ${tone}`} disabled={saving} aria-label={words.chip(name)} title={words.chip(name)} data-mood-chip data-day-mood={current?.mood ?? 'UNSET'}>
           {face}
         </Menu.Trigger>
         <Menu.Portal>

@@ -38,7 +38,3 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
-
-.error {
-  color: var(--loss);
-}

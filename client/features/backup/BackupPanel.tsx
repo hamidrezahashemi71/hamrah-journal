@@ -4,7 +4,7 @@ import { useState } from 'react'
 
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { BackupList } from './BackupList.tsx'
 import { RestoreDialog } from './RestoreDialog.tsx'
@@ -15,7 +15,6 @@ import {
   readStorage,
   takeBackup,
   type BackupList as BackupListData,
-  type BackupOutcome,
   type ReadableBackup,
 } from './api.ts'
 import { takenAtLabel } from './labels.ts'
@@ -27,7 +26,8 @@ const BACKUPS_FOLDER = 'data/backups'
 const DATA_FOLDER = 'data'
 
 /**
- * Backup and restore (SPEC.md §2) — on `#/backups`, a page of its own since UX-3 (D-437); it was a panel on the
+ * Backup and restore (SPEC.md §2) — Settings → «پشتیبان» since UX-6B (D-820; `#/backups` lands there), a page of its own
+ * from UX-3 (D-437); it was a panel on the
  * accounts screen until then.
  *
  * **Since 14d the journal backs itself up** with the first change of each day, and this panel is where
@@ -42,17 +42,15 @@ const DATA_FOLDER = 'data'
  * **Folded by default since UX-1 (item 3, D-364)** — it was the loudest thing on a screen about accounts. The header
  * line stays: the chevron, the title, the last backup with its counts, and "Back up now". Unfolding shows the rest, and
  * restore is still two presses to its dialog (unfold, then the backup's Restore). **A problem is never folded away**:
- * a failed daily backup or a list that could not be read holds it open, and what a press said shows either way.
- * `open` is `BackupsPage`'s: on its own page it arrives unfolded.
+ * a failed daily backup or a list that could not be read holds it open. What a press did is a toast (D-818).
+ * `open` is the Settings block's: in «پشتیبان» it arrives unfolded.
  */
 export function BackupPanel({ onRestored, open: openFromLink = false }: { onRestored: () => void; open?: boolean }) {
   const state = useResource(readBackupState, [])
   const list = useResource(readBackupList, [])
   const storage = useResource(readStorage, [])
   const [saving, setSaving] = useState(false)
-  /** What the last press did — a folder written, or the newest already holding this journal (21C). */
-  const [saved, setSaved] = useState<BackupOutcome | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const [chosen, setChosen] = useState<ReadableBackup | null>(null)
   const [unfolded, setUnfolded] = useState(openFromLink)
   // Folded, the chevron points the way the line runs — `CardShell`'s rule, from the one value `<html dir>` comes from.
@@ -69,12 +67,20 @@ export function BackupPanel({ onRestored, open: openFromLink = false }: { onRest
 
   async function handleBackup(): Promise<void> {
     setSaving(true)
-    setError(null)
     try {
-      setSaved(await takeBackup())
+      // **A press that wrote nothing says so, and says when the copy that already holds it was taken** (21C) — a
+      // success either way: the journal is backed up, which is the thing he pressed the button to find out.
+      const saved = await takeBackup()
+      say({
+        key: 'backup-now',
+        tone: 'success',
+        text: saved.written
+          ? words.saved(saved.result)
+          : words.unchanged(<span className="tabular">{takenAtLabel(saved.latest.created_at, words.takenAt)}</span>),
+      })
       reload()
     } catch (cause: unknown) {
-      setError(errorText(cause, words.writeError))
+      say({ key: 'backup-now', tone: 'error', text: errorText(cause, words.writeError) })
     } finally {
       setSaving(false)
     }
@@ -146,27 +152,6 @@ export function BackupPanel({ onRestored, open: openFromLink = false }: { onRest
       )}
         </Collapsible.Content>
 
-      {/*
-        **A press that wrote nothing says so, and says when the copy that already holds it was taken**
-        (21C). `styles.done` either way: nothing went wrong, and the journal is backed up — which is the
-        thing he pressed the button to find out.
-      */}
-      {saved !== null && (
-        <p className={styles.done} role="status">
-          {saved.written
-            ? words.saved(saved.result)
-            : words.unchanged(
-                <span className="tabular">{takenAtLabel(saved.latest.created_at, words.takenAt)}</span>,
-              )}
-        </p>
-      )}
-
-      {error !== null && (
-        <p className={styles.error} role="alert">
-          {error}
-        </p>
-      )}
-
       {loadError !== null && (
         <p className={styles.error} role="alert">
           {words.checkError} {loadError}{' '}
@@ -184,7 +169,6 @@ export function BackupPanel({ onRestored, open: openFromLink = false }: { onRest
           onCancel={() => { setChosen(null) }}
           onRestored={() => {
             setChosen(null)
-            setSaved(null)
             reload()
             onRestored()
           }}

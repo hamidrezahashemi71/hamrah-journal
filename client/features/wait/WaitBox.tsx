@@ -22,7 +22,7 @@ import styles from './Wait.module.css'
 export function WaitBox({ accountId, live }: { accountId: string; live: boolean }) {
   const words = useWords(WAIT_WORDS)
   const now = useMinuteNow()
-  const { tasks, loadError, error, press } = useWaitList()
+  const { tasks, loadError, press } = useWaitList()
   const [open, setOpen] = useState(() => readWaitOpen(() => window.localStorage))
   const [remind, setRemind] = useState(false)
   const [editing, setEditing] = useState<WaitTask | 'new' | null>(null)
@@ -92,7 +92,6 @@ export function WaitBox({ accountId, live }: { accountId: string; live: boolean 
             )
           })}
         </ol>
-        {error !== null && <p className={styles.note} role="alert">{error}</p>}
         <Button size="sm" variant="ghost" onClick={() => { setEditing('new') }} data-wait-add>{words.add}</Button>
       </div>
       {editing !== null && (

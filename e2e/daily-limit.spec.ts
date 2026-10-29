@@ -1,6 +1,6 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, saveSettings, unfoldAll } from './helpers.ts'
 import { accountOnPage, loss, patchAccount, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -87,28 +87,31 @@ test('a past day under the limit, and an account with no limit, say nothing', as
   await expect(dayPanel(page)).not.toContainText('daily')
 })
 
-test('the limit is set on the account form, empty means none, and it reads back as typed', async ({ page }, testInfo) => {
+test('the limit is set on the account’s own boxes, empty means none, and it reads back as typed', async ({ page }, testInfo) => {
   // Both projects write to one journal; the row is found by a name only this project uses.
   const name = `Daily limit form (${testInfo.project.name})`
   await openADay(page, name)
   const accountId = accountOnPage(page)
 
   await page.getByRole('button', { name: 'Accounts' }).click()
+  // UX-6B (D-820): the row's pencil opens the account in Settings → «حساب», where its one «ذخیره» writes it.
   await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Edit' }).click()
+  await expect(page.locator('[data-settings-pane="account"]')).toBeVisible()
   const box = page.getByLabel('Max loss per day (%)', { exact: true })
   await expect(box, 'a new account has no limit').toHaveValue('')
   await box.fill('2.50')
-  await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(box).toBeHidden()
+  await saveSettings(page, 'account')
+  await expect(page.locator('[data-settings-save]')).toBeDisabled()
 
   const saved = (await (await page.request.get(`/api/accounts/${accountId}`)).json()) as { daily_loss_max_bp: unknown }
   expect(saved.daily_loss_max_bp).toBe(250)
 
+  await page.goto('/#/accounts')
   await page.getByRole('listitem').filter({ hasText: name }).getByRole('button', { name: 'Edit' }).click()
   await expect(box).toHaveValue('2.50')
   await box.fill('')
-  await page.getByRole('button', { name: 'Save changes' }).click()
-  await expect(box).toBeHidden()
+  await saveSettings(page, 'account')
+  await expect(page.locator('[data-settings-save]')).toBeDisabled()
   const cleared = (await (await page.request.get(`/api/accounts/${accountId}`)).json()) as { daily_loss_max_bp: unknown }
   expect(cleared.daily_loss_max_bp).toBeNull()
 })

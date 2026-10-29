@@ -52,8 +52,9 @@ test('each item goes where it says, and marks where you are', async ({ page }) =
   /** The calculator sizes against a journal's balance: off a journal it is offered but not pressable. */
   await expect(sidebar(page).getByRole('button', { name: 'Position size' })).toBeDisabled()
 
+  // UX-6B (D-820): the backups are Settings' «پشتیبان»; the sidebar kept its own way in.
   await sidebar(page).getByRole('link', { name: 'Backup', exact: true }).click()
-  await expect(page).toHaveURL(/#\/backups$/)
+  await expect(page).toHaveURL(/#\/settings\/backup$/)
   await expect(sidebar(page).getByRole('link', { name: 'Backup', exact: true })).toHaveAttribute('aria-current', 'page')
   await expect(page.locator('[data-backup-panel]')).toHaveAttribute('data-backup-panel', 'open')
 

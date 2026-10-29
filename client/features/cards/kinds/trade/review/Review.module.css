@@ -43,8 +43,3 @@
   font-size: var(--text-sm);
   color: var(--text-primary);
 }
-
-.error {
-  font-size: var(--text-xs);
-  color: var(--text-secondary);
-}

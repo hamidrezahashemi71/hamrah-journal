@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
-import { dialogClosed, openADay, pressCardAction, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressCardAction, toastOf, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -84,8 +84,9 @@ test('each of the four copies the number in the row, as a plain number, and the 
     const scale = field === 'volume' ? LOT_SCALE : GOLD_PRICE_SCALE
     expect(parseDecimalToScaled(await readClipboard(page), scale, field), `${field} reads back as the row`).toBe(row[COLUMN[field]])
     await expect(copyButton(page, field), `${field} says it copied`).toHaveAttribute('data-state', 'copied')
-    // Its own message — the previous figure's can still be showing, since each holds for a moment.
-    await expect(copyButton(page, field).locator('..').getByRole('status')).toHaveText('Copied')
+    // One message, said again for each figure: the same toast, refreshed (D-818).
+    await expect(toastOf(page, 'copy-figure')).toHaveCount(1)
+    await expect(toastOf(page, 'copy-figure').locator('[data-toast-text]')).toHaveText('Copied')
     await expect(page.locator('dialog'), `copying ${field} opened nothing`).toHaveCount(0)
   }
 
@@ -156,19 +157,25 @@ test('a copy that fails says so, and the clipboard keeps what it had', async ({ 
     navigator.clipboard.writeText = () => Promise.reject(new Error('refused by the test'))
   })
   await copyButton(page, 'entry').click()
-  const alert = planRow(page).getByRole('alert')
-  await expect(alert).toHaveText('Not copied — the clipboard still holds what was there before.')
+  const alert = toastOf(page, 'copy-figure')
+  await expect(alert).toHaveCount(1)
+  await expect(alert).toHaveAttribute('data-toast-tone', 'error')
+  await expect(alert.locator('[data-toast-text]')).toHaveText('Not copied — the clipboard still holds what was there before.')
   await expect(copyButton(page, 'entry')).toHaveAttribute('data-state', 'failed')
   expect(await readClipboard(page), 'nothing was written').toBe('before')
   await expect(page.locator('dialog')).toHaveCount(0)
 
-  // No clipboard at all — a page opened over plain HTTP from another machine — is the same failure, not a silence.
+  // No clipboard at all — a page opened over plain HTTP from another machine — is the same failure, not a silence. An
+  // error stays until closed, so the first is closed: the toast that follows is the second press's own.
+  await alert.locator('[data-toast-close]').click()
+  await expect(alert).toHaveCount(0)
   await page.evaluate(() => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true })
   })
   await copyButton(page, 'target').click()
   await expect(copyButton(page, 'target')).toHaveAttribute('data-state', 'failed')
-  await expect(planRow(page).getByRole('alert')).toHaveCount(2)
+  await expect(alert).toHaveCount(1)
+  await expect(alert.locator('[data-toast-text]')).toHaveText('Not copied — the clipboard still holds what was there before.')
 })
 
 test('Farsi copies the same string, and so does the light theme', async ({ page }) => {
@@ -185,6 +192,7 @@ test('Farsi copies the same string, and so does the light theme', async ({ page 
   await writeClipboard(page, 'before')
   await entry.click()
   await expect.poll(() => readClipboard(page), 'Latin digits, no grouping, in Farsi too').toBe(EXPECTED.entry)
-  await expect(entry.locator('..').getByRole('status')).toHaveText('کپی شد')
+  await expect(toastOf(page, 'copy-figure')).toHaveCount(1)
+  await expect(toastOf(page, 'copy-figure').locator('[data-toast-text]')).toHaveText('کپی شد')
   await expect(page.locator('dialog')).toHaveCount(0)
 })

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import { SymbolSchema } from '../../../shared/schemas/primitives.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Field, TextInput } from '../../design/index.ts'
+import { Button, Field, TextInput, useToast } from '../../design/index.ts'
 import type { InstrumentsAnswer } from './api.ts'
 import { DefineInstrument } from './DefineInstrument.tsx'
 import { TERMINAL_WORDS } from './locale/index.ts'
@@ -18,6 +18,7 @@ import styles from './DefineInstrument.module.css'
  * once a deal exists; this is the same question (`DefineInstrument`), asked for a symbol he types.
  *
  * Drawn only while the terminal answers: with no terminal there is no login, and the page already says that above.
+ * A definition written is a toast (D-818).
  */
 interface DefineSymbolProps {
   account: InstrumentsAnswer['account']
@@ -32,12 +33,11 @@ export function DefineSymbol({ account, defined, onDefined }: DefineSymbolProps)
   const [text, setText] = useState('')
   const [asked, setAsked] = useState<string | null>(null)
   const [invalid, setInvalid] = useState(false)
-  const [done, setDone] = useState<string | null>(null)
+  const say = useToast()
 
   const ask = (event: FormEvent): void => {
     event.preventDefault()
     const symbol = SymbolSchema.safeParse(text.trim())
-    setDone(null)
     setInvalid(!symbol.success)
     setAsked(symbol.success ? symbol.data : null)
   }
@@ -50,7 +50,7 @@ export function DefineSymbol({ account, defined, onDefined }: DefineSymbolProps)
       ) : (
         <>
           <p className={pageStyles.muted}>{define.account(account.name)}</p>
-          {defined === 0 && asked === null && done === null && <p className={pageStyles.absent} role="status">{define.none}</p>}
+          {defined === 0 && asked === null && <p className={pageStyles.absent} role="status">{define.none}</p>}
           <form className={styles.ask} onSubmit={ask}>
             <Field label={define.symbol} {...(invalid ? { error: define.notASymbol } : {})}>
               {({ id, describedBy, invalid: bad }) => (
@@ -62,11 +62,10 @@ export function DefineSymbol({ account, defined, onDefined }: DefineSymbolProps)
             </Field>
             <Button type="submit" variant="secondary" size="sm" disabled={text.trim() === ''}>{define.read}</Button>
           </form>
-          {done !== null && <p className={pageStyles.muted} role="status">{define.done(done)}</p>}
           {asked !== null && (
             <DefineInstrument
               key={asked} symbol={asked}
-              onDefined={() => { setDone(asked); setAsked(null); setText(''); onDefined() }}
+              onDefined={() => { say({ key: 'define-instrument', tone: 'success', text: define.done(asked) }); setAsked(null); setText(''); onDefined() }}
               onCancel={() => { setAsked(null) }}
             />
           )}

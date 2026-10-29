@@ -97,8 +97,3 @@
   border: 1px solid var(--border-control);
   border-radius: var(--radius-sm);
 }
-
-.error {
-  color: var(--loss);
-  font-size: var(--text-xs);
-}

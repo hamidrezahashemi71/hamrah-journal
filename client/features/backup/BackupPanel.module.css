@@ -92,12 +92,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-.done {
-  margin: 0;
-  font-size: var(--text-sm);
-  color: var(--profit);
-}
-
 .error {
   margin: 0;
   font-size: var(--text-sm);

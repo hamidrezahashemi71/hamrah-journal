@@ -1,0 +1,148 @@
+/*
+ * Settings by category (UX-6B, `UI_DESIGN_SYSTEM.md` §4, D-819): the nav at the inline-start — right in Farsi — and the
+ * pane beside it. Measured on the column, not the window (D-625's rule): where the column is too narrow for both, the
+ * nav stacks above the pane and its items wrap into a line.
+ */
+.page {
+  min-block-size: 100vh;
+  container-type: inline-size;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 9.5rem minmax(0, 1fr);
+  align-items: start;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3);
+  border-inline-end: 1px solid var(--border);
+}
+
+.search {
+  inline-size: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--text-sm);
+}
+
+.search:hover {
+  border-color: var(--border-control-hover);
+}
+
+.items {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.item:hover {
+  background: var(--bg-hover);
+  color: var(--text-primary);
+}
+
+/* Where he is: a ground step and the heavier weight, with `aria-current` — never the colour alone. */
+.item[aria-current='page'] {
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-weight: var(--weight-medium);
+}
+
+/* A search with no match here: quieter, still readable, still pressable. */
+.item[data-dim] {
+  color: var(--text-faint);
+  font-weight: var(--weight-regular);
+}
+
+.empty {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-xs);
+}
+
+.pane {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-inline-size: 0;
+  padding: var(--space-4);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+}
+
+.intro {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.blocks {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.block {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  border-radius: var(--radius);
+}
+
+/* A search match: a hairline at the controls' 3:1 around the block that holds it. */
+.block[data-match] {
+  outline: 1px solid var(--border-control);
+  outline-offset: var(--space-1);
+}
+
+/* The category's one «ذخیره»: stuck to the foot of the window while the pane scrolls, so it is never out of reach. */
+.footer {
+  position: sticky;
+  inset-block-end: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--border);
+  background: var(--bg-page);
+}
+
+@container (max-width: 34rem) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nav {
+    border-inline-end: 0;
+    border-block-end: 1px solid var(--border);
+  }
+
+  .items {
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+}

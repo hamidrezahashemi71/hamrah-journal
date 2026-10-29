@@ -4,7 +4,6 @@ import { localDay } from '../../shared/time.ts'
 import { listAccounts } from '../features/accounts/api.ts'
 import { AccountsPage } from '../features/accounts/AccountsPage.tsx'
 import { ArchivedPage } from '../features/accounts/ArchivedPage.tsx'
-import { BackupsPage } from '../features/backup/BackupsPage.tsx'
 import { CalculatorRequests } from '../features/calculator/calculatorRequests.ts'
 import { CardClipboardContext, useCardClipboardState } from '../features/cards/copy/cardClipboard.ts'
 import { DayRulesProvider } from '../features/day-rules/DayRulesProvider.tsx'
@@ -12,7 +11,7 @@ import { MoodGateBanner } from '../features/day-rules/MoodGateBanner.tsx'
 import { MonthPage } from '../features/journal/MonthPage.tsx'
 import { RemindersProvider } from '../features/reminders/RemindersProvider.tsx'
 import { SettingsListsProvider } from '../features/settings/SettingsListsProvider.tsx'
-import { SettingsPage } from '../features/settings/SettingsPage.tsx'
+import { SettingsCategories } from '../features/settings/SettingsCategories.tsx'
 import { monthOf } from '../features/journal/month.ts'
 import { TerminalPage } from '../features/terminal/TerminalPage.tsx'
 import { SIM_WORDS } from '../features/sim/locale/index.ts'
@@ -20,7 +19,7 @@ import { isSim } from '../features/sim/simClock.ts'
 import { TransportBar } from '../features/sim/TransportBar.tsx'
 import { SimShell } from '../features/sim-switch/SimShell.tsx'
 import { SimEngineContext, useSimEngineState } from '../features/sim-switch/useSimEngine.ts'
-import { Button, Toolbar, ToolbarEndContext } from '../design/index.ts'
+import { Button, ToastProvider, Toolbar, ToolbarEndContext } from '../design/index.ts'
 import { COMMON_WORDS } from '../design/locale/index.ts'
 import { APP_WORDS } from './locale/index.ts'
 import { useWords } from './locale/useWords.ts'
@@ -44,7 +43,8 @@ const PREFERENCES = <Preferences />
  * The simulator's own page — the one framed inside it — is a journal and nothing more, so it gets no switch.
  */
 export function App() {
-  return isSim() ? <Journal /> : <WindowWithSimulator />
+  // One toast stack for the window (UX-6B, D-818) — the simulator's band included.
+  return <ToastProvider>{isSim() ? <Journal /> : <WindowWithSimulator />}</ToastProvider>
 }
 
 function WindowWithSimulator() {
@@ -58,7 +58,8 @@ function WindowWithSimulator() {
 }
 
 /**
- * The whole app is a handful of routes (`#/terminal` since day 16, `#/backups` since UX-3, `#/settings` since SET-1). Rendering is a plain match on the parsed route — no route
+ * The whole app is a handful of routes (`#/terminal` since day 16, `#/settings` since SET-1 — by category, backups among
+ * them, since UX-6B). Rendering is a plain match on the parsed route — no route
  * table, no nested layouts, because there is nothing here that needs them.
  */
 function Journal() {
@@ -169,10 +170,8 @@ function Journal() {
           <TerminalPage />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
-        ) : route.name === 'backups' ? (
-          <BackupsPage onRestored={() => { setRestores((count) => count + 1) }} />
         ) : route.name === 'settings' ? (
-          <SettingsPage />
+          <SettingsCategories category={route.category} accountId={route.accountId} onRestored={() => { setRestores((count) => count + 1) }} />
         ) : route.name === 'unknown' ? (
           <div className={styles.page}>
             <Toolbar title={words.notFound.title} />

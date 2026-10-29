@@ -1,0 +1,75 @@
+/*
+ * The toast stack (UX-6B, D-818): the bottom inline-end corner — bottom-left in Farsi, bottom-right in English — by
+ * logical insets only. Newest last, so it sits nearest the corner. The stack lets clicks through between toasts.
+ */
+.viewport {
+  position: fixed;
+  inset-inline-end: var(--space-4);
+  inset-block-end: var(--space-4);
+  z-index: 200;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-2);
+  max-inline-size: min(24rem, calc(100vw - var(--space-8)));
+  pointer-events: none;
+}
+
+.toast {
+  pointer-events: auto;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-sm);
+  line-height: var(--leading-body);
+  animation: toast-in var(--motion) var(--ease-out);
+}
+
+/* Glyph and words, never colour alone (law 1): the ✖ says "failed" in grey too. */
+.glyph {
+  color: var(--text-secondary);
+  line-height: var(--leading-body);
+}
+
+.error .glyph {
+  color: var(--loss);
+}
+
+.text {
+  flex: 1;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.close:hover {
+  background: var(--bg-raised-hover);
+  color: var(--text-primary);
+}
+
+/* Under `prefers-reduced-motion` `--motion` is 0: it appears without moving. */
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    translate: 0 var(--space-2);
+  }
+}

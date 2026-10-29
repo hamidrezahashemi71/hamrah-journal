@@ -9,7 +9,8 @@ import { ROOT } from '../../shared/source-files.ts'
  * **`UI_DESIGN_SYSTEM.md` and the shelf say the same thing** (DS-1, D-817). §3 lists exactly what `client/design/index.ts`
  * exports from a component file — an undocumented shared component is red, and so is a documented one that is gone.
  * §4's patterns name sources that exist; §5's specified components name files that do **not** exist yet, so the day
- * UX-6B builds `Toast.tsx` the doc has to move it to §3 in the same diff.
+ * one is built the doc has to move it to §3 (or §4) in the same diff — as UX-6B did with the Toast and the Settings
+ * category page.
  *
  * Read from the doc's own fixed lines — `Source: \`path\` · Exports: \`A\`, \`B\`` and `Planned: \`path\`` — so prose
  * mentioning a name is never mistaken for an entry.
@@ -85,9 +86,15 @@ describe('§4 patterns and §5 specified components', () => {
     expect(paths.filter((path) => !existsSync(join(ROOT, path)))).toEqual([])
   })
 
-  it('every specified component is still unbuilt — once built, it belongs in §3', () => {
+  it('every specified component is still unbuilt — once built, it belongs in §3 or §4', () => {
     const planned = [...section(DOC, 5).matchAll(/^Planned: `([^`]+)`/gm)].map((match) => match[1] ?? '')
-    expect(planned).toEqual(['client/design/Toast.tsx', 'client/features/settings/SettingsCategories.tsx'])
     expect(planned.filter((path) => existsSync(join(ROOT, path)))).toEqual([])
+  })
+
+  /** DS-1 specified these two; UX-6B built them (D-818, D-819), and their status moved with them. */
+  it('the Toast is on the shelf and the Settings category page is a pattern — built, no longer specified', () => {
+    expect(sourcesIn(section(DOC, 3)).find((entry) => entry.paths.includes('client/design/Toast.tsx'))?.exports).toEqual(['ToastProvider', 'useToast'])
+    expect(sourcesIn(section(DOC, 4)).flatMap((entry) => entry.paths)).toContain('client/features/settings/SettingsCategories.tsx')
+    expect(section(DOC, 5)).not.toMatch(/Toast\.tsx|SettingsCategories\.tsx/)
   })
 })

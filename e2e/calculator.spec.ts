@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
-import { blur, dialogClosed, discardPrompt, openADay, unfoldAll } from './helpers.ts'
+import { blur, dialogClosed, discardPrompt, openADay, toastOf, unfoldAll } from './helpers.ts'
 import { openPlansOf } from './journal-api.ts'
 
 /**
@@ -351,7 +351,9 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await form.getByRole('button', { name: 'Add Plan' }).click()
   await expect(form).toHaveCount(0)
   await expect(cards).toHaveCount(1)
-  await expect(calculator.locator('[data-calculator="plan-saved"]')).toBeVisible()
+  await expect(toastOf(page, 'calculator-plan')).toHaveCount(1)
+  await expect(toastOf(page, 'calculator-plan')).toBeVisible()
+  await expect(toastOf(page, 'calculator-plan')).toContainText('Plan saved. You can compute another scenario.')
 
   // --- The second scenario, from the same sitting: a sell above. The form offers the first plan as its alternative.
   await pick(page, 'Direction', 'SHORT')

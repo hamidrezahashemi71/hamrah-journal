@@ -5,7 +5,7 @@ import { getCardKind, kindDrawnFrom, kindRecordedFrom, kindSettledBy } from '../
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Dialog } from '../../../design/index.ts'
+import { Button, Dialog, useToast } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { shortDayLabel } from '../../journal/month.ts'
 import { useDateVeil } from '../../sim/dateVeil.ts'
@@ -41,8 +41,8 @@ interface PermanentDeleteDialogProps {
   onCancel: () => void
   onDeleted: () => void
   /**
-   * Something was destroyed, but not all of it. The list must be re-read even though this dialog stays open with
-   * its error: the cards that did go are gone, and rows offering to restore them would be a lie.
+   * Something was destroyed, but not all of it. The list must be re-read even though this dialog stays open, its
+   * error a toast: the cards that did go are gone, and rows offering to restore them would be a lie.
    */
   onPartlyDeleted?: () => void
 }
@@ -56,7 +56,7 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
     [ids],
   )
   const [deleting, setDeleting] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
 
   const kindLabel = useWords(getCardKindUi(card.kind).words).label
   const words = useWords(DELETION_WORDS).permanent
@@ -68,11 +68,10 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
 
   /**
    * One card at a time, each on its own terms: a card that refuses does not spare the rest, which he also chose.
-   * The first refusal is what the dialog reports — it stays open, so nothing is lost silently.
+   * The first refusal is what the toast reports (D-818) — the dialog stays open, so nothing is lost silently.
    */
   async function handleDelete(): Promise<void> {
     setDeleting(true)
-    setError(null)
     let failure: unknown = null
     let destroyed = 0
     for (const each of cards) {
@@ -88,7 +87,7 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
       return
     }
     if (destroyed > 0) onPartlyDeleted?.()
-    setError(errorText(failure, words.error))
+    say({ key: 'card-destroy', tone: 'error', text: errorText(failure, words.error) })
     setDeleting(false)
   }
 
@@ -133,12 +132,6 @@ export function PermanentDeleteDialog({ cards, onCancel, onDeleted, onPartlyDele
           <Button variant="ghost" size="sm" onClick={loss.reload}>
             {common.tryAgain}
           </Button>
-        </p>
-      )}
-
-      {error !== null && (
-        <p className={styles.warning} role="alert">
-          {error}
         </p>
       )}
     </Dialog>

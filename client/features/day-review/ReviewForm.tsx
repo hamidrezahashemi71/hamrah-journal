@@ -2,7 +2,7 @@ import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
 import type { DayReviewAnswers } from '../../../shared/schemas/day-review.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Field, Select, TextInput } from '../../design/index.ts'
+import { Button, Field, Select, TextInput, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import { answersOf, charactersLeft, draftKey, forgetDraft, readDraft, writeDraft, type ReviewTexts } from './reviewDraft.ts'
@@ -29,7 +29,7 @@ interface ReviewFormProps {
  * and whichever language he types (`dir="auto"`).
  *
  * - **Nothing is lost** (UX rule 4): the text is kept in this browser as he types and comes back after a reload; a
- *   save that fails leaves it on screen with the reason. The draft is forgotten only once the save has succeeded.
+ *   save that fails leaves it on screen, the reason in a toast (D-818). The draft is forgotten only once the save has succeeded.
  * - **Nothing is written until he saves**: this form holds no row. «بستن» closes it and keeps the draft.
  * - `Ctrl+Enter` saves, as on a card.
  */
@@ -39,7 +39,7 @@ export function ReviewForm({ accountId, day, opened, submitLabel, children, onSa
   const key = draftKey(accountId, day)
   const [texts, setTexts] = useState<ReviewTexts>(() => readDraft(storage, key) ?? opened)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const say = useToast()
   const answers = answersOf(texts)
 
   const type = (field: keyof ReviewTexts, text: string): void => {
@@ -50,12 +50,11 @@ export function ReviewForm({ accountId, day, opened, submitLabel, children, onSa
   const save = async (): Promise<void> => {
     if (answers === null || busy) return
     setBusy(true)
-    setError(null)
     try {
       await onSave(answers)
       forgetDraft(storage, key)
     } catch (cause: unknown) {
-      setError(cause instanceof Error && cause.message !== '' ? `${words.failed} ${cause.message}` : words.failed)
+      say({ key: 'day-review', tone: 'error', text: cause instanceof Error && cause.message !== '' ? `${words.failed} ${cause.message}` : words.failed })
       setBusy(false)
     }
   }
@@ -91,7 +90,6 @@ export function ReviewForm({ accountId, day, opened, submitLabel, children, onSa
           </Select>
         )}
       </Field>
-      {error !== null && <p className={styles.error} role="alert">{error}</p>}
       <div className={styles.buttons}>
         <Button variant="primary" disabled={answers === null || busy} onClick={() => { void save() }}>{submitLabel}</Button>
         <Button variant="secondary" disabled={busy} onClick={onCancel}>{common.close}</Button>

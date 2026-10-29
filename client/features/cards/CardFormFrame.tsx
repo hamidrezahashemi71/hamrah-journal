@@ -5,7 +5,7 @@ import type { CardKindDefinition } from '../../../shared/card-kinds/types.ts'
 import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { CardWhenFields } from './CardWhenFields.tsx'
 import { DraftNotice } from './DraftNotice.tsx'
@@ -37,7 +37,7 @@ import styles from './CardFormFrame.module.css'
  *
  * 1. **The instant keeps its offset.** A date field and a time field, reassembled by
  *    `composeOccurredAt` — never a `datetime-local`, whose value has no offset at all (D-044).
- * 2. **A failed save keeps the text on screen** (UX rule 4). The error is displayed and nothing
+ * 2. **A failed save keeps the text on screen** (UX rule 4). The error is a toast (D-818) and nothing
  *    is cleared, so a 400 costs a correction rather than the whole entry — and that now covers
  *    the pasted screenshots too, which are the expensive thing to lose.
  * 3. **Images are gated on `definition.hasImages`, here and nowhere else on the write side**
@@ -110,6 +110,7 @@ export function CardFormFrame({
   const words = useWords(CARDS_WORDS)
   const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
+  const say = useToast()
   const kindLabel = useKindLabel()
   /**
    * **When this card happened, and which tab it is filed under** — `useWhenFields`, which owns both and
@@ -118,7 +119,6 @@ export function CardFormFrame({
   const when = useWhenFields(card, initialDay)
 
   const [timeError, setTimeError] = useState<string | null>(null)
-  const [submitError, setSubmitError] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   /**
    * **One save at a time, decided synchronously** (11d, D-135). `saving` disables the button, but a
@@ -177,7 +177,6 @@ export function CardFormFrame({
   async function handleSubmit(event: FormEvent<HTMLFormElement>): Promise<void> {
     event.preventDefault()
     if (inFlight.current) return
-    setSubmitError(null)
     setTimeError(null)
 
     const payload = buildPayload()
@@ -224,7 +223,7 @@ export function CardFormFrame({
       draft.clear()
     } catch (cause: unknown) {
       // Nothing is cleared: what was typed and pasted stays, beside the server's own message (D-025).
-      setSubmitError(errorText(cause, words.form.saveError))
+      say({ key: 'card-save', tone: 'error', text: errorText(cause, words.form.saveError) })
       return
     } finally {
       inFlight.current = false
@@ -362,12 +361,6 @@ export function CardFormFrame({
       {formError !== undefined && (
         <p className={styles.error} role="alert">
           {formError}
-        </p>
-      )}
-
-      {submitError !== null && (
-        <p className={styles.error} role="alert">
-          {submitError}
         </p>
       )}
 

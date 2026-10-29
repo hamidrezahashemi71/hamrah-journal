@@ -18,9 +18,6 @@ const en = {
   repeat: 'Same alert again after (minutes)',
   repeatHint: 'The same alert for the same position — or the account — goes to Telegram once in this time, unless its figure changed. Level 3 always goes. 0 sends every one.',
   repeatError: 'Enter a whole number of minutes from 0 to 1440, like 30.',
-  save: 'Save',
-  saving: 'Saving…',
-  saved: 'Saved.',
   saveError: 'Not saved.',
   loadError: 'These settings could not be read.',
 }

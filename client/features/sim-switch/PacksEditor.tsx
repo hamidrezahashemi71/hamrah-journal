@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 
 import type { SimPacks } from '../../../shared/sim/packs.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
+import settings from '../settings/Settings.module.css'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { readSimDays, readSimPacks, saveSimPacks } from './api.ts'
 import { MonthGrid } from './MonthGrid.tsx'
@@ -16,33 +17,42 @@ import styles from './SimShell.module.css'
  * JSON for him). Each pack: its days, each with ×, and «+ روز», which opens the bar file's own month — only a day the
  * file holds can be added. Every press is saved at once; a save the server refuses says why, and the list on screen
  * stays as he made it (UX rule 4). `packs.json` is the storage alone. No pack is created, renamed or removed here (D-755).
+ *
+ * In Settings → «شبیه‌ساز» since UX-6B (D-820). What a press did is a toast (D-818); a file that could not be read is said
+ * here, because it stays so until fixed.
  */
 export function PacksEditor() {
   const words = useWords(SIM_SWITCH_WORDS)
   const [packs, setPacks] = useState<SimPacks | null>(null)
   const [days, setDays] = useState<readonly string[] | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
-  const [said, setSaid] = useState<string | null>(null)
+  const say = useToast()
+  const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let live = true
-    readSimPacks().then((read) => { if (live) { setPacks(read.packs); setSaid(read.error) } }, () => undefined)
+    readSimPacks().then((read) => { if (live) { setPacks(read.packs); setLoadError(read.error) } }, () => undefined)
     readSimDays().then((read) => { if (live) setDays(read.days) }, () => undefined)
     return () => { live = false }
   }, [])
 
   const save = (next: SimPacks): void => {
     setPacks(next)
-    setSaid(null) // the line speaks of this save, never of the one before it
     setBusy(true)
     saveSimPacks(packsText(next))
-      .then((read) => { setSaid(read.error ?? words.form.packsSaved) }, (cause: unknown) => { setSaid(cause instanceof Error ? cause.message : String(cause)) })
+      .then(
+        (read) => {
+          setLoadError(null)
+          say(read.error === null ? { key: 'sim-packs', tone: 'success', text: words.form.packsSaved } : { key: 'sim-packs', tone: 'error', text: read.error })
+        },
+        (cause: unknown) => { say({ key: 'sim-packs', tone: 'error', text: cause instanceof Error ? cause.message : String(cause) }) },
+      )
       .finally(() => { setBusy(false) })
   }
 
   return (
-    <div className={styles.row} data-sim-packs>
+    <section className={`${settings.section} ${styles.row}`} data-sim-packs>
       <span className={picker.label}>{words.form.packs}</span>
       <span className={styles.note}>{words.form.packsHint}</span>
       {packs?.packs.map((pack) => (
@@ -67,7 +77,7 @@ export function PacksEditor() {
           ) : null}
         </div>
       ))}
-      {said === null ? null : <span className={styles.note} role="status" dir="auto">{said}</span>}
-    </div>
+      {loadError === null ? null : <span className={settings.error} role="alert" dir="auto">{loadError}</span>}
+    </section>
   )
 }
