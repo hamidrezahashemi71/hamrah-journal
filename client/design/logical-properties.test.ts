@@ -4,6 +4,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import { filesUnder, ROOT } from '../../shared/source-files.ts'
+import { isLintAllowlisted } from './token-sheet.ts'
 
 /**
  * **Every stylesheet is written in logical properties** — `PHASE3_LOCALIZATION_AND_UI_SPEC.md` §5, the
@@ -155,7 +156,14 @@ export function findPhysical(path: string, css: string): Finding[] {
 }
 
 describe('every stylesheet is written in logical properties', () => {
-  const sheets = filesUnder('client', ['.css'])
+  // Chart internals are LTR in both locales by rule, so their `left` is a real left (DS-1, D-817) — the shared list.
+  const sheets = filesUnder('client', ['.css']).filter((path) => !isLintAllowlisted(path))
+
+  it('steps aside for a chart, and for nothing beside it', () => {
+    expect(isLintAllowlisted('client/features/stats/charts/Equity.module.css')).toBe(true)
+    expect(isLintAllowlisted('client/features/stats/Stats.module.css')).toBe(false)
+    expect(isLintAllowlisted('client/features/chartsish/Box.module.css')).toBe(false)
+  })
 
   it('finds no physical direction in client/', () => {
     const findings = sheets.flatMap((path) => findPhysical(path, readFileSync(join(ROOT, path), 'utf8')))

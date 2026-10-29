@@ -125,7 +125,7 @@
     inset: 0;
     z-index: 3;
     /* The modal's own dimming (`Dialog.module.css`): what is behind is set aside the same way. */
-    background: rgb(10 9 7 / 70%);
+    background: var(--backdrop);
   }
 
   .toggle {

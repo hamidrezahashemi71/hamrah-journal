@@ -25,6 +25,16 @@ export interface TokenSheet {
 
 export type ThemeName = 'dark' | 'light'
 
+/**
+ * **Where the two CSS lints step aside** (DS-1, D-817) — `palette-use.test.ts` (raw colour) and
+ * `logical-properties.test.ts` (physical left/right) both read it, so the exemption is one list. Chart internals are
+ * LTR in both locales by rule (`UI_DESIGN_SYSTEM.md` §6) and draw series in their own colours; fonts are files, not
+ * styling. Here rather than in a module of its own: two test files share it, and a test file cannot import another.
+ */
+export const CSS_LINT_ALLOWLIST: readonly RegExp[] = [/(?:^|\/)charts\//, /^client\/design\/fonts\//]
+
+export const isLintAllowlisted = (path: string): boolean => CSS_LINT_ALLOWLIST.some((pattern) => pattern.test(path))
+
 const LIGHT_SELECTOR = /^:root\[data-theme=(["'])light\1\]$/
 const HEX = /^#[0-9a-f]{6}$/i
 

@@ -213,6 +213,9 @@
      is mixed from the page, so it darkens on dark and lightens on light with nothing to keep in step. */
   --bg-media: var(--bg-rail);
   --scrim: color-mix(in srgb, var(--bg-page) 82%, transparent);
+  /* What dims the page behind a modal and the narrow sidebar (DS-1, D-817): the literal both stylesheets wrote, moved
+     here unchanged — the same on both themes, as it was. Whether paper should dim lighter is an owner decision row. */
+  --backdrop: rgb(10 9 7 / 70%);
 
   /* The rule under today's tab — the only thing marking today, so it answers to the 3:1 non-text rule. */
   --today-mark: var(--text-faint);

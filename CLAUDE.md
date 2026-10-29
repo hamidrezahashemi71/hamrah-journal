@@ -4,8 +4,8 @@ A **local-only, single-user** trading journal for Hamidreza. It replaces a Teleg
 Its job: make writing a daily journal fast enough that he actually does it — and keep the codebase
 cheap to change for years afterwards.
 
-Read `SPEC.md` and `ARCHITECTURE.md` before writing any code. Where this file disagrees with
-`SPEC.md`, `SPEC.md` wins.
+Read `SPEC.md` and `ARCHITECTURE.md` before writing any code — and **`UI_DESIGN_SYSTEM.md` before any session that
+touches `client/`** (binding: tokens, components, patterns; DS-1). Where this file disagrees with `SPEC.md`, `SPEC.md` wins.
 
 ---
 
