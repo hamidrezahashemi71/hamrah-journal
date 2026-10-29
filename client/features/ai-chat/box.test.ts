@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { MORNING_MARK } from '../../../shared/ai/morning.ts'
 import type { AiToday } from '../../../shared/ai/wire.ts'
-import { answerOf, boxView, planSeedOf, serverOlderThanPage, tokens } from './box.ts'
+import { answerOf, boxView, morningRefusalText, morningSymbolBefore, planSeedOf, serverOlderThanPage, tokens, zoneSeedOf } from './box.ts'
+import fa from './locale/fa.ts'
 import { createSseReader } from './sse.ts'
 
 /**
@@ -15,6 +17,7 @@ const today = (changed: Partial<AiToday> = {}): AiToday => ({
   meter: { used: 0, budget: 50_000 },
   key: KEY,
   thread: [],
+  morning: null,
   ...changed,
 })
 const LABELS = { trigger: 'شرط ورود', invalidation: 'ابطال' }
@@ -73,5 +76,32 @@ describe('a server older than the page (AI-1B item 00)', () => {
     expect(serverOlderThanPage(A, A)).toBe(false)
     expect(serverOlderThanPage(null, B)).toBe(false)
     expect(serverOlderThanPage(A, null)).toBe(false)
+  })
+})
+
+describe('the morning card in the box (AI-1B)', () => {
+  const ZONE = { source: 'PREV_DAY_HIGH' as const, level: '4062.25', low: '4062.15', high: '4062.25' }
+  const ANALYSIS = '00000000-0000-4000-8000-0000000000a1'
+
+  it('seeds «ساخت #plan» with the zone’s level as the entry — side, stop and target left to him', () => {
+    expect(zoneSeedOf(ZONE, 'XAUUSD', 100, ANALYSIS, 'سقف دیروز')).toEqual({
+      symbol: 'XAUUSD', entry_price_scaled: 406_225, body: 'سقف دیروز: 4062.25 (4062.15–4062.25)', analysis_card_id: ANALYSIS,
+    })
+    expect(zoneSeedOf({ ...ZONE, level: '4062.255' }, 'XAUUSD', 100, ANALYSIS, 'x')).toBeNull()
+  })
+
+  it('knows a morning answer by the question row before it, and only that one', () => {
+    const thread = [
+      { role: 'USER' as const, body: `${MORNING_MARK} XAUUSD` }, { role: 'AI' as const, body: '…' },
+      { role: 'USER' as const, body: 'کارت صبح؟' }, { role: 'AI' as const, body: '…' },
+    ]
+    expect(thread.map((_, index) => morningSymbolBefore(thread, index))).toEqual([null, 'XAUUSD', null, null])
+  })
+
+  it('says why a card was not made: the gate’s words for the gate, its own for the rest', () => {
+    const words = { reasons: fa.reasons, morning: fa.morning }
+    expect(morningRefusalText({ reason: 'POSITION', figure: null }, words)).toBe(fa.reasons.POSITION)
+    expect(morningRefusalText({ reason: 'BUDGET_SHORT', figure: null }, words)).toBe('بودجهٔ امروز برای کارت صبح کافی نیست')
+    expect(morningRefusalText({ reason: 'INVENTED', figure: '4061.00' }, words)).toBe('کارت صبح رد شد: 4061.00 در داده‌ها نیست')
   })
 })

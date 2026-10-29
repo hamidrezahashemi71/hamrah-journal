@@ -4,10 +4,12 @@ import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 
 import { AI_KEY_WRITE_FAILED, AiKeyInputSchema } from '../../shared/ai/key.ts'
-import { AiQuestionSchema, type AiStreamEvent } from '../../shared/ai/wire.ts'
+import { AiQuestionSchema, type AiStreamEvent, type MorningOutcome, type MorningRefusal } from '../../shared/ai/wire.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import { localDay } from '../../shared/time.ts'
+import { makeMorningCard, type MorningDeps } from '../ai/morning.ts'
 import { saveAnswerAsAnalysis } from '../ai/save.ts'
+import { NO_BARS } from '../terminal/bars-source.ts'
 import { aiToday, createAiAsker, keyStatusOf, type AiDeps } from '../ai/service.ts'
 import { latestRevisionId } from '../repository/card-revisions.ts'
 import { getAccount } from '../repository/accounts.ts'
@@ -22,14 +24,27 @@ const notFound = { error: 'not found' } as const
 const id = zValidator('param', z.strictObject({ id: IdSchema }))
 
 export function aiRoutes(deps: AiDeps) {
-  const ask = createAiAsker(deps)
+  // One lock and one set of notes for the questions, «کارت صبح» and — when the live guard passes its own — the pass.
+  const shared: MorningDeps = { ...deps, bars: deps.bars ?? NO_BARS, busy: deps.busy ?? new Set<string>(), notes: deps.notes ?? new Map<string, MorningRefusal>() }
+  const ask = createAiAsker(shared)
 
   return new Hono()
     /** The box's state for today: the gate's verdict, the meter, the key's status and the day's conversation. */
     .get('/accounts/:id/today', id, (c) => {
       const account = getAccount(deps.db, c.req.valid('param').id)
       if (account === null) return c.json(notFound, 404)
-      return c.json(aiToday(deps, account))
+      return c.json(aiToday(shared, account))
+    })
+
+    /**
+     * «کارت صبح» — today's morning card on his press (AI-1B): the pass's own steps, budget and gate. A second press
+     * adds a second card; the first stays. The answer is the card, or the one line saying why there is none.
+     */
+    .post('/accounts/:id/morning', id, async (c) => {
+      const account = getAccount(deps.db, c.req.valid('param').id)
+      if (account === null) return c.json(notFound, 404)
+      const outcome: MorningOutcome = await makeMorningCard(shared, account)
+      return c.json(outcome, outcome.state === 'made' ? 201 : 200)
     })
 
     /**

@@ -12,6 +12,7 @@ import { isPlan } from '../domain/day-review/input.ts'
 import { headerCallDay } from '../http/account-broker-day.ts'
 import { readDayExport } from '../http/day-export.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
+import type { BarsSource } from '../terminal/bars-source.ts'
 import { addAiMessage, aiThreadFor, alertQuestionSince, getAiThread, listAiMessages, tokensUsed } from '../repository/ai-threads.ts'
 import { getCard } from '../repository/cards.ts'
 import { getDayEnd } from '../repository/day-ends.ts'
@@ -20,6 +21,7 @@ import { latestFiredCardAlert } from '../repository/price-alerts.ts'
 import type { AiBlock, AiClient, AiTurn } from './client.ts'
 import { systemPromptFor } from './contract.ts'
 import type { AiKeyStore } from './key-store.ts'
+import { morningNoteOf, type MorningNotes } from './morning-notes.ts'
 
 /**
  * **«گفت‌وگو», server side** (AI-1A, D-795…D-802) — the only code that holds the key. Reads the gate's facts, builds the
@@ -47,6 +49,14 @@ export interface AiDeps {
   /** The simulator's journal: the box is off, nothing is ever spent on a replayed day (D-803). */
   readonly sim: boolean
   readonly calendar?: CalendarSource | undefined
+  /** The morning card's (AI-1B): MetaTrader's M1 bars; absent, no morning card is made. */
+  readonly bars?: BarsSource | undefined
+  /** The daily backup's hook, for the morning card the pass writes by itself — as the guard's own cards (5L-B). */
+  readonly afterWrite?: (() => void) | undefined
+  /** One question at a time per account — shared by «گفت‌وگو» and the morning card, so the two never spend at once. */
+  readonly busy?: Set<string> | undefined
+  /** The morning card's last refusal per account and day (`morning-notes.ts`), for the box's one line. */
+  readonly notes?: MorningNotes | undefined
 }
 
 export function keyStatusOf(keys: AiKeyStore, today: string): AiKeyStatus {
@@ -73,7 +83,8 @@ interface Judged {
   readonly alertPlan: { readonly plan: Card; readonly firedAt: string } | null
 }
 
-function judge(deps: AiDeps, account: Account, at: Date, day: string): Judged {
+/** The gate's facts for this account at `at`, judged — the box's state, a question's first step and the morning card's. */
+export function judge(deps: AiDeps, account: Account, at: Date, day: string): Judged {
   const settings = getGuardSettings(deps.db, account.id)
   const key = keyStatusOf(deps.keys, localDay(at))
   const meter = { used: tokensUsed(deps.db, account.id, day), budget: settings.ai_daily_budget_tokens }
@@ -101,10 +112,10 @@ function judge(deps: AiDeps, account: Account, at: Date, day: string): Judged {
 export function aiToday(deps: AiDeps, account: Account): AiToday {
   const at = deps.now()
   const day = headerCallDay(deps.db, account, at)
-  if (day === null) return { day: null, verdict: { open: false, reason: 'OUTSIDE_GATES' }, meter: { used: 0, budget: getGuardSettings(deps.db, account.id).ai_daily_budget_tokens }, key: keyStatusOf(deps.keys, localDay(at)), thread: [] }
+  if (day === null) return { day: null, verdict: { open: false, reason: 'OUTSIDE_GATES' }, meter: { used: 0, budget: getGuardSettings(deps.db, account.id).ai_daily_budget_tokens }, key: keyStatusOf(deps.keys, localDay(at)), thread: [], morning: null }
   const judged = judge(deps, account, at, day)
   const thread = getAiThread(deps.db, account.id, day)
-  return { day, verdict: judged.verdict, meter: judged.meter, key: judged.key, thread: thread === null ? [] : listAiMessages(deps.db, thread.id) }
+  return { day, verdict: judged.verdict, meter: judged.meter, key: judged.key, thread: thread === null ? [] : listAiMessages(deps.db, thread.id), morning: morningNoteOf(deps.notes, account.id, day) }
 }
 
 /** The day's earlier questions and answered answers, as turns. A failed answer is left out; its question stays. */
@@ -131,7 +142,7 @@ function packOf(deps: AiDeps, account: Account, at: Date, judged: Judged & { ver
 
 /** One question, answered as a stream of events — `emit` gets each; the last is `done` or `refused`. */
 export function createAiAsker(deps: AiDeps) {
-  const busy = new Set<string>()
+  const busy = deps.busy ?? new Set<string>()
 
   return async function ask(account: Account, question: AiQuestion, emit: (event: AiStreamEvent) => void): Promise<void> {
     const at = deps.now()

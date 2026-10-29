@@ -349,6 +349,25 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: attaching another day (a later item); the morning card, the evening draft and weekly mining (AI-1B…D);
 >   SIG-A's proposal in the pack until SIG-A exists; any call while a position is open; retries; advice on a position.
 
+> **AI-1B (owner's inputs and plan-mode rulings of 2026-10-28; D-804…D-808)**: the morning card. No migration.
+> Scope-warden: approved with cuts. Item 00, the key form's four failure lines, is its own commit (D-804).
+> - **IN**: one #analysis card per broker day, author AI, signed with the Claude source. It holds a Farsi D1/H1
+>   structure narrative, then 2–3 zones, each naming its source and its price pair with Latin figures. Below them come
+>   «پیشنهاد کانتکست: —» (SIG-A is not built) and «حداکثر دو ناحیه را تأیید کنید».
+> - **IN**: the bars come from the connector's existing M1 read (D-474), with no connector change. The server aggregates
+>   them into the last 30 closed D1 bars and the last 48 closed H1 bars. A bar is used only once it has closed (R4,
+>   D-805).
+> - **IN**: the candidate zones are computed in code: yesterday's high and low, today's high and low so far, and at most
+>   one tested high and one tested low on H1. Claude chooses among them. Every price in the card must be in the bar pack
+>   within one tick, or no card is written (D-806).
+> - **IN**: the card runs by itself in the 30 minutes before the first allowed hour, once per broker day. The «کارت صبح»
+>   button asks again with the same gate and budget. A call runs only if its answer fits whole in the day's budget. Any
+>   refusal is one line in the box (D-807).
+> - **IN**: «ساخت #plan» per zone, in «گفت‌وگو» only. The zone's level is the entry; side, stop and target are left
+>   empty, and the plan is linked to the card.
+> - **Still OUT**: SIG-A's context proposal; buttons on the card in the feed; a timeframe parameter on the connector;
+>   any card while a position is open, in the simulator, or after the allowed hours begin (gates on).
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

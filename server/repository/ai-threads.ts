@@ -1,3 +1,4 @@
+import { MORNING_MARK } from '../../shared/ai/morning.ts'
 import { AiMessageSchema, AiThreadSchema, type AiMessage, type AiThread } from '../../shared/schemas/ai-thread.ts'
 import type { Db } from '../db/connection.ts'
 
@@ -77,6 +78,19 @@ export function alertQuestionSince(db: Db, accountId: string, day: string, since
                WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND m.gate = 'ALERT'
                  AND unixepoch(m.created_at, 'subsec') >= unixepoch(?, 'subsec') LIMIT 1`)
     .get(accountId, day, since)
+  return row !== undefined
+}
+
+/**
+ * Whether the day's morning card was asked for — the mark is its question row (AI-1B, D-807), so no column says it. A
+ * row he typed cannot carry the mark (`AiQuestionSchema`). Compared by prefix with `substr`, never `LIKE`, whose `_`
+ * and `%` and case rules have no business near a Farsi mark.
+ */
+export function morningAsked(db: Db, accountId: string, day: string): boolean {
+  const row = db
+    .prepare(`SELECT 1 FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
+               WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND substr(m.body, 1, length(?)) = ? LIMIT 1`)
+    .get(accountId, day, `${MORNING_MARK} `, `${MORNING_MARK} `)
   return row !== undefined
 }
 

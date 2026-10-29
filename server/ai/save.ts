@@ -1,6 +1,6 @@
 import { withoutScenarioBlock } from '../../shared/ai/scenario.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
-import { sourceNamed } from '../../shared/schemas/ai-source.ts'
+import { sourceNamed, type AiSource } from '../../shared/schemas/ai-source.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import { CreateCardInputSchema } from '../../shared/schemas/card-input.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
@@ -13,6 +13,12 @@ import { getAiMessage, markAiMessageSaved } from '../repository/ai-threads.ts'
 export const CLAUDE_SOURCE_ID = 'a15c0000-0000-4000-8000-000000000001'
 
 export type SaveRefusal = 'NOT_FOUND' | 'NOT_AN_ANSWER' | 'ALREADY_SAVED' | 'NO_SOURCE'
+
+/** The source an AI card is signed with: the seeded Claude by its id, else one named Claude — the morning card's too (AI-1B). */
+export function claudeSourceOf(db: Db): AiSource | undefined {
+  const sources = listAllAiSources(db)
+  return sources.find((source) => source.id === CLAUDE_SOURCE_ID) ?? sourceNamed(sources, 'Claude')
+}
 
 /**
  * **«ذخیره به‌عنوان #analysis»: one answer, one card, on his click** (AI-1A item 2, D-802). In one transaction: an
@@ -27,8 +33,7 @@ export function saveAnswerAsAnalysis(db: Db, messageId: string, now: () => Date,
     if (message === null) return { ok: false, refused: 'NOT_FOUND' }
     if (message.role !== 'AI' || message.outcome !== 'ANSWERED') return { ok: false, refused: 'NOT_AN_ANSWER' }
     if (message.saved_card_id !== null) return { ok: false, refused: 'ALREADY_SAVED' }
-    const sources = listAllAiSources(db)
-    const claude = sources.find((source) => source.id === CLAUDE_SOURCE_ID) ?? sourceNamed(sources, 'Claude')
+    const claude = claudeSourceOf(db)
     if (claude === undefined) return { ok: false, refused: 'NO_SOURCE' }
 
     const input = CreateCardInputSchema.parse({

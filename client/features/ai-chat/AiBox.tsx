@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 
+import { morningSymbolOf } from '../../../shared/ai/morning.ts'
 import type { AiStreamEvent } from '../../../shared/ai/wire.ts'
 import { definitionFor } from '../../../shared/instrument-definition.ts'
 import type { AiMessage } from '../../../shared/schemas/ai-thread.ts'
@@ -13,9 +14,10 @@ import type { PendingImage } from '../cards/images/staged.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { PAGE_COMMIT } from '../../app/page-commit.ts'
-import { askAi, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
+import { askAi, makeMorningCard, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
 import { AiComposer } from './AiComposer.tsx'
-import { answerOf, boxView, planSeedOf, readAiOpen, serverOlderThanPage, tokens, writeAiOpen } from './box.ts'
+import { answerOf, boxView, morningRefusalText, morningSymbolBefore, planSeedOf, readAiOpen, serverOlderThanPage, tokens, writeAiOpen } from './box.ts'
+import { MorningAnswer } from './MorningAnswer.tsx'
 import { imageOf } from './images.ts'
 import { AI_CHAT_WORDS } from './locale/index.ts'
 import styles from './AiChat.module.css'
@@ -44,6 +46,7 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   const [said, setSaid] = useState<string | null>(null)
   const [round, setRound] = useState(0)
   const [saving, setSaving] = useState<Record<string, 'saving' | 'failed'>>({})
+  const [making, setMaking] = useState(false)
   /** The screenshots each answer's question carried, for its «ذخیره» — this page's memory only (D-797). */
   const sent = useRef(new Map<string, readonly PendingImage[]>())
   const view = boxView(today.data, streaming !== null)
@@ -91,23 +94,50 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
     today.reload()
   }
 
+  /** «کارت صبح» (AI-1B): the server's own steps; the card lands in the day, or one line says why not. */
+  async function morningCard(): Promise<void> {
+    setSaid(null)
+    setMaking(true)
+    try {
+      const outcome = await makeMorningCard(accountId)
+      setSaid(outcome.state === 'made' ? words.morning.made : morningRefusalText(outcome.refusal, words))
+      if (outcome.state === 'made') onSaved()
+    } catch {
+      setSaid(words.reasons.OTHER)
+    }
+    setMaking(false)
+    today.reload()
+  }
+
   const meter = today.data?.meter
+  const thread = today.data?.thread ?? []
+  const morningOpen = view.canSend && (view.gate === 'MORNING' || view.gate === 'ANY') && !making
+  const morningLine = today.data?.morning == null || said !== null ? null : morningRefusalText(today.data.morning, words)
   return (
     <SideBox marker="data-ai-box" title={words.title} closeLabel={words.close} railLabel={words.rail} open={open} onToggle={toggle}
       railCount={null}
       railIcon={<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z" /></svg>}>
       <div className={styles.box} data-ai-box-body>
         {meter !== undefined && (
-          <p className={`${styles.meter} tabular`} dir="ltr" title={words.meterLabel} aria-label={words.meterLabel} data-ai-meter>{words.meter(tokens(meter.used), tokens(meter.budget))}</p>
+          <div className={styles.head}>
+            <p className={`${styles.meter} tabular`} dir="ltr" title={words.meterLabel} aria-label={words.meterLabel} data-ai-meter>{words.meter(tokens(meter.used), tokens(meter.budget))}</p>
+            <Button size="sm" variant="ghost" disabled={!morningOpen} onClick={() => { void morningCard() }} data-ai-morning-button>
+              {making ? words.morning.making : words.morning.button}
+            </Button>
+          </div>
         )}
         {today.error !== null && <p className={styles.note} role="alert">{words.loadError}</p>}
         {restart && <p className={styles.note} role="alert" data-ai-restart>{words.restart}</p>}
         {view.expiresIn !== null && <p className={styles.note} data-ai-expires={view.expiresIn}>{words.expires(view.expiresIn)}</p>}
         {today.data !== null && today.data.thread.length === 0 && streaming === null && <p className={styles.note}>{words.empty}</p>}
         <ol className={styles.thread}>
-          {(today.data?.thread ?? []).map((message) => (
-            <Row key={message.id} message={message} state={saving[message.id] ?? null} priceScaleOf={priceScaleOf} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
-          ))}
+          {thread.map((message, index) => {
+            const morningOf = morningSymbolBefore(thread, index)
+            if (morningOf !== null) return <MorningAnswer key={message.id} message={message} symbol={morningOf} priceScaleOf={priceScaleOf} onPlan={onPlan} />
+            const asked = message.role === 'USER' ? morningSymbolOf(message.body) : null
+            if (asked !== null) return <li key={message.id} className={styles.mine} dir="auto" data-ai-morning-question>{words.morning.question(asked)}</li>
+            return <Row key={message.id} message={message} state={saving[message.id] ?? null} priceScaleOf={priceScaleOf} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
+          })}
           {streaming !== null && (
             <>
               <li className={styles.mine} dir="auto">{streaming.question}{streaming.images > 0 && <span className={styles.meta}> · {words.images(streaming.images)}</span>}</li>
@@ -116,6 +146,7 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
           )}
         </ol>
         {said !== null && <p className={styles.note} role="alert" data-ai-said>{said}</p>}
+        {morningLine !== null && <p className={styles.note} data-ai-morning-note>{morningLine}</p>}
         <p className={styles.gate} data-ai-gate={view.gate ?? view.reason ?? ''}>
           {view.reason !== null && view.reason !== 'BUSY' ? words.reasons[view.reason] : view.gate !== null ? words.gates[view.gate] : ''}
         </p>

@@ -3635,3 +3635,22 @@ His words (2026-10-28 23:11) are the four lines and the restart sentence; the re
 
 **Questions for the owner**
 - Q1: keep the tail «— با sk-ant- شروع می‌شود» on the format line, or just «قالب کلید نادرست»?
+
+## 93. The morning card (AI-1B, D-805 … D-807) — **PROPOSED, for the owner's ruling**
+
+His words (2026-10-28) are «کارت صبح», «پیشنهاد کانتکست: —» and the budget's one line; the rest is this session's. Figures are Latin. The card's own text (`shared/ai/morning.ts` `ZONE_SOURCE_FA`, `server/domain/ai/morning-card.ts`) is written in Farsi on the card; the box's labels are `client/features/ai-chat/locale/{en,fa}.ts` `morning.*`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `morning.button` / `making` | the box's heading, beside the meter | Morning card / Writing the morning card… | کارت صبح — *his* / در حال نوشتن کارت صبح… — *proposed* |
+| `morning.question` | the thread row for the card's question | Morning card — XAUUSD | کارت صبح — XAUUSD — *proposed* |
+| `morning.sources.*` (and the card's `ZONE_SOURCE_FA`) | each zone's source | Yesterday's high · Yesterday's low · Today's high so far · Today's low so far · Tested high on H1 · Tested low on H1 | سقف دیروز · کف دیروز · سقف امروز تا الان · کف امروز تا الان · سقف آزموده‌شده روی H1 · کف آزموده‌شده روی H1 — *proposed* (a tested level adds «×3») |
+| card text | the zones' heading; the two closing lines | Today's zones — XAUUSD: / Context proposal: — / Confirm at most two zones. | نواحی امروز — XAUUSD: / پیشنهاد کانتکست: — *his* / حداکثر دو ناحیه را تأیید کنید. — *proposed* (his rule) |
+| `morning.atMostTwo` / `made` / `refusedCard` | under the zones; after a press; on a refused answer | Confirm at most two zones. / The morning card is in the day. / Not saved: a figure was not in the bars | حداکثر دو ناحیه را تأیید کنید. / کارت صبح در روز ثبت شد. / ذخیره نشد: عددی در داده‌ها نبود — *proposed* |
+| `morning.reasons.BUDGET_SHORT` | the answer would not fit in today's budget | Today's budget is too small for the morning card | بودجهٔ امروز برای کارت صبح کافی نیست — *his* (the one-line reason), wording *proposed* |
+| `morning.reasons.INVENTED` / `UNREADABLE` | the answer refused | Morning card refused: 4061.00 is not in the bars / …the answer was not in the card's shape | کارت صبح رد شد: 4061.00 در داده‌ها نیست / کارت صبح رد شد: پاسخ در قالب کارت نبود — *proposed* |
+| `morning.reasons.NOT_MORNING` / `NO_LOGIN` / `NO_SYMBOL` / `NO_BARS` / `NO_SOURCE` | why there is no card | Only before the allowed hours / No MetaTrader login with a measured clock / No symbol — record a #plan or #trade first / MetaTrader's bars could not be read (day 3/46) / No «Claude» source to sign the card with | کارت صبح فقط پیش از ساعت مجاز نوشته می‌شود / لاگین MetaTrader با ساعت اندازه‌گیری‌شده نیست — داده‌ای برای خواندن نیست / نمادی برای کارت نیست — اول یک #plan یا #trade ثبت کنید / داده‌های MetaTrader خوانده نشد (روز 3/46) / منبع «Claude» برای امضای کارت نیست — *proposed* |
+
+**Questions for the owner**
+- Q1: «سقف امروز تا الان» for the session high — or «سقف سشن آسیا», or your own?
+- Q2: «آزموده‌شده» for a level tested ×N — or «سطح لمس‌شده ×3»?

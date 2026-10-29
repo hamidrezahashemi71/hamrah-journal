@@ -77,7 +77,6 @@ export function countCardsPricedBy(db: Db, accountId: string, symbol: string): n
 
   return row.count
 }
-
 /**
  * **Record that this row's figures were checked against MetaTrader, and which login checked them.
  * Change none of the figures.**
