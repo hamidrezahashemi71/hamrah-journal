@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 import { accountByApi, openDayOf } from './account-api.ts'
+import { toastOf } from './helpers.ts'
 import { postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -119,5 +120,22 @@ test('the sidebar lists the open account’s reminders only (§70 Q3)', async ({
   await expect(page.locator('[data-sidebar-reminders]')).toBeVisible()
   await expect(item).toHaveCount(0)
   await openDayOf(page, held, today)
+  await expect(item).toHaveCount(1)
+})
+
+test('a «انجام شد» the journal refuses is said, and the reminder stays (DS-2 item 00)', async ({ page }) => {
+  const { today } = todayAndYesterday()
+  const held = await accountByApi(page, 'Reminder refused', NO_RULES)
+  const body = `Done refused ${held.slice(0, 8)}`
+  const note = await aNote(page, held, today, body)
+  const due = new Date(Date.now() + 3_600_000).toISOString()
+  expect((await page.request.put(`/api/reminders/card/${note}`, { data: { due_at: due, repeat: 'none', channels: { browser: false, telegram: true } } })).status()).toBe(200)
+  await page.route('**/api/reminders/*/done', (route) => route.fulfill({ status: 500, json: { error: 'internal error' } }))
+  const item = page.locator('[data-sidebar-reminders] [data-reminder-item]').filter({ hasText: body })
+
+  await openDayOf(page, held, today)
+  await item.locator('[data-reminder-done]').click()
+  await expect(toastOf(page, 'reminder-save')).toHaveAttribute('data-toast-tone', 'error')
+  await expect(toastOf(page, 'reminder-save')).toContainText('The reminder was not saved.')
   await expect(item).toHaveCount(1)
 })

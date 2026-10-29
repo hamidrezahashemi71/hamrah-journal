@@ -3708,3 +3708,14 @@ Keys: `client/features/settings/locale/{en,fa}.ts` (`categories`, `search`, `arc
 - Q2: «اتصال‌ها» holds the executor's heartbeat line beside its token; the switch and the sweep stayed in «حساب». Right?
   **Yes, as ruled in plan mode.**
 - Q3: «بستن پیام» for a toast's × — or plain «بستن», as every modal's ×? **«بستن»** — `toast.close` changed.
+
+## 96. Two failures that used to be silent (DS-2 item 00, D-823) — **PROPOSED, for the owner's ruling**
+
+A press that the journal refused used to do nothing visible; it now raises the error toast. Three of the five reuse words
+already approved (`reminders.error` «یادآور ذخیره نشد.», the simulator's `unreachable` «سرور ژورنال جواب نداد.» or the
+server's own sentence); these two are new.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `dayReview.carryOver.notClosed` | «دیدم» on «یک کار برای امروز» did not reach the journal; the line stays up | This was not closed. Try again. | بسته نشد. دوباره امتحان کنید. — *proposed* |
+| `dayReview.saved.againFailed` | «ثبت دوبارهٔ مرور» did not reach the journal; «تغییر بعد از مرور» stays | The snapshot was not taken again. | مرور دوباره ثبت نشد. — *proposed* |

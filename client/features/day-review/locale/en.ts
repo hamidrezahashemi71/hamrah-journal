@@ -33,12 +33,14 @@ const en = {
     rating: (rating: number): ReactNode => sentence('Discipline ', ltr(`${String(rating)}/5`)),
     changed: 'Changed after review',
     again: 'Take the snapshot again',
+    againFailed: 'The snapshot was not taken again.',
     snapshots: (count: number): ReactNode => sentence(ltr(String(count)), ' snapshots kept'),
     facts: 'The day’s facts',
   },
   carryOver: {
     line: (day: string, text: ReactNode): ReactNode => sentence('One thing for today, from the review of ', ltr(day), ': ', text),
     dismiss: 'Got it',
+    notClosed: 'This was not closed. Try again.',
   },
   facts: {
     notMeasured: 'not measured',

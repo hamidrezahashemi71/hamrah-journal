@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { DayReviewAnswers, DayReviewView, ExportAnswer, ReviewRefusal } from '../../../shared/schemas/day-review.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, CardShell, Money } from '../../design/index.ts'
+import { Button, CardShell, Money, useToast } from '../../design/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { previewDayReview, readDayReview, ReviewGateClosed, saveDayReview, saveReviewAnswers, snapshotAgain } from './api.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
@@ -122,6 +122,7 @@ function Reviewed({ accountId, day, currency, view, onSaved }: PartProps) {
   const [editing, setEditing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [closedBy, setClosedBy] = useState<ReviewRefusal | null>(null)
+  const say = useToast()
   const { review, snapshot } = view
   if (review === null) return null
 
@@ -131,7 +132,9 @@ function Reviewed({ accountId, day, currency, view, onSaved }: PartProps) {
     try {
       onSaved(await snapshotAgain(accountId, day))
     } catch (cause: unknown) {
+      // A closed gate says why in place; any other failure was dropped until DS-2 item 00 (D-823).
       if (cause instanceof ReviewGateClosed) setClosedBy(cause.refusal)
+      else say({ key: 'day-review-again', tone: 'error', text: words.saved.againFailed })
     } finally {
       setBusy(false)
     }

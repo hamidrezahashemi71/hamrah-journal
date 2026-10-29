@@ -2,7 +2,7 @@ import { useState } from 'react'
 
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { markCarryOverSeen, readCarryOver } from './api.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import styles from './DayReview.module.css'
@@ -20,6 +20,7 @@ export function CarryOver({ accountId, day }: { accountId: string; day: string }
   const line = useResource((signal) => readCarryOver(accountId, day, signal), [accountId, day])
   const [busy, setBusy] = useState(false)
   const [closed, setClosed] = useState<string | null>(null)
+  const say = useToast()
   if (line.data === null || line.data.review_id === closed) return null
   const { review_id, day: from, text } = line.data
 
@@ -29,7 +30,8 @@ export function CarryOver({ accountId, day }: { accountId: string; day: string }
       await markCarryOverSeen(review_id)
       setClosed(review_id)
     } catch {
-      // Left up, to be closed again.
+      // Left up, to be closed again — and said (DS-2 item 00, D-823), or the press looks like it did nothing.
+      say({ key: 'carry-over', tone: 'error', text: words.notClosed })
     } finally {
       setBusy(false)
     }

@@ -5,12 +5,12 @@ import { SIM_PACKS_API, SimDaysSchema, SimPacksSchema, type SimDays, type SimPac
  * **His journal's calls about the simulator** (SIM-3, D-750) — to his own server, never to the simulator's: the
  * engine's state, start, stop, the window's heartbeat, the two settings and the file dialog.
  */
+const errorIn = (body: unknown, response: Response): Error =>
+  new Error(typeof body === 'object' && body !== null && 'error' in body ? String(body.error) : `HTTP ${String(response.status)}`)
+
 async function statusFrom(response: Response): Promise<SimEngineStatus> {
   const body: unknown = await response.json()
-  if (!response.ok) {
-    const error = typeof body === 'object' && body !== null && 'error' in body ? String(body.error) : `HTTP ${String(response.status)}`
-    throw new Error(error)
-  }
+  if (!response.ok) throw errorIn(body, response)
   return SimEngineStatusSchema.parse(body)
 }
 
@@ -27,9 +27,12 @@ export const saveSimSettings = async (settings: SimSettings): Promise<SimEngineS
   method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(settings),
 }))
 
+/** `null` is a dialog he closed; a refused request throws (DS-2 item 00, D-823) — it used to read as the same `null`. */
 export async function pickBarFile(): Promise<string | null> {
   const response = await post('/pick-file')
-  return response.ok ? SimPickedFileSchema.parse(await response.json()).path : null
+  const body: unknown = await response.json().catch(() => null)
+  if (!response.ok) throw errorIn(body, response)
+  return SimPickedFileSchema.parse(body).path
 }
 
 /** The day picker (SIM-3 item 3): the bar file's days, the day to play, his packs as data. */

@@ -37,12 +37,14 @@ const words: Words<typeof en> = {
     rating: (rating: number): ReactNode => sentence('انضباط ', ltr(`${String(rating)}/5`)),
     changed: 'تغییر بعد از مرور',
     again: 'ثبت دوبارهٔ مرور',
+    againFailed: 'مرور دوباره ثبت نشد.',
     snapshots: (count: number): ReactNode => sentence(ltr(String(count)), ' نسخه نگه داشته شده'),
     facts: 'واقعیت‌های روز',
   },
   carryOver: {
     line: (day: string, text: ReactNode): ReactNode => sentence('یک کار برای امروز، از مرور ', ltr(day), ': ', text),
     dismiss: 'دیدم',
+    notClosed: 'بسته نشد. دوباره امتحان کنید.',
   },
   facts: {
     notMeasured: 'ثبت نشده',

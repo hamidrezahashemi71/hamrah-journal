@@ -1,8 +1,8 @@
 import { useState } from 'react'
 
 import { SIM_OFFSET_CHOICES } from '../../../shared/sim/engine.ts'
-import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Field, Select, TextInput } from '../../design/index.ts'
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
+import { Button, Field, Select, TextInput, useToast } from '../../design/index.ts'
 import { useDirty, useSettingsBlock } from '../settings/CategoryForm.tsx'
 import settings from '../settings/Settings.module.css'
 import { pickBarFile } from './api.ts'
@@ -26,7 +26,9 @@ export function SimSettings() {
 }
 
 function Loaded({ engine }: { engine: SimEngineControl }) {
-  const words = useWords(SIM_SWITCH_WORDS).form
+  const { form: words, unreachable } = useWords(SIM_SWITCH_WORDS)
+  const say = useToast()
+  const errorText = useErrorText()
   const current = engine.status?.settings ?? null
   const [bars, setBars] = useState(current?.bars ?? '')
   const [offset, setOffset] = useState(current?.broker_offset_minutes ?? SIM_OFFSET_CHOICES[1])
@@ -61,7 +63,10 @@ function Loaded({ engine }: { engine: SimEngineControl }) {
           )}
         </Field>
         <Button size="sm" data-sim-pick onClick={() => {
-          pickBarFile().then((picked) => { if (picked !== null) setBars(picked) }, () => undefined)
+          pickBarFile().then(
+            (picked) => { if (picked !== null) setBars(picked) },
+            (cause: unknown) => { say({ key: 'sim-pick', tone: 'error', text: errorText(cause, unreachable) }) },
+          )
         }}>
           {words.pick}
         </Button>

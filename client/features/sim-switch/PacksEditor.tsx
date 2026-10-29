@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import type { SimPacks } from '../../../shared/sim/packs.ts'
-import { useWords } from '../../app/locale/useWords.ts'
+import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
 import settings from '../settings/Settings.module.css'
 import { jalaliDayLabel } from '../journal/jalali.ts'
@@ -27,13 +27,16 @@ export function PacksEditor() {
   const [days, setDays] = useState<readonly string[] | null>(null)
   const [adding, setAdding] = useState<string | null>(null)
   const say = useToast()
+  const errorText = useErrorText()
   const [loadError, setLoadError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
     let live = true
-    readSimPacks().then((read) => { if (live) { setPacks(read.packs); setLoadError(read.error) } }, () => undefined)
-    readSimDays().then((read) => { if (live) setDays(read.days) }, () => undefined)
+    // A read the server never answered was dropped until DS-2 item 00 (D-823): an empty block with no word of why.
+    const unread = (cause: unknown): void => { if (live) say({ key: 'sim-packs', tone: 'error', text: errorText(cause, words.unreachable) }) }
+    readSimPacks().then((read) => { if (live) { setPacks(read.packs); setLoadError(read.error) } }, unread)
+    readSimDays().then((read) => { if (live) setDays(read.days) }, unread)
     return () => { live = false }
   }, [])
 

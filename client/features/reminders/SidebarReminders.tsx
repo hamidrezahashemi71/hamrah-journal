@@ -4,7 +4,7 @@ import { canSnooze } from '../../../shared/reminders/schedule.ts'
 import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
-import { Button } from '../../design/index.ts'
+import { Button, useToast } from '../../design/index.ts'
 import { monthOf } from '../journal/month.ts'
 import { doneReminder, snoozeReminder } from './api.ts'
 import { REMINDER_WORDS } from './locale/index.ts'
@@ -23,6 +23,7 @@ export function SidebarReminders({ accountId }: { accountId: string | null }) {
   const { list: every, replace } = useReminders()
   const list = remindersOfAccount(every, accountId)
   const [busy, setBusy] = useState<string | null>(null)
+  const say = useToast()
   const today = localDay()
 
   async function act(id: string, run: (id: string) => Promise<Parameters<typeof replace>[0]>): Promise<void> {
@@ -30,7 +31,8 @@ export function SidebarReminders({ accountId }: { accountId: string | null }) {
     try {
       replace(await run(id))
     } catch {
-      // The list stays as it was; the next read says what the journal holds.
+      // The list stays as it was, and says so (DS-2 item 00, D-823): a press that did nothing is not left silent.
+      say({ key: 'reminder-save', tone: 'error', text: words.error })
     } finally {
       setBusy(null)
     }

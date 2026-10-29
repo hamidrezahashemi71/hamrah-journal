@@ -174,3 +174,37 @@ test('a review is written from a draft that survives a reload and a failed save,
   await expect(review.locator('[data-review-changed]')).toHaveCount(0)
   await expect(review).toContainText('2 snapshots kept')
 })
+
+test('a close and a snapshot the journal refuses are said, and what they were for stays up (DS-2 item 00)', async ({ page }) => {
+  await openADay(page, 'Review refused')
+  const { today } = todayAndYesterday()
+  const accountId = accountOnPage(page)
+  const review: DayReview = {
+    id: '00000000-0000-4000-8000-000000000012', account_id: accountId, day: today, best: 'صبر', mistake: '—', tomorrow: 'فقط SP2L', discipline: 4,
+    tomorrow_seen_at: null, created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30',
+  }
+  const view: DayReviewView = {
+    review, snapshots_n: 1, changed_after_review: true, ended: true, previous_tomorrow: null,
+    snapshot: { id: '00000000-0000-4000-8000-000000000013', review_id: review.id, taken_at: review.created_at, app_commit: null, journal_minor: 1_000_000, mt5_minor: 1_000_000, facts: FACTS },
+  }
+  const carry: CarryOver = { review_id: '00000000-0000-4000-8000-000000000011', day: '2026-10-11', text: 'فقط SP2L' }
+  await page.route('**/api/day-review/**', async (route) => {
+    const { pathname } = new URL(route.request().url())
+    if (pathname.endsWith('/carry-over')) return route.fulfill({ json: { carry_over: carry } })
+    if (pathname.endsWith('/seen') || pathname.endsWith('/snapshots')) return route.fulfill({ status: 500, json: { error: 'internal error' } })
+    return route.fulfill({ json: view })
+  })
+  await page.reload()
+
+  const carried = page.locator('[data-carry-over]')
+  await carried.getByRole('button', { name: 'Got it' }).click()
+  await expect(toastOf(page, 'carry-over')).toHaveAttribute('data-toast-tone', 'error')
+  await expect(toastOf(page, 'carry-over')).toContainText('This was not closed. Try again.')
+  await expect(carried).toHaveCount(1)
+
+  const block = page.locator(`[data-day-review="${today}"]`)
+  await block.locator('[data-review-again]').click()
+  await expect(toastOf(page, 'day-review-again')).toHaveAttribute('data-toast-tone', 'error')
+  await expect(toastOf(page, 'day-review-again')).toContainText('The snapshot was not taken again.')
+  await expect(block.locator('[data-review-changed]')).toHaveCount(1)
+})

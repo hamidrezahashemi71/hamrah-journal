@@ -1,5 +1,6 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { accountByApi } from './account-api.ts'
 import { openSettings, saveSettings, toastOf } from './helpers.ts'
 
@@ -153,4 +154,42 @@ test('leaving a category with an edit asks first — the nav, the sidebar and th
   await question.locator('[data-leave="stay"]').click()
   await expect(page.locator('[data-settings-pane="journal"]')).toBeVisible()
   await expect(clock).toBeChecked({ checked: !was })
+})
+
+test('a language chosen with an edit open is asked about first, and written only after «بروم»', async ({ page }) => {
+  // DS-2 item 00 (D-822): the write used to land before the browser's own question, so "stay" still switched it.
+  await openSettings(page, 'journal')
+  const stored = (): Promise<string | null> => page.evaluate((key) => window.localStorage.getItem(key), LANGUAGE_STORAGE_KEY)
+  const was = await stored()
+  const other = was === 'fa' ? 'en' : 'fa'
+  await page.locator('[data-local-clock]').click()
+  await expect(page.locator('[data-settings-save]')).toBeEnabled()
+  const question = page.getByRole('dialog', { name: 'Not saved — leave?' })
+
+  await page.locator(`[data-language-choice="${other}"]`).click()
+  await expect(question).toBeVisible()
+  expect(await stored(), 'nothing is written while the question is open').toBe(was)
+  await question.locator('[data-leave="stay"]').click()
+  await expect(question).toHaveCount(0)
+  expect(await stored(), '«بمانم» keeps the language in force').toBe(was)
+  await expect(page.locator(`[data-language-choice="${was ?? 'fa'}"]`)).toBeChecked()
+
+  await page.locator(`[data-language-choice="${other}"]`).click()
+  await expect(question).toBeVisible()
+  await question.locator('[data-leave="go"]').click()
+  await expect(page.locator('html')).toHaveAttribute('lang', other)
+  expect(await stored()).toBe(other)
+})
+
+test('«شبیه‌ساز»: packs the server never sent, and a file dialog it refused, are said — not an empty block (DS-2 item 00)', async ({ page }) => {
+  // D-823: both were `() => undefined`, and a refused dialog read as one he had closed.
+  await page.route('**/api/sim-engine/packs', (route) => route.abort())
+  await page.route('**/api/sim-engine/days', (route) => route.abort())
+  await page.route('**/api/sim-engine/pick-file', (route) => route.fulfill({ status: 500, json: { error: 'the file dialog did not start' } }))
+  await openSettings(page, 'sim')
+  await expect(toastOf(page, 'sim-packs')).toHaveAttribute('data-toast-tone', 'error')
+
+  await page.locator('[data-sim-pick]').click()
+  await expect(toastOf(page, 'sim-pick')).toHaveAttribute('data-toast-tone', 'error')
+  await expect(toastOf(page, 'sim-pick').locator('[data-toast-text]')).toHaveText('the file dialog did not start')
 })
