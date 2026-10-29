@@ -79,7 +79,7 @@ const en = {
   },
   settings: {
     title: 'Conversation (Claude)',
-    /** UX-6B: the key's own block in Settings → «اتصال‌ها» — §95, PROPOSED. */
+    /** UX-6B: the key's own block in Settings → «اتصال‌ها» — §95, APPROVED 2026-10-29. */
     keyTitle: 'Claude key',
     intro: 'Claude is asked only from the server, with today’s journal. The key is one for the whole journal.',
     key: 'API key (from the Console)',

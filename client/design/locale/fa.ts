@@ -42,9 +42,9 @@ const fa = {
   },
   // §94 — PROPOSED (UX-6A).
   hint: 'راهنما',
-  // §95 — PROPOSED (UX-6B).
+  // §95 — APPROVED 2026-10-29 (UX-6B).
   toast: {
-    close: 'بستن پیام',
+    close: 'بستن',
   },
 } satisfies Words<typeof en>
 

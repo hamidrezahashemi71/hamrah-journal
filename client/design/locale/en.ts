@@ -48,7 +48,7 @@ const en = {
   },
   /** The (i) beside a field's label whose tooltip holds its hint (UX-6A item 6, D-814) — `FARSI_COPY_REVIEW.md` §94, **PROPOSED**. */
   hint: 'Help',
-  /** The toast's × (UX-6B, D-818) — `FARSI_COPY_REVIEW.md` §95, **PROPOSED**. */
+  /** The toast's × (UX-6B, D-818) — `FARSI_COPY_REVIEW.md` §95, **APPROVED 2026-10-29**. */
   toast: {
     close: 'Dismiss',
   },

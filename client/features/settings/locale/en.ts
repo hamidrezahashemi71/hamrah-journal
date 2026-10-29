@@ -97,7 +97,7 @@ const en = {
     deleteConfirm: 'Delete source',
   },
   /**
-   * UX-6B (D-819) — the category page. `FARSI_COPY_REVIEW.md` §95, **PROPOSED**; the seven category names are the
+   * UX-6B (D-819) — the category page. `FARSI_COPY_REVIEW.md` §95, **APPROVED 2026-10-29**; the seven category names are the
    * owner's own words (his brief, 2026-10-29).
    */
   categories: {

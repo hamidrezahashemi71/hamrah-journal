@@ -120,7 +120,7 @@ const words = {
     heartbeat: (mode: string, on: boolean, version: string, seconds: number) => `Executor: ${mode} · ${on ? 'on' : 'off'} · version ${version} · ${String(seconds)} s ago`,
     heartbeatNone: 'The executor is not running in MetaTrader',
     token: 'Token shared with the executor',
-    /** UX-6B: the token's own block in Settings → «اتصال‌ها», with the EA's heartbeat — §95, PROPOSED. */
+    /** UX-6B: the token's own block in Settings → «اتصال‌ها», with the EA's heartbeat — §95, APPROVED 2026-10-29. */
     tokenTitle: 'Plan executor (MetaTrader)',
     tokenHint: '16 to 64 letters, digits, - or _. The same value goes in the EA’s Token input. Kept outside the journal, in no backup.',
     tokenSet: (last4: string) => `A token is set (…${last4}). Type a new one to replace it.`,

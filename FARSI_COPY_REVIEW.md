@@ -3676,7 +3676,7 @@ Keys: `client/features/day-status/locale/{en,fa}.ts`; `hint` in `client/design/l
 - Q1: «فردا: ؟» when a worst case is unknown and «فردا: —» when there is nothing to answer — or one sign for both?
 - Q2: «خبر: در پنجره» for the 15 minutes after a release — or the strip's own «در پنجره» alone?
 
-## 95. Settings by category and the toast (UX-6B, D-818 … D-821) — **PROPOSED, for the owner's ruling**
+## 95. Settings by category and the toast (UX-6B, D-818 … D-821) — **APPROVED 2026-10-29**
 
 His words (2026-10-29) are the seven category names and «ذخیره نشده — بروم؟»; the rest is this session's. «تنظیمات»,
 «ذخیره», «ذخیره شد.», «بستن» and «ظاهر» / «روشن» / «تیره» are already approved (§54, §13, §68). Every moved form keeps its
@@ -3688,21 +3688,23 @@ Keys: `client/features/settings/locale/{en,fa}.ts` (`categories`, `search`, `arc
 | key | where | English | Farsi |
 |---|---|---|---|
 | `categories.account` … `sim` | the nav, each beside its icon; the pane's heading | Account · Connections · Conversation · Alerts · Journal · Backup · Simulator | حساب · اتصال‌ها · گفت‌وگو · هشدارها · ژورنال · پشتیبان · شبیه‌ساز — *his* |
-| `categories.label` | the nav's accessible name | Settings categories | دسته‌های تنظیمات — *proposed* |
-| `search.label` | the search box's name and placeholder | Search settings | جستجو در تنظیمات — *proposed* |
-| `search.empty` | under the nav when nothing matches | No setting by that name. | تنظیمی با این نام نیست. — *proposed* |
+| `categories.label` | the nav's accessible name | Settings categories | دسته‌های تنظیمات — *approved* |
+| `search.label` | the search box's name and placeholder | Search settings | جستجو در تنظیمات — *approved* |
+| `search.empty` | under the nav when nothing matches | No setting by that name. | تنظیمی با این نام نیست. — *approved* |
 | `save.save` / `saving` / `saved` | the category's one button; its toast | Save / Saving… / Saved. | ذخیره / در حال ذخیره… / ذخیره شد. — *approved words* |
-| `save.failed(block, reason)` | the toast when a block's write failed | Prop rules: not saved — Request failed (500) | قوانین پراپ: ذخیره نشد — … — *proposed* |
-| `save.refused(block)` | the toast when a block's own boxes refused | Live guard: not saved — correct the marked boxes. | …: ذخیره نشد — خانه‌های علامت‌خورده را درست کنید. — *proposed* |
-| `save.savedBefore(blocks)` | after a failure or a refusal, naming what the same press did save | (Saved before it: Account.) | (پیش از آن ذخیره شد: حساب.) — *proposed* |
-| `leave.title` / `stay` / `leave` | the question before leaving with an edit | Not saved — leave? / Stay / Leave | ذخیره نشده — بروم؟ — *his* / بمانم / بروم — *proposed* |
-| `archivedFacts` | «حساب» on an archived account, where its facts were | An archived account’s details cannot be edited here; restore it first. | جزئیات حساب بایگانی‌شده این‌جا ویرایش نمی‌شود؛ اول آن را برگردانید. — *proposed* |
-| `ai.settings.keyTitle` | «اتصال‌ها»: the key's block | Claude key | کلید Claude — *proposed* |
-| `executor.settings.tokenTitle` | «اتصال‌ها»: the heartbeat and token's block | Plan executor (MetaTrader) | اجراکنندهٔ پلن (متاتریدر) — *proposed* |
+| `save.failed(block, reason)` | the toast when a block's write failed | Prop rules: not saved — Request failed (500) | قوانین پراپ: ذخیره نشد — … — *approved* |
+| `save.refused(block)` | the toast when a block's own boxes refused | Live guard: not saved — correct the marked boxes. | …: ذخیره نشد — خانه‌های علامت‌خورده را درست کنید. — *approved* |
+| `save.savedBefore(blocks)` | after a failure or a refusal, naming what the same press did save | (Saved before it: Account.) | (پیش از آن ذخیره شد: حساب.) — *approved* |
+| `leave.title` / `stay` / `leave` | the question before leaving with an edit | Not saved — leave? / Stay / Leave | ذخیره نشده — بروم؟ — *his* / بمانم / بروم — *approved* |
+| `archivedFacts` | «حساب» on an archived account, where its facts were | An archived account’s details cannot be edited here; restore it first. | جزئیات حساب بایگانی‌شده این‌جا ویرایش نمی‌شود؛ اول آن را برگردانید. — *approved* |
+| `ai.settings.keyTitle` | «اتصال‌ها»: the key's block | Claude key | کلید Claude — *approved* |
+| `executor.settings.tokenTitle` | «اتصال‌ها»: the heartbeat and token's block | Plan executor (MetaTrader) | اجراکنندهٔ پلن (متاتریدر) — *approved* |
 | `preferences.theme` / `light` / `dark` | «ژورنال»: the theme's two radios | Theme / Light / Dark | ظاهر / روشن / تیره — *approved (§13)* |
-| `toast.close` | a toast's × (its name and tooltip) | Dismiss | بستن پیام — *proposed* |
+| `toast.close` | a toast's × (its name and tooltip) | Dismiss | بستن — *approved (Q3; was «بستن پیام»)* |
 
-**Questions for the owner**
+**Owner's rulings (2026-10-29)** — the whole section approved.
 - Q1: «بمانم» / «بروم» on the leave question — or «ادامهٔ ویرایش» / «بستن», the modal question's approved pair (§68)?
+  **«بمانم» / «بروم».**
 - Q2: «اتصال‌ها» holds the executor's heartbeat line beside its token; the switch and the sweep stayed in «حساب». Right?
-- Q3: «بستن پیام» for a toast's × — or plain «بستن», as every modal's ×?
+  **Yes, as ruled in plan mode.**
+- Q3: «بستن پیام» for a toast's × — or plain «بستن», as every modal's ×? **«بستن»** — `toast.close` changed.

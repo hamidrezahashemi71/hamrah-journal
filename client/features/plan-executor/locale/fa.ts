@@ -123,7 +123,7 @@ const fa: Words<typeof en> = {
     heartbeat: (mode: string, on: boolean, version: string, seconds: number) => `اجراکننده: ${mode} · ${on ? 'روشن' : 'خاموش'} · نسخه ${version} · ${String(seconds)} ثانیه پیش`,
     heartbeatNone: 'اجراکننده در متاتریدر روشن نیست',
     token: 'توکن مشترک با اجراکننده',
-    // §95 — PROPOSED (UX-6B).
+    // §95 — APPROVED 2026-10-29 (UX-6B).
     tokenTitle: 'اجراکنندهٔ پلن (متاتریدر)',
     tokenHint: '16 تا 64 حرف، رقم، - یا _. همین مقدار در ورودی Token اکسپرت هم می‌رود. بیرون از ژورنال نگه داشته می‌شود، در هیچ پشتیبانی نیست.',
     tokenSet: (last4: string) => `توکن تنظیم شده (…${last4}). برای جایگزینی، توکن تازه بنویسید.`,

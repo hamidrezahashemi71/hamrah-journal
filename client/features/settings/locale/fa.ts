@@ -90,7 +90,7 @@ const fa: Words<typeof en> = {
     deleteBody: 'هیچ کارتی آن را نام نبرده، پس چیز دیگری عوض نمی‌شود.',
     deleteConfirm: 'حذف نام',
   },
-  // §95 — PROPOSED (UX-6B). نام هفت دسته واژه‌های خود اوست.
+  // §95 — APPROVED 2026-10-29 (UX-6B). نام هفت دسته واژه‌های خود اوست.
   categories: {
     label: 'دسته‌های تنظیمات',
     account: 'حساب',

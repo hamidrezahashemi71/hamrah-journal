@@ -76,7 +76,7 @@ const words: Words<typeof en> = {
   },
   settings: {
     title: 'گفت‌وگو (Claude)',
-    // §95 — PROPOSED (UX-6B).
+    // §95 — APPROVED 2026-10-29 (UX-6B).
     keyTitle: 'کلید Claude',
     intro: 'Claude فقط از سرور و با ژورنالِ امروز پرسیده می‌شود. کلید برای همهٔ حساب‌ها یکی است.',
     key: 'کلید API (از Console)',
