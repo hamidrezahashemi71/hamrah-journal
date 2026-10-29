@@ -65,11 +65,15 @@
   color: var(--star);
 }
 
-/* Settings → «برچسب‌ها»: one tag's three fields in a row, wrapping on a phone (FIELD-1D). */
+/*
+ * Settings → «برچسب‌ها»: one tag's three fields in a row, wrapping on a phone (FIELD-1D). **Their tops in one line**
+ * (UX-6A item 6, D-814): every `Field` is a label row and a control now that «حداکثر 20 نویسه» is an (i) beside its
+ * label, so name, colour and emoji share the label line and the input line; an error under the name grows down only.
+ */
 .fields {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: flex-start;
   gap: var(--space-2) var(--space-3);
 }
 
@@ -79,7 +83,11 @@
   gap: var(--space-1);
 }
 
+/* On the inputs' line: below a label row's height (`Field.module.css` `.labelRow`, 20px) and centred on a 32px control. */
 .buttons {
   display: inline-flex;
+  align-items: center;
   gap: var(--space-1);
+  padding-block-start: calc(20px + var(--space-1));
+  min-block-size: 32px;
 }

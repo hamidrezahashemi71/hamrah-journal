@@ -5,7 +5,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { PriceAlert } from '../../../shared/schemas/price-alert.ts'
 import { useErrorText, useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, Dialog } from '../../design/index.ts'
+import { Button, Dialog, IconButton } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { REFRESH_MS } from '../live-guard/useAlerts.ts'
@@ -75,7 +75,7 @@ export function PriceAlerts({ accountId, instruments }: { accountId: string; ins
               <span className={styles.actions}>
                 {alert.state === 'armed' && <Button size="sm" variant="ghost" data-price-alert-expire onClick={() => { void change(() => expirePriceAlert(accountId, alert.id), words.expireError) }}>{words.expire}</Button>}
                 {alert.state !== 'armed' && <Button size="sm" variant="ghost" data-price-alert-rearm onClick={() => { void change(() => rearmPriceAlert(accountId, alert.id), words.rearmError) }}>{words.rearm}</Button>}
-                <Button size="sm" variant="ghost" data-price-alert-remove onClick={() => { setRemoving(alert) }}>{words.remove}</Button>
+                <IconButton icon="delete" label={words.remove} data-price-alert-remove onClick={() => { setRemoving(alert) }} />
               </span>
             </li>
           ))}

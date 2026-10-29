@@ -1,0 +1,79 @@
+/*
+ * «وضعیت روز» (UX-6A item 1, D-809). The bar is one line at every width: the heading's toggle, then — folded — the three
+ * facts, which give way to an ellipsis rather than a second line. Open, the content keeps the header's own rows
+ * (`MonthHeader.module.css` `.rows`) at their full height — the page stops sticking the header while it is open
+ * (`MonthPage`, D-809), so nothing tall ever sits over the day's cards.
+ */
+.status {
+  min-inline-size: 0;
+}
+
+.bar {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  min-inline-size: 0;
+}
+
+.title {
+  margin: 0;
+  flex: none;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toggle:hover {
+  color: var(--text-primary);
+}
+
+.toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.chevron {
+  display: inline-block;
+  min-inline-size: 1ch;
+}
+
+.line {
+  margin: 0;
+  min-inline-size: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: var(--text-sm);
+  color: var(--text-primary);
+}
+
+.dot {
+  margin-inline: var(--space-1);
+  color: var(--text-secondary);
+}
+
+/* Folded is hidden, never unmounted (`DayStatus.tsx`): Radix keeps force-mounted content in the page as it is. */
+.content[data-state='closed'] {
+  display: none;
+}
+
+.content {
+  margin-block-start: var(--space-2);
+}
+
+/* The header's rows, then the guard's strip under them. */
+.content > * + * {
+  margin-block-start: var(--space-2);
+}

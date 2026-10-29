@@ -54,11 +54,7 @@ test('a plan shows the win rate its R:R needs, before costs, and the saved card 
   const plan = rowOf(page, '#plan')
   await expect(figure(plan, 'Break-even')).toHaveText('Break-even33.33%')
   await expect(plan, 'the caveat is said once, on the form — not on every card').not.toContainText('before costs')
-
-  // The strip reads the same block, and passes nothing beside its R:R.
-  const strip = page.getByRole('region', { name: /^Open plans/ })
-  await expect(figure(strip, 'R:R')).toHaveText('R:R2.00')
-  await expect(strip.getByText('Break-even', { exact: true })).toHaveCount(0)
+  // The open-plans strip, which read the same block without it, left in UX-6A item 3 (D-811).
 })
 
 test('a trade shows no break-even, on the form or on the card', async ({ page }) => {

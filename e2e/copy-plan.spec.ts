@@ -3,7 +3,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { parseDecimalToScaled } from '../shared/price.ts'
 import type { Card } from '../shared/schemas/card.ts'
-import { dialogClosed, openADay, unfoldAll } from './helpers.ts'
+import { dialogClosed, openADay, pressCardAction, unfoldAll } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
@@ -127,7 +127,7 @@ test('every icon is visible with nothing pointed at, after its value, and the la
   expect((await planRow(page).boundingBox())?.height, 'the card keeps its height').toBe(before?.height)
 })
 
-test('the icons are reached from the keyboard, and the strip has none', async ({ page }) => {
+test('the icons are reached from the keyboard, and the trade recorded from the plan carries them', async ({ page }) => {
   await aSavedPlan(page, 'Copy keyboard')
   await writeClipboard(page, 'before')
 
@@ -138,10 +138,9 @@ test('the icons are reached from the keyboard, and the strip has none', async ({
   await expect.poll(() => readClipboard(page)).toBe(EXPECTED.stop)
   await expect(page.locator('dialog')).toHaveCount(0)
 
-  // Record the trade from the strip: the trade carries the same four figures, and — since 14e (D-217) — the same icons.
-  const strip = page.getByRole('region', { name: /^Open plans/ })
-  await expect(strip.getByRole('button', { name: /^Copy / }), 'the strip has none').toHaveCount(0)
-  await strip.getByRole('button', { name: 'Record the trade' }).click()
+  // Record the trade from the plan's card (the strip, which had no icons, left in D-811): the trade carries the same
+  // four figures, and — since 14e (D-217) — the same icons.
+  await pressCardAction(page, planRow(page), 'Record the trade')
   await page.getByRole('dialog').getByRole('button', { name: 'Add Trade' }).click()
   await dialogClosed(page)
   const trade = page.locator('ol > li').filter({ hasText: '#trade' })

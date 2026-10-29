@@ -1,0 +1,55 @@
+import type { ButtonHTMLAttributes, Ref } from 'react'
+
+import { Button } from './Button.tsx'
+import { Tooltip } from './Tooltip.tsx'
+
+/**
+ * **An action as an icon** (UX-6A item 4, D-813): the pencil and the trash that replaced every text «ویرایش» / «حذف»
+ * in the app — cards, the waiting list, tags, setups, sources, alerts, accounts. Narrow, so it fits the fixed action
+ * slots (UX-1 rule 1, D-762) without taking the title's room.
+ *
+ * Explicit variants (CLAUDE.md rule 12): `icon` says what is drawn, `tone` whether it is the destructive kind. `label` is
+ * required — it is the button's accessible name (`aria-label`) and the tooltip's text, so an icon can never be unnamed,
+ * and a spec or a screen reader finds it by the same word the text button had. A confirmation before a delete stays the
+ * caller's, unchanged.
+ */
+export type IconName = 'edit' | 'delete'
+export type IconTone = 'neutral' | 'danger'
+
+interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children' | 'aria-label' | 'title'> {
+  icon: IconName
+  label: string
+  tone?: IconTone
+  ref?: Ref<HTMLButtonElement>
+}
+
+export function IconButton({ icon, label, tone = 'neutral', ...props }: IconButtonProps) {
+  return (
+    <Tooltip text={label}>
+      <Button {...props} variant={tone === 'danger' ? 'danger' : 'ghost'} size="sm" aria-label={label} data-icon={icon}>
+        <Glyph icon={icon} />
+      </Button>
+    </Tooltip>
+  )
+}
+
+/** Drawn here, as `ThemeIcon` is, rather than an icon dependency; `aria-hidden`, since the button is named by `label`. */
+function Glyph({ icon }: { icon: IconName }) {
+  return (
+    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {icon === 'edit' ? (
+        <>
+          <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+          <path d="m13.5 6.5 4 4" />
+        </>
+      ) : (
+        <>
+          <path d="M4 7h16" />
+          <path d="M10 11v6M14 11v6" />
+          <path d="M6 7l1 13h10l1-13" />
+          <path d="M9 7V4h6v3" />
+        </>
+      )}
+    </svg>
+  )
+}

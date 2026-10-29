@@ -168,7 +168,7 @@ test('the card opens from the keyboard, and the card surface is never in the tab
     await page.keyboard.press('Tab')
     const where = await page.evaluate(() => {
       const active = document.activeElement
-      return { onSurface: active?.matches('ol > li, ol > li > article') ?? false, onEdit: active?.textContent === 'Edit' }
+      return { onSurface: active?.matches('ol > li, ol > li > article') ?? false, onEdit: active?.getAttribute('aria-label') === 'Edit' } // an icon since UX-6A (D-813): named, no text
     })
     expect(where.onSurface, 'Tab stopped on the card surface').toBe(false)
     if (where.onEdit) break

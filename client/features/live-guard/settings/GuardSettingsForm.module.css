@@ -43,10 +43,6 @@
   color: var(--text-primary);
 }
 
-.tickHint {
-  color: var(--text-secondary);
-}
-
 .actions {
   display: flex;
   justify-content: flex-end;

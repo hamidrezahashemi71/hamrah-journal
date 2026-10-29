@@ -2,7 +2,7 @@ import { useState, type FormEvent } from 'react'
 
 import type { AiSourceInUse } from '../../../../shared/schemas/ai-source.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog, Field, TextInput } from '../../../design/index.ts'
+import { Button, Dialog, Field, IconButton, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { clampLabel } from '../../cards/author/author.ts'
 import { createAiSource, deleteAiSource, updateAiSource } from '../api.ts'
@@ -79,7 +79,7 @@ export function AiSourcesSection() {
                 <Button variant="ghost" size="sm" data-ai-source-hide onClick={() => { void change(source.id, () => updateAiSource(source.id, { hidden: source.hidden === 0 ? 1 : 0 })) }}>
                   {source.hidden === 0 ? words.hide : words.show}
                 </Button>
-                <Button variant="ghost" size="sm" disabled={source.cards > 0} data-ai-source-delete onClick={() => { setFailed(null); setDeleting(source) }}>{words.delete}</Button>
+                <IconButton icon="delete" label={words.delete} disabled={source.cards > 0} data-ai-source-delete onClick={() => { setFailed(null); setDeleting(source) }} />
                 {source.cards > 0 && <span className={styles.meta} data-ai-source-in-use>{words.inUse(String(source.cards))}</span>}
               </div>
             </li>

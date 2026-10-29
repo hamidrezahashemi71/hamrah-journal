@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { apply } from './form-cases.ts'
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, pressCardAction } from './helpers.ts'
 
 /**
  * **13a's shell, measured on screen** — PHASE4 spec §2, §3 and Part E.
@@ -54,7 +54,6 @@ test('every screen is one centred column, 600px at most, in a window three times
     if (screen === 'month') {
       for (const [name, part] of [
         ['the day strip', page.getByRole('tablist')],
-        ['the open plans', page.getByRole('region', { name: /^Open plans/ })],
         ['the picker', page.getByRole('button', { name: '#note' })],
       ] as const) {
         const inner = await boxOf(part, name)
@@ -85,7 +84,6 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   await dialogClosed(page)
 
   const plan = rowOf(page, '#plan')
-  const strip = page.getByRole('region', { name: /^Open plans/ })
   // **Day 22 changed this claim** (D-306): it was "gold is the default", and is now "he picked gold".
   await expect(plan).toContainText('XAUUSD Long')
   const figures = [
@@ -98,7 +96,6 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   ] as const
   for (const [label, value] of figures) {
     await expect.soft(figure(plan, label), `${label} is on the card`).toHaveText(`${label}${value}`)
-    await expect.soft(figure(strip, label), `${label} is in the open-plans strip`).toHaveText(`${label}${value}`)
   }
 
   // First in reading order, so a screen reader meets them first too.
@@ -121,8 +118,9 @@ test('a plan leads with risk and R:R, keeps every figure, and its ledger lines u
   const trailing = (box: { x: number; width: number }): number => (rtl ? box.x : box.x + box.width)
   expect(Math.abs(trailing(rr) - trailing(target)), 'R:R ends at the trailing edge, where the ledger does').toBeLessThanOrEqual(1)
 
-  // --- The trade, recorded from the strip with no size sent: its entry must not slide into the size's column.
-  await strip.getByRole('button', { name: 'Record the trade' }).click()
+  // --- The trade, recorded from the plan's card (the strip left in D-811) with no size sent: its entry must not slide
+  // into the size's column.
+  await pressCardAction(page, plan, 'Record the trade')
   await apply(page, { label: 'Volume (lots)', fill: '' })
   await page.getByRole('dialog').getByRole('button', { name: 'Add Trade' }).click()
   await dialogClosed(page)

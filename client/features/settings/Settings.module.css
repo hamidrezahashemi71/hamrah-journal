@@ -144,6 +144,19 @@
   color: var(--text-secondary);
 }
 
+/* A tick and the (i) of its hint (UX-6A item 6, D-814): beside the label, outside it, so a press never ticks the box. */
+.tickRow {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.legendHint {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
 .checklist {
   display: flex;
   flex-direction: column;

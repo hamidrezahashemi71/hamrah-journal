@@ -5,7 +5,7 @@ import { CARD_KIND_IDS } from '../shared/card-kinds/types.ts'
 import type { Card } from '../shared/schemas/card.ts'
 import type { Instrument } from '../shared/schemas/instrument.ts'
 import { apply, CASES, readForm, type ScreenState } from './form-cases.ts'
-import { dialogClosed, openADay } from './helpers.ts'
+import { dialogClosed, openADay, pressCardAction } from './helpers.ts'
 import { SHOWN, screenVsRow } from './screen-vs-row.ts'
 
 /**
@@ -161,7 +161,8 @@ test('#trade: recorded from a plan and saved untouched — the row holds what th
   await page.getByRole('dialog').getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 
-  await page.getByRole('region', { name: /^Open plans/ }).getByRole('button', { name: 'Record the trade' }).click()
+  // From the plan's card: the open-plans strip this pressed left in UX-6A item 3 (D-811).
+  await pressCardAction(page, page.locator('ol > li').filter({ hasText: '#plan' }), 'Record the trade')
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Record the trade' })).toBeVisible()
 
   const screen = await readForm(page)

@@ -55,12 +55,25 @@
   user-select: none;
 }
 
+/* The whole title, always (UX-6A item 4b, D-815): it wraps — never an ellipsis that hides what the task is. */
 .title {
   flex: 1 1 0;
   min-inline-size: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
+}
+
+/*
+ * The row's end: the kind chip and the minutes, and over them the edit/delete slot. Wide enough for the two icons, so
+ * the slot shows in the place they leave and takes no width from the title, at rest or on hover (the WRAP-3-LIVE rule).
+ */
+.trail {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-inline-size: 64px;
 }
 
 .kind {
@@ -81,14 +94,25 @@
   gap: var(--space-1);
 }
 
-/* Edit and delete: there when he reaches for them. */
+/* Edit and delete: there when he reaches for them, over the chip and the minutes — and reachable by Tab at rest. */
 .secondary {
-  display: none;
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-end: 0;
+  translate: 0 -50%;
+  display: inline-flex;
+  gap: var(--space-1);
+  opacity: 0;
 }
 
 .row:hover .secondary,
 .row:focus-within .secondary {
-  display: inline-flex;
+  opacity: 1;
+}
+
+.row:hover .trail > :not(.secondary),
+.row:focus-within .trail > :not(.secondary) {
+  visibility: hidden;
 }
 
 .remind {

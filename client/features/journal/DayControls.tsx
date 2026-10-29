@@ -6,6 +6,7 @@ import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { NewCardBar } from '../cards/NewCardBar.tsx'
 import { BarSlotProvider } from '../../design/index.ts'
 import styles from './MonthPage.module.css'
+import { useScrollPaddingBelow } from './useScrollPaddingBelow.ts'
 
 /**
  * **The day's controls: start a card, and fold** (day 17 §4).
@@ -46,9 +47,12 @@ interface DayControlsProps {
 
 export function DayControls({ folds, pickerRef, disabled, stickyOffset, onPick, sync, deleteAll, paste, filter }: DayControlsProps) {
   const [panels, setPanels] = useState<HTMLDivElement | null>(null)
+  const [bar, setBar] = useState<HTMLDivElement | null>(null)
+  useScrollPaddingBelow(bar, stickyOffset)
   return (
     <>
       <div
+        ref={setBar}
         className={styles.dayControls}
         data-day-controls
         data-sticky-bar

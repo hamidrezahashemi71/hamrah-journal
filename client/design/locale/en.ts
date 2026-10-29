@@ -42,6 +42,8 @@ const en = {
     cannotUndo: 'This cannot be undone.',
     countError: 'Could not count what this would remove:',
   },
+  /** The (i) beside a field's label whose tooltip holds its hint (UX-6A item 6, D-814) — `FARSI_COPY_REVIEW.md` §94, **PROPOSED**. */
+  hint: 'Help',
 }
 
 export default en

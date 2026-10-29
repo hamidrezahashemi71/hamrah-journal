@@ -108,7 +108,7 @@ test('every box that holds a number, a date or a time is left-to-right, and -440
   }
 })
 
-test('every figure reads in the order it is written — money, risk, the strip date, a sign, a hashtag', async ({ page }) => {
+test('every figure reads in the order it is written — money, risk, a sign, a hashtag', async ({ page }) => {
   await openAccountForm(page)
   await createAccount(page, 'Bidi figures')
   const dialog = page.getByRole('dialog')
@@ -127,8 +127,7 @@ test('every figure reads in the order it is written — money, risk, the strip d
   await dialog.getByRole('button', { name: 'Add Plan' }).click()
   await dialogClosed(page)
 
-  await readsLeftToRight(page.getByRole('region', { name: /^Open plans/ }).getByText(/^\d{1,2} [A-Z][a-z]{2} 13:32$/))
-
+  // «پلن‌های باز» and its `15 Sep 13:32` date left in UX-6A item 3 (D-811).
   await unfoldAll(page) // a day opens folded since day 17 §5: this spec reads the sentence inside the card
   const planRow = page.locator('ol > li').filter({ hasText: '#plan' })
   await readsLeftToRight(planRow.getByText('#plan', { exact: true }))

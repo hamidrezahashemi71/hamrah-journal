@@ -7,7 +7,7 @@ import { DayRulesSchema, FIRST_TOUCH_WARNING_MAX, type GuardSettings } from '../
 import { readLastAccount } from '../../../app/landing.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, Select, StepperInput, TextInput } from '../../../design/index.ts'
+import { Button, Field, InfoHint, Select, StepperInput, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { listAccounts } from '../../accounts/api.ts'
 import { DAY_MOOD_WORDS } from '../../day-mood/locale/index.ts'
@@ -123,7 +123,7 @@ function RulesForm({ account, stored }: { account: Account; stored: GuardSetting
         )}
       </Field>
       <fieldset className={settings.checklist}>
-        <legend className={settings.meta}>{words.endMoods}</legend>
+        <legend className={`${settings.meta} ${settings.legendHint}`}>{words.endMoods}<InfoHint text={words.endMoodsHint} /></legend>
         {MOODS.map((mood) => (
           <label key={mood} className={settings.tick}>
             <input type="checkbox" checked={moods.includes(mood)} data-end-mood={mood}
@@ -131,14 +131,15 @@ function RulesForm({ account, stored }: { account: Account; stored: GuardSetting
             <span>{names[mood]}</span>
           </label>
         ))}
-        <p className={settings.tickHint}>{words.endMoodsHint}</p>
       </fieldset>
-      <label className={settings.tick}>
-        <input type="checkbox" checked={balanceShown(balance, account.account_type)} data-day-rule="balance"
-          onChange={(event) => { setBalance(event.target.checked ? 1 : 0); changed() }} />
-        <span>{words.balance}</span>
-      </label>
-      <p className={settings.tickHint}>{words.balanceHint}</p>
+      <span className={settings.tickRow}>
+        <label className={settings.tick}>
+          <input type="checkbox" checked={balanceShown(balance, account.account_type)} data-day-rule="balance"
+            onChange={(event) => { setBalance(event.target.checked ? 1 : 0); changed() }} />
+          <span>{words.balance}</span>
+        </label>
+        <InfoHint text={words.balanceHint} />
+      </span>
       <Field label={words.firstTouch} hint={words.firstTouchHint} {...(firstTouchBad ? { error: words.firstTouchError } : {})}>
         {({ id, describedBy, invalid }) => (
           <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="auto" maxLength={FIRST_TOUCH_WARNING_MAX} value={firstTouch} data-day-rule="firstTouch"

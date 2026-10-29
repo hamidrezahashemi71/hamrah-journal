@@ -3,7 +3,7 @@ import { useState, type FormEvent } from 'react'
 import type { GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, StepperInput, TextInput } from '../../../design/index.ts'
+import { Button, Field, InfoHint, StepperInput, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { announceRulesChanged, readGuardSettings, saveGuardSettings } from '../api.ts'
 import { LIVE_GUARD_WORDS } from '../locale/index.ts'
@@ -11,6 +11,7 @@ import { SuggestionButtons } from '../../day-context/SuggestionButtons.tsx'
 import { maskClock } from './clockMask.ts'
 import { parseGuardSettings, STEP_OF, textsOf, type Box, type GuardSettingsRefusals, type GuardSettingsTexts } from './guardSettingsText.ts'
 import styles from './GuardSettingsForm.module.css'
+import settings from '../../settings/Settings.module.css'
 
 /**
  * **The live guard's thresholds for one account** (5L-A-2) — what migration 0018 stores and 5L-A left without a
@@ -110,11 +111,13 @@ function Loaded({ accountId, stored, onSaved }: { accountId: string; stored: Gua
         {box('newsWeight', words.newsWeight, words.newsWeightHint, words.weightError, '0.50', 'decimal')}
         <SuggestionButtons accountId={accountId} onFill={type} />
       </div>
-      <label className={styles.tick}>
-        <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked); setState({ phase: 'idle' }) }} />
-        <span>{words.autoRecord}</span>
-        <span className={styles.tickHint}>{words.autoRecordHint}</span>
-      </label>
+      <span className={settings.tickRow}>
+        <label className={styles.tick}>
+          <input type="checkbox" checked={autoRecord} data-guard-setting="autoRecord" onChange={(event) => { setAutoRecord(event.target.checked); setState({ phase: 'idle' }) }} />
+          <span>{words.autoRecord}</span>
+        </label>
+        <InfoHint text={words.autoRecordHint} />
+      </span>
       {refused.hours === true && <p className={styles.error} role="alert">{words.hoursPairError}</p>}
       {state.phase === 'failed' && <p className={styles.error} role="alert">{state.error}</p>}
       <div className={styles.actions}>

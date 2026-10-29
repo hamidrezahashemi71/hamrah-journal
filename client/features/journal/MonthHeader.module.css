@@ -1,12 +1,12 @@
 /*
- * **Four named rows, always present, in one order at every width** (BUG-2, D-569) — the month, «کانتکست روز», the
+ * **Four named rows, always present, in one order at every width** (BUG-2, D-569) — while «وضعیت روز» is open (D-809) — the month, «کانتکست روز», the
  * balance tile, «برنامهٔ خبر». It was one wrapping flex row (13a), and what landed on which line followed the length of
  * the day's context history: the toggle beside the tile one day, on a line of its own the next, and the calendar under
  * the header moving with it. A grid of fixed rows has nothing to wrap. The tile still has a row to itself, so a
  * six-figure balance is never squeezed — a balance that loses a digit is a wrong number on screen.
  */
 /*
- * **It sticks** (day 17 §1). The balance and the month row scroll away on a long day, which is exactly when they
+ * **It sticks** (day 17 §1) — while «وضعیت روز» is folded; open, its wrapper in `MonthPage` lets it scroll away (D-809). The balance and the month row scroll away on a long day, which is exactly when they
  * matter: he is reading down a day's cards and the number he is trading against has left the screen.
  *
  * Only this row. The day tabs are deliberately not sticky — a tab per day is tall enough that sticking it would eat
@@ -22,21 +22,29 @@
   background: var(--bg-page);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-areas:
-    'nav'
-    'context'
-    'history'
-    'tile'
-    'news';
   row-gap: var(--space-2);
   padding: var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
 }
 
-/* With no side column (FIELD-3, D-636), the sessions open now have a row of their own under the calls' history line. */
-.header[data-sessions-row] {
+/*
+ * The fixed rows, inside «وضعیت روز» since UX-6A (D-809): open, they are the header's rows as they were; folded, the
+ * accordion hides them whole and the header is the month and one line.
+ */
+.rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-areas:
-    'nav'
+    'context'
+    'history'
+    'tile'
+    'news';
+  row-gap: var(--space-2);
+}
+
+/* With no side column (FIELD-3, D-636), the sessions open now have a row of their own under the calls' history line. */
+.rows[data-sessions-row] {
+  grid-template-areas:
     'context'
     'history'
     'sessions'
@@ -45,7 +53,6 @@
 }
 
 .monthNav {
-  grid-area: nav;
   display: flex;
   align-items: center;
   gap: var(--space-1);

@@ -13,8 +13,6 @@ const en = {
   banner: (mood: string): string => `Mood logged: ${mood} — per rule Q1 the day is over`,
   /** The sizing panel's gate row. */
   gateRow: (mood: string): string => `✖ Q1 — mood ${mood} logged; the day is over`,
-  /** The day review's line: his looks at the hidden balance that day, in this browser. */
-  reveals: 'Times the balance was looked at',
   /** Settings → «حساب» → «قوانین روز» (D-668). */
   settings: {
     title: 'Account',

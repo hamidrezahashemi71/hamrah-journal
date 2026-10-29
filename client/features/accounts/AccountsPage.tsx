@@ -5,7 +5,7 @@ import { localDay } from '../../../shared/time.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { navigate } from '../../app/useRoute.ts'
 import { useResource } from '../../app/useResource.ts'
-import { Button, Toolbar } from '../../design/index.ts'
+import { Button, IconButton, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { monthOf } from '../journal/month.ts'
 import { GuardSettingsForm } from '../live-guard/settings/GuardSettingsForm.tsx'
@@ -182,16 +182,12 @@ export function AccountsPage() {
                 account={account}
                 actions={
                   <>
-                    <Button size="sm" variant="ghost" onClick={() => { setPanel({ mode: 'edit', account }) }}>
-                      {words.row.edit}
-                    </Button>
+                    <IconButton icon="edit" label={words.row.edit} onClick={() => { setPanel({ mode: 'edit', account }) }} />
                     {/* Reversible, and asked about all the same since UX-3 (D-439): it moves to `#/archived`, whole. */}
                     <Button size="sm" variant="ghost" data-archive-account onClick={() => { setArchiving(account) }}>
                       {words.row.archive}
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => { setDeleting(account) }}>
-                      {words.row.delete}
-                    </Button>
+                    <IconButton icon="delete" tone="danger" label={words.row.delete} onClick={() => { setDeleting(account) }} />
                   </>
                 }
                 below={account.mt5_account_number !== null && <AccountReconcile account={account} onSynced={accounts.reload} />}

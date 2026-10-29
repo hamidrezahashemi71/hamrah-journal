@@ -2,9 +2,9 @@ import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
 
 /**
  * **How many times he looked at the hidden balance on a broker day** (G8, D-667) — counted per account and day in
- * this browser, and shown in the day review as «دفعات دیدن موجودی». Outcome focus has to be measured to be reduced
- * (§5 G8); a count of one browser is what a browser can honestly say, so the review shows it only where it exists and
- * never freezes it.
+ * this browser. Outcome focus has to be measured to be reduced (§5 G8); a count of one browser is what a browser can
+ * honestly say, and it is never frozen into the facts. **Counted, not shown** since UX-6A item 5 (D-812): the day
+ * review's «دفعات دیدن موجودی» line left; the count stays for STATS-1, read by `readReveals`.
  *
  * Storage that throws — a private window, blocked site data — reads as no count and writes as nothing.
  */

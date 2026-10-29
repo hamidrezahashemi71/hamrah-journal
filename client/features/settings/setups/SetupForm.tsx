@@ -4,7 +4,7 @@ import type { SetupInUse } from '../../../../shared/schemas/setup.ts'
 import { isSetupInUse, planSetupEdit, type SetupEdit } from '../../../../shared/setups/edit.ts'
 import { setupTitle } from '../../../../shared/setups/index.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog, Field, TextArea, TextInput } from '../../../design/index.ts'
+import { Button, Dialog, Field, InfoHint, TextArea, TextInput } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { createSetup, saveSetup } from '../api.ts'
 import { SETTINGS_WORDS } from '../locale/index.ts'
@@ -116,11 +116,13 @@ export function SetupForm({ setup, onClose, onSaved }: { setup: SetupInUse | nul
             <TextInput id={id} aria-describedby={describedBy} invalid={invalid} inputMode="decimal" dir="ltr" value={form.rrMin} placeholder="1.00" data-setup-field="rr-min" onChange={(event) => { change({ ...form, rrMin: event.target.value }) }} />
           )}
         </Field>
-        <label className={styles.tick}>
-          <input type="checkbox" checked={form.ownExitPlan} data-setup-field="own-exit" onChange={(event) => { change({ ...form, ownExitPlan: event.target.checked }) }} />
-          <span>{words.ownExit}</span>
-          <span className={styles.tickHint}>{words.ownExitHint}</span>
-        </label>
+        <span className={styles.tickRow}>
+          <label className={styles.tick}>
+            <input type="checkbox" checked={form.ownExitPlan} data-setup-field="own-exit" onChange={(event) => { change({ ...form, ownExitPlan: event.target.checked }) }} />
+            <span>{words.ownExit}</span>
+          </label>
+          <InfoHint text={words.ownExitHint} />
+        </span>
 
         <fieldset className={styles.checklist} data-setup-checklist>
           <legend className={styles.legend}>{words.checklist}</legend>

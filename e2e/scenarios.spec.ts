@@ -1,7 +1,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
-import { dialogClosed, openADay, pressCardAction, unfoldAll } from './helpers.ts'
-import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
+import { pick } from './form-cases.ts'
+import { dialogClosed, discardPrompt, openADay, pressCardAction, unfoldAll } from './helpers.ts'
+import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **Either/or alternatives, on the cards and in the risk above them** (PLAN-1, owner's instruction 2026-10-13).
@@ -14,8 +15,26 @@ import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-
  * Gold, long from 4400.00, at $100.00 per 1.00 per lot: A stops 1.00 away at 1.00 lot = $100.00; B stops 2.00 away at
  * 0.25 lot = $50.00.
  */
-const strip = (page: Page) => page.getByRole('region', { name: /^Open plans/ })
-const total = (page: Page) => strip(page).locator('p').filter({ hasText: 'At risk in open plans' })
+/**
+ * **Where a new 1.00% plan would take the total** — the plan form's line (D-204), the one place the page sums open risk
+ * since the «پلن‌های باز» strip and its total left (UX-6A item 3, D-811). Gold from 4400.00 with a 1.00 stop on the
+ * $10,000.00 account is 1.00 lot, $100.00; the form is closed after, its draft kept (D-574).
+ */
+async function newPlanSays(page: Page, line: string | null): Promise<void> {
+  const dialog = page.getByRole('dialog')
+  await page.getByRole('button', { name: '#plan' }).click()
+  await pick(page, 'Symbol', 'XAUUSD')
+  for (const [label, value] of [['Entry', '4400.00'], ['Stop', '4399.00']] as const) {
+    await dialog.getByLabel(label, { exact: true }).fill(value)
+    await dialog.getByLabel(label, { exact: true }).press('Tab')
+  }
+  await expect(dialog.locator('[aria-live="polite"]').filter({ hasText: 'R:R' })).toContainText('100.00 USD')
+  if (line === null) await expect(dialog).not.toContainText('open plan')
+  else await expect(dialog).toContainText(line)
+  await page.keyboard.press('Escape')
+  await discardPrompt(page).getByRole('button', { name: 'Close' }).click()
+  await dialogClosed(page)
+}
 const cardOf = (page: Page, label: string) => page.locator('ol > li').filter({ has: page.locator('[data-scenario-label]', { hasText: label }) })
 
 async function twoAlternatives(page: Page, name: string): Promise<{ accountId: string; a: string; b: string; today: string }> {
@@ -35,12 +54,12 @@ async function twoAlternatives(page: Page, name: string): Promise<{ accountId: s
 test('two alternatives count once at the larger, and in full once one of them is taken', async ({ page }) => {
   const { accountId, a, today } = await twoAlternatives(page, 'Either or')
 
-  // --- Neither taken: each names the other, and the two are one risk — the larger, $100.00, not $150.00.
+  // --- Neither taken: each names the other, and the two are one risk — the larger, $100.00, not $150.00: with the new
+  // plan's $100.00 that is 2.00%, where adding the two would say 2.50%.
   await expect(cardOf(page, 'Buy the retest').locator('[data-scenario-siblings]')).toHaveText('Either/or with: Buy the sweep')
   await expect(cardOf(page, 'Buy the sweep').locator('[data-scenario-siblings]')).toHaveText('Either/or with: Buy the retest')
-  await expect(total(page)).toContainText('100.00 USD · 1.00%')
-  await expect(strip(page).locator('[data-open-risk-grouped]')).toBeVisible()
   await expect(page.locator('[data-scenario-not-taken]')).toHaveCount(0)
+  await newPlanSays(page, 'With your 2 open plans, this takes you to 2.00%.')
 
   // --- The retest is taken: a trade recorded from it. The sweep is now the one that was not.
   await postCard(page, { account_id: accountId, kind: 'TRADE', day: today, symbol: 'XAUUSD', direction: 'LONG', entry_price_scaled: 440_000, stop_price_scaled: 439_900, volume_lots_hundredths: 100, from_plan_card_id: a })
@@ -53,16 +72,17 @@ test('two alternatives count once at the larger, and in full once one of them is
   await expect(sweep.locator('[data-scenario-not-taken]')).toContainText('If its pending order is still in MetaTrader, delete it there. The journal never touches orders.')
   // The plan that WAS taken says nothing of the kind.
   await expect(cardOf(page, 'Buy the retest').locator('[data-scenario-not-taken]')).toHaveCount(0)
-  // The sweep is still an open plan — its order may still be working — and now counts in full: $50.00.
-  await expect(strip(page).getByRole('listitem')).toHaveCount(1)
-  await expect(total(page)).toContainText('50.00 USD · 0.50%')
-  await expect(strip(page).locator('[data-open-risk-grouped]')).toHaveCount(0)
+  // The sweep is still an open plan — its order may still be working — and now counts in full: $50.00, 1.50% with the new one.
+  expect((await openPlansOf(page, accountId)).map((plan) => plan.id)).toHaveLength(1)
+  await newPlanSays(page, 'With your 1 open plan, this takes you to 1.50%.')
+  await unfoldAll(page)
 
   // --- He withdraws it: it is closed, the reminder has nothing left to remind him of, and nothing is at risk in plans.
   await pressCardAction(page, sweep, 'I withdrew this plan')
   await expect(sweep.locator('[data-plan-closure="WITHDRAWN"]')).toBeVisible()
   await expect(sweep.locator('[data-scenario-not-taken]')).toHaveCount(0)
-  await expect(strip(page).getByText(/^Nothing open/)).toBeVisible()
+  expect(await openPlansOf(page, accountId)).toHaveLength(0)
+  await newPlanSays(page, null)
 })
 
 test('a plan’s form shows its alternative and its setup, and saving it untouched changes neither', async ({ page }) => {
@@ -93,6 +113,6 @@ test('a plan’s form shows its alternative and its setup, and saving it untouch
   await dialogClosed(page)
   await expect(cardOf(page, 'Buy the sweep').locator('[data-scenario-siblings]')).toHaveCount(0)
   expect(await groupOf(b)).toBeNull()
-  // …and the two are two risks again: $150.00.
-  await expect(total(page)).toContainText('150.00 USD · 1.50%')
+  // …and the two are two risks again: $150.00, and $250.00 with a new plan — 2.50%, where the group said 2.00%.
+  await newPlanSays(page, 'With your 2 open plans, this takes you to 2.50%.')
 })

@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef, useState, type CSSProperties } from 'react'
 
 import { thresholdsOf } from '../../../shared/position-checks.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -19,16 +19,18 @@ import { useCardFolds } from '../cards/fold/useCardFolds.ts'
 import { recordTargetFor } from '../cards/record.ts'
 import { useCardKeymap } from '../cards/useCardKeymap.ts'
 import { SyncDay } from '../day-sync/SyncDay.tsx'
-import { OpenPlans } from '../open-plans/OpenPlans.tsx'
 import { AccountUnavailable } from './AccountUnavailable.tsx'
 import { DayPanel } from './DayPanel.tsx'
 import { useNewsDays } from '../news-day/useNewsDays.ts'
+import { AlertStrip } from '../live-guard/AlertStrip.tsx'
+import { useDayStatusOpen } from '../day-status/dayStatusOpen.ts'
+import { DayGuardScope } from '../live-guard/dayGuard.tsx'
 import { DayTabs } from './DayTabs.tsx'
 import { MonthHeader } from './MonthHeader.tsx'
 import { monthOf, shiftDay, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
 import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
-import { useStickyOffset } from './useStickyOffset.ts'
+import { useStickyStack } from './useStickyOffset.ts'
 import styles from './MonthPage.module.css'
 
 /**
@@ -61,9 +63,9 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 
   const pickerRef = useRef<HTMLDivElement>(null)
-  // The day's controls stick beneath the top bar and the header, whose height wraps — so it is measured, never assumed (§4).
-  const topRef = useRef<HTMLDivElement>(null)
-  const stickyOffset = useStickyOffset(topRef)
+  // The day's controls stick beneath the top bar and — while «وضعیت روز» is folded — the header, both measured (§4, D-809).
+  const [statusOpen, setStatusOpen] = useDayStatusOpen()
+  const { toolbarRef, headerRef, toolbar, stickyOffset } = useStickyStack(statusOpen)
 
   /**
    * The keyboard map (UX rule 2). The digits come from the registry, so a fifth kind is reachable
@@ -129,12 +131,17 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
     <CardFormSupplyContext value={supply}>
     <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
+    {/*
+      The day's one read of the guard (FIELD-1B, D-580), around the header too since UX-6A (D-809): its strip is inside
+      «وضعیت روز», and the open #trade cards in the day panel read the same status.
+    */}
+    <DayGuardScope accountId={accountId} day={day} today={today}>
     <div className={styles.page}>
       {/*
-        The top bar and the month header stick together (WRAP-1 item 5): one sticky block, measured as one, so the
-        day's controls sit directly under both however either wraps (`useStickyOffset`).
+        The top bar sticks on every page (WRAP-1 item 5); the month header under it only while «وضعیت روز» is folded
+        (D-809). Each measured, so the day's controls sit directly under what sticks however either wraps.
       */}
-      <div className={styles.top} ref={topRef}>
+      <div className={styles.top} ref={toolbarRef}>
       <Toolbar title={<span dir="auto">{account.data?.name ?? '…'}</span>}>
         <Button variant="ghost" size="sm" aria-keyshortcuts="c" onClick={() => { setCalculating(true) }}>
           {words.toolbar.positionSize}
@@ -143,28 +150,21 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           {words.toolbar.accounts}
         </Button>
       </Toolbar>
+      </div>
 
+      <div className={styles.headerStick} ref={headerRef} data-unstuck={statusOpen ? '' : undefined} style={{ '--toolbar-offset': `${String(toolbar)}px` } as CSSProperties}>
       <MonthHeader
         month={month} day={day ?? today} news={news[day ?? today]}
         view={view} reconciliation={data.reconciliation}
         account={account.data}
         onSynced={reloadAfterWrite}
         currency={currency}
+        status={{ open: statusOpen, onOpenChange: setStatusOpen }}
+        strip={day !== null && <AlertStrip accountId={accountId} accountName={account.data?.name ?? ''} day={day} today={today} currency={currency} instruments={instrumentRows} onRecorded={reloadAfterWrite} />}
         onShiftMonth={(delta) => { navigate({ name: 'month', accountId, month: shiftMonth(month, delta), day: null }) }}
         onToday={() => { navigate({ name: 'month', accountId, month: monthOf(today), day: today }) }}
       />
       </div>
-
-      <OpenPlans
-        plans={openPlans}
-        instruments={instrumentRows}
-        scenarios={data.scenarios.data}
-        currency={currency}
-        balanceMinor={view.data?.balance_minor ?? null}
-        canRecord={canRecord}
-        onRecord={startRecording}
-        onOpenDay={(planDay) => { navigate({ name: 'month', accountId, month: monthOf(planDay), day: planDay }) }}
-      />
 
       <DayTabs
         month={month}
@@ -179,7 +179,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         {/* The selected day's tab panel (B1): `DayTabs` gives this element its role and its label. */}
         <DayPanel
           accountId={accountId}
-          accountName={account.data?.name ?? ''} news={day === null ? undefined : news[day]}
+          news={day === null ? undefined : news[day]}
           month={month}
           day={day}
           today={today}
@@ -241,6 +241,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         />
       )}
     </div>
+    </DayGuardScope>
     </DayRead>
     </CardFormSupplyContext>
   )

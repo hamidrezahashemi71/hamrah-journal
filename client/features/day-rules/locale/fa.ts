@@ -5,12 +5,11 @@ import type en from './en.ts'
 
 const short = Object.fromEntries(MOODS.map((mood) => [mood, shortMoodName(mood, 'fa')])) as Readonly<Record<Mood, string>>
 
-/** §79 — the owner's brief of 2026-10-21 (GREEN-2): the banner's sentence and «دفعات دیدن موجودی» are his words. */
+/** §79 — the owner's brief of 2026-10-21 (GREEN-2): the banner's sentence is his words («دفعات دیدن موجودی», also his, left the review in UX-6A item 5, D-812). */
 const words: Words<typeof en> = {
   short,
   banner: (mood: string): string => `حال ثبت‌شده: ${mood} — طبق قانون Q1 امروز تمام است`,
   gateRow: (mood: string): string => `✖ Q1 — حال ${mood} ثبت شد؛ امروز تمام است`,
-  reveals: 'دفعات دیدن موجودی',
   settings: {
     title: 'حساب',
     intro: 'قوانین روز معاملاتی یک حساب. فقط هشدار می‌دهند؛ هیچ چیزی مسدود نمی‌شود.',

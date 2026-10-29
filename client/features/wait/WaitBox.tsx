@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { WAIT_KINDS, type WaitKind, type WaitTask, type WaitTaskInput } from '../../../shared/schemas/wait-task.ts'
 import { useMinuteNow } from '../../app/clock/useMinuteNow.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button, Dialog, Field, Select, TextArea, TextInput } from '../../design/index.ts'
+import { Button, Dialog, Field, IconButton, Select, TextArea, TextInput } from '../../design/index.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import * as calls from './api.ts'
 import { KIND_CHIP, minutesLeft, moved, readWaitOpen, topTask, writeWaitOpen } from './list.ts'
@@ -67,12 +67,15 @@ export function WaitBox({ accountId, live }: { accountId: string; live: boolean 
               <li key={task.id} className={styles.row} data-wait-task={task.status} draggable title={task.note === '' ? undefined : task.note}
                 onDragStart={() => { dragged.current = task.id }} onDragOver={(event) => { event.preventDefault() }} onDrop={() => { drop(task.id) }}>
                 <span className={styles.handle} aria-label={words.move} title={words.move}>⋮⋮</span>
-                <bdi dir="auto" className={styles.title}>{task.title}</bdi>
-                {KIND_CHIP[task.kind] && <span className={styles.kind}>{words.kinds[task.kind]}</span>}
-                <span className={`${styles.minutes} tabular`} dir="ltr">{left === null ? words.minutes(task.minutes) : left > 0 ? words.left(left) : words.timeUp}</span>
-                <span className={styles.secondary}>
-                  <Button size="sm" variant="ghost" onClick={() => { setEditing(task) }}>{words.edit}</Button>
-                  <Button size="sm" variant="ghost" onClick={() => void askDelete(task)}>{words.delete}</Button>
+                <bdi dir="auto" className={styles.title} data-wait-title>{task.title}</bdi>
+                {/* The edit/delete slot sits over this end, not beside it (UX-6A item 4, D-815): no width at rest, never on the title. */}
+                <span className={styles.trail} data-wait-trail>
+                  {KIND_CHIP[task.kind] && <span className={styles.kind}>{words.kinds[task.kind]}</span>}
+                  <span className={`${styles.minutes} tabular`} dir="ltr">{left === null ? words.minutes(task.minutes) : left > 0 ? words.left(left) : words.timeUp}</span>
+                  <span className={styles.secondary} data-wait-actions>
+                    <IconButton icon="edit" label={words.edit} onClick={() => { setEditing(task) }} data-wait-edit />
+                    <IconButton icon="delete" label={words.delete} onClick={() => void askDelete(task)} data-wait-delete />
+                  </span>
                 </span>
                 {isTop && (
                   <span className={styles.actions}>

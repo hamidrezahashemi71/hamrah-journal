@@ -6,7 +6,7 @@ import type { Account } from '../../../../shared/schemas/account.ts'
 import type { GuardSettings } from '../../../../shared/schemas/guard-settings.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, TextInput } from '../../../design/index.ts'
+import { Button, Field, InfoHint, TextInput } from '../../../design/index.ts'
 import { readGuardSettings } from '../../live-guard/api.ts'
 import settings from '../../settings/Settings.module.css'
 import { readAiKey, saveAiKey, saveAiRules } from '../api.ts'
@@ -86,7 +86,7 @@ function Loaded({ account, stored, keyStatus, reloadKey }: { account: Account; s
         {keyNow !== null && !keyNow.set && <p className={settings.intro} data-ai-key="none">{words.keyNone}</p>}
         {showKeyField && (
           <>
-            <Field label={words.key} hint={words.keyHint} {...(keyError === null ? {} : { error: keyError })}>
+            <Field label={words.key} note={words.keyHint} {...(keyError === null ? {} : { error: keyError })}>
               {({ id, describedBy, invalid }) => (
                 <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={key} data-ai-key-input
                   onChange={(event) => { setKey(event.target.value.trim()); setKeySaid(null) }} />
@@ -107,11 +107,13 @@ function Loaded({ account, stored, keyStatus, reloadKey }: { account: Account; s
         <Field label={words.budget}>
           {({ id }) => <TextInput id={id} dir="ltr" inputMode="numeric" value={budget} invalid={!budgetOk} data-ai-rule="ai_daily_budget_tokens" onChange={(event) => { setBudget(event.target.value.trim()); setSaid(null) }} />}
         </Field>
-        <label className={settings.tick}>
-          <input type="checkbox" checked={gates === 1} data-ai-rule="ai_time_gates" onChange={(event) => { setGates(event.target.checked ? 1 : 0); setSaid(null) }} />
-          <span>{words.gates}</span>
-        </label>
-        <p className={settings.tickHint}>{words.gatesHint}</p>
+        <span className={settings.tickRow}>
+          <label className={settings.tick}>
+            <input type="checkbox" checked={gates === 1} data-ai-rule="ai_time_gates" onChange={(event) => { setGates(event.target.checked ? 1 : 0); setSaid(null) }} />
+            <span>{words.gates}</span>
+          </label>
+          <InfoHint text={words.gatesHint} />
+        </span>
       </fieldset>
       <div className={settings.inline}>
         <Button type="submit" variant="primary" disabled={said === 'saving'} data-ai-rules-save>{said === 'saving' ? words.saving : words.save}</Button>

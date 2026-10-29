@@ -37,6 +37,8 @@ const fa = {
     cannotUndo: 'این کار برگشت‌پذیر نیست.',
     countError: 'شمارش آنچه حذف می‌شود ممکن نشد:',
   },
+  // §94 — PROPOSED (UX-6A).
+  hint: 'راهنما',
 } satisfies Words<typeof en>
 
 export default fa

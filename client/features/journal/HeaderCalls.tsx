@@ -5,7 +5,8 @@ import { DisclosureButton, RecentChanges, type ChangeRow } from '../../design/in
 import { ContextToggle } from '../day-context/ContextToggle.tsx'
 import { clockOf } from '../day-context/history.ts'
 import { DAY_CONTEXT_WORDS } from '../day-context/locale/index.ts'
-import { useDayContext } from '../day-context/useDayContext.ts'
+import type { Resource } from '../../app/useResource.ts'
+import type { DayContextsView } from '../../../shared/schemas/day-context.ts'
 import { MoodControl } from '../day-mood/MoodControl.tsx'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
 import { MoodIcon } from '../day-mood/moods.tsx'
@@ -20,13 +21,13 @@ import styles from './HeaderCalls.module.css'
  * is as tall as the tile line «از سقف» gave back, so the header keeps its height (BUG-2, D-569); opened, it grows by
  * his own press, as the news strip does.
  *
- * Each day's calls and moods are read once here and handed down, so the chip and the history cannot disagree.
+ * Each day's calls and moods are read once and handed down, so the chip and the history cannot disagree — the calls by
+ * `MonthHeader` since UX-6A (D-809), whose folded «وضعیت روز» line says the context in force from the same read.
  */
-export function HeaderCalls({ accountId, day }: { accountId: string; day: string }) {
+export function HeaderCalls({ accountId, day, calls }: { accountId: string; day: string; calls: Resource<DayContextsView | null> }) {
   const words = useWords(JOURNAL_WORDS).header
   const contextWords = useWords(DAY_CONTEXT_WORDS)
   const moodWords = useWords(DAY_MOOD_WORDS)
-  const calls = useDayContext(accountId, day)
   const moods = useDayMoods(accountId, day)
   const [open, setOpen] = useState<{ readonly context: boolean; readonly mood: boolean }>({ context: false, mood: false })
 

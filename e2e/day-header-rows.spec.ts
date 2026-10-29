@@ -12,8 +12,8 @@ import { todayAndYesterday } from './journal-api.ts'
  *
  * The header is five fixed rows — the month, «کانتکست روز» with «حال و هوا», the histories' line (FIELD-1F), the balance
  * tile, «برنامهٔ خبر» — and a sixth at these widths, where no side column is drawn: the sessions open now (FIELD-3,
- * D-636), one line reserved whether or not one is open. Under it «پلن‌های باز»
- * and the calendar. With a short context history the toggle used to sit beside the tile and with a long one take a
+ * D-636), one line reserved whether or not one is open. Under it the calendar («پلن‌های باز» stood between until
+ * UX-6A item 3, D-811). With a short context history the toggle used to sit beside the tile and with a long one take a
  * row of its own; the news strip existed on a news day only. Each moved the calendar. What is measured here is where
  * the calendar actually lands, in the browser, across what changes from day to day: no call or three, no release, six,
  * or an unknown calendar. The news read is stubbed as `news-day.spec.ts` stubs it, for the reason it gives.
@@ -72,7 +72,6 @@ for (const width of [390, 1280]) {
       async function measure(label: string, accountId: string, day: NewsDay): Promise<void> {
         news = day
         await openDayOf(page, accountId, today)
-        await expect(page.getByRole('region', { name: /پلن‌های باز/ })).toContainText('پلن بازی نیست')
         await expect(header(page).locator('[data-tile-start]')).toBeVisible()
         // The calls and the moods are behind their collapsed buttons; the status line holds the call in force only (Q2).
         await expect(header(page).locator('[data-history-panel]')).toHaveCount(0)
@@ -84,8 +83,8 @@ for (const width of [390, 1280]) {
         await page.waitForLoadState('networkidle')
         seen[label] = (await top(page, '[role="tablist"]')).y
 
-        // The rows, in their order: the month, the call, the histories' line, the sessions, the tile, the news, the open
-        // plans, the calendar.
+        // The rows, in their order: the month, the call, the histories' line, the sessions, the tile, the news, the
+        // calendar («پلن‌های باز» between the last two left in UX-6A item 3, D-811).
         const rows = [
           await top(page, 'header[data-sticky-bar] h2'),
           await top(page, '[data-header-row="context"]'),
@@ -93,7 +92,6 @@ for (const width of [390, 1280]) {
           await top(page, '[data-header-row="sessions"]'),
           await top(page, '[data-balance-tile]'),
           await top(page, '[data-news-plan]'),
-          await top(page, 'section[aria-labelledby]'),
           await top(page, '[role="tablist"]'),
         ]
         for (let index = 1; index < rows.length; index += 1) {

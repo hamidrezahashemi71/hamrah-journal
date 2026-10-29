@@ -1,0 +1,17 @@
+/*
+ * The tooltip (D-813): a small, quiet panel in the page's own ground and text, so it reads in both themes without a
+ * colour of its own. Rendered in place (no portal), so it
+ * sits in its trigger's own layer — inside a dialog's top layer when it is in one; no motion.
+ */
+.tip {
+  z-index: 100;
+  max-inline-size: min(22rem, calc(100vw - 2 * var(--space-4)));
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-raised);
+  color: var(--text-primary);
+  font-size: var(--text-xs);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

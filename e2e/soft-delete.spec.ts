@@ -2,7 +2,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import { dialogClosed, openADay, pasteImage, PNG_BASE64 } from './helpers.ts'
-import { accountOnPage, goldPlan, postCard, todayAndYesterday } from './journal-api.ts'
+import { accountOnPage, goldPlan, openPlansOf, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
  * **A deleted card can be taken back** (14e, D-218) — right away from the strip, or later from its own day.
@@ -55,8 +55,8 @@ test('a normal day shows no deleted-cards control', async ({ page }) => {
 
 test('the strip offers a deleted plan back, and the plan returns — open again, in the same place', async ({ page }) => {
   const { accountId, id } = await aPlanOnToday(page, 'Undo a plan')
-  const openPlans = page.getByRole('region', { name: /^Open plans/ })
-  await expect(openPlans.getByText('XAUUSD')).toBeVisible()
+  // Open, as the server holds it — the «پلن‌های باز» strip that showed it left in UX-6A item 3 (D-811).
+  expect((await openPlansOf(page, accountId)).map((plan) => plan.id)).toEqual([id])
 
   await deleteFromRow(page, rowOf(page, '#plan'))
   await expect(rowOf(page, '#plan')).toHaveCount(0)
@@ -66,7 +66,7 @@ test('the strip offers a deleted plan back, and the plan returns — open again,
   await strip(page).getByRole('button', { name: 'Undo' }).click()
   await expect(rowOf(page, '#plan')).toBeVisible()
   await expect(strip(page)).toHaveCount(0)
-  await expect(openPlans.getByText('XAUUSD')).toBeVisible()
+  await expect.poll(async () => (await openPlansOf(page, accountId)).map((plan) => plan.id)).toEqual([id])
   expect(await cardIdsOnToday(page, accountId)).toEqual([id])
 })
 

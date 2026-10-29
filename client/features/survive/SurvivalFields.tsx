@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 import { bpText } from '../../../shared/live-guard/prop.ts'
 import { useWords } from '../../app/locale/useWords.ts'
-import { Field, Select } from '../../design/index.ts'
+import { Field, InfoHint, Select, type FieldHelp } from '../../design/index.ts'
 import { readPercent } from '../live-guard/settings/guardSettingsText.ts'
 import type { PropBox, PropRulesTexts } from '../prop-rules/settings/propRulesText.ts'
 import { useSettingsLists } from '../settings/lists.ts'
@@ -19,7 +19,7 @@ export function SurvivalFields({ texts, set, box }: {
   texts: PropRulesTexts
   set: (next: Partial<PropRulesTexts>) => void
   /** The form's own box: its stepper, its refusal, its `data-guard-setting`. */
-  box: (name: PropBox, label: string, hint: string) => ReactNode
+  box: (name: PropBox, label: string, help: FieldHelp) => ReactNode
 }) {
   const words = useWords(SURVIVE_WORDS)
   const said = words.settings
@@ -39,8 +39,8 @@ export function SurvivalFields({ texts, set, box }: {
 
   return (
     <>
-      {box('worstDd', said.worstDd, live === null ? said.worstDdHint : words.survival.live(bpText(live)))}
-      {box('safety', said.safety, said.safetyHint)}
+      {box('worstDd', said.worstDd, live === null ? { hint: said.worstDdHint } : { note: words.survival.live(bpText(live)) })}
+      {box('safety', said.safety, { hint: said.safetyHint })}
       <Field label={said.chanceAgain}>
         {({ id, describedBy }) => (
           <Select id={id} aria-describedby={describedBy} value={String(texts.chanceAgain)} data-guard-setting="chanceAgain"
@@ -51,14 +51,13 @@ export function SurvivalFields({ texts, set, box }: {
         )}
       </Field>
       <fieldset className={settings.checklist} data-guard-setting="allowedSetups">
-        <legend className={settings.meta}>{said.setups}</legend>
+        <legend className={`${settings.meta} ${settings.legendHint}`}>{said.setups}<InfoHint text={said.setupsHint} /></legend>
         {names.map((name) => (
           <label key={name} className={settings.tick}>
             <input type="checkbox" checked={listed.includes(name)} data-allowed-setup={name} onChange={(event) => { tick(name, event.target.checked) }} />
             <span dir="auto">{name}</span>
           </label>
         ))}
-        <p className={settings.tickHint}>{said.setupsHint}</p>
       </fieldset>
     </>
   )

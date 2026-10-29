@@ -26,8 +26,6 @@ import type { DayView, MonthView } from './api.ts'
 import { DayCaption } from './DayCaption.tsx'
 import { DayControls } from './DayControls.tsx'
 import { DayLimitNote } from './DayLimitNote.tsx'
-import { AlertStrip } from '../live-guard/AlertStrip.tsx'
-import { DayGuardScope } from '../live-guard/dayGuard.tsx'
 import { PlanFromCardContext } from '../live-trade/planFromCard.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { useDaySwipe } from './useDaySwipe.ts'
@@ -73,7 +71,6 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
   /** The selected day's news (WRAP-2): a 2 px amber top edge and «خبر» beside the date on a news day. */
   news?: NewsDay | undefined
   accountId: string
-  accountName: string
   month: string
   /** The selected day, or null when the month is shown without one. */
   day: string | null
@@ -111,7 +108,6 @@ interface DayPanelProps extends ComponentPropsWithRef<'div'> {
 
 export function DayPanel({
   accountId,
-  accountName,
   month,
   day,
   today,
@@ -148,8 +144,8 @@ export function DayPanel({
   return (
     // A news day's one mark on the view itself: its top edge (WRAP-2 item 2b) — nothing else recoloured.
     <div className={styles.body} {...panel} {...swipe} data-news-day={newsLines(news).length > 0 ? '' : undefined}>
-      {/* The day's one read of the guard, for the alert strip and the open #trade cards alike (FIELD-1B, D-580). */}
-      <DayGuardScope accountId={accountId} day={day} today={today}><PlanFromCardContext.Provider value={onPlan}>
+      {/* The day's one read of the guard is `MonthPage`'s since UX-6A (D-809): its strip went up into «وضعیت روز». */}
+      <PlanFromCardContext.Provider value={onPlan}>
       {day !== null && <DaySideColumn accountId={accountId} day={day} today={today} view={dayView.data} instruments={instruments} folds={folds} filter={filter} onPlan={onPlan} onSaved={onClosureChange} />}
       <ClockNotice changes={clockChanges} accountId={accountId} />
       {day !== null && (
@@ -170,7 +166,6 @@ export function DayPanel({
       {/* «یک کار برای فردا» from the review before, once (DAY-REVIEW-1) — keyed by the place, like the paste above. */}
       {day !== null && <CarryOver key={`carry-over/${accountId}/${day}`} accountId={accountId} day={day} />}
       {day !== null && <StalePlans accountId={accountId} onDecided={onClosureChange} />}{/* yesterday's open plans (PLAN-SWEEP) */}
-      {day !== null && <AlertStrip accountId={accountId} accountName={accountName} day={day} today={today} currency={currency} instruments={instruments} onRecorded={onClosureChange} />}
       {/* «هشدار قیمت» (5L-D): today's tab only — an alert is about the price from now on; another day keeps its row's place (D-638). */}
       {day !== null && (day === today ? <PriceAlerts key={`price-alerts/${accountId}`} accountId={accountId} instruments={instruments} /> : <PriceAlertsReserved />)}
       {day !== null && dayView.data !== null && <DayTally cards={dayView.data.cards} />}
@@ -236,7 +231,7 @@ export function DayPanel({
         <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />
       )}
 
-      </PlanFromCardContext.Provider></DayGuardScope>
+      </PlanFromCardContext.Provider>
     </div>
   )
 }

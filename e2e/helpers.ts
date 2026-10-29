@@ -196,8 +196,15 @@ export async function tokenColour(page: Page, token: string): Promise<string> {
  */
 export async function pressCardAction(page: Page, card: Locator, name: string): Promise<void> {
   const inline = card.getByRole('button', { name })
-  if (await inline.isVisible()) return inline.click()
-  await card.locator('[data-card-chip]').first().hover()
-  await card.locator('[data-card-menu]').first().click()
-  await page.getByRole('menuitem', { name }).click()
+  // Asked again until one way works: the fit can still change while the card settles after a load (a sibling action
+  // arriving), and since UX-6A's icons (D-813) a long action can land on either side of that line.
+  await expect(async () => {
+    if (await inline.isVisible()) return void (await inline.click({ timeout: 2_000 }))
+    await card.locator('[data-card-chip]').first().hover()
+    await card.locator('[data-card-menu]').first().click()
+    const item = page.getByRole('menuitem', { name })
+    if (await item.isVisible()) return void (await item.click({ timeout: 2_000 }))
+    await page.keyboard.press('Escape')
+    throw new Error(`«${name}» is in neither place yet`)
+  }).toPass({ timeout: 15_000 })
 }

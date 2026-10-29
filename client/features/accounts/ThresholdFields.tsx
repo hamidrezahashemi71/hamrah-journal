@@ -104,7 +104,7 @@ export function ThresholdFields({
     <>
       <Field
         label={words.maxRisk}
-        hint={aboveSurvival ? survival.above(bpText(survivalBp)) : words.maxRiskHint}
+        {...(aboveSurvival ? { note: survival.above(bpText(survivalBp)) } : { hint: words.maxRiskHint })}
         {...(refused.riskPctMax === true ? { error: words.maxRiskError } : {})}
       >
         {({ id, describedBy, invalid }) => (

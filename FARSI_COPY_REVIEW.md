@@ -3654,3 +3654,24 @@ His words (2026-10-28) are «کارت صبح», «پیشنهاد کانتکست:
 **Questions for the owner**
 - Q1: «سقف امروز تا الان» for the session high — or «سقف سشن آسیا», or your own?
 - Q2: «آزموده‌شده» for a level tested ×N — or «سطح لمس‌شده ×3»?
+
+## 94. «وضعیت روز», the icon buttons and the (i) hints (UX-6A, D-809 … D-815) — **PROPOSED, for the owner's ruling**
+
+His words (2026-10-29) are «وضعیت روز», «فردا: بله / در خطر / نه» and «در N دقیقه»; the rest is this session's. Figures are Latin.
+The context's names (صعودی · نزولی · رنج) are §-approved and read from `day-context`. The icon buttons add **no new words**:
+each pencil and trash is named by the approved «ویرایش» / «حذف» of its own screen (its `aria-label` and its tooltip).
+Keys: `client/features/day-status/locale/{en,fa}.ts`; `hint` in `client/design/locale/{en,fa}.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the accordion's heading, which is its toggle | Day status | وضعیت روز — *his* |
+| `contextUnset` | the folded line, no call yet | Context — | کانتکست — — *proposed* |
+| `tomorrow.yes` / `at_risk` / `no` | the folded line: «فردا معامله می‌کنم؟»'s answer | Tomorrow: yes / at risk / no | فردا: بله / فردا: در خطر / فردا: نه — *his* |
+| `tomorrow.unknown` / `none` | a worst case not known / nothing to answer (a past day, no limit set, the guard not watching) | Tomorrow: ? / Tomorrow: — | فردا: ؟ / فردا: — — *proposed* |
+| `news.ahead` | the folded line: minutes to the next release | News in 12 min | خبر در 12 دقیقه — *his* («در N دقیقه»), «خبر» *proposed* |
+| `news.window` / `none` / `unknown` | in the 15 minutes after a release / nothing more today / calendar not read | News: in the window / No news / News: ? | خبر: در پنجره / خبری نیست / خبر: ؟ — *proposed* |
+| `hint` | the (i) beside a field's label; its tooltip is the field's hint, unchanged | Help | راهنما — *proposed* |
+
+**Questions for the owner**
+- Q1: «فردا: ؟» when a worst case is unknown and «فردا: —» when there is nothing to answer — or one sign for both?
+- Q2: «خبر: در پنجره» for the 15 minutes after a release — or the strip's own «در پنجره» alone?

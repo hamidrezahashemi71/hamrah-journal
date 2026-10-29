@@ -1,4 +1,4 @@
-import { useState, type Ref } from 'react'
+import { useState, type ReactNode, type Ref } from 'react'
 
 import type { Reconciliation } from '../../../shared/reconcile/reconcile.ts'
 import type { Account } from '../../../shared/schemas/account.ts'
@@ -6,7 +6,11 @@ import type { Account } from '../../../shared/schemas/account.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Arrow, Button, Money } from '../../design/index.ts'
 import type { Resource } from '../../app/useResource.ts'
+import { useDayContext } from '../day-context/useDayContext.ts'
 import { useBalanceVeil } from '../day-rules/dayRules.ts'
+import { DayStatus } from '../day-status/DayStatus.tsx'
+import { dayStatusFacts } from '../day-status/summary.ts'
+import { useDayGuard } from '../live-guard/dayGuard.tsx'
 import { ReconcileBadge } from '../reconcile/ReconcileBadge.tsx'
 import type { MonthView } from './api.ts'
 import { readBalanceShown, writeBalanceShown } from './balanceShown.ts'
@@ -17,6 +21,7 @@ import { HeaderCalls } from './HeaderCalls.tsx'
 import { changeTone, signedPercent } from './performance.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
+import { useTicking } from '../news-day/useTicking.ts'
 import { ChallengeLine } from '../prop-challenge/ChallengeLine.tsx'
 import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
 import { WaitStrip } from '../wait/WaitStrip.tsx'
@@ -37,6 +42,10 @@ import styles from './MonthHeader.module.css'
  * row's place or height follows what the day holds — the calendar under it never moves — save the news strip opened
  * and a call's reason line while he types it, both his own doing. The broker-clock notice is the day panel's since.
  *
+ * **Inside «وضعیت روز»** (UX-6A item 1, D-809): every row under the month — and the guard's strip, handed in by
+ * `MonthPage` — is one accordion. Open, the rows are as above; folded, the header is the month and one line of three
+ * facts (`dayStatusFacts`), each from the same read the open rows use.
+ *
  * It takes a `ref` so `MonthPage` can measure how tall it is and park the day's own sticky controls directly beneath
  * it (§4).
  */
@@ -54,6 +63,10 @@ interface MonthHeaderProps {
   onToday: () => void
   /** The day's news (WRAP-2): «برنامهٔ خبر» under the tile — its plan, or a muted line saying why there is none (BUG-2). */
   news?: NewsDay | undefined
+  /** The guard's strip for the day (`AlertStrip`), under the news row inside «وضعیت روز» (D-809). */
+  strip?: ReactNode
+  /** «وضعیت روز» open or folded — the page's, since it decides what sticks (D-809). */
+  status: { readonly open: boolean; readonly onOpenChange: (open: boolean) => void }
   /** Measured by `MonthPage`, so the day's controls know where the header ends (§4). */
   ref?: Ref<HTMLElement>
 }
@@ -61,7 +74,7 @@ interface MonthHeaderProps {
 /** What a hidden figure reads as (FIELD-1A item 4): the same in both languages, and no hint of its length. */
 const HIDDEN = '••••'
 
-export function MonthHeader({ month, day, view, reconciliation, account, onSynced, currency, onShiftMonth, onToday, news, ref }: MonthHeaderProps) {
+export function MonthHeader({ month, day, view, reconciliation, account, onSynced, currency, onShiftMonth, onToday, news, strip, status, ref }: MonthHeaderProps) {
   const words = useWords(JOURNAL_WORDS).header
   const performance = view.data?.performance ?? null
   // The eye (D-576): this browser's choice, shown unless it said otherwise. The badge and the news row are not figures.
@@ -80,9 +93,17 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
   /** The month, or null while a random day's date is veiled. */
   const dated = useDateVeil() === null ? month : null
   const sim = useWords(SIM_WORDS)
+  // The folded line's three facts (D-809): the calls read once here for it and for the context row; «فردا» from the
+  // day's one guard read, today's and this account's alone; the news by the same 15 s clock as the news row.
+  const calls = useDayContext(account?.id, day)
+  const guard = useDayGuard()
+  const watched = guard?.live === true ? (guard.alerts.data?.guard ?? null) : null
+  const survive = watched?.state === 'watching' && watched.account_id === account?.id ? (watched.survive ?? null) : null
+  const nowMs = useTicking()
+  const facts = dayStatusFacts({ calls: calls.data?.rows ?? null, survive, news, nowMs })
 
   return (
-    <header className={styles.header} ref={ref} data-sticky-bar data-sessions-row={sideColumn ? undefined : ''}>
+    <header className={styles.header} ref={ref} data-sticky-bar>
       <div className={styles.monthNav}>
         {/* The arrows point the way the screen runs: the earlier month is at the start edge (13a, spec Part E). */}
         <Button variant="ghost" size="sm" aria-label={words.previousMonth} disabled={dated === null} onClick={() => { onShiftMonth(-1) }}>
@@ -128,7 +149,8 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         line under it: every size the calculator and the panel give is weighted by the context. Before the account has
         loaded, the two rows stand empty at their heights.
       */}
-      {account !== null ? <HeaderCalls accountId={account.id} day={day} /> : <><div className={styles.contextRow} data-header-row="context" /><div className={styles.historyRow} data-header-row="history" /></>}
+      <DayStatus facts={facts} open={status.open} onOpenChange={status.onOpenChange}><div className={styles.rows} data-sessions-row={sideColumn ? undefined : ''}>
+      {account !== null ? <HeaderCalls accountId={account.id} day={day} calls={calls} /> : <><div className={styles.contextRow} data-header-row="context" /><div className={styles.historyRow} data-header-row="history" /></>}
       {/* The waiting list shares the sessions' reserved line, at its end (WAIT-1, D-791): no row of its own, nothing moves. */}
       {!sideColumn && <div className={styles.sessionsRow} data-header-row="sessions"><SessionsStrip /><WaitStrip /></div>}
       <div className={styles.balance} data-balance-tile>
@@ -177,6 +199,7 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
       <div className={styles.newsRow}><NewsPlan day={news} /></div>
+      </div>{strip}</DayStatus>
     </header>
   )
 }

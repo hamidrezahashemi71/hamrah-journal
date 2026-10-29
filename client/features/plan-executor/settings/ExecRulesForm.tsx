@@ -85,7 +85,7 @@ function Loaded({ account, stored, view, reloadView }: { account: Account; store
       </div>
       {said === 'saved' && <p className={settings.intro} role="status" data-exec-rules-said="saved">{words.saved}</p>}
       {said === 'failed' && <p className={settings.error} role="alert" data-exec-rules-said="failed">{words.saveError}</p>}
-      <Field label={words.token} hint={view?.token.set === true ? words.tokenSet(view.token.last4) : words.tokenHint} {...(tokenSaid === 'refused' ? { error: words.tokenError } : {})}>
+      <Field label={words.token} {...(view?.token.set === true ? { note: words.tokenSet(view.token.last4) } : { hint: words.tokenHint })} {...(tokenSaid === 'refused' ? { error: words.tokenError } : {})}>
         {({ id, describedBy, invalid }) => (
           <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={token} data-exec-token
             onChange={(event) => { setToken(event.target.value.trim()); setTokenSaid(null) }} />

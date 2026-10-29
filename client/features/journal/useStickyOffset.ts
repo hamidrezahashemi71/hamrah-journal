@@ -1,4 +1,4 @@
-import { useEffect, useState, type RefObject } from 'react'
+import { useEffect, useRef, useState, type RefObject } from 'react'
 
 /**
  * **How tall the sticky header is right now**, in pixels — what the day's controls stick beneath (day 17 §4).
@@ -28,4 +28,18 @@ export function useStickyOffset(ref: RefObject<HTMLElement | null>): number {
   }, [ref])
 
   return offset
+}
+
+/**
+ * **The sticky stack with «وضعیت روز»** (UX-6A, D-809, owner's ruling): the top bar always sticks; the month header sticks
+ * under it while the block is folded — the month and one line — and scrolls away with the page while it is open, so
+ * nothing tall ever sits over the cards. `stickyOffset` is where the day's controls stick: under the top bar alone
+ * while open, under both while folded. `toolbar` is where the header sticks.
+ */
+export function useStickyStack(statusOpen: boolean) {
+  const toolbarRef = useRef<HTMLDivElement>(null)
+  const headerRef = useRef<HTMLDivElement>(null)
+  const toolbar = useStickyOffset(toolbarRef)
+  const header = useStickyOffset(headerRef)
+  return { toolbarRef, headerRef, toolbar, stickyOffset: statusOpen ? toolbar : toolbar + header }
 }

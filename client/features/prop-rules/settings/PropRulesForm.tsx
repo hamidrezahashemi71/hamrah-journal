@@ -4,7 +4,7 @@ import type { Account } from '../../../../shared/schemas/account.ts'
 import type { GuardSettings, PropPhase } from '../../../../shared/schemas/guard-settings.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, Select, StepperInput } from '../../../design/index.ts'
+import { Button, Field, Select, StepperInput, type FieldHelp } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { announceRulesChanged, readGuardSettings, savePropRules } from '../../live-guard/api.ts'
 import { LIVE_GUARD_WORDS } from '../../live-guard/locale/index.ts'
@@ -62,8 +62,9 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
   }
   const set = (next: Partial<PropRulesTexts>): void => { setTexts({ ...texts, ...next }); setSaid(null) }
 
-  const box = (name: PropBox, label: string, hint: string, error: string, mode: 'decimal' | 'numeric'): ReactNode => (
-    <Field label={label} hint={hint} {...(refused[name] === true ? { error } : {})}>
+  // `help`: a hint is an (i) beside the label; a note — a live figure — stays as text under the box (D-814).
+  const box = (name: PropBox, label: string, help: FieldHelp, error: string, mode: 'decimal' | 'numeric'): ReactNode => (
+    <Field label={label} {...help} {...(refused[name] === true ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <StepperInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" inputMode={mode} value={texts[name]} placeholder="" data-guard-setting={name}
           step={PROP_STEP_OF[name]} labels={step} onStep={(text) => { set({ [name]: text }) }} onChange={(event) => { set({ [name]: event.target.value }) }} />
@@ -87,17 +88,17 @@ function Loaded({ account, stored }: { account: Account; stored: GuardSettings }
         <legend className={settings.legend}>{prop.title}</legend>
         <p className={settings.intro}>{prop.intro}</p>
         <div className={styles.grid}>
-          {box('propOpenRisk', prop.openRisk, prop.openRiskHint, prop.error, 'decimal')}
-          {box('propFloating', prop.floating, prop.floatingHint, prop.error, 'decimal')}
+          {box('propOpenRisk', prop.openRisk, { hint: prop.openRiskHint }, prop.error, 'decimal')}
+          {box('propFloating', prop.floating, { hint: prop.floatingHint }, prop.error, 'decimal')}
           {choose('propBasis', prop.basis, prop.basisOptions)}
-          {box('dailyDd', words.dailyDd, words.dailyDdHint, prop.error, 'decimal')}
+          {box('dailyDd', words.dailyDd, { hint: words.dailyDdHint }, prop.error, 'decimal')}
           {choose('dailyBasis', words.dailyBasis, words.dailyBasisOptions)}
-          {box('totalDd', words.totalDd, words.totalDdHint, prop.error, 'decimal')}
+          {box('totalDd', words.totalDd, { hint: words.totalDdHint }, prop.error, 'decimal')}
           {choose('totalMode', words.totalMode, words.totalModeOptions)}
           {choose('phase', words.phase, words.phaseOptions satisfies Readonly<Record<PropPhase | 'none', string>>)}
-          {box('target', words.target, words.targetHint, prop.error, 'decimal')}
-          {box('minDays', words.minDays, words.minDaysHint, words.minDaysError, 'numeric')}
-          <SurvivalFields texts={texts} set={set} box={(name, label, hint) => box(name, label, hint, prop.error, 'decimal')} />
+          {box('target', words.target, { hint: words.targetHint }, prop.error, 'decimal')}
+          {box('minDays', words.minDays, { hint: words.minDaysHint }, words.minDaysError, 'numeric')}
+          <SurvivalFields texts={texts} set={set} box={(name, label, help) => box(name, label, help, prop.error, 'decimal')} />
         </div>
       </fieldset>
       <div className={settings.inline}>

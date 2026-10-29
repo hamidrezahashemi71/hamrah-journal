@@ -2,6 +2,7 @@ import { expect, test } from '@playwright/test'
 
 import { pick } from './form-cases.ts'
 import { blur, dialogClosed, discardPrompt, openADay, unfoldAll } from './helpers.ts'
+import { openPlansOf } from './journal-api.ts'
 
 /**
  * **The scratch calculator answers "what size?" and saves nothing.** Part 4 §18.
@@ -69,9 +70,9 @@ test('C opens a calculator that sizes a position, follows the account size, and 
   await dialog.getByText('Close', { exact: true }).click() // the footer's, not the × that shares its name
   await dialogClosed(page)
 
-  // Nothing was written: no card on the day, no plan in the strip.
+  // Nothing was written: no card on the day, no open plan on the server (the strip that said so left in D-811).
   await expect(page.locator('ol > li')).toHaveCount(0)
-  await expect(page.getByRole('region', { name: /^Open plans/ }).getByText(/^Nothing open/)).toBeVisible()
+  expect(await openPlansOf(page)).toHaveLength(0)
 
   // And nothing was kept: it opens clean.
   await blur(page)
@@ -301,7 +302,6 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   const inCalculator = (label: string) => calculator.getByLabel(label, { exact: true })
   const inForm = (label: string) => form.getByLabel(label, { exact: true })
   const cards = page.locator('ol > li')
-  const strip = page.locator('section').filter({ has: page.getByRole('heading', { name: /^Open plans/, includeHidden: true }) })
 
   // --- Half a calculation is not a plan: the button waits, and says for what.
   await expect(toPlan).toBeDisabled()
@@ -340,7 +340,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   await expect(calculator).toHaveCount(1)
   await expect(discardPrompt(page)).toHaveCount(0)
   await expect(cards).toHaveCount(0)
-  await expect(strip.getByText(/^Nothing open/)).toBeVisible()
+  expect(await openPlansOf(page)).toHaveLength(0)
   await expect(inCalculator('Entry')).toHaveValue('4394.12')
 
   // --- Again, and this time he saves it: one plan, and the calculator is still open and says so.
@@ -384,9 +384,7 @@ test('a calculation becomes a plan only when he saves it, and a second one its e
   // Neither was taken, so neither says the other was.
   await expect(page.locator('[data-scenario-not-taken]')).toHaveCount(0)
 
-  // --- And together they are one risk: the strip lists both and counts the larger, saying so.
-  await expect(strip.getByRole('listitem')).toHaveCount(2)
-  await expect(strip.locator('[data-open-risk-grouped]')).toHaveText('Either/or plans are counted once, at the largest.')
+  // «پلن‌های باز» said «counted once, at the largest» here until it left (UX-6A item 3, D-811); `openRisk.test.ts` holds the sum.
 
   // --- The row is what the screen said: two plans in one group, each as it was calculated.
   const accountId = /#\/accounts\/([^/]+)/.exec(page.url())?.[1] ?? ''

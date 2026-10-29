@@ -4,7 +4,7 @@ import { tagLabel, type Tag } from '../../../../shared/schemas/tag.ts'
 import { readLastAccount } from '../../../app/landing.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
-import { Button, Field, Select } from '../../../design/index.ts'
+import { Button, Field, IconButton, Select } from '../../../design/index.ts'
 import { listAccounts } from '../../accounts/api.ts'
 import { createTag, listTags, patchTag } from '../api.ts'
 import { TAG_WORDS } from '../locale/index.ts'
@@ -60,7 +60,7 @@ export function TagsSection() {
             {failed?.id === tag.id && <p className={`${settings.description} ${settings.error}`} role="alert">{failed.error}</p>}
           </div>
           <div className={settings.actions}>
-            <Button variant="ghost" size="sm" data-tag-rename onClick={() => { setFailed(null); setEditing(tag.id) }}>{words.edit}</Button>
+            <IconButton icon="edit" label={words.edit} data-tag-rename onClick={() => { setFailed(null); setEditing(tag.id) }} />
             <Button variant="ghost" size="sm" data-tag-archive onClick={() => { void archive(tag, tag.archived_at === null) }}>
               {tag.archived_at === null ? words.archive : words.restore}
             </Button>

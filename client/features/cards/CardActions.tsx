@@ -1,7 +1,7 @@
 import { Children, type ReactNode } from 'react'
 
 import { useWords } from '../../app/locale/useWords.ts'
-import { Button } from '../../design/index.ts'
+import { IconButton } from '../../design/index.ts'
 import styles from './CardActions.module.css'
 import { CARDS_WORDS } from './locale/index.ts'
 
@@ -12,8 +12,9 @@ import { CARDS_WORDS } from './locale/index.ts'
  * controls are identical for every kind — what differs is only where a kind chooses to put them,
  * which is the kind's business (D-040).
  *
- * `size="sm"` and `variant="ghost"`: a journal is read by scanning (UX rule 9), and two buttons
- * competing with the entry on every row would be the loudest thing on the page.
+ * Icons since UX-6A (D-813) — a pencil and a trash, named «ویرایش» / «حذف» by `aria-label` and tooltip: a journal is
+ * read by scanning (UX rule 9), and two words competing with the entry on every row were the loudest thing on the page.
+ * The «…» menu names them by the same `aria-label` (`cardOverflow.tsx`).
  *
  * `children` go first, for an action only some rows have — "Record the trade" on an open plan. A
  * slot rather than an `onRecord` prop, so this component stays ignorant of what the extra action is.
@@ -48,21 +49,15 @@ export function CardActions({ primary, onEdit, onDelete, children }: CardActions
       */}
       <Item priority={1}>
         {onEdit !== null ? (
-          <Button size="sm" variant="ghost" onClick={onEdit} data-card-edit>
-            {words.edit}
-          </Button>
+          <IconButton icon="edit" label={words.edit} onClick={onEdit} data-card-edit />
         ) : (
           <span className={styles.editPlace} aria-hidden="true" inert>
-            <Button size="sm" variant="ghost" tabIndex={-1}>
-              {words.edit}
-            </Button>
+            <IconButton icon="edit" label={words.edit} tabIndex={-1} />
           </span>
         )}
       </Item>
       <Item priority={1}>
-        <Button size="sm" variant="ghost" onClick={onDelete} data-card-delete>
-          {words.delete}
-        </Button>
+        <IconButton icon="delete" label={words.delete} onClick={onDelete} data-card-delete />
       </Item>
     </>
   )

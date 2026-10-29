@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { useWords } from '../../app/locale/useWords.ts'
@@ -8,6 +8,7 @@ import { browserZoneName, useLocalClock } from '../local-clock/localClock.ts'
 import { NEWS_DAY_WORDS } from './locale/index.ts'
 import { newsPlan, type Countdown, type NewsLine } from './newsDay.ts'
 import styles from './NewsDay.module.css'
+import { useTicking } from './useTicking.ts'
 
 /**
  * **«برنامهٔ خبر»** (WRAP-2 item 2c) — under the balance tile, a full-width line of its own (BUG-1, D-568). Collapsed it
@@ -63,14 +64,4 @@ export function NewsPlan({ day }: { day: NewsDay | undefined }) {
       )}
     </section>
   )
-}
-
-/** "Now", read again every 15 s — so the countdown moves while the page stays open. */
-function useTicking(): number {
-  const [nowMs, setNow] = useState(() => Date.now())
-  useEffect(() => {
-    const timer = window.setInterval(() => { setNow(Date.now()) }, 15_000)
-    return () => { window.clearInterval(timer) }
-  }, [])
-  return nowMs
 }

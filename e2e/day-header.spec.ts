@@ -4,8 +4,8 @@ import { dialogClosed, openADay } from './helpers.ts'
 import { accountOnPage, postCard, todayAndYesterday } from './journal-api.ts'
 
 /**
- * **What stays on screen down a long day** (day 17 §1 and §4): the balance and the month row, and the day's own
- * controls beneath them — the picker that starts a card, and folding. Since WRAP-1 item 5 (owner's brief 2026-10-14)
+ * **What stays on screen down a long day** (day 17 §1 and §4): the month row — with «وضعیت روز» folded, its one line;
+ * open, the block scrolls away (UX-6A, D-809, owner's ruling) — and the day's own controls beneath — the picker that starts a card, and folding. Since WRAP-1 item 5 (owner's brief 2026-10-14)
  * the top bar — its reload, theme and language — sticks above them all, on every page.
  *
  * The day is made long enough to scroll, then scrolled. Positions are read from the browser, because "sticky" is
@@ -29,8 +29,11 @@ async function aLongDay(page: Page, name: string): Promise<string> {
   return accountId
 }
 
-test('the top bar, the balance and the day’s controls stay on screen when the day is scrolled', async ({ page }) => {
+test('the top bar, the folded day status and the day’s controls stay on screen when the day is scrolled', async ({ page }) => {
   await aLongDay(page, 'Sticky day')
+  // «وضعیت روز» folded (UX-6A, D-809): what sticks is the month and its one line — the balance is inside the fold.
+  await page.getByRole('button', { name: 'Day status' }).click()
+  await expect(page.locator('[data-day-status]')).toHaveAttribute('data-day-status', 'folded')
 
   const restingHeader = await header(page).boundingBox()
   expect(restingHeader, 'the header is laid out').not.toBeNull()
@@ -44,7 +47,8 @@ test('the top bar, the balance and the day’s controls stay on screen when the 
   if (scrolledBar === null || scrolledHeader === null || scrolledControls === null) throw new Error('not laid out after the scroll')
 
   expect(scrolledBar.y, 'the top bar stuck to the top').toBeLessThanOrEqual(1)
-  expect(Math.abs(scrolledHeader.y - (scrolledBar.y + scrolledBar.height)), 'the balance directly beneath it').toBeLessThan(2)
+  expect(Math.abs(scrolledHeader.y - (scrolledBar.y + scrolledBar.height)), 'the month and its line directly beneath it').toBeLessThan(2)
+  await expect(page.locator('[data-day-status-line]'), 'and the folded line is on screen').toBeInViewport()
   await expect(page.locator('[data-reload]'), 'and its reload is on screen').toBeInViewport()
   expect(
     Math.abs(scrolledControls.y - (scrolledHeader.y + scrolledHeader.height)),
@@ -52,6 +56,23 @@ test('the top bar, the balance and the day’s controls stay on screen when the 
   ).toBeLessThan(2)
 
   // The picker is reachable without scrolling back: that is the whole point of the move.
+  await expect(page.getByRole('button', { name: '#note, shortcut 5' })).toBeInViewport()
+})
+
+test('open, «Day status» scrolls away with the day, and the day’s controls stick under the top bar', async ({ page }) => {
+  await aLongDay(page, 'Open day status')
+  await expect(page.locator('[data-day-status]')).toHaveAttribute('data-day-status', 'open')
+
+  await page.mouse.wheel(0, 2_000)
+  await expect.poll(() => page.evaluate(() => window.scrollY), 'the page really scrolled').toBeGreaterThan(200)
+
+  const scrolledBar = await topBar(page).boundingBox()
+  const scrolledControls = await dayControls(page).boundingBox()
+  if (scrolledBar === null || scrolledControls === null) throw new Error('not laid out after the scroll')
+  expect(scrolledBar.y, 'the top bar stuck to the top').toBeLessThanOrEqual(1)
+  // Nothing tall sits over the cards (owner's ruling, D-809): the block is not on screen, the controls are under the bar.
+  await expect(header(page), 'the open block scrolled away').not.toBeInViewport()
+  expect(Math.abs(scrolledControls.y - (scrolledBar.y + scrolledBar.height)), 'the day’s controls directly beneath the top bar').toBeLessThan(2)
   await expect(page.getByRole('button', { name: '#note, shortcut 5' })).toBeInViewport()
 })
 

@@ -94,7 +94,7 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
 
   return (
     <form className={styles.form} onSubmit={save} noValidate data-telegram-form>
-      <Field label={words.token} hint={view.configured ? words.tokenSet(view.token_last4) : words.tokenHint} {...error(problems.token)}>
+      <Field label={words.token} {...(view.configured ? { note: words.tokenSet(view.token_last4) } : { hint: words.tokenHint })} {...error(problems.token)}>
         {({ id, describedBy, invalid }) => (
           <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={form.token} data-telegram-field="token" onChange={(event) => { change({ token: event.target.value.trim() }) }} />
         )}

@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
+import { REVEALS_STORAGE_KEY } from '../client/features/day-rules/reveals.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import { WEB_ORIGIN } from '../server/dev/test-ports.ts'
 import { accountByApi, openDayOf } from './account-api.ts'
@@ -134,11 +135,15 @@ test('with the balance off, the balance and today’s net are nowhere in the pag
   await page.locator('[data-balance-eye]').click()
   await expect(page.locator('[data-balance-tile]')).toContainText('10,523.45')
   expect(await html()).toContain('123.45')
-  await expect(page.locator('[data-review-reveals]')).toHaveText('Times the balance was looked at: 1')
+  // Counted, in this browser — and no longer said in the review: «دفعات دیدن موجودی» left it (UX-6A item 5, D-812).
+  const reveals = (): Promise<unknown> => page.evaluate((key) => JSON.parse(window.localStorage.getItem(key) ?? '{}') as unknown, REVEALS_STORAGE_KEY)
+  expect(await reveals()).toEqual({ [`${accountId}:${today}`]: 1 })
+  await expect(page.locator('[data-review-reveals]')).toHaveCount(0)
   await page.reload()
   await expect(page.locator('[data-balance-hidden]')).toBeVisible()
   expect(await html()).not.toContain('10,523.45')
-  await expect(page.locator('[data-review-reveals]')).toHaveText('Times the balance was looked at: 1')
+  expect(await reveals()).toEqual({ [`${accountId}:${today}`]: 1 })
+  await expect(page.locator('[data-review-reveals]')).toHaveCount(0)
 })
 
 test('the picker opens by itself on the first open of a day with no mood, and not again; a closing result asks under it', async ({ page }, testInfo) => {

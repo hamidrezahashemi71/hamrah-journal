@@ -3,7 +3,7 @@ import { useState } from 'react'
 import type { SetupInUse } from '../../../../shared/schemas/setup.ts'
 import { setupTitle } from '../../../../shared/setups/index.ts'
 import { useErrorText, useWords } from '../../../app/locale/useWords.ts'
-import { Button, Dialog } from '../../../design/index.ts'
+import { Button, Dialog, IconButton } from '../../../design/index.ts'
 import { COMMON_WORDS } from '../../../design/locale/index.ts'
 import { REVIEW_WORDS } from '../../cards/kinds/trade/review/locale/index.ts'
 import { retireSetup } from '../api.ts'
@@ -59,7 +59,7 @@ export function SetupsSection() {
               </div>
               {title !== null && (
                 <div className={styles.actions}>
-                  <Button variant="ghost" size="sm" data-setup-edit onClick={() => { setEditing(setup.id) }}>{words.setups.edit}</Button>
+                  <IconButton icon="edit" label={words.setups.edit} data-setup-edit onClick={() => { setEditing(setup.id) }} />
                   {setup.retired_at === null && <Button variant="ghost" size="sm" data-setup-retire onClick={() => { setRetiring(setup.id) }}>{words.setups.retire}</Button>}
                 </div>
               )}

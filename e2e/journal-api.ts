@@ -43,6 +43,16 @@ export async function postCard(page: Page, card: CreateCardInput): Promise<{ id:
   return (await response.json()) as { id: string }
 }
 
+/**
+ * **The account's open plans, as the server holds them** — what the «پلن‌های باز» strip listed until UX-6A item 3
+ * (D-811) took it off the page. A spec that needs "nothing open" or "this plan is open" reads the route the strip read.
+ */
+export async function openPlansOf(page: Page, accountId: string = accountOnPage(page)): Promise<{ id: string; body: string }[]> {
+  const response = await page.request.get(`/api/accounts/${accountId}/open-plans`)
+  expect(response.ok(), 'the open plans read').toBe(true)
+  return (await response.json()) as { id: string; body: string }[]
+}
+
 export async function patchAccount(page: Page, accountId: string, patch: Record<string, unknown>): Promise<void> {
   const response = await page.request.patch(`/api/accounts/${accountId}`, { data: patch })
   expect(response.ok(), 'the account was updated').toBe(true)

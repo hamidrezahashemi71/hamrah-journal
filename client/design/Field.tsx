@@ -1,28 +1,40 @@
 import { useId, type InputHTMLAttributes, type ReactNode, type Ref, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react'
 
+import { InfoHint } from './InfoHint.tsx'
 import styles from './Field.module.css'
 
 /**
- * A labelled control with room for a hint and an error.
+ * A labelled control with room for a hint, a note and an error.
+ *
+ * - **`hint`** is help — «حداکثر 20 نویسه» — and since UX-6A (item 6, D-814) it is an (i) beside the label, its text in a
+ *   tooltip on hover and focus (`InfoHint`), so no field is a line taller than its neighbours for being explained.
+ * - **`note`** is what must be read without asking: a warning, a live figure, a status («ذخیره شد · …1234»). Text under
+ *   the control, as hints were.
+ * - **`error`** is unchanged: text under the control, announced.
  *
  * `Field` renders the chrome and hands its children the ids they need through a render prop,
  * so the label is always really associated with the control and the error is always really
  * announced — rather than each screen remembering to wire `aria-describedby` by hand.
  */
+/** What a field says about itself besides its label: help behind an (i), or a note in plain sight (D-814). */
+export type FieldHelp = { readonly hint: string } | { readonly note: ReactNode }
+
 interface FieldProps {
   label: string
   hint?: string
+  note?: ReactNode
   error?: string
   children: (ids: { id: string; describedBy: string | undefined; invalid: boolean }) => ReactNode
 }
 
-export function Field({ label, hint, error, children }: FieldProps) {
+export function Field({ label, hint, note, error, children }: FieldProps) {
   const id = useId()
   const hintId = `${id}-hint`
+  const noteId = `${id}-note`
   const errorId = `${id}-error`
 
   const describedBy =
-    [error !== undefined ? errorId : null, hint !== undefined ? hintId : null]
+    [error !== undefined ? errorId : null, note !== undefined ? noteId : null, hint !== undefined ? hintId : null]
       .filter((value) => value !== null)
       .join(' ') || undefined
 
@@ -31,10 +43,16 @@ export function Field({ label, hint, error, children }: FieldProps) {
       <label className={styles.label} htmlFor={id}>
         {label}
       </label>
-      {children({ id, describedBy, invalid: error !== undefined })}
-      {hint !== undefined && (
-        <p className={styles.hint} id={hintId}>
-          {hint}
+      {/* Its own box, so what sits beside the control in the tree is the control's alone (a stepper's buttons). */}
+      <div className={styles.slot}>{children({ id, describedBy, invalid: error !== undefined })}</div>
+      {/*
+        After the control in the tree, beside the label on the screen (the grid's first row) — `Dialog`'s × reason: the
+        native focus step lands on a form's first box, never on its first (i).
+      */}
+      {hint !== undefined && <span className={styles.info}><InfoHint id={hintId} text={hint} /></span>}
+      {note !== undefined && (
+        <p className={styles.note} id={noteId} dir="auto">
+          {note}
         </p>
       )}
       {/* Field errors quote the user back at himself — `parseMoneyToMinor` throws

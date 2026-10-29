@@ -1,0 +1,35 @@
+/*
+ * The (i) beside a label (D-814): the label's own colour and size, so it reads as part of the label, not a control
+ * competing with the field. A 20px target around a 12px glyph.
+ */
+.info {
+  display: inline-grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: none;
+  color: var(--text-secondary);
+  cursor: help;
+}
+
+.info:hover {
+  color: var(--text-primary);
+}
+
+.info:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+/* In the page for `aria-describedby`, out of sight: the tooltip is what is seen. */
+.text {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

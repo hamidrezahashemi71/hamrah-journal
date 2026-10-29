@@ -94,7 +94,7 @@ export function PlanLinkField({ card, onLinkedCard }: { card: Card | undefined; 
     onLinkedCard?.(after)
   }
   return (
-    <Field label={words.label} hint={words.hint} {...(error !== null ? { error } : {})}>
+    <Field label={words.label} note={words.hint} {...(error !== null ? { error } : {})}>
       {({ id, describedBy, invalid }) => (
         <div className={styles.row}>
           <Select id={id} aria-describedby={describedBy} invalid={invalid} value={chosen} data-plan-link onChange={(event) => { setChosen(event.target.value) }}>
