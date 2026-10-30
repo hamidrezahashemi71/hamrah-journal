@@ -21,7 +21,7 @@ import { latestFiredCardAlert } from '../repository/price-alerts.ts'
 import type { AiBlock, AiClient, AiTurn } from './client.ts'
 import { systemPromptFor } from './contract.ts'
 import type { AiKeyStore } from './key-store.ts'
-import { morningNoteOf, type MorningNotes } from './morning-notes.ts'
+import { morningNoteOf, noteOf, type EveningNotes, type MorningNotes } from './morning-notes.ts'
 
 /**
  * **«گفت‌وگو», server side** (AI-1A, D-795…D-802) — the only code that holds the key. Reads the gate's facts, builds the
@@ -57,6 +57,8 @@ export interface AiDeps {
   readonly busy?: Set<string> | undefined
   /** The morning card's last refusal per account and day (`morning-notes.ts`), for the box's one line. */
   readonly notes?: MorningNotes | undefined
+  /** The evening draft's last refusal per account and day (AI-1C), for the box's one line. */
+  readonly eveningNotes?: EveningNotes | undefined
 }
 
 export function keyStatusOf(keys: AiKeyStore, today: string): AiKeyStatus {
@@ -112,10 +114,11 @@ export function judge(deps: AiDeps, account: Account, at: Date, day: string): Ju
 export function aiToday(deps: AiDeps, account: Account): AiToday {
   const at = deps.now()
   const day = headerCallDay(deps.db, account, at)
-  if (day === null) return { day: null, verdict: { open: false, reason: 'OUTSIDE_GATES' }, meter: { used: 0, budget: getGuardSettings(deps.db, account.id).ai_daily_budget_tokens }, key: keyStatusOf(deps.keys, localDay(at)), thread: [], morning: null }
+  if (day === null) return { day: null, verdict: { open: false, reason: 'OUTSIDE_GATES' }, meter: { used: 0, budget: getGuardSettings(deps.db, account.id).ai_daily_budget_tokens }, key: keyStatusOf(deps.keys, localDay(at)), thread: [], morning: null, dayEnded: false, evening: null }
   const judged = judge(deps, account, at, day)
   const thread = getAiThread(deps.db, account.id, day)
-  return { day, verdict: judged.verdict, meter: judged.meter, key: judged.key, thread: thread === null ? [] : listAiMessages(deps.db, thread.id), morning: morningNoteOf(deps.notes, account.id, day) }
+  return { day, verdict: judged.verdict, meter: judged.meter, key: judged.key, thread: thread === null ? [] : listAiMessages(deps.db, thread.id), morning: morningNoteOf(deps.notes, account.id, day),
+    dayEnded: getDayEnd(deps.db, account.id, day) !== null, evening: noteOf(deps.eveningNotes, account.id, day) }
 }
 
 /** The day's earlier questions and answered answers, as turns. A failed answer is left out; its question stays. */

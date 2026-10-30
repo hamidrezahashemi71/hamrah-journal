@@ -1,3 +1,4 @@
+import { EVENING_MARK } from '../../shared/ai/evening.ts'
 import { MORNING_MARK } from '../../shared/ai/morning.ts'
 import { AiMessageSchema, AiThreadSchema, type AiMessage, type AiThread } from '../../shared/schemas/ai-thread.ts'
 import type { Db } from '../db/connection.ts'
@@ -92,6 +93,36 @@ export function morningAsked(db: Db, accountId: string, day: string): boolean {
                WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND substr(m.body, 1, length(?)) = ? LIMIT 1`)
     .get(accountId, day, `${MORNING_MARK} `, `${MORNING_MARK} `)
   return row !== undefined
+}
+
+/** Whether the day's evening draft was asked for — its question row is the mark, as the morning card's (AI-1C, D-827). */
+export function eveningAsked(db: Db, accountId: string, day: string): boolean {
+  const row = db
+    .prepare(`SELECT 1 FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
+               WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND m.body = ? LIMIT 1`)
+    .get(accountId, day, EVENING_MARK)
+  return row !== undefined
+}
+
+/**
+ * **The day's evening drafts as kept, newest first**: each ANSWERED answer that directly follows an evening mark — its
+ * body the draft the server wrote from a judged answer (`eveningDraftBody`). A failed one is no draft.
+ */
+export function listEveningDrafts(db: Db, accountId: string, day: string): AiMessage[] {
+  const rows: unknown[] = db
+    .prepare(`SELECT ${MESSAGE_COLUMNS.split(', ').map((column) => `m.${column}`).join(', ')}
+                FROM ai_messages m
+                JOIN ai_threads t ON t.id = m.thread_id
+                JOIN ai_messages q ON q.thread_id = m.thread_id AND q.seq = m.seq - 1
+               WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'AI' AND m.outcome = 'ANSWERED' AND q.role = 'USER' AND q.body = ?
+               ORDER BY m.seq DESC`)
+    .all(accountId, day, EVENING_MARK)
+  return rows.map(messageOf)
+}
+
+/** The newest of them — the one the review form opens with; null when none was kept. */
+export function latestEveningDraft(db: Db, accountId: string, day: string): AiMessage | null {
+  return listEveningDrafts(db, accountId, day)[0] ?? null
 }
 
 /** An answer saved as an #analysis — once: a second save of the same answer is refused by the caller. */

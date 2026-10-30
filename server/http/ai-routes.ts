@@ -4,9 +4,10 @@ import { streamSSE } from 'hono/streaming'
 import { z } from 'zod'
 
 import { AI_KEY_WRITE_FAILED, AiKeyInputSchema } from '../../shared/ai/key.ts'
-import { AiQuestionSchema, type AiStreamEvent, type MorningOutcome, type MorningRefusal } from '../../shared/ai/wire.ts'
+import { AiQuestionSchema, type AiStreamEvent, type EveningOutcome, type EveningRefusal, type MorningOutcome, type MorningRefusal } from '../../shared/ai/wire.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
 import { localDay } from '../../shared/time.ts'
+import { makeEveningDraft } from '../ai/evening.ts'
 import { makeMorningCard, type MorningDeps } from '../ai/morning.ts'
 import { saveAnswerAsAnalysis } from '../ai/save.ts'
 import { NO_BARS } from '../terminal/bars-source.ts'
@@ -24,8 +25,10 @@ const notFound = { error: 'not found' } as const
 const id = zValidator('param', z.strictObject({ id: IdSchema }))
 
 export function aiRoutes(deps: AiDeps) {
-  // One lock and one set of notes for the questions, «کارت صبح» and — when the live guard passes its own — the pass.
-  const shared: MorningDeps = { ...deps, bars: deps.bars ?? NO_BARS, busy: deps.busy ?? new Set<string>(), notes: deps.notes ?? new Map<string, MorningRefusal>() }
+  // One lock and one set of notes for the questions, «کارت صبح», «پیش‌نویس مرور» and — when the live guard passes its own — the passes.
+  const shared: MorningDeps & { eveningNotes: Map<string, EveningRefusal> } = {
+    ...deps, bars: deps.bars ?? NO_BARS, busy: deps.busy ?? new Set<string>(), notes: deps.notes ?? new Map<string, MorningRefusal>(), eveningNotes: deps.eveningNotes ?? new Map<string, EveningRefusal>(),
+  }
   const ask = createAiAsker(shared)
 
   return new Hono()
@@ -44,6 +47,18 @@ export function aiRoutes(deps: AiDeps) {
       const account = getAccount(deps.db, c.req.valid('param').id)
       if (account === null) return c.json(notFound, 404)
       const outcome: MorningOutcome = await makeMorningCard(shared, account)
+      return c.json(outcome, outcome.state === 'made' ? 201 : 200)
+    })
+
+    /**
+     * «پیش‌نویس مرور» — today's evening draft on his press (AI-1C): the pass's own steps, budget and gate, after
+     * «پایان روز» only. A second press writes a second draft; the review form opens with the newest. The answer is the
+     * draft, or the one line saying why there is none.
+     */
+    .post('/accounts/:id/evening', id, async (c) => {
+      const account = getAccount(deps.db, c.req.valid('param').id)
+      if (account === null) return c.json(notFound, 404)
+      const outcome: EveningOutcome = await makeEveningDraft(shared, account)
       return c.json(outcome, outcome.state === 'made' ? 201 : 200)
     })
 

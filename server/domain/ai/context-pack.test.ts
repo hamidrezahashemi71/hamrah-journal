@@ -22,7 +22,7 @@ const notes = Array.from({ length: 12 }, (_, index) => makeCardOfKind(ACCOUNT, C
 const dayExport: DayExport = {
   day: DAY, accountName: 'FeneFX', maskedLogin: '…6938', currency: 'USD', cards: [plan, ...notes], plans: [], images: { [notes[11]?.id ?? '']: ['chart-1.png'] },
   priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {},
-  localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set(), review: null, snapshot: null, changedAfterReview: false,
+  localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set(), review: null, snapshot: null, changedAfterReview: false, thread: [],
 }
 
 const pack = (changed: Partial<ContextPackInput> = {}): string => contextPack({
@@ -69,5 +69,10 @@ describe('the context pack', () => {
   it('in ALERT, names the plan the price fired on', () => {
     const text = pack({ gate: 'ALERT', alert: { plan, firedAt: '11:02' } })
     expect(text).toContain('- The alert fired at 11:02 on this plan:\n- 09:05 XAUUSD LONG: entry 2345.10')
+  })
+
+  it('leaves the day’s «گفت‌وگو» out — it goes with every question as its own turns, never twice (AI-1C)', () => {
+    const thread = [{ role: 'USER' as const, body: 'سؤال صبح', gate: 'MORNING' as const, outcome: null, created_at: at(1) }]
+    expect(pack({ export: { ...dayExport, thread } })).not.toContain('سؤال صبح')
   })
 })

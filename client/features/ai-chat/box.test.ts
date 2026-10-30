@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import { EVENING_MARK } from '../../../shared/ai/evening.ts'
 import { MORNING_MARK } from '../../../shared/ai/morning.ts'
 import type { AiToday } from '../../../shared/ai/wire.ts'
-import { answerOf, boxView, morningRefusalText, morningSymbolBefore, planSeedOf, serverOlderThanPage, tokens, zoneSeedOf } from './box.ts'
+import { answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, planSeedOf, serverOlderThanPage, tokens, zoneSeedOf } from './box.ts'
 import fa from './locale/fa.ts'
 import { createSseReader } from './sse.ts'
 
@@ -18,6 +19,8 @@ const today = (changed: Partial<AiToday> = {}): AiToday => ({
   key: KEY,
   thread: [],
   morning: null,
+  dayEnded: false,
+  evening: null,
   ...changed,
 })
 const LABELS = { trigger: 'شرط ورود', invalidation: 'ابطال' }
@@ -103,5 +106,37 @@ describe('the morning card in the box (AI-1B)', () => {
     expect(morningRefusalText({ reason: 'POSITION', figure: null }, words)).toBe(fa.reasons.POSITION)
     expect(morningRefusalText({ reason: 'BUDGET_SHORT', figure: null }, words)).toBe('بودجهٔ امروز برای کارت صبح کافی نیست')
     expect(morningRefusalText({ reason: 'INVENTED', figure: '4061.00' }, words)).toBe('کارت صبح رد شد: 4061.00 در داده‌ها نیست')
+  })
+})
+
+describe('the evening draft in the box (AI-1C)', () => {
+  it('knows the draft’s answer by the mark before it — and only that answer', () => {
+    const thread = [
+      { role: 'USER' as const, body: EVENING_MARK }, { role: 'AI' as const, body: '…' },
+      { role: 'USER' as const, body: 'پیش‌نویس مرور؟' }, { role: 'AI' as const, body: '…' },
+    ]
+    expect(thread.map((_, index) => eveningAnswerAt(thread, index))).toEqual([false, true, false, false])
+    expect(thread.map(isEveningMark)).toEqual([true, false, false, false])
+  })
+
+  it('offers «پیش‌نویس مرور» only once the day is ended, and only under EVENING or with the gates off', () => {
+    const ended = today({ dayEnded: true, verdict: { open: true, gate: 'EVENING', planCardId: null } })
+    expect(eveningOpen(boxView(ended, false), ended)).toBe(true)
+    const off = today({ dayEnded: true, verdict: { open: true, gate: 'ANY', planCardId: null } })
+    expect(eveningOpen(boxView(off, false), off)).toBe(true)
+    const notEnded = today({ dayEnded: false, verdict: { open: true, gate: 'ANY', planCardId: null } })
+    expect(eveningOpen(boxView(notEnded, false), notEnded)).toBe(false)
+    const alert = today({ dayEnded: true, verdict: { open: true, gate: 'ALERT', planCardId: 'p' } })
+    expect(eveningOpen(boxView(alert, false), alert)).toBe(false)
+    const shut = today({ dayEnded: true, verdict: { open: false, reason: 'POSITION' } })
+    expect(eveningOpen(boxView(shut, false), shut)).toBe(false)
+    expect(eveningOpen(boxView(ended, true), ended)).toBe(false)
+  })
+
+  it('says why a draft was not made: the gate’s words for the gate, its own for the rest', () => {
+    const words = { reasons: fa.reasons, evening: fa.evening }
+    expect(eveningRefusalText({ reason: 'POSITION', figure: null }, words)).toBe(fa.reasons.POSITION)
+    expect(eveningRefusalText({ reason: 'NOT_ENDED', figure: null }, words)).toBe('پیش‌نویس مرور فقط پس از «پایان روز» نوشته می‌شود')
+    expect(eveningRefusalText({ reason: 'INVENTED', figure: '47' }, words)).toBe('پیش‌نویس رد شد: 47 در خروجی روز نیست')
   })
 })

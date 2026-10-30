@@ -19,6 +19,7 @@ import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
 import { entryFactLines, execFactLines, stampLine } from './stamp-text.ts'
 import { movesLine } from './moves-text.ts'
+import { threadSection, type ThreadLine } from './thread-text.ts'
 
 const HUNDREDTHS = 100
 const NOT_MEASURED = 'not measured'
@@ -60,6 +61,8 @@ export interface DayExport {
   readonly review: DayReview | null
   readonly snapshot: DayReviewSnapshot | null
   readonly changedAfterReview: boolean
+  /** The day's «گفت‌وگو», in order (AI-1C, D-828) — read now, as the cards are. */
+  readonly thread: readonly ThreadLine[]
 }
 
 /**
@@ -93,6 +96,7 @@ export function dayMarkdown(input: DayExport): string {
     '## Cards, in time order',
     '',
     ...(input.cards.length === 0 ? ['No cards.', ''] : input.cards.flatMap((card) => cardSection(card, input))),
+    ...threadSection(input.thread, input.localTime),
     '## Files',
     '',
     '- `trades.csv` — one row per position of the day.',

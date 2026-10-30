@@ -32,6 +32,18 @@ const words: Words<typeof en> = {
     saveAnswers: 'ذخیرهٔ پاسخ‌ها',
     edit: 'ویرایش پاسخ‌ها',
     previous: (day: string, text: ReactNode): ReactNode => sentence('در مرور ', ltr(day), ' برای روز بعد گذاشته بودید: ', text),
+    // §97 (AI-1C) — «پیش‌نویس Claude» is his word (brief 2026-10-30); PROPOSED with the rest below.
+    fromDraft: 'پیش‌نویس Claude',
+  },
+  draft: {
+    title: (time: string): ReactNode => sentence('پیش‌نویس Claude، ساعت ', ltr(time), ' — پیش از ذخیره ویرایش کنید'),
+    exit: (reason: string): string => `دلیل خروج: ${reason}`,
+    tags: (tags: string): string => `برچسب: ${tags}`,
+    apply: 'اعمال',
+    applied: 'روی کارت',
+    applyFailed: 'روی کارت اعمال نشد.',
+    plans: 'پلن‌های اجرانشده',
+    planLine: (time: string, label: string): ReactNode => sentence(ltr(`${time} ${label}`)),
   },
   saved: {
     rating: (rating: number): ReactNode => sentence('انضباط ', ltr(`${String(rating)}/5`)),

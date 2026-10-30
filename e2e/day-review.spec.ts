@@ -86,12 +86,12 @@ test('a review is written from a draft that survives a reload and a failed save,
   const { today } = todayAndYesterday()
   const accountId = accountOnPage(page)
 
-  let view: DayReviewView = { review: null, snapshot: null, snapshots_n: 0, changed_after_review: false, ended: true, previous_tomorrow: { day: '2026-10-11', text: 'فقط SP2L' } }
+  let view: DayReviewView = { review: null, snapshot: null, snapshots_n: 0, changed_after_review: false, ended: true, previous_tomorrow: { day: '2026-10-11', text: 'فقط SP2L' }, draft: null }
   let carry: CarryOver | null = { review_id: '00000000-0000-4000-8000-000000000001', day: '2026-10-11', text: 'فقط SP2L' }
   let saves = 0
   const reviewOf = (answers: DayReviewAnswers): DayReview => ({
     id: '00000000-0000-4000-8000-000000000002', account_id: accountId, day: today, ...answers, tomorrow_seen_at: null,
-    created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30',
+    created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30', best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0,
   })
   await page.route('**/api/day-review/**', async (route) => {
     const { pathname } = new URL(route.request().url())
@@ -181,10 +181,10 @@ test('a close and a snapshot the journal refuses are said, and what they were fo
   const accountId = accountOnPage(page)
   const review: DayReview = {
     id: '00000000-0000-4000-8000-000000000012', account_id: accountId, day: today, best: 'صبر', mistake: '—', tomorrow: 'فقط SP2L', discipline: 4,
-    tomorrow_seen_at: null, created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30',
+    tomorrow_seen_at: null, created_at: '2026-10-13T09:30:00+03:30', updated_at: '2026-10-13T09:30:00+03:30', best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0,
   }
   const view: DayReviewView = {
-    review, snapshots_n: 1, changed_after_review: true, ended: true, previous_tomorrow: null,
+    review, snapshots_n: 1, changed_after_review: true, ended: true, previous_tomorrow: null, draft: null,
     snapshot: { id: '00000000-0000-4000-8000-000000000013', review_id: review.id, taken_at: review.created_at, app_commit: null, journal_minor: 1_000_000, mt5_minor: 1_000_000, facts: FACTS },
   }
   const carry: CarryOver = { review_id: '00000000-0000-4000-8000-000000000011', day: '2026-10-11', text: 'فقط SP2L' }

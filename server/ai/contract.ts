@@ -51,6 +51,29 @@ const MORNING_RULE = [
 
 export const MORNING_SYSTEM_PROMPT = [...SHARED_RULES, ...MORNING_RULE].join('\n')
 
+/**
+ * **The evening draft's contract** (AI-1C, D-827): rules 1–6 unchanged, the scenario block replaced by the `evening`
+ * block. The pack is today's export with the refs the server finds the cards by; the draft is judged against it before
+ * it is kept — a figure the pack does not print refuses the whole draft, and he edits and saves whatever is kept.
+ */
+const EVENING_RULE = [
+  '7. This is the evening draft of his day review, written after he ended the day with «پایان روز». The context pack is today\'s export. It is all you know; nothing from another day.',
+  'Write it ONLY as one fenced block, exactly this shape, and nothing outside it:',
+  '```evening',
+  '{"best":"…","mistake":"…","tomorrow":"…","trades":[{"ref":"T1","exit_why":"RULE_SIGNAL","mistakes":[]}],"plans":[{"ref":"P1","line":"…"}]}',
+  '```',
+  '- His rule: strengths first. "best" is what to repeat — the decision of today that followed his process. Give what went right about two thirds of the weight of the three lines.',
+  '- "mistake": the one mistake that cost most, as a fact of what happened. "tomorrow": one process step for tomorrow, taken from today.',
+  '- Each of the three is one line in Farsi, at most 120 characters, no line break.',
+  '- "trades": one entry per trade the pack lists under "Trades to review", by its ref. "exit_why" is one of the allowed values, or null for a trade still open or when the journal does not show why it closed. "mistakes" holds only tags from the allowed list that the journal shows happened; [] when none.',
+  '- "plans": one entry per plan under "Plans not acted on", by its ref: one Farsi line, at most 120 characters, on what the journal shows of it.',
+  '- Every figure you write — a price, an amount, a count, a time, a date — must be one the pack prints, copied exactly. Any other figure refuses the whole draft. Write no figure you would have to compute.',
+  '- Figures inside your own earlier answers in the «گفت‌وگو» section do not count: copy figures only from the journal\'s own lines, the facts and his questions.',
+  '- No advice on position size, risk or his rules: never suggest changing a lot size, a risk percentage, a stop distance or a rule. Describe what he did.',
+]
+
+export const EVENING_SYSTEM_PROMPT = [...SHARED_RULES, ...EVENING_RULE].join('\n')
+
 /** In the ALERT gate: one question, yes or no, about the trigger of the plan the alert fired on — and nothing more. */
 const ALERT_RULE = [
   '',

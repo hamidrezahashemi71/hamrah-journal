@@ -1,8 +1,9 @@
+import { EVENING_MARK } from '../../../shared/ai/evening.ts'
 import { AI_KEY_WARN_DAYS } from '../../../shared/ai/key.ts'
 import { morningSymbolOf, type MorningZone } from '../../../shared/ai/morning.ts'
 import { parseScenario, scenarioSeedOf, withoutScenarioBlock, type Scenario } from '../../../shared/ai/scenario.ts'
 import { decimalProblem, parsePriceToScaled } from '../../../shared/price.ts'
-import type { AiRefusal, AiToday, MorningRefusal } from '../../../shared/ai/wire.ts'
+import type { AiRefusal, AiToday, EveningRefusal, MorningRefusal } from '../../../shared/ai/wire.ts'
 import type { AiGate, AiMessage } from '../../../shared/schemas/ai-thread.ts'
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
@@ -112,6 +113,38 @@ export function morningRefusalText(refusal: MorningRefusal, words: Pick<AiChatWo
     case 'BUDGET_SHORT':
     case 'UNREADABLE':
     case 'NO_SOURCE': return own[refusal.reason]
+    default: return words.reasons[refusal.reason]
+  }
+}
+
+/** The evening draft's question row (AI-1C, D-827): the server's mark, never his words. */
+export const isEveningMark = (message: Pick<AiMessage, 'role' | 'body'>): boolean => message.role === 'USER' && message.body === EVENING_MARK
+
+/** Whether this row is the evening draft's answer: the answer that follows its mark. */
+export function eveningAnswerAt(thread: readonly Pick<AiMessage, 'role' | 'body'>[], index: number): boolean {
+  const question = thread[index - 1]
+  return thread[index]?.role === 'AI' && question !== undefined && isEveningMark(question)
+}
+
+/**
+ * «پیش‌نویس مرور» is offered once the day is ended with «پایان روز» and the box may be asked — under EVENING, or ANY
+ * with the gates off. The server judges it all again; this only keeps the button from offering a sure refusal.
+ */
+export function eveningOpen(view: BoxView, today: Pick<AiToday, 'dayEnded'> | null): boolean {
+  return view.canSend && today?.dayEnded === true && (view.gate === 'EVENING' || view.gate === 'ANY')
+}
+
+/** The box's one line when an evening draft was not made: AI-1A's words for the gate's reasons, the draft's own for the rest. */
+export function eveningRefusalText(refusal: EveningRefusal, words: Pick<AiChatWords, 'reasons' | 'evening'>): string {
+  const own = words.evening.reasons
+  switch (refusal.reason) {
+    case 'INVENTED': return own.INVENTED(refusal.figure)
+    case 'NOT_ENDED':
+    case 'NOT_EVENING':
+    case 'NO_CARDS':
+    case 'BUDGET_SHORT':
+    case 'REFS':
+    case 'UNREADABLE': return own[refusal.reason]
     default: return words.reasons[refusal.reason]
   }
 }

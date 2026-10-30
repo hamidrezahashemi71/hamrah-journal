@@ -1,5 +1,6 @@
 import { parseMorningBlock, ZONE_SOURCE_FA, type MorningBlock, type MorningZone } from '../../../shared/ai/morning.ts'
 import { decimalProblem, parsePriceToScaled } from '../../../shared/price.ts'
+import { latinDigits, plainFigures } from './figures.ts'
 import type { MorningPack } from './morning-pack.ts'
 
 /**
@@ -17,9 +18,6 @@ export type MorningVerdict =
   | { readonly ok: false; readonly reason: 'ZONES' } // a source twice, a source the pack has no candidate for, a level outside its band
   | { readonly ok: false; readonly reason: 'INVENTED'; readonly figure: string }
 
-const LOCAL_DIGITS = /[۰-۹٠-٩٫]/g
-const latinDigits = (text: string): string =>
-  text.replace(LOCAL_DIGITS, (digit) => (digit === '٫' ? '.' : String((digit.charCodeAt(0) - (digit >= '٠' && digit <= '٩' ? 0x0660 : 0x06f0)))))
 
 /** A figure's scaled value, or null when it does not read at the instrument's scale (more decimals than it has). */
 function scaledOf(figure: string, priceScale: number): number | null {
@@ -36,8 +34,7 @@ function inPack(scaled: number | null, pack: MorningPack): boolean {
  * as 15025 — checked, and refused if not in the pack, never skipped as two small numbers (reviewer's M4).
  */
 export function priceFiguresOf(narrative: string): string[] {
-  const plain = latinDigits(narrative)
-    .replace(/(\d)[,٬،](?=\d)/g, '$1')
+  const plain = plainFigures(narrative)
     .replace(/\d{4}-\d{2}-\d{2}/g, ' ')
     .replace(/\b\d{1,2}:\d{2}\b/g, ' ')
     .replace(/\d+(?:\.\d+)?\s*[%٪]/g, ' ')

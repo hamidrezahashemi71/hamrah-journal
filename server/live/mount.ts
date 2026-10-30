@@ -3,8 +3,9 @@ import type { Hono } from 'hono'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import { createClaudeClient } from '../ai/claude.ts'
 import { createAiKeyStore } from '../ai/key-store.ts'
+import { createEveningPass } from '../ai/evening-pass.ts'
 import { createMorningPass } from '../ai/morning-pass.ts'
-import type { MorningRefusal } from '../../shared/ai/wire.ts'
+import type { EveningRefusal, MorningRefusal } from '../../shared/ai/wire.ts'
 import type { Db } from '../db/connection.ts'
 import { AI_PATH, aiRoutes } from '../http/ai-routes.ts'
 import { DAY_CONTEXT_PATH, dayContextRoutes } from '../http/day-context-routes.ts'
@@ -110,19 +111,20 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   app.route(NEWS_DAYS_PATH, newsDayRoutes({ db, calendar }))
   // «گفت‌وگو» (AI-1A): beside the guard, whose status says whether a position is open; the key read from `secrets/` per call.
   const guardStatus = () => (on ? guard.status() : { state: 'off' as const })
-  // The morning card (AI-1B): the routes' «کارت صبح» and the loop's pass share one lock and one set of notes.
+  // The morning card (AI-1B) and the evening draft (AI-1C): each button and its pass share one lock and one set of notes.
   const ai = {
     db, now: () => new Date(), newId, keys: createAiKeyStore(secretsRoot), client: createClaudeClient(), status: guardStatus, sim: instance === 'SIM', calendar,
-    bars, afterWrite, busy: new Set<string>(), notes: new Map<string, MorningRefusal>(),
+    bars, afterWrite, busy: new Set<string>(), notes: new Map<string, MorningRefusal>(), eveningNotes: new Map<string, EveningRefusal>(),
   }
   app.route(AI_PATH, aiRoutes(ai))
   const morning = createMorningPass(ai)
+  const evening = createEveningPass(ai)
   // «یادآور» on a #note (FIELD-1C): rung by the same loop, sent through the same Telegram store and request.
   const reminders = createReminderPass({ db, store, send, appLanguage, origin, now: () => new Date() })
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {

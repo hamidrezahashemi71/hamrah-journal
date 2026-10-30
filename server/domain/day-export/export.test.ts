@@ -238,11 +238,11 @@ describe('day.md', () => {
   const note = makeCard(ACCOUNT, { kind: 'NOTE', day: DAY, occurred_at: `${DAY}T11:00:00+03:30`, timeframe: null, body: 'خسته بودم.' })
   const cards: Card[] = [plan, trade, result, note]
   const facts = dayFacts(input({ cards, settling: [result], recorded: [trade], recordedSettling: [result], linkedPlans: [plan] }))
-  const review: DayReview = { id: testId('review'), account_id: ACCOUNT, day: DAY, best: 'منتظر ستاپ ماندم', mistake: '', tomorrow: 'فقط SP2L', discipline: 4, tomorrow_seen_at: null, created_at: INSTANT, updated_at: INSTANT }
+  const review: DayReview = { id: testId('review'), account_id: ACCOUNT, day: DAY, best: 'منتظر ستاپ ماندم', mistake: '', tomorrow: 'فقط SP2L', discipline: 4, tomorrow_seen_at: null, created_at: INSTANT, updated_at: INSTANT, best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0 }
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false,
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false, thread: [],
   }
   const text = dayMarkdown(base)
 
@@ -428,5 +428,26 @@ describe('day.md', () => {
     expect(bare).not.toContain('Computed facts')
     expect(bare).not.toContain('Best thing today')
     expect(bare).toContain('### 10:05 #trade')
+  })
+
+  /** AI-1C (D-828, the owner's ruling): the day's «گفت‌وگو» in day.md itself — after the cards, before the files. */
+  it('writes the day’s «گفت‌وگو» verbatim after the cards — a failed answer as one line — and nothing for a day without one', () => {
+    expect(text).not.toContain('«گفت‌وگو»')
+    const thread = [
+      { role: 'USER' as const, body: 'ورود ۱۰:۰۵ درست بود؟', gate: 'ANY' as const, outcome: null, created_at: `${DAY}T10:30:00+03:30` },
+      { role: 'AI' as const, body: 'ناتمام', gate: 'ANY' as const, outcome: 'FAILED' as const, created_at: `${DAY}T10:31:00+03:30` },
+      { role: 'AI' as const, body: 'ورود با شکست بود.', gate: 'ANY' as const, outcome: 'ANSWERED' as const, created_at: `${DAY}T10:32:00+03:30` },
+    ]
+    const written = dayMarkdown({ ...base, thread })
+    const section = [
+      '## «گفت‌وگو» (messages n=3)', '',
+      `### L${DAY}T10:30, ANY — his question`, '', 'ورود ۱۰:۰۵ درست بود؟', '',
+      `- L${DAY}T10:31, ANY — Claude: no answer (the call failed).`, '',
+      `### L${DAY}T10:32, ANY — Claude`, '', 'ورود با شکست بود.', '',
+      '## Files',
+    ].join(EOL)
+    expect(written).toContain(section)
+    expect(written).not.toContain('ناتمام')
+    expect(written.indexOf('### 11:00 #note')).toBeLessThan(written.indexOf('«گفت‌وگو»'))
   })
 })

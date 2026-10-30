@@ -2,7 +2,7 @@ import path from 'node:path'
 
 import { definitionFor } from '../../shared/instrument-definition.ts'
 import type { Account } from '../../shared/schemas/account.ts'
-import type { ExportAnswer } from '../../shared/schemas/day-review.ts'
+import type { DayFacts, ExportAnswer } from '../../shared/schemas/day-review.ts'
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import { tagLabel } from '../../shared/schemas/tag.ts'
 import { tradeStamps } from '../../shared/trade-stamps/stamps.ts'
@@ -16,6 +16,7 @@ import { writeDayPackage, type PackageImage } from '../export/write-package.ts'
 import { listAccounts } from '../repository/accounts.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { listRevisions } from '../repository/card-revisions.ts'
+import { getAiThread, listAiMessages } from '../repository/ai-threads.ts'
 import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
@@ -66,6 +67,8 @@ export interface DayExportRead {
   readonly markdown: DayExport
   readonly images: readonly PackageImage[]
   readonly trades: readonly CsvTrade[]
+  /** The day's facts as they compute now — the evening draft's input beside `day.md` (AI-1C, D-827). */
+  readonly facts: DayFacts
 }
 
 /**
@@ -118,10 +121,18 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
       cards: input.cards, plans: input.linkedPlans, images: named, priceScaleOf, setups: input.setups, contexts: input.contexts, moods: input.moods, news: facts.news,
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
+      thread: threadOf(db, account.id, day),
     },
     images,
     trades,
+    facts,
   }
+}
+
+/** The day's «گفت‌وگو», in order — none when he never asked (AI-1C, D-828). */
+function threadOf(db: Db, accountId: string, day: string): DayExport['thread'] {
+  const thread = getAiThread(db, accountId, day)
+  return thread === null ? [] : listAiMessages(db, thread.id)
 }
 
 /**

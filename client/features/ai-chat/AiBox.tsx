@@ -14,9 +14,13 @@ import type { PendingImage } from '../cards/images/staged.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { SideBox } from '../side-column/SideBox.tsx'
 import { PAGE_COMMIT } from '../../app/page-commit.ts'
-import { askAi, makeMorningCard, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
+import { askAi, makeEveningDraft, makeMorningCard, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
 import { AiComposer } from './AiComposer.tsx'
-import { answerOf, boxView, morningRefusalText, morningSymbolBefore, planSeedOf, readAiOpen, serverOlderThanPage, tokens, writeAiOpen } from './box.ts'
+import {
+  answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, planSeedOf, readAiOpen,
+  serverOlderThanPage, tokens, writeAiOpen,
+} from './box.ts'
+import { EveningAnswer } from './EveningAnswer.tsx'
 import { MorningAnswer } from './MorningAnswer.tsx'
 import { imageOf } from './images.ts'
 import { AI_CHAT_WORDS } from './locale/index.ts'
@@ -49,6 +53,7 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   const [round, setRound] = useState(0)
   const [saving, setSaving] = useState<ReadonlySet<string>>(new Set())
   const [making, setMaking] = useState(false)
+  const [drafting, setDrafting] = useState(false)
   /** The screenshots each answer's question carried, for its «ذخیره» — this page's memory only (D-797). */
   const sent = useRef(new Map<string, readonly PendingImage[]>())
   const view = boxView(today.data, streaming !== null)
@@ -113,10 +118,28 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
     today.reload()
   }
 
+  /** «پیش‌نویس مرور» (AI-1C): the server's own steps; the draft waits for the day review's form, or one line says why not. */
+  async function eveningDraft(): Promise<void> {
+    setSaid(null)
+    setDrafting(true)
+    try {
+      const outcome = await makeEveningDraft(accountId)
+      if (outcome.state === 'made') {
+        say({ key: 'ai-evening', tone: 'success', text: words.evening.made })
+        onSaved()
+      } else setSaid(eveningRefusalText(outcome.refusal, words))
+    } catch {
+      setSaid(words.reasons.OTHER)
+    }
+    setDrafting(false)
+    today.reload()
+  }
+
   const meter = today.data?.meter
   const thread = today.data?.thread ?? []
   const morningOpen = view.canSend && (view.gate === 'MORNING' || view.gate === 'ANY') && !making
   const morningLine = today.data?.morning == null || said !== null ? null : morningRefusalText(today.data.morning, words)
+  const eveningLine = today.data?.evening == null || said !== null ? null : eveningRefusalText(today.data.evening, words)
   return (
     <SideBox marker="data-ai-box" title={words.title} closeLabel={words.close} railLabel={words.rail} open={open} onToggle={toggle}
       railCount={null}
@@ -128,6 +151,9 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
             <Button size="sm" variant="ghost" disabled={!morningOpen} onClick={() => { void morningCard() }} data-ai-morning-button>
               {making ? words.morning.making : words.morning.button}
             </Button>
+            <Button size="sm" variant="ghost" disabled={!eveningOpen(view, today.data) || drafting} onClick={() => { void eveningDraft() }} data-ai-evening-button>
+              {drafting ? words.evening.making : words.evening.button}
+            </Button>
           </div>
         )}
         {today.error !== null && <p className={styles.note} role="alert">{words.loadError}</p>}
@@ -138,6 +164,8 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
           {thread.map((message, index) => {
             const morningOf = morningSymbolBefore(thread, index)
             if (morningOf !== null) return <MorningAnswer key={message.id} message={message} symbol={morningOf} priceScaleOf={priceScaleOf} onPlan={onPlan} />
+            if (eveningAnswerAt(thread, index)) return <EveningAnswer key={message.id} message={message} />
+            if (isEveningMark(message)) return <li key={message.id} className={styles.mine} dir="auto" data-ai-evening-question>{words.evening.question}</li>
             const asked = message.role === 'USER' ? morningSymbolOf(message.body) : null
             if (asked !== null) return <li key={message.id} className={styles.mine} dir="auto" data-ai-morning-question>{words.morning.question(asked)}</li>
             return <Row key={message.id} message={message} saving={saving.has(message.id)} priceScaleOf={priceScaleOf} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
@@ -151,6 +179,7 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
         </ol>
         {said !== null && <p className={styles.note} role="alert" data-ai-said>{said}</p>}
         {morningLine !== null && <p className={styles.note} data-ai-morning-note>{morningLine}</p>}
+        {eveningLine !== null && <p className={styles.note} data-ai-evening-note>{eveningLine}</p>}
         <p className={styles.gate} data-ai-gate={view.gate ?? view.reason ?? ''}>
           {view.reason !== null && view.reason !== 'BUSY' ? words.reasons[view.reason] : view.gate !== null ? words.gates[view.gate] : ''}
         </p>

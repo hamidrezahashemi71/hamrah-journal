@@ -3719,3 +3719,36 @@ server's own sentence); these two are new.
 |---|---|---|---|
 | `dayReview.carryOver.notClosed` | «دیدم» on «یک کار برای امروز» did not reach the journal; the line stays up | This was not closed. Try again. | بسته نشد. دوباره امتحان کنید. — *proposed* |
 | `dayReview.saved.againFailed` | «ثبت دوبارهٔ مرور» did not reach the journal; «تغییر بعد از مرور» stays | The snapshot was not taken again. | مرور دوباره ثبت نشد. — *proposed* |
+
+## 97. The evening draft (AI-1C, D-827, D-828) — **PROPOSED, for the owner's ruling**
+
+His words (brief of 2026-10-30) are «پیش‌نویس مرور», «پیش‌نویس Claude» and «اعمال»; the three answers' labels reuse §59
+(approved); the verdicts reuse §81. The rest are proposed. Figures are Latin (UX rule 5).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `aiChat.evening.button` | the button beside «کارت صبح» in «گفت‌وگو» | Review draft | پیش‌نویس مرور — *his* |
+| `aiChat.evening.making` | the button while the draft is written | Writing the review draft… | در حال نوشتن پیش‌نویس… — *proposed* |
+| `aiChat.evening.question` | the mark row in the thread | Review draft | پیش‌نویس مرور — *his* |
+| `aiChat.evening.made` | toast when a draft is kept | The review draft is ready — in the day review form. | پیش‌نویس مرور آماده است — در فرم «مرور روز». — *proposed* |
+| `aiChat.evening.inForm` | under the draft's three lines in the thread | Edit and save it in «Day review». | در «مرور روز» ویرایش و ذخیره کنید. — *proposed* |
+| `aiChat.evening.refusedDraft` | a refused draft in the thread | Draft refused | پیش‌نویس رد شد — *proposed* |
+| `aiChat.evening.reasons.NOT_ENDED` | the box's line before «پایان روز» | The review draft is written only after «End the day» | پیش‌نویس مرور فقط پس از «پایان روز» نوشته می‌شود — *proposed* |
+| `aiChat.evening.reasons.NOT_EVENING` | an alert window open after the day end | An alert window is open — the draft comes after it | پنجرهٔ هشدار باز است — پیش‌نویس بعد از آن — *proposed* |
+| `aiChat.evening.reasons.NO_CARDS` | a day with no card | Today has no card to review | امروز کارتی برای مرور نیست — *proposed* |
+| `aiChat.evening.reasons.BUDGET_SHORT` | the answer would not fit in today's budget | Today’s budget is too small for the review draft | بودجهٔ امروز برای پیش‌نویس مرور کافی نیست — *proposed* |
+| `aiChat.evening.reasons.INVENTED` | a figure not in the export (named) | Draft refused: 47 is not in the day’s export | پیش‌نویس رد شد: 47 در خروجی روز نیست — *proposed* |
+| `aiChat.evening.reasons.REFS` | a trade or plan that is not today's | Draft refused: it named a trade or plan that is not today’s | پیش‌نویس رد شد: به معامله یا پلنی اشاره کرد که مال امروز نیست — *proposed* |
+| `aiChat.evening.reasons.UNREADABLE` | an answer not in the draft's shape | Draft refused: the answer was not in the draft’s shape | پیش‌نویس رد شد: پاسخ در قالب پیش‌نویس نبود — *proposed* |
+| `dayReview.form.fromDraft` | under an answer still exactly as drafted | Claude’s draft | پیش‌نویس Claude — *his* |
+| `dayReview.draft.title` | above the form when a draft opened it | Claude’s draft, 19:01 — edit before you save | پیش‌نویس Claude، ساعت 19:01 — پیش از ذخیره ویرایش کنید — *proposed* |
+| `dayReview.draft.exit` | a trade's proposed close reason | Exit reason: Fear | دلیل خروج: ترس — *proposed* |
+| `dayReview.draft.tags` | a trade's proposed mistake tags | Tags: Entered early | برچسب: ورود زودهنگام — *proposed* |
+| `dayReview.draft.apply` | applies one proposal to the card | Apply | اعمال — *his* |
+| `dayReview.draft.applied` | a proposal the card already holds | On the card | روی کارت — *proposed* |
+| `dayReview.draft.applyFailed` | toast when «اعمال» did not save | Not applied to the card. | روی کارت اعمال نشد. — *proposed* |
+| `dayReview.draft.plans` | heading of the plans not acted on | Plans not acted on | پلن‌های اجرانشده — *proposed* |
+
+**Questions for the owner**
+- Q1: «برچسب» for the proposed mistake tags, or «اشتباه» (the registry is the mistake list; «برچسب» is also his own tags' word, §71)?
+- Q2: «پلن‌های اجرانشده» covers missed, not-taken and still-open plans — or «پلن‌هایی که اجرا نشد»?

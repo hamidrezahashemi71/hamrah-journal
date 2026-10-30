@@ -77,6 +77,27 @@ const en = {
       NO_SOURCE: 'No «Claude» source to sign the card with',
     },
   },
+  /** AI-1C: the evening draft of the day review. */
+  evening: {
+    button: 'Review draft',
+    making: 'Writing the review draft…',
+    question: 'Review draft',
+    made: 'The review draft is ready — in the day review form.',
+    inForm: 'Edit and save it in «Day review».',
+    refusedDraft: 'Draft refused',
+    best: 'Best thing today',
+    mistake: 'Biggest mistake',
+    tomorrow: 'One thing for tomorrow',
+    reasons: {
+      NOT_ENDED: 'The review draft is written only after «End the day»',
+      NOT_EVENING: 'An alert window is open — the draft comes after it',
+      NO_CARDS: 'Today has no card to review',
+      BUDGET_SHORT: 'Today’s budget is too small for the review draft',
+      INVENTED: (figure: string | null): string => `Draft refused: ${figure ?? '?'} is not in the day’s export`,
+      REFS: 'Draft refused: it named a trade or plan that is not today’s',
+      UNREADABLE: 'Draft refused: the answer was not in the draft’s shape',
+    },
+  },
   settings: {
     title: 'Conversation (Claude)',
     /** UX-6B: the key's own block in Settings → «اتصال‌ها» — §95, APPROVED 2026-10-29. */

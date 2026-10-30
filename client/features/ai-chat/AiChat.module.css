@@ -28,6 +28,18 @@
   order: 1;
 }
 
+/* An evening draft's three lines (AI-1C): each label over its line, no indent. */
+.draft {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.draft dd {
+  margin: 0;
+}
+
 /* A morning card's zones: one dense row each, its source, its figures and «ساخت #plan». */
 .zones {
   margin: 0;

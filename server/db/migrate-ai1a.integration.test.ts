@@ -62,10 +62,10 @@ function insertMessage(db: Db, message: Record<string, unknown>): void {
 }
 
 describe('0048 on a journal that already exists', () => {
-  it('is the one after 0047, and the last', () => {
+  it('is the one after 0047', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0047_wait1.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0047_wait1.sql')
   })
 
   it("leaves an account's saved rules standing and gives it the owner's three defaults", () => {

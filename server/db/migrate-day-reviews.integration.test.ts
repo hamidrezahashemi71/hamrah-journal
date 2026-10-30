@@ -164,7 +164,7 @@ describe('day_review_snapshots, at the table', () => {
 
 describe('a review and its snapshots', () => {
   const stored = (accountId: string) => {
-    const review = { ...reviewRow(accountId), discipline: 4 as const }
+    const review = { ...reviewRow(accountId), discipline: 4 as const, best_from_draft: 0 as const, mistake_from_draft: 0 as const, tomorrow_from_draft: 0 as const }
     createDayReview(temp.db, review, { ...snapshotRow(review.id), facts: EMPTY_FACTS })
     return review
   }

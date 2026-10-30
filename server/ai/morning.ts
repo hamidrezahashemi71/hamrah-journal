@@ -11,12 +11,12 @@ import { createCardNow } from '../http/card-write-routes.ts'
 import { addAiMessage, aiThreadFor, markAiMessageSaved } from '../repository/ai-threads.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import type { BarsSource } from '../terminal/bars-source.ts'
-import type { AiResult } from './client.ts'
 import { MORNING_SYSTEM_PROMPT } from './contract.ts'
 import { readMorningPack } from './morning-bars.ts'
 import { noteMorning, type MorningNotes } from './morning-notes.ts'
 import { claudeSourceOf } from './save.ts'
 import { judge, type AiDeps } from './service.ts'
+import { streamedWhole } from './streamed.ts'
 
 /**
  * **The morning card: one call, one #analysis, or a one-line reason** (AI-1B, D-805…D-807). Auto at the first allowed
@@ -82,7 +82,7 @@ export async function makeMorningCard(deps: MorningDeps, account: Account): Prom
       addAiMessage(deps.db, { id: deps.newId(), thread_id: ofDay.id, role: 'USER', body: morningQuestion(pack.symbol), image_count: 0, gate, model: null, input_tokens: 0, output_tokens: 0, outcome: null, saved_card_id: null, created_at: nowIsoWithOffset(at) })
       return ofDay
     })()
-    const result = await streamed(deps, stored.key, { ...request, maxTokens: MORNING_ANSWER_TOKENS }, counted.tokens)
+    const result = await streamedWhole(deps.client, stored.key, { ...request, maxTokens: MORNING_ANSWER_TOKENS }, counted.tokens)
     const verdict = result.ok ? judgeMorningAnswer(result.text, pack) : null
     const row = {
       id: deps.newId(), thread_id: thread.id, role: 'AI' as const, body: result.text, image_count: 0, gate, model,
@@ -129,15 +129,3 @@ export async function makeMorningCard(deps: MorningDeps, account: Account): Prom
   }
 }
 
-/**
- * The call, never thrown: a client that throws instead of answering `ok: false` is charged as one that started and
- * never counted — the input it was asked with and its whole `max_tokens` (D-798's rule: over, never under).
- */
-async function streamed(deps: MorningDeps, key: string, request: Parameters<MorningDeps['client']['stream']>[1], inputTokens: number): Promise<AiResult> {
-  try {
-    return await deps.client.stream(key, request, () => undefined)
-  } catch (cause: unknown) {
-    console.error(cause)
-    return { ok: false, failure: 'OTHER', text: '', inputTokens, outputTokens: request.maxTokens }
-  }
-}

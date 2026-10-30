@@ -20,7 +20,7 @@ export class DayReviewRefused extends WriteRefused {
   override name = 'DayReviewRefused'
 }
 
-const REVIEW_COLUMNS = 'id, account_id, day, best, mistake, tomorrow, discipline, tomorrow_seen_at, created_at, updated_at'
+const REVIEW_COLUMNS = 'id, account_id, day, best, mistake, tomorrow, discipline, tomorrow_seen_at, created_at, updated_at, best_from_draft, mistake_from_draft, tomorrow_from_draft'
 const SNAPSHOT_COLUMNS = 'id, review_id, taken_at, app_commit, journal_minor, mt5_minor, facts'
 
 function reviewOf(row: unknown): DayReview {
@@ -50,7 +50,7 @@ export function listSnapshots(db: Db, reviewId: string): DayReviewSnapshot[] {
 function insertReview(db: Db, review: DayReview): void {
   db.prepare(
     `INSERT INTO day_reviews (${REVIEW_COLUMNS})
-     VALUES (@id, @account_id, @day, @best, @mistake, @tomorrow, @discipline, @tomorrow_seen_at, @created_at, @updated_at)`,
+     VALUES (@id, @account_id, @day, @best, @mistake, @tomorrow, @discipline, @tomorrow_seen_at, @created_at, @updated_at, @best_from_draft, @mistake_from_draft, @tomorrow_from_draft)`,
   ).run(DayReviewSchema.parse(review))
 }
 
@@ -76,12 +76,20 @@ export function createDayReview(db: Db, review: DayReview, snapshot: DayReviewSn
   })()
 }
 
-/** His three answers and his rating, changed after the save. The snapshots are not touched: they are not his to edit. */
-export function saveAnswers(db: Db, accountId: string, day: string, answers: DayReviewAnswers, updatedAt: string): DayReview | null {
+/**
+ * His three answers and his rating, changed after the save, with which of them are the evening draft's (0049, D-828 —
+ * the caller's `draftFlags`, written as given). The snapshots are not touched: they are not his to edit.
+ */
+export function saveAnswers(db: Db, accountId: string, day: string, answers: DayReviewAnswers, flags: Pick<DayReview, 'best_from_draft' | 'mistake_from_draft' | 'tomorrow_from_draft'>, updatedAt: string): DayReview | null {
   const next = DayReviewAnswersSchema.parse(answers)
+  const { best_from_draft, mistake_from_draft, tomorrow_from_draft } = DayReviewSchema.pick({ best_from_draft: true, mistake_from_draft: true, tomorrow_from_draft: true }).parse(flags)
   const info = db
-    .prepare('UPDATE day_reviews SET best = @best, mistake = @mistake, tomorrow = @tomorrow, discipline = @discipline, updated_at = @updatedAt WHERE account_id = @accountId AND day = @day')
-    .run({ ...next, updatedAt, accountId, day })
+    .prepare(
+      `UPDATE day_reviews SET best = @best, mistake = @mistake, tomorrow = @tomorrow, discipline = @discipline, updated_at = @updatedAt,
+              best_from_draft = @best_from_draft, mistake_from_draft = @mistake_from_draft, tomorrow_from_draft = @tomorrow_from_draft
+        WHERE account_id = @accountId AND day = @day`,
+    )
+    .run({ ...next, best_from_draft, mistake_from_draft, tomorrow_from_draft, updatedAt, accountId, day })
   return info.changes === 0 ? null : getDayReview(db, accountId, day)
 }
 

@@ -1,7 +1,9 @@
 import { z } from 'zod'
 
+import type { DraftView } from '../ai/evening.ts'
 import { StoredDayFactsSchema, type DayFacts } from './day-facts.ts'
 import { IdSchema, IsoInstantSchema, LocalDaySchema, MinorAmountSchema } from './primitives.ts'
+import { FlagSchema } from './setup.ts'
 
 // The facts' schemas live in `day-facts.ts` (moved whole for v2, CTX-1); every name is still read from here.
 export * from './day-facts.ts'
@@ -44,6 +46,13 @@ export const DayReviewSchema = z.strictObject({
   tomorrow_seen_at: IsoInstantSchema.nullable(),
   created_at: IsoInstantSchema,
   updated_at: IsoInstantSchema,
+  /**
+   * 1: the answer was saved exactly as the day's newest evening draft wrote it (AI-1C, migration 0049, D-828) — set by
+   * the server on every save, never by the page. 0 on every review before 0049, and in a backup taken before it.
+   */
+  best_from_draft: FlagSchema.default(0),
+  mistake_from_draft: FlagSchema.default(0),
+  tomorrow_from_draft: FlagSchema.default(0),
 })
 export type DayReview = z.infer<typeof DayReviewSchema>
 
@@ -86,6 +95,8 @@ export interface DayReviewView {
   readonly ended: boolean | null
   /** What the review before this one set for "tomorrow" — read beside this one, to answer "did I do it?". */
   readonly previous_tomorrow: { readonly day: string; readonly text: string } | null
+  /** Claude's evening draft of this day, the newest kept (AI-1C, D-827); null when none was made. */
+  readonly draft: DraftView | null
 }
 
 /** The gate, and the computed facts when it is open. Nothing is written by asking. */

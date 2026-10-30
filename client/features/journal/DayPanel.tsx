@@ -225,7 +225,7 @@ export function DayPanel({
       {/* The day's #review (DAY-REVIEW-1): after the cards and outside their list — it is not one of them. Asked again
           whenever a card of the day changes, which is how «تغییر بعد از مرور» appears after an edit. */}
       {day !== null && dayView.data !== null && (
-        <DayReview key={`review/${accountId}/${day}`} accountId={accountId} day={day} today={today} currency={currency} cardsStamp={dayView.data.cards.map((card) => card.updated_at).join('|')} />
+        <DayReview key={`review/${accountId}/${day}`} accountId={accountId} day={day} today={today} currency={currency} cardsStamp={dayView.data.cards.map((card) => card.updated_at).join('|')} onCardsChanged={dayView.reload} />
       )}
       {day !== null && (
         <DeletedCards key={day} accountId={accountId} day={day} version={deletion.version} currency={currency} instruments={instruments} onRestored={deletion.restored} onDestroyed={deletion.destroyed} />

@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http'
 import { Hono } from 'hono'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
+import { EVENING_MARK, eveningDraftBody, type DraftView } from '../../shared/ai/evening.ts'
 import type { DayFacts, DayReview, DayReviewSnapshot, ReviewRefusal } from '../../shared/schemas/day-review.ts'
 import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
 import { createAccount } from '../repository/accounts.ts'
@@ -255,5 +256,61 @@ describe('the simulator’s session result', () => {
     const { account, app } = await journal()
     expect((await app.request(`/api/day-review/accounts/${account.id}/days/${DAY}/sim-result`)).status).toBe(404)
     nothingWritten()
+  })
+})
+
+/**
+ * **Which answers are Claude's — judged by the server, never sent by the page** (AI-1C, migration 0049, D-828). The
+ * day's newest evening draft is the only thing an answer is compared with; the view carries it to the form.
+ *
+ * Red-proof, against this file alone: `flagsOf` given no draft — the save-and-edit case turned red.
+ */
+describe('an evening draft and the review saved from it', () => {
+  const DRAFT = { best: ANSWERS.best, mistake: 'ورود زود', tomorrow: ANSWERS.tomorrow }
+  const keep = (accountId: string, tradeId: string, draft = DRAFT): void => {
+    const thread = '00000000-0000-4000-8000-0000000000d1'
+    temp.db.prepare('INSERT INTO ai_threads (id, account_id, broker_day, created_at) VALUES (?, ?, ?, ?)').run(thread, accountId, DAY, '2026-10-12T19:00:00+03:30')
+    const insert = temp.db.prepare(`INSERT INTO ai_messages (id, thread_id, seq, role, body, image_count, gate, model, input_tokens, output_tokens, outcome, saved_card_id, created_at)
+                                    VALUES (?, ?, ?, ?, ?, 0, 'EVENING', ?, ?, ?, ?, NULL, ?)`)
+    insert.run('00000000-0000-4000-8000-0000000000d2', thread, 1, 'USER', EVENING_MARK, null, 0, 0, null, '2026-10-12T19:00:00+03:30')
+    insert.run('00000000-0000-4000-8000-0000000000d3', thread, 2, 'AI', eveningDraftBody({ ...draft, trades: [{ card_id: tradeId, exit_why: 'FEAR', mistakes: ['ENTERED_EARLY'] }], plans: [] }), 'claude-sonnet-5-5', 3000, 400, 'ANSWERED', '2026-10-12T19:01:00+03:30')
+  }
+
+  it('shows the draft beside the cards as they are now, and none when no draft was kept', async () => {
+    const { account, trade, stored } = await journal()
+    expect((await stored() as Stored & { draft: unknown }).draft).toBeNull()
+    keep(account.id, trade.id)
+    const { draft } = await stored() as Stored & { draft: DraftView | null }
+    expect(draft).toMatchObject({ ...DRAFT, made_at: '2026-10-12T19:01:00+03:30', plans: [] })
+    expect(draft?.trades).toEqual([expect.objectContaining({ card_id: trade.id, proposed_exit_why: 'FEAR', proposed_mistakes: ['ENTERED_EARLY'], mistake_tags: [], closing: expect.objectContaining({ exit_why: null }) as unknown })])
+  })
+
+  it('marks the lines saved as the draft wrote them, and not the line he edited — on the save and on a later edit', async () => {
+    const { account, trade, save, answers } = await journal()
+    keep(account.id, trade.id)
+    expect((await save()).status).toBe(201)
+    expect(listAllDayReviews(temp.db)[0]).toMatchObject({ best_from_draft: 1, mistake_from_draft: 0, tomorrow_from_draft: 1 })
+    expect((await answers({ ...ANSWERS, best: `${ANSWERS.best}.`, mistake: DRAFT.mistake })).status).toBe(200)
+    expect(listAllDayReviews(temp.db)[0]).toMatchObject({ best_from_draft: 0, mistake_from_draft: 1, tomorrow_from_draft: 1 })
+  })
+
+  it('keeps a line saved from the first draft Claude’s after «پیش‌نویس مرور» asked again worded it otherwise (M2)', async () => {
+    const { account, trade, save, answers, stored } = await journal()
+    keep(account.id, trade.id)
+    expect((await save()).status).toBe(201)
+    const again = temp.db.prepare(`INSERT INTO ai_messages (id, thread_id, seq, role, body, image_count, gate, model, input_tokens, output_tokens, outcome, saved_card_id, created_at)
+                                   VALUES (?, '00000000-0000-4000-8000-0000000000d1', ?, ?, ?, 0, 'EVENING', ?, ?, ?, ?, NULL, ?)`)
+    again.run('00000000-0000-4000-8000-0000000000d4', 3, 'USER', EVENING_MARK, null, 0, 0, null, '2026-10-12T20:00:00+03:30')
+    again.run('00000000-0000-4000-8000-0000000000d5', 4, 'AI', eveningDraftBody({ best: 'صبر کردم', mistake: '', tomorrow: 'فقط از پلن', trades: [], plans: [] }), 'claude-sonnet-5-5', 3000, 400, 'ANSWERED', '2026-10-12T20:01:00+03:30')
+    expect((await stored() as Stored & { draft: DraftView | null }).draft?.best).toBe('صبر کردم')
+    expect((await answers({ ...ANSWERS, discipline: 5 })).status).toBe(200)
+    expect(listAllDayReviews(temp.db)[0]).toMatchObject({ best_from_draft: 1, tomorrow_from_draft: 1, discipline: 5 })
+  })
+
+  it('refuses flags sent by the page', async () => {
+    const { account, trade, save } = await journal()
+    keep(account.id, trade.id)
+    expect((await save({ ...ANSWERS, best_from_draft: 1 })).status).toBe(400)
+    expect(listAllDayReviews(temp.db)).toEqual([])
   })
 })

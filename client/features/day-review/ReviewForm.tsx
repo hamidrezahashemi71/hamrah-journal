@@ -1,10 +1,12 @@
 import { useState, type KeyboardEvent, type ReactNode } from 'react'
 
+import type { DraftField, DraftView } from '../../../shared/ai/evening.ts'
 import type { DayReviewAnswers } from '../../../shared/schemas/day-review.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Field, Select, TextInput, useToast } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
+import { stillDraft } from './draftForm.ts'
 import { answersOf, charactersLeft, draftKey, forgetDraft, readDraft, writeDraft, type ReviewTexts } from './reviewDraft.ts'
 import styles from './DayReview.module.css'
 
@@ -20,6 +22,10 @@ interface ReviewFormProps {
   submitLabel: string
   /** Above the boxes: the computed facts he is answering about, and what he set himself the day before. */
   children?: ReactNode
+  /** Claude's evening draft the boxes opened with (AI-1C): a line still exactly its own is marked «پیش‌نویس Claude». */
+  draft?: Pick<DraftView, DraftField> | null
+  /** Under the boxes: Claude's proposals for the day's cards, each applied by its own press (AI-1C). */
+  below?: ReactNode
   onSave: (answers: DayReviewAnswers) => Promise<void>
   onCancel: () => void
 }
@@ -33,7 +39,7 @@ interface ReviewFormProps {
  * - **Nothing is written until he saves**: this form holds no row. «بستن» closes it and keeps the draft.
  * - `Ctrl+Enter` saves, as on a card.
  */
-export function ReviewForm({ accountId, day, opened, submitLabel, children, onSave, onCancel }: ReviewFormProps) {
+export function ReviewForm({ accountId, day, opened, submitLabel, children, draft = null, below, onSave, onCancel }: ReviewFormProps) {
   const words = useWords(DAY_REVIEW_WORDS)
   const common = useWords(COMMON_WORDS)
   const key = draftKey(accountId, day)
@@ -72,7 +78,7 @@ export function ReviewForm({ accountId, day, opened, submitLabel, children, onSa
       {(['best', 'mistake', 'tomorrow'] as const).map((field, index) => {
         const left = charactersLeft(texts[field])
         return (
-          <Field key={field} label={words.form[field]}>
+          <Field key={field} label={words.form[field]} note={stillDraft(texts, draft, field) ? <span data-review-from-draft={field}>{words.form.fromDraft}</span> : undefined}>
             {({ id, describedBy }) => (
               <>
                 <TextInput id={id} aria-describedby={describedBy} invalid={left < 0} value={texts[field]} autoFocus={index === 0} onChange={(event) => { type(field, event.target.value) }} />
@@ -90,6 +96,7 @@ export function ReviewForm({ accountId, day, opened, submitLabel, children, onSa
           </Select>
         )}
       </Field>
+      {below}
       <div className={styles.buttons}>
         <Button variant="primary" disabled={answers === null || busy} onClick={() => { void save() }}>{submitLabel}</Button>
         <Button variant="secondary" disabled={busy} onClick={onCancel}>{common.close}</Button>

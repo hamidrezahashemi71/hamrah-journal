@@ -2,6 +2,7 @@ import { zValidator } from '@hono/zod-validator'
 import { Hono } from 'hono'
 import { z } from 'zod'
 
+import { parseEveningDraft, type EveningDraft } from '../../shared/ai/evening.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import { UNKNOWN_NEWS_DAY } from '../../shared/news/news-days.ts'
 import type { Account } from '../../shared/schemas/account.ts'
@@ -9,16 +10,20 @@ import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { SimDayResult } from '../../shared/sim/result.ts'
 import {
   DayReviewAnswersSchema, ExportRangeSchema, OpenFolderSchema,
-  type CarryOver, type DayReview, type DayReviewPreview, type DayReviewSnapshot, type DayReviewView, type DayReviewWritten,
+  type CarryOver, type DayReviewAnswers, type DayReview, type DayReviewPreview, type DayReviewSnapshot, type DayReviewView, type DayReviewWritten,
 } from '../../shared/schemas/day-review.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { openExportFolder, type FolderOpener } from '../export/open-folder.ts'
+import { draftView } from '../domain/ai/draft-view.ts'
+import { draftFlags } from '../domain/day-review/draft-flags.ts'
 import { dayFacts, factsDiffer } from '../domain/day-review/facts.ts'
 import { dayEnded, reviewGate, type ReviewGate } from '../domain/day-review/gate.ts'
 import { getAccount, listAccounts } from '../repository/accounts.ts'
+import { latestEveningDraft, listEveningDrafts } from '../repository/ai-threads.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
+import { listCardsByDay } from '../repository/cards.ts'
 import {
   addSnapshot, carryOverFor, createDayReview, getDayReview, listSnapshots, markTomorrowSeen, previousDayReview, saveAnswers,
 } from '../repository/day-reviews.ts'
@@ -82,6 +87,15 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
     const account = getAccount(db, accountId)
     return dayFacts(readDayReviewInput(db, accountId, day, account === null ? UNKNOWN_NEWS_DAY : newsDayOf(db, calendar, account, day)))
   }
+  /** The day's newest evening draft (AI-1C, D-827), and when it was written; null when none was kept. */
+  const draftOf = (accountId: string, day: string): { readonly draft: EveningDraft; readonly madeAt: string } | null => {
+    const message = latestEveningDraft(db, accountId, day)
+    const draft = message === null ? null : parseEveningDraft(message.body)
+    return message === null || draft === null ? null : { draft, madeAt: message.created_at }
+  }
+  /** Which answers are a kept draft's, unedited — any of the day's, not only the newest (M2) — judged here, from the draft the journal keeps, never from the page (D-828). */
+  const flagsOf = (accountId: string, day: string, answers: DayReviewAnswers) => draftFlags(answers, listEveningDrafts(db, accountId, day).flatMap((message) => parseEveningDraft(message.body) ?? []))
+
   /** The review as it now stands, with its day's AI package written again. A failed export is said beside it, never thrown. */
   const written = (account: Account, day: string): DayReviewWritten => ({ ...stored(account, day), export: exportDays({ db, mediaRoot, exportRoot, newId, calendar, mode, slippagePoints }, account, day, day) })
 
@@ -96,6 +110,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
     const snapshots = review === null ? [] : listSnapshots(db, review.id)
     const snapshot = snapshots.at(-1) ?? null
     const previous = previousDayReview(db, account.id, day)
+    const kept = draftOf(account.id, day)
     return {
       review,
       snapshot,
@@ -105,6 +120,7 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       ended: dayEnded(day, now(), offsetOf(account)),
       /** What the review before this one set for "tomorrow" — read beside this one, to answer "did I do it?". */
       previous_tomorrow: previous === null || previous.tomorrow === '' ? null : { day: previous.day, text: previous.tomorrow },
+      draft: kept === null ? null : draftView(kept.draft, kept.madeAt, listCardsByDay(db, account.id, day)),
     }
   }
 
@@ -144,7 +160,8 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
       if (!gate.offered) return c.json({ refusal: gate.refusal }, 409)
 
       const at = stamp()
-      const review: DayReview = { id: newId(), account_id: id, day, ...c.req.valid('json'), tomorrow_seen_at: null, created_at: at, updated_at: at }
+      const answers = c.req.valid('json')
+      const review: DayReview = { id: newId(), account_id: id, day, ...answers, ...flagsOf(id, day, answers), tomorrow_seen_at: null, created_at: at, updated_at: at }
       createDayReview(db, review, snapshotNow(review, gate))
       return c.json(written(account, day), 201)
     })
@@ -152,7 +169,8 @@ export function dayReviewRoutes({ source, db, now, newId, commit, mediaRoot, exp
     .put('/accounts/:id/days/:day/answers', where, zValidator('json', DayReviewAnswersSchema), (c) => {
       const { id, day } = c.req.valid('param')
       const account = getAccount(db, id)
-      if (account === null || saveAnswers(db, id, day, c.req.valid('json'), stamp()) === null) return c.json(notFound, 404)
+      const answers = c.req.valid('json')
+      if (account === null || saveAnswers(db, id, day, answers, flagsOf(id, day, answers), stamp()) === null) return c.json(notFound, 404)
       return c.json(stored(account, day))
     })
 

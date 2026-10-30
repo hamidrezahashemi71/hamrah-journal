@@ -368,6 +368,22 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: SIG-A's context proposal; buttons on the card in the feed; a timeframe parameter on the connector;
 >   any card while a position is open, in the simulator, or after the allowed hours begin (gates on).
 
+> **AI-1C (owner's brief and plan-mode rulings of 2026-10-30; D-827, D-828)**: the evening draft of the day review. One
+> migration, 0049, handed over. Scope-warden: approved with cuts.
+> - **IN**: after «پایان روز», one call per broker day by itself, never before it (gates on or off), never while a
+>   position is open or unknown, never in the simulator. «پیش‌نویس مرور» in «گفت‌وگو» asks again, with the same gate and
+>   budget. A call runs only if its answer fits whole in the day's budget. Any refusal is one line in the box, no draft.
+> - **IN**: the input is today's export only: `day.md` with every card and the day's «گفت‌وگو», the facts computed now,
+>   each trade and each plan not acted on by a ref, the counts, and the allowed reasons and tags. Every figure in the
+>   draft must be one the input prints, exactly, or the whole draft is refused (D-827).
+> - **IN**: the draft waits in the day's thread. The review form opens with its three lines, best first, each marked
+>   «پیش‌نویس Claude» until he edits it. Per trade, a close reason and mistake tags from the registry, each with its own
+>   «اعمال» (the card's ordinary edit). The plans not acted on are listed with their verdicts and Claude's line.
+> - **IN**: «ذخیرهٔ مرور» as today. The server records, per answer, whether it is the draft's line unedited
+>   (`day_reviews.*_from_draft`, 0049). The page never sends these flags. `day.md` gains the day's «گفت‌وگو» (D-828).
+> - **Still OUT**: a facts version bump; a marker on the saved review (deferred to STATS-1); a drafted rating; advice
+>   on size, risk or rules; another day's data; a draft for a day other than today's tab.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

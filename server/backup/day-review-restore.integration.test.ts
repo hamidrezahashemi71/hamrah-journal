@@ -38,7 +38,7 @@ const FACTS = dayFacts({
 
 const reviewOf = (accountId: string, over: Partial<DayReview> = {}): DayReview => ({
   id: testId('review'), account_id: accountId, day: DAY, best: 'صبر کردم', mistake: '', tomorrow: 'فقط SP2L', discipline: 4,
-  tomorrow_seen_at: null, created_at: INSTANT, updated_at: INSTANT, ...over,
+  tomorrow_seen_at: null, created_at: INSTANT, updated_at: INSTANT, best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0, ...over,
 })
 const snapshotOf = (reviewId: string, over: Partial<DayReviewSnapshot> = {}): DayReviewSnapshot => ({
   id: testId('snapshot'), review_id: reviewId, taken_at: INSTANT, app_commit: null, journal_minor: 10_094_867, mt5_minor: 10_094_867, facts: FACTS, ...over,
@@ -72,7 +72,7 @@ describe('the daily reviews across a restore', () => {
   it('come back exactly: what changed after the backup is gone, what was in it is there', () => {
     const { account, review, snapshots, backUp, restore } = journal()
     const { name } = backUp()
-    saveAnswers(temp.db, account.id, DAY, { best: 'changed', mistake: 'changed', tomorrow: 'changed', discipline: 1 }, INSTANT)
+    saveAnswers(temp.db, account.id, DAY, { best: 'changed', mistake: 'changed', tomorrow: 'changed', discipline: 1 }, { best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0 }, INSTANT)
     addSnapshot(temp.db, snapshotOf(review.id, { taken_at: '2026-10-20T09:00:00+03:30' }))
     const later = reviewOf(account.id, { day: '2026-10-13' })
     createDayReview(temp.db, later, snapshotOf(later.id))
@@ -110,6 +110,27 @@ describe('the daily reviews across a restore', () => {
     const held = readBackupJournal(kept)
     expect(held.day_reviews).toEqual([review])
     expect(held.day_review_snapshots).toEqual(snapshots)
+  })
+
+  /**
+   * **A backup from before 0049 holds no draft flags** (AI-1C, D-828): its reviews come back with all three at 0 — his
+   * words, as they were: no draft existed. A flag carried by a backup comes back as it was.
+   */
+  it('come back from a backup before 0049 with every answer his, and with their flags from one after it', () => {
+    const { review, backUp, restore } = journal()
+    saveAnswers(temp.db, review.account_id, DAY, { best: review.best, mistake: '', tomorrow: review.tomorrow, discipline: 4 }, { best_from_draft: 1, mistake_from_draft: 0, tomorrow_from_draft: 0 }, INSTANT)
+    const stored = backUp()
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { day_reviews: Record<string, unknown>[] }
+    expect(backup.day_reviews[0]).toMatchObject({ best_from_draft: 1 })
+
+    restore(stored.name)
+    expect(listAllDayReviews(temp.db)[0]).toMatchObject({ best_from_draft: 1, mistake_from_draft: 0, tomorrow_from_draft: 0 })
+
+    const before0049 = { ...backup, day_reviews: backup.day_reviews.map((row) => Object.fromEntries(Object.entries(row).filter(([key]) => !key.endsWith('_from_draft')))) }
+    fs.writeFileSync(file, JSON.stringify(before0049))
+    restore(stored.name)
+    expect(listAllDayReviews(temp.db)[0]).toMatchObject({ best: review.best, best_from_draft: 0, mistake_from_draft: 0, tomorrow_from_draft: 0 })
   })
 
   it.each<[string, (backup: ReturnType<typeof exportJournal>) => unknown]>([

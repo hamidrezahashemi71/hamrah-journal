@@ -1,7 +1,7 @@
 import { hc } from 'hono/client'
 
 import { AI_KEY_WRITE_FAILED, type AiKeyInput, type AiKeyStatus } from '../../../shared/ai/key.ts'
-import type { AiQuestion, AiStreamEvent, AiToday, MorningOutcome } from '../../../shared/ai/wire.ts'
+import type { AiQuestion, AiStreamEvent, AiToday, EveningOutcome, MorningOutcome } from '../../../shared/ai/wire.ts'
 import { revisionOf } from '../../../shared/card-revisions/header.ts'
 import type { AiRules } from '../../../shared/schemas/ai-settings.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
@@ -58,6 +58,11 @@ export async function saveAiRules(accountId: string, rules: AiRules): Promise<Gu
 /** «کارت صبح» on his press (AI-1B): the card, or the one line saying why there is none. */
 export async function makeMorningCard(accountId: string): Promise<MorningOutcome> {
   return unwrap<MorningOutcome>(await ai.accounts[':id'].morning.$post({ param: { id: accountId } }))
+}
+
+/** «پیش‌نویس مرور» (AI-1C): the draft kept in today's thread, or the one line saying why there is none. */
+export async function makeEveningDraft(accountId: string): Promise<EveningOutcome> {
+  return unwrap<EveningOutcome>(await ai.accounts[':id'].evening.$post({ param: { id: accountId } }))
 }
 
 /** «ذخیره به‌عنوان #analysis»: the card, and the revision his screenshots join (D-604). */

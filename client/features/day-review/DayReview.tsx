@@ -6,9 +6,11 @@ import { useResource } from '../../app/useResource.ts'
 import { Button, CardShell, Money, useToast } from '../../design/index.ts'
 import { clockTime } from '../cards/time.ts'
 import { previewDayReview, readDayReview, ReviewGateClosed, saveDayReview, saveReviewAnswers, snapshotAgain } from './api.ts'
+import { textsOfDraft } from './draftForm.ts'
+import { DraftProposals } from './DraftProposals.tsx'
 import { DAY_REVIEW_WORDS } from './locale/index.ts'
 import { ExportForAi } from './ExportForAi.tsx'
-import { EMPTY_TEXTS, textsOf } from './reviewDraft.ts'
+import { textsOf } from './reviewDraft.ts'
 import { ReviewFacts } from './ReviewFacts.tsx'
 import { ReviewForm } from './ReviewForm.tsx'
 import styles from './DayReview.module.css'
@@ -23,6 +25,8 @@ interface DayReviewProps {
   currency: string
   /** Changes whenever the day's cards do, so "changed after review" is asked again after every edit. */
   cardsStamp: string
+  /** A card of the day was changed from here — «اعمال» on one of Claude's proposals (AI-1C): the day re-reads. */
+  onCardsChanged: () => void
 }
 
 /**
@@ -34,7 +38,7 @@ interface DayReviewProps {
  *   on the save; this component only shows the answer — the button, or the reason. Nothing is written until he saves.
  * - A day still to come shows nothing at all.
  */
-export function DayReview({ accountId, day, today, currency, cardsStamp }: DayReviewProps) {
+export function DayReview({ accountId, day, today, currency, cardsStamp, onCardsChanged }: DayReviewProps) {
   const view = useResource((signal) => readDayReview(accountId, day, signal), [accountId, day, cardsStamp])
   // What a write answered is newer than the read it followed — and only than that one: the next read replaces it.
   const [saved, setSaved] = useState<{ after: DayReviewView | null; view: DayReviewView } | null>(null)
@@ -53,7 +57,7 @@ export function DayReview({ accountId, day, today, currency, cardsStamp }: DayRe
   return (
     <>
       {shown.review === null
-        ? <NotReviewed accountId={accountId} day={day} currency={currency} view={shown} onSaved={settle} />
+        ? <NotReviewed accountId={accountId} day={day} currency={currency} view={shown} onSaved={settle} onCardsChanged={onCardsChanged} />
         : <Reviewed accountId={accountId} day={day} currency={currency} view={shown} onSaved={settle} />}
       <ExportForAi accountId={accountId} day={day} after={exported} />
     </>
@@ -77,7 +81,7 @@ function Refusal({ refusal, currency }: { refusal: ReviewRefusal; currency: stri
   )
 }
 
-function NotReviewed({ accountId, day, currency, view, onSaved }: PartProps) {
+function NotReviewed({ accountId, day, currency, view, onSaved, onCardsChanged }: PartProps & { onCardsChanged: () => void }) {
   const words = useWords(DAY_REVIEW_WORDS)
   const [open, setOpen] = useState(false)
   const [closedBy, setClosedBy] = useState<ReviewRefusal | null>(null)
@@ -108,7 +112,11 @@ function NotReviewed({ accountId, day, currency, view, onSaved }: PartProps) {
     )
   }
   return (
-    <ReviewForm accountId={accountId} day={day} opened={EMPTY_TEXTS} submitLabel={words.form.save} onSave={save} onCancel={() => { setOpen(false) }}>
+    <ReviewForm
+      accountId={accountId} day={day} opened={textsOfDraft(view.draft)} draft={view.draft} submitLabel={words.form.save} onSave={save} onCancel={() => { setOpen(false) }}
+      below={view.draft !== null && <DraftProposals draft={view.draft} onApplied={onCardsChanged} />}
+    >
+      {view.draft !== null && <p className={styles.quiet} data-review-draft>{words.draft.title(clockTime(view.draft.made_at))}</p>}
       <ReviewFacts facts={preview.data.facts} currency={currency} />
       {view.previous_tomorrow !== null && (
         <p className={styles.quiet} data-review-previous>{words.form.previous(view.previous_tomorrow.day, <bdi dir="auto">{view.previous_tomorrow.text}</bdi>)}</p>
@@ -159,7 +167,7 @@ function Reviewed({ accountId, day, currency, view, onSaved }: PartProps) {
         {closedBy !== null && <Refusal refusal={closedBy} currency={currency} />}
         {editing ? (
           <ReviewForm
-            accountId={accountId} day={day} opened={textsOf(review)} submitLabel={words.form.saveAnswers}
+            accountId={accountId} day={day} opened={textsOf(review)} draft={view.draft} submitLabel={words.form.saveAnswers}
             onSave={async (answers) => { onSaved(await saveReviewAnswers(accountId, day, answers)); setEditing(false) }}
             onCancel={() => { setEditing(false) }}
           />

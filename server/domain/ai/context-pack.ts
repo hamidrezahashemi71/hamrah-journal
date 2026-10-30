@@ -108,7 +108,8 @@ function levelsSection(dayExport: DayExport | null): string[] {
 /** `day.md` for today's last cards: no image named, no package footer — the rest exactly as the exporter writes it. */
 function daySection(dayExport: DayExport | null): string[] {
   if (dayExport === null) return ['## Today in the journal', '', 'No cards yet today.', '']
-  const markdown = dayMarkdown({ ...dayExport, cards: dayExport.cards.slice(-PACK_CARDS), images: {} })
+  // The thread goes with every question as its own turns (`historyOf`); printed here too it would be sent twice.
+  const markdown = dayMarkdown({ ...dayExport, cards: dayExport.cards.slice(-PACK_CARDS), images: {}, thread: [] })
   const footer = markdown.lastIndexOf('\n## Files\n')
   const shown = dayExport.cards.length > PACK_CARDS ? ` The last ${String(PACK_CARDS)} of today's ${String(dayExport.cards.length)} cards are below.` : ''
   return [`## Today in the journal${shown === '' ? '' : ` (${String(PACK_CARDS)} of ${String(dayExport.cards.length)} cards)`}`, '', ...(shown === '' ? [] : [shown.trim(), '']), (footer === -1 ? markdown : markdown.slice(0, footer)).trimEnd(), '']

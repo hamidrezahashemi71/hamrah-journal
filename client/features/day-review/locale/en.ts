@@ -28,6 +28,19 @@ const en = {
     edit: 'Edit answers',
     /** What the review before this one set, read beside this one: did he do it? */
     previous: (day: string, text: ReactNode): ReactNode => sentence('Set on ', ltr(day), ' for the next day: ', text),
+    /** AI-1C: beside an answer still exactly as Claude's evening draft wrote it. */
+    fromDraft: 'Claude’s draft',
+  },
+  /** AI-1C: Claude's proposals under the answers — each applied only by its own press. */
+  draft: {
+    title: (time: string): ReactNode => sentence('Claude’s draft, ', ltr(time), ' — edit before you save'),
+    exit: (reason: string): string => `Exit reason: ${reason}`,
+    tags: (tags: string): string => `Tags: ${tags}`,
+    apply: 'Apply',
+    applied: 'On the card',
+    applyFailed: 'Not applied to the card.',
+    plans: 'Plans not acted on',
+    planLine: (time: string, label: string): ReactNode => sentence(ltr(`${time} ${label}`)),
   },
   saved: {
     rating: (rating: number): ReactNode => sentence('Discipline ', ltr(`${String(rating)}/5`)),
