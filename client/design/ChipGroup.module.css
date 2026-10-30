@@ -14,7 +14,7 @@
   color: var(--text-secondary);
   font: inherit;
   font-size: var(--text-xs);
-  padding: 2px var(--space-2);
+  padding: var(--space-hairline) var(--space-2);
   cursor: pointer;
 }
 

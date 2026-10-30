@@ -56,17 +56,17 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--bg-raised-hover` | secondary button pointed at | `#3a342c` | `#efece5` | Button |
 | `--border` | hairline between own surfaces | `#3a342c` | `#ddd7cc` | 41 sheets |
 | `--border-strong` | a stronger hairline | `#554e44` | `#b9b2a0` | 20 sheets |
-| `--border-control` / `-hover` | an input's edge (SC 1.4.11, 3:1) | `#786e60` / `#9c9287` | `#8a8172` / `#5f5849` | Field, SelectMenu… |
+| `--border-control` / `-hover` | an input's edge (SC 1.4.11, 3:1) | `#786e60` / `#a59b91` | `#8a8172` / `#5f5849` | Field, SelectMenu… |
 | `--text-primary` | body text | `#ede7dd` | `#241f19` | everywhere |
-| `--text-secondary` | secondary text | `#9c9287` | `#6f6656` | 88 sheets |
-| `--text-faint` | recessive but readable text | `#8d8271` | `#746a5b` | 18 sheets |
+| `--text-secondary` | secondary text | `#a59b91` | `#6f6656` | 88 sheets |
+| `--text-faint` | recessive but readable text | `#968c7c` | `#716759` | 18 sheets |
 | `--text-disabled` | an inactive control only (WCAG-exempt) | `#6e665b` | `#938a7b` | 7 sheets |
-| `--profit` / `--loss` | money up / down — with a sign, always | `#5fbfa0` / `#d98366` | `#1f7a5e` / `#b8431f` | Money, results |
+| `--profit` / `--loss` | money up / down — with a sign, always | `#5fbfa0` / `#da886c` | `#1e765b` / `#b6421f` | Money, results |
 | `--compliance-within` | a rule kept (D-222) | `#96ab87` | `#516a3e` | stamps, verdicts |
 | `--news` | a news day (WRAP-2) | `#b3a68e` | `#69563a` | day edge, «خبر» badge |
 | `--mood-steady` / `-heated` / `-low` | mood tones (FIELD-1F) | olive / `#b4978e` / secondary | olive / `#82584a` / secondary | MoodControl |
 | `--caution` | a ⚠ gate row (GREEN-3) — never the loss red | `#b4978e` | `#82584a` | sizing panel |
-| `--practice` | the simulator, and only it (SIM-3, D-758) | `#b48fae` | `#7a4a70` | TransportBar, SimShell, DayPicker |
+| `--practice` | the simulator, and only it (SIM-3, D-758) | `#b692b0` | `#7a4a70` | TransportBar, SimShell, DayPicker |
 | `--kind-analysis…balance` | card-kind hashtags (registry-named) | 6 low-chroma hues | deepened | CardShell `--kind-accent` |
 | `--tag-*` (8) | his tag chips' border and dot, never text (3:1) | palette hues | deepened | Tags |
 | `--star` | ★ on a starred card | `#c8a45c` | `#7a5a1e` | card marks |
@@ -76,7 +76,7 @@ before first render (stored choice, else `prefers-color-scheme`). With no script
 | `--mark-stroke` / `--mark-fill` | the logo's hollow / filled bar | primary / gold | primary / gold | Mark |
 | `--day-off` | a market-closed day (mix of faint) | — | — | calendar strip |
 | `--scrim` | wash behind media controls (mix of page) | — | — | ImageStrip |
-| `--backdrop` | dimming behind a modal / narrow sidebar | `rgb(10 9 7 / 70%)` | same | Dialog, Sidebar |
+| `--backdrop` | dimming behind a modal / narrow sidebar | `rgb(10 9 7 / 70%)` | `--paper-900` at 32% (D-826) | Dialog, Sidebar |
 | `--bg-media`, `--scrollbar-thumb`, `--scrollbar-track` | aliases | rail / border-strong / surface | follow | images, `html` |
 
 **Raw palette** (never in a component): ink ramp `--ink-50…900`; paper ramp `--paper-50…900` (light only); the money
@@ -101,8 +101,10 @@ Numbers that align use `.tabular` (`tnum`). `html { font-size: 16px }` fixes the
 
 ### 2.3 Space, radius, elevation, layout, motion
 
-- **Space** (4-px base): `--space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-6` 24 · `-8` 32 · `-12` 48.
-- **Radius**: `--radius-sm` 2 px (focus ring, small controls), `--radius` 4 px (boxes, buttons), `50%` for dots.
+- **Space** (4-px base): `--space-1` 4 · `-2` 8 · `-3` 12 · `-4` 16 · `-6` 24 · `-8` 32 · `-12` 48; and `--space-hairline`
+  2 px, the one step under it, for a gap or padding between parts that belong together (§8 Q6–Q7; `spacing.test.ts`).
+- **Radius**: `--radius-sm` 2 px (focus ring, small controls), `--radius` 4 px (boxes, buttons), `--radius-md` = the card
+  radius (`var(--radius)`, §8 Q5), `50%` for dots.
 - **Elevation**: none as shadows. Depth is a ground step (`--bg-surface` → `--bg-raised`) and, for a modal only,
   `--backdrop`. The only `box-shadow`s are inset rules (`--news`, `--today-mark`).
 - **Layout**: `--column-max` 600 px; side feed `--feed-inline-size` 260 px, drawn only with `--feed-room` 280 px spare
@@ -298,7 +300,7 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
 
 ## 7. Accessibility bar and the visual matrix
 
-- Contrast: `contrast.test.ts` — every ink × every ground (6 grounds), both themes, ≥ 4.5:1 except the pinned shrink-only list (§8 Q10–Q11, DS-2);
+- Contrast: `contrast.test.ts` — every ink × every ground (6 grounds), both themes, ≥ 4.5:1 except one pair held at 3:1 by the owner's ruling (dark faint on `--bg-raised-hover`, §8 Q10–Q11);
   `tokens.test.ts` — controls' edges, tags, star, focus ring, today mark at 3:1; quiet tones' saturation.
 - Keyboard: every control reachable; one focus ring; Esc closes modals and tooltips; the shortcuts of CLAUDE.md UX rule 2.
 - Every icon-only control has an accessible name and a tooltip (`IconButton`, `InfoHint`, `SideBox`).
@@ -323,11 +325,11 @@ that session.
 | Q2 | Weights | **The code is the fact**: three — 400 · 500 · 600. | closed |
 | Q3 | Fonts | **The code is the fact**: Vazirmatn for both scripts, one leading (1.5 body). | closed |
 | Q4 | Radii | **The code is the fact**: `--radius-sm` 2 px, `--radius` 4 px. | closed |
-| Q5 | `--radius-md` | Defined, as **the card radius**; `day-review/DayReview.module.css:91` then renders as meant. | DS-2 |
-| Q6–Q7 | Spacing | Add **`--space-hairline: 2px`** and point the ~20 two-pixel gaps and paddings at it. **The 4-px scale stays law for everything else.** | DS-2 |
+| Q5 | `--radius-md` | Defined, as **the card radius**; `day-review/DayReview.module.css:91` then renders as meant. | done (DS-2) |
+| Q6–Q7 | Spacing | Add **`--space-hairline: 2px`** and point the ~20 two-pixel gaps and paddings at it. **The 4-px scale stays law for everything else.** | done (DS-2) |
 | Q8 | v0-only tokens | Not part of this system and removed from this document. **Chart colours arrive with STATS-1**, under §6. | done (UX-6B) |
-| Q9 | Light backdrop | **A lighter backdrop in the light theme** (a paper dim, not the ink one). | DS-2 |
-| Q10–Q11 | Contrast shortfalls | As DS-2 is queued: the smallest lightness moves that clear 4.5:1, both themes; until then the pinned shrink-only list holds them (`contrast.test.ts`). | DS-2 |
+| Q9 | Light backdrop | **A lighter backdrop in the light theme** (a paper dim, not the ink one): `--paper-900` at 32% (owner, 2026-10-30). | done (DS-2) |
+| Q10–Q11 | Contrast shortfalls | The smallest lightness moves that clear 4.5:1, both themes (D-824). **One pair at 3:1** (owner, 2026-10-30): dark `--text-faint` on `--bg-raised-hover` — 4.5 there would make faint the same as secondary, and nothing draws faint on that ground. `contrast.test.ts` holds the rest at 4.5 and that pair at 3. | done (DS-2) |
 | Q12 | Visual tests | Screenshot, greyscale and axe suites belong to **VERIFY-3**, once the gate is cheaper; geometry specs hold layout until then. | VERIFY-3 |
 
 A rule here changes only with an edit to this table in the same diff as the code it governs.

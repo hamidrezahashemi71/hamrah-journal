@@ -48,19 +48,21 @@
   /* Added on day 10 for `--border-control`: the quietest ink that still clears the 3:1 non-text
      rule against `--bg-raised`, the ground every text input is painted on (3.01:1). */
   --ink-450: #786e60;
-  /* Added on day 9: the quietest ink that still clears WCAG AA on every ground we paint on
-     (4.66:1 on --bg-page, 4.54:1 on --bg-surface). See --text-faint below. */
-  --ink-350: #8d8271;
-  --ink-300: #9c9287;
+  /* Added on day 9: the quietest ink that still clears WCAG AA on every ground text sits on — lifted
+     +3.9% L by DS-2 (D-824) to reach the raised ground too (5.64:1 on --bg-page, 4.54:1 on --bg-raised).
+     See --text-faint below. */
+  --ink-350: #968c7c;
+  /* Lifted +3.7% L by DS-2 (D-824): secondary text reads 4.51:1 on a secondary button pointed at. */
+  --ink-300: #a59b91;
   --ink-100: #ede7dd;
   /* The primary button's hover step. A literal inside `Button.module.css` until 13b, where a second
      theme made every raw colour in a component unreachable — see `palette-use.test.ts`. */
   --ink-50: #fffaf2;
 
   /* The only saturated colours in the app. Muted jade and clay: green and red in spirit, but
-     desaturated enough to sit calmly on ink and stay legible at 13px. */
+     desaturated enough to sit calmly on ink and stay legible at 13px. (Clay +1.4% L, DS-2, D-824.) */
   --jade: #5fbfa0;
-  --clay: #d98366;
+  --clay: #da886c;
 
   /* A rule kept (14f, D-222). An olive sage, the one green that is not money: under half jade's saturation, and
      hue 95° — clear of jade (161°) and of #note's sage (129°). 6.07:1 on --bg-raised. */
@@ -73,8 +75,8 @@
   --rust: #b4978e;
   /* The simulator (SIM-3, D-758): a muted orchid, the one hue gap the palette leaves (~312°) — clear of rust's 15°, the
      amber's 38° and #result's violet (274°) — so a practice window is never read as a caution or as his own journal.
-     Under half jade's saturation, like the other quiet tones; held by `tokens.test.ts`. */
-  --orchid: #b48fae;
+     Under half jade's saturation, like the other quiet tones; held by `tokens.test.ts`. (+0.9% L, DS-2, D-824.) */
+  --orchid: #b692b0;
 
   /* The mark's filled bar — the brand gold, the same on both themes (`brand/preview.png`). */
   --gold: #c8a45c;
@@ -214,7 +216,7 @@
   --bg-media: var(--bg-rail);
   --scrim: color-mix(in srgb, var(--bg-page) 82%, transparent);
   /* What dims the page behind a modal and the narrow sidebar (DS-1, D-817): the literal both stylesheets wrote, moved
-     here unchanged — the same on both themes, as it was. Whether paper should dim lighter is an owner decision row. */
+     here unchanged. Paper dims lighter — its own value in the light block (DS-2, D-826). */
   --backdrop: rgb(10 9 7 / 70%);
 
   /* The rule under today's tab — the only thing marking today, so it answers to the 3:1 non-text rule. */
@@ -256,9 +258,14 @@
   --space-6: 1.5rem;
   --space-8: 2rem;
   --space-12: 3rem;
+  /* The one step under the scale (§8 Q6–Q7, D-825): a 2 px gap or padding between parts that belong together — a
+     stepper's two buttons, a chip's height. The 4 px scale stays law for everything else; `spacing.test.ts` holds it. */
+  --space-hairline: 2px;
 
   --radius-sm: 2px;
   --radius: 4px;
+  /* The card radius, by name (§8 Q5, D-825): a box that sits like a card says so, and follows if the card's ever moves. */
+  --radius-md: var(--radius);
 
   /* ── Layout (FIELD-1G, D-625). The content column, and the position feed beside it: the feed is drawn only while
      the window leaves `--feed-room` past the column's end edge — its width and a gap either side — measured, not a
@@ -323,16 +330,16 @@
   --paper-500: #b9b2a0;
   --paper-525: #938a7b;
   --paper-550: #8a8172;
-  --paper-600: #746a5b;
+  --paper-600: #716759;
   --paper-650: #6f6656;
   --paper-700: #5f5849;
   --paper-800: #3c342a;
   --paper-900: #241f19;
 
   /* Deeper than the ink theme's jade and clay: the same colours read against paper only when they
-     are dark enough to clear AA on it. */
-  --jade-deep: #1f7a5e;
-  --clay-deep: #b8431f;
+     are dark enough to clear AA on it — on a row pointed at too (DS-2, D-824: −0.9% / −0.4% L). */
+  --jade-deep: #1e765b;
+  --clay-deep: #b6421f;
   /* The olive, deepened for paper the same way: 5.30:1 on --bg-surface, under half --jade-deep's saturation. */
   --olive-deep: #516a3e;
   /* The amber, deepened for paper the same way (WRAP-2). */
@@ -363,6 +370,7 @@
   --text-primary: var(--paper-900);
   --text-secondary: var(--paper-650);
   --text-disabled: var(--paper-525);
+  /* −1.0% L by DS-2 (D-824): 4.54:1 on --bg-hover, the darkest ground it sits on. */
   --text-faint: var(--paper-600);
 
   --profit: var(--jade-deep);
@@ -392,6 +400,10 @@
 
   /* The same gold on both themes, as the preview shows; only the stroke changes ground. */
   --mark-fill: var(--gold);
+
+  /* A modal's dim on paper (§8 Q9, D-826): the same warm ink, at under half the strength — 70% ink over paper read as
+     night falling on the page. The white dialog still stands off it by a ground step and its edge. */
+  --backdrop: color-mix(in srgb, var(--paper-900) 32%, transparent);
 
   /* The card kinds, darkened to the same job they do on ink: label, never shout. Each clears 4.5:1
      on all three grounds, and they stay within one band of each other so none of the five recedes. */

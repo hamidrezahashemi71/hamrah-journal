@@ -23,7 +23,7 @@
 .list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: var(--space-hairline);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -34,7 +34,7 @@
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-1) var(--space-2);
-  padding-block: 2px;
+  padding-block: var(--space-hairline);
   color: var(--text-secondary);
 }
 

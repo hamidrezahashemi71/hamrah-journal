@@ -14,10 +14,12 @@ import { contrastRatio, paletteOf, readTokenSheet, resolveColour, type ThemeName
  *   unavailable is its job. `--on-accent-fill` is not either: it is only ever on `--accent-fill` (`tokens.test.ts`).
  * - **GROUND**: every surface text sits on, the two hover steps included — a row's text is still read while pointed at.
  *
- * **`KNOWN_SHORTFALLS` is what the matrix found on its first run** (2026-10-29): eleven pairs under 4.5:1, each a
- * decision row for the owner in `UI_DESIGN_SYSTEM.md` §8 — fixing one is a colour change, which DS-1 does not make
- * (owner's ruling). The list is exact and only shrinks: a new failure is red, and a listed pair that now passes is red
- * too, so the fix removes its line in the same diff.
+ * **Zero shortfalls since DS-2** (D-824). The matrix's first run (2026-10-29) found eleven pairs under 4.5:1; DS-2 cleared
+ * ten with the smallest lightness moves, both themes. **The eleventh is the one exception, by the owner's ruling
+ * (2026-10-30)**: dark `--text-faint` on `--bg-raised-hover` reaches 4.5:1 only if faint becomes secondary (1.00 between
+ * them), and darkening that ground makes it `--bg-raised` (1.004 — the hover gone). Nothing draws faint there — the
+ * ground is a secondary button's and the toast ×'s hover, and both turn primary — so it is held at the 3:1 floor instead.
+ * `HOVER_AT_3` is exact like the old list: a pair that now clears 4.5 is red until its line goes.
  */
 
 const sheet = readTokenSheet(fs.readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8'))
@@ -39,19 +41,9 @@ const INK = [
 
 const GROUND = ['--bg-page', '--bg-rail', '--bg-surface', '--bg-raised', '--bg-hover', '--bg-raised-hover'] as const
 
-/** `theme ink ground` → the ratio measured on 2026-10-29, for the record. */
-const KNOWN_SHORTFALLS: Readonly<Record<string, number>> = {
-  'dark --text-secondary --bg-raised-hover': 4.03,
-  'dark --mood-low --bg-raised-hover': 4.03,
-  'dark --text-faint --bg-raised': 3.98,
-  'dark --text-faint --bg-hover': 3.98,
-  'dark --text-faint --bg-raised-hover': 3.26,
-  'dark --loss --bg-raised-hover': 4.33,
-  'dark --practice --bg-raised-hover': 4.38,
-  'light --text-faint --bg-hover': 4.34,
-  'light --profit --bg-hover': 4.29,
-  'light --profit --bg-raised-hover': 4.45,
-  'light --loss --bg-hover': 4.45,
+/** `theme ink ground` → its ratio, for the record: under 4.5:1 by the owner's ruling, never under 3:1. */
+const HOVER_AT_3: Readonly<Record<string, number>> = {
+  'dark --text-faint --bg-raised-hover': 3.71,
 }
 
 const THEMES: readonly ThemeName[] = ['dark', 'light']
@@ -74,8 +66,12 @@ describe('every ink on every ground', () => {
     expect(pairs.filter((pair) => !pair.resolved).map((pair) => pair.key)).toEqual([])
   })
 
-  it('clears 4.5:1, except exactly the pairs §8 hands to the owner', () => {
+  it('clears 4.5:1, except exactly the one pair the owner held at 3:1', () => {
     const failing = Object.fromEntries(pairs.filter((pair) => pair.ratio < 4.5).map((pair) => [pair.key, Math.round(pair.ratio * 100) / 100]))
-    expect(failing, 'a new pair under 4.5:1 is a defect; a listed pair that now passes is removed from KNOWN_SHORTFALLS').toEqual(KNOWN_SHORTFALLS)
+    expect(failing, 'a new pair under 4.5:1 is a defect; a held pair that now passes is removed from HOVER_AT_3').toEqual(HOVER_AT_3)
+  })
+
+  it('the held pair still clears the 3:1 floor', () => {
+    for (const key of Object.keys(HOVER_AT_3)) expect(pairs.find((pair) => pair.key === key)?.ratio ?? 0, key).toBeGreaterThanOrEqual(3)
   })
 })
