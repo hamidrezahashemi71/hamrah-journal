@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 
-import type { DefinitionRefusal } from '../../../shared/instrument-definition.ts'
+import { LEAST_PROVING_PROFIT_MINOR, type DefinitionRefusal } from '../../../shared/instrument-definition.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { ticketNumber } from '../../../shared/schemas/primitives.ts'
@@ -175,7 +175,7 @@ function refusalText(refusal: DefinitionRefusal, words: Words<typeof en>, money:
     case 'volume-bounds':
       return define.refusal.volumeBounds(formatLots(refusal.minLot), formatLots(refusal.maxLot))
     case 'needs-a-closed-deal':
-      return define.refusal.needsClosedDeal(money(refusal.fromTickValue), money(refusal.fromContractSize))
+      return define.refusal.needsClosedDeal(money(refusal.fromTickValue), money(refusal.fromContractSize), money(LEAST_PROVING_PROFIT_MINOR))
     case 'deals-prove-nothing':
       return define.refusal.dealsProveNothing(money(refusal.fromTickValue), money(refusal.fromContractSize), String(refusal.deals))
   }

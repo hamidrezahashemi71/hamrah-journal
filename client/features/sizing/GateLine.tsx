@@ -4,7 +4,7 @@ import styles from './GateLine.module.css'
 
 /**
  * **One ✓ / ⚠ / ✖ gate row** — the sizing panel's (GREEN-2's Q1 and day-end rows, GREEN-3's ⚠) and, since EXEC-1, the
- * send dialog's S1–S9: one row, one look, so a gate reads the same wherever it stands. Moved out of `SizingPanel.tsx`
+ * send dialog's S1–S9, and since TERM-1 the «متاتریدر» checklist's rows: one row, one look, so a gate reads the same wherever it stands. Moved out of `SizingPanel.tsx`
  * when the dialog needed it (scope-warden on EXEC-1: extend the row, no second look-alike). `pass` is the send
  * dialog's: the sizing panel shows only what stands in the way.
  *
@@ -14,7 +14,7 @@ export type GateMark = 'shut' | 'warn' | 'pass'
 
 interface GateLineProps {
   readonly mark: GateMark
-  readonly gate: { readonly attribute: 'data-sizing-gate' | 'data-send-gate' | 'data-plan-gate'; readonly value: string }
+  readonly gate: { readonly attribute: 'data-sizing-gate' | 'data-send-gate' | 'data-plan-gate' | 'data-check-row'; readonly value: string }
   readonly children: ReactNode
 }
 

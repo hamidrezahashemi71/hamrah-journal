@@ -153,8 +153,9 @@ const en = {
     refusal: {
       volumeBounds: (min: string, max: string): ReactNode =>
         `MetaTrader gives a largest lot of ${max} below its smallest of ${min}, so nothing is stored.`,
-      needsClosedDeal: (fromTick: string, fromContract: string): ReactNode =>
-        `MetaTrader contradicts itself: its tick value works out to ${fromTick} and its contract size to ${fromContract}. Only a closed trade of this symbol on this account shows which is right — close one, then read again. Nothing is stored.`,
+      // §99 (TERM-1 item 2): the proof's threshold in his words; the first proving trade confirms it by itself (D-831).
+      needsClosedDeal: (fromTick: string, fromContract: string, least: string): ReactNode =>
+        `MetaTrader contradicts itself: its tick value works out to ${fromTick} and its contract size to ${fromContract}. Only a closed trade of this symbol on this account with at least ${least} profit or loss shows which is right — the first one confirms it by itself; nothing to do. Nothing is stored until then.`,
       dealsProveNothing: (fromTick: string, fromContract: string, deals: string): ReactNode =>
         `MetaTrader’s tick value works out to ${fromTick} and its contract size to ${fromContract}, and the ${deals} closed trades that were read do not show which is right. Nothing is stored.`,
     },

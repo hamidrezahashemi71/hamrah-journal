@@ -3764,3 +3764,44 @@ Figures are Latin (UX rule 5).
 |---|---|---|---|
 | `guard.openingBasis` | the strip, first of the budget lines, on an account first funded today | Today’s basis: the opening balance (the account was created today). | مبنای امروز: موجودی اولیه (حساب امروز ساخته شد) — *his* |
 | `guard.basisUnknown(rules)` | the guard's line when the day has no basis (an old account the derivation leaves at 0) | Not judged right now, because the day’s starting balance is unknown: R1, R4. | الان بررسی نمی‌شود، چون موجودی شروع روز نامعلوم است: R1, R4. — *proposed* |
+
+## 99. «آیا همه‌چیز وصل است؟» — the MetaTrader checklist and one root cause (TERM-1 items 1–4, D-831 … D-834) — **PROPOSED, for the owner's ruling**
+
+His words (brief of 2026-10-30) are «آیا همه‌چیز وصل است؟», «تأییدشده», «در انتظار اولین معامله», «ناسازگار — یک سؤال»,
+«تأییدشده با معاملهٔ واقعی روی حساب … · تیکت …», «اولین معاملهٔ بسته‌شده خودش تأیید می‌کند — کاری لازم نیست», «یک معاملهٔ
+بسته‌شده با دست‌کم 1.00 USD سود یا زیان», «نماد این حساب هنوز ثبت نشده», and his plan-mode ruling «با معاملهٔ بعدی دوباره
+بسنجم؟». «ثبت‌کننده» and «اجراکنندهٔ پلن» reuse §41 and §95. The rest are proposed. Figures, logins, tickets and symbols are
+Latin and isolated (UX rule 5). Keys: `client/features/terminal/checklist/locale/{en,fa}.ts`; `define.refusal.needsClosedDeal`
+in `client/features/terminal/locale/{en,fa}.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the page's title and the checklist's name | Is everything connected? | آیا همه‌چیز وصل است؟ — *his* |
+| `label.*` | each row's label | Account · Algo Trading · Recorder · Plan executor · Symbol · Positions | حساب · معاملهٔ خودکار (Algo Trading) · ثبت‌کننده · اجراکنندهٔ پلن · نماد · پوزیشن‌ها — *proposed (Q1)* |
+| `account.unread` | MetaTrader not read | MetaTrader was not read. | متاتریدر خوانده نشد. — *proposed* |
+| `account.unbound` | the login is linked to no account | Terminal account 53238766 is linked to no journal account. | حساب ترمینال 53238766 به هیچ حسابی در ژورنال وصل نیست. — *proposed* |
+| `account.other` | the terminal is on another account | The terminal is on 53238766 («Alpari-25K-FeneFX-2step»), not on «FeneFx-96440-10K». Log in to it in MetaTrader. | ترمینال روی 53238766 («Alpari-25K-FeneFX-2step») است، نه «FeneFx-96440-10K». در متاتریدر وارد آن شوید. — *proposed* |
+| `account.currency` | currencies differ | The terminal’s currency is USD; the journal account’s is EUR. | ارز ترمینال USD است و ارز حساب ژورنال EUR. — *proposed* |
+| `account.ok` | all well | 53238766 · Alpari-MT5-Demo · USD — «Alpari-25K-FeneFX-2step» | (the same) — *proposed* |
+| `algo.on` / `off` / `unknown` | MetaTrader's Algo Trading button | On / Off — press Ctrl+E in MetaTrader. / Unknown — the plan executor is not answering. | روشن / خاموش — در متاتریدر Ctrl+E را بزنید. / نامعلوم — اجراکنندهٔ پلن پاسخ نمی‌دهد. — *proposed* |
+| `recorder.answering` / `silent` | the recorder's heartbeat | Answering · 4 s ago / Not answering · last seen 10 min ago | پاسخ می‌دهد · 4 ثانیه پیش / پاسخ نمی‌دهد · آخرین بار 10 دقیقه پیش — *proposed* |
+| `recorder.never` / `unknown` | none seen / unreadable | Never seen on this account — attach HamrahRecorder to a chart. / Unknown — its heartbeat could not be read. | روی این حساب هرگز دیده نشده — HamrahRecorder را روی یک چارت بگذارید. / نامعلوم — ضربان آن خوانده نشد. — *proposed* |
+| `executor.ok` / `stale` | the executor's heartbeat | 1.02 · DRY_RUN · token set / Not answering · last seen 1 min ago | 1.02 · DRY_RUN · توکن تنظیم شده / پاسخ نمی‌دهد · آخرین بار 1 دقیقه پیش — *proposed* |
+| `executor.never` / `no-token` / `unknown` | | Never seen on this account — attach HamrahExecutor to a chart. / No token is set. / Unknown — could not be read. | روی این حساب هرگز دیده نشده — HamrahExecutor را روی یک چارت بگذارید. / توکنی تنظیم نشده است. / نامعلوم — خوانده نشد. — *proposed* |
+| `instrument.confirmed` + `provenance` | a symbol proved by a fill | XAUUSD: confirmed — Confirmed by a real trade on account 53196379 · ticket 385735537 | XAUUSD: تأییدشده — تأییدشده با معاملهٔ واقعی روی حساب 53196379 · تیکت 385735537 — *his* |
+| `instrument.byTerminal` | MetaTrader's own reading agrees | XAUUSD: confirmed — MetaTrader’s own specification agrees with itself | XAUUSD: تأییدشده — مشخصات خود متاتریدر با هم می‌خوانند — *proposed* |
+| `instrument.waiting` / `waitingNone` + `firstTrade` | nothing proved yet | XAUUSD: waiting for the first trade — The first closed trade confirms it by itself — nothing to do. It needs a closed trade with at least 1.00 USD profit or loss. | XAUUSD: در انتظار اولین معامله — اولین معاملهٔ بسته‌شده خودش تأیید می‌کند — کاری لازم نیست. یک معاملهٔ بسته‌شده با دست‌کم 1.00 USD سود یا زیان لازم است. — *his* |
+| `instrument.refused.*` | another login's proof not taken | Account 53196379’s confirmation was not used: this login quotes it to other digits. (contract size differs · the accounts on this server disagree · its trade does not prove this login’s figure) | تأیید حساب 53196379 به کار نرفت: این حساب نماد را با رقم اعشار دیگری نشان می‌دهد. (اندازهٔ قرارداد این حساب فرق دارد · حساب‌های این سرور با هم یکی نیستند · معاملهٔ آن عدد این حساب را ثابت نمی‌کند) — *proposed* |
+| `instrument.mismatch` + `unproved` | a deal that proves nothing | XAUUSD: mismatch — one question Trade 395300000 paid 3.00 USD; the figures predict 0.13 USD or 1.25 USD. | XAUUSD: ناسازگار — یک سؤال معاملهٔ 395300000 3.00 USD پرداخت کرد؛ عددها 0.13 USD یا 1.25 USD را پیش‌بینی می‌کنند. — *his (the title)* / *proposed* |
+| `instrument.ask` / `yes` | the one question | Measure again with the next trade? / Yes | با معاملهٔ بعدی دوباره بسنجم؟ — *his* / بله |
+| `instrument.setAsideFailed` | toast when «بله» did not land | Not set aside. | کنار گذاشته نشد. — *proposed* |
+| `instrument.hint` | the (i) beside each symbol row | MetaTrader describes a symbol’s value two ways — from its tick value and from its contract size — and on some brokers they differ by ten. The journal stores neither until a real closed trade pays exactly what one of them predicts. | متاتریدر ارزش یک نماد را از دو راه می‌گوید — از ارزش تیک و از اندازهٔ قرارداد — و در بعضی بروکرها این دو ده برابر فرق دارند. ژورنال هیچ‌کدام را ثبت نمی‌کند تا یک معاملهٔ بسته‌شدهٔ واقعی دقیقاً همان را بپردازد که یکی از آن دو پیش‌بینی می‌کند. — *proposed* |
+| `positions` | the counts row | 0 open · 0 pending | 0 باز · 0 در انتظار — *proposed* |
+| `confirmed` | toast: a read confirmed a symbol by itself | XAUUSD confirmed by itself — a real trade on account 53196379 · ticket 385735537. | XAUUSD خودش تأیید شد — معاملهٔ واقعی روی حساب 53196379 · تیکت 385735537. — *proposed* |
+| `settings.account` / `connections` | a row's link | Settings → Account / Settings → Connections | تنظیمات ← حساب / تنظیمات ← اتصال‌ها — *approved words (§95)* |
+| `rootCause.line` / `open` | the one line each no-instrument symptom became, and its button | This account’s symbol is not registered yet · Open the checklist | نماد این حساب هنوز ثبت نشده — *his* · باز کردن فهرست بررسی — *proposed (Q2)* |
+| `define.refusal.needsClosedDeal` | «ثبت مشخصات» when MetaTrader contradicts itself — **changed** (§52) | … Only a closed trade of this symbol on this account with at least 1.00 USD profit or loss shows which is right — the first one confirms it by itself; nothing to do. Nothing is stored until then. | … فقط یک معاملهٔ بسته‌شده با دست‌کم 1.00 USD سود یا زیان روی همین نماد در همین حساب نشان می‌دهد کدام درست است — اولین معاملهٔ بسته‌شده خودش تأیید می‌کند — کاری لازم نیست. تا آن وقت چیزی ذخیره نمی‌شود. — *his words, in the proposed sentence* |
+
+**Questions for the owner**
+- Q1: «معاملهٔ خودکار (Algo Trading)» — a proposed Farsi name with MetaTrader's own button name beside it — or «معامله‌گری الگوریتمی»?
+- Q2: the root-cause button «باز کردن فهرست بررسی» — or «بررسی اتصال‌ها», or the page's own name «متاتریدر»?

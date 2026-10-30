@@ -29,6 +29,7 @@ import { propStripText } from './propText.ts'
 import { useRecorded } from './recorded.ts'
 import { useDayGuard } from './dayGuard.tsx'
 import { StripRows } from './StripRows.tsx'
+import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './AlertStrip.module.css'
 
 /**
@@ -86,7 +87,9 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const reload = guard?.alerts.reload ?? (() => undefined)
   // Today's lines, from the guard's status; a past day, or a read still on its way, has none — its rows stand blank.
   const now = live && data !== null ? data.guard : null
-  const status = now === null ? null : guardLine(now, accountId, words)
+  // TERM-1 item 4: with no instrument the clock cannot be sampled — said once, as its cause, by the line above the rows.
+  const noInstrument = useNoInstrument()
+  const status = now === null || (noInstrument && now.state === 'clock') ? null : guardLine(now, accountId, words)
   const pushes = new Map((data?.pushes ?? []).map((push) => [push.alert_id, push]))
   const sends = new Map((data?.telegram ?? []).map((send) => [send.alert_id, send]))
   const skipped = new Set((data?.telegram_skips ?? []).map((skip) => skip.alert_id))
@@ -101,6 +104,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
 
   return (
     <section className={styles.strip} aria-label={words.title} data-alert-strip>
+      <NoInstrumentLine place="strip" />
       <StripRows
         guard={now === null || status === null ? null : { state: now.state, line: status }}
         budget={now === null ? [] : budgetLines(now, accountId, words, veiled ? percentOfDayStart(now) : moneyIn(currency))}

@@ -8,6 +8,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
 import { setDayContext } from './api.ts'
 import { DAY_CONTEXT_WORDS } from './locale/index.ts'
+import { useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './ContextToggle.module.css'
 
 const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
@@ -26,6 +27,7 @@ const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
  */
 export function ContextToggle({ accountId, day, calls }: { accountId: string; day: string; calls: Resource<DayContextsView | null> }) {
   const words = useWords(DAY_CONTEXT_WORDS)
+  const noInstrument = useNoInstrument() // TERM-1 item 4: the clock's cause is the strip's one line
   const [choosing, setChoosing] = useState<DayContextValue | null>(null)
   const [note, setNote] = useState('')
   const [saving, setSaving] = useState(false)
@@ -71,7 +73,7 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
         {current === null && <span>{words.unset}</span>}
         {current !== null && current.note !== '' && <bdi dir="auto">{current.note}</bdi>}
         {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span>{words.pastDay}</span>}
-        {calls.data?.refused === 'NO_CLOCK' && <span data-context-no-clock>{words.noClock}</span>}
+        {calls.data?.refused === 'NO_CLOCK' && !noInstrument && <span data-context-no-clock>{words.noClock}</span>}
       </StatusLine>
       {choosing !== null && (
         <span className={styles.noteRow}>

@@ -196,7 +196,7 @@ test('"Not now" writes nothing and the offer stays; a terminal that contradicts 
   const question = panel.locator('[data-define="XAUUSD"]')
   await expect(question).toHaveAttribute('data-define-state', 'refused')
   await expect(question.locator('[data-define-refusal="needs-a-closed-deal"]')).toHaveText(
-    'MetaTrader contradicts itself: its tick value works out to 10.00 USD and its contract size to 100.00 USD. Only a closed trade of this symbol on this account shows which is right — close one, then read again. Nothing is stored.',
+    'MetaTrader contradicts itself: its tick value works out to 10.00 USD and its contract size to 100.00 USD. Only a closed trade of this symbol on this account with at least 1.00 USD profit or loss shows which is right — the first one confirms it by itself; nothing to do. Nothing is stored until then.',
   )
   // A refusal offers nothing to confirm.
   await expect(question.getByRole('button', { name: 'Define this symbol' })).toHaveCount(0)

@@ -1,0 +1,54 @@
+/*
+ * «آیا همه‌چیز وصل است؟» (TERM-1 item 3): the gate rows of `GateLine`, one per thing, each with its one action under
+ * it. Dense, as every list in the journal is (UX rule 9); logical properties only (DS-1).
+ */
+.checklist {
+  display: grid;
+  gap: var(--space-2);
+  margin-block-end: var(--space-4);
+}
+
+.row {
+  display: grid;
+  gap: var(--space-1);
+  padding-block: var(--space-1);
+  border-block-end: 1px solid var(--border);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.label {
+  color: var(--text-secondary);
+}
+
+.action {
+  justify-self: start;
+  color: var(--text-primary);
+  text-decoration: underline;
+}
+
+.ask {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.error {
+  color: var(--loss);
+}
+
+/* TERM-1 item 4: the one line every no-instrument symptom became, with its one button. */
+.cause {
+  margin: 0 0 var(--space-1);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 3px solid var(--caution);
+  font-weight: 600;
+}

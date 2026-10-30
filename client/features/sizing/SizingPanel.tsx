@@ -32,6 +32,7 @@ import type { SurviveFacts } from '../../../shared/survive/tomorrow.ts'
 import { setupOutside } from '../../../shared/survive/setup-lock.ts'
 import { SurviveLines } from '../survive/SurviveLines.tsx'
 import { GateLine } from './GateLine.tsx'
+import { useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './SizingPanel.module.css'
 
 /** The price the "enter a price like …" example is written at, in the symbol's own decimals: 4150.00, or 4150.000. */
@@ -78,6 +79,7 @@ export function SizingPanel({ budget, sizing, prop, propDrawdown = null, survive
 }) {
   const words = useWords(SIZING_WORDS)
   const risk = useWords(RISK_WORDS)
+  const noInstrument = useNoInstrument()
   // What he picked — and, until he picks, the account's one definition when it has exactly one. Derived on every
   // render, never seeded into the state: the definitions may arrive after the panel is drawn, and a select showing
   // its only option over a state still blank sized nothing while looking chosen (found by `sizing-panel.spec.ts`, SET-1).
@@ -124,6 +126,8 @@ export function SizingPanel({ budget, sizing, prop, propDrawdown = null, survive
   const answer = sizing === null || symbol === '' ? null
     : sizingAnswer({ budget, sizing, symbol, direction, instrument, entryScaled: entry ?? null, stopScaled: stop ?? null, targetScaled: target ?? null, fixedExitPlan, setupRrMinHundredths, weightBp: weight?.applied_bp ?? null, prop, propDrawdown })
 
+  // TERM-1 item 4: on the day view the strip's one line above says why there is nothing to size.
+  if (instruments.length === 0 && noInstrument) return null
   if (instruments.length === 0) {
     return (
       <details className={styles.panel} data-sizing>

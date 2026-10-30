@@ -35,6 +35,8 @@ import type { Toast } from './toast.ts'
 import { createReminderPass } from '../reminders/pass.ts'
 import { mountExecutor } from '../executor/mount.ts'
 import { createSweepPass } from '../plan-sweep/pass.ts'
+import { CHECKLIST_PATH, checklistRoutes } from '../http/terminal-checklist.ts'
+import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 
 export interface LiveGuardWiring {
   readonly app: Hono
@@ -65,6 +67,8 @@ export interface LiveGuardWiring {
   readonly commissionFree?: boolean
   /** His journal or the simulator's: «گفت‌وگو» is off in the simulator — nothing is spent on a replayed day (D-803). */
   readonly instance: JournalInstance
+  /** The instruments' own confirmations (TERM-1, D-831): the one pass `mountTerminal` made, shared with day sync. */
+  readonly instruments?: InstrumentAuto
 }
 
 /**
@@ -80,7 +84,7 @@ export interface LiveGuardWiring {
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }) }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -99,7 +103,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const prices = createPricePass({ db, quotes })
   // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
   const executor = mountExecutor({ app, db, env, secretsRoot, commissionFree })
-  const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, onJudged: executor.onJudged })
+  const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
+  // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
+  app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date() }))
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))

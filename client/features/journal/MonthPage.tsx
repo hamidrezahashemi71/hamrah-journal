@@ -31,6 +31,7 @@ import { monthOf, shiftDay, shiftMonth } from './month.ts'
 import { useMonthData } from './useMonthData.ts'
 import { usePlanFromCalculator } from './usePlanFromCalculator.ts'
 import { useStickyStack } from './useStickyOffset.ts'
+import { NoInstrumentScope } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './MonthPage.module.css'
 
 /**
@@ -136,6 +137,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
       «وضعیت روز», and the open #trade cards in the day panel read the same status.
     */}
     <DayGuardScope accountId={accountId} day={day} today={today}>
+    <NoInstrumentScope accountId={accountId} instruments={instruments.data}>{/* TERM-1 item 4: one root cause, one line */}
     <div className={styles.page}>
       {/*
         The top bar sticks on every page (WRAP-1 item 5); the month header under it only while «وضعیت روز» is folded
@@ -240,6 +242,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         />
       )}
     </div>
+    </NoInstrumentScope>
     </DayGuardScope>
     </DayRead>
     </CardFormSupplyContext>

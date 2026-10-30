@@ -13,6 +13,7 @@ import { ExportForAi } from './ExportForAi.tsx'
 import { textsOf } from './reviewDraft.ts'
 import { ReviewFacts } from './ReviewFacts.tsx'
 import { ReviewForm } from './ReviewForm.tsx'
+import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './DayReview.module.css'
 
 /** Not a card kind — a review has tables of its own (0031) — but it wears the card's shell: a hashtag and a quiet accent. */
@@ -88,7 +89,10 @@ function NotReviewed({ accountId, day, currency, view, onSaved, onCardsChanged }
   // MetaTrader is read only for a day the journal's own clock says is over; otherwise the reason is already known.
   const ended = view.ended === true
   const preview = useResource((signal) => (ended ? previewDayReview(accountId, day, signal) : Promise.resolve(null)), [accountId, day, ended ? 1 : 0])
+  const noInstrument = useNoInstrument()
 
+  // TERM-1 item 4: a clock never measured because the account has no symbol — the cause, said as one line.
+  if (!ended && view.ended === null && noInstrument) return <NoInstrumentLine place="review" />
   if (!ended) return <Refusal refusal={{ reason: view.ended === null ? 'clock-unknown' : 'day-not-ended' }} currency={currency} />
   const refusal = closedBy ?? (preview.data !== null && !preview.data.offered ? preview.data.refusal : null)
   if (refusal !== null) return <Refusal refusal={refusal} currency={currency} />

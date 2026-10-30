@@ -6,6 +6,7 @@ import { historyWindowFor } from '../http/deal-windows.ts'
 import { recordMeasuredClock } from '../http/record-clock.ts'
 import { clockSymbolFor } from '../repository/clock-symbol.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
 
 /**
  * **The live guard's read of the account's deals, kept until something happens** (5L-A) — moved out of `tick.ts`
@@ -30,7 +31,7 @@ interface DealsCache {
 export const cacheKey = (snapshot: LiveSnapshot): string =>
   [snapshot.account.number, snapshot.account.balance_minor, ...snapshot.positions.map((position) => `${position.ticket}/${String(position.volume_lots_hundredths)}`)].join('|')
 
-export function createDealsCache(deps: { readonly db: Db; readonly terminal: Pick<TerminalSource, 'readHistory'> }) {
+export function createDealsCache(deps: { readonly db: Db; readonly terminal: Pick<TerminalSource, 'readHistory'>; readonly instruments?: InstrumentAuto | undefined }) {
   let cache: DealsCache | null = null
 
   return async function dealsFor(account: Account, snapshot: LiveSnapshot, now: Date): Promise<DealsCache['read']> {
@@ -50,6 +51,10 @@ export function createDealsCache(deps: { readonly db: Db; readonly terminal: Pic
     // Newer than the snapshot: nothing is judged from the pair, and nothing is cached, so the next tick reads again.
     if (usable && reading.snapshot.account.balance_minor !== snapshot.account.balance_minor) return null
     cache = { key, read: usable ? reading.snapshot : null, atMs: now.getTime() }
-    return cache.read
+    // TERM-1 (D-831): the account's instruments confirmed by themselves, from this read — no trade, no press. One that is
+    // confirmed is the clock's symbol from now on (`clock-symbol.ts`), so the next tick reads again and measures it.
+    const read = cache.read
+    if (usable && deps.instruments !== undefined && (await deps.instruments.look({ account, snapshot: reading.snapshot, now })).confirmed.length > 0) cache = null
+    return read
   }
 }

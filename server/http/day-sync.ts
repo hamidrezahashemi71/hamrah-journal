@@ -5,24 +5,27 @@ import { z } from 'zod'
 import { proposeDaySync } from '../../shared/day-sync/propose.ts'
 import type { DaySyncProposal } from '../../shared/day-sync/proposal.ts'
 import type { Account } from '../../shared/schemas/account.ts'
-import type { Deal, DealsReading, DealsSnapshot } from '../../shared/schemas/deal.ts'
+import { sideOfDeal, type Deal, type DealsReading, type DealsSnapshot } from '../../shared/schemas/deal.ts'
+import { LEAST_PROVING_PROFIT_MINOR } from '../../shared/instrument-definition.ts'
 import { IdSchema, LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { bindingOf } from '../../shared/terminal-fill.ts'
 import type { Db } from '../db/connection.ts'
 import { daySyncFingerprint } from '../domain/day-sync-fingerprint.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { listInstruments } from '../repository/instruments.ts'
 import { listCardsByDay } from '../repository/cards.ts'
 import { readSyncFacts } from '../repository/sync-journal.ts'
 import { clockSymbolFor } from '../repository/clock-symbol.ts'
 import { NO_BARS, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import { createInstrumentAuto, type AutoConfirmed, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import type { StopReads } from '../../shared/day-sync/sync-input.ts'
 import { fillClosedVolumesOf } from './closed-volume-pass.ts'
 import { fillClosedExcursions } from './excursion-pass.ts'
 import { recordMeasuredClock } from './record-clock.ts'
 import { applySync, ChoicesShape } from './sync-apply.ts'
-import { dealWindowFor, readsTheOpening } from './deal-windows.ts'
+import { dealWindowFor, historyWindowFor, readsTheOpening } from './deal-windows.ts'
 
 /**
  * **"Sync this day with MetaTrader": the preview, and the one confirm that writes it** (day 23A-2,
@@ -56,19 +59,26 @@ export interface DaySyncAnswer {
   /** Null unless MetaTrader was read. */
   readonly proposal: DaySyncProposal | null
   readonly fingerprint: string | null
+  /** What the journal confirmed by itself on this read (TERM-1, D-831): the page says so. A 409's answer carries it too — the write is evidence-backed, and stands. */
+  readonly confirmed?: readonly AutoConfirmed[]
 }
 
 const ApplySchema = z.strictObject({ day: LocalDaySchema, account: IdSchema, ...ChoicesShape })
+/** What the passes after a read work from: the login and the deals of this same reading. */
+type Read = { readonly login: number; readonly deals: readonly Deal[] }
 
-export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS) {
+export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, auto: InstrumentAuto = createInstrumentAuto({ db, terminal: source })) {
   /** `read` is what the excursion pass works from after a confirm: the login and the deals of this same reading. */
-  async function answer(day: string, accountId: string, signal: AbortSignal): Promise<{ readonly account: Account; readonly answer: DaySyncAnswer; readonly read: { readonly login: number; readonly deals: readonly Deal[] } | null } | null> {
+  async function answer(day: string, accountId: string, signal: AbortSignal): Promise<{ readonly account: Account; readonly answer: DaySyncAnswer; readonly read: Read | null } | null> {
     const account = getAccount(db, accountId)
     if (account === null) return null
     const window = dealWindowFor(day)
     const reading = await source.readDeals(window.from, window.to, signal, clockSymbolFor(db, account.id))
     if (reading.state !== 'present') return { account, read: null, answer: { connector_url: source.url, reading, proposal: null, fingerprint: null } }
     recordMeasuredClock(db, account, reading.snapshot, now()) // the clock's history, before 10-25 (23B-3)
+    // TERM-1 item 2 (D-831): a proving deal in this read confirms its symbol — before the journal's facts are read, so
+    // this very preview prices it and its fingerprint is the one a confirm will meet (`data-integrity-reviewer` N2).
+    const confirmed = await confirmFromHistory(account, reading.snapshot, signal)
     // Read before the journal's facts, not among them: nothing may be written between those facts and the proposal —
     // the live guard records on its own timer since 5L-B (`data-integrity-reviewer`).
     const stopReads = await readStops(stops, reading.snapshot.account.number, day, signal) // the recorder and the tab's log (23C-2)
@@ -84,7 +94,25 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
       stopReads,
     })
     const read = { login: reading.snapshot.account.number, deals: reading.snapshot.deals }
-    return { account, read, answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal) } }
+    return { account, read, answer: { connector_url: source.url, reading: { state: 'present', account: loginOf(reading.snapshot) }, proposal, fingerprint: daySyncFingerprint(proposal), confirmed } }
+  }
+
+  /**
+   * **Only over the account's whole history** (`data-integrity-reviewer`, S1): a day's window can hold one side of a
+   * contradiction and not the other, and a figure judged from half the evidence would be written for good (D-272). So
+   * the day's read only says whether to look — a proving deal of the login in it — and the look reads everything.
+   */
+  async function confirmFromHistory(account: Account, day: DealsSnapshot, signal: AbortSignal): Promise<readonly AutoConfirmed[]> {
+    const login = day.account.number
+    // Only for a symbol no fill has proved on this account yet: once it is MANUAL, nothing is left to confirm (D-272).
+    const proved = new Set(listInstruments(db, account.id).filter((row) => row.value_source === 'MANUAL').map((row) => row.symbol))
+    const proving = day.deals.some((deal) => sideOfDeal(deal.entry) === 'closing' && Math.abs(deal.profit_minor) >= LEAST_PROVING_PROFIT_MINOR && !proved.has(deal.symbol))
+    if (!proving || account.mt5_account_number !== login) return []
+    const window = historyWindowFor(account.opened_on, now())
+    const history = await source.readHistory(window.from, window.to, signal)
+    // Whole, and this login's: with a deal the connector refused, nothing is judged from the read (D-518).
+    if (history.state !== 'present' || history.snapshot.account.number !== login || history.snapshot.deals_refused.length > 0) return []
+    return (await auto.look({ account, snapshot: history.snapshot, now: now(), signal })).confirmed
   }
 
   /**
@@ -93,7 +121,7 @@ export function daySyncRoutes(source: TerminalSource, db: Db, now: () => Date = 
    * with nothing to write has no confirm — and with the one-time backfills gone (D-497) that read is the only thing
    * left that can fill them. Neither can fail the sync; neither is his to decide.
    */
-  async function fillBlankFacts(account: Account, read: { readonly login: number; readonly deals: readonly Deal[] }, signal: AbortSignal): Promise<void> {
+  async function fillBlankFacts(account: Account, read: Read, signal: AbortSignal): Promise<void> {
     fillClosedVolumesOf(db, account, read, now())
     await fillClosedExcursions({ db, bars, terminal: source }, { account, ...read, closings: read.deals, now: now(), signal })
   }

@@ -205,7 +205,7 @@ test('orders and positions are listed with namespaced tickets and exact figures,
   expect(requests.length).toBeGreaterThan(0)
   // The sidebar's account list (UX-1, D-367), the shell's two Settings lists (SET-1, D-514) and his open reminders
   // (FIELD-1C, D-588) are the requests that are not the terminal's — reads of the journal, made on every page.
-  expect(new Set(requests)).toEqual(new Set(['GET /api/accounts', 'GET /api/setups', 'GET /api/ai-sources', 'GET /api/reminders', 'GET /api/terminal', 'GET /api/terminal/instruments']))
+  expect(new Set(requests)).toEqual(new Set(['GET /api/accounts', 'GET /api/setups', 'GET /api/ai-sources', 'GET /api/reminders', 'GET /api/terminal', 'GET /api/terminal/instruments', 'GET /api/checklist']))
 })
 
 test('a stop-limit order shows its limit as the entry and the price that arms it beneath', async ({ page }) => {
@@ -246,12 +246,12 @@ test('it reads again only when asked', async ({ page }) => {
   await page.waitForTimeout(2000) // no timer re-reads it
   expect(requests).toHaveLength(settled)
 
-  // One press, two reads: the snapshot and the instrument specifications. The property this test is
-  // about is unchanged - nothing reads on its own, and a read happens only when he asks.
+  // One press, three reads: the snapshot, the instrument specifications and the checklist (TERM-1). The property this
+  // test is about is unchanged - nothing reads on its own, and a read happens only when he asks.
   await page.getByRole('button', { name: 'Read again' }).click()
-  await expect.poll(() => requests.length).toBe(settled + 2)
+  await expect.poll(() => requests.length).toBe(settled + 3)
   await expect(terminal.getByRole('status')).toBeVisible()
-  expect(new Set(requests)).toEqual(new Set(['GET /api/accounts', 'GET /api/setups', 'GET /api/ai-sources', 'GET /api/reminders', 'GET /api/terminal', 'GET /api/terminal/instruments']))
+  expect(new Set(requests)).toEqual(new Set(['GET /api/accounts', 'GET /api/setups', 'GET /api/ai-sources', 'GET /api/reminders', 'GET /api/terminal', 'GET /api/terminal/instruments', 'GET /api/checklist']))
 })
 
 test.describe('the instrument specification (day 19)', () => {
@@ -472,4 +472,27 @@ test.describe('on the light theme', () => {
     ])
     expect(text).not.toBe(ground)
   })
+})
+
+/**
+ * **«آیا همه‌چیز وصل است؟», opened by the root-cause line's button** (TERM-1 items 3–4, D-833): the page lands on the
+ * instrument row, focused, and that row says what will confirm the account's first symbol — by itself, with the proof's
+ * least payout in his terms. Mocked: the e2e server has no terminal. The row logic itself is `checklist/rows.test.ts`'.
+ */
+test('the checklist opens on its instrument row, which says the first trade confirms it by itself', async ({ page }) => {
+  const terminalAccount = { ...SNAPSHOT.account, number: 53238766 }
+  const bound = { id: ACCOUNT.id, name: 'Alpari-25K-FeneFX-2step', currency: 'USD', mt5_account_number: 53238766 }
+  await page.route('**/api/checklist?*', (route) => route.fulfill({ json: {
+    connector_url: PINNED_CONNECTOR, reading: { state: 'present', snapshot: { ...SNAPSHOT, account: terminalAccount, orders: [], positions: [] } },
+    bound, asked: bound, recorder: { state: 'never', seen_unix: null }, instruments: [], auto: { confirmed: [], questions: [], refused: [] }, proving_minor: 100,
+  } }))
+
+  await page.goto(`/#/terminal?account=${ACCOUNT.id}&row=instruments`)
+  const checklist = page.getByRole('region', { name: 'Is everything connected?' })
+  const row = checklist.locator('[data-check="instrument:"]')
+  await expect(row).toBeFocused()
+  await expect(row.locator('[data-check-row="instrument:"]')).toHaveText(
+    '⚠ Symbol Waiting for the first trade — The first closed trade confirms it by itself — nothing to do. It needs a closed trade with at least 1.00 USD profit or loss.',
+  )
+  await expect(checklist.locator('[data-check-row="account"]')).toHaveText('✓ Account 53238766 · Alpari-MT5-Demo · USD — «Alpari-25K-FeneFX-2step»')
 })

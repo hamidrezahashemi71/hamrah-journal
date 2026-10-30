@@ -6,6 +6,9 @@ import type { LiveSnapshot } from '../../shared/schemas/live.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts } from '../repository/alert-events.ts'
 import { saveGuardSettings } from '../repository/guard-settings.ts'
+import { defineInstrument, definitionRow } from '../repository/define-instrument.ts'
+import { getInstrument } from '../repository/instruments.ts'
+import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { DEALS } from '../test-support/deals-snapshot.ts'
 import { INSTANT, makeAccount, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -50,8 +53,8 @@ let accountId: string
 let history: DealsSnapshot
 let live: LiveSnapshot
 
-const guardOn = () => createGuard({
-  db: temp.db,
+const guardOn = (instruments?: InstrumentAuto) => createGuard({
+  db: temp.db, ...(instruments === undefined ? {} : { instruments }),
   live: { readLive: () => Promise.resolve({ state: 'present', snapshot: live }) },
   terminal: { readHistory: () => Promise.resolve({ state: 'present', snapshot: history }) },
   stops: { readRecorderFiles: () => Promise.resolve([]) },
@@ -105,6 +108,21 @@ describe('a tick on an account first funded today', () => {
     const guard = guardOn()
     await guard.tick()
     expect(guard.status()).toMatchObject({ day_basis: 'opening', balance_at_day_start_minor: OPENING_MINOR, budget: { budget_minor: 50_000 } })
+  })
+
+  /** TERM-1 item 1 (D-831), through the tick: 53196379's proof on the same server, and no press. */
+  it('confirms XAUUSD on the new login by itself, from the deals the tick reads', async () => {
+    const SPEC = {
+      symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 1_000, contract_value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, max_lot: 10_000,
+      currency_profit: 'USD', account_currency: 'USD', account_login: LOGIN, server: HISTORY.account.server, tick_value_symmetric: true,
+    }
+    const old = createAccount(temp.db, makeAccount({ mt5_account_number: 53_196_379 })).id
+    temp.db.prepare('DELETE FROM instruments').run() // this fixture's trigger seeds every account; a new account defines nothing (D-486)
+    defineInstrument(temp.db, definitionRow(old, 'XAUUSD', { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 },
+      { login: 53_196_379, ticket: 'POSITION:385735537', open_price_scaled: 414_674, close_price_scaled: 415_200, volume_lots_hundredths: 1, profit_minor: 526 },
+      { ...SPEC, account_login: 53_196_379 }, '2026-10-29T12:00:00+03:30'))
+    await guardOn(createInstrumentAuto({ db: temp.db, terminal: { readSpecification: () => Promise.resolve({ state: 'present', spec: SPEC }) } })).tick()
+    expect(getInstrument(temp.db, accountId, 'XAUUSD')).toMatchObject({ value_source: 'MANUAL', fill_ticket: 'POSITION:385735537', spec_login: LOGIN })
   })
 
   it('logs the day’s numbers on R15 from the opening balance', async () => {

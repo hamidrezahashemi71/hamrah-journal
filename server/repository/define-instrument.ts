@@ -1,3 +1,5 @@
+import type { InstrumentFill } from '../../shared/schemas/instrument-fill.ts'
+import type { BrokerSpec } from '../../shared/schemas/instrument-spec.ts'
 import { InstrumentSchema, type Instrument } from '../../shared/schemas/instrument.ts'
 import type { Db } from '../db/connection.ts'
 import { getInstrument, INSTRUMENT_COLUMNS } from './instruments.ts'
@@ -36,4 +38,37 @@ export function defineInstrument(db: Db, instrument: Instrument): Defined {
              @max_lot, @spec_read_at, @created_at, @updated_at)`,
   ).run(row)
   return { ok: true, instrument: row }
+}
+
+/**
+ * **The row a definition is written as**, from the reading it came from — one place, for the press on «ثبت مشخصات»
+ * (`instrument-define.ts`) and the journal's own confirmations (`terminal/instrument-auto.ts`, TERM-1). What vouches
+ * for the multiplier: the terminal agreeing with itself (`fill` null — `MT5`, its login), or the deal that paid it out
+ * (`MANUAL`, the fill's own login — which, reused from another login on the same server, is that login, D-831).
+ */
+export function definitionRow(
+  accountId: string, symbol: string, figures: Pick<Instrument, 'price_scale' | 'value_per_unit_minor' | 'lot_step' | 'min_lot'>,
+  fill: InstrumentFill | null, spec: BrokerSpec, at: string,
+): Instrument {
+  return {
+    account_id: accountId,
+    symbol,
+    ...figures,
+    value_source: fill === null ? 'MT5' : 'MANUAL',
+    confirmed_login: fill === null ? spec.account_login : null,
+    fill_login: fill?.login ?? null,
+    fill_ticket: fill?.ticket ?? null,
+    fill_open_price_scaled: fill?.open_price_scaled ?? null,
+    fill_close_price_scaled: fill?.close_price_scaled ?? null,
+    fill_volume_lots_hundredths: fill?.volume_lots_hundredths ?? null,
+    fill_profit_minor: fill?.profit_minor ?? null,
+    spec_server: spec.server,
+    spec_login: spec.account_login,
+    spec_contract_value_per_unit_minor: spec.contract_value_per_unit_minor,
+    spec_tick_value_per_unit_minor: spec.value_per_unit_minor,
+    max_lot: spec.max_lot,
+    spec_read_at: at,
+    created_at: at,
+    updated_at: at,
+  }
 }

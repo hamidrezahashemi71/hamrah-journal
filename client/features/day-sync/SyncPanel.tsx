@@ -16,6 +16,8 @@ import { SyncBinding } from './SyncBinding.tsx'
 import { SyncRows } from './SyncRows.tsx'
 import { SyncStops } from './SyncStops.tsx'
 import { formatOffset } from '../clock-notice/offset.ts'
+import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
+import { useConfirmedToast } from '../terminal/checklist/useConfirmedToast.ts'
 import styles from './SyncDay.module.css'
 
 /**
@@ -67,11 +69,13 @@ function applyFor(scope: SyncOver, accountId: string, fingerprint: string, choic
 
 export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPanelProps) {
   const words = useWords(DAY_SYNC_WORDS)
+  const noInstrument = useNoInstrument()
   const terminal = useWords(TERMINAL_WORDS)
   const common = useWords(COMMON_WORDS)
   const [reads, setReads] = useState(0)
   const key = scope.over === 'day' ? scope.day : scope.over
   const read = useResource((signal) => readFor(scope, account.id, signal), [key, account.id, reads])
+  useConfirmedToast(read.data) // TERM-1: a proving deal of this read confirmed its symbol by itself
   /** A 409's new preview, shown in place of the read until he reads again. */
   const [fresh, setFresh] = useState<DaySyncAnswer | null>(null)
   const [chosen, setChosen] = useState<PicksFor>({ fingerprint: null, picks: new Map(), withPlan: new Set(), notAdds: new Set(), closeAll: true, stopAll: true })
@@ -184,6 +188,8 @@ export function SyncPanel({ account, scope, onSynced, onBound, onClose }: SyncPa
       ) : proposal === null ? null : !proposal.ok ? (
         proposal.refusal.reason === 'binding' ? (
           <SyncBinding account={account} login={answer.reading.account} binding={proposal.refusal.binding} onBound={bound} onDecline={onClose} />
+        ) : proposal.refusal.clock === 'no-quote' && noInstrument ? (
+          <NoInstrumentLine place="sync" /> // TERM-1 item 4: no symbol to sample the clock from — its cause, said once
         ) : (
           // A closed market is the one cause that resolves by itself, so only it is told to wait for the open (D-442).
           <p className={styles.error} role="alert" data-sync-clock-refused={proposal.refusal.clock}>

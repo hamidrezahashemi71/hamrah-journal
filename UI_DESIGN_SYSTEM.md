@@ -271,6 +271,24 @@ Source: `client/features/settings/SettingsCategories.tsx`, `client/features/sett
 - The account a category is about is the page's picker, over the pane wherever a block is one account's.
 - Don't: a block with its own «ذخیره» unless it holds a secret or saves by rows; a second home for a setting.
 
+### Status checklist («آیا همه‌چیز وصل است؟»)
+Source: `client/features/terminal/checklist/Checklist.tsx`, `client/features/terminal/checklist/rows.ts`, `client/features/sizing/GateLine.tsx`
+- One row per thing that must be connected, in a fixed order; each row is a `GateLine` (✓ / ⚠ / ✖ in the copy, the
+  rule and ink of its mark — never colour alone), its label, its state in words, and **at most one action** under it:
+  a link to the setting that fixes it, or one question. When what to do is in MetaTrader, the row's words say it and
+  there is no button. A row's state is a badge; what a read *did* (a confirmation written) is a toast (law 2).
+- `rows.ts` decides, pure and unit-tested; the component only says it. The technical "why" goes in an InfoHint.
+- Read on open and on «خواندن دوباره»; never on a timer. Don't: a second button with the toolbar's name; a row that
+  changes something on its own besides the confirmations D-831 allows.
+
+### Root-cause line
+Source: `client/features/terminal/checklist/NoInstrument.tsx`
+- When several places would each show a symptom of ONE cause, each shows the cause instead, as one line with one
+  button to where it is fixed (D-833). In the day view it is said **once**, on the strip, and the other day-view
+  places say nothing of their own; a dialog of its own (the sync panel, a card form) and a hint (price alerts, the
+  review) each say the same line. Claimed only when the cause is known — never while its read loads or after it failed.
+- Today it has one cause: **no instrument on the account**. Don't: a fifth way of saying it; a line with two buttons.
+
 ---
 
 ## 5. Specified, not built
@@ -295,6 +313,13 @@ specified and unbuilt today — DS-1's two (the Toast, the Settings category pag
   exist before then.
 - **Simulator**: every SIM view wears the `--practice` band and transport bar; the journal never does — the hue says
   "this is not the real journal", the words say it too.
+- **«متاتریدر» (TERM-1, D-833)**: titled «آیا همه‌چیز وصل است؟». The status checklist of §4 first — account ↔
+  terminal (login, server, currency; a mismatch names the other account), Algo Trading, the recorder's heartbeat, the
+  executor's heartbeat and token, one row per symbol, the open positions and pendings — then the detail the rows point
+  at: the terminal's account and its tables, «ثبت مشخصات», each specification. `#/terminal?account=<id>&row=instruments`
+  opens it for an account, on its instrument row. **Instrument specifications are per ACCOUNT, not global** (0027,
+  D-481, D-833): a new login defines nothing until its symbols are confirmed — by another login of the same broker
+  server, or by its own first proving trade, usually with no press (D-831). The page records nothing else.
 
 ---
 

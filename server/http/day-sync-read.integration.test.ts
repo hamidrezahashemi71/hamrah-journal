@@ -46,9 +46,12 @@ const HIS_LOGIN = 53_196_379
 
 function appWith(source: TerminalSource) {
   const app = createApp({ db: temp.db, mediaRoot: temp.mediaRoot, dataRoot: temp.dataRoot, backupsRoot: temp.backupsRoot })
-  mountTerminal(app, source, temp.db)
+  mountTerminal(app, source, temp.db, () => NOW)
   return app
 }
+
+/** The instant the reads are made at — pinned, because the whole-history read ends two days after it (`historyWindowFor`). */
+const NOW = new Date('2026-10-08T12:00:00+03:30')
 
 /**
  * A stand-in connector answering `/deals`, recording the window it was asked for — on a port `fetch` will call
@@ -86,7 +89,9 @@ describe('the window', () => {
     const { status, body } = await preview(connectorAt(url), account().id)
     expect(status).toBe(200)
     expect(body.connector_url).toBe(url)
-    expect(asked).toEqual(['1791158400..1791417600'])
+    // And, since TERM-1 (D-831): his day holds a proving trade of a symbol no fill has proved on this account, so the
+    // account's whole history is read before anything is confirmed — from a day before it opened to two days after now.
+    expect(asked).toEqual(['1791158400..1791417600', `1791158400..${String(NOW.getTime() / 1000 + 2 * 86_400)}`])
   })
 
   it('refuses a day it cannot read, and asks the connector nothing', async () => {

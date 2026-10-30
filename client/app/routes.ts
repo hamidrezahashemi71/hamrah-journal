@@ -31,8 +31,11 @@ export type Route =
    * loaded — or after the veil was lifted. `#/accounts/:id/played`; never produced on his journal's page.
    */
   | { name: 'played'; accountId: string }
-  /** What the MetaTrader terminal holds, read-only (day 16). Nothing links here yet. */
-  | { name: 'terminal' }
+  /**
+   * «آیا همه‌چیز وصل است؟» — the MetaTrader checklist (TERM-1). `accountId`: the account it was opened for, so a terminal
+   * on another names both; `row`: the row it opens on — the root-cause line's button opens it on the instruments.
+   */
+  | { name: 'terminal'; accountId: string | null; row: 'instruments' | null }
   | { name: 'unknown' }
 
 /**
@@ -57,7 +60,7 @@ export function parseRoute(hash: string, veil: DateVeil = null): Route {
   const segments = path.split('/').filter((segment) => segment !== '')
 
   if (segments.length === 0) return { name: 'accounts' }
-  if (segments[0] === 'terminal') return segments.length === 1 ? { name: 'terminal' } : { name: 'unknown' }
+  if (segments[0] === 'terminal') return segments.length === 1 ? terminalRoute(new URLSearchParams(query)) : { name: 'unknown' }
   if (segments[0] === 'archived') return segments.length === 1 ? { name: 'archived' } : { name: 'unknown' }
   if (segments[0] === 'backups') return segments.length === 1 ? { name: 'settings', category: 'backup', accountId: null } : { name: 'unknown' }
   if (segments[0] === 'settings') {
@@ -102,8 +105,22 @@ export function routeToHash(route: Route, veil: DateVeil = null): string {
   // another day — an arrow, a plan's day — lands back on it. The calendar is off by this one line (D-759).
   if (route.name === 'played' || (route.name === 'month' && veil !== null)) return `#/accounts/${route.accountId}/${PLAYED_SEGMENT}`
   if (route.name === 'month') return monthHash(route.accountId, route.month, route.day)
-  if (route.name === 'terminal') return '#/terminal'
+  if (route.name === 'terminal') return terminalHash(route)
   if (route.name === 'archived') return '#/archived'
   if (route.name === 'settings') return `#/settings/${route.category}${route.accountId === null ? '' : `?account=${encodeURIComponent(route.accountId)}`}`
   return '#/accounts'
+}
+
+/** `#/terminal?account=:id&row=instruments` — each part only when it is there; any other `row` is no row. */
+function terminalRoute(query: URLSearchParams): Route {
+  const accountId = query.get('account')
+  return { name: 'terminal', accountId: accountId === null || accountId === '' ? null : accountId, row: query.get('row') === 'instruments' ? 'instruments' : null }
+}
+
+function terminalHash(route: Extract<Route, { name: 'terminal' }>): string {
+  const query = new URLSearchParams()
+  if (route.accountId !== null) query.set('account', route.accountId)
+  if (route.row !== null) query.set('row', route.row)
+  const text = query.toString()
+  return text === '' ? '#/terminal' : `#/terminal?${text}`
 }

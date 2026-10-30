@@ -1,9 +1,13 @@
+import { useState } from 'react'
+
 import type { TerminalSnapshot } from '../../../shared/schemas/terminal.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { useResource } from '../../app/useResource.ts'
 import { Button, Skeleton, Toolbar } from '../../design/index.ts'
 import { COMMON_WORDS } from '../../design/locale/index.ts'
 import { readInstrumentSpecs, readTerminal } from './api.ts'
+import { Checklist } from './checklist/Checklist.tsx'
+import { CHECKLIST_WORDS } from './checklist/locale/index.ts'
 import { DefineSymbol } from './DefineSymbol.tsx'
 import { InstrumentSpec } from './InstrumentSpec.tsx'
 import { TERMINAL_WORDS } from './locale/index.ts'
@@ -11,17 +15,19 @@ import { TerminalTable } from './TerminalTable.tsx'
 import styles from './TerminalPage.module.css'
 
 /**
- * **What the MetaTrader terminal holds, displayed and wired to nothing** (day 16, `#/terminal`).
+ * **«آیا همه‌چیز وصل است؟» — and below it, what the MetaTrader terminal holds** (day 16, TERM-1; `#/terminal`).
  *
- * The read path end to end — connector, call, normalisation, transport, render — before any of it is allowed near
- * a card. If a number is wrong, it is wrong on this screen and not in a row. Nothing links here yet; he types the
- * address.
+ * The checklist first (`checklist/`): one row per thing, each with one action — the page he opens when something is
+ * not connected, and the one the root-cause line opens on its instrument row (`row`). Below it, the detail each row
+ * points at, as the page always had it: the terminal's account and its tables, the symbol definitions.
  *
  * Read when the page opens and when he asks again; never on a timer (`PHASE2_MT5_FILL_SPEC.md` §10). Absence is
  * said plainly and is not an error: most people who use this journal have no connector at all.
  */
-export function TerminalPage() {
+export function TerminalPage({ accountId, row }: { readonly accountId: string | null; readonly row: 'instruments' | null }) {
   const words = useWords(TERMINAL_WORDS)
+  const check = useWords(CHECKLIST_WORDS)
+  const [reads, setReads] = useState(0)
   const common = useWords(COMMON_WORDS)
   const answer = useResource(readTerminal, [])
   const reading = answer.data?.reading ?? null
@@ -35,16 +41,18 @@ export function TerminalPage() {
   const reload = (): void => {
     answer.reload()
     specs.reload()
+    setReads((count) => count + 1)
   }
 
   return (
     <div className={styles.page}>
-      <Toolbar title={words.title}>
+      <Toolbar title={check.title}>
         <Button variant="secondary" size="sm" onClick={reload} disabled={answer.loading || specs.loading}>
           {words.refresh}
         </Button>
       </Toolbar>
       <div className={styles.body} aria-busy={answer.loading}>
+        <Checklist accountId={accountId} focus={row} reads={reads} onReload={reload} />
         {/*
           A landmark of its own, because the specification sections below are landmarks too and both
           say their own absence. Without it "the page's status" means two different elements on a

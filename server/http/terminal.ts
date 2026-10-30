@@ -16,6 +16,7 @@ import { quoteRoutes } from './quote.ts'
 import { positionRoutes } from './position.ts'
 import { NO_LIVE, type LiveSource } from '../terminal/live-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { NO_STOP_FILES, type StopFileSource } from '../terminal/stop-files.ts'
 import { DAY_SYNC_PATH, daySyncRoutes } from './day-sync.ts'
 import { DEFINITIONS_PATH, definitionRoutes } from './instrument-define.ts'
@@ -107,16 +108,14 @@ function answer(c: Context, confirmation: Confirmation) {
 }
 
 /** `now` is injected for the same reason `createApp` injects it: a test pins the instant it writes. */
-export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, quotes: QuoteSource = NO_QUOTES, live: LiveSource = NO_LIVE) {
+export function terminalRoutes(source: TerminalSource, db: Db, now: () => Date = () => new Date(), stops: StopFileSource = NO_STOP_FILES, bars: BarsSource = NO_BARS, quotes: QuoteSource = NO_QUOTES, live: LiveSource = NO_LIVE, auto: InstrumentAuto = createInstrumentAuto({ db, terminal: source })) {
   const stamp = (): string => nowIsoWithOffset(now())
 
   return new Hono()
     /** The day sync's preview and apply (23A-2) — its own file, on this sub-app for D-241's reason above. */
-    .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops, bars))
-
+    .route(DAY_SYNC_PATH, daySyncRoutes(source, db, now, stops, bars, auto))
     /** "Sync what's missing" (23B-2): the same apply over every day since the account opened. */
     .route(MISSING_SYNC_PATH, missingSyncRoutes(source, db, now, bars))
-
     /** The reconciliation badge (23B-2): the journal's balance against MetaTrader's, and why they differ. */
     .route(RECONCILIATION_PATH, reconciliationRoutes(source, db, now))
 
@@ -241,9 +240,11 @@ async function terminalAccount(source: TerminalSource, db: Db, signal?: AbortSig
 
 export const TERMINAL_PATH = '/api/terminal'
 
-/** How `main.ts` mounts it; the integration test mounts it the same way. */
-export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource, quotes?: QuoteSource, live?: LiveSource): void {
-  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars, quotes, live))
+/** How `main.ts` mounts it; the integration test mounts it the same way. Answers the one pass the guard shares (D-831). */
+export function mountTerminal(app: Hono, source: TerminalSource, db: Db, now?: () => Date, stops?: StopFileSource, bars?: BarsSource, quotes?: QuoteSource, live?: LiveSource): InstrumentAuto {
+  const auto = createInstrumentAuto({ db, terminal: source }) // TERM-1: day sync, the checklist and the tick share one memo
+  app.route(TERMINAL_PATH, terminalRoutes(source, db, now, stops, bars, quotes, live, auto))
+  return auto
 }
 
 export type TerminalAppType = ReturnType<typeof terminalRoutes>

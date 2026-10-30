@@ -11,7 +11,8 @@ import { visible } from './card-visibility.ts'
  * it would size every position by `NaN`.
  *
  * **Every read is ONE ACCOUNT'S** (migration 0027, INSTR-1): a definition belongs to a journal account, and there is
- * no function here that returns instruments across accounts to anything but a backup.
+ * no function here that returns instruments across accounts to anything but a backup. The one exception lives in its
+ * own file, `server-confirmations.ts`: the fill-proved rows of one broker server, for TERM-1's reuse (D-831).
  *
  * **Two confirmations, neither changes a number, and neither destroys evidence** (day 19, day 20). The dialog
  * (`PHASE2_PLAN_CARD_SPEC.md` §15) is still a separate feature with its own session; `scope-warden`

@@ -975,19 +975,22 @@ describe('a second broker quoting the same symbol to three decimals (INSTR-1)', 
     return answer.proposal
   }
 
-  it('refuses both deals by name while the account defines nothing — never priced by the other account’s row — and writes nothing', async () => {
-    const { preview, apply, cards, alpari } = await hisJournal('none')
+  /**
+   * TERM-1 item 2 (D-831): the account defines nothing, and the day holds a proving trade of its own — 12497401, paid 9.42
+   * at three decimals. The preview defines XAUUSD on THIS account from THIS terminal's reading, with that trade as its
+   * evidence, before it proposes; the Alpari row is right there and is never what prices it.
+   */
+  it('defines the symbol on the account’s own terminal from its own proving trade — never priced by the other account’s row', async () => {
+    const { preview, alpari, fenefx, cards } = await hisJournal('none')
 
     const seen = await preview()
-    expect(proposalOf(seen).refused).toEqual([
-      { ticket: OPENING, symbol: 'XAUUSD', refusal: { reason: 'unknown-symbol', symbol: 'XAUUSD' } },
-      { ticket: CLOSING, symbol: 'XAUUSD', refusal: { reason: 'unknown-symbol', symbol: 'XAUUSD' } },
-    ])
-    expect(proposalOf(seen).rows).toEqual([])
-
-    // A request naming the refused rows anyway is not a way round: nothing is written.
-    expect((await apply(seen.fingerprint, [OPENING, CLOSING])).status).not.toBe(201)
-    expect(cards()).toEqual([])
+    expect(seen.confirmed).toEqual([{ symbol: 'XAUUSD', ticket: 'POSITION:12497401', from_login: FENEFX_LOGIN, how: 'fill' }])
+    expect(getInstrument(temp.db, fenefx.id, 'XAUUSD')).toMatchObject({
+      price_scale: 1000, value_per_unit_minor: 10_000, value_source: 'MANUAL', fill_login: FENEFX_LOGIN, fill_ticket: 'POSITION:12497401', fill_profit_minor: 942, spec_login: FENEFX_LOGIN,
+    })
+    expect(proposalOf(seen).refused).toEqual([])
+    expect(proposalOf(seen).rows.map((row) => [row.ticket, row.scale])).toEqual([[OPENING, 1000], [CLOSING, 1000]])
+    expect(cards()).toEqual([]) // proposed, not written: the cards are still his confirm
     // The Alpari row the journal has always held is right there, and was not used.
     expect(getInstrument(temp.db, alpari.id, 'XAUUSD')?.price_scale).toBe(100)
   })

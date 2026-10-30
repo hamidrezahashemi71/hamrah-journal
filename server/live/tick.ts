@@ -36,6 +36,7 @@ import { createLevelMoveLook } from './level-moves.ts'
 import { createRecording } from './recording.ts'
 import type { NewsPass } from './news.ts'
 import type { PricePass } from './prices.ts'
+import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
 import type { ShotPass } from './shots.ts'
 import { createStopMoves } from './stop-moves.ts'
 
@@ -61,9 +62,8 @@ import { createStopMoves } from './stop-moves.ts'
  *   5L-B2): the room a leg was sized in and the peak of a locked day cannot be rebuilt afterwards.
  * - **The broker day's deals become `#trade` and `#result` cards** (`recording.ts`, 5L-B; spec §1.5 and §3 L-B) —
  *   through the day sync's own proposal and plan, unless the account's switch is off.
- * - **The recorder's SL/TP lines are kept** (`level-moves.ts`, STOP-HIST-1) — each move of a position, once.
- * - **The recorder's chart pictures go onto their cards** (`shots.ts`, 5L-C); a picture it could not take is R21.
- * - **The recorder's calendar is R22/R23 and his price alerts R24** (`news.ts`, `prices.ts`, 5L-D).
+ * - **The recorder's SL/TP lines are kept** (`level-moves.ts`, STOP-HIST-1); its chart pictures go onto their cards
+ *   (`shots.ts`, 5L-C), a picture it could not take is R21; its calendar is R22/R23, his price alerts R24 (5L-D).
  *
  * The guard warns and never acts on MetaTrader: this file's effect is rows in `alert_events` and those two tables, a
  * clock measurement, and — since 5L-B — the cards of his own trades. Time and ids are injected.
@@ -87,6 +87,7 @@ export interface GuardDeps {
   /** The recorder's calendar (R22/R23) and his price alerts against the quote (R24), 5L-D; absent, neither is looked at. */
   readonly news?: NewsPass
   readonly prices?: PricePass
+  readonly instruments?: InstrumentAuto // TERM-1: confirms the account's instruments from the deals read (`deals-cache.ts`, D-831)
   readonly onJudged?: (judged: JudgedDay) => void // each judging, handed on whole: EXEC-1's send gates and E-6 (D-709)
   readonly report?: (cause: unknown) => void
 }

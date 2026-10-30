@@ -243,17 +243,17 @@ test('a definition carried over from before definitions were per account says so
   await expect(panel.locator('[data-sizing-max]')).toHaveCount(0)
 })
 
-test('an account that defines no symbol yet is told where to define one, in place of boxes that price nothing', async ({ page }) => {
+test('an account that defines no symbol yet is told the one cause, in place of boxes that price nothing', async ({ page }) => {
   const { today } = todayAndYesterday()
   const accountId = await accountByApi(page, 'Sizing undefined', NO_RULES)
   await answerGuard(page, watching(accountId, today, budgetOf(0), sizingOf()))
   await answerDefinitions(page, accountId, [])
   await openDayOf(page, accountId, today)
 
-  const panel = page.locator('[data-sizing]')
-  await panel.locator('summary').click()
-  await expect(panel.locator('[data-sizing-empty]')).toHaveText('This account defines no symbol yet, so nothing can be sized. Define one on the MetaTrader page.')
-  await expect(panel.locator('[data-sizing-input]')).toHaveCount(0)
+  // TERM-1 item 4 (D-833): the strip's one line says it, with the way to the checklist; the panel adds nothing of its own.
+  await expect(page.locator('[data-root-cause-place="strip"]')).toHaveText('This account’s symbol is not registered yet Open the checklist')
+  await expect(page.locator('[data-sizing]')).toHaveCount(0)
+  await expect(page.locator('[data-sizing-input]')).toHaveCount(0)
 })
 
 /** 2% of 100,000.00 is the prop firm's open-risk limit; `open_risk_minor` of it is open now (PROP-1, D-649). */

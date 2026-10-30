@@ -156,10 +156,11 @@ const fa = {
     refusal: {
       volumeBounds: (min: string, max: string): ReactNode =>
         sentence('متاتریدر بزرگ‌ترین لات را ', ltr(max), ' می‌گوید که از کوچک‌ترین لات (', ltr(min), ') کمتر است، پس چیزی ذخیره نمی‌شود.'),
-      needsClosedDeal: (fromTick: string, fromContract: string): ReactNode =>
+      // §99 (TERM-1 item 2) — PROPOSED; «یک معاملهٔ بسته‌شده با دست‌کم … سود یا زیان» and «اولین معاملهٔ بسته‌شده خودش تأیید می‌کند — کاری لازم نیست» are his.
+      needsClosedDeal: (fromTick: string, fromContract: string, least: string): ReactNode =>
         sentence(
           'عددهای متاتریدر با هم نمی‌خوانند: از روی ارزش تیک ', ltr(fromTick), ' درمی‌آید و از روی اندازهٔ قرارداد ', ltr(fromContract),
-          '. فقط یک معاملهٔ بسته‌شدهٔ همین نماد در همین حساب نشان می‌دهد کدام درست است — یکی را ببندید و دوباره بخوانید. چیزی ذخیره نمی‌شود.',
+          '. فقط یک معاملهٔ بسته‌شده با دست‌کم ', ltr(least), ' سود یا زیان روی همین نماد در همین حساب نشان می‌دهد کدام درست است — اولین معاملهٔ بسته‌شده خودش تأیید می‌کند — کاری لازم نیست. تا آن وقت چیزی ذخیره نمی‌شود.',
         ),
       dealsProveNothing: (fromTick: string, fromContract: string, deals: string): ReactNode =>
         sentence(

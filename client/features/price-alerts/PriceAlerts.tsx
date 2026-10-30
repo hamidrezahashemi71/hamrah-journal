@@ -12,6 +12,7 @@ import { REFRESH_MS } from '../live-guard/useAlerts.ts'
 import { deletePriceAlert, expirePriceAlert, readPriceAlerts, rearmPriceAlert, type SetOutcome } from './api.ts'
 import { PRICE_ALERT_WORDS } from './locale/index.ts'
 import { PriceAlertDialog } from './PriceAlertDialog.tsx'
+import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './PriceAlerts.module.css'
 
 /** Which way the price must come, as a mark: the same in every language, so not a word of the locale. */
@@ -30,6 +31,7 @@ const DIRECTION_MARK = { up: '↑', down: '↓', either: '↕' } as const
  */
 export function PriceAlerts({ accountId, instruments }: { accountId: string; instruments: readonly Instrument[] }) {
   const words = useWords(PRICE_ALERT_WORDS)
+  const noInstrument = useNoInstrument()
   const errorText = useErrorText()
   const alerts = useResource((signal) => readPriceAlerts(accountId, signal), [accountId])
   const { reload } = alerts
@@ -61,7 +63,7 @@ export function PriceAlerts({ accountId, instruments }: { accountId: string; ins
     <section className={styles.strip} aria-label={words.list} data-price-alerts>
       <div className={styles.head}>
         <Button size="sm" variant="ghost" disabled={instruments.length === 0} data-price-alert-open onClick={() => { setSetting(true) }}>{words.open}</Button>
-        {instruments.length === 0 && <span className={styles.hint}>{words.noSymbols}</span>}
+        {instruments.length === 0 && (noInstrument ? <NoInstrumentLine place="price-alerts" /> : <span className={styles.hint}>{words.noSymbols}</span>)}
       </div>
       {alerts.data !== null && alerts.data.length > 0 && (
         <ul className={styles.rows}>

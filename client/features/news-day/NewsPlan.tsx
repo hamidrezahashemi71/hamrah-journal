@@ -9,6 +9,7 @@ import { NEWS_DAY_WORDS } from './locale/index.ts'
 import { newsPlan, type Countdown, type NewsLine } from './newsDay.ts'
 import styles from './NewsDay.module.css'
 import { useTicking } from './useTicking.ts'
+import { useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 
 /**
  * **«برنامهٔ خبر»** (WRAP-2 item 2c) — under the balance tile, a full-width line of its own (BUG-1, D-568). Collapsed it
@@ -28,6 +29,9 @@ export function NewsPlan({ day }: { day: NewsDay | undefined }) {
   const [open, setOpen] = useState(false)
   const nowMs = useTicking()
   const plan = newsPlan(day, nowMs)
+  // TERM-1 item 4: an unknown calendar on an account with no instrument is the strip's one line, not a second one here.
+  const noInstrument = useNoInstrument()
+  if (plan === null && day?.state !== 'known' && noInstrument) return null
   if (plan === null) {
     const quiet = day?.state === 'known'
     return (

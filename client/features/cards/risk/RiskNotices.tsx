@@ -1,5 +1,6 @@
 import { useWords } from '../../../app/locale/useWords.ts'
 import { RISK_WORDS } from './locale/index.ts'
+import { NoInstrumentLine, useNoInstrument } from '../../terminal/checklist/NoInstrument.tsx'
 import styles from './Risk.module.css'
 
 /**
@@ -11,7 +12,8 @@ import styles from './Risk.module.css'
 /** This account defines no symbol yet (0027: a new account has none). The sentence says where to define one. */
 export function NoInstruments() {
   const words = useWords(RISK_WORDS).fields
-  return <p className={styles.unavailable}>{words.noInstruments}</p>
+  // TERM-1 item 4: inside the day view, the one line of its cause, with the way to the checklist's instrument row.
+  return useNoInstrument() ? <NoInstrumentLine place="card-form" /> : <p className={styles.unavailable}>{words.noInstruments}</p>
 }
 
 /**

@@ -167,7 +167,7 @@ function Journal() {
           // The hidden day before its clock has come (SIM-3d, D-759): nothing of it is drawn, so no date can flash.
           <div className={styles.page} aria-busy="true" data-date-veiled />
         ) : route.name === 'terminal' ? (
-          <TerminalPage />
+          <TerminalPage accountId={route.accountId} row={route.row} />
         ) : route.name === 'archived' ? (
           <ArchivedPage />
         ) : route.name === 'settings' ? (

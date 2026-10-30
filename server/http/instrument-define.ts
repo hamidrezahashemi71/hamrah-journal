@@ -7,7 +7,7 @@ import { SymbolSchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { accountBoundTo } from '../repository/accounts.ts'
-import { defineInstrument } from '../repository/define-instrument.ts'
+import { defineInstrument, definitionRow } from '../repository/define-instrument.ts'
 import { getInstrument } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { historyWindowFor } from './deal-windows.ts'
@@ -95,28 +95,7 @@ export function definitionRoutes(source: TerminalSource, db: Db, now: () => Date
 
       const at = nowIsoWithOffset(now())
       const proved = definition.state === 'proved-by-deal' ? definition.fill : null
-      const written = defineInstrument(db, {
-        account_id: account.id,
-        symbol: symbol.data,
-        ...definition.figures,
-        // What vouches for the multiplier: the terminal agreeing with itself, or the deal that paid it out (0010, 0011).
-        value_source: proved === null ? 'MT5' : 'MANUAL',
-        confirmed_login: proved === null ? spec.account_login : null,
-        fill_login: proved?.login ?? null,
-        fill_ticket: proved?.ticket ?? null,
-        fill_open_price_scaled: proved?.open_price_scaled ?? null,
-        fill_close_price_scaled: proved?.close_price_scaled ?? null,
-        fill_volume_lots_hundredths: proved?.volume_lots_hundredths ?? null,
-        fill_profit_minor: proved?.profit_minor ?? null,
-        spec_server: spec.server,
-        spec_login: spec.account_login,
-        spec_contract_value_per_unit_minor: spec.contract_value_per_unit_minor,
-        spec_tick_value_per_unit_minor: spec.value_per_unit_minor,
-        max_lot: spec.max_lot,
-        spec_read_at: at,
-        created_at: at,
-        updated_at: at,
-      })
+      const written = defineInstrument(db, definitionRow(account.id, symbol.data, definition.figures, proved, spec, at))
       // Two presses at once: the second finds the first's row, by the read inside `defineInstrument`.
       if (!written.ok) return c.json({ error: 'this account already defines this symbol, and a definition is not replaced', answer: { ...answerOf(judged), standing: written.instrument, definition: null } } as const, 409)
       return c.json(written.instrument, 201)
