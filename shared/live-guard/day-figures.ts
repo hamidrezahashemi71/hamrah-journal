@@ -11,6 +11,11 @@ import type { ClosedHistory, GuardFacts } from './facts.ts'
  *   floating   = equity − balance
  *   day P/L    = realized + floating          — a deposit is never profit (D-340)
  *
+ * **A basis is never 0 by absence** (TERM-1 item 00, D-829). On an account first funded today the funding deposit is
+ * one of today's balance rows, so the derivation gives 0 — the account had no money at the midnight. Its day is judged
+ * from its opening balance instead, until the first rollover makes the derivation positive by itself; the funding is
+ * then not "a deposit today", so `deposits_minor` is what was paid in beyond it.
+ *
  * Commission and swap are inside both halves: a closed deal's are in `realized`, an open position's entry commission
  * was charged to the balance by its opening deal (so it is in `realized` too), and its running swap is in the equity.
  */
@@ -18,6 +23,8 @@ export interface DayFigures {
   readonly realized_minor: number
   readonly deposits_minor: number
   readonly balance_at_day_start_minor: number
+  /** `day-start` — derived as above; `opening` — the account was first funded today, and this is its opening balance. */
+  readonly basis: 'day-start' | 'opening'
   readonly floating_minor: number
   readonly day_pnl_minor: number
   /** Today's deals that opened a position, and those that closed one, oldest first. */
@@ -25,21 +32,55 @@ export interface DayFigures {
   readonly closings: readonly Deal[]
 }
 
+export type DayBasis =
+  | { readonly from: 'day-start' | 'opening'; readonly minor: number }
+  | { readonly from: 'unknown' }
+
+/**
+ * **The balance the day is judged from** (D-404, D-829) — null when today's deals were not read.
+ *
+ *   derived = balance now − today's realized − today's deposits          > 0 → `day-start`
+ *   = 0 on an account first funded today (today has balance rows, the read nothing older) → `opening`:
+ *       MetaTrader's own deposits up to the day's first deal, and his account's initial balance — the one that is
+ *       there, or both when they agree
+ *   anything else → `unknown`: below 0 is a row not read; an old account cannot have started the day with nothing;
+ *       his figure and MetaTrader's disagreeing is not settled by preferring one (`data-integrity-reviewer`)
+ */
+export function dayBasis(facts: GuardFacts): DayBasis | null {
+  const today = facts.today
+  if (today === null) return null
+  const realized_minor = today.deals.reduce((sum, deal) => sum + dealMoneyMinor(deal), 0)
+  const deposits_minor = today.balanceDeals.reduce((sum, row) => sum + row.amount_minor, 0)
+  const derived = facts.account.balance_minor - realized_minor - deposits_minor
+  if (derived > 0) return { from: 'day-start', minor: derived }
+  if (derived < 0 || today.anythingBefore || today.balanceDeals.length === 0) return { from: 'unknown' }
+  const firstDeal = Math.min(...today.deals.map((deal) => deal.broker_time_unix))
+  const funded = today.balanceDeals.filter((row) => row.broker_time_unix <= firstDeal).reduce((sum, row) => sum + row.amount_minor, 0)
+  const initial = facts.initialBalanceMinor
+  if (funded > 0 && initial > 0 && funded !== initial) return { from: 'unknown' }
+  const opening = funded > 0 ? funded : initial
+  return opening > 0 ? { from: 'opening', minor: opening } : { from: 'unknown' }
+}
+
 /** Everything a deal moved the balance by. */
 export function dealMoneyMinor(deal: Deal): number {
   return deal.profit_minor + deal.commission_minor + deal.swap_minor + deal.fee_minor
 }
 
-/** Null when today's deals were not read: nothing is guessed from the balance alone. */
+/**
+ * Null when today's deals were not read, or when the day has no basis (`dayBasis`): nothing is guessed from the
+ * balance alone, and a limit is never a percentage of 0.
+ */
 export function dayFigures(facts: GuardFacts): DayFigures | null {
-  if (facts.today === null) return null
+  const basis = dayBasis(facts)
+  if (facts.today === null || basis === null || basis.from === 'unknown') return null
   const realized_minor = facts.today.deals.reduce((sum, deal) => sum + dealMoneyMinor(deal), 0)
-  const deposits_minor = facts.today.balanceDeals.reduce((sum, row) => sum + row.amount_minor, 0)
   const floating_minor = facts.account.equity_minor - facts.account.balance_minor
   return {
     realized_minor,
-    deposits_minor,
-    balance_at_day_start_minor: facts.account.balance_minor - realized_minor - deposits_minor,
+    deposits_minor: facts.account.balance_minor - realized_minor - basis.minor,
+    balance_at_day_start_minor: basis.minor,
+    basis: basis.from,
     floating_minor,
     day_pnl_minor: realized_minor + floating_minor,
     openings: facts.today.deals.filter((deal) => sideOfDeal(deal.entry) === 'opening'),

@@ -35,7 +35,7 @@ const en = {
   draft: {
     title: (time: string): ReactNode => sentence('Claude’s draft, ', ltr(time), ' — edit before you save'),
     exit: (reason: string): string => `Exit reason: ${reason}`,
-    tags: (tags: string): string => `Tags: ${tags}`,
+    tags: (tags: string): string => `Mistakes: ${tags}`,
     apply: 'Apply',
     applied: 'On the card',
     applyFailed: 'Not applied to the card.',

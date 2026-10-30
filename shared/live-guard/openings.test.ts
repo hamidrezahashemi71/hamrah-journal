@@ -246,7 +246,7 @@ describe('the broker day', () => {
     const deposit = { ticket: 'DEAL:400000009', broker_time_unix: DAY_START - 60, amount_minor: 100_000 }
     const split = splitDay({ deals: [today, tomorrow, yesterday], balance_deals: [deposit] }, DAY_START)
     expect(split.history).toEqual({ pnl_minor: -15_000, peak_pnl_minor: 0 })
-    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday], openingsBefore: [], dealsBefore: [] })
+    expect(split.today).toEqual({ deals: [today], balanceDeals: [], closingsBefore: [yesterday], openingsBefore: [], dealsBefore: [], anythingBefore: true })
   })
 
   /**

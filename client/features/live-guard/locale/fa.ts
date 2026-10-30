@@ -146,6 +146,10 @@ const words: Words<typeof en> = {
     clock: 'نگهبان ریسک منتظر است: ساعت بروکر هنوز برای این حساب سنجیده نشده است.',
     unavailable: (rules: string): ReactNode =>
       sentence('الان بررسی نمی‌شود، چون معامله‌های متاتریدر خوانده نشد: ', ltr(rules), '.'),
+    // §98 (TERM-1 item 00) — PROPOSED, but «مبنای امروز: موجودی اولیه (حساب امروز ساخته شد)» is his (brief 2026-10-30).
+    basisUnknown: (rules: string): ReactNode =>
+      sentence('الان بررسی نمی‌شود، چون موجودی شروع روز نامعلوم است: ', ltr(rules), '.'),
+    openingBasis: 'مبنای امروز: موجودی اولیه (حساب امروز ساخته شد)',
     // §52 — RULED 2026-10-12 (applied in UX-5). These two replace §40's approved `unpriced`, and `unknown.unpriced` below is reworded with them.
     // `scaleDiffers` ends as §57's C, his ruling of 2026-10-13: the app cannot register a specification again, so it no longer says to.
     notDefined: (symbols: string): ReactNode =>

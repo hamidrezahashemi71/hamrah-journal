@@ -53,10 +53,10 @@ const insertReview = (accountId: string, over: Record<string, unknown> = {}): vo
 }
 
 describe('0049 on a journal that already exists', () => {
-  it('is the one after 0048, and the last', () => {
+  it('is the one after 0048', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0048_ai1a.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0048_ai1a.sql')
   })
 
   it('leaves every review standing, its words his: all three flags 0', () => {

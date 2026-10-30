@@ -6,6 +6,7 @@ import { assertPortFree, JOURNAL_SERVER_PORT, PortTaken } from '../http/listen.t
 import { openDb } from './connection.ts'
 import { migrate, MIGRATIONS_DIR } from './migrate.ts'
 import { MigrationRefused } from './migrate-policy.ts'
+import { BASIS_ZERO_MIGRATION, writeBasisZeroAudit } from './basis-zero.ts'
 import { BACKUPS_ROOT, DATA_ROOT, DB_FILE } from './paths.ts'
 import { imageBeforeMigrations } from './pre-migration-image.ts'
 
@@ -81,6 +82,8 @@ export async function main(): Promise<void> {
         // The folder AND the file in it, so the rollback point is named down to what he would copy back (D-261b).
         console.log(`db:migrate — image before anything was applied: ${image}`)
         console.log(`db:migrate — the image's journal file: ${path.join(image, path.basename(DB_FILE))}`)
+        // 0050 deletes rows (D-830): every one of them is written beside the image before it runs, and named here.
+        if (pending.includes(BASIS_ZERO_MIGRATION)) console.log(`db:migrate — the rows 0050 deletes, kept: ${writeBasisZeroAudit(db, image)}`)
       },
     })
 

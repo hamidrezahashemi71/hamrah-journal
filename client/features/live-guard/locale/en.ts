@@ -125,6 +125,9 @@ const words = {
     unbound: (login: string): ReactNode => `Live guard is idle: MetaTrader is on account ${login}, which no journal account is linked to.`,
     clock: 'Live guard is waiting: the broker’s clock has not been measured for this account yet.',
     unavailable: (rules: string): ReactNode => `Not judged right now, because MetaTrader’s deals could not be read: ${rules}.`,
+    /** §98 (TERM-1 item 00, D-829): the day's basis — an account first funded today, or none to be had. */
+    basisUnknown: (rules: string): ReactNode => `Not judged right now, because the day’s starting balance is unknown: ${rules}.`,
+    openingBasis: 'Today’s basis: the opening balance (the account was created today).',
     /** INSTR-1, §52: two causes, each said truthfully — the account defines no such symbol, or defines it at another scale. */
     notDefined: (symbols: string): ReactNode =>
       `Risk is not computed for ${symbols}: this account does not define it. Define it from MetaTrader, on the MetaTrader page.`,

@@ -48,6 +48,11 @@ export interface GuardFacts {
      * pyramid, legs that closed yesterday included, exactly as the day sync numbers it. In no figure of today's.
      */
     readonly dealsBefore: readonly Deal[]
+    /**
+     * Whether the read holds any deal or balance row older than the day start (TERM-1 item 00, D-829). False on an
+     * account first funded today: it had no money at the broker's midnight, so its day is judged from its opening balance.
+     */
+    readonly anythingBefore: boolean
   } | null
   /** The closed P/L before this broker day: its total and the highest it ever stood — null when not read. */
   readonly history: ClosedHistory | null

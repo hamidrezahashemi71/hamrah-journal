@@ -231,7 +231,7 @@ export function createGuard(deps: GuardDeps): Guard {
       recorded_at: recording.recordedAt(),
       moves_at: keepMoves.movesAt(),
       day_pnl_minor: evaluation.figures?.day_pnl_minor ?? null,
-      balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null,
+      balance_at_day_start_minor: evaluation.figures?.balance_at_day_start_minor ?? null, day_basis: evaluation.basis,
       reader,
       calendar: deps.news?.calendar() ?? 'none',
       price_unjudged: deps.prices?.unjudged() ?? [],

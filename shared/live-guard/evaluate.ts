@@ -1,5 +1,5 @@
 import { dayBudget, type DayBudget } from './budget.ts'
-import { dayFigures, drawdownOf, type DayFigures, type Drawdown } from './day-figures.ts'
+import { dayBasis, dayFigures, drawdownOf, type DayBasis, type DayFigures, type Drawdown } from './day-figures.ts'
 import { propFigures, type PropFigures } from './prop.ts'
 import { propDrawdown as propDrawdownOf, type PropDrawdown } from './prop-drawdown.ts'
 import { pyramidView, type PyramidView } from './pyramid-view.ts'
@@ -52,6 +52,8 @@ export interface Evaluation {
   /** Of `unpriced`: defined on this account, at another scale than the terminal quotes. The rest are not defined on it. */
   readonly scaleDiffers: readonly string[]
   readonly figures: DayFigures | null
+  /** What the day is judged from (D-829): `unknown` — it has no basis, so `figures` is null. Null when today's deals were not read. */
+  readonly basis: DayBasis['from'] | null
   readonly drawdown: Drawdown | null
   readonly budget: DayBudget | null
   /** The day's pyramids; `fresh` are the legs sized on this judging, for the tick to write down beside its alerts. */
@@ -87,5 +89,5 @@ export function evaluate(facts: GuardFacts, fired: readonly Fired[]): Evaluation
     else alerts.push(...verdict)
   }
   const survive = surviveFacts({ budget, propDrawdown, dailyLossBp: facts.limits.daily_loss_max_bp, chanceAgain: facts.settings.prop_chance_again })
-  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, drawdown, budget, pyramids, prop, propDrawdown, survive }
+  return { alerts, unavailable, noRecorder, unpriced: unpricedSymbols(facts.positions, facts.instruments), scaleDiffers: scaleDifferingSymbols(facts.positions, facts.instruments), figures, basis: dayBasis(facts)?.from ?? null, drawdown, budget, pyramids, prop, propDrawdown, survive }
 }

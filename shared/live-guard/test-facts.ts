@@ -65,6 +65,10 @@ export function facts(overrides: {
   positions?: LivePosition[]
   floating_minor?: number
   deposits_minor?: number
+  /** When the deposit was paid in, on the broker's clock. By default an hour after the day start. */
+  deposit_at?: number
+  /** The account was first funded today: the read holds nothing older than the day start (D-829). */
+  opened_today?: boolean
   today?: 'unread'
   history?: GuardFacts['history']
   limits?: Partial<GuardFacts['limits']>
@@ -99,7 +103,8 @@ export function facts(overrides: {
       closingsBefore: overrides.closingsBefore ?? [],
       openingsBefore: overrides.openingsBefore ?? [],
       dealsBefore: overrides.dealsBefore ?? overrides.openingsBefore ?? [],
-      balanceDeals: deposits === 0 ? [] : [{ ticket: 'DEAL:400000001', broker_time_unix: DAY_START + 3600, amount_minor: deposits }],
+      balanceDeals: deposits === 0 ? [] : [{ ticket: 'DEAL:400000001', broker_time_unix: overrides.deposit_at ?? DAY_START + 3600, amount_minor: deposits }],
+      anythingBefore: overrides.opened_today !== true,
     },
     history: overrides.history === undefined ? { pnl_minor: 0, peak_pnl_minor: 0 } : overrides.history,
     instruments: new Map([['XAUUSD', GOLD]]),

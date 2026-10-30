@@ -194,7 +194,8 @@ function lookoutLines(guard: GuardStatus, accountId: string, words: Words<typeof
 function budgetLines(guard: GuardStatus, accountId: string, words: Words<typeof en>, money: (minor: number) => string): ReactNode[] {
   if (guard.state !== 'watching' || guard.account_id !== accountId) return []
   const connectorOnly = guard.no_recorder.length > 0 ? [words.guard.connectorOnly(guard.no_recorder.join(', '))] : []
-  return [...(guard.budget === null ? [] : budgetParts(guard.budget, words, money)), ...connectorOnly]
+  const opening = guard.day_basis === 'opening' ? [words.guard.openingBasis] : [] // D-829: what the day is judged from, said
+  return [...opening, ...(guard.budget === null ? [] : budgetParts(guard.budget, words, money)), ...connectorOnly]
 }
 
 function budgetParts(budget: BudgetStatus, words: Words<typeof en>, money: (minor: number) => string): ReactNode[] {
@@ -222,7 +223,7 @@ function guardLine(guard: GuardStatus, accountId: string, words: Words<typeof en
   if (guard.state !== 'watching') return words.guard[guard.state]
   if (guard.account_id !== accountId) return words.guard.otherAccount
   if (guard.unpriced.length > 0) return unpricedLine(guard.unpriced, guard.scale_differs, words)
-  if (guard.unavailable.length > 0) return words.guard.unavailable(guard.unavailable.join(', '))
+  if (guard.unavailable.length > 0) return (guard.day_basis === 'unknown' ? words.guard.basisUnknown : words.guard.unavailable)(guard.unavailable.join(', '))
   return words.guard.watching(clockTime(guard.at))
 }
 

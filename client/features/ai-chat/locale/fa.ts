@@ -74,7 +74,7 @@ const words: Words<typeof en> = {
       NO_SOURCE: 'منبع «Claude» برای امضای کارت نیست',
     },
   },
-  // §97 (AI-1C) — PROPOSED. «پیش‌نویس مرور» and «پیش‌نویس Claude» are his words (brief 2026-10-30); the rest proposed.
+  // §97 (AI-1C) — APPROVED 2026-10-30. «پیش‌نویس مرور» and «پیش‌نویس Claude» are his words.
   evening: {
     button: 'پیش‌نویس مرور',
     making: 'در حال نوشتن پیش‌نویس…',

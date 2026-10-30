@@ -108,6 +108,12 @@ export type GuardStatus =
       readonly moves_at: string | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
+      /**
+       * What the day is judged from (TERM-1 item 00, D-829): `opening` — the account was first funded today, so its
+       * opening balance; `unknown` — no basis, so nothing that is a percentage of one is judged. Null when today's deals
+       * were not read; absent from an older server's status, which is the same.
+       */
+      readonly day_basis?: 'day-start' | 'opening' | 'unknown' | null
       readonly reader: ReaderState
       /** The recorder's news calendar for this login (5L-D): none read, not rewritten for two hours, or fresh. */
       readonly calendar: 'none' | 'stale' | 'fresh'

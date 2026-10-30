@@ -18,6 +18,9 @@ import { positionSubject, type ClosedHistory, type GuardFacts } from './facts.ts
  *
  * And every older deal on a symbol with a position open now (5L-B2), for the pyramids alone: a held leg is numbered by
  * its whole pyramid — the legs that closed yesterday too — as the day sync, which reads every deal, numbers its card.
+ *
+ * And whether the read holds anything at all before the midnight (TERM-1 item 00, D-829): an account whose first deposit
+ * is today's had no money when the day began, and its day is judged from its opening balance (`day-figures.ts`).
  */
 export function splitDay(
   read: { readonly deals: readonly Deal[]; readonly balance_deals: readonly BalanceDeal[] },
@@ -37,6 +40,7 @@ export function splitDay(
       openingsBefore: ordered.filter((deal) =>
         deal.broker_time_unix < dayStartUnix && sideOfDeal(deal.entry) === 'opening' && openTickets.has(positionSubject(deal.position_id))),
       dealsBefore: ordered.filter((deal) => deal.broker_time_unix < dayStartUnix && openSymbols.has(deal.symbol)),
+      anythingBefore: ordered.some((deal) => deal.broker_time_unix < dayStartUnix) || read.balance_deals.some((row) => row.broker_time_unix < dayStartUnix),
     },
   }
 }

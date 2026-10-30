@@ -41,6 +41,56 @@ describe('the day figures', () => {
   })
 })
 
+/**
+ * **An account first funded today** (TERM-1 item 00, D-829) — his live case of 2026-10-30: Alpari 53238766 funded with
+ * 25,000.00 at 13:30 broker, a plan sized at 16:49. The deposit is one of today's balance rows, so the derivation is
+ * 25,000.00 − 0 − 25,000.00 = 0 — and every limit was a percentage of 0.
+ */
+describe('the day figures of an account first funded today', () => {
+  const OPENING = 2_500_000
+  const fundedToday = (more: Parameters<typeof facts>[0] = {}) => facts({
+    sod_minor: 0, deposits_minor: OPENING, initial_minor: OPENING, opened_today: true,
+    deposit_at: DAY_START + 13 * 3600 + 30 * 60, now: DAY_START + 16 * 3600 + 49 * 60, ...more,
+  })
+
+  it('are judged from the opening balance, never from 0, and the funding is not a deposit of today', () => {
+    expect(dayFigures(fundedToday())).toMatchObject({ balance_at_day_start_minor: OPENING, basis: 'opening', deposits_minor: 0 })
+  })
+
+  it('take MetaTrader’s own opening deposit when the account names no initial balance', () => {
+    expect(dayFigures(fundedToday({ initial_minor: 0 }))).toMatchObject({ balance_at_day_start_minor: OPENING, basis: 'opening' })
+  })
+
+  it('do not count a deposit after the day’s first deal as the opening', () => {
+    const seen = fundedToday({ initial_minor: 0, deals: [deal({ entry: 'OUT', profit_minor: -9_000, broker_time_unix: DAY_START + 16 * 3600 })] })
+    const today = seen.today === null ? null : { ...seen.today, balanceDeals: [...seen.today.balanceDeals, { ticket: 'DEAL:400000002', broker_time_unix: NOON + 6 * 3600, amount_minor: 500_000 }] }
+    const balance_minor = seen.account.balance_minor + 500_000
+    expect(dayFigures({ ...seen, today, account: { balance_minor, equity_minor: balance_minor } }))
+      .toMatchObject({ balance_at_day_start_minor: OPENING, deposits_minor: 500_000, basis: 'opening' })
+  })
+
+  it('size R1’s limit from it: 2% of 25,000.00 is 500.00, not 0.00', () => {
+    expect(r1(fundedToday({ floating_minor: -25_000 }))).toMatchObject([{ step: 50, measured: { limit_minor: 50_000, balance_at_day_start_minor: OPENING } }])
+  })
+
+  it('say nothing — «نامعلوم» — on an old account the derivation leaves at 0: a row was not read, and nothing is guessed', () => {
+    expect(dayFigures(facts({ sod_minor: 0, deposits_minor: OPENING, initial_minor: OPENING }))).toBeNull()
+  })
+
+  it('say nothing when his initial balance and MetaTrader’s funding disagree: neither is preferred', () => {
+    expect(dayFigures(fundedToday({ initial_minor: 1_000_000 }))).toBeNull()
+  })
+
+  it('say nothing when the derivation is below 0: a row was not read', () => {
+    const seen = fundedToday()
+    expect(dayFigures({ ...seen, account: { balance_minor: OPENING - 100, equity_minor: OPENING - 100 } })).toBeNull()
+  })
+
+  it('are back to the derivation once the day began with money in it', () => {
+    expect(dayFigures(facts())).toMatchObject({ balance_at_day_start_minor: 1_000_000, basis: 'day-start' })
+  })
+})
+
 describe('R1 — the day’s loss against the daily limit', () => {
   it('is silent one cent short of half the limit', () => {
     expect(r1(theDay(-899))).toEqual([]) // −91.00 − 8.99 = −99.99
