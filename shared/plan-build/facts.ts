@@ -1,0 +1,66 @@
+import { z } from 'zod'
+
+import { ZONE_SOURCES } from '../ai/morning.ts'
+import { GRADE_WHY_MAX, GradeSchema } from '../schemas/grade.ts'
+import { LevelSourceSchema } from '../schemas/plan-sources.ts'
+import { DirectionSchema, IdSchema, ScaledPriceSchema, SymbolSchema } from '../schemas/primitives.ts'
+
+/**
+ * **What the server read for «ساخت #plan»** (PLAN-3 item 2, `POST /api/accounts/:id/plan-build`, D-836). The wire.
+ *
+ * Facts only — every figure is a bar of the pack, read again at the press from MetaTrader's closed bars, and the saved
+ * answer the button names, read again from the journal (never the page's copy). The page derives the plan from these
+ * with `derivePlan`, so a change of side, grade or entry type in the form derives again without a second read.
+ */
+export const PackLevelSchema = z.strictObject({
+  source: z.enum(ZONE_SOURCES),
+  /** Touches, for a tested level; null for a day's or a session's extreme. */
+  n: z.int().positive().nullable(),
+  level: ScaledPriceSchema,
+  low: ScaledPriceSchema,
+  high: ScaledPriceSchema,
+})
+export type PackLevel = z.infer<typeof PackLevelSchema>
+
+/** The level the entry is on, and its band — a candidate's, or the bar's own for a scenario price that is no candidate. */
+export const EntryLevelSchema = z.strictObject({ source: LevelSourceSchema, scaled: ScaledPriceSchema, low: ScaledPriceSchema, high: ScaledPriceSchema })
+export type EntryLevel = z.infer<typeof EntryLevelSchema>
+
+export const PlanBuildFactsSchema = z.strictObject({
+  symbol: SymbolSchema,
+  price_scale: z.int().positive(),
+  /** The scenario's side; null for a morning zone — his press says which. */
+  direction: DirectionSchema.nullable(),
+  /** ATR(14, M5): the mean high − low of the last 14 closed M5 bars. Null: fewer were closed. */
+  atr_scaled: z.int().positive().nullable(),
+  entry: EntryLevelSchema.nullable(),
+  /** The scenario's entry as Claude wrote it, when no bar of the pack holds it — said beside the empty field. */
+  refused_figure: z.string().nullable(),
+  /** The pack's named levels now — what a target is chosen from. */
+  candidates: z.array(PackLevelSchema),
+  /** Claude's one-sentence grade, when its scenario proposed one — shown, never applied. */
+  proposal: z.strictObject({ grade: GradeSchema, why: z.string().min(1).max(GRADE_WHY_MAX) }).nullable(),
+  /** The scenario's trigger, as the plan's text. */
+  trigger: z.string().nullable(),
+  /** The #analysis the answer was saved as — the plan's `analysis_card_id`; null for an answer not saved. */
+  analysis_card_id: IdSchema.nullable(),
+})
+export type PlanBuildFacts = z.infer<typeof PlanBuildFactsSchema>
+
+/** Why there are no facts: no such saved answer, no scenario or zone in it, or MetaTrader's bars not read. */
+export const PLAN_BUILD_REFUSALS = ['NO_ANSWER', 'NO_SCENARIO', 'NO_LOGIN', 'NO_SYMBOL', 'NO_BARS'] as const
+export type PlanBuildRefusal = (typeof PLAN_BUILD_REFUSALS)[number]
+
+/** The route's answer: the facts, or why there are none — never a half-read pack. */
+export type PlanBuildAnswer =
+  | { readonly ok: true; readonly facts: PlanBuildFacts }
+  | { readonly ok: false; readonly reason: PlanBuildRefusal; readonly detail: string | null }
+
+export const PlanBuildRequestSchema = z.strictObject({
+  account_id: IdSchema,
+  /** Claude's answer — the one a saved #analysis card was saved from, or the one in «گفت‌وگو». */
+  message_id: IdSchema,
+  /** The zone's place in the morning block; 0 for a chat scenario. */
+  item: z.int().min(0).max(2),
+})
+export type PlanBuildRequest = z.infer<typeof PlanBuildRequestSchema>

@@ -225,22 +225,3 @@ export function plannedRrHundredths(
   const reward = Math.abs(targetScaled - entryScaled)
   return Math.round(exact(reward * HUNDREDTHS, 'reward') / distance)
 }
-
-/**
- * The target that sits at a given R multiple from the entry — the seed Part 2 §11 asks for (2R).
- *
- * Direction comes from where the stop is, not from a `direction` argument: the stop is already on the
- * losing side by definition, so the reward is the same distance on the other one. One less parameter
- * that can contradict the others.
- */
-export function targetForR(
-  entryScaled: number,
-  stopScaled: number,
-  rHundredths: number,
-): number | null {
-  const distance = stopDistanceScaled(entryScaled, stopScaled)
-  if (distance === 0) return null
-
-  const reward = Math.round(exact(distance * rHundredths, 'target reward') / HUNDREDTHS)
-  return stopScaled < entryScaled ? entryScaled + reward : entryScaled - reward
-}

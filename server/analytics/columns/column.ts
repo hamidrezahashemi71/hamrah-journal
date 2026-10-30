@@ -35,6 +35,7 @@ export const UNIT = {
   r: 'decimal string, R (2 places)',
   pct: 'decimal string, percent (2 places)',
   minutes: 'integer minutes',
+  seconds: 'integer seconds',
   count: 'integer count',
   yn: 'Y or N',
   mode: 'WORK or SIM',

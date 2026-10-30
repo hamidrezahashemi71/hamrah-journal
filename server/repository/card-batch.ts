@@ -3,7 +3,7 @@ import type { RemovedTicket } from '../../shared/schemas/deleted-ticket.ts'
 import type { BrokerClosure } from '../../shared/schemas/plan-closure.ts'
 import type { Db } from '../db/connection.ts'
 import { cardOfRow, COLUMNS } from './card-columns.ts'
-import { fillBlanks, inheritPlanSetup, type BlankFill } from './card-link.ts'
+import { fillBlanks, inheritPlanGrade, inheritPlanSetup, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
 import { latestRevisionId, type WrittenBy } from './card-revisions.ts'
 import { createCard, getCard } from './cards.ts'
@@ -63,8 +63,11 @@ export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updated
 function createdWithItsPlanSetup(db: Db, card: Card): Card {
   const created = createCard(db, card, BY_SYNC)
   const join = { ...BY_SYNC, join: latestRevisionId(db, created.id) }
-  if (created.from_plan_card_id === null || !inheritPlanSetup(db, created.id, created.updated_at, join)) return created
-  return getCard(db, created.id) ?? created
+  if (created.from_plan_card_id === null) return created
+  // Both, always: a trade may take the plan's grade (PLAN-3, D-837) without its setup, or the reverse.
+  const tookSetup = inheritPlanSetup(db, created.id, created.updated_at, join)
+  const tookGrade = inheritPlanGrade(db, created.id, created.updated_at, join)
+  return tookSetup || tookGrade ? (getCard(db, created.id) ?? created) : created
 }
 
 /**

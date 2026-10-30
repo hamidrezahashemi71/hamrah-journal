@@ -13,12 +13,16 @@ import type { Card } from '../schemas/card.ts'
  * - `balance_at_plan_minor`: the balance frozen when the plan was written, never edited;
  * - `scenario_group_id`: the either/or pairing, set by its own press (owner's ruling, write-path table);
  * - `missed_at`, `hypo_outcome`, `hypo_at`: «از دست رفت» is its own press, and the verdict a reading of bars (0043).
+ * - `plan_sources` and the five rule columns: what «ساخت #plan» derived, written once with the plan and never edited
+ *   (0051) — the row holds them, and a backup; a figure he types afterwards is its own column's line, and the side or
+ *   symbol change that clears them (`card-build.ts`) is the line that says so.
  *
  * Everything else is watched, his columns and the broker facts a sync fills alike.
  */
 export const UNTRACKED_FIELDS = [
   'id', 'account_id', 'kind', 'created_at', 'updated_at', 'sort_index', 'deleted_at', 'starred', 'balance_at_plan_minor',
   'scenario_group_id', 'missed_at', 'hypo_outcome', 'hypo_at',
+  'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
 ] as const satisfies readonly (keyof Card)[]
 
 export const TRACKED_FIELDS = [
@@ -30,7 +34,7 @@ export const TRACKED_FIELDS = [
   'mt5_position_ticket', 'exit_price_scaled', 'exit_price_scale', 'exit_reason', 'author', 'author_source_id',
   'copied_from_account', 'copied_from_day', 'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled',
   'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
-  'entry_type', 'exit_why',
+  'entry_type', 'exit_why', 'grade',
 ] as const satisfies readonly (keyof Card)[]
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]

@@ -184,7 +184,7 @@ test('the calculator’s entry is filled from the quote until he types, and neve
 
   // --- Gold, a buy: the Ask, at two decimals, and marked as MetaTrader's. The quote gives the entry and nothing
   // else (owner's ruling, 2026-10-13, D-540): no stop, no target, no size — a size worked out from a stop he never
-  // chose is a risk figure he may trust by mistake. (An entry he TYPES still starts them: the first test above.)
+  // chose is a risk figure he may trust by mistake. (An entry he types starts none of them either since PLAN-3, D-835.)
   await pick(page, 'Symbol', 'XAUUSD')
   await expect(box('Entry')).toHaveValue('4394.80')
   await expect(mark).toHaveText('From MetaTrader')
@@ -223,12 +223,12 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   // --- A stop he typed stays where he put it (WRAP-1 item 1, owner 2026-10-14): a press moves the entry alone, and the
   // size follows the new distance. Before this it moved the stop and target with the entry.
   await box('Stop').fill('4398.00')
-  await expect(box('Target')).toHaveValue('4392.00')
+  await expect(box('Target')).toHaveValue('') // no target is ever offered from the stop (D-835)
   const sizedAtBid = await box('Volume (lots)').inputValue()
   await put('ASK').click()
   await expect(box('Entry')).toHaveValue('4396.30')
   await expect(box('Stop')).toHaveValue('4398.00')
-  await expect(box('Target')).toHaveValue('4392.00')
+  await expect(box('Target')).toHaveValue('')
   await expect(box('Volume (lots)')).not.toHaveValue(sizedAtBid)
   await expect(box('Volume (lots)')).not.toHaveValue('')
 
@@ -262,10 +262,10 @@ test('the calculator’s entry is filled from the quote until he types, and neve
   // The risk he asks for in money, before any stop: the fill left the risk his — it is not back at 1.00%.
   await box('Risk amount').fill('33.33')
   await expect(box('Volume (lots)')).toHaveValue('')
-  // The stop he types is what the target and the size wait for: 6.30 away, so 2R is 12.60 above the entry,
+  // The stop he types is what the size waits for — and no target is offered from it (D-835): 6.30 away,
   // and 33.33 USD over 630.00 USD a lot is 0.05 lot (0.06 would risk 37.80).
   await box('Stop').fill('4390.00')
-  await expect(box('Target')).toHaveValue('4408.90')
+  await expect(box('Target')).toHaveValue('')
   await expect(box('Volume (lots)')).toHaveValue('0.05')
   // The boxes settle, as they always have, on the request a card can record: 0.33% of 10,000.00 (`settleMoneyRequest`).
   await expect(box('Risk %')).toHaveValue('0.33')

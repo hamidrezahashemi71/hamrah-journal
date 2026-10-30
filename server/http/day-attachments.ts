@@ -2,8 +2,10 @@ import { closedParts } from '../../shared/closed-part.ts'
 import { exitSlippages } from '../../shared/exit-slippage.ts'
 import { movesByPosition } from '../../shared/level-moves/timeline.ts'
 import { mistakeProposals } from '../../shared/mistakes/index.ts'
+import { planOfferOf, type CardPlanOffer } from '../../shared/plan-build/offer.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
+import { answersSavedAs, type AnswerToBuild } from '../repository/ai-threads.ts'
 import { listAlertsNaming } from '../repository/alert-events.ts'
 import { listImagesByCards } from '../repository/card-images.ts'
 import { countRevisionsByCards } from '../repository/card-revisions.ts'
@@ -38,6 +40,8 @@ import { stampsOfDay } from './trade-stamps-input.ts'
  *   a chip on a card needs an archived tag's name and colour, the picker and the filter its active ones (FIELD-1D, D-593).
  * - `revision_counts`: how many saves changed each card after its creation — the «تاریخچهٔ ویرایش (N)» a card shows; a
  *   card with none has no key, and shows nothing (FIELD-1E, D-606). The history itself is read when opened.
+ * - `plan_offers`: what each saved #analysis offers «ساخت #plan» — its answer's scenario or zones and the answer's id
+ *   (PLAN-3, D-839), keyed by card id; a card typed by hand has no key.
  * - `trade_stamps`: what stood behind each of the day's trades when he took it — plan age, the gap since a loss, its
  *   number in the broker's day, the session, his mood (GREEN-1, D-653) — keyed by card id, and stored nowhere.
  *
@@ -68,5 +72,16 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     // PLAN-SWEEP: the sweep rows that closed the day's plans — the card's «خودکار … — تنظیمات» line reads its actor.
     plan_sweeps: listClosingSweepsOfCards(db, ids),
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
-    executor_orders: listOrdersOfPlans(db, ids) }
+    executor_orders: listOrdersOfPlans(db, ids),
+    // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, stored nowhere.
+    plan_offers: planOffersOf(answersSavedAs(db, accountId, ids)) }
+}
+
+function planOffersOf(answers: readonly AnswerToBuild[]): Record<string, CardPlanOffer> {
+  const offers: Record<string, CardPlanOffer> = {}
+  for (const { card_id, message_id, answer, question } of answers) {
+    const offer = planOfferOf(answer, question)
+    if (card_id !== null && offer !== null) offers[card_id] = { message_id, offer }
+  }
+  return offers
 }

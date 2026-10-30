@@ -46,7 +46,8 @@ SELECT
     WHERE r.settles_card_id = c.id AND r.deleted_at IS NULL)  AS exit_why,
   (SELECT group_concat(t.value, ' ') FROM json_each(c.mistake_tags) t) AS mistake_tags,
   c.pyramid_id                                            AS pyramid_id,
-  c.leg_index                                             AS leg_index
+  c.leg_index                                             AS leg_index,
+  c.grade                                                 AS grade
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
@@ -85,11 +86,16 @@ SELECT
   c.missed_at                                             AS missed_at,
   c.hypo_outcome                                          AS hypo_outcome,
   c.hypo_at                                               AS hypo_at,
+  c.grade                                                 AS grade,
+  -- PLAN-3 (S6): the cycle's two times, from stamps written once — the analysis it was drawn from, and its first send.
+  unixepoch(c.created_at) - unixepoch(an.created_at)      AS analysis_to_plan_s,
+  (SELECT min(unixepoch(o.created_at)) FROM executor_orders o WHERE o.plan_card_id = c.id) - unixepoch(c.created_at) AS plan_to_send_s,
   (SELECT count(*) FROM cards t WHERE t.from_plan_card_id = c.id AND t.kind IN ({{TRADE_KINDS}}) AND t.deleted_at IS NULL) AS trades_n
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
 LEFT JOIN plan_closures pc ON pc.card_id = c.id
+LEFT JOIN cards an ON an.id = c.analysis_card_id AND an.deleted_at IS NULL
 -- The latest sweep of the plan: its last broker day, which is also its last decision (one row per plan and day).
 LEFT JOIN plan_sweeps sw ON sw.card_id = c.id
   AND sw.broker_day = (SELECT max(s2.broker_day) FROM plan_sweeps s2 WHERE s2.card_id = c.id)

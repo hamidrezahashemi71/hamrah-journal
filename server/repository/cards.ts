@@ -6,6 +6,7 @@ import { EXCURSION_COLUMNS } from '../../shared/schemas/excursion-facts.ts'
 import { EXIT_FACT_COLUMNS } from '../../shared/schemas/exit-facts.ts'
 import { MISSED_COLUMNS, VERDICT_INPUTS } from '../../shared/schemas/missed-facts.ts'
 import type { Db } from '../db/connection.ts'
+import { clearBuild, PLAN_BUILD_COLUMNS, refuseLinkedGradeEdit, unbuiltIfMoved } from './card-build.ts'
 import { cardOfRow, COLUMN_NAMES, COLUMN_PLACEHOLDERS, COLUMNS, ORDER, rowOfCard } from './card-columns.ts'
 import { assertDrawnAllowed, assertLinkAllowed, assertSettingsKnown, assertTicketFree, refuseRecordedStopEdit, refuseSyncOnlyEdit } from './card-refusals.ts'
 import { appendRevision, AS_RECORDED, type AsRecorded, type WrittenBy } from './card-revisions.ts'
@@ -54,7 +55,7 @@ import { visible } from './card-visibility.ts'
  * pointing at a non-plan, dropped out of the open-plans list, and made `takeBackup` throw on every
  * run after. A card is the kind it was written as.
  */
-const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', ...MISSED_COLUMNS]
+const NEVER_UPDATED = ['id', 'kind', 'account_id', 'created_at', 'balance_at_plan_minor', 'from_plan_card_id', 'settles_card_id', 'deleted_at', 'mt5_ticket', 'plan_source', 'commission_minor', 'swap_minor', 'mt5_broker_time', 'mt5_position_ticket', 'scenario_group_id', ...SYNC_ONLY_STOP_COLUMNS, ...EXIT_FACT_COLUMNS, ...COPY_ORIGIN_COLUMNS, ...EXCURSION_COLUMNS, 'starred', ...MISSED_COLUMNS, ...PLAN_BUILD_COLUMNS]
 
 const UPDATE_ASSIGNMENTS = COLUMN_NAMES.filter((column) => !NEVER_UPDATED.includes(column))
   .map((column) => `${column} = @${column}`)
@@ -214,7 +215,7 @@ export function updateCard(
   updatedAt: string,
   written: WrittenBy,
 ): Card | null {
-  const current = refuseRecordedStopEdit(refuseSyncOnlyEdit(getCard(db, id), patch), patch)
+  const current = refuseLinkedGradeEdit(refuseRecordedStopEdit(refuseSyncOnlyEdit(getCard(db, id), patch), patch), patch)
   if (current === null) return null
 
   /**
@@ -229,7 +230,8 @@ export function updateCard(
   const writable = Object.fromEntries(
     Object.entries(patch).filter(([column]) => !NEVER_UPDATED.includes(column)),
   )
-  const parsed = CardSchema.parse({ ...current, ...writable, updated_at: updatedAt })
+  const { row, rebuilt } = unbuiltIfMoved(current, { ...current, ...writable, updated_at: updatedAt }) // a built plan moved keeps no derivation (PLAN-3)
+  const parsed = CardSchema.parse(row)
   // A missed plan's verdict was read from these (GREEN-3): one of them changed, it is cleared, to be read again.
   const stale = parsed.hypo_outcome !== null && VERDICT_INPUTS.some((column) => parsed[column] !== current[column])
   const next = stale ? { ...parsed, hypo_outcome: null, hypo_at: null } : parsed
@@ -240,6 +242,7 @@ export function updateCard(
   db.transaction(() => {
     db.prepare(`UPDATE cards SET ${UPDATE_ASSIGNMENTS} WHERE id = @id`).run(rowOfCard(next))
     if (stale) db.prepare(`UPDATE cards SET hypo_outcome = NULL, hypo_at = NULL WHERE id = ? AND ${visible('live')}`).run(id)
+    if (rebuilt) clearBuild(db, id)
     appendRevision(db, { card: next, written, at: updatedAt, before: current })
   })()
 

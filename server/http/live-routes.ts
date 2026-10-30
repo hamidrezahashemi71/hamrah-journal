@@ -4,7 +4,7 @@ import { z } from 'zod'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 import { ruleFindings } from '../../shared/survive/consistency.ts'
-import { AiRulesSchema, DayRulesSchema, ExecRulesSchema, GuardThresholdsSchema, PropRulesSchema } from '../../shared/schemas/guard-settings.ts'
+import { AiRulesSchema, DayRulesSchema, ExecRulesSchema, GuardThresholdsSchema, PlanBuildRulesSchema, PropRulesSchema } from '../../shared/schemas/guard-settings.ts'
 import { NewsValueIdSchema } from '../../shared/schemas/news-ignore.ts'
 import { LocalDaySchema } from '../../shared/schemas/primitives.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
@@ -15,7 +15,7 @@ import { listPushesOfDay } from '../repository/alert-pushes.ts'
 import { ignoreNews, listIgnoredNews, unignoreNews } from '../repository/news-ignores.ts'
 import { listTelegramSendsOfDay } from '../repository/telegram-sends.ts'
 import { listMutedTodayOfDay, listTelegramSkipsOfDay, muteToday, unmuteToday } from '../repository/telegram-skips.ts'
-import { getGuardSettings, saveAiRules, saveDayRules, saveExecRules, saveGuardThresholds, savePropRules } from '../repository/guard-settings.ts'
+import { getGuardSettings, saveAiRules, saveDayRules, saveExecRules, saveGuardThresholds, savePlanBuildRules, savePropRules } from '../repository/guard-settings.ts'
 
 /**
  * **What the live guard fired and what it is doing, and its thresholds** (5L-A).
@@ -112,6 +112,12 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       const id = c.req.param('id')
       if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
       return c.json(saveAiRules(db, id, c.req.valid('json'), nowIsoWithOffset(now())))
+    })
+    /** «قواعد پلن» (PLAN-3): the stop's ATR buffer by setup type, and K of «ورود دور از سطح پلن». */
+    .put('/accounts/:id/plan-build-rules', zValidator('json', PlanBuildRulesSchema), (c) => {
+      const id = c.req.param('id')
+      if (getAccount(db, id) === null) return c.json({ error: 'not found' } as const, 404)
+      return c.json(savePlanBuildRules(db, id, c.req.valid('json'), nowIsoWithOffset(now())))
     })
 }
 

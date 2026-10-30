@@ -9,6 +9,7 @@ import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import * as cards from '../repository/cards.ts'
+import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
 import { balanceAtPlan } from './balance-at-plan.ts'
@@ -62,7 +63,10 @@ export function cardWriteRoutes({ db, now, newId }: { db: Db; now: () => Date; n
       const card = db.transaction(() => {
         const created = createCardNow(db, input, stamp(), now, newId)
         applyCardReminder(db, created, reminder, now(), newId)
-        return created
+        // «ثبت معامله» from a graded plan: the trade takes the plan's grade into its revision 0 (PLAN-3, D-837).
+        if (created.from_plan_card_id === null) return created
+        const took = inheritPlanGrade(db, created.id, created.updated_at, { ...BY_OWNER, join: latestRevisionId(db, created.id) })
+        return took ? (cards.getCard(db, created.id) ?? created) : created
       })()
       // Its revision 0, for the save's images to join (FIELD-1E, D-604).
       setRevisionHeader(c, latestRevisionId(db, card.id))

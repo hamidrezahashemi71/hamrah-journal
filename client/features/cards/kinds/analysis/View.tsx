@@ -7,9 +7,10 @@ import styles from '../shared.module.css'
 
 /**
  * Chart reading. The timeframe is the one piece of metadata worth the space in the header — and, on a reading an AI
- * wrote, the badge that says so (UX-4), which the folded row therefore shows too.
+ * wrote, the badge that says so (UX-4), which the folded row therefore shows too. Under a saved answer of Claude's,
+ * «ساخت #plan» (PLAN-3): the list builds it from the day read's offers; this view only places it.
  */
-export function AnalysisView({ card, definition, actions, dateNote, media, fold, marks }: CardViewProps) {
+export function AnalysisView({ card, definition, actions, dateNote, media, fold, marks, draw }: CardViewProps) {
   return (
     <CardShell
       kind={definition}
@@ -28,6 +29,8 @@ export function AnalysisView({ card, definition, actions, dateNote, media, fold,
         </p>
       )}
       {card.copied_from_account !== null && <CopiedFrom card={card} />}
+      {/* «ساخت #plan» on a saved answer (PLAN-3, D-839): a whole plan from its scenario or a zone, one press. */}
+      {draw}
     </CardShell>
   )
 }

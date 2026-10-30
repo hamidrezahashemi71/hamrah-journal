@@ -68,7 +68,8 @@ const GRANDFATHERED: Readonly<Record<string, number>> = {
   // form says instead of boxes moved to `RiskNotices.tsx`. Eleven lines paid off. PLAN-2: «اصلاح» opens on a box, so
   // four boxes take `autoFocus`; their props moved onto one line each, and seven more lines paid off.
   'client/features/cards/risk/RiskFields.tsx': 284,
-  'client/features/cards/risk/recompute.ts': 310,
+  // `client/features/cards/risk/recompute.ts` paid its debt off with PLAN-3 and left this list: §11's seeded stop and 2R
+  // target were removed (D-835), and it came in at 249. An entry removed, never to return.
   // `server/repository/cards.ts` paid its debt off on day 23B-5 and left this list: the closures' predicate would have
   // grown it, so the open plans moved to `open-plans.ts` whole (D-141's note — extract, never trim the reasoning).
   // `shared/schemas/card.ts` paid its debt off on day 18 and left this list. `mt5_ticket` could not be

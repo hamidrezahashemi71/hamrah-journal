@@ -8,7 +8,6 @@ import {
   riskPctBpOf,
   sizeForRisk,
   stopDistanceScaled,
-  targetForR,
   type InstrumentSpec,
 } from './risk.ts'
 
@@ -335,25 +334,5 @@ describe('plannedRrHundredths', () => {
 
   it('is null with no stop distance to divide by', () => {
     expect(plannedRrHundredths(439_412, 439_412, 440_354)).toBeNull()
-  })
-})
-
-describe('targetForR', () => {
-  it('puts a 2R target the other side of the entry from the stop', () => {
-    expect(targetForR(439_412, 438_941, 200)).toBe(440_354)
-    expect(targetForR(439_412, 439_883, 200)).toBe(438_470)
-  })
-
-  /** The round trip that makes the form's seeding trustworthy: seed at 2R, read back 2.00. */
-  it('round-trips through plannedRrHundredths', () => {
-    for (const stop of [438_941, 439_000, 439_400, 439_883]) {
-      const target = targetForR(439_412, stop, 200)
-      expect(target).not.toBeNull()
-      expect(plannedRrHundredths(439_412, stop, target ?? 0)).toBe(200)
-    }
-  })
-
-  it('is null with no stop distance', () => {
-    expect(targetForR(439_412, 439_412, 200)).toBeNull()
   })
 })

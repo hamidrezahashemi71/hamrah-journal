@@ -19,7 +19,7 @@ const words: Words<typeof en> = {
   weight: {
     baseRisk: 'ریسک پایه',
     weightedRisk: 'ریسک وزنی',
-    ctx: 'کانتکست',
+    grade: 'درجه',
     news: 'خبر',
     drawdown: 'افت سرمایه',
     total: 'وزن',
@@ -31,6 +31,7 @@ const words: Words<typeof en> = {
     drawdownOn: 'در افت سرمایه (قانون 15c)',
     drawdownInside: 'در سقف هر معامله اعمال شده',
     drawdownUnknown: 'نامعلوم — نگهبان نمی‌خواند',
+    gradeNone: 'بدون درجه',
     unsetReminder: 'کانتکست روز تعیین نشده — وزن 1.00.',
     unknownWeights: 'وزن‌ها خوانده نشد — تا خوانده نشوند حجمی داده نمی‌شود.',
   },

@@ -4,6 +4,7 @@ import {
   BrokerTimeSchema, IdSchema, MinorAmountSchema, ScaledPriceSchema, StopSourceSchema, TicketSchema, TimeframeSchema,
 } from '../schemas/primitives.ts'
 import { EXCURSION_PAYLOAD } from '../schemas/excursion-facts.ts'
+import { GRADE_PAYLOAD } from '../schemas/plan-rules.ts'
 import { LegIndexSchema, PyramidIdSchema } from '../schemas/pyramid-facts.ts'
 import { ChecklistAnswersSchema, MistakeTagsSchema, PlanAdherenceSchema, PositionTicketSchema, SetupIdSchema } from '../schemas/trade-review.ts'
 import { POSITION_COLUMNS } from './position.ts'
@@ -137,6 +138,12 @@ export const TradePayloadSchema = z.strictObject({
    * or R reads them.
    */
   ...EXCURSION_PAYLOAD,
+  /**
+   * **The grade of the plan it was taken from** (PLAN-3, 0051, D-837): copied when the trade is linked to its plan, into
+   * a blank, once (`inheritPlanGrade`) — so STATS-1's "are my A's better than my C's?" reads the grade the plan had
+   * when it was acted on, never one changed after the outcome was known. Null on a trade with no graded plan.
+   */
+  ...GRADE_PAYLOAD,
 })
 
 export const tradeKind = {

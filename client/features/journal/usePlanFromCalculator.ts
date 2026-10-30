@@ -5,6 +5,7 @@ import { useWords } from '../../app/locale/useWords.ts'
 import { useToast } from '../../design/index.ts'
 import { CALCULATOR_WORDS } from '../calculator/locale/index.ts'
 import type { CardFormTarget } from '../cards/CardFormDialog.tsx'
+import type { CardFolds } from '../cards/fold/useCardFolds.ts'
 import { draftKey, draftSlot } from '../cards/draft.ts'
 import type { CardSeed } from '../cards/kinds/types.ts'
 import { forgetDraft } from '../cards/useCardDraft.ts'
@@ -41,12 +42,14 @@ import { forgetDraft } from '../cards/useCardDraft.ts'
  */
 const CALCULATOR_SLOT = 'calculator'
 
-export function usePlanFromCalculator({ accountId, day, composing, compose }: {
+export function usePlanFromCalculator({ accountId, day, composing, compose, folds }: {
   accountId: string
   /** The day the plan is filed under: the selected tab, or today when none is. */
   day: string
   composing: CardFormTarget | null
   compose: (target: CardFormTarget) => void
+  /** The day's folds: a plan this button made opens after its save, its «ارسال» in reach (PLAN-3, S2). */
+  folds?: Pick<CardFolds, 'setFolded'>
 }) {
   /** The plan the calculation before this one was saved as, while the calculator stays open. */
   const [lastPlan, setLastPlan] = useState<string | null>(null)
@@ -67,6 +70,7 @@ export function usePlanFromCalculator({ accountId, day, composing, compose }: {
     onSaved: (cardId: string): void => {
       if (!fromCalculator) return
       setLastPlan(cardId)
+      folds?.setFolded(cardId, false)
       say({ key: 'calculator-plan', tone: 'success', text: words.planSaved })
     },
     /** The calculator closed: the sitting is over. */

@@ -5,6 +5,7 @@ import type { SendVerdict } from '../../../shared/executor/send-gates.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { formatScaled } from '../../../shared/price.ts'
+import { definitionFor } from '../../../shared/instrument-definition.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, Dialog, useToast } from '../../design/index.ts'
 import { CardFormBody } from '../cards/CardFormBody.tsx'
@@ -12,6 +13,7 @@ import { useCardFormSupply } from '../cards/CardFormSupply.ts'
 import type { FieldFocus } from '../cards/kinds/types.ts'
 import { useCardWrite } from '../cards/useCardWrite.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
+import { ExecutionRulesBlock } from '../plan-build/PlanBuildParts.tsx'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { readPreflight, sendPlan, type Preflight } from './api.ts'
 import { fixFieldOf } from './fixField.ts'
@@ -135,6 +137,8 @@ function SendDialog({ plan, onClose }: { plan: Card; onClose: () => void }) {
               ))}
             </dl>
           )}
+          {/* What he wrote to do once it fills (PLAN-3, D-838) — read-only here; SIG-A evaluates it. */}
+          <ExecutionRulesBlock card={card} priceScale={definitionFor(supply.instruments, card.symbol)?.price_scale ?? null} />
           {preflight?.verdict.rows.map((row) => {
             const field = fixFieldOf(row)
             return (

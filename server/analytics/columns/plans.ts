@@ -30,4 +30,7 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'missed_at', unit: UNIT.utc, source: 'cards.missed_at — when he marked it «از دست رفت» (GREEN-3)', origin: 'frozen', nullMeans: 'not marked missed' },
   { name: 'hypo_outcome', unit: 'TARGET, STOP, NEITHER or AMBIGUOUS', source: 'cards.hypo_outcome — what the missed plan would have done by the broker day\'s M1 bars', origin: 'frozen', nullMeans: 'not missed, or not read (no bars, no levels, day not over)' },
   { name: 'hypo_at', unit: UNIT.utc, source: 'cards.hypo_at — the bar that decided it', origin: 'frozen', nullMeans: 'no hypo_outcome' },
+  { name: 'grade', unit: 'A, B or C (D-837)', source: 'cards.grade — by rule from the context and the news, or his', origin: 'frozen', nullMeans: 'no grade: no context called, or a plan from before 0051' },
+  { name: 'analysis_to_plan_s', unit: UNIT.seconds, source: 'cards.created_at of the plan − cards.created_at of its analysis_card_id (D-838, S6)', origin: 'frozen', nullMeans: 'drawn from no analysis, or that analysis deleted' },
+  { name: 'plan_to_send_s', unit: UNIT.seconds, source: 'the first executor_orders.created_at of the plan − its cards.created_at (D-838, S6)', origin: 'frozen', nullMeans: 'never sent from the journal' },
 ]

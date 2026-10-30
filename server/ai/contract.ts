@@ -28,6 +28,7 @@ const SCENARIO_RULE = [
   '{"symbol":"XAUUSD","direction":"LONG","entry":"2345.10","stop":"2338.05","target":"2360.00","trigger":"…","invalidation":"…"}',
   '```',
   'At most one scenario block per answer. No block when there is no scenario.',
+  'You may add "grade":"A","B" or "C" and "grade_why" with ONE sentence (A: with the day\'s context; B: a range; C: against it or near high-impact news). It is a proposal he reads; the journal\'s rule sets the grade.',
 ]
 
 export const CONTRACT = [...SHARED_RULES, ...SCENARIO_RULE].join('\n')

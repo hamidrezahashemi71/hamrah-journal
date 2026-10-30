@@ -185,6 +185,8 @@ test('what is saved reads back as typed, an empty box is off, and nothing is lef
     executor_enabled: 0, stale_plans: 'ASK',
     // AI-1A (0048): «گفت‌وگو»'s three, the owner's defaults — not this form's.
     ai_model: 'claude-sonnet-5-5', ai_daily_budget_tokens: 50_000, ai_time_gates: 1,
+    // PLAN-3 (0051): «قواعد پلن»'s stop buffers and K, the owner's defaults — not this form's.
+    stop_atr_sp2l_hundredths: 100, stop_atr_blsh_hundredths: 100, stop_atr_trend_hundredths: 100, entry_far_atr_hundredths: 50,
   })
   const again = await openTheForm(page, name)
   // What the server stored is what is shown: `2.5` as `2.50`, the budget as it is stored.

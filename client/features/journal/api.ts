@@ -6,6 +6,7 @@ import type { ClosedParts } from '../../../shared/closed-part.ts'
 import type { ExitSlippages } from '../../../shared/exit-slippage.ts'
 import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.ts'
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
+import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
@@ -84,6 +85,8 @@ export interface DayView {
   revision_counts?: Record<string, number>
   /** Each of the day's trades' entry stamps, keyed by card id — derived, stored nowhere; absent from an older server (GREEN-1). */
   trade_stamps?: Record<string, TradeStamps>
+  /** PLAN-3: what each saved #analysis offers «ساخت #plan», keyed by card id. */
+  plan_offers?: Record<string, CardPlanOffer>
   /** The sweep rows that closed the day's plans (PLAN-SWEEP) — the card's «خودکار …» line; absent from an older server. */
   plan_sweeps?: PlanSweep[]
   /** Each plan's requests to the executor, newest first (EXEC-1) — the status line; absent from an older server. */

@@ -17,11 +17,12 @@ import { PAGE_COMMIT } from '../../app/page-commit.ts'
 import { askAi, makeEveningDraft, makeMorningCard, readAiToday, readServerCommit, saveAnswerAsAnalysis } from './api.ts'
 import { AiComposer } from './AiComposer.tsx'
 import {
-  answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, planSeedOf, readAiOpen,
+  answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, readAiOpen,
   serverOlderThanPage, tokens, writeAiOpen,
 } from './box.ts'
 import { EveningAnswer } from './EveningAnswer.tsx'
 import { MorningAnswer } from './MorningAnswer.tsx'
+import { PlanOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { imageOf } from './images.ts'
 import { AI_CHAT_WORDS } from './locale/index.ts'
 import styles from './AiChat.module.css'
@@ -62,7 +63,6 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   const serverCommit = useResource((signal) => (mayBeOld ? readServerCommit(signal) : Promise.resolve(null)), [mayBeOld ? 1 : 0])
   const restart = mayBeOld && serverOlderThanPage(PAGE_COMMIT, serverCommit.data ?? null)
   const toggle = (next: boolean): void => { writeAiOpen(() => window.localStorage, next); setOpen(next) }
-  const priceScaleOf = (symbol: string): number | null => definitionFor(instruments, symbol)?.price_scale ?? null
 
   async function send(text: string, images: readonly PendingImage[]): Promise<boolean> {
     setSaid(null)
@@ -163,12 +163,12 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
         <ol className={styles.thread}>
           {thread.map((message, index) => {
             const morningOf = morningSymbolBefore(thread, index)
-            if (morningOf !== null) return <MorningAnswer key={message.id} message={message} symbol={morningOf} priceScaleOf={priceScaleOf} onPlan={onPlan} />
+            if (morningOf !== null) return <MorningAnswer key={message.id} accountId={accountId} message={message} symbol={morningOf} instruments={instruments} onPlan={onPlan} />
             if (eveningAnswerAt(thread, index)) return <EveningAnswer key={message.id} message={message} />
             if (isEveningMark(message)) return <li key={message.id} className={styles.mine} dir="auto" data-ai-evening-question>{words.evening.question}</li>
             const asked = message.role === 'USER' ? morningSymbolOf(message.body) : null
             if (asked !== null) return <li key={message.id} className={styles.mine} dir="auto" data-ai-morning-question>{words.morning.question(asked)}</li>
-            return <Row key={message.id} message={message} saving={saving.has(message.id)} priceScaleOf={priceScaleOf} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
+            return <Row key={message.id} accountId={accountId} message={message} saving={saving.has(message.id)} instruments={instruments} onPlan={onPlan} onSave={() => void saveAnalysis(message)} />
           })}
           {streaming !== null && (
             <>
@@ -189,11 +189,15 @@ export function AiBox({ accountId, day, instruments, onPlan, onSaved }: {
   )
 }
 
-/** One message: his question, or Claude's answer with its two buttons. */
-function Row({ message, saving, priceScaleOf, onPlan, onSave }: {
+/**
+ * One message: his question, or Claude's answer with its two buttons. «ساخت #plan» builds the plan from the bar pack
+ * (PLAN-3, D-839) — the scenario's side and level, never Claude's own stop and target.
+ */
+function Row({ accountId, message, saving, instruments, onPlan, onSave }: {
+  accountId: string
   message: AiMessage
   saving: boolean
-  priceScaleOf: (symbol: string) => number | null
+  instruments: readonly Instrument[]
   onPlan?: ((seed: CardSeed) => void) | undefined
   onSave: () => void
 }) {
@@ -202,7 +206,8 @@ function Row({ message, saving, priceScaleOf, onPlan, onSave }: {
     return <li className={styles.mine} dir="auto">{message.body}{message.image_count > 0 && <span className={styles.meta}> · {words.images(message.image_count)}</span>}</li>
   }
   const { text, scenario } = answerOf(message)
-  const seed = scenario === null || onPlan === undefined ? null : planSeedOf(scenario, priceScaleOf, message.saved_card_id, words)
+  // Offered only for a symbol this account defines: anything else the press could only refuse.
+  const offer = scenario === null || definitionFor(instruments, scenario.symbol) === null ? null : { holds: 'SCENARIO' as const, symbol: scenario.symbol, scenario }
   return (
     <li className={styles.answer} data-ai-answer={message.outcome ?? ''}>
       <div dir="auto" className={styles.text}>{text}</div>
@@ -212,7 +217,7 @@ function Row({ message, saving, priceScaleOf, onPlan, onSave }: {
           {message.saved_card_id === null
             ? <Button size="sm" variant="ghost" disabled={saving} onClick={onSave} data-ai-save>{words.saveAnalysis}</Button>
             : <span className={styles.meta} data-ai-saved>{words.saved}</span>}
-          {seed !== null && onPlan !== undefined && <Button size="sm" variant="ghost" onClick={() => { onPlan(seed) }} data-ai-plan>{words.makePlan}</Button>}
+          {offer !== null && onPlan !== undefined && <PlanOfferButtons accountId={accountId} messageId={message.id} offer={offer} instruments={instruments} onPlan={onPlan} />}
         </span>
       )}
     </li>

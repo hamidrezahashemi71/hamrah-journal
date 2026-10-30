@@ -17,7 +17,7 @@ interface Filled {
  * - **Filled once, into an empty box**: Ask for a buy, Bid for a sell. Not again on the next read — a price that moved
  *   under his stop and his size every five seconds would be the form fighting him.
  * - **It gives the entry and nothing else** (owner's ruling, 2026-10-13, D-540): no stop, no target and no size are
- *   worked out from it. An entry he types still starts them (`seedFromEntry`); the quote's does not, because a size
+ *   worked out from it. An entry he types starts none of them either since PLAN-3 (D-835); the quote's never did, because a size
  *   computed from a stop he never chose is a risk figure he may trust by mistake. They wait for the stop he types.
  * - **While he has typed nothing** and changes the side, the entry is replaced by the other side of the quote.
  * - **What he typed is never replaced.** One keystroke in any box of the position and nothing here writes again for

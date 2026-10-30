@@ -21,7 +21,8 @@ const en = {
   weight: {
     baseRisk: 'Base risk',
     weightedRisk: 'Weighted risk',
-    ctx: 'Context',
+    /** PLAN-3 (D-837): the grade is w's one source for the context and the news — §100. */
+    grade: 'Grade',
     news: 'News',
     drawdown: 'Drawdown',
     total: 'w',
@@ -33,6 +34,7 @@ const en = {
     drawdownOn: 'in drawdown (rule 15c)',
     drawdownInside: 'already in the per-trade limit',
     drawdownUnknown: 'unknown — guard not reading',
+    gradeNone: 'no grade',
     unsetReminder: 'Day context not set — weight 1.00.',
     unknownWeights: 'The weights could not be read — no size until they are.',
   },

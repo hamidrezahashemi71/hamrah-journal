@@ -16,6 +16,11 @@ import { placeEntryKeepingStop } from './quoteEntry.ts'
  *
  * The table is the difference between a form that helps and one that fights whoever is typing, so
  * each rule is asserted on its own and the expected values were worked by hand (SPEC.md §6).
+ *
+ * **Since PLAN-3 (D-835) nothing is seeded from the entry**: no stop one price unit away, no 2R target. The plan the
+ * rows below start from is typed — the same figures the seed used to give — and the defaults table says so.
+ * Red-proof, against this file alone: `firstEntry` putting back a stop one unit below turned the two «seeds nothing»
+ * cases red.
  */
 const XAUUSD: InstrumentSpec = {
   price_scale: 100,
@@ -29,9 +34,11 @@ const CONTEXT: RiskContext = { instrument: XAUUSD, balanceMinor: 1_000_000 }
 
 const ENTRY = 439_412 // 4394.12
 
-/** A filled-in LONG plan: entry 4394.12, stop 4393.12 (1.00 away), target 2R, volume for 1%. */
+/** A typed LONG plan: entry 4394.12, stop 4393.12 (1.00 away), target 4396.12 (2.00 away), volume for 1%. */
 function seeded(): RiskDraft {
-  return applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT)
+  const entered = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT)
+  const stopped = applyEdit(entered, { field: 'STOP', stopScaled: 439_312 }, CONTEXT)
+  return applyEdit(stopped, { field: 'TARGET', targetScaled: 439_612 }, CONTEXT)
 }
 
 describe('the defaults table — what a new form opens with', () => {
@@ -49,40 +56,24 @@ describe('the defaults table — what a new form opens with', () => {
   })
 
   /**
-   * §11's defaults and its `entry` row contradict each other at the moment entry is first typed —
-   * there are no distances to keep yet. This is the resolution: that first edit seeds them.
-   *
-   *   stop   = 4394.12 − 1.00 = 4393.12          (direction-aware)
-   *   target = 2R from entry = 4394.12 + 2.00 = 4396.12
+   * **The first entry seeds nothing, either side** (PLAN-3, D-835, replacing §11's seed): a stop one price unit away
+   * is a constant in price units (R3), and a 2R target is arithmetic on the stop. Nothing is sized without a stop.
+   */
+  it.each(['LONG', 'SHORT'] as const)('seeds no stop, no target and no volume from the first entry, %s', (direction) => {
+    const draft = applyEdit(initialDraft(direction), { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT)
+
+    expect(draft).toMatchObject({ entryScaled: ENTRY, stopScaled: null, targetScaled: null, volumeLotsHundredths: null })
+    expect(derive(draft, CONTEXT)).toMatchObject({ riskActualMinor: null, rrHundredths: null })
+  })
+
+  /**
    *   volume = 1% of $10,000 = $100 budget over a 1.00 stop
    *            floor(10,000 × 100 × 100 / (100 × 10,000)) = 100 hundredths = 1.00 lot
    *   risk   = 100 × 100 × 10,000 / 10,000 = $100.00 exactly
    */
-  it('seeds stop, target and volume from the first entry, LONG', () => {
-    const draft = seeded()
-
-    expect(draft.stopScaled).toBe(439_312)
-    expect(draft.targetScaled).toBe(439_612)
-    expect(draft.volumeLotsHundredths).toBe(100)
-    expect(derive(draft, CONTEXT)).toMatchObject({
-      riskActualMinor: 10_000,
-      riskActualPctBp: 100,
-      rrHundredths: 200,
-      refusal: null,
-    })
-  })
-
-  /** The stop goes the other way for a SHORT — "direction-aware", in §11's words. */
-  it('seeds the other side for SHORT', () => {
-    const draft = applyEdit(
-      initialDraft('SHORT'),
-      { field: 'ENTRY', entryScaled: ENTRY },
-      CONTEXT,
-    )
-
-    expect(draft.stopScaled).toBe(439_512)
-    expect(draft.targetScaled).toBe(439_212)
-    expect(derive(draft, CONTEXT).rrHundredths).toBe(200)
+  it('sizes once he types the stop, and the R:R once he types the target — every figure his', () => {
+    expect(seeded()).toMatchObject({ stopScaled: 439_312, targetScaled: 439_612, volumeLotsHundredths: 100 })
+    expect(derive(seeded(), CONTEXT)).toMatchObject({ riskActualMinor: 10_000, riskActualPctBp: 100, rrHundredths: 200, refusal: null })
   })
 })
 
@@ -100,10 +91,10 @@ describe('an unknown balance', () => {
   const UNKNOWN: RiskContext = { instrument: XAUUSD, balanceMinor: null }
 
   it('produces no volume, because a percentage of an unknown number is not a budget', () => {
-    const draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+    const entered = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
+    const draft = applyEdit(entered, { field: 'STOP', stopScaled: 439_312 }, UNKNOWN)
 
     expect(draft.stopScaled).toBe(439_312)
-    expect(draft.targetScaled).toBe(439_612)
     expect(draft.volumeLotsHundredths).toBeNull()
   })
 
@@ -122,6 +113,7 @@ describe('an unknown balance', () => {
   it('still computes the money at risk and the R:R from a typed volume', () => {
     let draft = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, UNKNOWN)
     draft = applyEdit(draft, { field: 'STOP', stopScaled: 438_941 }, UNKNOWN)
+    draft = applyEdit(draft, { field: 'TARGET', targetScaled: 440_354 }, UNKNOWN) // 2 × 4.71 above, typed
     draft = applyEdit(draft, { field: 'VOLUME', volumeLotsHundredths: 2 }, UNKNOWN)
 
     const derived = derive(draft, UNKNOWN)
@@ -149,38 +141,6 @@ describe('an unknown balance', () => {
   })
 })
 
-describe('the seeded stop has to be a real price', () => {
-  /**
-   * The entry arrives one keystroke at a time. A LONG entry below 1.00 price unit would seed a stop
-   * at zero or below — which `ScaledPriceSchema` and the DDL both refuse — so the form would be
-   * showing a stop the save is guaranteed to reject. Nothing is seeded instead, and the next
-   * keystroke seeds it properly, because the stop is still null and `applyEdit` takes the seeding
-   * branch again.
-   */
-  it('seeds nothing when the entry is too small to put a stop below it', () => {
-    const tiny = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: 40 }, CONTEXT)
-
-    expect(tiny.entryScaled).toBe(40)
-    expect(tiny.stopScaled).toBeNull()
-    expect(tiny.targetScaled).toBeNull()
-  })
-
-  it('seeds properly on the next keystroke, once there is room below the entry', () => {
-    const tiny = applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: 40 }, CONTEXT)
-    const grown = applyEdit(tiny, { field: 'ENTRY', entryScaled: 40_000 }, CONTEXT)
-
-    expect(grown.stopScaled).toBe(39_900)
-    expect(grown.targetScaled).toBe(40_200)
-  })
-
-  /** A SHORT seeds upward, so it is never at risk of this and must not be caught by the guard. */
-  it('still seeds a SHORT from a small entry, where the stop goes up', () => {
-    const short = applyEdit(initialDraft('SHORT'), { field: 'ENTRY', entryScaled: 40 }, CONTEXT)
-
-    expect(short.stopScaled).toBe(140)
-  })
-})
-
 describe('§11 row 1 — editing entry', () => {
   /**
    * "stop and target keep their *distances* and move with it". Entry moves up 2.00; both follow, so
@@ -194,9 +154,9 @@ describe('§11 row 1 — editing entry', () => {
     expect(derive(moved, CONTEXT).rrHundredths).toBe(200)
   })
 
-  /** It keeps whatever distances are really there, not the ones it seeded. */
+  /** It keeps whatever distances are really there, whoever set them. */
   it('keeps distances a person has already changed', () => {
-    // Stop widened to 5.00 below entry, target left where the 2R seed put it.
+    // Stop widened to 5.00 below entry, target left where he typed it.
     const widened = applyEdit(seeded(), { field: 'STOP', stopScaled: 438_912 }, CONTEXT)
     const moved = applyEdit(widened, { field: 'ENTRY', entryScaled: 439_512 }, CONTEXT)
 
@@ -250,7 +210,7 @@ describe('an entry placed from the quote', () => {
 
     const stopped = applyEdit(placed, { field: 'STOP', stopScaled: 439_312 }, CONTEXT)
     expect(stopped.volumeLotsHundredths).toBe(100)
-    expect(stopped.targetScaled).toBe(439_612)
+    expect(stopped.targetScaled).toBeNull() // no target is offered from the stop (D-835)
   })
 
   it('gives no size when the quote lands on the wrong side of the stop', () => {
@@ -263,50 +223,33 @@ describe('an entry placed from the quote', () => {
 
 describe('§11 row 2 — editing stop', () => {
   /**
-   * "target recomputes to hold 2R; volume recomputes to hold the risk %".
+   * "volume recomputes to hold the risk %" — and, since PLAN-3, nothing else: the target stays where it is (D-835).
    *
    * Stop widened to 4.71 below entry (the verified fill's distance):
-   *   target = 4394.12 + 2 × 4.71 = 4403.54
+   *   target = 4396.12, unchanged — R:R 2.00 / 4.71 = 0.42
    *   volume = floor(10,000 × 100 × 100 / (471 × 10,000)) = floor(21.23) = 21 hundredths
    *   risk   = 471 × 21 × 10,000 / 10,000 = $98.91 — the realised figure, not the $100 intended
    */
-  it('re-derives the target at 2R and the volume at the recorded risk', () => {
+  it('re-derives the volume at the recorded risk, and never the target', () => {
     const widened = applyEdit(seeded(), { field: 'STOP', stopScaled: 438_941 }, CONTEXT)
 
-    expect(widened.targetScaled).toBe(440_354)
+    expect(widened.targetScaled).toBe(439_612)
     expect(widened.volumeLotsHundredths).toBe(21)
     expect(derive(widened, CONTEXT)).toMatchObject({
       riskActualMinor: 9_891,
       riskActualPctBp: 99,
-      rrHundredths: 200,
+      rrHundredths: 42,
     })
   })
 
   /**
-   * **The ruling on §11's contradiction, direction one: an untouched target is a seed and follows.**
-   *
-   * 11a implemented the `stop` row literally and recorded that it fights the `target` row (D-082);
-   * this is the resolution, and it needs one test per direction because the whole rule is which of
-   * the two applies when.
-   *
-   * Nobody has typed in the target, so 2R is still the app's offer and the stop moving re-derives
-   * it. Stop to 4392.12 — 2.00 below entry — puts 2R at 4394.12 + 4.00 = 4398.12.
-   */
-  it('moves an untouched target with the stop, because 2R is still the seed', () => {
-    const afterStop = applyEdit(seeded(), { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
-
-    expect(afterStop.targetScaled).toBe(439_812)
-    expect(derive(afterStop, CONTEXT).rrHundredths).toBe(200)
-  })
-
-  /**
-   * **Direction two: a target he chose is his, and the stop moving changes the R:R instead.**
+   * **A target he chose is his, and the stop moving changes the R:R instead.**
    *
    * This is the half that matters. A plan card exists to record what he intended; an app that
    * silently rewrites a hand-chosen 3R target the moment he nudges the stop has destroyed the one
    * thing the card is for.
    *
-   * Target parked at 4397.12 — 3.00 above entry, which is 3R against the seeded 1.00 stop. Widening
+   * Target parked at 4397.12 — 3.00 above entry, which is 3R against the typed 1.00 stop. Widening
    * the stop to 2.00 leaves the target exactly where he put it, and the R:R he is shown falls from
    * 3.00 to 3.00/2 = 1.50, which is the true reward-to-risk of the trade he has now described.
    */
@@ -318,14 +261,11 @@ describe('§11 row 2 — editing stop', () => {
 
     expect(afterStop.targetScaled).toBe(439_712)
     expect(derive(afterStop, CONTEXT).rrHundredths).toBe(150)
-    // The volume still tracks the risk percentage — only the target opted out (§11).
+    // The volume still tracks the risk percentage; the target is never the form's (D-835).
     expect(afterStop.volumeLotsHundredths).toBe(50)
   })
 
-  /**
-   * Clearing the target is a decision too, so a later stop edit must not resurrect a 2R one. The
-   * same silent rewrite in a different disguise, and the easy one to miss.
-   */
+  /** Clearing the target is a decision too: a later stop edit never puts one back. */
   it('does not resurrect a target he deleted', () => {
     const cleared = applyEdit(seeded(), { field: 'TARGET', targetScaled: null }, CONTEXT)
     const afterStop = applyEdit(cleared, { field: 'STOP', stopScaled: 439_212 }, CONTEXT)
@@ -355,23 +295,14 @@ describe('§11 row 3 — editing target', () => {
    * "nothing but R:R — the human is choosing a different reward."
    *
    * Nothing about the *position* changes — not the prices, not the volume, not the recorded risk.
-   * `targetTouched` does, and it is the exception that proves the rule: it is not a field of the
-   * card, it is the record that the app has stopped offering a target and started respecting one.
    */
   it('changes the R:R and nothing else about the position', () => {
     const before = seeded()
     const after = applyEdit(before, { field: 'TARGET', targetScaled: 439_912 }, CONTEXT)
 
-    expect(after).toEqual({ ...before, targetScaled: 439_912, targetTouched: true })
+    expect(after).toEqual({ ...before, targetScaled: 439_912 })
     expect(derive(after, CONTEXT).rrHundredths).toBe(500)
     expect(derive(after, CONTEXT).riskActualMinor).toBe(derive(before, CONTEXT).riskActualMinor)
-  })
-
-  it('is what stops the target following the stop from then on', () => {
-    expect(seeded().targetTouched).toBe(false)
-    expect(
-      applyEdit(seeded(), { field: 'TARGET', targetScaled: 439_912 }, CONTEXT).targetTouched,
-    ).toBe(true)
   })
 })
 
@@ -505,13 +436,16 @@ describe('derive', () => {
  */
 describe('a weighted size', () => {
   const weighted = (weightBp: number | null): RiskContext => ({ ...CONTEXT, weightBp })
+  /** Entry 4394.12 and a stop he typed 1.00 below, under `context`. */
+  const stopped = (context: RiskContext): RiskDraft =>
+    applyEdit(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, context), { field: 'STOP', stopScaled: 439_312 }, context)
 
   it.each([
     { w: 10_000, lots: 100 },
     { w: 5_000, lots: 50 },
     { w: 2_500, lots: 25 },
   ])('sizes 1% over a 1.00 stop at $lots hundredths when w is $w bp', ({ w, lots }) => {
-    expect(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, weighted(w)).volumeLotsHundredths).toBe(lots)
+    expect(stopped(weighted(w)).volumeLotsHundredths).toBe(lots)
   })
 
   it('weighs typed money as it weighs a percentage', () => {
@@ -520,7 +454,7 @@ describe('a weighted size', () => {
   })
 
   it('sizes nothing while the weight is not known — never a moment of an unweighted size', () => {
-    expect(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, weighted(null)).volumeLotsHundredths).toBeNull()
+    expect(stopped(weighted(null)).volumeLotsHundredths).toBeNull()
   })
 
   /**
@@ -543,6 +477,6 @@ describe('a weighted size', () => {
   })
 
   it('leaves a card form, which names no weight, at 1.00', () => {
-    expect(applyEdit(initialDraft('LONG'), { field: 'ENTRY', entryScaled: ENTRY }, CONTEXT).volumeLotsHundredths).toBe(100)
+    expect(stopped(CONTEXT).volumeLotsHundredths).toBe(100)
   })
 })

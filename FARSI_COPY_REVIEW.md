@@ -3805,3 +3805,26 @@ in `client/features/terminal/locale/{en,fa}.ts`.
 **Questions for the owner**
 - Q1: «معاملهٔ خودکار (Algo Trading)» — a proposed Farsi name with MetaTrader's own button name beside it — or «معامله‌گری الگوریتمی»?
 - Q2: the root-cause button «باز کردن فهرست بررسی» — or «بررسی اتصال‌ها», or the page's own name «متاتریدر»?
+
+## 100. «ساخت #plan» — a whole plan from a scenario, every figure with its source (PLAN-3, D-835 … D-839) — **PROPOSED with the plan and approved with it, 2026-10-30**
+
+His words (brief of 2026-10-30) are «ساخت #plan», «از سقف دیروز», «ATR×1.5», «measured move 1×», «پنل», «دستی», «قواعد اجرا»,
+«سربه‌سر», «ورود دور از سطح پلن» and the grades A / B / C. The plan listed the rest; he approved the plan as written. A level's
+name is the morning card's own (§93). Figures, ATR multiples and clock times are Latin (UX rule 5) — «لگ 2» with a Latin 2.
+Keys: `client/features/plan-build/locale/{en,fa}.ts`; the weights in `client/features/live-guard/locale/{en,fa}.ts`;
+`grade` in `shared/card-revisions/labels.ts`; the breakdown's `grade` / `gradeNone` in `client/features/day-context/locale/{en,fa}.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `zone.LONG` / `zone.SHORT` / `scenario` | the buttons on a saved #analysis and in «گفت‌وگو» | #plan Buy / #plan Sell / Make #plan | #plan خرید / #plan فروش / ساخت #plan |
+| `reading` / `failed` | while the pack is read; a refused press (toast) | Reading the price pack… / Plan not built — … | خواندن بستهٔ قیمت… / پلن ساخته نشد — … |
+| `refusal.*` | why | the answer is not in the journal. · … has no scenario or zone left to build. · the broker’s clock has not been measured … · … no definition of the symbol. · MetaTrader’s bars were not read. · the journal did not answer. | این پاسخ در ژورنال نیست. · در این پاسخ سناریو یا ناحیه‌ای برای ساختن نیست. · ساعت بروکر برای این حساب هنوز سنجیده نشده. · این حساب مشخصات این نماد را ندارد. · کندل‌های متاتریدر خوانده نشد. · ژورنال پاسخ نداد. |
+| `source.*` | under each prefilled figure | from Yesterday’s high · from the price pack (H1) · zone edge + ATR×1.00 (BLSH) · next level: … · measured move 1× (… → …) · panel · manual · rule: range | از سقف دیروز · از بستهٔ قیمت (H1) · لبهٔ ناحیه + ATR×1.00 (BLSH) · سطح بعدی: … · measured move 1× (… → …) · پنل · دستی · قاعده: رنج |
+| `gap.*` | toast: what the pack could not give | The scenario’s price … is in no bar of the price pack — type the entry. · No stop: fewer than 14 closed M5 bars to measure ATR. · No stop: the buffer would put it below zero. · No target: the price pack has no next level. | قیمت سناریو … در بستهٔ قیمت نیست — ورود را دستی بنویسید. · حد ضرر نیست: کمتر از 14 کندل بستهٔ M5 برای سنجیدن ATR. · حد ضرر نیست: بافر آن را زیر صفر می‌برد. · حد سود نیست: سطح بعدی در بستهٔ قیمت نیست. |
+| `atrHint` | (i) beside «قواعد پلن» | ATR: the mean range of the last 14 closed M5 bars (high − low). | ATR: میانگین دامنهٔ 14 کندل بستهٔ M5 (سقف − کف). |
+| `grade.*` | the form's chips, the card's line, the reasons, Claude's proposal | Plan grade · Plan grade: B · with the context / range / against / near news / against, near news / no context · Claude proposes B — … | درجهٔ پلن · درجهٔ پلن: B · هم‌جهت / رنج / خلاف / نزدیک خبر / خلاف، نزدیک خبر / بدون کانتکست · پیشنهاد Claude: B — … |
+| `rules.*` | «قواعد اجرا» on the form, the card, the send dialog | Execution rules · Invalidation: an M5 close above 2902.50 / a trade below … · At 1R (2901.10): break-even / partial + break-even · Leg 2: only with a fresh M5 signal in direction / none · Out by 19:30 | قواعد اجرا · ابطال: بسته‌شدن M5 بالای 2902.50 / معامله زیر … · در 1R (2901.10): سربه‌سر / پارشیال + سربه‌سر · لگ 2: فقط با سیگنال تازهٔ M5 هم‌جهت / ندارد · خروج تا 19:30 |
+| `entryFar` | ⚠ row beside the plan's gates | Entry far from the plan’s level (1.40×ATR) | ورود دور از سطح پلن (1.40×ATR) |
+| `settings.*` | Settings → «حساب» → «قواعد پلن» | Plan rules · Stop buffer SP2L / BLSH / TREND (×ATR) · Entry far from level — more than (×ATR) · A multiple between 0.10 and 5.00. | قواعد پلن · بافر استاپ SP2L / BLSH / TREND (×ATR) · ورود دور از سطح — بیش از (×ATR) · ضریبی بین 0.10 و 5.00. |
+| `ctxWith` … `newsWeight` | the four weights, now the grade's rows — **changed** (§63) | Weight A — with the context · Weight B — range · Weight C — against the context · Weight C — near news | وزن A — هم‌جهت · وزن B — رنج · وزن C — خلاف کانتکست · وزن C — نزدیک خبر |
+| `weight.grade` / `gradeNone` | the size's breakdown row — **changed** (§63: was «کانتکست») | Grade · no grade | درجه · بدون درجه |

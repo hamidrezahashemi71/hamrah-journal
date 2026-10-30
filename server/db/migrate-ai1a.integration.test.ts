@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { createAccount } from '../repository/accounts.ts'
-import { createCard } from '../repository/cards.ts'
+import { insertCardBefore0051 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -122,7 +122,7 @@ describe('0048 at the table', () => {
   })
 
   it("goes with its account, and a saved answer outlives its card's permanent delete", () => {
-    const card = createCard(journal, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS, { body: 'saved' }), 'as-recorded')
+    const card = insertCardBefore0051(journal, makeCardOfKind(accountId, CARD_KINDS.ANALYSIS, { body: 'saved' }))
     insertThread(journal, accountId)
     insertMessage(journal, QUESTION)
     insertMessage(journal, { ...ANSWER, saved_card_id: card.id })

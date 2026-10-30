@@ -44,8 +44,9 @@ test('the day takes a call and a change of it, and the calculator sizes by the c
   const against = await sized()
   expect(against.volume).toBe('0.10')
   await expect(against.breakdown).toHaveAttribute('data-weight-breakdown', '5000')
-  await expect(against.breakdown.locator('[data-weight-factor="ctx"]')).toContainText('×0.50')
-  await expect(against.breakdown.locator('[data-weight-factor="ctx"]')).toContainText('against the context')
+  // The grade carries the context's part since PLAN-3 (D-837): against the context is C, weighed «C — against».
+  await expect(against.breakdown.locator('[data-weight-factor="grade"]')).toContainText('×0.50')
+  await expect(against.breakdown.locator('[data-weight-factor="grade"]')).toContainText('C · against the context')
   await expect(against.breakdown.locator('[data-weight-factor="news"]')).toContainText('unknown')
   await expect(against.breakdown).toContainText('Base risk 1.00%')
   await expect(against.breakdown.locator('[data-weighted-risk]')).toHaveText('0.50%')

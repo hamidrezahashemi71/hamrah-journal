@@ -23,6 +23,8 @@ export interface Simulator {
   readonly web: string
   readonly replayUrl: string
   readonly login: number
+  /** The SIM journal's own data root — under this shard's `data-e2e/` root, never his (PLAN-3's seeded answer). */
+  readonly journalRoot: string
   stop(): Promise<void>
 }
 
@@ -103,5 +105,5 @@ export async function startSimulator(): Promise<Simulator> {
     await stop()
     throw cause
   }
-  return { web, replayUrl, login: SIM_LOGIN, stop }
+  return { web, replayUrl, login: SIM_LOGIN, journalRoot: path.join(root, 'journal'), stop }
 }

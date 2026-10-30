@@ -9,8 +9,9 @@ import { EVENING_SYSTEM_PROMPT, MORNING_SYSTEM_PROMPT, systemPromptFor } from '.
  * prompts as AI-1A committed them (b32b919), taken before the split.
  */
 const sha = (text: string): string => createHash('sha256').update(text).digest('hex')
-const AI_1A = '172cd8076cdd3b598d9321d44eb3fdc0ffe97b3d90c02f8b0e6635b984c674c8'
-const AI_1A_ALERT = '00a7544de98c63eaf18e9be977860968a2eb88fcfb7e06a2bddcac96bdd372cf'
+/** Since D-837 rule 7 also offers a grade with one sentence — a change to these bytes is a decision, made here on purpose. */
+const AI_1A = 'e6819b46bff7f01a3b5d4e100c59729af1c49de2debd14179a2bad8bb8344308'
+const AI_1A_ALERT = '4ab439d3037ae66cb383b47e52ed24987959dc4ca85fea3b94dadf0dc9165196'
 /** The evening draft's contract as AI-1C wrote it (D-827): a change to it is a decision, made here on purpose. */
 const AI_1C_EVENING = '38e0a1213ac7e667fa10c5201ed7d74c8a3dc8d7459703af7b20a9de3679f999'
 

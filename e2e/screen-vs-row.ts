@@ -207,6 +207,8 @@ export const SHOWN: Record<CardKindId, readonly Shown[]> = {
     { key: 'Either/or with', columns: ['scenario_group_id'], screen: (text) => String(!blank(text)), row: ({ row }) => String(row.scenario_group_id !== null) },
     /** How he means to get in (GREEN-3 A, 0043): eight chips, one or none — the pressed chip's value is the column's. */
     asIs('Entry type', 'entry_type'),
+    /** Its grade (PLAN-3, 0051): three chips, the rule's until he picks — the pressed chip's value is the column's. */
+    asIs('Plan grade', 'grade'),
   ],
   TRADE: [
     ...POSITION,
@@ -334,6 +336,13 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     missed_at: 'when he marked it «از دست رفت» — a press on the card, never a field of the form (D-685)',
     hypo_outcome: 'what it would have done, read from the day\'s M1 bars — never a field (D-684)',
     hypo_at: 'the bar that decided it — never a field (D-684)',
+    // PLAN-3 (0051): what «ساخت #plan» derived — written once with the plan, said read-only in «قواعد اجرا», never a field.
+    plan_sources: 'what «ساخت #plan» derived, figure by figure — written once with the plan, never a field (D-838)',
+    invalidation_kind: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
+    invalidation_level_scaled: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
+    at_1r_action: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
+    leg2_condition: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
+    exit_by_minute: 'a built plan’s rule, derived and written once — shown read-only in «قواعد اجرا» (D-838)',
     /**
      * **Provenance, not content** — where the numbers came from and which MetaTrader object they were
      * read off (day 18, D-233, MT5 §11). Neither is a field: the day sync writes them with the card, and
@@ -353,6 +362,7 @@ const NOT_SHOWN: Partial<Record<CardKindId, Record<string, string>>> = {
     balance_at_plan_minor: 'the server-owned denominator (D-087); checked through the Risk figure',
     risk_input_mode: 'which risk box was typed last — display only, it has no box (§11)',
     from_plan_card_id: 'the link to the plan it answers; written by the dialog, never a field (D-104)',
+    grade: 'its plan’s grade, copied once when the two are linked — never a field, never sent (D-837)',
     /**
      * **Declared on day 21, when `#trade` became fillable from the opening deal** (D-284). Exempt for
      * exactly the reason the `#plan`'s is: the deal a trade was read off is provenance, not content, and

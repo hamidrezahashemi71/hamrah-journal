@@ -1,5 +1,7 @@
 import {
   AiRulesSchema,
+  PlanBuildRulesSchema,
+  type PlanBuildRules,
   DayRulesSchema,
   DEFAULT_GUARD_SETTINGS,
   ExecRulesSchema,
@@ -47,7 +49,9 @@ const PROP_RULE_COLUMNS = [
 const EXEC_RULE_COLUMNS = ['executor_enabled', 'stale_plans'] as const
 /** 0048 (AI-1A): «گفت‌وگو»'s model, daily budget and time gates. */
 const AI_RULE_COLUMNS = ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates'] as const
-const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS]
+/** 0051 (PLAN-3): the stop's ATR buffer by setup type, and K of «ورود دور از سطح پلن». */
+const PLAN_BUILD_RULE_COLUMNS = ['stop_atr_sp2l_hundredths', 'stop_atr_blsh_hundredths', 'stop_atr_trend_hundredths', 'entry_far_atr_hundredths'] as const
+const ALL_COLUMNS = [...THRESHOLD_COLUMNS, ...DAY_RULE_COLUMNS, ...PROP_RULE_COLUMNS, ...EXEC_RULE_COLUMNS, ...AI_RULE_COLUMNS, ...PLAN_BUILD_RULE_COLUMNS]
 const SETTINGS = ALL_COLUMNS.join(', ')
 const COLUMNS = `account_id, ${SETTINGS}, updated_at`
 
@@ -115,6 +119,12 @@ export function saveExecRules(db: Db, accountId: string, rules: ExecRules, updat
 /** «گفت‌وگو»'s save — the model, the day's budget and the time gates, and only them (0048, D-796). */
 export function saveAiRules(db: Db, accountId: string, rules: AiRules, updatedAt: string): GuardSettings {
   upsert(db, accountId, AI_RULE_COLUMNS, AiRulesSchema.parse(rules), updatedAt)
+  return getGuardSettings(db, accountId)
+}
+
+/** «قواعد پلن»'s save — the three stop buffers and K, and only them (0051, PLAN-3). */
+export function savePlanBuildRules(db: Db, accountId: string, rules: PlanBuildRules, updatedAt: string): GuardSettings {
+  upsert(db, accountId, PLAN_BUILD_RULE_COLUMNS, PlanBuildRulesSchema.parse(rules), updatedAt)
   return getGuardSettings(db, accountId)
 }
 

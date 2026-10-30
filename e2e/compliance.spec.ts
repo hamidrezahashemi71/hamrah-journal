@@ -102,7 +102,7 @@ for (const colorScheme of ['dark', 'light'] as const) {
 
     test('a plan with no target says the R:R was not checked, rather than looking like a pass', async ({ page }) => {
         await aPlan(page, HIS_RULES, `No target ${colorScheme}`)
-      // The form seeds a 2R target once there is a stop (Part 2 §11); a plan with no target is one he cleared.
+      // No target is ever offered from the stop (D-835): a plan with no target is one he left empty.
       await fill(page, 'Target', '')
 
       const unchecked = readout(page).getByText('No target, so no R:R to check.', { exact: true })
@@ -154,7 +154,9 @@ test.describe('in Farsi', () => {
     await pick(page, 'نماد', 'XAUUSD')
     await dialog(page).getByLabel('قیمت ورود', { exact: true }).fill('4400.00')
     await dialog(page).getByLabel('حد ضرر', { exact: true }).fill('4399.00')
-    await dialog(page).getByLabel('حد ضرر', { exact: true }).press('Tab')
+    // He types the target: none is offered from the stop (D-835).
+    await dialog(page).getByLabel('حد سود', { exact: true }).fill('4402.00')
+    await dialog(page).getByLabel('حد سود', { exact: true }).press('Tab')
     await expect(live).toContainText('2.00، برابر حداقل R:R شما (2.00).')
     await dialog(page).getByLabel('حد سود', { exact: true }).fill('')
     await dialog(page).getByLabel('حد سود', { exact: true }).press('Tab')

@@ -105,10 +105,11 @@ const apply = (): void => {
 const sorted = (list: readonly string[]): string[] => [...list].sort()
 
 describe('0050 on his journal', () => {
-  it('is the one after 0049, and the last', () => {
+  // «and the last» held until 0051 (PLAN-3) followed it; the order is what this migration's data fix depends on.
+  it('is the one after 0049', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0049_ai1c.sql')
-    expect(all.at(-1)).toBe(BASIS_ZERO_MIGRATION)
+    expect(all[all.indexOf(BASIS_ZERO_MIGRATION) - 1]).toBe('0049_ai1c.sql')
   })
 
   it('deletes exactly his rows measured on 0 and the day’s summary, with their pushes, sends and skips, and the leg sized on 0', () => {

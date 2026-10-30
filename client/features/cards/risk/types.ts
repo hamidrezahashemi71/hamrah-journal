@@ -35,28 +35,7 @@ export interface RiskDraft {
   /** The risk he *asked for*, in basis points: `100` is 1.00%. Stored (§10). */
   readonly riskPctBp: number
   readonly riskInputMode: RiskInputMode
-  /**
-   * **Whether the human has chosen the target himself. 2R is a seed, not an invariant.**
-   *
-   * §11's two rows contradict each other: the `stop` row says a stop edit recomputes the target to
-   * hold 2R, and the `target` row says a target edit means *"the human is choosing a different
-   * reward"*. Both cannot hold once he has moved the target and then nudges the stop. 11a
-   * implemented the `stop` row literally and flagged it (D-082); this is the ruling.
-   *
-   * **The target tracks 2R only until he types in it. After that the target is his** — moving the
-   * stop changes the displayed R:R, not the target. The card exists to record what he intended, and
-   * an app that silently rewrites a hand-chosen 3R target because he nudged a stop has destroyed
-   * the one thing the card is for.
-   *
-   * **It is form state and not a column, deliberately.** It describes this editing session, not the
-   * plan: it answers "has he touched the target *since this form opened*", and storing it would
-   * make a card carry a fact about how it was typed rather than what it says. It dies with the form.
-   *
-   * It opens `true` for a card that already has a target — see `draftFromCard`. The alternative is
-   * the exact defect above, one week later: reopening a saved 3R plan, nudging the stop, and
-   * watching the target he chose snap back to 2R.
-   */
-  readonly targetTouched: boolean
+
 }
 
 export interface RiskContext {

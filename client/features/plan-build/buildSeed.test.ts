@@ -1,0 +1,78 @@
+import { describe, expect, it } from 'vitest'
+
+import type { SizingStatus } from '../../../shared/live-guard/sizing-status.ts'
+import type { BudgetStatus, GuardStatus } from '../../../shared/live-guard/status.ts'
+import type { PackLevel, PlanBuildFacts } from '../../../shared/plan-build/facts.ts'
+import { DEFAULT_GUARD_SETTINGS } from '../../../shared/schemas/guard-settings.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import type { WeightInputs } from '../day-context/weightInputs.ts'
+import { buildPlanSeed, panelLots, type BuildInputs } from './buildSeed.ts'
+
+/**
+ * **A whole plan from one press** (PLAN-3 item 2, D-836, D-837): the seed carries every figure the pack or a named formula
+ * gives, the panel's lots at the grade's weight, the rule's grade, its derivation and its rules — and nothing Claude
+ * wrote but the side.
+ *
+ * Red-proofs, each against this file alone: `buildPlanSeed` sizing at weight 1.00 instead of the grade's; the rules
+ * built for TREND on a range day — each turned a case below red.
+ */
+const ACCOUNT = '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803'
+const GOLD = { account_id: ACCOUNT, symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 } as unknown as Instrument
+const PACK: PackLevel[] = [
+  { source: 'PREV_DAY_HIGH', n: null, level: 417_660, low: 416_900, high: 417_660 },
+  { source: 'SESSION_HIGH', n: null, level: 416_500, low: 415_800, high: 416_500 },
+]
+const FACTS: PlanBuildFacts = {
+  symbol: 'XAUUSD', price_scale: 100, direction: 'SHORT', atr_scaled: 150,
+  entry: { source: 'PREV_DAY_HIGH', scaled: 417_660, low: 416_900, high: 417_660 }, refused_figure: null, candidates: PACK,
+  proposal: { grade: 'A', why: 'روز رنج است.' }, trigger: 'کندل نزولی M5', analysis_card_id: '00000000-0000-4000-8000-0000000000a1',
+}
+const BUDGET: BudgetStatus = {
+  budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 },
+  lock: { state: 'waiting', trigger_minor: 200_000, level_minor: 100_000, secured: { state: 'known', secured_minor: 0 } },
+}
+const SIZING: SizingStatus = { per_trade_minor: 100_000, rr_min_hundredths: 200, max_adds: 2, pyramids: [], lock_stops: null, commissions: {} }
+const watching = { state: 'watching', account_id: ACCOUNT, budget: BUDGET, sizing: SIZING, prop: null } as unknown as GuardStatus
+const RANGE_DAY: WeightInputs = {
+  state: 'ready', settings: DEFAULT_GUARD_SETTINGS, newsActive: [], drawdownActive: false, newsLater: null,
+  calls: [{ id: '00000000-0000-4000-8000-0000000000c1', account_id: ACCOUNT, day: '2026-10-30', context: 'RANGE', note: null, set_at: '2026-10-30T09:00:00+03:30' }],
+} as unknown as WeightInputs
+const inputs = (more: Partial<BuildInputs> = {}): BuildInputs => ({
+  accountId: ACCOUNT, settings: { ...DEFAULT_GUARD_SETTINGS, allowed_to_minute: 1_170 }, weights: RANGE_DAY, guard: watching, instruments: [GOLD], ...more,
+})
+
+describe('buildPlanSeed', () => {
+  it('fills every blank: the level, the stop 1 ATR past it, the next level, the panel’s lots at B, the rule’s grade and the rules', () => {
+    const { seed } = buildPlanSeed(FACTS, 'SHORT', inputs(), 'trigger')
+    expect(seed).toMatchObject({
+      symbol: 'XAUUSD', direction: 'SHORT', entry_price_scaled: 417_660, stop_price_scaled: 417_810, target_price_scaled: 416_500,
+      // 1,000.00 allowed × B's 0.75 over a 1.50 stop, at 100.00 a lot per 1.00: floor(750 / 150) = 5.00 → 5.00 lot.
+      volume_lots_hundredths: 500,
+      grade: 'B', body: 'trigger', analysis_card_id: FACTS.analysis_card_id,
+      invalidation_kind: 'M5_CLOSE_BEYOND', invalidation_level_scaled: 417_660, at_1r_action: 'BREAKEVEN', leg2_condition: 'NONE', exit_by_minute: 1_170,
+    })
+    expect(seed.plan_sources).toMatchObject({ family: 'BLSH', atr_scaled: 150, lots_hundredths: 500, grade: { rule: 'B', reason: 'RANGE' }, proposal: FACTS.proposal })
+    expect(seed).not.toHaveProperty('risk_pct_bp') // the form works out what the lots risk
+  })
+
+  it('takes nothing of Claude’s but the side: a long through the same level is TREND with a measured move', () => {
+    const { seed } = buildPlanSeed(FACTS, 'LONG', inputs({ weights: { ...RANGE_DAY, calls: [] } as unknown as WeightInputs }), '')
+    expect(seed).toMatchObject({ stop_price_scaled: 417_510, target_price_scaled: 2 * 417_660 - 416_500, grade: null })
+  })
+
+  it('leaves the lots to the form when the guard does not watch this account', () => {
+    const { seed } = buildPlanSeed(FACTS, 'SHORT', inputs({ guard: null }), '')
+    expect(seed).not.toHaveProperty('volume_lots_hundredths')
+    expect(seed.plan_sources?.lots_hundredths).toBeNull()
+  })
+})
+
+describe('panelLots — the panel’s own answer, at the grade’s weight', () => {
+  const plan = { symbol: 'XAUUSD', direction: 'SHORT' as const, entryScaled: 417_660, stopScaled: 417_810, targetScaled: 416_500 }
+  it.each([['A', 666], ['B', 500], ['C', 333]] as const)('grade %s sizes %d hundredths', (grade, lots) => {
+    expect(panelLots(inputs(), { ...plan, grade })).toBe(lots)
+  })
+  it('sizes nothing for another account’s guard', () => {
+    expect(panelLots(inputs({ guard: { ...watching, account_id: '00000000-0000-4000-8000-000000000999' } as GuardStatus }), { ...plan, grade: 'A' })).toBeNull()
+  })
+})

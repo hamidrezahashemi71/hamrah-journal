@@ -1,7 +1,10 @@
 import type { PlanGateAnswer } from '../../../shared/executor/plan-gates.ts'
+import type { EntryFar } from '../../../shared/plan-build/entry-far.ts'
 import { formatMinor } from '../../../shared/money.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { DAY_MOOD_WORDS } from '../day-mood/locale/index.ts'
+import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
+import { entryFarText } from '../plan-build/sourceText.ts'
 import { GateLine } from '../sizing/GateLine.tsx'
 import { SURVIVE_WORDS } from '../survive/locale/index.ts'
 import { gateText } from './gateText.ts'
@@ -18,15 +21,22 @@ import styles from './PlanExecutor.module.css'
  *
  * **The setup lock last** (SURVIVE-1 §3, D-781): «ستاپ خارج از فهرست این حساب», a row beside S1–S6 and never one of
  * them — the send dialog does not read it, so it cannot make a plan unsendable (C7).
+ *
+ * **«ورود دور از سطح پلن» beside it** (PLAN-3 item 4, P3, D-838): an entry farther than K × ATR from the level a built
+ * plan stands on. A warning, never a gate — the executor's rows are untouched; the dialog shows it while «اصلاح» has
+ * this form open.
  */
-export function PlanGateRows({ answer, currency }: { answer: PlanGateAnswer | null; currency: string }) {
+export function PlanGateRows({ answer, currency, entryFar = null }: { answer: PlanGateAnswer | null; currency: string; entryFar?: EntryFar | null }) {
   const words = useWords(PLAN_EXECUTOR_WORDS)
   const survive = useWords(SURVIVE_WORDS)
+  const build = useWords(PLAN_BUILD_WORDS)
   const moods = useWords(DAY_MOOD_WORDS).names
-  if (answer === null) return null
+  if (answer === null && entryFar === null) return null
   const money = (minor: number): string => `${formatMinor(minor)} ${currency}`
-  const unjudged = answer.rows.slice(2).every((row) => row.reason.key === 'no-facts')
-  const shown = unjudged ? answer.rows.slice(0, 2) : answer.rows
+  const rows = answer?.rows ?? []
+  const unjudged = answer !== null && rows.slice(2).every((row) => row.reason.key === 'no-facts')
+  const shown = unjudged ? rows.slice(0, 2) : rows
+  const outside = answer?.setup_outside === true
   return (
     <div data-plan-gates>
       {shown.map((row) => (
@@ -34,9 +44,10 @@ export function PlanGateRows({ answer, currency }: { answer: PlanGateAnswer | nu
           {gateText(row.reason, words, money, (mood) => moods[mood as keyof typeof moods])}
         </GateLine>
       ))}
-      {answer.setup_outside && <GateLine mark="warn" gate={{ attribute: 'data-plan-gate', value: 'SETUP_LOCK' }}>{survive.mark('warn')}{survive.setupOutside}</GateLine>}
+      {outside && <GateLine mark="warn" gate={{ attribute: 'data-plan-gate', value: 'SETUP_LOCK' }}>{survive.mark('warn')}{survive.setupOutside}</GateLine>}
+      {entryFar !== null && <GateLine mark="warn" gate={{ attribute: 'data-plan-gate', value: 'ENTRY_FAR' }}>{survive.mark('warn')}{entryFarText(entryFar, build)}</GateLine>}
       {unjudged && <p className={styles.muted} data-plan-gates-unjudged>{words.planGates.notJudged}</p>}
-      {(answer.setup_outside || shown.some((row) => !row.pass)) && <p className={styles.muted} data-plan-gates-warn-only>{words.planGates.warnOnly}</p>}
+      {(outside || entryFar !== null || shown.some((row) => !row.pass)) && <p className={styles.muted} data-plan-gates-warn-only>{words.planGates.warnOnly}</p>}
     </div>
   )
 }

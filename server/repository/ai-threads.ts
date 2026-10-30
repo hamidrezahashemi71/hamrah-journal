@@ -130,6 +130,35 @@ export function markAiMessageSaved(db: Db, id: string, cardId: string): void {
   db.prepare('UPDATE ai_messages SET saved_card_id = ? WHERE id = ? AND saved_card_id IS NULL').run(cardId, id)
 }
 
+/** An answer of Claude's, the card it was saved as, and the question row before it (a morning card's names its symbol, D-807). */
+export interface AnswerToBuild {
+  readonly message_id: string
+  readonly card_id: string | null
+  readonly answer: string
+  readonly question: string | null
+}
+
+const ANSWER_SELECT = `SELECT m.id AS message_id, m.saved_card_id AS card_id, m.body AS answer, q.body AS question
+                         FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
+                         LEFT JOIN ai_messages q ON q.thread_id = m.thread_id AND q.seq = m.seq - 1 AND q.role = 'USER'
+                        WHERE t.account_id = ? AND m.role = 'AI'`
+
+/**
+ * **The answer «ساخت #plan» reads its scenario or zones from** (PLAN-3, D-839) — from the journal, never the page's
+ * copy. Null for another account's answer, his own question, or none.
+ */
+export function answerToBuild(db: Db, accountId: string, messageId: string): AnswerToBuild | null {
+  const row = db.prepare(`${ANSWER_SELECT} AND m.id = ?`).get(accountId, messageId) as AnswerToBuild | undefined
+  return row ?? null
+}
+
+/** The answers this account saved as these #analysis cards — which cards offer «ساخت #plan». One row per card. */
+export function answersSavedAs(db: Db, accountId: string, cardIds: readonly string[]): AnswerToBuild[] {
+  if (cardIds.length === 0) return []
+  return db.prepare(`${ANSWER_SELECT} AND m.saved_card_id IN (${cardIds.map(() => '?').join(', ')}) ORDER BY m.saved_card_id`)
+    .all(accountId, ...cardIds) as AnswerToBuild[]
+}
+
 /** Every thread as a backup holds it — ordered so two backups of one journal are byte-equal. */
 export function listAllAiThreads(db: Db): AiThread[] {
   const rows: unknown[] = db.prepare(`SELECT ${THREAD_COLUMNS} FROM ai_threads ORDER BY account_id, broker_day`).all()

@@ -8,6 +8,7 @@ import { DayRulesBlock } from '../day-rules/settings/DayRulesBlock.tsx'
 import { GuardRulesBlock } from '../live-guard/settings/GuardRulesBlock.tsx'
 import { LocalClockSection } from '../local-clock/LocalClockSection.tsx'
 import { ExecRulesBlock } from '../plan-executor/settings/ExecRulesBlock.tsx'
+import { PlanBuildRulesBlock } from '../plan-build/settings/PlanBuildRulesBlock.tsx'
 import { ExecutorTokenBlock } from '../plan-executor/settings/ExecutorTokenBlock.tsx'
 import { PropRulesBlock } from '../prop-rules/settings/PropRulesBlock.tsx'
 import { SessionNotesSection } from '../sessions/settings/SessionNotesSection.tsx'
@@ -35,6 +36,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'day-rules': { View: DayRulesBlock, perAccount: true },
   'prop-rules': { View: PropRulesBlock, perAccount: true },
   'exec-rules': { View: ExecRulesBlock, perAccount: true },
+  'plan-build-rules': { View: PlanBuildRulesBlock, perAccount: true },
   telegram: { View: TelegramSection, perAccount: false },
   'ai-key': { View: AiKeyBlock, perAccount: false },
   'executor-token': { View: ExecutorTokenBlock, perAccount: true },

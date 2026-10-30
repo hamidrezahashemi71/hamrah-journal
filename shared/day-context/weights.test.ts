@@ -1,36 +1,59 @@
 import { describe, expect, it } from 'vitest'
 
+import { gradeByRule } from '../plan-build/grade.ts'
 import { DEFAULT_GUARD_SETTINGS } from '../schemas/guard-settings.ts'
-import { composeWeightBp, ctxWeightBp, drawdownWeightBp, newsWeight, sizeWeight, weightedRiskBp } from './weights.ts'
+import { composeWeightBp, drawdownWeightBp, gradeWeightBp, newsNear, sizeWeight, weightedRiskBp } from './weights.ts'
 
-/** His v1 rule (CTX-1 item 3), hand-written: with 1.00 · range 0.75 · against 0.50 · near the news 0.50 · in drawdown 0.50. */
-describe('ctxWeightBp', () => {
+/**
+ * His weights (CTX-1 item 3), hand-written: with 1.00 · range 0.75 · against 0.50 · near the news 0.50 · in drawdown
+ * 0.50 — read since PLAN-3 through the grade, the four rows of his ruling of 2026-10-30 (D-837).
+ */
+const MINE = { ...DEFAULT_GUARD_SETTINGS, ctx_with_bp: 9_000, ctx_range_bp: 7_000, ctx_against_bp: 4_000, news_weight_bp: 6_000 }
+
+describe('gradeWeightBp — the four rows', () => {
   it.each([
-    { alignment: 'WITH', bp: 10_000 },
-    { alignment: 'RANGE', bp: 7_500 },
-    { alignment: 'AGAINST', bp: 5_000 },
-    { alignment: 'UNSET', bp: 10_000 },
-  ] as const)('$alignment weighs $bp bp by default', ({ alignment, bp }) => {
-    expect(ctxWeightBp(alignment, DEFAULT_GUARD_SETTINGS)).toBe(bp)
+    { alignment: 'WITH', news: 'none', grade: 'A', bp: 9_000 },
+    { alignment: 'RANGE', news: 'none', grade: 'B', bp: 7_000 },
+    { alignment: 'AGAINST', news: 'none', grade: 'C', bp: 4_000 }, // C-خلاف
+    { alignment: 'WITH', news: 'event', grade: 'C', bp: 6_000 }, // the rule's C for the news: C-خبر
+    { alignment: 'RANGE', news: 'event', grade: 'C', bp: 6_000 },
+    { alignment: 'UNSET', news: 'event', grade: 'C', bp: 6_000 },
+    { alignment: 'AGAINST', news: 'event', grade: 'C', bp: 4_000 }, // both: the smaller of the two
+    { alignment: 'UNSET', news: 'none', grade: null, bp: 10_000 }, // no context: 1.00, said
+    { alignment: 'UNSET', news: 'unknown', grade: null, bp: 10_000 },
+  ] as const)('the rule on $alignment, news $news: $grade weighs $bp', ({ alignment, news, grade, bp }) => {
+    const rule = gradeByRule(alignment, news)
+    expect(rule.rule).toBe(grade)
+    expect(gradeWeightBp(rule.rule, rule, MINE)).toBe(bp)
   })
 
-  it('reads his own weights, not the defaults', () => {
-    expect(ctxWeightBp('AGAINST', { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 3_000 })).toBe(3_000)
+  it('weighs a grade he chose by its own row — and a C he chose as «خلاف», never as the news', () => {
+    const news = gradeByRule('WITH', 'event') // the rule says C for the news
+    expect(gradeWeightBp('A', news, MINE)).toBe(9_000)
+    expect(gradeWeightBp('B', news, MINE)).toBe(7_000)
+    const range = gradeByRule('RANGE', 'none')
+    expect(gradeWeightBp('C', range, MINE)).toBe(4_000)
+    expect(gradeWeightBp('C', gradeByRule('UNSET', 'none'), MINE)).toBe(4_000)
+  })
+
+  it('takes the smaller row when the context is against AND a release is near, whichever it is', () => {
+    const both = gradeByRule('AGAINST', 'event')
+    expect(both).toEqual({ rule: 'C', reason: 'AGAINST_NEWS' })
+    expect(gradeWeightBp('C', both, { ...MINE, ctx_against_bp: 7_000, news_weight_bp: 3_000 })).toBe(3_000)
+    expect(gradeWeightBp('C', both, { ...MINE, ctx_against_bp: 2_000, news_weight_bp: 3_000 })).toBe(2_000)
   })
 })
 
-describe('newsWeight', () => {
-  it('halves XAUUSD with a USD release in the window', () => {
-    expect(newsWeight('XAUUSD', ['USD'], DEFAULT_GUARD_SETTINGS)).toEqual({ state: 'event', bp: 5_000, currencies: ['USD'] })
+describe('newsNear', () => {
+  it('names the symbol’s own currencies with a release in the window', () => {
+    expect(newsNear('XAUUSD', ['USD'])).toEqual({ state: 'event', currencies: ['USD'] })
+    expect(newsNear('EURUSD', ['EUR', 'GBP'])).toEqual({ state: 'event', currencies: ['EUR'] })
   })
-  it('names only the symbol\'s own currencies', () => {
-    expect(newsWeight('EURUSD', ['EUR', 'GBP'], DEFAULT_GUARD_SETTINGS)).toEqual({ state: 'event', bp: 5_000, currencies: ['EUR'] })
+  it('is none when the releases are on currencies the symbol does not have', () => {
+    expect(newsNear('XAUUSD', ['EUR'])).toEqual({ state: 'none' })
   })
-  it('is 1.00 when the releases are on currencies the symbol does not have', () => {
-    expect(newsWeight('XAUUSD', ['EUR'], DEFAULT_GUARD_SETTINGS)).toEqual({ state: 'none', bp: 10_000 })
-  })
-  it('is 1.00 and «نامعلوم» when the calendar is unknown (owner\'s ruling)', () => {
-    expect(newsWeight('XAUUSD', null, DEFAULT_GUARD_SETTINGS)).toEqual({ state: 'unknown', bp: 10_000 })
+  it('is unknown when the calendar is (owner’s ruling)', () => {
+    expect(newsNear('XAUUSD', null)).toEqual({ state: 'unknown' })
   })
 })
 
@@ -43,10 +66,8 @@ describe('drawdownWeightBp — rule 15c reused', () => {
 
 describe('composeWeightBp', () => {
   it.each([
-    { factors: [10_000, 10_000, 10_000], w: 10_000 },
-    { factors: [5_000, 5_000, 10_000], w: 2_500 }, // against, near the news
-    { factors: [7_500, 5_000, 5_000], w: 1_875 }, // range, news, drawdown: 0.75 × 0.5 × 0.5
-    { factors: [7_500, 5_000], w: 3_750 },
+    { factors: [10_000, 10_000], w: 10_000 },
+    { factors: [7_500, 5_000], w: 3_750 }, // B in a drawdown
     { factors: [3_333, 3_333], w: 1_110 }, // 3333 → 1110.8889, floored
     { factors: [], w: 10_000 },
   ])('$factors → $w', ({ factors, w }) => {
@@ -71,13 +92,16 @@ describe('weightedRiskBp — «ریسک پایه 1.00%» → «ریسک وزنی
  */
 describe('sizeWeight', () => {
   const base = { symbol: 'XAUUSD', settings: DEFAULT_GUARD_SETTINGS, newsActive: [] as string[], drawdownActive: false }
-  it('is 1.00 with the context, no news, no drawdown', () => {
-    expect(sizeWeight({ ...base, alignment: 'WITH', drawdown: 'here' }).applied_bp).toBe(10_000)
+  it('is A and 1.00 with the context, no news, no drawdown', () => {
+    const w = sizeWeight({ ...base, alignment: 'WITH', drawdown: 'here' })
+    expect([w.grade, w.applied_bp]).toEqual(['A', 10_000])
   })
-  it('is 0.25 against the context near USD news (0.50 × 0.50)', () => {
-    expect(sizeWeight({ ...base, alignment: 'AGAINST', newsActive: ['USD'], drawdown: 'here' }).applied_bp).toBe(2_500)
+  it('is C and 0.50 against the context near USD news — the news counted once, through the grade (D-837)', () => {
+    const w = sizeWeight({ ...base, alignment: 'AGAINST', newsActive: ['USD'], drawdown: 'here' })
+    expect(w.rule).toEqual({ rule: 'C', reason: 'AGAINST_NEWS' })
+    expect(w.applied_bp).toBe(5_000)
   })
-  it('applies the drawdown in the calculator: range × drawdown = 0.375', () => {
+  it('applies the drawdown in the calculator: B × drawdown = 0.375', () => {
     const w = sizeWeight({ ...base, alignment: 'RANGE', drawdownActive: true, drawdown: 'here' })
     expect(w.drawdown).toEqual({ state: 'on', bp: 5_000 })
     expect(w.applied_bp).toBe(3_750)
@@ -87,8 +111,19 @@ describe('sizeWeight', () => {
     expect(w.drawdown).toEqual({ state: 'inside', bp: 5_000 })
     expect(w.applied_bp).toBe(7_500)
   })
+  it('weighs a cleared grade as the rule’s, never 1.00 (data-integrity-reviewer)', () => {
+    const w = sizeWeight({ ...base, alignment: 'AGAINST', newsActive: ['USD'], drawdown: 'in-limit', grade: null })
+    expect([w.grade, w.applied_bp]).toEqual(['C', 5_000])
+  })
+    it('weighs his grade when he chose one — the plan form’s path', () => {
+    const w = sizeWeight({ ...base, alignment: 'RANGE', drawdown: 'in-limit', grade: 'A' })
+    expect([w.rule.rule, w.grade, w.applied_bp]).toEqual(['B', 'A', 10_000])
+  })
   it('says unknown, and weighs 1.00, when the guard has not read the news or the drawdown', () => {
     const w = sizeWeight({ ...base, alignment: 'UNSET', newsActive: null, drawdownActive: null, drawdown: 'here' })
-    expect(w).toEqual({ alignment: 'UNSET', ctx_bp: 10_000, news: { state: 'unknown', bp: 10_000 }, drawdown: { state: 'unknown', bp: 10_000 }, applied_bp: 10_000 })
+    expect(w).toEqual({
+      alignment: 'UNSET', news: { state: 'unknown' }, rule: { rule: null, reason: 'UNSET' }, grade: null, grade_bp: 10_000,
+      drawdown: { state: 'unknown', bp: 10_000 }, applied_bp: 10_000,
+    })
   })
 })

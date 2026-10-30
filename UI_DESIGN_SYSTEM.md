@@ -289,6 +289,17 @@ Source: `client/features/terminal/checklist/NoInstrument.tsx`
   review) each say the same line. Claimed only when the cause is known — never while its read loads or after it failed.
 - Today it has one cause: **no instrument on the account**. Don't: a fifth way of saying it; a line with two buttons.
 
+### Source label and «قواعد اجرا» (PLAN-3)
+Source: `client/features/plan-build/PlanBuildParts.tsx`, `client/features/plan-build/sourceText.ts`
+- Every figure «ساخت #plan» prefills carries its source under its box (P2): «از سقف دیروز», «لبهٔ ناحیه + ATR×1.00
+  (BLSH)», «سطح بعدی: …», «پنل», «قاعده: رنج». A figure that differs from its derivation reads «دستی» in the caution
+  ink — compared, never flagged (D-838). Text only: nothing focusable between the prices, so Tab runs entry → stop →
+  target → size (S3); «قیمت لحظه‌ای» sits above the three.
+- «قواعد اجرا» is read-only and one shared block — the plan form, the plan card, the send dialog; a plan with no rule
+  shows none. Its 1R line is the card's own entry and stop. An entry far from its level is a ⚠ row beside the plan
+  gates (`ENTRY_FAR`), never one of them (P3).
+- Don't: a source only in a tooltip; a label on an empty box; a plan figure with neither a source nor «دستی».
+
 ---
 
 ## 5. Specified, not built

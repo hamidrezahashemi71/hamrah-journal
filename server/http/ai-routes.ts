@@ -14,6 +14,7 @@ import { NO_BARS } from '../terminal/bars-source.ts'
 import { aiToday, createAiAsker, keyStatusOf, type AiDeps } from '../ai/service.ts'
 import { latestRevisionId } from '../repository/card-revisions.ts'
 import { getAccount } from '../repository/accounts.ts'
+import { PLAN_BUILD_PATH, planBuildRoutes } from './plan-build.ts'
 import { setRevisionHeader } from './revision-header.ts'
 
 /**
@@ -90,6 +91,9 @@ export function aiRoutes(deps: AiDeps) {
       setRevisionHeader(c, latestRevisionId(deps.db, saved.card.id))
       return c.json(saved.card, 201)
     })
+
+    /** «ساخت #plan» on a saved answer (PLAN-3): the bar pack's facts a whole plan is derived from — read, never written. */
+    .route(PLAN_BUILD_PATH, planBuildRoutes(shared.bars, deps.db, deps.now))
 
     /** Settings → «حساب»: whether a key is set, its last four, the day it expires and the days left — never the key. */
     .get('/key', (c) => c.json(keyStatusOf(deps.keys, localDay(deps.now()))))

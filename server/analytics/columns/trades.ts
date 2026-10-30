@@ -44,4 +44,5 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'context_in_force', unit: 'UP, DOWN or RANGE', source: 'contextAt (shared/day-context/alignment.ts): his latest day-context call at or before the fill, on the journal day', origin: 'derived', nullMeans: 'no call made before the fill' },
   { name: 'pyramid_id', unit: 'DEAL:<ticket> of leg 1', source: 'cards.pyramid_id', origin: 'frozen', nullMeans: 'not a pyramid leg' },
   { name: 'leg_index', unit: UNIT.count, source: 'cards.leg_index, 1 for the first leg', origin: 'frozen', nullMeans: 'not a pyramid leg' },
+  { name: 'grade', unit: 'A, B or C (D-837)', source: 'cards.grade — its plan’s, copied once when the two were linked (D-837)', origin: 'frozen', nullMeans: 'no graded plan' },
 ]

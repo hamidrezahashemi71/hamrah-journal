@@ -1,12 +1,10 @@
 import { EVENING_MARK } from '../../../shared/ai/evening.ts'
 import { AI_KEY_WARN_DAYS } from '../../../shared/ai/key.ts'
-import { morningSymbolOf, type MorningZone } from '../../../shared/ai/morning.ts'
-import { parseScenario, scenarioSeedOf, withoutScenarioBlock, type Scenario } from '../../../shared/ai/scenario.ts'
-import { decimalProblem, parsePriceToScaled } from '../../../shared/price.ts'
+import { morningSymbolOf } from '../../../shared/ai/morning.ts'
+import { parseScenario, withoutScenarioBlock, type Scenario } from '../../../shared/ai/scenario.ts'
 import type { AiRefusal, AiToday, EveningRefusal, MorningRefusal } from '../../../shared/ai/wire.ts'
 import type { AiGate, AiMessage } from '../../../shared/schemas/ai-thread.ts'
 import type { ReadableStorage, WritableStorage } from '../../app/language.ts'
-import type { CardSeed } from '../cards/kinds/types.ts'
 import type AiChatWordsOf from './locale/en.ts'
 
 type AiChatWords = typeof AiChatWordsOf
@@ -53,52 +51,12 @@ export function answerOf(message: Pick<AiMessage, 'body'>): { readonly text: str
 }
 
 /**
- * «ساخت #plan»'s starting values: the scenario's symbol, side and three prices at the instrument's scale, its trigger
- * and invalidation as the plan's text, and the analysis it was saved as when it was. Null — and no button — when the
- * symbol is not one this account defines, or a price does not read at its scale (`scenarioSeedOf`).
- */
-export function planSeedOf(
-  scenario: Scenario,
-  priceScaleOf: (symbol: string) => number | null,
-  analysisCardId: string | null,
-  labels: { readonly trigger: string; readonly invalidation: string },
-): CardSeed | null {
-  const scale = priceScaleOf(scenario.symbol)
-  const seed = scale === null ? null : scenarioSeedOf(scenario, scale)
-  if (seed === null) return null
-  return {
-    symbol: seed.symbol,
-    direction: seed.direction,
-    entry_price_scaled: seed.entry_price_scaled,
-    stop_price_scaled: seed.stop_price_scaled,
-    target_price_scaled: seed.target_price_scaled,
-    body: `${labels.trigger}: ${seed.trigger}\n${labels.invalidation}: ${seed.invalidation}`,
-    ...(analysisCardId === null ? {} : { analysis_card_id: analysisCardId }),
-  }
-}
-
-/**
  * **The symbol of a morning answer** (AI-1B, D-807): the answer that follows the morning card's question row names the
  * question's symbol. Null for every other answer — those are drawn as AI-1A's.
  */
 export function morningSymbolBefore(thread: readonly Pick<AiMessage, 'role' | 'body'>[], index: number): string | null {
   const question = thread[index - 1]
   return thread[index]?.role === 'AI' && question?.role === 'USER' ? morningSymbolOf(question.body) : null
-}
-
-/**
- * «ساخت #plan» from a morning zone (owner's ruling 2026-10-28): the symbol, the zone's level as the entry — side, stop
- * and target left empty, his to decide — the zone named in the plan's text, and the analysis the card was saved as.
- * Null, and no button, when the level does not read at the instrument's scale.
- */
-export function zoneSeedOf(zone: MorningZone, symbol: string, priceScale: number, analysisCardId: string | null, sourceLabel: string): CardSeed | null {
-  if (decimalProblem(zone.level, priceScale) !== null) return null
-  return {
-    symbol,
-    entry_price_scaled: parsePriceToScaled(zone.level, priceScale),
-    body: `${sourceLabel}: ${zone.level} (${zone.low}–${zone.high})`,
-    ...(analysisCardId === null ? {} : { analysis_card_id: analysisCardId }),
-  }
 }
 
 /** The box's one line when a morning card was not made: AI-1A's words for the gate's reasons, the card's own for the rest. */

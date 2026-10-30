@@ -19,6 +19,7 @@ const PACK: MorningPack = {
     { source: 'TESTED_HIGH', n: 3, level: 406_225, low: 406_215, high: 406_225 },
   ],
   prices: new Set([406_225, 406_005, 406_215, 406_015]),
+  atrScaled: null,
 }
 
 const HIGH = { source: 'PREV_DAY_HIGH', level: '4062.25', low: '4062.15', high: '4062.25' }

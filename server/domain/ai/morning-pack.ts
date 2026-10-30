@@ -54,6 +54,8 @@ export interface MorningPack {
   readonly candidates: readonly Candidate[]
   /** Every price the pack prints, scaled — what the card's figures are checked against. */
   readonly prices: ReadonlySet<number>
+  /** ATR(14, M5) of the same read (PLAN-3) — no price, so not in `prices`; the morning card does not print it. */
+  readonly atrScaled: number | null
 }
 
 /** The bars of width `size` that have CLOSED by `nowBroker`, oldest first. A forming bar is never returned (R4). */
@@ -68,6 +70,24 @@ export function closedBars(m1: readonly M1Bar[], size: number, nowBroker: number
       : { high: Math.max(was.high, minute.high_scaled), low: Math.min(was.low, minute.low_scaled) })
   }
   return [...byStart.entries()].sort(([a], [b]) => a - b).map(([start, range]) => ({ start, ...range }))
+}
+
+/** M5, in seconds, and the bars ATR is the mean of (PLAN-3, D-836). */
+export const M5_SECONDS = 300
+export const ATR_BARS = 14
+
+/**
+ * **ATR(14, M5): the mean high − low of the last 14 CLOSED M5 bars** (PLAN-3, D-836), integer, floored — the scale a
+ * built plan's stop buffer and «ورود دور از سطح پلن» are multiples of (R3). The wire carries no close (D-474), so a
+ * bar's true range is its high − low: the gap from the previous close is not in it, which on a continuous M5 feed is
+ * the smaller part. Built from the M1 read here, as H1 and D1 are; a forming bar is never in it (R4). Null with fewer
+ * than 14 closed bars, or a flat run that measures nothing.
+ */
+export function atrM5(m1: readonly M1Bar[], nowBroker: number): number | null {
+  const bars = closedBars(m1, M5_SECONDS, nowBroker).slice(-ATR_BARS)
+  if (bars.length < ATR_BARS) return null
+  const mean = Math.floor(bars.reduce((sum, bar) => sum + (bar.high - bar.low), 0) / ATR_BARS)
+  return mean > 0 ? mean : null
 }
 
 /** The mean range of the last 14 closed D1 bars, integer — the scale a tested level's tolerance is a share of (R3). */
@@ -135,7 +155,7 @@ export function buildMorningPack(input: { readonly symbol: string; readonly pric
   const prices = new Set<number>()
   for (const bar of [...d1, ...h1]) prices.add(bar.high).add(bar.low)
   for (const candidate of candidates) prices.add(candidate.level).add(candidate.low).add(candidate.high)
-  return { symbol: input.symbol, priceScale: input.priceScale, nowBroker: input.nowBroker, d1, h1, candidates, prices }
+  return { symbol: input.symbol, priceScale: input.priceScale, nowBroker: input.nowBroker, d1, h1, candidates, prices, atrScaled: atrM5(input.m1, input.nowBroker) }
 }
 
 /** The pack as Claude reads it: plain lines, prices at the instrument's scale, the broker's clock named as such. */

@@ -1,0 +1,89 @@
+import { alignmentOf, currentContext } from '../../../shared/day-context/alignment.ts'
+import { newsNear } from '../../../shared/day-context/weights.ts'
+import { definitionFor } from '../../../shared/instrument-definition.ts'
+import type { GuardStatus } from '../../../shared/live-guard/status.ts'
+import { derivePlan, familyOf, type Derivation } from '../../../shared/plan-build/derive.ts'
+import type { PlanBuildFacts } from '../../../shared/plan-build/facts.ts'
+import { gradeByRule } from '../../../shared/plan-build/grade.ts'
+import { rulesOf } from '../../../shared/plan-build/rules.ts'
+import { planSourcesOf } from '../../../shared/plan-build/sources.ts'
+import type { Grade } from '../../../shared/schemas/grade.ts'
+import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import type { SetupFamily } from '../../../shared/schemas/plan-sources.ts'
+import type { CardSeed } from '../cards/kinds/types.ts'
+import { weightFor, type WeightInputs } from '../day-context/weightInputs.ts'
+import { sizingAnswer } from '../sizing/sizingAnswer.ts'
+
+/**
+ * **A whole #plan from one press** (PLAN-3 item 2, D-836, D-837). Pure: the server's facts, the side, and what the
+ * sizing panel reads — out comes the plan form's seed, every figure the pack's or a named formula's, each one's source
+ * kept in `plan_sources`. Nothing is saved: the owner's Ctrl+Enter is the save (the brief's out-of-scope).
+ *
+ *   entry, stop, target    `derivePlan` — the named level, structure ∓ k × ATR, the next level or a measured move
+ *   lots                   the sizing panel's own answer (`sizingAnswer`), weighted by the grade — «پنل»
+ *   grade                  the rule's, from the day's context and the news — the size's one source
+ *   rules                  by setup type (`rulesOf`), out by R7's end
+ */
+export interface BuildInputs {
+  readonly accountId: string
+  readonly settings: GuardSettings
+  readonly weights: WeightInputs
+  /** The guard's last status — the panel sizes only while it watches this account. */
+  readonly guard: GuardStatus | null
+  readonly instruments: readonly Instrument[]
+}
+
+const K_BY_FAMILY = { SP2L: 'stop_atr_sp2l_hundredths', BLSH: 'stop_atr_blsh_hundredths', TREND: 'stop_atr_trend_hundredths' } as const satisfies Record<SetupFamily, keyof GuardSettings>
+
+export const kFor = (family: SetupFamily, settings: GuardSettings): number => settings[K_BY_FAMILY[family]]
+
+/** The panel's lots for this position at this grade — null while the guard does not watch the account, or it sizes nothing. */
+export function panelLots(inputs: BuildInputs, plan: {
+  readonly symbol: string
+  readonly direction: 'LONG' | 'SHORT'
+  readonly entryScaled: number | null
+  readonly stopScaled: number | null
+  readonly targetScaled: number | null
+  readonly grade: Grade | null
+}): number | null {
+  const guard = inputs.guard
+  if (guard === null || guard.state !== 'watching' || guard.account_id !== inputs.accountId || guard.sizing === null) return null
+  const weight = weightFor(inputs.weights, { direction: plan.direction, symbol: plan.symbol, drawdown: 'in-limit', grade: plan.grade })
+  const answer = sizingAnswer({
+    budget: guard.budget, sizing: guard.sizing, prop: guard.prop, propDrawdown: guard.prop_drawdown ?? null,
+    symbol: plan.symbol, direction: plan.direction, instrument: definitionFor(inputs.instruments, plan.symbol),
+    entryScaled: plan.entryScaled, stopScaled: plan.stopScaled, targetScaled: plan.targetScaled,
+    fixedExitPlan: false, setupRrMinHundredths: null, weightBp: weight?.applied_bp ?? null,
+  })
+  return answer.size.state === 'sized' ? answer.size.volume_lots_hundredths : null
+}
+
+export interface Built {
+  readonly seed: CardSeed
+  readonly derivation: Derivation
+}
+
+export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT', inputs: BuildInputs, body: string): Built {
+  const calls = inputs.weights.state === 'ready' ? inputs.weights.calls : []
+  const alignment = alignmentOf(direction, currentContext(calls)?.context ?? null)
+  const news = inputs.weights.state === 'ready' ? newsNear(facts.symbol, inputs.weights.newsActive).state : 'unknown'
+  const rule = gradeByRule(alignment, news)
+  const family = familyOf(null, alignment)
+  const derivation = derivePlan(facts, { direction, kHundredths: kFor(family, inputs.settings) })
+  const entry = derivation.level?.scaled ?? null
+  const stop = derivation.stop?.scaled ?? null
+  const target = derivation.target?.scaled ?? null
+  const lots = panelLots(inputs, { symbol: facts.symbol, direction, entryScaled: entry, stopScaled: stop, targetScaled: target, grade: rule.rule })
+  const sources = planSourcesOf(derivation, { symbol: facts.symbol, direction, family, atr_scaled: facts.atr_scaled, lots_hundredths: lots, rule, proposal: facts.proposal })
+  return {
+    derivation,
+    seed: {
+      symbol: facts.symbol, direction, entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target,
+      // The panel's lots, and no percentage: the form works out what they risk (`openingDraft`'s volume replay).
+      ...(lots === null ? {} : { volume_lots_hundredths: lots }),
+      body, analysis_card_id: facts.analysis_card_id, grade: rule.rule, plan_sources: sources,
+      ...rulesOf(family, derivation.structure_scaled, inputs.settings.allowed_to_minute),
+    },
+  }
+}

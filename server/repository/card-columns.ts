@@ -76,18 +76,26 @@ export const COLUMN_NAMES = [
   'missed_at',
   'hypo_outcome',
   'hypo_at',
+  'grade', // 0051
+  'plan_sources',
+  'invalidation_kind',
+  'invalidation_level_scaled',
+  'at_1r_action',
+  'leg2_condition',
+  'exit_by_minute',
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')
 
 /**
- * **The two columns SQLite holds as JSON text** (0023): an object and an array on the card, a string in the table.
+ * **The columns SQLite holds as JSON text** (0023, and a built plan's derivation, 0051): objects and an array on the
+ * card, a string in the table.
  * Every read of a `cards` row goes through `cardOfRow` and both writes of a whole row through `rowOfCard`, so the
  * text never leaves this layer and a card never reaches the driver holding something it cannot bind.
  *
  * Text that is not JSON is handed on as it is, for `CardSchema` to refuse by name — never swallowed into a null.
  */
-const JSON_COLUMNS = ['checklist_answers', 'mistake_tags'] as const
+const JSON_COLUMNS = ['checklist_answers', 'mistake_tags', 'plan_sources'] as const
 
 function decoded(value: unknown): unknown {
   if (typeof value !== 'string') return value

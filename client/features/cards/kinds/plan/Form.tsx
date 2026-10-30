@@ -34,6 +34,8 @@ import { alternativeToSend, extraColumns, extrasDraft, extrasFromDraft, openingE
 import { LiveEntry } from './LiveEntry.tsx'
 import { PlanExtrasFields } from './PlanExtrasFields.tsx'
 import { PlanRiskNote, PlanRrNote } from './PlanRuleNotes.tsx'
+import { PlanBuildFields, priceNotesOf, SourceLabel, useNamer } from '../../../plan-build/PlanBuildParts.tsx'
+import { usePlanBuildForm } from '../../../plan-build/usePlanBuildForm.ts'
 
 /**
  * The commitment: what he intends to do, written before he does it.
@@ -72,7 +74,7 @@ export function PlanForm({
   onSubmit,
   onCancel,
 }: CardFormProps) {
-  const [body, setBody] = useState(card?.body ?? '')
+  const [body, setBody] = useState(card?.body ?? seed?.body ?? '')
   // Nothing is recorded *as* a plan today, but a seed means the same thing on any form that has the
   // fields for it — honouring it here costs a line and keeps the two forms symmetrical (§10).
   const openingTimeframe = (card ?? seed)?.timeframe ?? null
@@ -90,6 +92,10 @@ export function PlanForm({
   const checks = checksOf(position, thresholds)
   // S1–S6 of the plan as it stands, live (PLAN-2 item 3, D-765) — read by the rows and the notes, never by the save (D-769).
   const { accountId } = useCardFormSupply()
+  // PLAN-3 (D-837, D-838): the grade, each figure's source, the entry-far row, and what «ساخت #plan» derived.
+  const built = usePlanBuildForm({ card, seed, position, accountId, instruments })
+  const [builtBaseline] = useState(built.draftValues)
+  const namer = useNamer()
   const gates = usePlanGates(planDraftOf({
     accountId, cardId: card?.id, day, symbol: position.symbol, direction: position.direction, draft: position.draft,
     setupId: extraColumns(extras).setup_id,
@@ -114,7 +120,7 @@ export function PlanForm({
       return null
     }
 
-    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras) }
+    const payload = { body, timeframe, ...positionPayload(position), ...extraColumns(extras), ...built.columns(extraColumns(extras).entry_type) }
     const found = fieldErrors(definition.schema, payload)
     setErrors(found)
     return Object.keys(found).length === 0 ? payload : null
@@ -140,18 +146,20 @@ export function PlanForm({
       })}
       onCancel={onCancel}
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras) }}
+      draftValues={{ body, timeframe: timeframe ?? '', ...position.draftValues, ...extrasDraft(extras), ...built.draftValues }}
       baselineValues={{
-        body: card?.body ?? '',
+        body: card?.body ?? seed?.body ?? '',
         timeframe: openingTimeframe ?? '',
         ...position.baselineValues,
         ...extrasDraft(openingOfExtras),
+        ...builtBaseline,
       }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         position.restoreFromDraft(values)
         setExtras(extrasFromDraft(values))
+        built.restore(values)
       }}
     >
       {/* "Notes" rather than `BodyField`'s default "Entry" — this form has a price field by that
@@ -166,7 +174,7 @@ export function PlanForm({
       />
 
       <PositionFields
-        position={position} errors={errors} focus={focus}
+        position={position} errors={errors} focus={focus} priceNotes={priceNotesOf(built.labels, namer)}
         entryAside={<LiveEntry accountId={accountId} symbol={position.symbol} direction={position.direction} entryText={position.texts.entry} place={position.placeEntry} />}
       >
         <TimeframeField
@@ -208,6 +216,7 @@ export function PlanForm({
                 : {})}
             />
           </RiskRow>
+          <SourceLabel source={built.labels?.lots ?? null} namer={namer} />
           <RiskReadout
             derived={position.derived}
             lots={position.draft.volumeLotsHundredths}
@@ -226,10 +235,11 @@ export function PlanForm({
             instruments={position.instruments}
             balanceMinor={balanceMinor}
           />
-          <PlanGateRows answer={gates} currency={currency} />
+          <PlanGateRows answer={gates} currency={currency} entryFar={built.entryFar} />
         </RiskGroup>
       )}
       <PlanExtrasFields cardId={card?.id} day={day} definition={definition} extras={extras} errors={errors} onChange={setExtras} />
+      <PlanBuildFields built={built} direction={position.direction} entryScaled={position.draft.entryScaled} stopScaled={position.draft.stopScaled} entryType={extraColumns(extras).entry_type} priceScale={position.instrument?.price_scale ?? null} />
       {/* Today's loss so far, before the next trade is planned (D-205) — on a new plan only, and only for today. */}
       {card === undefined && <DayLimitNote check={exposure?.todayLimit ?? null} day={day} today={localDay()} />}
       {position.instruments.length > 0 && !position.balanceKnown && <NoBalance />}

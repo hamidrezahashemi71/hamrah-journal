@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { createCard } from '../repository/cards.ts'
+import { insertCardBefore0051 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCardOfKind } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -53,7 +54,7 @@ const REMINDER = `id, card_id, due_at, repeat, channel_browser, channel_telegram
 /** A note with one reminder in each shape the pass leaves: snoozed and sent, fired late and failed, done. */
 function remindersAt0046(db: Db): void {
   const account = createAccount(db, makeAccount())
-  const notes = [1, 2, 3].map((n) => createCard(db, makeCardOfKind(account.id, CARD_KINDS.NOTE, { body: `note ${String(n)}` }), 'as-recorded'))
+  const notes = [1, 2, 3].map((n) => insertCardBefore0051(db, makeCardOfKind(account.id, CARD_KINDS.NOTE, { body: `note ${String(n)}` })))
   const insert = db.prepare(`INSERT INTO reminders (${REMINDER}) VALUES (?, ?, ?, 'daily', 1, 1, ?, ?, ?, ?, ?, ?, NULL, ?, ?)`)
   insert.run('00000000-0000-4000-8000-0000000000a1', notes[0]?.id, INSTANT, 'snoozed', '2026-09-10T08:10:00+03:30', INSTANT, 0, 'sent', 1, INSTANT, INSTANT)
   insert.run('00000000-0000-4000-8000-0000000000a2', notes[1]?.id, INSTANT, 'fired', null, INSTANT, 1, 'failed', 2, INSTANT, INSTANT)

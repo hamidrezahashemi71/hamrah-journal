@@ -63,7 +63,10 @@ function fillBlanksNow(db: Db, fill: BlankFill, updatedAt: string, written: Writ
   // One revision for the fill, and the plan's setup joins it (FIELD-1E, D-602): the link and its carry-over are one write.
   const revision = appendRevision(db, { card: filled, written, at: updatedAt, before: current })
   // Only the write that sets the link carries the plan's setup with it: a card linked before keeps what it had.
-  if (blanks.some(([column]) => column === 'from_plan_card_id')) inheritPlanSetup(db, fill.card_id, updatedAt, { by: written.by, join: revision })
+  if (blanks.some(([column]) => column === 'from_plan_card_id')) {
+    inheritPlanSetup(db, fill.card_id, updatedAt, { by: written.by, join: revision })
+    inheritPlanGrade(db, fill.card_id, updatedAt, { by: written.by, join: revision }) // PLAN-3 (D-837)
+  }
   return getCard(db, fill.card_id) ?? filled
 }
 
@@ -104,6 +107,31 @@ function inheritPlanSetupNow(db: Db, tradeId: string, updatedAt: string, written
   // Joins the revision of the write that set the link, when the caller names it (`fillBlanks`, a sync's creation).
   if (before !== null && after !== null) appendRevision(db, { card: after, written, at: updatedAt, before })
   return info.changes === 1
+}
+
+/**
+ * **A trade just linked to a plan takes the plan's grade — into a blank, once** (PLAN-3, D-837): so STATS-1's "are my
+ * A's better than my C's?" reads the grade the plan had when it was acted on, never one changed after the outcome was
+ * known. Every leg takes its own plan's (a grade is the plan's, not the pyramid's); a plan with no grade gives none.
+ * Called by the writes that set the link — `fillBlanks`, a card the sync creates linked, and «ثبت معامله»'s create —
+ * in their transaction, joining their revision. Returns whether the trade took one.
+ */
+export function inheritPlanGrade(db: Db, tradeId: string, updatedAt: string, written: WrittenBy): boolean {
+  return db.transaction(() => {
+    const before = getCard(db, tradeId)
+    const info = db
+      .prepare(
+        `UPDATE cards AS trade SET grade = plan.grade, updated_at = ?
+           FROM cards AS plan
+          WHERE trade.id = ? AND trade.grade IS NULL AND plan.id = trade.from_plan_card_id
+            AND plan.account_id = trade.account_id AND plan.grade IS NOT NULL
+            AND ${visible('live', 'trade')} AND ${visible('live', 'plan')}`,
+      )
+      .run(updatedAt, tradeId)
+    const after = info.changes === 1 ? getCard(db, tradeId) : null
+    if (before !== null && after !== null) appendRevision(db, { card: after, written, at: updatedAt, before })
+    return info.changes === 1
+  })()
 }
 
 /**

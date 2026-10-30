@@ -1,6 +1,9 @@
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { CardShell } from '../../../../design/index.ts'
+import { definitionFor } from '../../../../../shared/instrument-definition.ts'
 import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
+import { PLAN_BUILD_WORDS } from '../../../plan-build/locale/index.ts'
+import { ExecutionRulesBlock } from '../../../plan-build/PlanBuildParts.tsx'
 import { ScenarioLine } from '../../../scenarios/ScenarioLine.tsx'
 import { useSettingsLists } from '../../../settings/lists.ts'
 import { CopyFigure } from '../../risk/CopyFigure.tsx'
@@ -29,6 +32,7 @@ import styles from '../shared.module.css'
 export function PlanView({ card, definition, actions, dateNote, media, fold, marks, instruments, currency, closure, offer }: CardViewProps) {
   const review = useWords(REVIEW_WORDS)
   const { setups } = useSettingsLists()
+  const build = useWords(PLAN_BUILD_WORDS)
   return (
     <CardShell
       kind={definition}
@@ -55,6 +59,9 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
       {/* How he means to get in (GREEN-3 A) — the mechanism; the setup above is the context. */}
       <EntryTypeLine card={card} />
       <ScenarioLine card={card} />
+      {/* PLAN-3 (D-837, D-838): its grade, and the rules it is to be executed by — read-only. */}
+      {card.grade !== null && <p className={styles.fact} data-plan-grade={card.grade}>{build.grade.line(card.grade)}</p>}
+      <ExecutionRulesBlock card={card} priceScale={definitionFor(instruments, card.symbol)?.price_scale ?? null} />
       {closure}
       {offer !== undefined && <p className={styles.fact} data-plan-offer>{offer}</p>}
       {card.body !== '' && (

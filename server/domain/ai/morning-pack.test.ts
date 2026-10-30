@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { brokerDayOfUnix, brokerMidnight } from '../../../shared/broker-day.ts'
-import { buildMorningPack, closedBars, D1_BARS, H1_BARS, HOUR_SECONDS, meanDayRange, morningPackText, testedLevel, type M1Bar } from './morning-pack.ts'
+import { atrM5, buildMorningPack, closedBars, D1_BARS, H1_BARS, HOUR_SECONDS, M5_SECONDS, meanDayRange, morningPackText, testedLevel, type M1Bar } from './morning-pack.ts'
 
 /**
  * **R4 (research/RESEARCH_RULES.md): a bar labelled `T` on timeframe `N` is used only from `T + N`.** Red-proofs, each
@@ -107,5 +107,33 @@ describe('a tested level (R3: the tolerance is a share of the mean D1 range)', (
     expect(meanDayRange(wide)).toBe(5_000)
     expect(testedLevel(hours, 'high', Math.floor((meanDayRange(narrow) ?? 0) / 10))).toMatchObject({ n: 3 })
     expect(testedLevel(hours, 'high', Math.floor((meanDayRange(wide) ?? 0) / 10))).toMatchObject({ n: 4 })
+  })
+})
+
+/**
+ * **ATR(14, M5), closed bars only** (PLAN-3, D-836): the mean high − low of the last 14 closed M5 bars. Red-proof,
+ * against this file alone: `closedBars` given `nowBroker + M5_SECONDS` (the forming bar let in) turned the shift case
+ * and the fewer-than-14 case red.
+ */
+describe('atrM5', () => {
+  /** Each M5 bar of the morning a range of its own: 1.00 + 0.10 × its index from 07:00, so the last 14 are known. */
+  const ranges = minutes(at('2026-10-28', 7), at('2026-10-28', 8, 30), (time) => {
+    const index = Math.floor((time - at('2026-10-28', 7)) / M5_SECONDS)
+    return [420_000 + 100 + index * 10, 420_000]
+  })
+
+  it('is the mean range of the last 14 closed M5 bars, floored', () => {
+    // At 08:30, bars 04…17 are the last 14 closed (07:20 … 08:25): ranges 1.40 … 2.70, mean 2.05.
+    expect(atrM5(ranges, at('2026-10-28', 8, 30))).toBe(205)
+  })
+
+  it('red-proof (R4): shifting now back by one M5 bar changes it — the forming bar is never read', () => {
+    expect(atrM5(ranges, at('2026-10-28', 8, 25))).toBe(195)
+    expect(atrM5(ranges, at('2026-10-28', 8, 29))).toBe(195)
+  })
+
+  it('is null with fewer than 14 closed bars, and for a flat run that measures nothing', () => {
+    expect(atrM5(ranges, at('2026-10-28', 8, 5))).toBe(null) // 13 closed: 07:00 … 08:00
+    expect(atrM5(minutes(at('2026-10-28', 7), at('2026-10-28', 9), () => [420_000, 420_000]), at('2026-10-28', 9))).toBe(null)
   })
 })

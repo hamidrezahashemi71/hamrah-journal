@@ -9,6 +9,7 @@ import { EntryTypeSchema } from './entry-type.ts'
 import { assertExitPriceHasItsScale, EXIT_FACT_PAYLOAD } from './exit-facts.ts'
 import { ExitWhySchema } from './exit-why.ts'
 import { assertHypoIsWhole, MISSED_PAYLOAD } from './missed-facts.ts'
+import { assertPlanBuildIsWhole, GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from './plan-rules.ts'
 import {
   BrokerTimeSchema,
   DirectionSchema,
@@ -180,6 +181,9 @@ export const CardRowSchema = z.strictObject({
   entry_type: EntryTypeSchema.nullable().default(null),
   exit_why: ExitWhySchema.nullable().default(null),
   ...MISSED_PAYLOAD,
+  /** PLAN-3 (0051): a #plan's or #trade's grade; what a built #plan was derived from, and its rules (`plan-rules.ts`). */
+  ...GRADE_PAYLOAD,
+  ...PLAN_BUILD_PAYLOAD,
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),
@@ -220,6 +224,7 @@ export const CardSchema = CardRowSchema.superRefine((row, ctx) => {
   assertAuthorship(row, ctx)
   assertExcursionIsWhole(row, ctx)
   assertHypoIsWhole(row, ctx)
+  assertPlanBuildIsWhole(row, ctx)
 })
 
 export type Card = z.infer<typeof CardSchema>

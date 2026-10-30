@@ -10,9 +10,10 @@ import styles from './WeightBreakdown.module.css'
 export const weightText = (bp: number): string => (bp % 100 === 0 ? formatScaled(Math.floor(bp / 100), 100) : formatScaled(bp, 10_000))
 
 /**
- * **w, every term of it** (CTX-1 item 3): «ریسک پایه 1.00%» · w_ctx · w_news · w_dd · w · «ریسک وزنی 0.50%». One
- * readout for the calculator and the sizing panel, so the two can never explain a size differently. Writes nothing.
- * An unset context is said here, as the day's level-1 reminder: shown beside every size, stored nowhere.
+ * **w, every term of it** (CTX-1 item 3; the grade since PLAN-3, D-837): «ریسک پایه 1.00%» · the grade and its weight ·
+ * the news, said · w_dd · w · «ریسک وزنی 0.50%». One readout for the calculator and the sizing panel, so the two can
+ * never explain a size differently. Writes nothing. The news is no factor of its own any more — it acts through the
+ * grade, and its row says what it is. An unset context is said here, as the day's level-1 reminder.
  */
 export function WeightBreakdown({ weight, inputs, baseRiskBp }: { weight: SizeWeight | null; inputs: WeightInputs; baseRiskBp: number | null }) {
   const words = useWords(DAY_CONTEXT_WORDS).weight
@@ -26,9 +27,10 @@ export function WeightBreakdown({ weight, inputs, baseRiskBp }: { weight: SizeWe
   const later = inputs.state === 'ready' && weight.news.state === 'none' ? inputs.newsLater : null
   const news = later !== null ? newsWords.later(later) : weight.news.state === 'none' ? words.newsNone : weight.news.state === 'unknown' ? words.newsUnknown : words.newsEvent(weight.news.currencies.join(', '))
   const drawdown = { off: words.drawdownOff, on: words.drawdownOn, inside: words.drawdownInside, unknown: words.drawdownUnknown }[weight.drawdown.state]
-  const rows: readonly (readonly [string, string, string, string])[] = [
-    ['ctx', words.ctx, weightText(weight.ctx_bp), words.alignment[weight.alignment]],
-    ['news', words.news, weightText(weight.news.bp), news],
+  const grade = `${weight.grade ?? words.gradeNone} · ${words.alignment[weight.alignment]}`
+  const rows: readonly (readonly [string, string, string | null, string])[] = [
+    ['grade', words.grade, weightText(weight.grade_bp), grade],
+    ['news', words.news, null, news],
     ['dd', words.drawdown, weightText(weight.drawdown.bp), drawdown],
   ]
   return (
@@ -39,7 +41,7 @@ export function WeightBreakdown({ weight, inputs, baseRiskBp }: { weight: SizeWe
       <ul className={styles.factors}>
         {rows.map(([key, label, value, why]) => (
           <li key={key} data-weight-factor={key}>
-            {label} <span className="tabular" dir="ltr">×{value}</span> <span className={styles.muted}>{why}</span>
+            {label}{value !== null && <> <span className="tabular" dir="ltr">×{value}</span></>} <span className={styles.muted}>{why}</span>
           </li>
         ))}
       </ul>

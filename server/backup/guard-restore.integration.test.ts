@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { BackupSchema } from '../../shared/schemas/backup.ts'
-import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS } from '../../shared/schemas/guard-settings.ts'
+import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import type { ProfitLockDay, PyramidLegRow } from '../../shared/schemas/pyramid-facts.ts'
 import { createAccount, deleteAccount } from '../repository/accounts.ts'
 import type { AlertPush } from '../../shared/schemas/alert-push.ts'
@@ -54,6 +54,8 @@ const MINE = {
   executor_enabled: 1 as const, stale_plans: 'AUTO_MISSED' as const,
   // AI-1A (0048): another model, a smaller budget and the gates off — none of them the default.
   ai_model: 'claude-opus-5-5', ai_daily_budget_tokens: 20_000, ai_time_gates: 0 as const,
+  // PLAN-3 (0051): every stop buffer and K away from its default.
+  stop_atr_sp2l_hundredths: 80, stop_atr_blsh_hundredths: 120, stop_atr_trend_hundredths: 150, entry_far_atr_hundredths: 75,
 }
 
 const alertOf = (accountId: string, id: string, overrides: Partial<AlertEvent> = {}): AlertEvent => ({
@@ -150,6 +152,22 @@ describe('the live guard across a restore', () => {
     restore(stored.name)
 
     expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...AI_DEFAULTS })
+  })
+
+  it('restores a settings row from before 0051 with «قواعد پلن»’s defaults, as the migration would have left it', () => {
+    const { account, restore } = journal()
+    const stored = takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+    const file = path.join(stored.directory, 'journal.json')
+    const backup = JSON.parse(fs.readFileSync(file, 'utf8')) as { account_guard_settings: Record<string, unknown>[] }
+    const rows = backup.account_guard_settings.map(({ stop_atr_sp2l_hundredths, stop_atr_blsh_hundredths, stop_atr_trend_hundredths, entry_far_atr_hundredths, ...row }) => {
+      expect([stop_atr_sp2l_hundredths, stop_atr_blsh_hundredths, stop_atr_trend_hundredths, entry_far_atr_hundredths]).toEqual([80, 120, 150, 75])
+      return row
+    })
+    fs.writeFileSync(file, JSON.stringify({ ...backup, account_guard_settings: rows }))
+
+    restore(stored.name)
+
+    expect(getGuardSettings(temp.db, account.id)).toEqual({ ...MINE, ...PLAN_BUILD_DEFAULTS })
   })
 })
 

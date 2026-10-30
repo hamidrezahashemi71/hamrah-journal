@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { EVENING_MARK } from '../../../shared/ai/evening.ts'
 import { MORNING_MARK } from '../../../shared/ai/morning.ts'
 import type { AiToday } from '../../../shared/ai/wire.ts'
-import { answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, planSeedOf, serverOlderThanPage, tokens, zoneSeedOf } from './box.ts'
+import { answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, serverOlderThanPage, tokens } from './box.ts'
 import fa from './locale/fa.ts'
 import { createSseReader } from './sse.ts'
 
 /**
- * Red-proofs, each against this file alone: `AI_KEY_WARN_DAYS` read as `< 7`; the analysis link left out of the seed;
- * the reader's buffer reset on every chunk — each turned a case below red.
+ * Red-proofs, each against this file alone: `AI_KEY_WARN_DAYS` read as `< 7`; the reader's buffer reset on every chunk —
+ * each turned a case below red. «ساخت #plan» left this file with PLAN-3: the plan is the bar pack's (`plan-build/`).
  */
 const KEY = { set: true as const, last4: 'abcd', expires_on: '2026-11-04', days_left: 7 }
 const today = (changed: Partial<AiToday> = {}): AiToday => ({
@@ -23,7 +23,6 @@ const today = (changed: Partial<AiToday> = {}): AiToday => ({
   evening: null,
   ...changed,
 })
-const LABELS = { trigger: 'شرط ورود', invalidation: 'ابطال' }
 
 describe('the box', () => {
   it('may send in an open gate, and says the key expires from 7 days out', () => {
@@ -41,24 +40,6 @@ describe('the box', () => {
 
   it('writes tokens in Latin digits, grouped', () => {
     expect(tokens(12_400)).toBe('12,400')
-  })
-})
-
-describe('«ساخت #plan»', () => {
-  const answer = 'سناریو.\n\n```scenario\n{"symbol":"XAUUSD","direction":"SHORT","entry":"2345.10","stop":"2350.00","target":"2330.55","trigger":"رد از سطح","invalidation":"بسته شدن بالای 2350.00"}\n```'
-
-  it('opens the plan with exactly the scenario’s numbers, its two lines and the analysis it was saved as', () => {
-    const { text, scenario } = answerOf({ body: answer })
-    expect(text).toBe('سناریو.')
-    expect(scenario && planSeedOf(scenario, () => 100, 'card-1', LABELS)).toEqual({
-      symbol: 'XAUUSD', direction: 'SHORT', entry_price_scaled: 234510, stop_price_scaled: 235000, target_price_scaled: 233055,
-      body: 'شرط ورود: رد از سطح\nابطال: بسته شدن بالای 2350.00', analysis_card_id: 'card-1',
-    })
-  })
-
-  it('offers nothing for a symbol this account does not define', () => {
-    const { scenario } = answerOf({ body: answer })
-    expect(scenario && planSeedOf(scenario, () => null, null, LABELS)).toBeNull()
   })
 })
 
@@ -82,17 +63,16 @@ describe('a server older than the page (AI-1B item 00)', () => {
   })
 })
 
-describe('the morning card in the box (AI-1B)', () => {
-  const ZONE = { source: 'PREV_DAY_HIGH' as const, level: '4062.25', low: '4062.15', high: '4062.25' }
-  const ANALYSIS = '00000000-0000-4000-8000-0000000000a1'
-
-  it('seeds «ساخت #plan» with the zone’s level as the entry — side, stop and target left to him', () => {
-    expect(zoneSeedOf(ZONE, 'XAUUSD', 100, ANALYSIS, 'سقف دیروز')).toEqual({
-      symbol: 'XAUUSD', entry_price_scaled: 406_225, body: 'سقف دیروز: 4062.25 (4062.15–4062.25)', analysis_card_id: ANALYSIS,
-    })
-    expect(zoneSeedOf({ ...ZONE, level: '4062.255' }, 'XAUUSD', 100, ANALYSIS, 'x')).toBeNull()
+describe('an answer as the box draws it', () => {
+  it('takes the machine block out and reads the scenario «ساخت #plan» is offered for', () => {
+    const body = 'سناریو.\n\n```scenario\n{"symbol":"XAUUSD","direction":"SHORT","entry":"2345.10","stop":"2350.00","target":"2330.55","trigger":"رد از سطح","invalidation":"بسته شدن بالای 2350.00"}\n```'
+    const { text, scenario } = answerOf({ body })
+    expect(text).toBe('سناریو.')
+    expect(scenario).toMatchObject({ symbol: 'XAUUSD', direction: 'SHORT', entry: '2345.10' })
   })
+})
 
+describe('the morning card in the box (AI-1B)', () => {
   it('knows a morning answer by the question row before it, and only that one', () => {
     const thread = [
       { role: 'USER' as const, body: `${MORNING_MARK} XAUUSD` }, { role: 'AI' as const, body: '…' },

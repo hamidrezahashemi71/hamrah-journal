@@ -5,8 +5,7 @@ import path from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { BY_OWNER } from '../repository/card-revisions.ts'
-import { createCard } from '../repository/cards.ts'
+import { insertCardBefore0051 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCard } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -61,7 +60,7 @@ describe('0045 on a journal that already exists', () => {
     const prop = createAccount(journal, makeAccount({ name: 'FeneFX', account_type: 'PROP', mt5_account_number: 96_440, risk_pct_max_bp: 50, daily_loss_max_bp: 400 }))
     const archived = createAccount(journal, makeAccount({ name: 'Alpari', account_type: 'DEMO', mt5_account_number: 53_196_379 }))
     journal.prepare('UPDATE accounts SET archived_at = ? WHERE id = ?').run(INSTANT, archived.id)
-    createCard(journal, makeCard(prop.id), BY_OWNER)
+    insertCardBefore0051(journal, makeCard(prop.id))
     const rows = (): unknown[] => journal.prepare('SELECT * FROM accounts ORDER BY id').all()
     const cards = (): unknown[] => journal.prepare('SELECT * FROM cards ORDER BY id').all()
     const [beforeRows, beforeCards, beforeList] = [rows(), cards(), listAccounts(journal)]
@@ -79,7 +78,7 @@ describe('0045 on a journal that already exists', () => {
 
   it('still cascades an account’s delete to everything beneath it', () => {
     const account = createAccount(journal, makeAccount())
-    createCard(journal, makeCard(account.id), BY_OWNER)
+    insertCardBefore0051(journal, makeCard(account.id))
     apply()
     // The account's delete is today's code, which counts tables added after 0045 (0047's waiting list): the journal is
     // brought to today's schema first, as `pnpm db:migrate` would bring his.

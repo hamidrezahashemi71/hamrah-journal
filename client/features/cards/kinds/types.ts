@@ -61,6 +61,11 @@ export interface CardViewProps {
    */
   offer?: React.ReactNode
   /**
+   * **«ساخت #plan» on a saved answer** (PLAN-3, D-839) — built by the list for a card the day read says offers a scenario
+   * or zones (`plan_offers`), placed by the kind under its text. Data decides which cards have one; the list names no kind.
+   */
+  draw?: React.ReactNode
+  /**
    * Whether the row is folded and what stays when it is (14c) — built by the list, handed straight to `CardShell`.
    * Threaded like `actions`: the View places it and never reads it.
    */

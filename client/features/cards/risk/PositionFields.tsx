@@ -59,13 +59,19 @@ export function PositionFields({
   errors,
   children,
   entryAside,
+  priceNotes,
   focus,
 }: {
   position: PositionFieldsSource
   errors: Record<string, string>
   children?: ReactNode
-  /** A line under the prices that belongs to the entry — the plan's «قیمت لحظه‌ای» (PLAN-2 item 1); the parent's. */
+  /**
+   * A line that belongs to the entry — the plan's «قیمت لحظه‌ای» (PLAN-2 item 1); the parent's. Drawn **above** the
+   * three prices since PLAN-3, so Tab runs entry → stop → target → size with no stop between them (S3).
+   */
   entryAside?: ReactNode
+  /** A line under each price — where a built plan's figure came from (PLAN-3, P2); the parent's. Text, never a stop of Tab. */
+  priceNotes?: { readonly entry: ReactNode; readonly stop: ReactNode; readonly target: ReactNode } | undefined
   /** The box to open on (PLAN-2 item 2: the send dialog's «اصلاح») — absent, none of these. */
   focus?: FieldFocus | undefined
 }) {
@@ -99,6 +105,7 @@ export function PositionFields({
         {children}
       </RiskRow>
 
+      {entryAside}
       <RiskRow>
         <PriceField
           label={words.entry}
@@ -132,7 +139,13 @@ export function PositionFields({
             : {})}
         />
       </RiskRow>
-      {entryAside}
+      {priceNotes !== undefined && (
+        <RiskRow>
+          <span data-price-note="entry">{priceNotes.entry}</span>
+          <span data-price-note="stop">{priceNotes.stop}</span>
+          <span data-price-note="target">{priceNotes.target}</span>
+        </RiskRow>
+      )}
       {scale === null && <PickSymbolFirst id={pickNoteId} />}
     </RiskGroup>
   )

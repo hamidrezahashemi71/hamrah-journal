@@ -94,7 +94,7 @@ export function usePositionForm({
    * are full — is what dropped a chosen direction and a typed risk percentage on the floor. A
    * dropdown left at its default and a dropdown deliberately set to the same value are
    * indistinguishable in the value; they differ only in what happened, so what happened is what is
-   * recorded. Form state, like `targetTouched`, and it dies with the form for the same reason.
+   * recorded. Form state, and it dies with the form.
    *
    * Three states rather than a boolean, because choosing "—" in the Symbol box is a decision too:
    * *this card has no position*, which must win over one the card arrived with.

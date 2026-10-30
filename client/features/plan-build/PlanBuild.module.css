@@ -1,0 +1,63 @@
+/*
+ * «ساخت #plan» (PLAN-3): the buttons on a saved #analysis and in «گفت‌وگو», each figure's source label, the grade, and
+ * «قواعد اجرا». Tokens only (DS-1); digits tabular everywhere a figure is (P1).
+ */
+
+.offer {
+  display: inline-flex;
+  gap: var(--space-2);
+}
+
+.zones {
+  margin: 0;
+  padding-inline-start: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+}
+
+/* A figure's source, under its box: secondary ink, small, never louder than the figure it explains (P2). */
+.source {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* «دستی»: the same size, the caution ink — a figure he typed over is said, not hidden (P3). */
+.manual {
+  font-size: var(--text-xs);
+  color: var(--caution);
+}
+
+.grade {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+
+.rules {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-inline-start: 3px solid var(--border-strong);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.rulesTitle {
+  font-weight: 600;
+}
+
+.rule {
+  margin: 0;
+}

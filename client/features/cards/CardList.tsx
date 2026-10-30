@@ -6,6 +6,7 @@ import type { CardImage } from '../../../shared/schemas/card-image.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
+import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { CardHistory } from '../card-history/CardHistory.tsx'
 import { shortDayLabel } from '../journal/month.ts'
@@ -18,6 +19,8 @@ import { useDateVeil } from '../sim/dateVeil.ts'
 import { SweepNote } from '../plan-sweep/SweepNote.tsx'
 import { WithdrawButton } from '../plan-closure/WithdrawButton.tsx'
 import { LinkPlanButton } from '../plan-link/PlanLink.tsx'
+import { usePlanFromCard } from '../live-trade/planFromCard.ts'
+import { PlanOfferButtons } from '../plan-build/PlanOfferButtons.tsx'
 import { PriceAlertButton } from '../price-alerts/PriceAlertButton.tsx'
 import { ReminderButton } from '../reminders/ReminderButton.tsx'
 import { StarToggle } from '../tags/StarToggle.tsx'
@@ -29,6 +32,7 @@ import { CopyCardButton } from './copy/CopyCardButton.tsx'
 import { RecordButton } from './RecordButton.tsx'
 import { CardImages } from './images/CardImages.tsx'
 import type { CardFolds } from './fold/useCardFolds.ts'
+import type { CardSeed } from './kinds/types.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import { MistakeProposals } from './kinds/trade/review/MistakeProposals.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
@@ -86,6 +90,8 @@ interface CardListProps {
   keptHint?: string | undefined
   /** How many saves changed each card after its creation (FIELD-1E) — a card with none draws no history. */
   revisionCounts?: Readonly<Record<string, number>> | undefined
+  /** What each saved answer's card offers «ساخت #plan» (PLAN-3, D-839), keyed by card id. */
+  planOffers?: Readonly<Record<string, CardPlanOffer>> | undefined
 }
 
 export function CardList({
@@ -104,8 +110,10 @@ export function CardList({
   kept,
   keptHint,
   revisionCounts,
+  planOffers,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
+  const onPlan = usePlanFromCard()
   const planExecutor = usePlanExecutor()
   const dateVeil = useDateVeil()
 
@@ -161,10 +169,12 @@ export function CardList({
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
                 offer={recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
+                draw={drawOf(planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
-                  summary: <><Summary card={card} />{closure}</>,
+                  // A single scenario's «ساخت #plan» on the folded row too: one press from the idea (PLAN-3, S2).
+                  summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? drawOf(planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
@@ -208,4 +218,10 @@ export function CardList({
       </ol>
     </>
   )
+}
+
+/** «ساخت #plan» under a saved answer's card (PLAN-3) — only where the day page can open a seeded plan form. */
+function drawOf(offer: CardPlanOffer | undefined, accountId: string, instruments: readonly Instrument[], onPlan: ((seed: CardSeed) => void) | undefined) {
+  if (offer === undefined || onPlan === undefined) return undefined
+  return <PlanOfferButtons accountId={accountId} messageId={offer.message_id} offer={offer.offer} instruments={instruments} onPlan={onPlan} />
 }

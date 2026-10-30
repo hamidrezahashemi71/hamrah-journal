@@ -180,8 +180,8 @@ function rrBelowMin(figures: PositionFigures, rrMinHundredths: number, actualHun
 /**
  * The nearest target that **reaches** the floor — the reward rounded **up** to a whole tick.
  *
- * Not `targetForR`, which rounds to nearest because it seeds a target rather than promising one. When the
- * exact reward falls between ticks, nearest can land a tick short: a 0.29 stop at a 1.25 floor gives 0.36,
+ * Rounded up, never to nearest: it promises a target rather than proposing one, and it is a note's figure, never a
+ * plan's (D-835). When the exact reward falls between ticks, nearest can land a tick short: a 0.29 stop at a 1.25 floor gives 0.36,
  * which prints 1.24 beside a note saying it reaches 1.25 (`data-integrity-reviewer`, 11e).
  */
 export function targetReaching(entry: number, stop: number, floor: number): number | null {

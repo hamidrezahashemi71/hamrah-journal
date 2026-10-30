@@ -1,8 +1,13 @@
-import { expect, test, type Page } from '@playwright/test'
+import crypto from 'node:crypto'
+
+import { expect, test, type Locator, type Page } from '@playwright/test'
 
 import { LANGUAGE_STORAGE_KEY } from '../client/app/language.ts'
 import type { GuardStatus } from '../shared/live-guard/status.ts'
 import type { AlertEvent } from '../shared/schemas/alert-event.ts'
+import type { Card } from '../shared/schemas/card.ts'
+import { openDb } from '../server/db/connection.ts'
+import { dataPathsOf } from '../server/db/paths.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
 import { unfoldAll } from './helpers.ts'
 import { goldPlan } from './journal-api.ts'
@@ -103,6 +108,109 @@ test('a replayed day: the page lands on it, cards file under it, the clock plays
   expect(quote.state).toBe('present')
 })
 
+/**
+ * **Idea to «ارسال», with no figure typed** (PLAN-3 item 4; S1, S2, P2). A saved #analysis whose answer holds one
+ * scenario — a sell at yesterday's high, 2902.50 — becomes a whole plan in one press: the entry on the level, the stop
+ * one ATR (1.40, the fixture's every M5 range) past it, the next level down as the target, the panel's lots at the
+ * rule's grade, each with its source beside it. Ctrl+Enter saves it; one press on its card opens the send dialog with
+ * «ارسال» enabled. The presses are counted, and the count is a constant: raising it is red. Nothing is sent, and the
+ * plan is put away after, so the next test plays this day as it found it.
+ */
+const IDEA_TO_SEND_PRESSES = 3
+
+/** What «ذخیره به‌عنوان #analysis» leaves behind, written into the SIM journal's own file: an answer pointing at its card. */
+function seedAnswer(journalRoot: string, accountId: string, day: string, cardId: string, body: string): void {
+  const db = openDb(dataPathsOf(journalRoot).dbFile)
+  try {
+    const thread = crypto.randomUUID()
+    const at = `${day}T03:05:00+02:00`
+    db.prepare('INSERT INTO ai_threads (id, account_id, broker_day, created_at) VALUES (?, ?, ?, ?)').run(thread, accountId, day, at)
+    db.prepare(`INSERT INTO ai_messages (id, thread_id, seq, role, body, image_count, gate, model, input_tokens, output_tokens, outcome, saved_card_id, created_at)
+                VALUES (?, ?, 1, 'AI', ?, 0, 'ANY', 'claude-sonnet-5-5', 1000, 200, 'ANSWERED', ?, ?)`).run(crypto.randomUUID(), thread, body, cardId, at)
+  } finally {
+    db.close()
+  }
+}
+
+test('idea to send: a scenario on a saved #analysis is a whole plan, ready to send in three presses with no figure typed (PLAN-3)', async ({ page }) => {
+  test.setTimeout(240_000)
+  await english(page)
+  const accounts = (await (await page.request.get(api('/api/accounts'))).json()) as { id: string }[]
+  const accountId = accounts[0]?.id ?? ''
+
+  // --- What he has set up before the moment (not the journey): the executor's switch, his 1 % rule, the next day (the
+  // first test's mood ended this one, R29), and a range day — so the rule grades the plan B.
+  expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, stale_plans: 'ASK' } })).ok()).toBe(true)
+  expect((await page.request.patch(api(`/api/accounts/${accountId}`), { data: { risk_pct_max_bp: 100 } })).ok()).toBe(true)
+  await page.goto(`${sim.web}/`)
+  const bar = page.locator('[data-sim-bar]')
+  await bar.locator('[data-sim-op="next_day"]').click()
+  await expect(bar.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`)).toBeVisible()
+  expect((await page.request.post(api(`/api/day-context/accounts/${accountId}/days/${SIM_NEXT_DAY}`), { data: { context: 'RANGE', note: '' } })).ok()).toBe(true)
+
+  // The idea: an #analysis, and Claude's answer it was saved from — one scenario, on yesterday's high.
+  const scenario = { symbol: 'XAUUSD', direction: 'SHORT', entry: '2902.50', stop: '2905.00', target: '2895.00', trigger: 'کندل نزولی M5', invalidation: 'بسته‌شدن بالای سقف' }
+  const made = await page.request.post(api('/api/cards'), { data: { account_id: accountId, kind: 'ANALYSIS', day: SIM_NEXT_DAY, body: 'فروش در سقف دیروز.' } })
+  expect(made.status(), await made.text()).toBe(201)
+  const analysisId = ((await made.json()) as { id: string }).id
+  seedAnswer(sim.journalRoot, accountId, SIM_NEXT_DAY, analysisId, `فروش در سقف دیروز.\n\`\`\`scenario\n${JSON.stringify(scenario)}\n\`\`\``)
+  // The guard watches the new day and has sized it — what the panel's lots are read from.
+  await expect.poll(async () => {
+    const guard = (await (await page.request.get(api(`/api/live/accounts/${accountId}/alerts?day=${SIM_NEXT_DAY}`))).json() as { guard: GuardStatus }).guard
+    return guard.state === 'watching' && guard.broker_day === SIM_NEXT_DAY && guard.sizing !== null
+  }, { timeout: 60_000 }).toBe(true)
+  await page.reload()
+
+  let presses = 0
+  const press = async (what: Locator | string): Promise<void> => {
+    presses += 1
+    if (typeof what === 'string') await page.keyboard.press(what)
+    else await what.click()
+  }
+  const dialogs = page.getByRole('dialog')
+
+  // --- 1: «ساخت #plan» on the card. Every figure is in, each with where it came from.
+  await press(page.locator(`[data-card-id="${analysisId}"] [data-plan-build="scenario"]`))
+  await expect(dialogs).toHaveCount(1)
+  const box = (label: string) => dialogs.getByLabel(label, { exact: true })
+  await expect(box('Entry')).toHaveValue('2902.50')
+  await expect(box('Stop')).toHaveValue('2903.90')
+  await expect(box('Target')).toHaveValue('2899.60')
+  await expect(box('Volume (lots)')).not.toHaveValue('')
+  await expect(dialogs.locator('[data-price-note="entry"] [data-source="LEVEL"]')).toHaveText('from Yesterday’s high')
+  await expect(dialogs.locator('[data-price-note="stop"] [data-source="STOP"]')).toHaveText('zone edge + ATR×1.00 (BLSH)')
+  await expect(dialogs.locator('[data-price-note="target"] [data-source="TARGET"]')).toHaveText('next level: Yesterday’s low')
+  await expect(dialogs.locator('[data-source="PANEL"]')).toHaveText('panel')
+  await expect(dialogs.locator('[data-plan-grade="B"] [data-source="RULE"]')).toHaveText('rule: range')
+  await expect(dialogs.locator('[data-exec-rules]')).toContainText('Invalidation: an M5 close above 2902.50')
+  await expect(dialogs.locator('[data-source="MANUAL"]')).toHaveCount(0)
+
+  // --- 2: Ctrl+Enter saves it.
+  await press('Control+Enter')
+  await expect(dialogs).toHaveCount(0)
+  const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: Card[] }
+  const plan = day.cards.find((card) => card.analysis_card_id === analysisId)
+  const planId = plan?.id ?? ''
+
+  // --- 3: «ارسال به متاتریدر» on its card — and «ارسال» is enabled, the rules it is written with beside it.
+  await press(page.locator(`[data-card-id="${planId}"] [data-executor-send]`))
+  await expect(dialogs).toHaveCount(1)
+  await expect(dialogs.locator('[data-exec-rules]')).toContainText('At 1R (2901.10): break-even')
+  await expect(dialogs.locator('[data-executor-confirm]')).toBeEnabled({ timeout: 60_000 })
+  expect(presses).toBeLessThanOrEqual(IDEA_TO_SEND_PRESSES)
+
+  // Nothing was typed: the plan is what the press built — no edit after its creation, every figure its derivation's.
+  expect(plan).toMatchObject({ entry_price_scaled: 290_250, stop_price_scaled: 290_390, target_price_scaled: 289_960, grade: 'B', at_1r_action: 'BREAKEVEN' })
+  expect(plan?.plan_sources).toMatchObject({ level: { source: 'PREV_DAY_HIGH', scaled: 290_250 }, atr_scaled: 140, grade: { rule: 'B', reason: 'RANGE' } })
+  expect(plan?.volume_lots_hundredths).toBe(plan?.plan_sources?.lots_hundredths)
+  expect((await (await page.request.get(api(`/api/cards/${planId}/revisions`))).json() as unknown[]).length).toBe(1)
+
+  // Esc closes it, and nothing was sent. The plan and its analysis are put away for the next test's day.
+  await page.keyboard.press('Escape')
+  await expect(dialogs).toHaveCount(0)
+  for (const id of [planId, analysisId]) expect((await page.request.delete(api(`/api/cards/${id}`))).ok()).toBe(true)
+})
+
 test('a plan sent from its card is PLACED, FILLED and closed by the replay; a manual Buy from the bar is a #trade «دستی» (SIM-2)', async ({ page }) => {
   test.setTimeout(240_000)
   await english(page)
@@ -110,10 +218,10 @@ test('a plan sent from its card is PLACED, FILLED and closed by the replay; a ma
   const accountId = accounts[0]?.id ?? ''
   // «اجرای پلن از ژورنال» on, as he turns it on in Settings → «Account».
   expect((await page.request.put(api(`/api/live/accounts/${accountId}/exec-rules`), { data: { executor_enabled: 1, stale_plans: 'ASK' } })).ok()).toBe(true)
-  // The next day: the first test's mood ended the played day (R29), and S6 rightly refuses a send on it.
+  // The next day: the first test's mood ended the played day (R29), and S6 rightly refuses a send on it. The journey
+  // test before this one has already moved the clock there.
   await page.goto(`${sim.web}/`)
   const bar = page.locator('[data-sim-bar]')
-  await bar.locator('[data-sim-op="next_day"]').click()
   await expect(bar.locator(`[data-sim-day="${SIM_NEXT_DAY}"]`)).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`day=${SIM_NEXT_DAY}`)) // the page follows its clock's day (F3)
 

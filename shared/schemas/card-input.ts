@@ -6,6 +6,7 @@ import { CardRowSchema } from './card.ts'
 import type { EXCURSION_COLUMNS } from './excursion-facts.ts'
 import type { EXIT_FACT_COLUMNS } from './exit-facts.ts'
 import type { MISSED_COLUMNS } from './missed-facts.ts'
+import type { PLAN_BUILD_COLUMNS } from './plan-rules.ts'
 import { patchOf } from './patch.ts'
 import { ReminderInputSchema } from './reminder.ts'
 
@@ -116,6 +117,14 @@ const STAR = { starred: true } as const
 /** **«از دست رفت» is its own press** (0043, GREEN-3): out of the create and the patch, as ★ is (`missed-facts.ts`). */
 const MISSED = { missed_at: true, hypo_outcome: true, hypo_at: true } as const satisfies Record<(typeof MISSED_COLUMNS)[number], true>
 
+/**
+ * **What «ساخت #plan» derived is written once, with the plan** (0051, PLAN-3): on the create, out of the patch and of the
+ * repository's UPDATE. A patch that could rewrite the derivation could make a figure he typed read as the pack's.
+ */
+const PLAN_BUILD = {
+  plan_sources: true, invalidation_kind: true, invalidation_level_scaled: true, at_1r_action: true, leg2_condition: true, exit_by_minute: true,
+} as const satisfies Record<(typeof PLAN_BUILD_COLUMNS)[number], true>
+
 export const CreateCardInputSchema = CardRowSchema.omit({
   id: true,
   sort_index: true,
@@ -146,7 +155,11 @@ export const CreateCardInputSchema = CardRowSchema.omit({
   body: true,
   profit_minor: true,
   loss_minor: true,
-}).extend(CARD_REMINDER).refine((input) => CARD_KINDS[input.kind].entry === 'form', {
+}).extend(CARD_REMINDER).refine((input) => (input.grade ?? null) === null || CARD_KINDS[input.kind].linkedFrom === null, {
+  // A trade's grade is its plan's, copied once at the link (PLAN-3, D-837) — never sent: an outcome is never graded after it.
+  path: ['grade'],
+  message: 'a card linked to a plan takes its grade from the plan',
+}).refine((input) => CARD_KINDS[input.kind].entry === 'form', {
   // A kind only a sync writes (the `#balance` kind, 23B-4) has no form, so no request may create one (owner's ruling).
   path: ['kind'],
   message: 'this kind is written by a sync only',
@@ -219,6 +232,7 @@ export const UpdateCardInputSchema = patchOf(CardRowSchema.omit({
   ...EXCURSION,
   ...STAR,
   ...MISSED,
+  ...PLAN_BUILD,
 })).extend(CARD_REMINDER)
 
 /**

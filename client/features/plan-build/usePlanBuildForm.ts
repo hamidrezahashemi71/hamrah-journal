@@ -1,0 +1,129 @@
+import { useState } from 'react'
+
+import { alignmentOf, currentContext } from '../../../shared/day-context/alignment.ts'
+import { newsNear } from '../../../shared/day-context/weights.ts'
+import { familyOf } from '../../../shared/plan-build/derive.ts'
+import { entryFarOf, type EntryFar } from '../../../shared/plan-build/entry-far.ts'
+import { gradeByRule } from '../../../shared/plan-build/grade.ts'
+import { rulesOf } from '../../../shared/plan-build/rules.ts'
+import { sourcesOf, type FigureSources } from '../../../shared/plan-build/sources.ts'
+import { formatScaled } from '../../../shared/price.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import type { EntryType } from '../../../shared/schemas/entry-type.ts'
+import type { Grade, RuleGrade } from '../../../shared/schemas/grade.ts'
+import type { PlanRules } from '../../../shared/schemas/plan-rules.ts'
+import type { GuardSettings } from '../../../shared/schemas/guard-settings.ts'
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { PlanSourcesSchema, type PlanSources } from '../../../shared/schemas/plan-sources.ts'
+import { useResource } from '../../app/useResource.ts'
+import type { CardSeed } from '../cards/kinds/types.ts'
+import type { PositionForm } from '../cards/risk/PositionForm.tsx'
+import { useWeightInputs } from '../day-context/useWeightInputs.ts'
+import { readGuardSettings } from '../live-guard/api.ts'
+import { readBuildInputs } from './api.ts'
+import { panelLots } from './buildSeed.ts'
+
+/**
+ * **A plan form's PLAN-3 half** (D-837, D-838): the grade, each figure's source, «ورود دور از سطح پلن», and what the
+ * save adds. Pure reads of the form's own state — the labels are compared, never stored as flags (`sourcesOf`).
+ *
+ * - **The grade** opens as the stored one on an edit, the built one from «ساخت #plan», and on a plan he types the
+ *   rule's for the day's context and the news as the sizing panel reads them — until he picks one himself.
+ * - **His grade moves the lots** while they are still the panel's (one source, D-837): the panel is asked again at the
+ *   new grade's weight. Lots he typed are his and stay.
+ * - **The derivation and the rules are written once**, on the create: an entry type that makes the plan SP2L writes
+ *   SP2L's rules; the stop stays as built and its label says by which type.
+ */
+type Position = Pick<PositionForm, 'draft' | 'symbol' | 'direction' | 'setText'>
+
+export interface PlanBuildForm {
+  readonly grade: Grade | null
+  readonly rule: RuleGrade | null
+  readonly sources: PlanSources | null
+  readonly labels: FigureSources | null
+  readonly entryFar: EntryFar | null
+  chooseGrade(grade: Grade | null): void
+  /** The rules «قواعد اجرا» shows: an edit's stored ones, a new built plan's for its entry type, none on a typed plan. */
+  rulesFor(entryType: EntryType | null): PlanRules | null
+  /** The columns the save adds: the grade always; on a built plan's create, its derivation and rules. */
+  columns(entryType: EntryType | null): Partial<Card>
+  readonly draftValues: Record<string, string>
+  restore(values: Record<string, string | undefined>): void
+}
+
+const GRADE_TEXT = (grade: Grade | null): string => grade ?? ''
+const asGrade = (text: string | undefined): Grade | null => (text === 'A' || text === 'B' || text === 'C' ? text : null)
+
+export function usePlanBuildForm({ card, seed, position, accountId, instruments }: {
+  card: Card | undefined
+  seed: CardSeed | undefined
+  position: Position
+  accountId: string
+  instruments: readonly Instrument[]
+}): PlanBuildForm {
+  const opening = card ?? seed
+  const [sources, setSources] = useState<PlanSources | null>(opening?.plan_sources ?? null)
+  const [chosen, setChosen] = useState<Grade | null | undefined>(card !== undefined || sources !== null ? (opening?.grade ?? null) : undefined)
+  // A typed new plan reads what the panel grades by — the day's context and the guard's news window; an edit reads nothing.
+  const typedNew = card === undefined && sources === null
+  const weights = useWeightInputs(typedNew ? accountId : undefined, 'read')
+  const settings = useResource<GuardSettings | null>((signal) => (sources === null ? Promise.resolve(null) : readGuardSettings(accountId, signal)), [accountId, sources === null ? 'typed' : 'built'])
+
+  const { symbol, direction } = position
+  const live = weights.state === 'ready' && symbol !== '' && symbol !== null && direction !== null
+    ? gradeByRule(alignmentOf(direction, currentContext(weights.calls)?.context ?? null), newsNear(symbol, weights.newsActive).state)
+    : null
+  // The derivation is this plan's only while it is on the side and the symbol it was built for (`data-integrity-reviewer`):
+  // turned over, it is said nowhere and sent nowhere — the plan is then his, as one he typed.
+  const built = sources !== null && sources.direction === direction && sources.symbol === symbol ? sources : null
+  const rule = built?.grade ?? live
+  // His pick, else the rule's — a chip pressed off goes back to the rule, never to "no grade" (one source, D-837).
+  const grade = chosen ?? rule?.rule ?? null
+  const { draft } = position
+  const figures = { entry_price_scaled: draft.entryScaled, stop_price_scaled: draft.stopScaled, target_price_scaled: draft.targetScaled, volume_lots_hundredths: draft.volumeLotsHundredths, grade }
+  const labels = built === null ? null : sourcesOf(figures, built)
+  const gradeLabels = labels ?? (grade !== null && rule !== null ? { grade: grade === rule.rule ? { from: 'RULE' as const, reason: rule.reason } : { from: 'MANUAL' as const } } : null)
+
+  function rulesFor(entryType: EntryType | null): PlanRules | null {
+    if (built === null) return null
+    if (card !== undefined) return card
+    const family = entryType === 'SP2L_E1' || entryType === 'SP2L_E2' ? familyOf(entryType, 'UNSET') : built.family
+    return rulesOf(family, built.structure_scaled, seed?.exit_by_minute ?? null)
+  }
+
+  function chooseGrade(next: Grade | null): void {
+    setChosen(next)
+    const derivedLots = sources?.lots_hundredths ?? null
+    if (built === null || sources === null || card !== undefined || derivedLots === null || draft.volumeLotsHundredths !== derivedLots || symbol === null || direction === null) return
+    void readBuildInputs(accountId).then((inputs) => {
+      const lots = panelLots({ ...inputs, instruments }, { symbol, direction, entryScaled: draft.entryScaled, stopScaled: draft.stopScaled, targetScaled: draft.targetScaled, grade: next })
+      if (lots === null) return
+      setSources({ ...sources, lots_hundredths: lots })
+      position.setText('volume', formatScaled(lots, 100))
+    }).catch(() => { /* the panel could not be read: the lots stay as they were, and their label says so */ })
+  }
+
+  return {
+    grade, rule, sources: built,
+    labels: labels === null ? (gradeLabels === null ? null : { entry: null, stop: null, target: null, lots: null, ...gradeLabels }) : labels,
+    entryFar: settings.data === null ? null : entryFarOf(draft.entryScaled, built, settings.data.entry_far_atr_hundredths),
+    chooseGrade,
+    rulesFor,
+    columns(entryType) {
+      const rules = rulesFor(entryType)
+      return card !== undefined || built === null || rules === null ? { grade } : { grade, plan_sources: built, ...rules }
+    },
+    // His choice only: the rule's grade arrives after the form opens, and a figure the app filled is no edit of his.
+    draftValues: { grade: chosen === undefined ? '' : GRADE_TEXT(chosen), planSources: sources === null ? '' : JSON.stringify(sources) },
+    restore(values) {
+      if (values.grade !== undefined && values.grade !== '') setChosen(asGrade(values.grade))
+      if (values.planSources === undefined || values.planSources === '') return
+      try {
+        const parsed = PlanSourcesSchema.safeParse(JSON.parse(values.planSources))
+        if (parsed.success) setSources(parsed.data)
+      } catch {
+        // A draft hand-edited out of shape: the plan restores as typed, with no derivation behind it.
+      }
+    },
+  }
+}

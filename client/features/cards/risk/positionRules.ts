@@ -94,8 +94,8 @@ export function valuesOf(texts: RiskTexts, symbol: string | null, direction: Dir
  *
  * So the question is now **"has he touched the position at all?"**, tracked as it happens
  * (`hasPosition` on the form) rather than reconstructed afterwards from what happens to be filled
- * in. It is the same shape as `targetTouched`, for the same reason: what the human did is a fact
- * about this editing session that cannot be inferred from the values left behind.
+ * in. It is form state for this reason: what the human did is a fact about this editing session
+ * that cannot be inferred from the values left behind.
  *
  * `balance_at_plan_minor` is absent because it is the server's (D-087): written once, on create,
  * from the balance the server derives. A client-supplied one would be a number the app never

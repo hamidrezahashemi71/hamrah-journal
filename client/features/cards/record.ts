@@ -56,6 +56,8 @@ const NOT_CARRIED = new Set([
   'risk_pct_bp',
   'risk_input_mode',
   'mt5_ticket',
+  // The plan's grade reaches its trade on the server, once, when the two are linked (`inheritPlanGrade`, D-837).
+  'grade',
 ])
 
 /**

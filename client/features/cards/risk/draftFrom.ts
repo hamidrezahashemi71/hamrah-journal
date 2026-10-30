@@ -12,29 +12,20 @@ import type { RiskTexts } from './useRiskDraft.ts'
  * a no-op for a saved card; `draftFromTexts` moved as it was.
  */
 
-/**
- * The draft a card opens with.
- *
- * `targetTouched` starts **true whenever the card already has a target**, and that is the ruling
- * rather than a detail: reopening a saved 3R plan a week later and nudging the stop must not snap
- * the target back to 2R. The app offers a target to someone who has not chosen one; it does not
- * re-offer one to someone who has.
- */
+/** The draft a card opens with — its own figures; a target is never re-offered from the stop (D-835). */
 function draftFromCard(card: Card | CardSeed | undefined): RiskDraft {
   const base = initialDraft(card?.direction ?? 'LONG')
   if (card === undefined) return base
 
   // `?? null` because a seed carries only some columns, and an absent one is an empty box.
-  const targetScaled = card.target_price_scaled ?? null
   return {
     ...base,
     entryScaled: card.entry_price_scaled ?? null,
     stopScaled: card.stop_price_scaled ?? null,
-    targetScaled,
+    targetScaled: card.target_price_scaled ?? null,
     volumeLotsHundredths: card.volume_lots_hundredths ?? null,
     riskPctBp: card.risk_pct_bp ?? base.riskPctBp,
     riskInputMode: card.risk_input_mode ?? base.riskInputMode,
-    targetTouched: targetScaled !== null,
   }
 }
 
@@ -62,12 +53,7 @@ export function openingDraft(card: Card | CardSeed | undefined, context: RiskCon
  * A draft rebuilt from restored text, **parsed rather than replayed**.
  *
  * Replaying the boxes through `applyEdit` would re-run §11's recomputation and hand back numbers he
- * never saw — the entry alone would re-seed a stop. What was on screen when he closed the tab is
- * what has to come back.
- *
- * `targetTouched` is true whenever a target came back, for `draftFromCard`'s reason and erring the
- * same way: the cost of being wrong here is a target that stops following the stop, which is never
- * data loss.
+ * never saw. What was on screen when he closed the tab is what has to come back.
  *
  * `scale` is the **restored symbol's**, handed in by the caller, or null when that symbol is not in the
  * table — and then no price is parsed at all (D-305), rather than read at some other instrument's scale.
@@ -87,8 +73,7 @@ export function draftFromTexts(texts: RiskTexts, direction: Direction, scale: nu
 export function pricesFromTexts(
   texts: Pick<RiskTexts, 'entry' | 'stop' | 'target'>,
   scale: number | null,
-): Pick<RiskDraft, 'entryScaled' | 'stopScaled' | 'targetScaled' | 'targetTouched'> {
+): Pick<RiskDraft, 'entryScaled' | 'stopScaled' | 'targetScaled'> {
   const price = (text: string): number | null => (scale === null ? null : parsePositiveScaled(text, scale, 'price'))
-  const targetScaled = price(texts.target)
-  return { entryScaled: price(texts.entry), stopScaled: price(texts.stop), targetScaled, targetTouched: targetScaled !== null }
+  return { entryScaled: price(texts.entry), stopScaled: price(texts.stop), targetScaled: price(texts.target) }
 }

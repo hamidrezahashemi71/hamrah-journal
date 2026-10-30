@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { EntryTypeSchema } from '../schemas/entry-type.ts'
 import { MISSED_PAYLOAD } from '../schemas/missed-facts.ts'
+import { GRADE_PAYLOAD, PLAN_BUILD_PAYLOAD } from '../schemas/plan-rules.ts'
 import { PlanSourceSchema, TimeframeSchema } from '../schemas/primitives.ts'
 import { SCENARIO_PAYLOAD } from '../schemas/scenario.ts'
 import { SetupIdSchema } from '../schemas/setup.ts'
@@ -76,6 +77,12 @@ export const PlanPayloadSchema = z.strictObject({
   entry_type: EntryTypeSchema.nullable().default(null),
   /** «از دست رفت» and what it would have done (0043, G5) — the missed route's alone (`missed-facts.ts`). */
   ...MISSED_PAYLOAD,
+  /**
+   * PLAN-3 (0051): his grade, and — on a plan «ساخت #plan» built — what each figure was derived from and the rules it is
+   * to be executed by, written once with it (`plan-rules.ts`).
+   */
+  ...GRADE_PAYLOAD,
+  ...PLAN_BUILD_PAYLOAD,
   ...POSITION_COLUMNS,
 })
 

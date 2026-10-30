@@ -213,6 +213,7 @@ export function DayPanel({
           onRecord={onRecord}
           closures={dayView.data.closures}
           onClosureChange={onClosureChange}
+          planOffers={dayView.data.plan_offers}
         />
         </PlanExecutorScope></DayTagsContext.Provider>
       )}

@@ -45,7 +45,29 @@ export const CARD_COLUMNS_OF_0043: readonly string[] = ['entry_type', 'exit_why'
 
 /** A card as the table holds it **before migration 0043**, for the migration tests that stop at 0042 or earlier. */
 export function cardBefore0043(card: object): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0043.includes(column)))
+  return Object.fromEntries(Object.entries(cardBefore0051(card)).filter(([column]) => !CARD_COLUMNS_OF_0043.includes(column)))
+}
+
+/** 0051's seven (PLAN-3): a grade, what a built plan was derived from, and its five rules. */
+export const CARD_COLUMNS_OF_0051: readonly string[] = [
+  'grade', 'plan_sources', 'invalidation_kind', 'invalidation_level_scaled', 'at_1r_action', 'leg2_condition', 'exit_by_minute',
+]
+
+/** A card as the table holds it **before migration 0051**, for the migration tests that stop at 0050 or earlier. */
+export function cardBefore0051(card: object): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(card).filter(([column]) => !CARD_COLUMNS_OF_0051.includes(column)))
+}
+
+/**
+ * **A card written into a journal that stops at 0043…0050** — the migration tests of 0044 to 0050 wrote through
+ * `createCard`, which since 0051 names columns those journals do not have. Raw, as the table held it: its JSON columns
+ * as text (`rowOfCard`), and no 0051 column.
+ */
+export function insertCardBefore0051(db: { prepare: (sql: string) => { run: (row: Record<string, unknown>) => unknown } }, card: Card): Card {
+  const row = cardBefore0051(rowOfCard(card))
+  const columns = Object.keys(row)
+  db.prepare(`INSERT INTO cards (${columns.join(', ')}) VALUES (${columns.map((column) => `@${column}`).join(', ')})`).run(row)
+  return card
 }
 
 /**

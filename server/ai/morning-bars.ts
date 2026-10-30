@@ -29,11 +29,14 @@ export function morningSymbolFor(db: Db, account: Account): string | null {
   return defined.length === 1 ? (defined[0]?.symbol ?? null) : null
 }
 
-export async function readMorningPack(db: Db, bars: BarsSource, account: Account, now: Date, signal?: AbortSignal): Promise<MorningPackRead> {
+/**
+ * @param forSymbol the symbol to read — «ساخت #plan» names its scenario's (PLAN-3); absent, the morning card's ruling.
+ */
+export async function readMorningPack(db: Db, bars: BarsSource, account: Account, now: Date, signal?: AbortSignal, forSymbol?: string): Promise<MorningPackRead> {
   const login = account.mt5_account_number
   const offset = login === null ? undefined : clockBasis(listOffsetsFor(db, account.id, login), null)?.storedFrom?.offset_minutes
   if (offset === undefined) return { ok: false, reason: 'NO_LOGIN', detail: null }
-  const symbol = morningSymbolFor(db, account)
+  const symbol = forSymbol ?? morningSymbolFor(db, account)
   const instrument = symbol === null ? null : getInstrument(db, account.id, symbol)
   if (symbol === null || instrument === null) return { ok: false, reason: 'NO_SYMBOL', detail: symbol }
 

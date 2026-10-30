@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { decimalProblem, parsePriceToScaled } from '../price.ts'
+import { GRADE_WHY_MAX, GradeSchema } from '../schemas/grade.ts'
 
 /**
  * **A scenario in Claude's answer, as the starting values of a #plan** (AI-1A item 2, D-802). Pure.
@@ -24,6 +25,12 @@ export const ScenarioSchema = z.strictObject({
   target: Price,
   trigger: Line,
   invalidation: Line,
+  /**
+   * **Claude's proposed grade, with one sentence** (PLAN-3 item 1, D-837) — optional, so every answer written before
+   * still reads. Shown beside the rule's grade in the plan form, never applied: the rule's stands until he changes it.
+   */
+  grade: GradeSchema.optional(),
+  grade_why: z.string().trim().min(1).max(GRADE_WHY_MAX).optional(),
 })
 export type Scenario = z.infer<typeof ScenarioSchema>
 

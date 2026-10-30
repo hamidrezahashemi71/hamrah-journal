@@ -59,7 +59,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const [composing, setComposing] = useState<CardFormTarget | null>(null)
   const [calculating, setCalculating] = useCalculatorOpen()
   // "Create #plan from this calculation" (PLAN-1): the form opens over the calculator, which stays for a second scenario.
-  const planFrom = usePlanFromCalculator({ accountId, day: day ?? localDay(), composing, compose: setComposing })
+  const planFrom = usePlanFromCalculator({ accountId, day: day ?? localDay(), composing, compose: setComposing, folds })
   // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
   const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
 

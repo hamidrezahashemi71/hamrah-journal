@@ -9,6 +9,7 @@ import { DAY_RULES_WORDS } from '../day-rules/locale/index.ts'
 import { LIVE_GUARD_WORDS } from '../live-guard/locale/index.ts'
 import { LIVE_TRADE_WORDS } from '../live-trade/locale/index.ts'
 import { LOCAL_CLOCK_WORDS } from '../local-clock/locale/index.ts'
+import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
 import { PLAN_EXECUTOR_WORDS } from '../plan-executor/locale/index.ts'
 import { SESSIONS_WORDS } from '../sessions/locale/index.ts'
 import { SIM_SWITCH_WORDS } from '../sim-switch/locale/index.ts'
@@ -32,7 +33,7 @@ import { TELEGRAM_RULES_WORDS } from './telegram-rules/locale/index.ts'
  * `labels` are the words the block shows, for the search box — the same locale entries it renders.
  */
 export const BLOCK_IDS = [
-  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules',
+  'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules',
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
   'telegram-rules',
@@ -110,6 +111,11 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
     category: 'connections', save: 'secret',
     settings: ['secret.executor_token'],
     labels: from(PLAN_EXECUTOR_WORDS, ({ settings: w }) => [w.tokenTitle, w.token]),
+  },
+  'plan-build-rules': {
+    category: 'account', save: 'category',
+    settings: prefixed('guard', ['stop_atr_sp2l_hundredths', 'stop_atr_blsh_hundredths', 'stop_atr_trend_hundredths', 'entry_far_atr_hundredths']),
+    labels: from(PLAN_BUILD_WORDS, ({ settings: w }) => [w.title, w.stop.SP2L, w.stop.BLSH, w.stop.TREND, w.entryFar]),
   },
   'ai-rules': {
     category: 'chat', save: 'category',
