@@ -192,4 +192,18 @@ test('«شبیه‌ساز»: packs the server never sent, and a file dialog it r
   await page.locator('[data-sim-pick]').click()
   await expect(toastOf(page, 'sim-pick')).toHaveAttribute('data-toast-tone', 'error')
   await expect(toastOf(page, 'sim-pick').locator('[data-toast-text]')).toHaveText('the file dialog did not start')
+
+  // UX-7 item 2 (D-847): and in the simulator's window, its day picker — the packs it never got, a day the engine refused.
+  const stopped = { state: 'stopped', page_url: null, refusals: [], settings: null, bars_found: true, day: '2025-03-12', hidden: false }
+  await page.route('**/api/sim-engine', (route) => route.fulfill({ json: stopped }))
+  await page.route('**/api/sim-engine/start', (route) => route.fulfill({ json: stopped }))
+  await page.route('**/api/sim-engine/heartbeat', (route) => route.fulfill({ status: 204 }))
+  await page.route('**/api/sim-engine/days', (route) => route.fulfill({ json: { days: ['2025-03-12', '2025-03-13'], error: null } }))
+  await page.route('**/api/sim-engine/day', (route) => route.fulfill({ status: 409, json: { error: 'the bar file holds no 2025-03-13' } }))
+  await page.locator('[data-chips="window-mode"]').first().getByRole('button', { name: 'Simulator' }).click()
+  await page.locator('[data-sim-day-toggle]').click()
+  await expect(toastOf(page, 'sim-day-packs')).toHaveAttribute('data-toast-tone', 'error')
+  await page.locator('[data-sim-day="2025-03-13"]').click()
+  await expect(toastOf(page, 'sim-day')).toHaveAttribute('data-toast-tone', 'error')
+  await expect(toastOf(page, 'sim-day').locator('[data-toast-text]')).toHaveText('the bar file holds no 2025-03-13')
 })

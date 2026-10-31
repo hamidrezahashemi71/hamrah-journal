@@ -23,8 +23,8 @@ export interface SimEngineControl {
   readonly enter: (mode: WindowMode) => void
   readonly start: () => void
   readonly saveSettings: (settings: SimSettings) => Promise<string | null>
-  /** Plays another day — the engine restarts on it (D-754). His sentence when it cannot, else null. */
-  readonly playDay: (choice: SimDayChoice) => Promise<string | null>
+  /** Plays another day — the engine restarts on it (D-754). Throws, with the server's sentence, when it cannot. */
+  readonly playDay: (choice: SimDayChoice) => Promise<void>
 }
 
 const STARTING_POLL_MS = 1_000
@@ -73,13 +73,9 @@ export function useSimEngineState(): SimEngineControl {
     }
   }, [])
 
-  const playDay = useCallback(async (choice: SimDayChoice): Promise<string | null> => {
-    try {
-      setStatus(await playSimDay(choice))
-      return null
-    } catch (cause: unknown) {
-      return cause instanceof Error ? cause.message : String(cause)
-    }
+  // A refusal or a dropped request throws: the picker says it in the error toast (UX-7 item 2, D-847).
+  const playDay = useCallback(async (choice: SimDayChoice): Promise<void> => {
+    setStatus(await playSimDay(choice))
   }, [])
 
   return { mode, status, unreachable, enter, start, saveSettings, playDay }
