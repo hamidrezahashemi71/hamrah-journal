@@ -3583,8 +3583,8 @@ Figures stay Latin (UX rule 5): his «کلید ۷ روز دیگر منقضی م�
 | `reasons.BUDGET` | the day's budget spent | Today's budget is spent | بودجهٔ امروز تمام شد — *his* |
 | `reasons.KEY` | the API refused the key (401/403) | Key invalid or expired | کلید نامعتبر یا منقضی — *his* |
 | `reasons.CREDIT` | the API credit is spent (402) | API credit is spent | اعتبار API تمام شده — *his* |
-| `reasons.NO_KEY` | no key saved | No API key — Settings → Account | کلید API تنظیم نشده — تنظیمات ← حساب — *proposed* |
-| `reasons.KEY_EXPIRED` | past the expiry date he entered | The key has expired — enter a new one in Settings → Account | کلید منقضی شده — کلید تازه را در تنظیمات ← حساب وارد کنید — *proposed* |
+| `reasons.NO_KEY` | no key saved | No API key — Settings → Connections | کلید API تنظیم نشده — تنظیمات ← اتصال‌ها — *proposed*; «حساب» → «اتصال‌ها» 2026-10-31 (SIG-A item 00, D-851: the key lives in «اتصال‌ها» since D-820; the link words are §95's approved «تنظیمات ← اتصال‌ها») |
+| `reasons.KEY_EXPIRED` | past the expiry date he entered | The key has expired — enter a new one in Settings → Connections | کلید منقضی شده — کلید تازه را در تنظیمات ← اتصال‌ها وارد کنید — *proposed*; «حساب» → «اتصال‌ها» 2026-10-31 (D-851) |
 | `reasons.NO_WINDOW` | gates on, no allowed hours set | No allowed trading hours are set — the morning conversation needs them | ساعت مجاز معامله تعریف نشده — گفت‌وگوی صبح بدون آن باز نمی‌شود — *proposed* |
 | `reasons.OUTSIDE_GATES` | gates on, none open now | Closed now — open before the allowed hours, for 10 minutes after a price alert on a plan, and after «End of day» | الان بسته است — صبح پیش از ساعت مجاز، 10 دقیقه پس از هشدار قیمتِ یک پلن، و پس از «پایان روز» باز است — *proposed* |
 | `reasons.BUSY` / `NO_DAY` / `OTHER` | an answer still coming; no broker day; no answer | The previous answer is still on its way / The broker's day is not measured yet / No answer came — send it again | پاسخ قبلی هنوز در راه است / روز بروکر هنوز اندازه‌گیری نشده / پاسخی نرسید — دوباره بفرستید — *proposed* |

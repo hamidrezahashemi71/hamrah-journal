@@ -3,13 +3,14 @@ import type { AiRefusal } from '../../../../shared/ai/wire.ts'
 import type { AiGate } from '../../../../shared/schemas/ai-thread.ts'
 
 /**
- * «گفت‌وگو» — Claude beside the day, and its settings under «حساب» (AI-1A) — `FARSI_COPY_REVIEW.md` §91, PROPOSED.
+ * «گفت‌وگو» — Claude beside the day (AI-1A), its key under «اتصال‌ها» since UX-6B (D-820, D-851) — `FARSI_COPY_REVIEW.md`
+ * §91, PROPOSED.
  * Calm on purpose: no colour that hurries, nothing that counts down. Figures are Latin (UX rule 5).
  */
 const reasons: Readonly<Record<AiClosedReason | Exclude<AiRefusal, AiClosedReason> | 'KEY' | 'CREDIT' | 'OTHER', string>> = {
   SIM: 'Off in the simulator',
-  NO_KEY: 'No API key — Settings → Account',
-  KEY_EXPIRED: 'The key has expired — enter a new one in Settings → Account',
+  NO_KEY: 'No API key — Settings → Connections',
+  KEY_EXPIRED: 'The key has expired — enter a new one in Settings → Connections',
   POSITION: 'Position open — the conversation is off until it closes',
   BUDGET: 'Today’s budget is spent',
   NO_WINDOW: 'No allowed trading hours are set — the morning conversation needs them',

@@ -7,6 +7,7 @@ import type en from './en.ts'
  * است», «کلید ۷ روز دیگر منقضی می‌شود» (its 7 written Latin, UX rule 5), «کلید نامعتبر یا منقضی», «اعتبار API تمام
  * شده», «ذخیره به‌عنوان #analysis», «ساخت #plan». The rest are proposed. Figures are Latin.
  * §92 (AI-1B item 00): the key's four failure lines and the restart line, his words of 2026-10-28 23:11.
+ * SIG-A item 00 (D-851): «تنظیمات ← اتصال‌ها» in NO_KEY / KEY_EXPIRED — the key moved there with UX-6B (D-820).
  */
 const words: Words<typeof en> = {
   title: 'گفت‌وگو',
@@ -16,8 +17,8 @@ const words: Words<typeof en> = {
   gates: { MORNING: 'صبح', ALERT: 'هشدار — یک سؤال بله/خیر', EVENING: 'عصر', ANY: 'آزاد' },
   reasons: {
     SIM: 'در شبیه‌ساز خاموش است',
-    NO_KEY: 'کلید API تنظیم نشده — تنظیمات ← حساب',
-    KEY_EXPIRED: 'کلید منقضی شده — کلید تازه را در تنظیمات ← حساب وارد کنید',
+    NO_KEY: 'کلید API تنظیم نشده — تنظیمات ← اتصال‌ها',
+    KEY_EXPIRED: 'کلید منقضی شده — کلید تازه را در تنظیمات ← اتصال‌ها وارد کنید',
     POSITION: 'پوزیشن باز — گفت‌وگو تا بسته شدن خاموش است',
     BUDGET: 'بودجهٔ امروز تمام شد',
     NO_WINDOW: 'ساعت مجاز معامله تعریف نشده — گفت‌وگوی صبح بدون آن باز نمی‌شود',
