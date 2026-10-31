@@ -42,6 +42,21 @@ describe('gradeWeightBp — the four rows', () => {
     expect(gradeWeightBp('C', both, { ...MINE, ctx_against_bp: 7_000, news_weight_bp: 3_000 })).toBe(3_000)
     expect(gradeWeightBp('C', both, { ...MINE, ctx_against_bp: 2_000, news_weight_bp: 3_000 })).toBe(2_000)
   })
+
+  /**
+   * **His own weights, his ruling of 2026-10-31**: when more than one C applies, the grade weighs the MINIMUM of the
+   * applicable C rows. His C-خلاف is 0 and must stay 0 — against the context near a release is 0, never the news row's
+   * 0.50. Red-proof, against this file alone: `AGAINST_NEWS` weighed by the news row alone turned this case red,
+   * and the two older AGAINST_NEWS cases above.
+   */
+  it('weighs against + news at his C-خلاف 0 — the minimum of the two C rows, never C-خبر 0.50', () => {
+    const his = { ...DEFAULT_GUARD_SETTINGS, ctx_against_bp: 0, news_weight_bp: 5_000 }
+    expect(gradeWeightBp('C', gradeByRule('AGAINST', 'event'), his)).toBe(0)
+    const w = sizeWeight({ alignment: 'AGAINST', symbol: 'XAUUSD', settings: his, newsActive: ['USD'], drawdownActive: false, drawdown: 'in-limit' })
+    expect([w.grade, w.rule.reason, w.applied_bp]).toEqual(['C', 'AGAINST_NEWS', 0])
+    // News alone still weighs C-خبر: the minimum is over the rows that APPLY.
+    expect(gradeWeightBp('C', gradeByRule('WITH', 'event'), his)).toBe(5_000)
+  })
 })
 
 describe('newsNear', () => {
