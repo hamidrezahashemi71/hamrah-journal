@@ -3869,3 +3869,11 @@ Keys: `client/features/settings/secret/locale/{en,fa}.ts`; the Claude key's `set
 | `copyFailed` | toast, the clipboard refused | Not copied — the browser refused. | کپی نشد — مرورگر اجازه نداد. |
 | `revealFailed` | toast, the read failed | Could not read the token: … | توکن خوانده نشد: … |
 | `settings.replace` | the Claude key's line — **changed** (was «جایگزینی» / Replace) | New key | کلید جدید |
+
+### Item 5: «گفت‌وگو» as a floating button
+Keys: `client/features/ai-chat/locale/{en,fa}.ts`. The button's face is the existing `title`, «گفت‌وگو». `close` and `rail`
+(«جمع کردن گفت‌وگو», «گفت‌وگو با Claude. برای باز کردن بزنید.») went with the side box.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `open` | the floating button's name and tooltip | Open the conversation | باز کردن گفت‌وگو |

@@ -23,8 +23,8 @@ const reasons: Readonly<Record<AiClosedReason | Exclude<AiRefusal, AiClosedReaso
 
 const en = {
   title: 'Conversation',
-  close: 'Fold the conversation',
-  rail: 'Conversation with Claude. Press to open.',
+  /** The floating button's name and tooltip (UX-7 item 5, §101); its face is the title. */
+  open: 'Open the conversation',
   /** The meter in the header: tokens used of the day’s budget. */
   meter: (used: string, budget: string): string => `${used} / ${budget}`,
   meterLabel: 'Tokens used today of the daily budget',

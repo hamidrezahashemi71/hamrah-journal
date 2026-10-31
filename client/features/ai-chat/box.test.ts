@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { EVENING_MARK } from '../../../shared/ai/evening.ts'
 import { MORNING_MARK } from '../../../shared/ai/morning.ts'
 import type { AiToday } from '../../../shared/ai/wire.ts'
-import { answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, serverOlderThanPage, tokens } from './box.ts'
+import { AI_PANEL_KEY, answerOf, boxView, eveningAnswerAt, eveningOpen, eveningRefusalText, isEveningMark, morningRefusalText, morningSymbolBefore, readAiPanelOpen, serverOlderThanPage, tokens, writeAiPanelOpen } from './box.ts'
 import fa from './locale/fa.ts'
 import { createSseReader } from './sse.ts'
 
@@ -118,5 +118,29 @@ describe('the evening draft in the box (AI-1C)', () => {
     expect(eveningRefusalText({ reason: 'POSITION', figure: null }, words)).toBe(fa.reasons.POSITION)
     expect(eveningRefusalText({ reason: 'NOT_ENDED', figure: null }, words)).toBe('پیش‌نویس مرور فقط پس از «پایان روز» نوشته می‌شود')
     expect(eveningRefusalText({ reason: 'INVENTED', figure: '47' }, words)).toBe('پیش‌نویس رد شد: 47 در خروجی روز نیست')
+  })
+})
+
+/** UX-7 item 5 (D-850): the panel is something he opens — closed on a first load, then as he left it, per browser. */
+describe('the chat panel, open or closed', () => {
+  const memory = (): { getItem: (key: string) => string | null; setItem: (key: string, value: string) => void } => {
+    const kept = new Map<string, string>()
+    return { getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => { kept.set(key, value) } }
+  }
+
+  it('is closed on a first load, and as he left it after', () => {
+    const storage = memory()
+    expect(readAiPanelOpen(() => storage)).toBe(false)
+    writeAiPanelOpen(() => storage, true)
+    expect(storage.getItem(AI_PANEL_KEY)).toBe('open')
+    expect(readAiPanelOpen(() => storage)).toBe(true)
+    writeAiPanelOpen(() => storage, false)
+    expect(readAiPanelOpen(() => storage)).toBe(false)
+  })
+
+  it('is closed, and says nothing, when the browser refuses its storage', () => {
+    const refusing = (): never => { throw new Error('storage is off') }
+    expect(readAiPanelOpen(refusing)).toBe(false)
+    expect(() => { writeAiPanelOpen(refusing, true) }).not.toThrow()
   })
 })

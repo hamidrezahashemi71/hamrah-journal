@@ -188,7 +188,8 @@ Source: `client/design/Dialog.tsx` · Exports: `Dialog`
   name), body, `footer`; the × first on screen at the title's start, **sticky** while the body scrolls.
 - Rules (FIELD-1A, D-574): Esc and × close every modal; **while `dirty()` says yes they ask «تغییرات ذخیره نشده — بسته
   شود؟»** first («بستن» keeps a card's draft, «ادامهٔ ویرایش» returns). **A click beside a modal never closes it.**
-  `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer`.
+  `closeButton="none"` only on that question itself. Sizes `standard` (≤ 32rem) / `viewer` / `chat` (≤ 44rem ×
+  80% of the window; its body fills it and scrolls inside — the «گفت‌وگو» panel, D-850).
 - Don't: a hand-made modal; closing on backdrop click; losing typed text on close.
 
 ### CardShell (card header slot)
@@ -249,7 +250,16 @@ Source: `client/features/day-status/DayStatus.tsx`, `client/features/backup/Back
 Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/SideColumn.tsx`
 - `SideBox` (D-636): an `<aside>` with a heading and a fold button, or, folded, a rail button (icon + count) — each with
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
-- Users: position feed, sessions, wait list, AI box. Don't: a box with its own chrome.
+- Users: position feed, sessions, wait list («گفت‌وگو» left for its own button, D-850). Don't: a box with its own chrome.
+
+### Chat panel («گفت‌وگو»)
+Source: `client/features/ai-chat/ChatLauncher.tsx`, `client/features/ai-chat/ChatPanel.tsx`
+- A floating button on today's tab, bottom-start beside the sidebar's (its name and tooltip «باز کردن گفت‌وگو»), above
+  the toasts; it reads nothing until pressed. The panel is a `Dialog` `chat`: the meter and «کارت صبح» / «پیش‌نویس مرور»
+  at its head, the thread filling it and following a streaming answer, the gate **one calm line above the composer**,
+  which stays editable — only sending waits. Esc / × close it (the question is a draft already); open or closed is
+  remembered per browser (`hamrah.aiPanel`, closed by default). «ساخت #plan» closes it before the plan form opens (P4).
+- Don't: a greyed composer for a closed gate; a panel over the plan form.
 
 ### Refetch after a write (the write bus)
 Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`

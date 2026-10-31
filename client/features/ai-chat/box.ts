@@ -107,23 +107,27 @@ export function eveningRefusalText(refusal: EveningRefusal, words: Pick<AiChatWo
   }
 }
 
-export const AI_BOX_KEY = 'hamrah.aiBox'
+/**
+ * **The chat panel open or closed, per browser** (UX-7 item 5, D-850) — closed by default: a panel over the day is
+ * something he opens, never something a first load puts in front of him. Its own key: the old box's `hamrah.aiBox`
+ * («open» by default) meant a box beside the day, not a modal over it.
+ */
+export const AI_PANEL_KEY = 'hamrah.aiPanel'
 const draftKeyOf = (accountId: string, day: string): string => `hamrah.aiDraft.${accountId}.${day}`
 
-/** Open or folded, per browser — open by default: the box is where he asks. */
-export function readAiOpen(storage: () => ReadableStorage): boolean {
+export function readAiPanelOpen(storage: () => ReadableStorage): boolean {
   try {
-    return storage().getItem(AI_BOX_KEY) !== 'folded'
+    return storage().getItem(AI_PANEL_KEY) === 'open'
   } catch {
-    return true
+    return false
   }
 }
 
-export function writeAiOpen(storage: () => WritableStorage, open: boolean): void {
+export function writeAiPanelOpen(storage: () => WritableStorage, open: boolean): void {
   try {
-    storage().setItem(AI_BOX_KEY, open ? 'open' : 'folded')
+    storage().setItem(AI_PANEL_KEY, open ? 'open' : 'closed')
   } catch {
-    // The browser refused: the box still opens or folds, and opens again on the next load.
+    // The browser refused: the panel still opens or closes, and is closed again on the next load.
   }
 }
 

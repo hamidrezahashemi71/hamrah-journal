@@ -10,8 +10,7 @@ import type en from './en.ts'
  */
 const words: Words<typeof en> = {
   title: 'گفت‌وگو',
-  close: 'جمع کردن گفت‌وگو',
-  rail: 'گفت‌وگو با Claude. برای باز کردن بزنید.',
+  open: 'باز کردن گفت‌وگو',
   meter: (used: string, budget: string): string => `${used} / ${budget}`,
   meterLabel: 'توکن مصرف‌شدهٔ امروز از بودجهٔ روزانه',
   gates: { MORNING: 'صبح', ALERT: 'هشدار — یک سؤال بله/خیر', EVENING: 'عصر', ANY: 'آزاد' },

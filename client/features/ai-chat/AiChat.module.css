@@ -3,10 +3,29 @@
  * no motion but the caret's slow blink while an answer arrives. His question one dense line, Claude's answer in the
  * text's own colour beneath it (UX rule 9). The meter is faint and tabular: read when wanted, never shouting.
  */
-.box {
+/* The panel (UX-7 item 5): a column that fills the dialog — the head, the thread taking the room, the composer last. */
+.panel {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  block-size: 100%;
+  min-block-size: 0;
+}
+
+/*
+ * The floating button: the bottom-start corner, beside the sidebar's show/hide button (`Sidebar.module.css` .toggle,
+ * a small button at --space-2 from the corner, under 2rem wide). Above the toasts' viewport (z 200); a modal is in the
+ * top layer above it.
+ */
+.launcher {
+  position: fixed;
+  inset-block-end: var(--space-2);
+  inset-inline-start: calc(var(--space-2) + 2rem + var(--space-2));
+  z-index: 201;
+}
+
+.launcher button {
+  gap: var(--space-1);
 }
 
 .meter {
@@ -69,9 +88,10 @@
 
 .thread {
   display: flex;
+  flex: 1;
   flex-direction: column;
   gap: var(--space-2);
-  max-block-size: 22rem;
+  min-block-size: 0;
   margin: 0;
   padding: 0;
   overflow-y: auto;

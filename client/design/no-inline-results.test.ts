@@ -14,8 +14,8 @@ import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
  * (D-818's rule). They are named, so a third is a decision, not a slip.
  */
 const STATE_LINES: Readonly<Record<string, string>> = {
-  // The AI box's refusal of a send: why nothing went, and what to do (the budget, a gate, the key).
-  'client/features/ai-chat/AiBox.tsx': 'data-ai-said',
+  // The chat panel's refusal of a send: why nothing went, and what to do (the budget, a gate, the key).
+  'client/features/ai-chat/ChatPanel.tsx': 'data-ai-said',
   // The simulator's manual fill: the price and the lots it filled at, found nowhere else.
   'client/features/sim/ManualTrade.tsx': 'data-sim-manual-said',
 }

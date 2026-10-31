@@ -13,6 +13,25 @@
   width: 100%;
 }
 
+/*
+ * A chat is sized like a desktop chat window (UX-7 item 5, D-850): wide enough to read an answer, tall enough to hold a
+ * conversation. The dialog does not scroll; its body does, inside — the thread — so the composer stays at its foot.
+ */
+.chat {
+  max-width: min(44rem, calc(100vw - var(--space-8)));
+  height: min(80dvh, 48rem);
+  overflow: hidden;
+}
+
+.chat > .panel {
+  block-size: 100%;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+.chat .body {
+  min-block-size: 0;
+}
+
 /* A viewer is as wide as what it shows, up to the window — never the form's 32rem (11d). */
 .viewer {
   max-width: calc(100vw - var(--space-8));

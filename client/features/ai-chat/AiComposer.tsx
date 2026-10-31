@@ -17,10 +17,11 @@ import styles from './AiChat.module.css'
  * pasted with Ctrl+V, staged exactly as a card form stages them. Ctrl+Enter sends. Remounted after each answer, which
  * clears the strip; what was sent stays with its answer for «ذخیره به‌عنوان #analysis».
  */
-export function AiComposer({ accountId, day, disabled, onSend }: {
+export function AiComposer({ accountId, day, canSend, onSend }: {
   accountId: string
   day: string
-  disabled: boolean
+  /** The gate's answer (UX-7 item 5): the box stays his to write in either way; only sending waits — the line above says why. */
+  canSend: boolean
   /** Answers whether the question went: a refusal keeps the text and the images where they are. */
   onSend: (text: string, images: readonly PendingImage[]) => Promise<boolean>
 }) {
@@ -41,7 +42,7 @@ export function AiComposer({ accountId, day, disabled, onSend }: {
     media.add(files)
   }
   const send = async (): Promise<void> => {
-    if (disabled || text.trim() === '') return
+    if (!canSend || text.trim() === '') return
     const staged = await media.settled()
     try {
       const pending = staged.filter((entry): entry is PendingImage => entry.state === 'pending')
@@ -58,7 +59,7 @@ export function AiComposer({ accountId, day, disabled, onSend }: {
 
   return (
     <div className={styles.composer} data-ai-composer>
-      <TextArea rows={3} value={text} placeholder={words.placeholder} disabled={disabled} data-ai-question
+      <TextArea rows={3} value={text} placeholder={words.placeholder} data-ai-question
         onChange={(event) => { write(event.target.value) }} onPaste={paste} onKeyDown={onKey} />
       {media.staged.length > 0 && (
         <ul className={styles.thumbs} data-ai-images={media.staged.length}>
@@ -72,7 +73,7 @@ export function AiComposer({ accountId, day, disabled, onSend }: {
       )}
       {notice !== null && <p className={styles.note} role="alert">{notice}</p>}
       <div className={styles.sendRow}>
-        <Button size="sm" variant="primary" disabled={disabled || text.trim() === ''} onClick={() => void send()} data-ai-send>{words.send}</Button>
+        <Button size="sm" variant="primary" disabled={!canSend || text.trim() === ''} onClick={() => void send()} data-ai-send>{words.send}</Button>
       </div>
     </div>
   )
