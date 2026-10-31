@@ -6,6 +6,7 @@ import type { Heartbeat } from '../../../shared/executor/protocol.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
 import type { ExecutorAppType } from '../../../server/http/executor-routes.ts'
+import { REVEAL_HEADER } from '../../../shared/secret-reveal.ts'
 import type { SendPreview } from '../../../server/executor/service.ts'
 import { unwrap } from '../../app/useResource.ts'
 import { announceDayChanged, announced } from '../../app/dayChanged.ts'
@@ -59,6 +60,11 @@ export async function cancelOrder(orderId: string): Promise<void> {
 
 export async function readExecutorAccount(accountId: string, signal?: AbortSignal): Promise<ExecutorAccountView> {
   return unwrap<ExecutorAccountView>(await executor.accounts[':id'].$get({ param: { id: accountId } }, signal === undefined ? {} : { init: { signal } }))
+}
+
+/** The token itself, on his press of the eye or the copy icon (UX-7 item 1, D-846) — the EA's input needs it pasted. */
+export async function revealExecutorToken(): Promise<string> {
+  return (await unwrap<{ token: string }>(await executor.token.$get(undefined, { headers: { [REVEAL_HEADER]: '1' } }))).token
 }
 
 export async function saveExecutorToken(token: string): Promise<{ set: true; last4: string }> {

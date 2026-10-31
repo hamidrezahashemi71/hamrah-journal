@@ -15,6 +15,7 @@ import type { GuardFacts } from '../../shared/live-guard/facts.ts'
 import { deal, facts, NOON } from '../../shared/live-guard/test-facts.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { ExecutorOrder } from '../../shared/schemas/executor-order.ts'
+import { REVEAL_HEADER } from '../../shared/secret-reveal.ts'
 import { exportJournal } from '../backup/export.ts'
 import { accountRoutes } from '../http/account-routes.ts'
 import { executorRoutes } from '../http/executor-routes.ts'
@@ -364,6 +365,20 @@ describe('«لغو سفارش» and the token', () => {
     expect(rows).not.toContain(TOKEN)
     expect(JSON.stringify(exportJournal(temp.db, NOW))).not.toContain(TOKEN)
     expect(fs.readdirSync(path.join(temp.dataRoot, 'secrets'))).toEqual(['executor.json'])
+  })
+
+  /** UX-7 item 1 (D-846): the one answer that carries it — on his press, from his page, on his machine. */
+  it('is read back by the one reveal route, with its header, from this machine only — never cached', async () => {
+    await sent()
+    const reveal = (headers: Record<string, string>) => app().request('/api/executor/token', { headers })
+    const revealed = await reveal({ [REVEAL_HEADER]: '1' })
+    expect(revealed.status).toBe(200)
+    expect(revealed.headers.get('cache-control')).toBe('no-store')
+    expect(await revealed.json()).toEqual({ token: TOKEN })
+    for (const refused of [await reveal({}), await reveal({ [REVEAL_HEADER]: '1', host: 'journal.attacker.example:8787' })]) {
+      expect(refused.status).toBe(403)
+      expect(await refused.text()).not.toContain(TOKEN)
+    }
   })
 
   it('the Settings line names the EA’s heartbeat and the switch', async () => {

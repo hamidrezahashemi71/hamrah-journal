@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, Ref } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 
 import { Button } from './Button.tsx'
 import { Tooltip } from './Tooltip.tsx'
@@ -13,7 +13,7 @@ import { Tooltip } from './Tooltip.tsx'
  * and a spec or a screen reader finds it by the same word the text button had. A confirmation before a delete stays the
  * caller's, unchanged.
  */
-export type IconName = 'edit' | 'delete'
+export type IconName = 'edit' | 'delete' | 'show' | 'hide' | 'copy'
 export type IconTone = 'neutral' | 'danger'
 
 interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'children' | 'aria-label' | 'title'> {
@@ -34,22 +34,46 @@ export function IconButton({ icon, label, tone = 'neutral', ...props }: IconButt
 }
 
 /** Drawn here, as `ThemeIcon` is, rather than an icon dependency; `aria-hidden`, since the button is named by `label`. */
+const STROKES: Readonly<Record<IconName, ReactNode>> = {
+  edit: (
+    <>
+      <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
+      <path d="m13.5 6.5 4 4" />
+    </>
+  ),
+  delete: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M10 11v6M14 11v6" />
+      <path d="M6 7l1 13h10l1-13" />
+      <path d="M9 7V4h6v3" />
+    </>
+  ),
+  show: (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  hide: (
+    <>
+      <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z" />
+      <circle cx="12" cy="12" r="3" />
+      <path d="M4 4l16 16" />
+    </>
+  ),
+  copy: (
+    <>
+      <rect x="9" y="9" width="11" height="11" rx="2" />
+      <path d="M5 15V5a2 2 0 0 1 2-2h10" />
+    </>
+  ),
+}
+
 function Glyph({ icon }: { icon: IconName }) {
   return (
     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      {icon === 'edit' ? (
-        <>
-          <path d="M4 20h4L19 9l-4-4L4 16v4Z" />
-          <path d="m13.5 6.5 4 4" />
-        </>
-      ) : (
-        <>
-          <path d="M4 7h16" />
-          <path d="M10 11v6M14 11v6" />
-          <path d="M6 7l1 13h10l1-13" />
-          <path d="M9 7V4h6v3" />
-        </>
-      )}
+      {STROKES[icon]}
     </svg>
   )
 }

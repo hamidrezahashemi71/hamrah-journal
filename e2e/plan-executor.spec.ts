@@ -89,7 +89,8 @@ test('yesterday’s open plan is asked about at the day’s first open; «Decide
   await expect(page.locator(`[data-card-id="${old.id}"] [data-plan-closure="WITHDRAWN"]`).first()).toBeVisible()
 })
 
-test('Settings → «Account» saves the switch and the sweep’s mode; «Connections» shows only the token’s last four', async ({ page }, testInfo) => {
+test('Settings → «Account» saves the switch and the sweep’s mode; «Connections» shows the token masked, its eye and its copy', async ({ page, context }, testInfo) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
   const accountId = await accountByApi(page, `Exec settings (${testInfo.project.name})`, NO_RULES)
   // UX-6B (D-820): the switch and the sweep are the account's rules, in «حساب», saved by its one «ذخیره».
   await openSettings(page, 'account', accountId)
@@ -104,6 +105,9 @@ test('Settings → «Account» saves the switch and the sweep’s mode; «Connec
   await openSettings(page, 'connections', accountId)
   const form = page.locator('[data-executor-token]')
   await expect(form.locator('[data-exec-heartbeat="none"]')).toHaveText('The executor is not running in MetaTrader')
+  // The token is one file for the shard's journal: set by the other project's run, it shows masked — «New token» opens the box.
+  const replace = form.locator('[data-secret-replace]')
+  if (await replace.count() > 0) await replace.click()
   await form.locator('[data-exec-token]').fill('short')
   await form.locator('[data-exec-token-save]').click()
   await expect(form.getByRole('alert')).toContainText('The token was not saved')
@@ -111,6 +115,20 @@ test('Settings → «Account» saves the switch and the sweep’s mode; «Connec
   await form.locator('[data-exec-token-save]').click()
   await expect(toastOf(page, 'executor-token')).toHaveCount(1)
   await expect(toastOf(page, 'executor-token')).toContainText('The token is saved.')
-  await expect(form).toContainText('A token is set (…wxyz)')
-  await expect(form.locator('[data-exec-token]')).toHaveValue('')
+  // UX-7 item 1 (D-846): set, the box is gone — the token masked, its last four, an eye and a copy that read it on his press.
+  const value = form.locator('[data-secret-value="executor"]')
+  await expect(form.locator('[data-exec-token]')).toHaveCount(0)
+  await expect(value).toHaveValue('••••••••wxyz')
+  await form.locator('[data-secret-eye]').click()
+  await expect(value).toHaveValue('e2e-token-0123456789wxyz')
+  await form.locator('[data-secret-eye]').click()
+  await expect(value).toHaveValue('••••••••wxyz')
+  await form.locator('[data-secret-copy]').click()
+  await expect(toastOf(page, 'secret-copy-executor').locator('[data-toast-text]')).toHaveText('Copied')
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('e2e-token-0123456789wxyz')
+  // «New token»: the box again, saved once as before, and masked again after.
+  await replace.click()
+  await form.locator('[data-exec-token]').fill('e2e-token-9876543210abcd')
+  await form.locator('[data-exec-token-save]').click()
+  await expect(value).toHaveValue('••••••••abcd')
 })

@@ -104,7 +104,8 @@ const words: Words<typeof en> = {
     keyHint: 'فقط اینجا وارد کنید. کلیدی که جای دیگری چسبانده شده، سوخته حساب می‌شود.',
     keySet: (last4: string, expires: string): string => `ذخیره شده — …${last4}، انقضا ${expires}`,
     keyNone: 'هنوز کلیدی نیست.',
-    replace: 'جایگزینی',
+    /** UX-7 item 1 (§101): «کلید جدید», as the tokens' «توکن جدید» — the key itself is never shown (D-795). */
+    replace: 'کلید جدید',
     expiresOn: 'تاریخ انقضا (از Console)',
     keySave: 'ذخیرهٔ کلید',
     keySaved: 'کلید ذخیره شد.',

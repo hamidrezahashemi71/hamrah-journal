@@ -6,7 +6,9 @@ import { LANGUAGE_NAMES } from '../../../app/language.ts'
 import { useErrorText, useLanguage, useWords } from '../../../app/locale/useWords.ts'
 import { useResource } from '../../../app/useResource.ts'
 import { Button, Field, TextInput, useToast } from '../../../design/index.ts'
-import { readTelegram, removeTelegram, reportAppLanguage, saveTelegram, testTelegram } from './api.ts'
+import { COMMON_WORDS } from '../../../design/locale/index.ts'
+import { SecretValue } from '../secret/SecretValue.tsx'
+import { readTelegram, removeTelegram, reportAppLanguage, revealTelegramToken, saveTelegram, testTelegram } from './api.ts'
 import { TELEGRAM_WORDS } from './locale/index.ts'
 import styles from '../Settings.module.css'
 
@@ -42,11 +44,16 @@ export function TelegramSection() {
 
 function TelegramForm({ view: first }: { view: TelegramView }) {
   const words = useWords(TELEGRAM_WORDS)
+  const common = useWords(COMMON_WORDS)
   const errorText = useErrorText()
   const appLanguage = useLanguage()
   const [view, setView] = useState(first)
   const [form, setForm] = useState({ token: '', chatId: first.configured ? first.chat_id : '', proxy: first.configured ? (first.proxy_url ?? '') : '', levels: first.levels, language: first.language })
   const [shown, setShown] = useState(false)
+  /** «توکن جدید» pressed: the box is open for a replacement, over the set token's line (UX-7 item 1, D-846). */
+  const [replacing, setReplacing] = useState(false)
+  /** Each save draws the token's line afresh, so a token he had shown is not left on screen by it (data-integrity-reviewer). */
+  const [saves, setSaves] = useState(0)
   const say = useToast()
   const [busy, setBusy] = useState<'save' | 'test' | 'remove' | null>(null)
   useEffect(() => { setView(first) }, [first])
@@ -81,7 +88,9 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
       // The app's language now, so «زبان فعلی اپ» is right from this save on, even before any switch (WRAP-2).
       await reportAppLanguage(appLanguage)
       setView(await saveTelegram({ token: form.token, chat_id: form.chatId, proxy_url: form.proxy, levels: [...form.levels].sort(), language: form.language }))
+      setSaves((count) => count + 1)
       setForm((current) => ({ ...current, token: '' }))
+      setReplacing(false)
       return { line: words.saved, failed: false }
     })
   }
@@ -101,11 +110,16 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
 
   return (
     <form className={styles.form} onSubmit={save} noValidate data-telegram-form>
-      <Field label={words.token} {...(view.configured ? { note: words.tokenSet(view.token_last4) } : { hint: words.tokenHint })} {...error(problems.token)}>
-        {({ id, describedBy, invalid }) => (
-          <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={form.token} data-telegram-field="token" onChange={(event) => { change({ token: event.target.value.trim() }) }} />
-        )}
-      </Field>
+      {view.configured && !replacing ? (
+        // Set: masked, with an eye and a copy that read it on his press only; an empty box in the save keeps it (D-553).
+        <SecretValue key={saves} label={words.token} last4={view.token_last4} reveal={revealTelegramToken} onReplace={() => { setReplacing(true) }} marker="telegram" />
+      ) : (
+        <Field label={words.token} {...(view.configured ? { note: words.tokenSet(view.token_last4) } : { hint: words.tokenHint })} {...error(problems.token)}>
+          {({ id, describedBy, invalid }) => (
+            <TextInput id={id} aria-describedby={describedBy} invalid={invalid} dir="ltr" type="password" autoComplete="off" value={form.token} data-telegram-field="token" autoFocus={replacing} onChange={(event) => { change({ token: event.target.value.trim() }) }} />
+          )}
+        </Field>
+      )}
       <div className={styles.pair}>
         <Field label={words.chatId} hint={words.chatIdHint} {...error(problems.chatId)}>
           {({ id, describedBy, invalid }) => (
@@ -142,6 +156,7 @@ function TelegramForm({ view: first }: { view: TelegramView }) {
         <Button type="submit" variant="primary" disabled={busy !== null} data-telegram-save>{busy === 'save' ? words.saving : words.save}</Button>
         <Button variant="secondary" disabled={busy !== null || !view.configured} data-telegram-test onClick={test}>{busy === 'test' ? words.testing : words.test}</Button>
         {view.configured && <Button variant="ghost" disabled={busy !== null} data-telegram-remove onClick={remove}>{words.remove}</Button>}
+        {replacing && <Button variant="ghost" disabled={busy !== null} data-telegram-token-cancel onClick={() => { setReplacing(false); change({ token: '' }) }}>{common.cancel}</Button>}
       </div>
     </form>
   )

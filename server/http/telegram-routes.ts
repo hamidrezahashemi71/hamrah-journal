@@ -11,12 +11,13 @@ import { AppLanguageSchema, TelegramSettingsInputSchema, telegramView, type Tele
 import type { AppLanguageStore } from '../live/app-language.ts'
 import type { TelegramSend, TelegramStore } from '../live/telegram.ts'
 import { languageOf, telegramTestLine } from '../live/telegram-text.ts'
+import { NO_STORE, revealRefused } from './reveal-guard.ts'
 
 /**
  * **Telegram's settings and «تست ارسال»** (5L-D part C, D-553) — the Settings page's section.
  *
- * **The token goes in and never comes out**: every answer is `telegramView`, which holds its last four characters and
- * nothing more. An empty token in a save keeps the one stored, so the page never has to hold it to change a level.
+ * **The token goes in and comes out only on his press**: every answer is `telegramView`, which holds its last four
+ * characters and nothing more — but `GET /token`, the one reveal (UX-7 item 1, D-846). An empty token in a save keeps the one stored, so the page never has to hold it to change a level.
  */
 export function telegramRoutes({ db, now, store, send, appLanguage }: { db: Db; now: () => Date; store: TelegramStore; send: TelegramSend; appLanguage: AppLanguageStore }) {
   return new Hono()
@@ -24,6 +25,13 @@ export function telegramRoutes({ db, now, store, send, appLanguage }: { db: Db; 
     .get('/prefs', (c) => c.json(getTelegramPrefs(db)))
     .put('/prefs', zValidator('json', TelegramPrefsInputSchema), (c) => c.json(saveTelegramPrefs(db, c.req.valid('json'), nowIsoWithOffset(now()))))
     .get('/', (c) => c.json(telegramView(store.read())))
+    /** **The bot token itself, on his press** (UX-7 item 1, D-846) — never in `telegramView`, never cached (`reveal-guard.ts`). */
+    .get('/token', (c) => {
+      const refused = revealRefused(c)
+      if (refused !== null) return refused
+      const settings = store.read()
+      return settings === null ? c.json({ error: 'no token is set' } as const, 404) : c.json({ token: settings.token }, 200, NO_STORE)
+    })
     .put('/', zValidator('json', TelegramSettingsInputSchema), (c) => {
       const input = c.req.valid('json')
       const token = input.token === '' ? store.read()?.token : input.token

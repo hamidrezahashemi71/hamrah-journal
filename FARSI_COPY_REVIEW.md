@@ -3857,3 +3857,15 @@ under a key of its own, because on an #analysis the body box is already "Entry" 
 
 The plan listed «درجهٔ خودم در این تحلیل» as the reason for his grade. It is **not used**: a reason goes into
 `plan_sources.proposal`, which is Claude's (D-838). His grade opens the plan form as his own choice instead (D-844).
+
+### Item 1: the tokens in «اتصال‌ها»
+Keys: `client/features/settings/secret/locale/{en,fa}.ts`; the Claude key's `settings.replace` in `client/features/ai-chat/locale/{en,fa}.ts`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `replace` | a set token's line | New token | توکن جدید |
+| `show` / `hide` | the eye (aria-label, tooltip) | Show the token / Hide the token | نمایش توکن / پنهان کردن توکن |
+| `copy` / `copied` | the copy icon; its toast | Copy the token / Copied | کپی توکن / کپی شد (existing) |
+| `copyFailed` | toast, the clipboard refused | Not copied — the browser refused. | کپی نشد — مرورگر اجازه نداد. |
+| `revealFailed` | toast, the read failed | Could not read the token: … | توکن خوانده نشد: … |
+| `settings.replace` | the Claude key's line — **changed** (was «جایگزینی» / Replace) | New key | کلید جدید |

@@ -127,8 +127,9 @@ Source: `client/design/Button.tsx` · Exports: `Button`
 
 ### IconButton
 Source: `client/design/IconButton.tsx` · Exports: `IconButton`
-- Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`edit` pencil, `delete` trash),
-  inside a `Tooltip`. `label` is required: it is the `aria-label` and the tooltip text (D-813).
+- Anatomy: a `Button` (`ghost`, or `danger` by `tone`) size `sm`, a 14-px drawn glyph (`edit` pencil, `delete` trash;
+  `show` / `hide` eye and `copy` for a secret, D-846), inside a `Tooltip`. `label` is required: it is the `aria-label`
+  and the tooltip text (D-813).
 - Fits the fixed action slots (UX-1 rule 1, D-762). Keyboard: Tab stop, tooltip on focus. RTL: glyphs are symmetric.
 - Do: every row's edit/delete is this (`icon-actions.test.ts`). Don't: a text «ویرایش»/«حذف» button; an icon without label.
 
@@ -257,6 +258,14 @@ Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`
   What the server changes by itself is announced by the guard's poll when `guardChangeOf` moves.
 - `client/app/day-changed.test.ts` reads every client write; a quiet one is named with its reason.
 - Don't: a re-read left to the caller; a timer to catch a write; a cache or keyed invalidation (D-036).
+
+### Secret value
+Source: `client/features/settings/secret/SecretValue.tsx`
+- A secret that is set shows **masked** (`••••••••` + its last four, LTR), with an eye (read on the press from its
+  one route, shown; pressed again, dropped) and a copy (read if not shown, written, «کپی شد», kept nothing) — and
+  «توکن جدید», which opens the box for a replacement, saved once as before (D-846). The page holds it only while shown.
+- The executor token and the Telegram bot token. Don't: the Claude key (last four only, D-795); a secret in a list or
+  status answer; a reveal without its header.
 
 ### Settings category page
 Source: `client/features/settings/SettingsCategories.tsx`, `client/features/settings/CategoryForm.tsx`, `client/features/settings/registry.ts`

@@ -12,6 +12,7 @@ import type { ExecFiles } from '../executor/exec-files.ts'
 import { previewPlan } from '../executor/plan-gates.ts'
 import { cancelByOwner, preflight, send, type ExecutorDeps } from '../executor/service.ts'
 import type { ExecutorTokenStore } from '../executor/token-store.ts'
+import { NO_STORE, revealRefused } from './reveal-guard.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { getExecutorOrder, listOrdersOfPlan } from '../repository/executor-orders.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
@@ -74,6 +75,18 @@ export function executorRoutes(deps: ExecutorDeps & { readonly files: ExecFiles;
         heartbeat: beat === null || modified === null ? null : { ...beat, age_ms: Math.max(0, deps.now().getTime() - modified) },
         token: token === null ? { set: false as const } : { set: true as const, last4: token.slice(-4) },
       })
+    })
+
+    /**
+     * **The token itself, on his press of the eye or the copy icon** (UX-7 item 1, D-846) — the one answer that carries
+     * it, because it must be pasted into the EA's input. Never in the status above, never cached, refused without the
+     * reveal header or from a name other than this machine's (`reveal-guard.ts`).
+     */
+    .get('/token', (c) => {
+      const refused = revealRefused(c)
+      if (refused !== null) return refused
+      const token = deps.token.read()
+      return token === null ? c.json({ error: 'no token is set' } as const, 404) : c.json({ token }, 200, NO_STORE)
     })
 
     /** The shared token, into `data/secrets/` — the answer never carries it. */

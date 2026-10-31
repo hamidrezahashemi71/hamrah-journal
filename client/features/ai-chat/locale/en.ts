@@ -107,7 +107,8 @@ const en = {
     keyHint: 'Enter it here only. A key pasted anywhere else counts as burned.',
     keySet: (last4: string, expires: string): string => `Saved — …${last4}, expires ${expires}`,
     keyNone: 'No key yet.',
-    replace: 'Replace',
+    /** UX-7 item 1 (§101): «کلید جدید», as the tokens' «توکن جدید» — the key itself is never shown (D-795). */
+    replace: 'New key',
     expiresOn: 'Expires on (from the Console)',
     keySave: 'Save key',
     keySaved: 'Key saved.',

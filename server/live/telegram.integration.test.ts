@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import type { TelegramSettings } from '../../shared/schemas/telegram-settings.ts'
+import { REVEAL_HEADER } from '../../shared/secret-reveal.ts'
 import { exportJournal, takeBackup } from '../backup/export.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { recordAlert } from '../repository/alert-events.ts'
@@ -199,6 +200,19 @@ describe('the token goes nowhere but the request', () => {
     }
     // The empty token in the save kept the stored one.
     expect(store.read()?.token).toBe(TOKEN)
+  })
+
+  /** UX-7 item 1 (D-846): the one route that carries it — on his press, from his page, on his machine; never cached. */
+  it('is read back by the one reveal route only, with its header, from this machine', async () => {
+    const routes = telegramRoutes({ db: temp.db, now: () => now, store, send, appLanguage })
+    const revealed = await routes.request('/token', { headers: { [REVEAL_HEADER]: '1' } })
+    expect(revealed.status).toBe(200)
+    expect(revealed.headers.get('cache-control')).toBe('no-store')
+    expect(await revealed.json()).toEqual({ token: TOKEN })
+    for (const refused of [await routes.request('/token'), await routes.request('/token', { headers: { [REVEAL_HEADER]: '1', host: 'journal.attacker.example' } })]) {
+      expect(refused.status).toBe(403)
+      expect(await refused.text()).not.toContain(TOKEN.split(':')[1] ?? '')
+    }
   })
 
   it('is written to the secrets folder only, whole', () => {
