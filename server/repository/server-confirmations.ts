@@ -22,3 +22,20 @@ export function listServerConfirmations(db: Db, server: string, exceptAccountId:
     .all(server, exceptAccountId)
   return rows.map((row) => InstrumentSchema.parse(row))
 }
+
+/**
+ * **His journal's fill-proved definitions of one symbol, on every account, newest first** (UX-7 item 9, D-841) — what
+ * his journal's supervisor hands the simulator's journal when it starts, which judges them against its own reading
+ * (`shared/sim/work-instruments.ts`). MANUAL rows read with a contract size only: a 0027 carry-over names none, so
+ * nothing can say whether its contract is the simulator's. Archived accounts count, as above.
+ */
+export function listProvedDefinitions(db: Db, symbol: string): Instrument[] {
+  const rows: unknown[] = db
+    .prepare(
+      `SELECT ${INSTRUMENT_COLUMNS} FROM instruments
+        WHERE value_source = 'MANUAL' AND symbol = ? AND spec_contract_value_per_unit_minor IS NOT NULL
+        ORDER BY updated_at DESC, account_id`,
+    )
+    .all(symbol)
+  return rows.map((row) => InstrumentSchema.parse(row))
+}

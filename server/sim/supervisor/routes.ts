@@ -1,6 +1,7 @@
 import { zValidator } from '@hono/zod-validator'
 import type { Hono } from 'hono'
 
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { SIM_ENGINE_API, SimDayChoiceSchema, SimSettingsSchema } from '../../../shared/sim/engine.ts'
 import { SIM_PACKS_API, SimPacksTextSchema } from '../../../shared/sim/packs.ts'
 import { DEFAULT_SIM_ROOT } from '../launch-config.ts'
@@ -86,13 +87,15 @@ export interface SimSupervisorWiring {
   readonly env: NodeJS.ProcessEnv
   /** The built client his journal serves, or null under Vite: the SIM journal serves `dist/` then. */
   readonly clientRoot: string | null
+  /** His trade-proved definitions of a symbol, handed to the SIM journal at each start (D-841). */
+  readonly provedDefinitions: (symbol: string) => readonly Instrument[]
 }
 
 /** His journal's supervisor, on `HAMRAH_SIM_ROOT` or the simulator's own folder beside the repository (D-739). */
-export function mountSimSupervisor(app: Hono, { workDataRoot, env, clientRoot }: SimSupervisorWiring): SimSupervisor {
+export function mountSimSupervisor(app: Hono, { workDataRoot, env, clientRoot, provedDefinitions }: SimSupervisorWiring): SimSupervisor {
   const test = testSimPage(env)
   const supervisor = createSimSupervisor({
-    root: env.HAMRAH_SIM_ROOT?.trim() || DEFAULT_SIM_ROOT, workDataRoot, env, client: test.client ?? clientRoot ?? SIM_DIST, page: test.page,
+    root: env.HAMRAH_SIM_ROOT?.trim() || DEFAULT_SIM_ROOT, workDataRoot, env, client: test.client ?? clientRoot ?? SIM_DIST, page: test.page, provedDefinitions,
   })
   mountSimEngine(app, supervisor, filePickerFor(env))
   return supervisor

@@ -10,6 +10,7 @@ import { e2eShardRoot } from '../../db/e2e-root.ts'
 import { DEFAULT_DATA_ROOT } from '../../db/paths.ts'
 import { DEFAULT_SIM_ROOT, simLayout } from '../launch-config.ts'
 import { simEngineEnv } from './engine-env.ts'
+import { createHandOver, HAND_OVER_TRIES } from './hand-over.ts'
 import { mountSimEngine } from './routes.ts'
 import { createSimSupervisor, isOurJournal, refusalLines, supervisorRefusals, type SimSupervisor } from './supervisor.ts'
 import { testSimPage } from './test-page.ts'
@@ -157,5 +158,27 @@ describe('a test run’s simulator page', () => {
     for (const page of ['http://example.com:5200', 'http://localhost:5200', 'http://127.0.0.1:8787', 'http://127.0.0.1:5200/x', 'javascript:alert(1)']) {
       expect(testSimPage({ ...TEST, HAMRAH_SIM_PAGE: page }).page, page).toBeNull()
     }
+  })
+})
+/** UX-7 item 9 (D-841), data-integrity-reviewer: once per start, again while the SIM journal could not judge yet, never past the cap. */
+describe('the hand-over of his definitions', () => {
+  const input = { layout: simLayout(DEFAULT_SIM_ROOT), read: () => [], report: () => undefined }
+
+  it('is made once when the SIM journal judged it, and concurrent reads share the one in flight', async () => {
+    let posts = 0
+    const handOver = createHandOver(input, () => { posts += 1; return Promise.resolve(true) })
+    await Promise.all([handOver.once(8790), handOver.once(8790)])
+    await handOver.once(8790)
+    expect(posts).toBe(1)
+  })
+
+  it('is asked again while the SIM journal could not judge it — at most HAND_OVER_TRIES times — and afresh after an exit', async () => {
+    let posts = 0
+    const handOver = createHandOver(input, () => { posts += 1; return Promise.resolve(false) })
+    for (let read = 0; read < HAND_OVER_TRIES + 3; read += 1) await handOver.once(8790)
+    expect(posts).toBe(HAND_OVER_TRIES)
+    handOver.reset()
+    await handOver.once(8790)
+    expect(posts).toBe(HAND_OVER_TRIES + 1)
   })
 })

@@ -81,7 +81,7 @@ describe('another login’s proof on the same server (item 1)', () => {
   it('refuses when this login’s digits differ, and says why', async () => {
     provedOnTheOldLogin()
     reading = () => ({ state: 'present', spec: { ...SPEC, price_scale: 1_000 } })
-    expect(await look()).toEqual({ confirmed: [], questions: [], refused: [{ symbol: 'XAUUSD', from_login: 53_196_379, reason: 'digits' }] })
+    expect(await look()).toEqual({ confirmed: [], questions: [], refused: [{ symbol: 'XAUUSD', from_login: 53_196_379, reason: 'digits', source: 'server' }] })
     expect(listInstruments(temp.db, fresh.id)).toEqual([])
   })
 
@@ -166,7 +166,7 @@ describe('another login’s proof against this login’s own trade', () => {
     const fitsTick = position(395_300_100, 397_000, 398_000, 100) // 1000 × 1 × 1000 / 10000: the tick pair's figure
     const outcome = await look(fitsTick)
     expect(outcome.confirmed).toEqual([])
-    expect(outcome.refused).toEqual([{ symbol: 'XAUUSD', from_login: 53_196_379, reason: 'not-proved' }])
+    expect(outcome.refused).toEqual([{ symbol: 'XAUUSD', from_login: 53_196_379, reason: 'not-proved', source: 'server' }])
     expect(outcome.questions.map((question) => question.ticket)).toEqual(['POSITION:395300100'])
     expect(listInstruments(temp.db, fresh.id)).toEqual([])
   })
@@ -181,7 +181,7 @@ describe('two proofs on the server that disagree', () => {
     defineInstrument(temp.db, definitionRow(other, 'XAUUSD', { ...FIGURES, value_per_unit_minor: 1_000 }, PAID_100, { ...SPEC, account_login: 53_080_421 }, AT))
     const outcome = await look(position(395_290_600, 397_645, 397_770, 125))
     expect(outcome.confirmed).toEqual([])
-    expect(outcome.refused).toEqual([{ symbol: 'XAUUSD', from_login: 53_196_379, reason: 'sources-disagree' }])
+    expect(outcome.refused).toEqual([{ symbol: 'XAUUSD', from_login: 53_196_379, reason: 'sources-disagree', source: 'server' }])
     expect(listInstruments(temp.db, fresh.id)).toEqual([])
   })
 })

@@ -6,10 +6,12 @@ import { LEAST_PROVING_PROFIT_MINOR } from '../../shared/instrument-definition.t
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Instrument } from '../../shared/schemas/instrument.ts'
 import { IdSchema } from '../../shared/schemas/primitives.ts'
+import type { JournalInstance } from '../../shared/sim/instance.ts'
+import { fromWorkJournal } from '../../shared/sim/work-instruments.ts'
 import type { TerminalReading } from '../../shared/schemas/terminal.ts'
 import type { Db } from '../db/connection.ts'
 import type { NotifyFiles } from '../live/notify-files.ts'
-import { accountBoundTo, getAccount } from '../repository/accounts.ts'
+import { accountBoundTo, getAccount, listAccounts } from '../repository/accounts.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { recorderBeat, type RecorderBeat } from '../terminal/heartbeats.ts'
@@ -37,6 +39,8 @@ export interface ChecklistAnswer {
   readonly asked: Named | null
   readonly recorder: RecorderBeat | null
   readonly instruments: readonly Instrument[]
+  /** In the simulator's journal: the symbols of `instruments` his journal handed over at its start, said «از ژورنال کار» (D-842). */
+  readonly work_copies: readonly string[]
   readonly auto: AutoOutcome
   /** The least a deal must pay to prove a figure, in minor units — the refusal says it in his words (item 2). */
   readonly proving_minor: number
@@ -45,7 +49,7 @@ export interface ChecklistAnswer {
 const named = (account: Account | null): Named | null =>
   account === null ? null : { id: account.id, name: account.name, currency: account.currency, mt5_account_number: account.mt5_account_number }
 
-export function checklistRoutes(deps: { readonly db: Db; readonly terminal: TerminalSource; readonly auto: InstrumentAuto; readonly files: Pick<NotifyFiles, 'read'>; readonly now: () => Date }) {
+export function checklistRoutes(deps: { readonly db: Db; readonly terminal: TerminalSource; readonly auto: InstrumentAuto; readonly files: Pick<NotifyFiles, 'read'>; readonly now: () => Date; readonly instance: JournalInstance }) {
   return new Hono()
     .get('/', async (c) => {
       const signal = c.req.raw.signal
@@ -63,10 +67,13 @@ export function checklistRoutes(deps: { readonly db: Db; readonly terminal: Term
         const whole = history.state === 'present' && history.snapshot.account.number === login && history.snapshot.deals_refused.length === 0
         if (whole) auto = await deps.auto.look({ account: bound, snapshot: history.snapshot, now, signal })
       }
+      const instruments = bound === null ? [] : listInstruments(deps.db, bound.id)
+      const logins = new Set(listAccounts(deps.db).flatMap((account) => (account.mt5_account_number === null ? [] : [account.mt5_account_number])))
       const answer: ChecklistAnswer = {
         connector_url: deps.terminal.url, reading, bound: named(bound), asked: named(asked),
         recorder: login === null ? null : recorderBeat(deps.files, login, Math.floor(now.getTime() / 1000)),
-        instruments: bound === null ? [] : listInstruments(deps.db, bound.id), auto, proving_minor: LEAST_PROVING_PROFIT_MINOR,
+        instruments, work_copies: instruments.filter((row) => fromWorkJournal(deps.instance, row, logins)).map((row) => row.symbol),
+        auto, proving_minor: LEAST_PROVING_PROFIT_MINOR,
       }
       return c.json(answer)
     })

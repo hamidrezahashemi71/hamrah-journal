@@ -55,6 +55,14 @@ const en = {
       'sources-disagree': (login: string): ReactNode => `Account ${login}’s confirmation was not used: the accounts on this server disagree.`,
       'not-proved': (login: string): ReactNode => `Account ${login}’s confirmation was not used: its trade does not prove this login’s figure.`,
     },
+    /** UX-7 item 9 (§101): in the simulator, a row his journal handed over at its start, and why one was not taken. */
+    fromWork: 'From the work journal',
+    refusedFromWork: {
+      digits: 'Not taken from the work journal: its digits differ from the simulator’s.',
+      contract: 'Not taken from the work journal: its contract size differs from the simulator’s.',
+      'sources-disagree': 'Not taken from the work journal: its accounts disagree.',
+      'not-proved': 'Not taken from the work journal: its trade does not fit the simulator’s figures.',
+    },
     mismatch: (symbol: string): ReactNode => `${symbol}: mismatch — one question`,
     /** The deal that proves nothing (D-832): what each figure predicts, and what was paid. */
     unproved: (ticket: string, predicted: string, paid: string): ReactNode => `Trade ${ticket} paid ${paid}; the figures predict ${predicted}.`,

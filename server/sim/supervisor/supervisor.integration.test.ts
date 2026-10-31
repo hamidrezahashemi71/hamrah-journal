@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url'
 
 import { afterAll, afterEach, describe, expect, it } from 'vitest'
 
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
+import { definitionRow } from '../../repository/define-instrument.ts'
 import { DEFAULT_SIM_CONFIG } from '../launch-config.ts'
 import { brokerUnix, exportText, SIM_ACCOUNT, SIM_SYMBOL, type BarRow } from '../../test-support/bar-day.ts'
 import { freePort, until } from '../../test-support/sim-instance.ts'
@@ -41,10 +43,12 @@ async function simRoot(options: { bars?: string } = {}): Promise<{ root: string;
   return { root, journalPort, replayPort }
 }
 
-function supervise(root: string, deadlineMs?: number): SimSupervisor {
+function supervise(root: string, deadlineMs?: number, provedDefinitions?: (symbol: string) => readonly Instrument[]): SimSupervisor {
   const workDataRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'hamrah-supervised-work-'))
   scratch.push(workDataRoot)
-  const supervisor = createSimSupervisor({ root, workDataRoot, env: process.env, client: 'none', ...(deadlineMs === undefined ? {} : { deadlineMs }) })
+  const supervisor = createSimSupervisor({
+    root, workDataRoot, env: process.env, client: 'none', ...(deadlineMs === undefined ? {} : { deadlineMs }), ...(provedDefinitions === undefined ? {} : { provedDefinitions }),
+  })
   supervisors.push(supervisor)
   return supervisor
 }
@@ -83,6 +87,30 @@ describe('the supervisor runs the simulator as one child', () => {
     expect(await supervisor.status()).toMatchObject({ state: 'stopped', page_url: null })
     expect(await listening(journalPort)).toBe(false)
     expect(await listening(replayPort)).toBe(false)
+  }, 120_000)
+
+  /**
+   * UX-7 item 9 (D-841): his trade-proved gold — Alpari, 385735537 on 53196379 — is in the practice account by the first
+   * `running`, so the window never shows the simulator without it. Red-proof, against this file alone: no hand-over —
+   * this case red. (Made without awaiting it, it still wins the race here, so the ordering is the code's: `status()`
+   * awaits it before it says `running`.)
+   */
+  it('hands his trade-proved definition to the SIM journal before it is framed', async () => {
+    const { root, journalPort } = await simRoot()
+    const fill = { login: 53_196_379, ticket: 'POSITION:385735537', open_price_scaled: 414_674, close_price_scaled: 415_200, volume_lots_hundredths: 1, profit_minor: 526 }
+    const reading = {
+      symbol: 'XAUUSD', price_scale: 100, value_per_unit_minor: 1_000, contract_value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1, max_lot: 10_000,
+      currency_profit: 'USD', account_currency: 'USD', account_login: 53_196_379, server: 'Alpari-MT5-Demo', tick_value_symmetric: true,
+    }
+    const gold = definitionRow('0a0a0a0a-0000-4000-8000-00000000000a', 'XAUUSD', { price_scale: 100, value_per_unit_minor: 10_000, lot_step: 1, min_lot: 1 }, fill, reading, '2026-10-30T13:05:00+03:30')
+    const supervisor = supervise(root, undefined, (symbol) => (symbol === 'XAUUSD' ? [gold] : []))
+    await supervisor.start()
+    await until(() => supervisor.status(), (status) => status.state !== 'starting', 'the engine left starting')
+
+    const api = `http://127.0.0.1:${String(journalPort)}`
+    const [practice] = (await (await fetch(`${api}/api/accounts`)).json()) as { id: string }[]
+    const rows = (await (await fetch(`${api}/api/accounts/${practice?.id ?? ''}/instruments`)).json()) as Instrument[]
+    expect(rows).toMatchObject([{ symbol: 'XAUUSD', value_source: 'MANUAL', value_per_unit_minor: 10_000, fill_login: 53_196_379, fill_ticket: 'POSITION:385735537', spec_server: 'SIM-Server' }])
   }, 120_000)
 
   /**

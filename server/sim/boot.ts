@@ -5,8 +5,11 @@ import type { Hono } from 'hono'
 import type { Db } from '../db/connection.ts'
 import { createExecutorTokenStore } from '../executor/token-store.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
+import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { mountSim, type SimRouteDeps } from './routes.ts'
+import { SIM_WORK_INSTRUMENTS_API } from '../../shared/sim/work-instruments.ts'
 import { localDay } from '../../shared/time.ts'
+import { workInstrumentRoutes } from './work-instruments.ts'
 import { currentClock } from './sim-time.ts'
 import { ensureSimAccount } from './sim-account.ts'
 
@@ -20,13 +23,14 @@ import { ensureSimAccount } from './sim-account.ts'
  *    can be sent at once — the replay's double of the EA reads the same file (`pnpm sim` passes its path). His
  *    journal's token is in his data root and is never read here.
  * 3. Its clock and its page (D-735).
+ * 4. The route his journal's supervisor posts its trade-proved definitions to (`work-instruments.ts`, D-841).
  *
  * It hands back what the rest of the start needs of the simulator: its slippage for the exports (SIM-F6, D-749) — the
  * replay's setting now, said only of the day being played (this journal's today, on the played clock). Another day's
  * fills may have run at another setting, and an empty cell is honest where a number would not be
  * (data-integrity-reviewer, SIM-2b).
  */
-export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db; readonly terminal: TerminalSource; readonly secretsRoot: string }): Promise<{ slippagePoints: (day: string) => number | null }> {
+export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db; readonly terminal: TerminalSource; readonly secretsRoot: string; readonly instruments: InstrumentAuto }): Promise<{ slippagePoints: (day: string) => number | null }> {
   const tokens = createExecutorTokenStore(deps.secretsRoot)
   if (tokens.read() === null) tokens.write(crypto.randomBytes(24).toString('base64url'))
   try {
@@ -37,5 +41,7 @@ export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db
     process.exit(1)
   }
   mountSim(app, deps)
+  // 4. His journal's trade-proved definition of the played symbol, posted by his supervisor at the start (UX-7 item 9, D-841).
+  app.route(SIM_WORK_INSTRUMENTS_API, workInstrumentRoutes({ db: deps.db, terminal: deps.terminal, auto: deps.instruments, now: () => new Date() }))
   return { slippagePoints: (day) => (day === localDay() ? currentClock().slippage_points : null) }
 }

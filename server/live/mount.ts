@@ -105,7 +105,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const executor = mountExecutor({ app, db, env, secretsRoot, commissionFree })
   const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
-  app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date() }))
+  app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
   mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))

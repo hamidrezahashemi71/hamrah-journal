@@ -3828,3 +3828,17 @@ Keys: `client/features/plan-build/locale/{en,fa}.ts`; the weights in `client/fea
 | `settings.*` | Settings → «حساب» → «قواعد پلن» | Plan rules · Stop buffer SP2L / BLSH / TREND (×ATR) · Entry far from level — more than (×ATR) · A multiple between 0.10 and 5.00. | قواعد پلن · بافر استاپ SP2L / BLSH / TREND (×ATR) · ورود دور از سطح — بیش از (×ATR) · ضریبی بین 0.10 و 5.00. |
 | `ctxWith` … `newsWeight` | the four weights, now the grade's rows — **changed** (§63) | Weight A — with the context · Weight B — range · Weight C — against the context · Weight C — near news | وزن A — هم‌جهت · وزن B — رنج · وزن C — خلاف کانتکست · وزن C — نزدیک خبر |
 | `weight.grade` / `gradeNone` | the size's breakdown row — **changed** (§63: was «کانتکست») | Grade · no grade | درجه · بدون درجه |
+
+## 101. UX-7 — the week's corrections: the simulator's gold from his journal, the scenario form, the secrets, «گفت‌وگو» (UX-7, D-840 … D-850) — **PROPOSED with the plan and approved with it, 2026-10-31**
+
+The plan listed every row below, and the owner approved the plan as written. His words, from the brief, are
+«از ژورنال کار», «افزودن سناریو», «توکن جدید», «کلید جدید», «کپی شد» and «گفت‌وگو». Figures and symbols stay Latin
+(UX rule 5).
+
+### Item 9: the simulator takes his journal's trade-proved definition
+Keys: `client/features/terminal/checklist/locale/{en,fa}.ts`, under `instrument.fromWork` / `instrument.refusedFromWork`.
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `fromWork` | the simulator checklist's instrument row, in a row his journal handed over | From the work journal | از ژورنال کار |
+| `refusedFromWork.*` | the same row, when his journal's definition was not taken | Not taken from the work journal: its digits differ from the simulator’s. · … its contract size differs from the simulator’s. · … its accounts disagree. · … its trade does not fit the simulator’s figures. | از ژورنال کار نیامد: تعداد رقم اعشار با شبیه‌ساز فرق دارد. · … اندازهٔ قرارداد با شبیه‌ساز فرق دارد. · … حساب‌های ژورنال کار با هم یکی نیستند. · … معاملهٔ ژورنال کار با مشخصات شبیه‌ساز جور درنمی‌آید. |

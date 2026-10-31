@@ -155,14 +155,14 @@ const app = createApp({
  */
 const CONNECTOR_URL = process.env.HAMRAH_CONNECTOR_URL?.trim() || DEFAULT_CONNECTOR_URL
 const terminal = createTerminalSource(CONNECTOR_URL)
-// The simulator — in SIM its practice account, clock and page (D-741, D-735); in WORK its supervisor (SIM-3, D-750) — each imported only there.
-const SIM = await mountInstanceSide(app, INSTANCE, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT, dataRoot: DATA_ROOT, env: process.env })
 const stopFiles = createStopFileSource(CONNECTOR_URL)
 // The M1 bars a closed trade's excursion is read from (EXIT-PRICE part 2): asked for only after a sync or a recording wrote a close.
 const bars = createBarsSource(CONNECTOR_URL)
 // The last Bid and Ask of a symbol, for the calculator's line (PLAN-1): asked for only while that dialog is open. And one
 // open position, for a #trade card's live lines (FIELD-1B): asked for only while he has pressed «قیمت لحظه‌ای» on it.
 const instruments = mountTerminal(app, terminal, db, undefined, stopFiles, bars, createQuoteSource(CONNECTOR_URL), createLiveSource(CONNECTOR_URL))
+// The simulator — in SIM its practice account, clock and page (D-741, D-735); in WORK its supervisor (SIM-3, D-750) — each imported only there.
+const SIM = await mountInstanceSide(app, INSTANCE, { connectorUrl: CONNECTOR_URL, clientRoot: CLIENT_ROOT, db, terminal, secretsRoot: SECRETS_ROOT, dataRoot: DATA_ROOT, env: process.env, instruments })
 
 // The live risk guard (5L-A, D-386): the one timer that reads MetaTrader; off under `HAMRAH_LIVE_GUARD=off`, as every test run sets.
 // The same timer rings the #note reminders whenever the service runs, guard or no guard (FIELD-1C, D-588).

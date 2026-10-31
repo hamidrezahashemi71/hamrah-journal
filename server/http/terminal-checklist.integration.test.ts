@@ -48,7 +48,7 @@ afterEach(() => {
   temp.cleanup()
 })
 
-const routes = () => checklistRoutes({ db: temp.db, terminal, auto: createInstrumentAuto({ db: temp.db, terminal }), files: { read: () => heartbeat }, now: () => NOW })
+const routes = (instance: 'WORK' | 'SIM' = 'WORK') => checklistRoutes({ db: temp.db, terminal, auto: createInstrumentAuto({ db: temp.db, terminal }), files: { read: () => heartbeat }, now: () => NOW, instance })
 const read = async (app: ReturnType<typeof routes>, query = ''): Promise<ChecklistAnswer> => (await app.request(`/${query}`)).json() as Promise<ChecklistAnswer>
 const journalState = () => JSON.stringify([temp.db.prepare('SELECT * FROM instruments ORDER BY account_id, symbol').all(), temp.db.prepare('SELECT * FROM accounts ORDER BY id').all()])
 

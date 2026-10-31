@@ -30,7 +30,7 @@ export type CheckSay =
   | { readonly row: 'executor'; readonly is: 'ok'; readonly version: string; readonly mode: string }
   | { readonly row: 'executor'; readonly is: 'stale'; readonly seconds: number }
   | { readonly row: 'executor'; readonly is: 'never' | 'no-token' | 'unknown' }
-  | { readonly row: 'instrument'; readonly is: 'confirmed'; readonly symbol: string; readonly login: number; readonly ticket: string; readonly reused: boolean }
+  | { readonly row: 'instrument'; readonly is: 'confirmed'; readonly symbol: string; readonly login: number; readonly ticket: string; readonly reused: boolean; readonly fromWork: boolean }
   | { readonly row: 'instrument'; readonly is: 'by-terminal'; readonly symbol: string }
   | { readonly row: 'instrument'; readonly is: 'waiting'; readonly symbol: string | null; readonly refused: AutoRefused | null }
   | { readonly row: 'instrument'; readonly is: 'question'; readonly question: AutoQuestion }
@@ -116,7 +116,7 @@ function instrumentRows(answer: ChecklistAnswer, login: number, accountId: strin
     if (question !== undefined) return { key, mark: 'shut', say: { row: 'instrument', is: 'question', question }, action: { to: 'set-aside', accountId, ticket: question.ticket } }
     const row = held.get(symbol)
     if (row?.value_source === 'MANUAL' && row.fill_login !== null && row.fill_ticket !== null) {
-      return { key, mark: 'pass', say: { row: 'instrument', is: 'confirmed', symbol, login: row.fill_login, ticket: row.fill_ticket, reused: row.fill_login !== login }, action: NONE }
+      return { key, mark: 'pass', say: { row: 'instrument', is: 'confirmed', symbol, login: row.fill_login, ticket: row.fill_ticket, reused: row.fill_login !== login, fromWork: answer.work_copies.includes(symbol) }, action: NONE }
     }
     if (row?.value_source === 'MT5') return { key, mark: 'pass', say: { row: 'instrument', is: 'by-terminal', symbol }, action: NONE }
     return { key, mark: 'warn', say: { row: 'instrument', is: 'waiting', symbol, refused: refused.get(symbol) ?? null }, action: NONE }

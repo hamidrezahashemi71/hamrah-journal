@@ -62,6 +62,13 @@ const words: Words<typeof en> = {
       'sources-disagree': (login: string): ReactNode => sentence('تأیید حساب ', ltr(login), ' به کار نرفت: حساب‌های این سرور با هم یکی نیستند.'),
       'not-proved': (login: string): ReactNode => sentence('تأیید حساب ', ltr(login), ' به کار نرفت: معاملهٔ آن عدد این حساب را ثابت نمی‌کند.'),
     },
+    fromWork: 'از ژورنال کار',
+    refusedFromWork: {
+      digits: 'از ژورنال کار نیامد: تعداد رقم اعشار با شبیه‌ساز فرق دارد.',
+      contract: 'از ژورنال کار نیامد: اندازهٔ قرارداد با شبیه‌ساز فرق دارد.',
+      'sources-disagree': 'از ژورنال کار نیامد: حساب‌های ژورنال کار با هم یکی نیستند.',
+      'not-proved': 'از ژورنال کار نیامد: معاملهٔ ژورنال کار با مشخصات شبیه‌ساز جور درنمی‌آید.',
+    },
     mismatch: (symbol: string): ReactNode => sentence(ltr(symbol), ': ناسازگار — یک سؤال'),
     unproved: (ticket: string, predicted: string, paid: string): ReactNode =>
       sentence('معاملهٔ ', ltr(ticket), ' ', ltr(paid), ' پرداخت کرد؛ عددها ', ltr(predicted), ' را پیش‌بینی می‌کنند.'),

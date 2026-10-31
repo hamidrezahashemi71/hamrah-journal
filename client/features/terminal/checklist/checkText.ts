@@ -41,13 +41,17 @@ export function checkText(say: CheckSay, words: CheckWords, currency: string, pr
 
 function instrumentText(say: Extract<CheckSay, { row: 'instrument' }>, words: CheckWords, money: (minor: number) => string, provingMinor: number): ReactNode {
   const said = words.instrument
-  if (say.is === 'confirmed') return sentence(said.confirmed(say.symbol), ' — ', said.provenance(String(say.login), number(say.ticket)))
+  if (say.is === 'confirmed') {
+    const proof = said.provenance(String(say.login), number(say.ticket))
+    return say.fromWork ? sentence(said.confirmed(say.symbol), ' — ', said.fromWork, ' · ', proof) : sentence(said.confirmed(say.symbol), ' — ', proof)
+  }
   if (say.is === 'by-terminal') return said.byTerminal(say.symbol)
   if (say.is === 'question') {
     const { question } = say
     return sentence(said.mismatch(question.symbol), ' ', said.unproved(number(question.ticket), question.predicted_minor.map(money).join(said.or), money(question.paid_minor)))
   }
   const waiting = say.symbol === null ? said.waitingNone : said.waiting(say.symbol)
-  const refused = say.refused === null ? [] : [' ', said.refused[say.refused.reason](String(say.refused.from_login))]
+  const refusal = say.refused
+  const refused = refusal === null ? [] : [' ', refusal.source === 'work' ? said.refusedFromWork[refusal.reason] : said.refused[refusal.reason](String(refusal.from_login))]
   return sentence(waiting, ' — ', said.firstTrade(money(provingMinor)), ...refused)
 }

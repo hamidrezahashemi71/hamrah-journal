@@ -23,7 +23,7 @@ const GOLD = {
 } as unknown as Instrument
 const answer = (over: Partial<ChecklistAnswer> = {}): ChecklistAnswer => ({
   connector_url: 'http://127.0.0.1:18813', reading: { state: 'present', snapshot: SNAPSHOT }, bound: ACCOUNT, asked: ACCOUNT,
-  recorder: { state: 'answering', seen_unix: NOW_UNIX - 4 }, instruments: [GOLD], auto: { confirmed: [], questions: [], refused: [] }, proving_minor: 100, ...over,
+  recorder: { state: 'answering', seen_unix: NOW_UNIX - 4 }, instruments: [GOLD], work_copies: [], auto: { confirmed: [], questions: [], refused: [] }, proving_minor: 100, ...over,
 })
 const EXECUTOR: ExecutorAccountView = {
   executor_enabled: 1, login: 53_238_766, token: { set: true, last4: 'k9Qz' },
@@ -37,7 +37,7 @@ describe('the checklist on his live day', () => {
     expect(rows.map((one) => [one.key, one.mark])).toEqual([
       ['account', 'pass'], ['algo', 'pass'], ['recorder', 'pass'], ['executor', 'pass'], ['instrument:XAUUSD', 'pass'], ['positions', 'pass'],
     ])
-    expect(row(rows, 'instrument:XAUUSD')?.say).toEqual({ row: 'instrument', is: 'confirmed', symbol: 'XAUUSD', login: 53_196_379, ticket: 'POSITION:385735537', reused: true })
+    expect(row(rows, 'instrument:XAUUSD')?.say).toEqual({ row: 'instrument', is: 'confirmed', symbol: 'XAUUSD', login: 53_196_379, ticket: 'POSITION:385735537', reused: true, fromWork: false })
     expect(row(rows, 'recorder')?.say).toEqual({ row: 'recorder', is: 'answering', seconds: 4 })
   })
 })
@@ -99,7 +99,7 @@ describe('the instrument rows', () => {
   })
 
   it('wait on a traded symbol not yet defined, naming why another login’s proof was not taken', () => {
-    const refusal = { symbol: 'US30', from_login: 53_196_379, reason: 'digits' as const }
+    const refusal = { symbol: 'US30', from_login: 53_196_379, reason: 'digits' as const, source: 'server' as const }
     const position = { ticket: 'POSITION:1', symbol: 'US30', direction: 'LONG', volume_lots_hundredths: 1, price_scale: 10, entry_scaled: 1, stop_scaled: null, target_scaled: null, profit_minor: 0, swap_minor: 0, opened_broker_time_unix: 1 }
     const rows = checklistRows(answer({ reading: { state: 'present', snapshot: { ...SNAPSHOT, positions: [position] } as TerminalSnapshot }, auto: { confirmed: [], questions: [], refused: [refusal] } }), EXECUTOR, NOW_MS)
     expect(row(rows, 'instrument:US30')).toMatchObject({ mark: 'warn', say: { is: 'waiting', symbol: 'US30', refused: refusal } })
@@ -108,5 +108,16 @@ describe('the instrument rows', () => {
 
   it('call a row MetaTrader’s own agreeing specification confirmed «تأییدشده» too', () => {
     expect(row(checklistRows(answer({ instruments: [{ ...GOLD, value_source: 'MT5' }] }), EXECUTOR, NOW_MS), 'instrument:XAUUSD')).toMatchObject({ mark: 'pass', say: { is: 'by-terminal' } })
+  })
+
+  it('say «از ژورنال کار» on a row his journal handed the simulator, and only there (UX-7 item 9, D-842)', () => {
+    expect(row(checklistRows(answer({ work_copies: ['XAUUSD'] }), EXECUTOR, NOW_MS), 'instrument:XAUUSD')).toMatchObject({ mark: 'pass', say: { is: 'confirmed', fromWork: true } })
+    expect(row(checklistRows(answer({ work_copies: ['US30'] }), EXECUTOR, NOW_MS), 'instrument:XAUUSD')).toMatchObject({ say: { fromWork: false } })
+  })
+
+  it('keep why his journal’s definition was not taken in the simulator, with its source', () => {
+    const refusal = { symbol: 'XAUUSD', from_login: 53_196_379, reason: 'contract' as const, source: 'work' as const }
+    expect(row(checklistRows(answer({ instruments: [], auto: { confirmed: [], questions: [], refused: [refusal] } }), EXECUTOR, NOW_MS), 'instrument:XAUUSD'))
+      .toMatchObject({ mark: 'warn', say: { is: 'waiting', symbol: 'XAUUSD', refused: refusal } })
   })
 })

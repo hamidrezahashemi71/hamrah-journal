@@ -33,12 +33,13 @@ import type { TerminalSource } from './connector.ts'
  */
 export interface AutoConfirmed { readonly symbol: string; readonly ticket: string; readonly from_login: number; readonly how: 'server' | 'fill' }
 export interface AutoQuestion extends Unproved { readonly symbol: string }
-export interface AutoRefused { readonly symbol: string; readonly from_login: number; readonly reason: ReuseRefusal }
+/** `work`: his journal's, offered to the simulator's at its start (UX-7 item 9, D-841) — `server` is another login of this server. */
+export interface AutoRefused { readonly symbol: string; readonly from_login: number; readonly reason: ReuseRefusal; readonly source: 'server' | 'work' }
 export interface AutoOutcome {
   /** What THIS call wrote — empty when another caller already had. */
   readonly confirmed: readonly AutoConfirmed[]
   readonly questions: readonly AutoQuestion[]
-  /** Another login's confirmation on this server that was not taken, and why. */
+  /** Another login's confirmation on this server — or his journal's, in the simulator — that was not taken, and why. */
   readonly refused: readonly AutoRefused[]
 }
 export const NO_OUTCOME: AutoOutcome = { confirmed: [], questions: [], refused: [] }
@@ -51,13 +52,30 @@ export interface InstrumentAuto {
   look(input: { readonly account: Account; readonly snapshot: { readonly account: DealsSnapshot['account']; readonly deals: readonly Deal[] }; readonly now: Date; readonly signal?: AbortSignal }): Promise<AutoOutcome>
   /** «بله» on the one question: that deal is not asked about again. It stays evidence — the next proving deal must still prove. */
   setAside(accountId: string, ticket: string): void
+  /**
+   * The simulator's start (D-841): his journal's definition it did not take, said by `look` while the symbol is still
+   * undefined there. In memory, as `setAside` is: the next start judges again.
+   */
+  noteRefused(accountId: string, refusal: AutoRefused): void
 }
 
 export function createInstrumentAuto(deps: { readonly db: Db; readonly terminal: Pick<TerminalSource, 'readSpecification'>; readonly report?: (cause: unknown) => void }): InstrumentAuto {
   const aside = new Set<string>()
   const memo = new Map<string, { readonly signature: string; readonly outcome: AutoOutcome }>()
+  /** Account → symbol → his journal's definition the simulator did not take (D-841), said until the symbol is defined. */
+  const noted = new Map<string, Map<string, AutoRefused>>()
 
-  async function look({ account, snapshot, now, signal }: Parameters<InstrumentAuto['look']>[0]): Promise<AutoOutcome> {
+  async function look(input: Parameters<InstrumentAuto['look']>[0]): Promise<AutoOutcome> {
+    const outcome = await judge(input)
+    const mine = noted.get(input.account.id)
+    if (mine === undefined || mine.size === 0) return outcome
+    const held = new Set(listInstruments(deps.db, input.account.id).map((row) => row.symbol))
+    const said = new Set(outcome.refused.map((refusal) => refusal.symbol))
+    const extra = [...mine.values()].filter((refusal) => !held.has(refusal.symbol) && !said.has(refusal.symbol))
+    return extra.length === 0 ? outcome : { ...outcome, refused: [...outcome.refused, ...extra] }
+  }
+
+  async function judge({ account, snapshot, now, signal }: Parameters<InstrumentAuto['look']>[0]): Promise<AutoOutcome> {
     const login = snapshot.account.number
     const server = snapshot.account.server
     if (account.mt5_account_number !== login || account.archived_at !== null) return NO_OUTCOME
@@ -94,7 +112,7 @@ export function createInstrumentAuto(deps: { readonly db: Db; readonly terminal:
         if (spec === null) { complete = false; continue }
         const reuse = reuseFor(spec, rows, fillsOf(symbol, spec.price_scale))
         const fromLogin = rows[0]?.fill_login ?? login
-        if (!reuse.ok) { refused.push({ symbol, from_login: fromLogin, reason: reuse.reason }); continue }
+        if (!reuse.ok) { refused.push({ symbol, from_login: fromLogin, reason: reuse.reason, source: 'server' }); continue }
         const written = defineInstrument(deps.db, definitionRow(account.id, symbol, reuse.figures, reuse.fill, spec, at))
         if (written.ok) confirmed.push({ symbol, ticket: reuse.fill.ticket, from_login: reuse.fill.login, how: reuse.fill.login === login ? 'fill' : 'server' })
         held.set(symbol, written.instrument)
@@ -137,6 +155,9 @@ export function createInstrumentAuto(deps: { readonly db: Db; readonly terminal:
     look,
     setAside(accountId, ticket) {
       aside.add(`${accountId}|${ticket}`)
+    },
+    noteRefused(accountId, refusal) {
+      noted.set(accountId, new Map([...(noted.get(accountId) ?? []), [refusal.symbol, refusal]]))
     },
   }
 }

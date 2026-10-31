@@ -2,6 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { SIM_HEARTBEAT_DEADLINE_MS, type SimEngineState, type SimEngineStatus, type SimSettings } from '../../../shared/sim/engine.ts'
 import { realOf } from '../../db/e2e-root.ts'
 import { DEFAULT_DATA_ROOT } from '../../db/paths.ts'
@@ -9,6 +10,7 @@ import { DEFAULT_SIM_ROOT, rootRefusals, simLayout, type SimLayout } from '../la
 import { simEngineEnv } from './engine-env.ts'
 import { createDayControl, type DayControl } from './day-control.ts'
 import { createDayLister, type DayLister } from './days.ts'
+import { createHandOver } from './hand-over.ts'
 import { barsFound, currentSimConfig, settingsOf, writeSimSettings } from './settings.ts'
 
 /**
@@ -28,6 +30,8 @@ import { barsFound, currentSimConfig, settingsOf, writeSimSettings } from './set
  *   without a word stops the engine. One timer, re-armed by each word, `unref`'d — never a poll.
  * - **"Running" is what the SIM journal says of itself**: its `/api/health` must answer `instance: SIM` with this
  *   root's journal as its data root before the page is shown. Something else on its port is never framed.
+ * - **Before it is shown, his trade-proved definitions of the played symbol are handed over** once per start
+ *   (`hand-over.ts`, UX-7 item 9, D-841); a failure is reported and the start goes on.
  */
 const LAUNCH = fileURLToPath(new URL('../launch.ts', import.meta.url))
 export const STOP_GRACE_MS = 10_000
@@ -45,6 +49,9 @@ export interface SupervisorOptions {
   readonly listDays?: DayLister
   /** A test's SIM page (`test-page.ts`): the frame's origin while running. Null or absent: the SIM journal's own. */
   readonly page?: string | null
+  /** His journal's MANUAL rows of a symbol, newest first (D-841). Absent: nothing is handed over. */
+  readonly provedDefinitions?: (symbol: string) => readonly Instrument[]
+  readonly report?: (cause: unknown) => void
 }
 
 /** The engine's lifecycle, and the day picker's side (`day-control.ts`). */
@@ -108,6 +115,8 @@ export function createSimSupervisor(options: SupervisorOptions): SimSupervisor {
    * the file can never point the frame at his journal's 8787 (data-integrity-reviewer, SIM-3a).
    */
   let journalPort: number | null = null
+  /** This start's hand-over of his definitions (D-841): awaited before the first `running`. */
+  const handOver = options.provedDefinitions === undefined ? null : createHandOver({ layout, read: options.provedDefinitions, report: options.report ?? console.error })
 
   const pageUrl = (): string | null => (journalPort === null ? null : (options.page ?? `http://127.0.0.1:${String(journalPort)}`))
 
@@ -125,7 +134,13 @@ export function createSimSupervisor(options: SupervisorOptions): SimSupervisor {
 
   const status = async (): Promise<SimEngineStatus> => {
     // Asked on every read while it is on, not once: whatever holds its port must still be the SIM journal on this root.
-    if (state === 'starting' || state === 'running') state = (await answersAsOurs()) ? 'running' : 'starting'
+    if (state === 'starting' || state === 'running') {
+      // A stop, a crash or the next start while this read waits is never overwritten by it (data-integrity-reviewer, UX-7).
+      const [mine, port] = [child, journalPort]
+      const ours = await answersAsOurs()
+      if (ours && port !== null && child === mine) await handOver?.once(port)
+      if (child === mine) state = ours ? 'running' : 'starting'
+    }
     let settings: SimSettings | null = null
     let found = false
     let day: string | null = null
@@ -196,6 +211,7 @@ export function createSimSupervisor(options: SupervisorOptions): SimSupervisor {
       launched.once('close', (code) => {
         child = null
         journalPort = null
+        handOver?.reset()
         disarm()
         state = stopping || code === 0 ? 'stopped' : 'refused'
         stopping = false
