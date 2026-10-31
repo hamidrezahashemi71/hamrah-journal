@@ -165,7 +165,7 @@ export function CardFormFrame({
       // day, because `changeDay`'s coupling would otherwise have the last word on a card without one.
       when.changeDay(restored.day)
       when.setInstantDate(restored.instantDate)
-      when.setTime(restored.time)
+      when.restoreTime(restored.time)
       onRestoreDraft(restored.values)
     },
   })

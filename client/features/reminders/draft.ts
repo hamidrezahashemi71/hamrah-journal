@@ -53,9 +53,14 @@ export const sameDraft = (left: ReminderDraft, right: ReminderDraft): boolean =>
     && left.browser === right.browser && left.telegram === right.telegram))
 
 /** As a form's draft keeps it: strings only (`draft.ts`). */
+/**
+ * The fields as a form's draft keeps them. **An unticked reminder keeps no date and no time** (UX-7 item 10, D-848):
+ * they are the clock's default, an hour from whenever the form opened, and mean nothing until he turns it on — kept,
+ * a draft written at 12:56 would differ from a form opened at 12:57, and an emptied note would ask «بسته شود؟».
+ */
 export function draftValuesOf(draft: ReminderDraft): Record<string, string> {
   return {
-    reminder_on: draft.on ? '1' : '', reminder_date: draft.date, reminder_time: draft.time, reminder_repeat: draft.repeat,
+    reminder_on: draft.on ? '1' : '', reminder_date: draft.on ? draft.date : '', reminder_time: draft.on ? draft.time : '', reminder_repeat: draft.repeat,
     reminder_browser: draft.browser ? '1' : '', reminder_telegram: draft.telegram ? '1' : '',
   }
 }
@@ -65,8 +70,10 @@ const REPEATS: readonly ReminderRepeat[] = ['none', 'daily', 'weekdays']
 export function draftFromValues(values: Readonly<Record<string, string | undefined>>, fallback: ReminderDraft): ReminderDraft {
   if (values.reminder_date === undefined) return fallback
   const repeat = REPEATS.find((one) => one === values.reminder_repeat) ?? 'none'
+  // An unticked reminder came back with no date or time: the form's own default stands (see `draftValuesOf`).
   return {
-    on: values.reminder_on === '1', date: values.reminder_date, time: values.reminder_time ?? fallback.time, repeat,
+    on: values.reminder_on === '1', date: values.reminder_date === '' ? fallback.date : values.reminder_date,
+    time: values.reminder_time === undefined || values.reminder_time === '' ? fallback.time : values.reminder_time, repeat,
     browser: values.reminder_browser === '1', telegram: values.reminder_telegram === '1',
   }
 }

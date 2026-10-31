@@ -280,10 +280,33 @@ test.describe('drafts survive a reload', () => {
     await dialogClosed(page)
     await expect(page.locator('ol > li')).toHaveCount(0)
 
+    // A minute later on the page's clock, as on 2026-10-31 at 12:56 → 12:57: the draft comes back with the time it was
+    // written at, which was the clock's and never his — it must not make an emptied form ask (UX-7 item 10, D-848).
+    await page.clock.setFixedTime(new Date(Date.now() + 61_000))
     await blur(page)
     await page.keyboard.press('5')
     await expect(note).toHaveValue('بازار رنج است')
     await expect(page.getByText(/Restored what you had unsaved/)).toBeVisible()
+
+    // UX-7 item 10 (D-848): judged at the press, never one step behind — the edit and the Esc in one task, with no
+    // frame between them for an effect to run in (the RTL flake of 2026-10-31 at the `fill('')` above, made certain).
+    const editThenEsc = (text: string) => note.evaluate((box, value) => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')?.set?.call(box, value)
+      box.dispatchEvent(new Event('input', { bubbles: true }))
+      box.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }))
+    }, text)
+    // Emptied in the same task as Esc: an empty form again, so it closes and asks nothing.
+    await editThenEsc('')
+    await dialogClosed(page)
+    await expect(discardPrompt(page)).toHaveCount(0)
+    // Typed in the same task as Esc: it asks.
+    await blur(page)
+    await page.keyboard.press('5')
+    await expect(note).toHaveValue('')
+    await editThenEsc('بازار رنج است')
+    await expect(discardPrompt(page)).toBeVisible()
+    await discardPrompt(page).getByRole('button', { name: 'Close' }).click()
+    await dialogClosed(page)
   })
 
   /** A draft for one kind must not be restored into a new card of another. */

@@ -54,4 +54,13 @@ describe('sameDraft and the draft round trip', () => {
     expect(draftFromValues(draftValuesOf(opened), freshDraft(NOW))).toEqual(opened)
     expect(draftFromValues({}, opened)).toEqual(opened)
   })
+
+  /** UX-7 item 10 (D-848): the clock's default is not his edit — a minute later must not make an emptied note ask. */
+  it('keeps no date or time for an unticked reminder, and gives it the form’s own default back', () => {
+    const later = new Date(NOW.getTime() + 61_000)
+    expect(draftValuesOf(freshDraft(NOW))).toEqual(draftValuesOf(freshDraft(later)))
+    expect(draftFromValues(draftValuesOf(freshDraft(NOW)), freshDraft(later))).toEqual(freshDraft(later))
+    const ticked = { ...freshDraft(NOW), on: true }
+    expect(draftFromValues(draftValuesOf(ticked), freshDraft(later))).toEqual(ticked)
+  })
 })

@@ -1,4 +1,4 @@
-import { useContext, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { useContext, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from 'react'
 
 import { nowIsoWithOffset } from '../../../shared/time.ts'
 import { FormUntouchedContext } from './formUntouched.ts'
@@ -161,9 +161,11 @@ export function useCardDraft({
   const fingerprint = draftFingerprint(content)
   const baselineFingerprint = draftFingerprint(baseline)
 
-  // The same comparison answers the dialog's question — do `Esc` and × ask first? (`formUntouched.ts`, D-574).
+  // The same comparison answers the dialog's question — do `Esc` and × ask first? (`formUntouched.ts`, D-574). Written in
+  // the commit itself, not after it: the press commits a queued edit first (`Dialog`'s `flushSync`), and this must have
+  // been written by the time it reads — a passive effect could still be waiting (UX-7 item 10, D-848).
   const untouched = useContext(FormUntouchedContext)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (untouched !== null) untouched.current = fingerprint === baselineFingerprint
   }, [untouched, fingerprint, baselineFingerprint])
 

@@ -29,6 +29,12 @@ export interface WhenFields {
   time: string
   setTime: (time: string) => void
   /**
+   * A restored draft's time (UX-7 item 10, D-848). On a card with no instant yet it is also what the form now opened
+   * with: it was the clock's when the draft was written, never his edit, so an emptied form is an untouched one again —
+   * a minute later on the clock must not make `Esc` ask. On an edit it is an edit, as before.
+   */
+  restoreTime: (time: string) => void
+  /**
    * The instant's date for the form to render, or `null` when there is no instant yet and so nothing to
    * correct — a third date box on the fast path would be a keystroke charged on every entry (UX rule 9).
    */
@@ -60,7 +66,7 @@ export function useWhenFields(card: Card | undefined, initialDay: string): WhenF
    * each render would make the baseline fingerprint change every time the minute ticked over, and the
    * form would save a draft of an untouched dialog once a minute.
    */
-  const [initialTime] = useState(() => (opening === null ? clockNow() : clockTime(opening)))
+  const [initialTime, setInitialTime] = useState(() => (opening === null ? clockNow() : clockTime(opening)))
   const [time, setTime] = useState(initialTime)
   const [instantDate, setInstantDate] = useState(() =>
     opening === null ? initialDay : instantDateOf(opening, instantDay),
@@ -90,6 +96,10 @@ export function useWhenFields(card: Card | undefined, initialDay: string): WhenF
     setInstantDate,
     time,
     setTime,
+    restoreTime: (restored) => {
+      setTime(restored)
+      if (opening === null) setInitialTime(restored)
+    },
     shownInstantDate: opening === null ? null : instantDate,
     opening,
     initialTime,
