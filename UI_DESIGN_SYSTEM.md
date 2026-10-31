@@ -20,7 +20,7 @@ app looks the same on a red day and a green day. No celebration, no alarm, no pu
 enemy of the behaviour this journal exists to build. Density is medium-high (UX rule 9: a journal is read by scanning);
 motion is felt, not seen (120–200 ms, none under `prefers-reduced-motion`).
 
-The laws, each binding:
+The laws, each binding — and §9's «Speed and precision» (S1–S6, P1–P6), the acceptance rules every UI session inherits:
 
 1. **Redundancy — colour is never the only channel.** Profit/loss, a rule kept or broken, a mood, a state: colour plus at
    least one of sign (`+`/`−`), glyph (✖ ⚠ ✓), position, or words. A screen stripped to grey must still read. (D-140)
@@ -386,3 +386,49 @@ that session.
 | Q12 | Visual tests | Screenshot, greyscale and axe suites belong to **VERIFY-3**, once the gate is cheaper; geometry specs hold layout until then. | VERIFY-3 |
 
 A rule here changes only with an edit to this table in the same diff as the code it governs.
+
+---
+
+## 9. Speed and precision (owner, 2026-10-30; UX-7 item 6, D-849)
+
+**Binding**: the acceptance rules every UI session inherits; a brief cites them by id. Cited as "DS S3" wherever the
+executor's send rows S1–S6 (D-765) could be meant. Each: the rule · do / don't · how it is held.
+
+**S1 · Zero typed numbers on the main path.** Every field with a data default is prefilled; typing is an override.
+Do: the plan built from a scenario (PLAN-3). Don't: an empty price box the journal could have filled. Held: the
+idea→send e2e types no figure (`sim.spec.ts`).
+
+**S2 · One click per human decision.** A click more needs a D-row naming the decision it adds. Do: «ساخت #plan» →
+Ctrl+Enter → «ارسال». Don't: a confirm that confirms nothing. Held: the e2e's press count is a constant.
+
+**S3 · Keyboard first.** Ctrl+Enter saves or sends, Esc closes, Tab runs in decision order, a numeric stepper steps by
+the symbol's tick. Don't: a focusable thing between two prices. Held: the full keyboard path in a spec.
+
+**S4 · No reload and no silent wait.** Every write re-reads (§4 «Refetch after a write»), every press says what it did
+(a toast), every MetaTrader read shows its skeleton. Don't: a reload to see a write; a press that says nothing. Held:
+`day-changed.test.ts`, `no-inline-results.test.ts`.
+
+**S5 · No modal in the trading moment.** A condition or price alert is a calm strip line (+ an optional sound), never
+over the chart or a card. Don't: a dialog that opens by itself. Held: the strip's specs.
+
+**S6 · Speed is measured.** Analysis→plan and plan→send are facts the journal records for STATS-1. Don't: a speed
+claimed and not stored.
+
+**P1 · A price is never "about".** Latin tabular digits at the symbol's own decimals. Don't: a rounded or
+locale-digit figure. Held: `no-locale-digits`, `sourceText.test.ts`.
+
+**P2 · Every prefilled figure says where it came from** — «از سقف دیروز», «ATR×1.5», «پنل», «دستی» (§4 «Source
+label»). A figure with no source does not enter a plan. Don't: a source only in a tooltip.
+
+**P3 · Deviation from the plan is surfaced, not hidden.** An entry far from its level is a ⚠ row (`ENTRY_FAR`).
+Don't: correcting it silently; blocking the save (C7).
+
+**P4 · One decision per screen.** Don't: a second question stacked over a first; a modal over a modal.
+
+**P5 · Anything made automatically is a draft until he touches it; a deletion keeps its 15-s undo.** Don't: an
+automatic creation presented as his decision. Open for his ruling: the guard's recorded #trade (5L-B, D-426) is saved
+as MetaTrader's record, not as a draft.
+
+**P6 · Tested as it is used.** Geometry, the full keyboard path, every figure in the pack, and an e2e pinning the click
+count of idea → send.
+

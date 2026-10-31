@@ -98,3 +98,11 @@ describe('§4 patterns and §5 specified components', () => {
     expect(section(DOC, 5)).not.toMatch(/Toast\.tsx|SettingsCategories\.tsx/)
   })
 })
+
+/** UX-7 item 6 (D-849): «Speed and precision» — each of the owner's twelve ids defined once, so a brief can cite it. */
+describe('§9 Speed and precision', () => {
+  it('defines S1–S6 and P1–P6, each exactly once', () => {
+    const ids = [...section(DOC, 9).matchAll(/^\*\*([SP][1-6]) · /gm)].map((match) => match[1])
+    expect(ids).toEqual(['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'P1', 'P2', 'P3', 'P4', 'P5', 'P6'])
+  })
+})
