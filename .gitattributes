@@ -7,3 +7,7 @@
 # The executor self-test output is evidence of the bytes the EA wrote on his terminal (LF): never convert it, or a
 # CRLF checkout turns `PASS` into `PASS\r` and selftest-output.integration.test.ts goes red on a correct run.
 /executor/tests/selftest-output/** -text
+
+# The SP2L fixture is his files byte for byte (SIG-A, D-854): `shared/sp2l/fixture.test.ts` pins each one's sha256,
+# so a CRLF checkout must never rewrite them.
+/shared/sp2l/fixtures/*.csv -text

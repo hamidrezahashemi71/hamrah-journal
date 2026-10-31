@@ -3,12 +3,13 @@
  * calls as a segmented control, the pressed one filled. Colour says the direction the way the rest of the journal
  * does (profit / loss tokens); the range is neutral. The pressed state is also aria-pressed, so it is never colour alone.
  *
- * A grid, never a wrap (BUG-2, D-569): the label, the choices, and the status taking what is left and cut short in it.
- * The reason line is the one second row, and only while he is typing it.
+ * A grid, never a wrap (BUG-2, D-569): the label, the choices, the status taking what is left and cut short in it, and
+ * SIG-A's 09:30 proposal last (D-855) — whole while it fits, the status giving way first. The reason line is the one
+ * second row, and only while he is typing it.
  */
 .context {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr);
+  grid-template-columns: auto auto minmax(0, 1fr) auto;
   align-items: center;
   gap: var(--space-1) var(--space-2);
   font-size: var(--text-sm);
@@ -76,6 +77,23 @@
   text-overflow: ellipsis;
   color: var(--text-faint);
   font-size: var(--text-xs);
+}
+
+/* «پیشنهاد: …» — as quiet as the status; its text cut before its press is. */
+.proposal {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--text-faint);
+  font-size: var(--text-xs);
+}
+
+.proposalText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .noteRow {

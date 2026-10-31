@@ -1,0 +1,76 @@
+import { createElement } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import type { Signal, SignalsDayView } from '../../../shared/schemas/signal.ts'
+import { localDateTime } from '../../../shared/time.ts'
+import type { Language } from '../../app/language.ts'
+import { LanguageContext } from '../../app/locale/useWords.ts'
+import { readSignalsOpen, signalRowView, SIGNALS_STORAGE_KEY, writeSignalsOpen } from './rows.ts'
+import { SignalList } from './SignalsBox.tsx'
+
+/**
+ * **«سیگنال‌های امروز (سایه)»** (SIG-A, D-856): a row per signal on his clock, the broker's minute in its tooltip; the
+ * empty and old-connector lines; folded by default; and nothing to press — SHADOW is a record, never an action.
+ */
+const SIGNAL: Signal = {
+  id: 'b8a5f2a6-0e3c-4c51-9a1f-5d7d3c0e9a11', account_id: '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803', symbol: 'XAUUSD',
+  signal_time: Date.UTC(2026, 9, 9, 10, 51) / 1000, broker_day: '2026-10-09', side: 'LONG',
+  e1_scaled: 4_161_815, sl_scaled: 4_155_245, tp_scaled: 4_174_954, atr_scaled: 6_570, price_scale: 1000, broker_offset_minutes: 180,
+  context_in_force: 'NONE', news_blocked: null, status: 'SHADOW', detected_at: '2026-10-09T11:23:05+03:30',
+}
+const view = (signals: Signal[], reading: SignalsDayView['reading'] = 'OK'): SignalsDayView => ({ day: '2026-10-09', signals, reading })
+const html = (language: Language, shown: SignalsDayView | null): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: language }, createElement(SignalList, { view: shown })))
+
+describe('a row', () => {
+  it('is on his clock — the broker\'s 10:51 at +03:00 is the instant 07:51 UTC — with the broker\'s minute kept', () => {
+    const row = signalRowView(SIGNAL)
+    expect(row.time).toBe(localDateTime('2026-10-09T07:51:00.000Z').slice(11, 16))
+    expect(row.brokerTime).toBe('10:51')
+  })
+
+  it('reads the prices at their own scale, and says the context and the news as stored', () => {
+    expect(signalRowView(SIGNAL)).toMatchObject({ e1: '4161.815', sl: '4155.245', tp: '4174.954', context: 'NONE', news: 'UNKNOWN' })
+    expect(signalRowView({ ...SIGNAL, context_in_force: 'UP', news_blocked: 1 })).toMatchObject({ context: 'WITH', news: 'BLOCKED' })
+    expect(signalRowView({ ...SIGNAL, side: 'SHORT', e1_scaled: 4_157_465, sl_scaled: 4_162_220, tp_scaled: 4_147_955, context_in_force: 'DOWN' })).toMatchObject({ context: 'WITH' })
+    expect(signalRowView({ ...SIGNAL, context_in_force: 'RANGE', news_blocked: 0 })).toMatchObject({ context: 'RANGE', news: 'CLEAR' })
+  })
+})
+
+describe('the list', () => {
+  it('draws each signal as one line, in his words, with nothing to press', () => {
+    const markup = html('fa', view([SIGNAL, { ...SIGNAL, id: 'c9b6a3b7-1f4d-4d62-8b2e-6e8e4d1f0b22', signal_time: SIGNAL.signal_time + 3600, context_in_force: 'RANGE', news_blocked: 1 }]))
+    expect(markup).toContain('خرید')
+    expect(markup).toContain('E1 4161.815 · SL 4155.245 · TP 4174.954')
+    expect(markup).toContain('زمینه تعیین نشده')
+    expect(markup).toContain('رنج')
+    expect(markup).toContain('خبر ±15')
+    expect(markup).toContain('خبر نامعلوم') // the first row's calendar was not read: said, never shown as clear
+    expect(markup).toContain('title="میلهٔ سیگنال 10:51 ساعت بروکر"')
+    expect(markup).not.toContain('<button')
+  })
+
+  it('says what to expect when there is none yet, and to restart an old connector', () => {
+    expect(html('fa', view([]))).toContain('امروز هنوز سیگنالی نیست — بازهٔ آشکارساز 10:30 تا 15:10 ساعت بروکر')
+    expect(html('en', view([], 'OLD_CONNECTOR'))).toContain('Restart the MetaTrader connector once for signals')
+    expect(html('en', view([SIGNAL], 'OK'))).not.toContain('No signal yet today')
+    expect(html('en', null)).toBe('')
+  })
+})
+
+describe('folded by default, per browser', () => {
+  const storage = (stored: string | null) => {
+    const saved = new Map<string, string>(stored === null ? [] : [[SIGNALS_STORAGE_KEY, stored]])
+    return { getItem: (key: string) => saved.get(key) ?? null, setItem: (key: string, value: string) => { saved.set(key, value) }, saved }
+  }
+
+  it('is folded until he opens it, and remembers either', () => {
+    expect(readSignalsOpen(() => storage(null))).toBe(false)
+    expect(readSignalsOpen(() => storage('open'))).toBe(true)
+    const kept = storage(null)
+    writeSignalsOpen(() => kept, true)
+    expect(kept.saved.get(SIGNALS_STORAGE_KEY)).toBe('open')
+    expect(readSignalsOpen(() => { throw new Error('blocked') })).toBe(false)
+  })
+})

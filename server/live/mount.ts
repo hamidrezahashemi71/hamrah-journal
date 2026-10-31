@@ -14,7 +14,7 @@ import { NEWS_DAYS_PATH, newsDayRoutes } from '../http/news-day-routes.ts'
 import { mountLive } from '../http/live-routes.ts'
 import { PRICE_ALERTS_PATH, priceAlertRoutes } from '../http/price-alert-routes.ts'
 import { TELEGRAM_PATH, telegramRoutes } from '../http/telegram-routes.ts'
-import type { BarsSource } from '../terminal/bars-source.ts'
+import { createOhlcBarsSource, type BarsSource } from '../terminal/bars-source.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import { createLiveSource } from '../terminal/live-source.ts'
 import { createQuoteSource } from '../terminal/quote-source.ts'
@@ -37,6 +37,9 @@ import { mountExecutor } from '../executor/mount.ts'
 import { createSweepPass } from '../plan-sweep/pass.ts'
 import { CHECKLIST_PATH, checklistRoutes } from '../http/terminal-checklist.ts'
 import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
+import { SIGNALS_PATH, signalRoutes } from '../http/signal-routes.ts'
+import { createSignalPass, watchedOf } from '../signals/pass.ts'
+import type { GuardStatus } from '../../shared/live-guard/status.ts'
 
 export interface LiveGuardWiring {
   readonly app: Hono
@@ -83,6 +86,9 @@ export interface LiveGuardWiring {
  * executor's answers and writes its cancels (EXEC-1) — each whether or not a guard runs — then, when it is on, the
  * guard, whose judgings feed the executor's gates. Still one timer (`loop.ts`), still no tick over another; a pass that
  * throws is reported and the rest of the tick still runs. It never trades: the executor only writes request files.
+ *
+ * **SIG-A's shadow pass** (D-856) rides the same tick on the account the guard watches: the SP2L signals and the 09:30
+ * proposal, written and never alerted — its `changedAt` joins the status as `signals_at`, so the day view re-reads (S4).
  */
 export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }) }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
@@ -103,10 +109,13 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const prices = createPricePass({ db, quotes })
   // The plan executor (EXEC-1): request files into MetaTrader's Common folder on his press; the guard's judgings feed its gates.
   const executor = mountExecutor({ app, db, env, secretsRoot, commissionFree })
+  // SIG-A (D-852, D-856): M1 bars with their open and close, read only by the shadow pass; off in the simulator.
+  const signals = createSignalPass({ db, bars: createOhlcBarsSource(connectorUrl), calendar, newId, sim: instance === 'SIM' })
   const guard = createGuard({ db, live: createLiveSource(connectorUrl), terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? guard.status() : { state: 'off' }) })
+  mountLive(app, { db, now: () => new Date(), status: () => (on ? withSignalsAt(guard.status(), signals.changedAt()) : { state: 'off' }) })
+  app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
   // The day's context the sizing reads (CTX-1): mounted whether the loop runs or not — the calculator sizes by it too.
@@ -130,7 +139,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {
@@ -144,4 +153,9 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
     },
   })
   return on
+}
+
+/** The status the day view reads, with when the shadow pass last kept something (SIG-A, S4): it re-reads when that moves. */
+function withSignalsAt(status: GuardStatus, signalsAt: string | null): GuardStatus {
+  return status.state === 'watching' ? { ...status, signals_at: signalsAt } : status
 }

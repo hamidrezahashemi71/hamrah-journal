@@ -106,6 +106,11 @@ export type GuardStatus =
        * view re-reads when this moves, as it does for `recorded_at`, so the moves on screen are the ones kept.
        */
       readonly moves_at: string | null
+      /**
+       * When SIG-A's shadow pass last kept a signal or a 09:30 proposal (D-856) — null until it has, in this run; absent
+       * from an older server's status. The day view re-reads its shadow list and the context's proposal when it moves.
+       */
+      readonly signals_at?: string | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       /**

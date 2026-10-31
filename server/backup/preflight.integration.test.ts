@@ -130,6 +130,11 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_ai_threads_2: 'one conversation per (account, broker day) — the conversation loop',
   sqlite_autoindex_ai_messages_1: 'ai_messages.id — the message loop, one id once',
   sqlite_autoindex_ai_messages_2: 'one message per (conversation, seq) — the message loop',
+  // 0052 (SIG-A). Both tables are in `journal.json`, pre-flighted by `signalIssues` (backup-signals.ts).
+  sqlite_autoindex_signals_1: 'signals.id — the signal loop, one id once',
+  sqlite_autoindex_signals_2: 'one signal per (account, symbol, signal_time) — the signal loop',
+  sqlite_autoindex_context_proposals_1: 'context_proposals.id — the proposal loop, one id once',
+  sqlite_autoindex_context_proposals_2: 'one proposal per (account, broker day) — the proposal loop',
 }
 
 function uniqueIndexes(): string[] {

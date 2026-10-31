@@ -12,6 +12,15 @@ const en = {
   pastDay: 'Only the current day’s context can be set.',
   noClock: 'Not yet: the broker’s clock has not been measured for this account. Sync a day with MetaTrader first.',
   saveError: 'Not saved — try again.',
+  /** SIG-A's 09:30 proposal (D-855) — §102: «پیشنهاد: ترند صعودی (0.77 · 11.9 ATR)» and its one-click accept. */
+  proposal: {
+    lead: 'Proposal:',
+    labels: { UP: 'trend up', DOWN: 'trend down', RANGE: 'range' },
+    unknown: 'unknown (fewer than 60 M5 bars)',
+    accept: 'Accept',
+    /** The symbol it read and the two figures, left to right in both languages: «(XAUUSD · 0.77 · 11.9 ATR)». */
+    figures: (symbol: string, ratio: string, move: string): string => `(${symbol} · ${ratio} · ${move} ATR)`,
+  },
   /** «پیشنهاد از آمار» beside his v1 weight (v2): it fills the box, and he saves it or not. */
   suggestion: {
     bucket: { RANGE: 'range', AGAINST: 'against' },

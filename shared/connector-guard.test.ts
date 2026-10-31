@@ -89,6 +89,18 @@ describe('R2 — the allow-list', () => {
   })
 
   /**
+   * **SIG-A: a bar's open and close cross when the journal asks with `ohlc=1`** (owner's ruling of 2026-10-31, D-852,
+   * amending D-474). They are read as string keys and named `first` in the code; R8 is unchanged — the NAME `open` is
+   * still refused everywhere outside `stop_files.py`, with or without a dot, so the builtin cannot slip in beside them.
+   */
+  it('lets a bar’s open and close through as keys, and still refuses the name open', () => {
+    expect(rulesIn('first = price_scaled(float(raw["open"]), digits)\nclose = price_scaled(float(raw["close"]), digits)')).toEqual([])
+    expect(rulesIn('bar = {"open_scaled": first, "close_scaled": close}')).toEqual([])
+    expect(rulesIn('first = raw.open')).toEqual(['R8'])
+    expect(rulesIn('first = open')).toEqual(['R8'])
+  })
+
+  /**
    * **The guard allows calls, not fields** (D-237) — so every name a deal carries had to be checked by
    * hand, as an attribute *and* as a wire key, before `normalize_deal` was written. Day 16 learned this
    * the hard way: `login` names an MT5 function, and R5 refuses a string spelling one.

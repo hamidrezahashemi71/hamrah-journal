@@ -3877,3 +3877,35 @@ Keys: `client/features/ai-chat/locale/{en,fa}.ts`. The button's face is the exis
 | key | where | English | Farsi |
 |---|---|---|---|
 | `open` | the floating button's name and tooltip | Open the conversation | باز کردن گفت‌وگو |
+
+## 102. SIG-A — the shadow signals and the 09:30 proposal (SIG-A core, D-851 … D-859) — **PROPOSED with the plan and approved with it, 2026-10-31**
+
+Rows marked *approved* were listed in the plan and approved with it; his words, from the brief, are «سیگنال‌های امروز
+(سایه)», «پیشنهاد: …» and «نامعلوم». Rows marked *proposed* appeared while building and wait for his ruling. Figures
+and the level names stay Latin (P1, UX rule 5): the brief's «(۰.۷ · ۴.۲ ATR)» is written «(0.77 · 11.9 ATR)».
+Item 00 of the same session changed two rows of §91 (`reasons.NO_KEY`, `reasons.KEY_EXPIRED`, D-851).
+
+**«سیگنال‌های امروز (سایه)»** — the side column's fourth box (`client/features/signals/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `title` | the box's heading | Today's signals (shadow) | سیگنال‌های امروز (سایه) — *approved* |
+| `rail` | the folded rail's label | Signals | سیگنال‌ها — *approved* |
+| `close` | the fold button (aria-label, tooltip) | Fold today's signals | جمع کردن سیگنال‌های امروز — *proposed* (as §90's «جمع کردن …») |
+| `empty` | no signal yet today | No signal yet today — the detector watches 10:30–15:10 broker time | امروز هنوز سیگنالی نیست — بازهٔ آشکارساز 10:30 تا 15:10 ساعت بروکر — *approved* |
+| `oldConnector` | the connector was not restarted since `ohlc=1` | Restart the MetaTrader connector once for signals | برای سیگنال‌ها اتصال متاتریدر یک بار دوباره راه‌اندازی شود — *approved* |
+| `side.LONG` / `side.SHORT` | a row's side | Buy / Sell | خرید / فروش — *approved* (the glossary's) |
+| `context.WITH` / `RANGE` / `NONE` | a row's context in force | with the trend / range / context not set | با ترند / رنج / زمینه تعیین نشده — *approved* |
+| `news` | a row within ±15 min of a high-impact release | news ±15 | خبر ±15 — *approved* |
+| `newsUnknown` | a row whose calendar could not be read for that half hour — never shown as clear (D-859) | news unknown | خبر نامعلوم — *proposed* |
+| `levels` | a row's three levels, left to right | E1 4161.815 · SL 4155.245 · TP 4174.954 | E1 4161.815 · SL 4155.245 · TP 4174.954 — *proposed* (Latin names, as SIG-B's alert line in the queue) |
+| `brokerTime` | a row's tooltip | Signal bar 10:51 broker time | میلهٔ سیگنال 10:51 ساعت بروکر — *proposed* |
+
+**The proposal on CTX-1's control** (`client/features/day-context/locale/{en,fa}.ts`, `proposal.*`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `lead` + `labels.*` | the line's words | Proposal: trend up / trend down / range | پیشنهاد: ترند صعودی / ترند نزولی / رنج — *approved* |
+| `figures` | after the label, left to right | (XAUUSD · 0.77 · 11.9 ATR) | (XAUUSD · 0.77 · 11.9 ATR) — *approved* without the symbol; the symbol **added after the review** (D-859), *proposed*: a proposal read from another instrument must never pass for gold's. The ratio to hundredths as his `day_context_at_0930.csv` prints it (the brief's example showed tenths) |
+| `unknown` | fewer than 60 M5 bars in [01:00, 09:30) | unknown (fewer than 60 M5 bars) | نامعلوم (کمتر از 60 میلهٔ M5) — *approved* |
+| `accept` | the one press | Accept | پذیرفتن — *approved* |

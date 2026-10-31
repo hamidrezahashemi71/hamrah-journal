@@ -29,6 +29,7 @@ import { LevelMoveSchema } from './level-move.ts'
 import { NewsIgnoreSchema } from './news-ignore.ts'
 import { PriceAlertSchema } from './price-alert.ts'
 import { AI_THREAD_BACKUP_SHAPE, aiThreadIssues } from './backup-ai-threads.ts'
+import { SIGNALS_BACKUP_SHAPE, signalIssues } from './backup-signals.ts'
 import { cardLinkIssues } from './backup-card-links.ts'
 import { hygieneIssues } from './backup-hygiene.ts'
 import { TAG_BACKUP_SHAPE, tagIssues } from './backup-tags.ts'
@@ -149,6 +150,7 @@ const BackupShapeSchema = z.strictObject({
   ...REVISION_BACKUP_SHAPE, // every card's edit history (0037, FIELD-1E) — `backup-revisions.ts`
   ...JOURNAL_LIST_BACKUP_SHAPE, ...EXECUTOR_BACKUP_SHAPE, // session notes (0039), the waiting list (0047); the executor's ledger and the sweeps (0044)
   ...AI_THREAD_BACKUP_SHAPE, // «گفت‌وگو»'s days (0048) — `backup-ai-threads.ts`; never the key
+  ...SIGNALS_BACKUP_SHAPE, // SIG-A's shadow signals and 09:30 proposals (0052) — `backup-signals.ts`
 })
 
 /**
@@ -188,6 +190,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of revisionIssues(backup.card_revisions ?? [], cardIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0037
   for (const issue of journalListIssues(backup, accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0039, 0047
   for (const issue of aiThreadIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0048
+  for (const issue of signalIssues(backup, accountIds)) ctx.addIssue({ code: 'custom', ...issue }) // 0052
   for (const issue of executorIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0044
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)

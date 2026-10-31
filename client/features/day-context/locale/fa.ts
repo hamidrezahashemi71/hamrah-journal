@@ -12,6 +12,14 @@ const words: Words<typeof en> = {
   pastDay: 'فقط کانتکست روز جاری را می‌توان تعیین کرد.',
   noClock: 'هنوز نه: ساعت بروکر برای این حساب سنجیده نشده است. اول یک روز را با متاتریدر همگام کنید.',
   saveError: 'ذخیره نشد — دوباره امتحان کنید.',
+  // §102 (SIG-A, D-855) — approved with the plan, 2026-10-31.
+  proposal: {
+    lead: 'پیشنهاد:',
+    labels: { UP: 'ترند صعودی', DOWN: 'ترند نزولی', RANGE: 'رنج' },
+    unknown: 'نامعلوم (کمتر از 60 میلهٔ M5)',
+    accept: 'پذیرفتن',
+    figures: (symbol: string, ratio: string, move: string): string => `(${symbol} · ${ratio} · ${move} ATR)`,
+  },
   suggestion: {
     bucket: { RANGE: 'رنج', AGAINST: 'خلاف کانتکست' },
     offer: (bucket: string, weight: string, n: string): string => `پیشنهاد از آمار برای ${bucket}: ${weight} (n=${n})`,

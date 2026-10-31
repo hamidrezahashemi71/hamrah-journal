@@ -70,7 +70,7 @@ describe('setting the day\'s context', () => {
   it('refuses a past day, and says so on the read', async () => {
     const id = measuredAccount()
     expect((await routes().request(`/accounts/${id}/days/2026-10-13`, json({ context: 'UP', note: '' }))).status).toBe(409)
-    expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY' })
+    expect(await read(id, '2026-10-13')).toEqual({ day: '2026-10-13', rows: [], refused: 'NOT_TODAY', proposal: null })
   })
 
   it('refuses a call on an account bound to MetaTrader whose clock was never measured — the guard could not read it', async () => {

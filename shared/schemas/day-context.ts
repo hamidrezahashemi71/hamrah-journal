@@ -1,6 +1,7 @@
 import { z } from 'zod'
 
 import { IdSchema, IsoInstantSchema, LocalDaySchema } from './primitives.ts'
+import { ContextProposalRowSchema } from './signal.ts'
 
 /**
  * **The day's context** (CTX-1, migration 0033, D-559): his one call per account per broker day — up, down or range —
@@ -45,5 +46,7 @@ export const DayContextsViewSchema = z.strictObject({
    * to MetaTrader whose clock was never measured has no broker day to file one under yet.
    */
   refused: z.enum(['NOT_TODAY', 'NO_CLOCK']).nullable(),
+  /** The day's 09:30 proposal (SIG-A, D-855) — never the context in force; null when none was made. */
+  proposal: ContextProposalRowSchema.nullable(),
 })
 export type DayContextsView = z.infer<typeof DayContextsViewSchema>

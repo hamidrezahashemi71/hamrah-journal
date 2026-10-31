@@ -172,8 +172,12 @@ class Mt5Client:
                 self._detach()
                 raise
 
-    def bars(self, symbol: str, unix_from: int, unix_to: int) -> dict[str, Any]:
+    def bars(self, symbol: str, unix_from: int, unix_to: int, ohlc: bool = False) -> dict[str, Any]:
         """One symbol's M1 bars in a window (EXIT-PRICE part 2, D-474).
+
+        With `ohlc`, each bar also carries its opening and closing price - the SP2L
+        detector's and the 09:30 context's read (SIG-A, D-852). The same call, the
+        same bars; only what is taken from each row differs.
 
         The journal reads them once, after a position's last exit, to find the
         furthest price for and against it. Integer bounds on the broker's clock,
@@ -186,7 +190,7 @@ class Mt5Client:
         with self._lock:
             self._attach()
             try:
-                return self._read_bars(symbol, int(unix_from), int(unix_to))
+                return self._read_bars(symbol, int(unix_from), int(unix_to), ohlc)
             except TerminalAbsent:
                 self._detach()
                 raise
@@ -427,14 +431,14 @@ class Mt5Client:
             "clock": normalize_clock(samples, recheck),
         }
 
-    def _read_bars(self, symbol: str, unix_from: int, unix_to: int) -> dict[str, Any]:
+    def _read_bars(self, symbol: str, unix_from: int, unix_to: int, ohlc: bool = False) -> dict[str, Any]:
         if mt5.account_info() is None:
             raise TerminalAbsent(f"the terminal is not logged in: {mt5.last_error()!r}")
         digits = int(self._symbol(symbol).digits)
         rows = mt5.copy_rates_range(symbol, M1, unix_from, unix_to)
         if rows is None:
             raise Mt5Error(f"the bars of {symbol!r} could not be read: {mt5.last_error()!r}")
-        return normalize_bars(symbol, rows, digits)
+        return normalize_bars(symbol, rows, digits, ohlc)
 
     def _digits_or_none(self, symbol: str) -> int | None:
         """A symbol's scale, or None when the terminal cannot describe it (23A)."""

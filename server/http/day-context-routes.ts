@@ -12,6 +12,7 @@ import { tradeOutcome } from '../../shared/trade-outcome.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listLiveCardsFrom } from '../repository/card-batch.ts'
+import { getContextProposal } from '../repository/context-proposals.ts'
 import { addDayContext, listDayContexts, listDayContextsBetween } from '../repository/day-contexts.ts'
 import { listInstruments } from '../repository/instruments.ts'
 import { isTrade } from '../domain/day-review/input.ts'
@@ -27,6 +28,8 @@ import { headerCallDay, headerCallVerdict } from './account-broker-day.ts'
  *   (`data-integrity-reviewer`).
  * - **A change is a new row**: the earlier call stays, because a fill made before it is judged by it.
  * - The instant is the server's own clock at the request, never one the browser sends.
+ * - **The day's 09:30 proposal rides along** (SIG-A item 1, D-855) — a reading of the morning's bars, shown beside his
+ *   call and accepted only by his press, which posts a normal call here. It is never the context in force.
  */
 export const DAY_CONTEXT_PATH = '/api/day-context'
 
@@ -35,7 +38,7 @@ const Params = z.strictObject({ id: IdSchema, day: LocalDaySchema })
 export function dayContextRoutes({ db, now, newId }: { db: Db; now: () => Date; newId: () => string }) {
   const viewOf = (account: Account, day: string, instant: Date): DayContextsView => {
     const verdict = headerCallVerdict(db, account, day, instant)
-    return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict }
+    return { day, rows: listDayContexts(db, account.id, day), refused: verdict === 'OK' ? null : verdict, proposal: getContextProposal(db, account.id, day) }
   }
 
   /** Every closed #trade of the account that has an R, as v2 reads it — R is the card's own (`tradeOutcome`). */

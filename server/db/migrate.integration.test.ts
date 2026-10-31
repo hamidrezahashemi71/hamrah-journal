@@ -54,6 +54,7 @@ describe('migrations', () => {
       'card_revisions', // 0037
       'card_tags', // 0036
       'cards',
+      'context_proposals', // 0052
       'day_contexts', // 0033
       'day_ends', // 0043
       'day_moods', // 0038
@@ -75,6 +76,7 @@ describe('migrations', () => {
       'session_notes', // 0039
       'setup_checklist_items', // 0029
       'setups', // 0029
+      'signals', // 0052
       'tags', // 0036
       'telegram_mutes_today', // 0035
       'telegram_prefs', // 0035
@@ -134,6 +136,7 @@ describe('migrations', () => {
       'idx_pyramid_legs_day', // 0021
       'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
+      'idx_signals_day', // 0052
       'idx_wait_tasks_order', // 0047
       'uq_card_revisions_card_seq', // 0037
       'uq_level_move', // 0034

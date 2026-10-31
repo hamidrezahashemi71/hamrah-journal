@@ -3,11 +3,13 @@ import { Fragment, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { Resource } from '../../app/useResource.ts'
 
 import { currentContext } from '../../../shared/day-context/alignment.ts'
-import { CONTEXT_NOTE_MAX, type DayContext, type DayContextsView, type DayContextValue } from '../../../shared/schemas/day-context.ts'
+import { CONTEXT_NOTE_MAX, type DayContext, type DayContextInput, type DayContextsView, type DayContextValue } from '../../../shared/schemas/day-context.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { Button, useToast } from '../../design/index.ts'
 import { setDayContext } from './api.ts'
 import { DAY_CONTEXT_WORDS } from './locale/index.ts'
+import { proposalShown } from './proposal.ts'
+import { ProposalLine } from './ProposalLine.tsx'
 import { useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
 import styles from './ContextToggle.module.css'
 
@@ -24,6 +26,8 @@ const CHOICES: readonly DayContextValue[] = ['UP', 'DOWN', 'RANGE']
  * - **One line, never wrapping** (BUG-2, D-569): whatever follows the choices — unset, the calls, the reason, why a day
  *   takes none — shares one status line, cut with an ellipsis and whole in its tooltip. Only the reason being typed
  *   takes a second line, while he types it (owner, 2026-10-15). A failed save is a toast (D-818), the reason kept typed.
+ * - **SIG-A's 09:30 proposal** is the row's last cell (D-855): «پیشنهاد: ترند صعودی (0.77 · 11.9 ATR)» and «پذیرفتن»,
+ *   which makes the same call a press of «صعودی» and «ثبت» would, with no reason — his, and the only one in force.
  */
 export function ContextToggle({ accountId, day, calls }: { accountId: string; day: string; calls: Resource<DayContextsView | null> }) {
   const words = useWords(DAY_CONTEXT_WORDS)
@@ -37,10 +41,16 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
   const current = currentContext(rows)
   const editable = calls.data !== null && calls.data.refused === null
 
+  const proposal = proposalShown(calls.data?.proposal ?? null, current?.context ?? null, editable)
+
   async function save(context: DayContextValue): Promise<void> {
+    await submit({ context, note: note.trim() })
+  }
+
+  async function submit(input: DayContextInput): Promise<void> {
     setSaving(true)
     try {
-      await setDayContext(accountId, day, { context, note: note.trim() })
+      await setDayContext(accountId, day, input)
       setChoosing(null)
       setNote('')
     } catch {
@@ -75,6 +85,7 @@ export function ContextToggle({ accountId, day, calls }: { accountId: string; da
         {calls.data?.refused === 'NOT_TODAY' && rows.length === 0 && <span>{words.pastDay}</span>}
         {calls.data?.refused === 'NO_CLOCK' && !noInstrument && <span data-context-no-clock>{words.noClock}</span>}
       </StatusLine>
+      <ProposalLine shown={proposal} disabled={saving} onAccept={(input) => { void submit(input) }} />
       {choosing !== null && (
         <span className={styles.noteRow}>
           <input

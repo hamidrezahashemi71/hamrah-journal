@@ -63,6 +63,43 @@ class TestNormalizeBar:
         assert [row["time"] for row in answer["bars"]] == [MINUTE, MINUTE + 60, MINUTE + 120, MINUTE + 180]
 
 
+class TestOhlc:
+    """SIG-A (owner's ruling 2026-10-31, D-852): with `ohlc`, a bar's open and close cross too - read by key, at the
+    symbol's scale, and refused when outside the bar's own range. Without it, nothing changes (the class above)."""
+
+    def test_a_bar_carries_its_open_and_close_when_asked(self):
+        assert normalize_bar(bar(1, 4163.05, 4160.10, open=4160.50, close=4162.95), 2, ohlc=True) == {
+            "time": MINUTE + 60, "open_scaled": 416050, "high_scaled": 416305, "low_scaled": 416010, "close_scaled": 416295,
+        }
+
+    def test_without_the_flag_the_open_and_close_stay_on_the_row(self):
+        row = bar(0, 4161.20, 4159.85, open=4160.00, close=4161.00)
+        assert set(normalize_bar(row, 2)) == {"time", "high_scaled", "low_scaled"}
+
+    @pytest.mark.parametrize("field, price", [("open", 4163.10), ("open", 4160.05), ("close", 4163.10), ("close", 4160.05)])
+    def test_an_open_or_close_outside_the_bar_is_refused(self, field, price):
+        prices = {"open": 4161.00, "close": 4161.00, field: price}
+        with pytest.raises(NormalizeError, match=f"{field} .* is outside"):
+            normalize_bar(bar(0, 4163.05, 4160.10, **prices), 2, ohlc=True)
+
+    def test_a_numpy_record_reads_the_same(self):
+        numpy = pytest.importorskip("numpy")
+        rows = numpy.array(
+            [(MINUTE, 4160.5, 4161.20, 4159.85, 4160.9, 310, 25, 0)],
+            dtype=[("time", "<i8"), ("open", "<f8"), ("high", "<f8"), ("low", "<f8"), ("close", "<f8"),
+                   ("tick_volume", "<u8"), ("spread", "<i4"), ("real_volume", "<u8")],
+        )
+        assert normalize_bars("XAUUSD", rows, 2, ohlc=True)["bars"] == [
+            {"time": MINUTE, "open_scaled": 416050, "high_scaled": 416120, "low_scaled": 415985, "close_scaled": 416090},
+        ]
+
+    def test_the_client_reads_them_through_the_same_call(self, fresh_fake):
+        fresh_fake.rates_result = {"XAUUSD": [bar(0, 4161.20, 4159.85, open=4160.00, close=4161.00)]}
+        answer = reading_client().bars("XAUUSD", MINUTE, MINUTE, ohlc=True)
+        assert answer["bars"] == [{"time": MINUTE, "open_scaled": 416000, "high_scaled": 416120, "low_scaled": 415985, "close_scaled": 416100}]
+        assert fresh_fake.rates_asked == [("XAUUSD", 1, MINUTE, MINUTE)]
+
+
 class TestBarsRead:
     def test_reads_the_bars_of_the_window(self, fresh_fake):
         fresh_fake.rates_result = {"XAUUSD": BARS}

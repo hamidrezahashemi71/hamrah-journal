@@ -6,10 +6,12 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { deleteEveryAiSource, listAllAiSources, putBackAiSource } from '../repository/ai-sources.ts'
+import { putBackContextProposal } from '../repository/context-proposals.ts'
 import { putBackDayContext } from '../repository/day-contexts.ts'
 import { putBackDayMood } from '../repository/day-moods.ts'
 import { putBackDayEnd } from '../repository/day-ends.ts'
 import { putBackLevelMove } from '../repository/level-moves.ts'
+import { putBackSignal } from '../repository/signals.ts'
 import { putBackDayReview, putBackSnapshot } from '../repository/day-reviews.ts'
 import { defineInstrument } from '../repository/define-instrument.ts'
 import { deleteEveryInstrument, putBackConfirmationHistory } from '../repository/instrument-records.ts'
@@ -48,6 +50,8 @@ export function putBackAccounts(db: Db, journal: Backup, now: Date): readonly Ca
   for (const mood of journal.day_moods ?? []) putBackDayMood(db, mood) // 0038, likewise in the order written
   for (const end of journal.day_ends ?? []) putBackDayEnd(db, end) // 0043
   for (const move of journal.position_level_moves ?? []) putBackLevelMove(db, move) // 0034
+  for (const signal of journal.signals ?? []) putBackSignal(db, signal) // 0052: the shadow signals, in the order written
+  for (const proposal of journal.context_proposals ?? []) putBackContextProposal(db, proposal) // 0052
   return putBackSettings(db, journal)
 }
 

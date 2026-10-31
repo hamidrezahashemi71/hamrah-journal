@@ -1,0 +1,85 @@
+import { existsSync, readFileSync } from 'node:fs'
+import { dirname, join, relative, sep } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
+
+/**
+ * **SHADOW means write only — held by the import graph** (SIG-A, owner's inputs 2026-10-31; D-388, D-696).
+ *
+ * Nothing the shadow pass or the detector can reach, however indirectly, may be a way to alert him or to touch an order:
+ * the plan executor's server side (it writes MetaTrader's request files), the Telegram send, the delivery of alerts (the
+ * recorder's push queue, the Windows toast), or the `alert_events` / `alert_pushes` rows that delivery reads — a level-2
+ * or 3 row there would reach his phone by itself. Every relative import is followed from the entry files, transitively;
+ * a path from them to any of these is red. A type-only import is erased before the code runs and is not followed;
+ * `shared/executor/` is pure — no file, no request, no timer — so a schema reached through it acts on nothing.
+ *
+ * And the two tables are append-only (`server/repository/signals.ts`): no file in `server/` updates or deletes one of
+ * their rows — the account's delete takes them by cascade.
+ */
+const ENTRIES = ['server/signals/pass.ts', 'server/signals/rows.ts', 'server/signals/read.ts', 'server/http/signal-routes.ts', ...sourceFilesUnder('shared/sp2l').filter((path) => !path.includes('.test.') && !path.includes('/fixtures/'))]
+
+const FORBIDDEN: readonly RegExp[] = [
+  /^server\/executor\//,
+  /^server\/live\/telegram/, /^server\/live\/deliver\.ts$/, /^server\/live\/notify-files\.ts$/, /^server\/live\/toast\.ts$/,
+  /^server\/repository\/alert-events\.ts$/, /^server\/repository\/alert-pushes\.ts$/, /^server\/repository\/telegram-sends\.ts$/,
+]
+
+/** A runtime import or re-export of a relative path, over several lines too; `import type` / `export type` are not. */
+const IMPORT = /(?:^|\n)\s*(?:import|export)(?!\s+type\b)\s[^;'"]*?from\s+'(\.{1,2}\/[^']+)'/g
+
+/** Every file reachable from `entries` by relative imports, each with the chain that reached it. */
+function reachable(entries: readonly string[]): Map<string, readonly string[]> {
+  const seen = new Map<string, readonly string[]>()
+  const visit = (path: string, chain: readonly string[]): void => {
+    if (seen.has(path)) return
+    seen.set(path, chain)
+    const source = readFileSync(join(ROOT, path), 'utf8')
+    for (const match of source.matchAll(IMPORT)) {
+      const target = relative(ROOT, join(ROOT, dirname(path), match[1] ?? '')).split(sep).join('/')
+      if (existsSync(join(ROOT, target))) visit(target, [...chain, target])
+    }
+  }
+  for (const entry of entries) visit(entry, [entry])
+  return seen
+}
+
+describe('the shadow pass reaches no alert and no order path', () => {
+  it('follows every import from the pass, the routes and the detector, and finds none of them', () => {
+    const graph = reachable(ENTRIES)
+    expect(graph.size).toBeGreaterThan(ENTRIES.length) // a walk that followed nothing would pass everything
+    const hits = [...graph].filter(([path]) => FORBIDDEN.some((pattern) => pattern.test(path))).map(([, chain]) => chain.join(' → '))
+    expect(hits).toEqual([])
+  })
+
+  it('would see one: the guard tick reaches the delivery it must never reach', () => {
+    const graph = reachable(['server/live/tick.ts'])
+    expect([...graph.keys()].some((path) => FORBIDDEN.some((pattern) => pattern.test(path)))).toBe(true)
+  })
+})
+
+describe('signals and context_proposals are append-only', () => {
+  /** Every way SQLite rewrites a row: UPDATE, DELETE, INSERT OR REPLACE, REPLACE INTO, and an upsert's DO UPDATE. */
+  const REWRITES: readonly RegExp[] = [
+    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals)\b/i,
+    /\bINTO\s+(?:signals|context_proposals)\b[^;`]*?\bDO\s+UPDATE\b/i,
+  ]
+  const rewrites = (source: string): boolean => REWRITES.some((pattern) => pattern.test(source))
+
+  it('has no UPDATE, DELETE, REPLACE or upsert of either table anywhere in server/', () => {
+    const offenders = sourceFilesUnder('server').filter((path) => !path.includes('.test.') && rewrites(readFileSync(join(ROOT, path), 'utf8')))
+    expect(offenders).toEqual([])
+  })
+
+  it.each([
+    ['UPDATE signals SET status = ?'], ['DELETE FROM context_proposals WHERE id = ?'], ['INSERT OR REPLACE INTO signals (id) VALUES (?)'],
+    ['REPLACE INTO context_proposals (id) VALUES (?)'], ['INSERT INTO signals (id) VALUES (@id) ON CONFLICT (account_id, symbol, signal_time) DO UPDATE SET e1_scaled = 1'],
+  ])('would see %s', (statement) => {
+    expect(rewrites(`db.prepare(\`${statement}\`)`)).toBe(true)
+  })
+
+  it('does not take the repository\'s insert for one', () => {
+    expect(rewrites(readFileSync(join(ROOT, 'server/repository/signals.ts'), 'utf8'))).toBe(false)
+  })
+})

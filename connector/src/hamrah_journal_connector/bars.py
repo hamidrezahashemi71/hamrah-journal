@@ -5,8 +5,12 @@ its fields are read - `time`, `high`, `low` - and they are read by key**, becaus
 the row is a numpy record and not a named tuple. The other fields are left alone
 on purpose:
 
-- the bar's opening price is never read. The read-only guard's R8 refuses that
-  name anywhere outside `stop_files.py`, and nothing here needs it;
+- the bar's opening and closing prices are read ONLY when the journal asks with
+  `ohlc=1` - the SP2L detector and the 09:30 context need them (SIG-A; the
+  owner's ruling of 2026-10-31, D-852, amending D-474). Without it the answer is
+  exactly the three fields it always was, so every older reader is unchanged.
+  They are read by key and named `first` and `close` here: the read-only guard's
+  R8 still refuses the NAME of the file builtin anywhere outside `stop_files.py`;
 - the spread is never read. The owner ruled the bars are used as MetaTrader
   built them, from the bid, with no spread arithmetic (2026-10-12);
 - the volumes describe the market, not his trade.
@@ -31,19 +35,27 @@ M1 = 1
 TIMEFRAME_NAME = "M1"
 
 
-def normalize_bar(raw: Any, digits: int) -> dict[str, int]:
-    """One bar. A high below its low is refused rather than passed on."""
+def normalize_bar(raw: Any, digits: int, ohlc: bool = False) -> dict[str, int]:
+    """One bar. A high below its low is refused rather than passed on - and with
+    `ohlc`, an opening or closing price outside the bar's own range too."""
     # float() first: a numpy scalar's repr is not the number's own.
     high = price_scaled(float(raw["high"]), digits)
     low = price_scaled(float(raw["low"]), digits)
     time = int(raw["time"])
     if high < low:
         raise NormalizeError(f"bar {time}: high {high} is below low {low}")
-    return {"time": time, "high_scaled": high, "low_scaled": low}
+    if not ohlc:
+        return {"time": time, "high_scaled": high, "low_scaled": low}
+    first = price_scaled(float(raw["open"]), digits)
+    close = price_scaled(float(raw["close"]), digits)
+    for name, price in (("open", first), ("close", close)):
+        if not low <= price <= high:
+            raise NormalizeError(f"bar {time}: {name} {price} is outside {low}..{high}")
+    return {"time": time, "open_scaled": first, "high_scaled": high, "low_scaled": low, "close_scaled": close}
 
 
-def normalize_bars(symbol: str, rows: Iterable[Any], digits: int) -> dict[str, Any]:
-    bars = sorted((normalize_bar(row, digits) for row in rows), key=lambda bar: bar["time"])
+def normalize_bars(symbol: str, rows: Iterable[Any], digits: int, ohlc: bool = False) -> dict[str, Any]:
+    bars = sorted((normalize_bar(row, digits, ohlc) for row in rows), key=lambda bar: bar["time"])
     return {
         "symbol": symbol,
         "timeframe": TIMEFRAME_NAME,

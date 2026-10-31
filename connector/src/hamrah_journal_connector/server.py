@@ -32,12 +32,13 @@ the read-only guard refuses one being added (R6).
                  samples the journal measures the broker clock from; 400 unless
                  both bounds are whole seconds and from < to; the same 503 and
                  502 as above
-  GET /bars?symbol=XAUUSD&from=<unix>&to=<unix>
+  GET /bars?symbol=XAUUSD&from=<unix>&to=<unix>[&ohlc=1]
                  200 with that symbol's M1 bars in the window - each bar's time,
-                 high and low, at the symbol's scale (EXIT-PRICE part 2, D-474);
-                 400 without a symbol or unless the bounds are whole seconds
-                 and from <= to - one minute is a window; the same 503 and 502
-                 as above
+                 high and low, at the symbol's scale (EXIT-PRICE part 2, D-474),
+                 and with ohlc=1 its open and close too (SIG-A, D-852);
+                 400 without a symbol, unless the bounds are whole seconds
+                 and from <= to - one minute is a window - or with an ohlc
+                 that is not 1; the same 503 and 502 as above
   GET /recorder-events?account=53196379
                  200 with the recorder's event files for that account, verbatim
                  (day 23C, D-371); no MetaTrader call, so no 503; 400 unless
@@ -170,11 +171,15 @@ def make_handler(client: Any) -> type[BaseHTTPRequestHandler]:
                     query = parse_qs(parsed.query)
                     symbol = (query.get("symbol") or [""])[0].strip()
                     window = _bar_window(query)
-                    if symbol == "" or window is None:
+                    # SIG-A (D-852): absent is the three-field bar every older reader expects; "1" adds open and close.
+                    ohlc = (query.get("ohlc") or [""])[0]
+                    if symbol == "" or window is None or ohlc not in ("", "1"):
                         self._reply(
                             400,
-                            {"ok": False, "error": "GET /bars needs ?symbol=<symbol>&from=<unix>&to=<unix>, whole seconds, from <= to"},
+                            {"ok": False, "error": "GET /bars needs ?symbol=<symbol>&from=<unix>&to=<unix>[&ohlc=1], whole seconds, from <= to"},
                         )
+                    elif ohlc == "1":
+                        self._reply(200, client.bars(symbol, *window, ohlc=True))
                     else:
                         self._reply(200, client.bars(symbol, *window))
                 elif path == "/recorder-events":

@@ -12,7 +12,7 @@ import { guardChangeOf, hasChangedSince } from './recorded.ts'
  * nothing moved; another account's writes taken for this one's; the clock state left out of the key (the case of
  * 2026-10-30: the clock measured, the context's «سنجیده نشده» stood until a reload) — each turned a case below red.
  */
-const watching = (account_id: string, recorded_at: string | null, moves_at: string | null = null, calendar: 'none' | 'stale' | 'fresh' = 'fresh'): GuardStatus => ({
+const watching = (account_id: string, recorded_at: string | null, moves_at: string | null = null, calendar: 'none' | 'stale' | 'fresh' = 'fresh'): Extract<GuardStatus, { state: 'watching' }> => ({
   state: 'watching', account_id, login: 53_196_379, at: '2026-10-12T12:30:00+03:30', broker_day: '2026-10-12', unavailable: [], unpriced: [], scale_differs: [], no_recorder: [],
   budget: null, sizing: null, prop: null, trades: null, day_pnl_minor: 0, balance_at_day_start_minor: 1_000_000, reader: 'never', recorded_at, moves_at, calendar, price_unjudged: [], weights: { news_active: [], drawdown_active: false },
 })
@@ -28,6 +28,13 @@ describe('what the guard changed by itself', () => {
 
   it('moves when the broker’s clock is measured at last — «ساعت بروکر سنجیده نشده» goes without a reload', () => {
     expect(hasChangedSince(guardChangeOf({ state: 'clock' }, 'mine'), guardChangeOf(watching('mine', null), 'mine'))).toBe(true)
+  })
+
+  it('moves when SIG-A\'s shadow pass keeps a signal or the 09:30 proposal — and an older server\'s status, without it, is a key too', () => {
+    const before = guardChangeOf(watching('mine', FIRST), 'mine')
+    expect(hasChangedSince(before, guardChangeOf({ ...watching('mine', FIRST), signals_at: LATER }, 'mine'))).toBe(true)
+    expect(hasChangedSince(guardChangeOf({ ...watching('mine', FIRST), signals_at: FIRST }, 'mine'), guardChangeOf({ ...watching('mine', FIRST), signals_at: LATER }, 'mine'))).toBe(true)
+    expect(hasChangedSince(before, guardChangeOf({ ...watching('mine', FIRST), signals_at: null }, 'mine'))).toBe(false)
   })
 
   it('moves when the news calendar comes fresh or goes stale', () => {

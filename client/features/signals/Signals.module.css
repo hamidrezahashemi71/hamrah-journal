@@ -1,0 +1,37 @@
+/*
+ * «سیگنال‌های امروز (سایه)» (SIG-A, D-856): a record, not a call — the text's own colours and the design tokens, no
+ * accent, no red or green for a side, nothing that pulls the eye from the chart (DS S5). One dense line per signal
+ * (UX rule 9), wrapping rather than cut.
+ */
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.note {
+  margin: 0;
+  color: var(--text-faint);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hairline);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1) var(--space-2);
+  padding-block: var(--space-hairline);
+  color: var(--text-secondary);
+}
+
+.quiet {
+  color: var(--text-faint);
+}

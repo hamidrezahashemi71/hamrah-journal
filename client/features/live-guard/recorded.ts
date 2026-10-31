@@ -10,15 +10,16 @@ import { announceDayChanged } from '../../app/dayChanged.ts'
  *
  * What moves it: the guard writing a card or storing a stop or target move (5L-B, FIELD-1G, D-623), and its state —
  * the broker's clock measured at last («ساعت بروکر سنجیده نشده» gone: the context, the mood and the news are read
- * again), the terminal bound or lost — the day it watches, and its news calendar coming fresh or going stale. No
- * second channel and no second timer: the read that was already repeating.
+ * again), the terminal bound or lost — the day it watches, and its news calendar coming fresh or going stale; and SIG-A's
+ * shadow pass keeping a signal or the 09:30 proposal (`signals_at`, D-856), so the shadow list and the context's
+ * proposal line appear as they are found (S4). No second channel and no second timer: the read that was already repeating.
  */
 
 /** One key of what the status says of this account; any change of it is something the day view reads differently. */
 export function guardChangeOf(guard: GuardStatus, accountId: string): string {
   if (guard.state !== 'watching') return guard.state
   if (guard.account_id !== accountId) return 'watching another account'
-  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', guard.calendar].join('|')
+  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', guard.calendar, guard.signals_at ?? ''].join('|')
 }
 
 /**

@@ -384,6 +384,21 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: a facts version bump; a marker on the saved review (deferred to STATS-1); a drafted rating; advice
 >   on size, risk or rules; another day's data; a draft for a day other than today's tab.
 
+> **SIG-A core (owner's brief and plan-mode rulings of 2026-10-31; D-851…D-859)**: the SP2L detector and the 09:30
+> context proposal, in SHADOW mode. One migration, 0052, handed over. Scope-warden: approved with cuts.
+> - **IN**: the detector in `shared/sp2l/`, the one implementation — the reference script's rules bit for bit (the
+>   October file's 201 hits; its 60 trades among them), every threshold a ratio (R3), closed bars only (R4). Every
+>   minute 10:32–15:13 broker on the watched account, it keeps each hit as a SHADOW row — the context in force, news
+>   ±15 min — and writes nothing else: no alert, no Telegram, no toast, no weight, no gate, no order (D-388).
+> - **IN**: at 09:30 broker, a proposal of the day's context from the 01:00–09:30 M5 bars, shown on CTX-1's control
+>   with one-click accept — a normal call; his stays the only context in force. «نامعلوم» under 60 M5 bars.
+> - **IN**: the connector's `/bars` answers each bar's open and close when asked with `ohlc=1` (owner's ruling,
+>   amending D-474) — the same call, the allow-list unchanged; without the flag, the answer is as before.
+> - **IN**: «سیگنال‌های امروز (سایه)», folded, today only; both appear with no reload (DS S4).
+> - **Still OUT**: alerts and the plan draft (SIG-B, blocked); the condition engine and the AI quality verdict (the
+>   2026-10-30 amendment, next session); the trade walk and money backtest (SIG-C); the proposal in the AI pack; a past
+>   day's shadow list; any change of a weight, a gate or a parameter by a signal.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

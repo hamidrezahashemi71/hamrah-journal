@@ -12,7 +12,8 @@ on every `pnpm verify`, with the rules in `shared/connector-guard.ts` (D-234, D-
 - **R2** every `mt5.<name>` is one of `initialize`, `shutdown`, `terminal_info`, `account_info`,
   `last_error`, `orders_get`, `positions_get`, `symbol_info`, `history_deals_get`, `history_orders_get`,
   `copy_rates_range` (M1 bars over a closed trade's window, owner's ruling 2026-10-12, D-474 — no other
-  bar or tick function);
+  bar or tick function; `GET /bars?…&ohlc=1` also returns each bar's open and close, for the SP2L detector
+  and the 09:30 context — owner's ruling 2026-10-31, D-852; without it the answer is unchanged);
 - **R3** `MetaTrader5` is imported once, as `import MetaTrader5 as mt5`, in `mt5_client.py`, and the alias
   never escapes;
 - **R4** nothing resolves a name at runtime (`getattr`, `__import__`, `importlib`, `eval`, `exec`, and the

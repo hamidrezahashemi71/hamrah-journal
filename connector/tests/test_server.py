@@ -39,8 +39,8 @@ class StubClient:
         self.asked.append((unix_from, unix_to) if clock_symbol is None else (unix_from, unix_to, clock_symbol))
         return self._answer()
 
-    def bars(self, symbol, unix_from, unix_to):
-        self.asked.append((symbol, unix_from, unix_to))
+    def bars(self, symbol, unix_from, unix_to, ohlc=False):
+        self.asked.append((symbol, unix_from, unix_to, "ohlc") if ohlc else (symbol, unix_from, unix_to))
         return self._answer()
 
     def recorder_events(self, account):
@@ -289,6 +289,12 @@ class TestBars:
         assert request(url + "/bars?symbol=XAUUSD&from=1791286620&to=1791286620")[0] == 200
         assert serve.clients[-1].asked == [("XAUUSD", 1791286620, 1791286620)]
 
+    def test_ohlc_1_asks_for_the_open_and_close_too(self, serve):
+        """SIG-A (D-852): the SP2L detector's read. Without the flag the client is asked exactly as before."""
+        url = serve({})
+        request(url + "/bars?symbol=XAUUSD&from=1791286560&to=1791287040&ohlc=1")
+        assert serve.clients[-1].asked == [("XAUUSD", 1791286560, 1791287040, "ohlc")]
+
     @pytest.mark.parametrize(
         "query",
         [
@@ -298,6 +304,8 @@ class TestBars:
             "?symbol=XAUUSD",
             "?symbol=XAUUSD&from=1.5&to=2",  # not a whole second
             "?symbol=XAUUSD&from=2&to=1",  # backwards
+            "?symbol=XAUUSD&from=1&to=2&ohlc=yes",  # SIG-A: only 1 asks for open and close
+            "?symbol=XAUUSD&from=1&to=2&ohlc=0",
         ],
     )
     def test_a_query_it_cannot_read_is_400_and_asks_nothing(self, serve, query):
