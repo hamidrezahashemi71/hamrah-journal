@@ -2,6 +2,7 @@ import { expect, test, type Page, type Request } from '@playwright/test'
 
 import { SNAPSHOT } from '../server/test-support/terminal-snapshot.ts'
 import type { TerminalReading } from '../shared/schemas/terminal.ts'
+import { openADay } from './helpers.ts'
 
 /**
  * **The MetaTrader page: what the terminal holds, displayed and wired to nothing** (day 16, D-241).
@@ -495,4 +496,63 @@ test('the checklist opens on its instrument row, which says the first trade conf
     '⚠ Symbol Waiting for the first trade — The first closed trade confirms it by itself — nothing to do. It needs a closed trade with at least 1.00 USD profit or loss.',
   )
   await expect(checklist.locator('[data-check-row="account"]')).toHaveText('✓ Account 53238766 · Alpari-MT5-Demo · USD — «Alpari-25K-FeneFX-2step»')
+})
+
+/**
+ * **A confirmation on this page reaches the day view with no reload** (UX-7 item 4, D-845; owner, 2026-10-30: two
+ * reloads were needed). He confirms the instrument here and goes back to his day; a tick later the guard has measured
+ * the broker's clock — its status says so on its next poll — and «ساعت بروکر … سنجیده نشده» goes, with no reload.
+ * The context row's answer changes only when the guard's does, so only the write bus can take its line away.
+ * Red-proof, against this file alone: `useGuardChanges` taken out of `DayGuardScope` — the context's line stayed.
+ */
+test('confirm an instrument here, go back to the day: the clock line goes by itself, no reload (UX-7 item 4)', async ({ page }) => {
+  test.setTimeout(60_000)
+  await openADay(page, 'Clock measured')
+  const dayHash = await page.evaluate(() => window.location.hash)
+  const accountId = /accounts\/([^/?]+)/.exec(dayHash)?.[1] ?? ''
+  await page.evaluate(() => { (window as unknown as { notReloaded: boolean }).notReloaded = true })
+
+  let confirmed = false
+  let confirmedAt = 0
+  let measured = false
+  await page.route('**/api/live/accounts/*/alerts*', async (route) => {
+    // A tick after the confirmation the clock is measured: the reads on his way back still say «clock», the next poll not.
+    if (confirmed && Date.now() - confirmedAt > 3_000) measured = true
+    const day = new URL(route.request().url()).searchParams.get('day') ?? ''
+    const guard = measured
+      ? { state: 'watching', account_id: accountId, login: 53_196_379, at: `${day}T12:30:00+03:30`, broker_day: day, trades: null, unavailable: [], unpriced: [], scale_differs: [], no_recorder: [], budget: null, sizing: null, prop: null, day_pnl_minor: 0, balance_at_day_start_minor: 1_000_000, reader: 'answering', recorded_at: null, moves_at: null, calendar: 'fresh', price_unjudged: [], weights: { news_active: [], drawdown_active: false } }
+      : { state: 'clock' }
+    await route.fulfill({ json: { alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard } })
+  })
+  await page.route('**/api/day-context/accounts/*/**', async (route) => {
+    const real = await route.fetch()
+    const view = (await real.json()) as { rows: unknown[]; refused: string | null }
+    // As the server answers a bound account whose clock is not measured — and, once it is, as it answers then.
+    await route.fulfill({ json: { ...view, refused: measured ? null : 'NO_CLOCK' } })
+  })
+  await page.reload()
+  await page.evaluate(() => { (window as unknown as { notReloaded: boolean }).notReloaded = true })
+  const noClock = page.locator('[data-context-no-clock]')
+  const stripClock = page.locator('[data-guard="clock"]')
+  await expect(noClock).toBeVisible()
+  await expect(stripClock).toBeVisible()
+
+  // On «متاتریدر», the confirm — a write, announced on the bus.
+  await serve(page, { state: 'absent', reason: 'connector' })
+  await serveInstruments(page, instrumentAnswer({ reading: { state: 'present', spec: {} }, comparison: AGREEING_COMPARISON }))
+  await page.route('**/api/terminal/instruments/XAUUSD/confirm', (route) => {
+    confirmed = true
+    confirmedAt = Date.now()
+    return route.fulfill({ json: { ...JOURNAL_ROW, value_source: 'MT5' } })
+  })
+  await page.evaluate(() => { window.location.hash = '#/terminal' })
+  await page.getByRole('region', { name: 'Instrument specification — XAUUSD' }).getByRole('button', { name: 'Confirm from MetaTrader' }).click()
+  await expect.poll(() => confirmed).toBe(true)
+
+  // Back to his day by the hash — no reload — and the line goes once the guard has measured the clock.
+  await page.evaluate((hash) => { window.location.hash = hash }, dayHash)
+  await expect(noClock).toBeVisible()
+  await expect(noClock).toHaveCount(0, { timeout: 20_000 })
+  await expect(stripClock).toHaveCount(0)
+  expect(await page.evaluate(() => (window as unknown as { notReloaded?: boolean }).notReloaded)).toBe(true)
 })

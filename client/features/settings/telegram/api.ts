@@ -3,6 +3,7 @@ import { hc } from 'hono/client'
 import type { AppLanguage, TelegramSettingsInput, TelegramView } from '../../../../shared/schemas/telegram-settings.ts'
 import type { TelegramAppType } from '../../../../server/http/telegram-routes.ts'
 import { unwrap } from '../../../app/useResource.ts'
+import { announced } from '../../../app/dayChanged.ts'
 
 /**
  * Telegram's settings (5L-D part C, D-553). **The token is sent once and never read back**: every answer is the
@@ -15,11 +16,11 @@ export async function readTelegram(signal: AbortSignal): Promise<TelegramView> {
 }
 
 export async function saveTelegram(input: TelegramSettingsInput): Promise<TelegramView> {
-  return unwrap<TelegramView>(await routes.index.$put({ json: input }))
+  return announced(unwrap<TelegramView>(await routes.index.$put({ json: input })))
 }
 
 export async function removeTelegram(): Promise<TelegramView> {
-  return unwrap<TelegramView>(await routes.index.$delete())
+  return announced(unwrap<TelegramView>(await routes.index.$delete()))
 }
 
 export type TestOutcome = { readonly ok: true } | { readonly ok: false; readonly error: string }

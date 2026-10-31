@@ -18,8 +18,8 @@ import styles from './DayStatus.module.css'
  * what a screen reader names, with its state as `aria-expanded`. The state is the page's (`useDayStatusOpen`, remembered
  * per browser), because it also decides what sticks: folded, the header is compact and stays; open, it scrolls away.
  *
- * **Folded is hidden, never unmounted**: the strip inside records a card by itself when the guard says so
- * (`useRecorded`), and that must keep happening while he has it folded.
+ * **Folded is hidden, never unmounted**: the strip inside holds the sizing panel and the lines whose state must stand
+ * while he has it folded (the guard's own changes re-read the day from `DayGuardScope`, `useGuardChanges`).
  */
 export function DayStatus({ facts, open, onOpenChange, children }: { facts: DayStatusFacts; open: boolean; onOpenChange: (open: boolean) => void; children: ReactNode }) {
   const words = useWords(DAY_STATUS_WORDS)

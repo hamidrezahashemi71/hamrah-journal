@@ -4,6 +4,7 @@ import { thresholdsOf } from '../../../shared/position-checks.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import { localDay } from '../../../shared/time.ts'
+import { announceDayChanged } from '../../app/dayChanged.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { parseRoute } from '../../app/routes.ts'
 import { navigate } from '../../app/useRoute.ts'
@@ -51,7 +52,7 @@ const NO_INSTRUMENTS: readonly Instrument[] = []
 export function MonthPage({ accountId, month, day }: MonthPageProps) {
   const data = useMonthData(accountId, month, day)
   const news = useNewsDays(accountId, month) // the month's news days, from the recorder's calendar (WRAP-2)
-  const { account, view, dayView, openPlans, instruments, reloadAfterWrite } = data
+  const { account, view, dayView, openPlans, instruments } = data
   const words = useWords(JOURNAL_WORDS)
 
   // The day's fold state, lifted out of `CardList` on day 17 §4 because `DayControls` sits above the list (D-209).
@@ -61,7 +62,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   // "Create #plan from this calculation" (PLAN-1): the form opens over the calculator, which stays for a second scenario.
   const planFrom = usePlanFromCalculator({ accountId, day: day ?? localDay(), composing, compose: setComposing, folds })
   // The confirmation, and the strip that offers the card back until he moves on (14e, D-218).
-  const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: reloadAfterWrite })
+  const deletion = useCardDeletion({ place: `${accountId}/${month}/${day ?? ''}`, busy: composing !== null || calculating, onWrite: announceDayChanged })
 
   const pickerRef = useRef<HTMLDivElement>(null)
   // The day's controls stick beneath the top bar and — while «وضعیت روز» is folded — the header, both measured (§4, D-809).
@@ -114,7 +115,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   // The balance a NEW card's risk % is measured on; an existing card uses its own frozen one (Part 3 §14).
   const supply: CardFormSupply = {
     accountId, instruments: instrumentRows, balanceMinor: view.data?.balance_minor ?? null, currency, thresholds,
-    exposure: data.exposure, imagesOf: (cardId) => dayView.data?.images[cardId] ?? [], afterWrite: reloadAfterWrite,
+    exposure: data.exposure, imagesOf: (cardId) => dayView.data?.images[cardId] ?? [], afterWrite: announceDayChanged,
   }
 
   /** Recordable now: the open plans — **none until the balance loads**, which the trade's risk % is measured on. */
@@ -131,7 +132,7 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
   return (
     // What the day holds, for the views in the list and for the edit form alike (UX-2, D-382; 5L-B2).
     <CardFormSupplyContext value={supply}>
-    <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: reloadAfterWrite }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
+    <DayRead day={dayView.data} planLinks={{ proposals: data.planProposals.data, openPlans: openPlans.data, onLinked: announceDayChanged }} scenarios={{ members: data.scenarios.data, suggested: planFrom.suggested }}>
     {/*
       The day's one read of the guard (FIELD-1B, D-580), around the header too since UX-6A (D-809): its strip is inside
       «وضعیت روز», and the open #trade cards in the day panel read the same status.
@@ -159,10 +160,10 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
         month={month} day={day ?? today} news={news[day ?? today]}
         view={view} reconciliation={data.reconciliation}
         account={account.data}
-        onSynced={reloadAfterWrite}
+        onSynced={announceDayChanged}
         currency={currency}
         status={{ open: statusOpen, onOpenChange: setStatusOpen }}
-        strip={day !== null && <AlertStrip accountId={accountId} accountName={account.data?.name ?? ''} day={day} today={today} currency={currency} instruments={instrumentRows} onRecorded={reloadAfterWrite} />}
+        strip={day !== null && <AlertStrip accountId={accountId} accountName={account.data?.name ?? ''} day={day} today={today} currency={currency} instruments={instrumentRows} />}
         onShiftMonth={(delta) => { navigate({ name: 'month', accountId, month: shiftMonth(month, delta), day: null }) }}
         onToday={() => { navigate({ name: 'month', accountId, month: monthOf(today), day: today }) }}
       />
@@ -198,14 +199,14 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           deletion={deletion}
           onPick={(kind) => { setComposing({ mode: 'create', kind }) }}
           onEdit={(card) => { setComposing({ mode: 'edit', card }) }}
-          onRecord={startRecording} onClosureChange={reloadAfterWrite} onPlan={canRecord ? planFrom.start : undefined}
+          onRecord={startRecording} onClosureChange={announceDayChanged} onPlan={canRecord ? planFrom.start : undefined}
           onStepDay={day === null ? undefined : (step) => { stepDay(day, step) }}
           clockChanges={data.clockChanges}
           // One press per day (23A-2): its preview, then one confirm — and the one place MetaTrader is read from the
           // day (SYNC-1, D-442). Off a day tab it has no day to act on. A link made by its one-time question (D-244)
           // was just written, so the account is re-read rather than asked about again.
           sync={account.data === null || day === null ? undefined : (
-            <SyncDay account={account.data} day={day} onSynced={reloadAfterWrite} onBound={account.reload} />
+            <SyncDay account={account.data} day={day} onSynced={announceDayChanged} onBound={account.reload} />
           )}
         />
       </DayTabs>
@@ -220,7 +221,6 @@ export function MonthPage({ accountId, month, day }: MonthPageProps) {
           onSaved={(cardId) => {
             planFrom.onSaved(cardId)
             setComposing(null)
-            reloadAfterWrite()
             // Land where the new card went, so the trade he just recorded is on screen.
             if (day === null) navigate({ name: 'month', accountId, month: monthOf(today), day: today })
           }}

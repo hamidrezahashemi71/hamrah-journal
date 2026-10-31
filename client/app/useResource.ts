@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 
 import { COMMON_WORDS } from '../design/locale/index.ts'
+import { DAY_CHANGED } from './dayChanged.ts'
 import { ClientRefusal } from './errors.ts'
 import { useErrorText, useWords } from './locale/useWords.ts'
 
@@ -12,6 +13,9 @@ import { useErrorText, useWords } from './locale/useWords.ts'
  * where a hand-rolled data layer quietly becomes one — key invalidation, staleness policy, a
  * store. One user on one machine talking to a SQLite file over loopback does not need it, and
  * every read staying honest is worth more here than every read being fast.
+ *
+ * Staleness after a write is the write bus's (`dayChanged.ts`, UX-7 item 4): a read the day view makes opts in with
+ * `refetch: 'on-day-change'` and reads again whenever a write is announced — still no cache, still no key.
  *
  * What it does solve is **staleness of a different kind**: clicking through months faster than
  * the API answers must never let an earlier response overwrite a later one. Each run aborts the
@@ -27,11 +31,20 @@ export interface Resource<T> {
   reload: () => void
 }
 
+/**
+ * `refetch: 'on-day-change'` — a read the day view makes: read again on every write the bus announces (UX-7 item 4,
+ * D-845, `dayChanged.ts`). Absent: read on its deps and on `reload` only, as before.
+ */
+export interface ResourceOptions {
+  readonly refetch?: 'on-day-change'
+}
+
 export function useResource<T>(
   read: (signal: AbortSignal) => Promise<T>,
   // Primitive dependencies, so a caller cannot accidentally re-run this on every render by
   // passing a fresh object (`rerender-dependencies`).
   deps: readonly (string | number | null)[],
+  options: ResourceOptions = {},
 ): Resource<T> {
   const [data, setData] = useState<T | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -43,6 +56,15 @@ export function useResource<T>(
   const reload = useCallback(() => {
     setNonce((value) => value + 1)
   }, [])
+
+  const refetch = options.refetch ?? null
+  useEffect(() => {
+    if (refetch !== 'on-day-change') return
+    window.addEventListener(DAY_CHANGED, reload)
+    return () => {
+      window.removeEventListener(DAY_CHANGED, reload)
+    }
+  }, [refetch, reload])
 
   useEffect(() => {
     const controller = new AbortController()

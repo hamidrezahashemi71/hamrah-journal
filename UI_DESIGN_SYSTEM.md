@@ -250,6 +250,14 @@ Source: `client/features/side-column/SideBox.tsx`, `client/features/side-column/
   `aria-expanded` and a label. Each box remembers its own fold. The column is drawn only when it fits (D-625).
 - Users: position feed, sessions, wait list, AI box. Don't: a box with its own chrome.
 
+### Refetch after a write (the write bus)
+Source: `client/app/dayChanged.ts`, `client/features/live-guard/recorded.ts`
+- **Every write re-reads what the day view shows; no reload, ever** (D-845). The API function that sends the write
+  announces it once answered (`announced(…)`); a read the day view makes takes `{ refetch: 'on-day-change' }`.
+  What the server changes by itself is announced by the guard's poll when `guardChangeOf` moves.
+- `client/app/day-changed.test.ts` reads every client write; a quiet one is named with its reason.
+- Don't: a re-read left to the caller; a timer to catch a write; a cache or keyed invalidation (D-036).
+
 ### Settings category page
 Source: `client/features/settings/SettingsCategories.tsx`, `client/features/settings/CategoryForm.tsx`, `client/features/settings/registry.ts`
 - **Layout**: a nav column at the inline-start (right in Farsi) and the pane beside it; where the column is too narrow

@@ -13,6 +13,8 @@ export function useDayContext(accountId: string | undefined, day: string | null)
   const calls = useResource<DayContextsView | null>(
     (signal) => (accountId === undefined ? Promise.resolve(null) : day === null ? readTodayContexts(accountId, signal) : readDayContexts(accountId, day, signal)),
     [accountId ?? null, day],
+    // And on every write the bus announces — the broker's clock measured is what lifts «سنجیده نشده» (UX-7 item 4).
+    { refetch: 'on-day-change' },
   )
   const { reload } = calls
   useEffect(() => {

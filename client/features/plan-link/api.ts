@@ -2,6 +2,7 @@ import type { PlanProposal } from '../../../shared/card-kinds/plan-proposal.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * A trade's plan, set once after the card was written (5L-B-fix). The proposals are derived by the server on every
@@ -14,5 +15,5 @@ export async function readPlanProposals(accountId: string, signal: AbortSignal):
 }
 
 export async function linkToPlan(cardId: string, planId: string): Promise<Card> {
-  return unwrap<Card>(await api.api.cards[':id']['plan-link'].$post({ param: { id: cardId }, json: { plan_id: planId } }))
+  return announced(unwrap<Card>(await api.api.cards[':id']['plan-link'].$post({ param: { id: cardId }, json: { plan_id: planId } })))
 }

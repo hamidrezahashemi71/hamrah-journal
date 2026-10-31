@@ -2,6 +2,7 @@ import type { CardImage } from '../../../../shared/schemas/card-image.ts'
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { api } from '../../../app/rpc.ts'
 import { unwrap } from '../../../app/useResource.ts'
+import { announceDayChanged } from '../../../app/dayChanged.ts'
 
 /**
  * Paste a copied card as a new one on `day` of `accountId` (UX-4). The client names only where it goes: the text,
@@ -12,5 +13,6 @@ import { unwrap } from '../../../app/useResource.ts'
 export async function pasteCard(sourceId: string, accountId: string, day: string): Promise<{ card: Card; images: CardImage[] } | { gone: true }> {
   const response = await api.api.cards[':id'].copy.$post({ param: { id: sourceId }, json: { account_id: accountId, day } })
   if (response.status === 404) return { gone: true }
+  announceDayChanged()
   return unwrap<{ card: Card; images: CardImage[] }>(response)
 }

@@ -4,6 +4,7 @@ import type { Suggestion } from '../../../shared/day-context/v2.ts'
 import type { DayContextInput, DayContextsView } from '../../../shared/schemas/day-context.ts'
 import type { DayContextAppType } from '../../../server/http/day-context-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announceDayChanged } from '../../app/dayChanged.ts'
 
 /**
  * The day's context (CTX-1, D-559) — on its own sub-app, mounted beside the live guard's. A journal read and a journal
@@ -26,6 +27,7 @@ export async function readTodayContexts(accountId: string, signal: AbortSignal):
 export async function setDayContext(accountId: string, day: string, input: DayContextInput): Promise<DayContextsView> {
   const view = await unwrap<DayContextsView>(await contexts.accounts[':id'].days[':day'].$post({ param: { id: accountId, day }, json: input }))
   window.dispatchEvent(new Event(CONTEXT_CHANGED))
+  announceDayChanged()
   return view
 }
 

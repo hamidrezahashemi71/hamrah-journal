@@ -8,6 +8,7 @@ import type { PlanDraft } from '../../../shared/schemas/plan-draft.ts'
 import type { ExecutorAppType } from '../../../server/http/executor-routes.ts'
 import type { SendPreview } from '../../../server/executor/service.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announceDayChanged, announced } from '../../app/dayChanged.ts'
 
 /**
  * The plan executor's routes (`/api/executor`, EXEC-1): the dialog's read, his confirmed send, «لغو سفارش», a plan's
@@ -43,6 +44,7 @@ export async function sendPlan(planId: string): Promise<{ sent: ExecutorOrder } 
     const body = (await response.json()) as { verdict?: SendVerdict }
     return { refused: body.verdict ?? null }
   }
+  announceDayChanged()
   return { sent: await unwrap<ExecutorOrder>(response) }
 }
 
@@ -52,6 +54,7 @@ export async function readPlanOrders(planId: string): Promise<ExecutorOrder[]> {
 
 export async function cancelOrder(orderId: string): Promise<void> {
   await unwrap<unknown>(await executor.orders[':id'].cancel.$post({ param: { id: orderId } }))
+  announceDayChanged()
 }
 
 export async function readExecutorAccount(accountId: string, signal?: AbortSignal): Promise<ExecutorAccountView> {
@@ -59,5 +62,5 @@ export async function readExecutorAccount(accountId: string, signal?: AbortSigna
 }
 
 export async function saveExecutorToken(token: string): Promise<{ set: true; last4: string }> {
-  return unwrap<{ set: true; last4: string }>(await executor.token.$put({ json: { token } }))
+  return announced(unwrap<{ set: true; last4: string }>(await executor.token.$put({ json: { token } })))
 }

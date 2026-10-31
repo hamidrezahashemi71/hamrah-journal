@@ -11,6 +11,7 @@ import type { LiveAppType } from '../../../server/http/live-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
 import type { KeySaveOutcome } from './settings/key-save.ts'
 import { createSseReader } from './sse.ts'
+import { announceDayChanged, announced } from '../../app/dayChanged.ts'
 
 /**
  * «گفت‌وگو» (AI-1A) — the box's calls. The page never holds the key: it sends it once, from Settings, and is told only
@@ -35,7 +36,10 @@ export async function saveAiKey(input: AiKeyInput): Promise<KeySaveOutcome> {
   } catch {
     return { state: 'unreachable' }
   }
-  if (response.ok) return { state: 'saved', status: (await response.json()) as AiKeyStatus }
+  if (response.ok) {
+    announceDayChanged()
+    return { state: 'saved', status: (await response.json()) as AiKeyStatus }
+  }
   const body: unknown = await response.json().catch(() => null)
   const secrets = typeof body === 'object' && body !== null && 'error' in body && body.error === AI_KEY_WRITE_FAILED
   return secrets ? { state: 'secrets' } : { state: 'server', code: response.status }
@@ -52,22 +56,23 @@ export async function readServerCommit(signal: AbortSignal): Promise<string | nu
 }
 
 export async function saveAiRules(accountId: string, rules: AiRules): Promise<GuardSettings> {
-  return unwrap<GuardSettings>(await live.accounts[':id']['ai-rules'].$put({ param: { id: accountId }, json: rules }))
+  return announced(unwrap<GuardSettings>(await live.accounts[':id']['ai-rules'].$put({ param: { id: accountId }, json: rules })))
 }
 
 /** «کارت صبح» on his press (AI-1B): the card, or the one line saying why there is none. */
 export async function makeMorningCard(accountId: string): Promise<MorningOutcome> {
-  return unwrap<MorningOutcome>(await ai.accounts[':id'].morning.$post({ param: { id: accountId } }))
+  return announced(unwrap<MorningOutcome>(await ai.accounts[':id'].morning.$post({ param: { id: accountId } })))
 }
 
 /** «پیش‌نویس مرور» (AI-1C): the draft kept in today's thread, or the one line saying why there is none. */
 export async function makeEveningDraft(accountId: string): Promise<EveningOutcome> {
-  return unwrap<EveningOutcome>(await ai.accounts[':id'].evening.$post({ param: { id: accountId } }))
+  return announced(unwrap<EveningOutcome>(await ai.accounts[':id'].evening.$post({ param: { id: accountId } })))
 }
 
 /** «ذخیره به‌عنوان #analysis»: the card, and the revision his screenshots join (D-604). */
 export async function saveAnswerAsAnalysis(messageId: string): Promise<{ card: Card; revision: number | null }> {
   const response = await ai.messages[':id']['save-analysis'].$post({ param: { id: messageId } })
+  announceDayChanged()
   return { card: await unwrap<Card>(response), revision: revisionOf(response.headers) }
 }
 

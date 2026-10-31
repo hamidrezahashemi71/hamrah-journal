@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 
 import type { AutoConfirmed } from '../../../../server/terminal/instrument-auto.ts'
+import { announceDayChanged } from '../../../app/dayChanged.ts'
 import { useWords } from '../../../app/locale/useWords.ts'
 import { useToast } from '../../../design/index.ts'
 import { CHECKLIST_WORDS } from './locale/index.ts'
@@ -14,8 +15,11 @@ export function useConfirmedToast(answer: { readonly confirmed?: readonly AutoCo
   const words = useWords(CHECKLIST_WORDS)
   const say = useToast()
   useEffect(() => {
-    for (const one of answer?.confirmed ?? []) {
+    const confirmed = answer?.confirmed ?? []
+    for (const one of confirmed) {
       say({ key: `instrument-confirmed-${one.symbol}`, tone: 'success', text: words.confirmed(one.symbol, String(one.from_login), one.ticket.replace(/^[A-Z]+:/, '')) })
     }
+    // A write the server made during a read is a write all the same: everything the day view reads, read again (UX-7 item 4).
+    if (confirmed.length > 0) announceDayChanged()
   }, [answer]) // a change of language must not raise it again: the read is what it is about
 }

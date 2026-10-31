@@ -7,6 +7,7 @@ import type { SpecReading } from '../../../shared/schemas/instrument-spec.ts'
 import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { TerminalReading } from '../../../shared/schemas/terminal.ts'
 import type { TerminalAppType } from '../../../server/http/terminal.ts'
+import { announceDayChanged } from '../../app/dayChanged.ts'
 import { unwrap } from '../../app/useResource.ts'
 
 /**
@@ -53,7 +54,11 @@ export async function readInstrumentSpecs(signal: AbortSignal): Promise<Instrume
  */
 export async function confirmInstrumentFromMt5(symbol: string): Promise<FillConfirmResult> {
   const response = await terminal.instruments[':symbol'].confirm.$post({ param: { symbol } })
-  if (response.ok) return { ok: true, instrument: await response.json() }
+  if (response.ok) {
+    const instrument = await response.json()
+    announceDayChanged()
+    return { ok: true, instrument }
+  }
 
   /*
     **It no longer goes through `unwrap`, for the reason the fill route never did** (D-272). `unwrap`
@@ -119,7 +124,11 @@ export async function confirmInstrumentFromFill(symbol: string, fill: Instrument
 
   // No assertion: the typed client already knows a 200 here is an `Instrument`, which is the part of
   // D-007 this call keeps.
-  if (response.ok) return { ok: true, instrument: await response.json() }
+  if (response.ok) {
+    const instrument = await response.json()
+    announceDayChanged()
+    return { ok: true, instrument }
+  }
 
   const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>
   if ('fill' in body) {

@@ -3,6 +3,7 @@ import { hc } from 'hono/client'
 import type { PriceAlert, PriceAlertInput } from '../../../shared/schemas/price-alert.ts'
 import type { PriceAlertAppType, PriceAlertRefusal } from '../../../server/http/price-alert-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announceDayChanged, announced } from '../../app/dayChanged.ts'
 
 /**
  * His price alerts (5L-D part B, D-551) — a typed client built from the route's own type, mounted beside the app as
@@ -24,19 +25,20 @@ async function outcomeOf(response: Response): Promise<SetOutcome> {
 }
 
 export async function setPriceAlert(accountId: string, input: PriceAlertInput): Promise<SetOutcome> {
-  return outcomeOf(await routes.accounts[':id'].$post({ param: { id: accountId }, json: input }))
+  return announced(outcomeOf(await routes.accounts[':id'].$post({ param: { id: accountId }, json: input })))
 }
 
 export async function rearmPriceAlert(accountId: string, alertId: string): Promise<SetOutcome> {
-  return outcomeOf(await routes.accounts[':id'][':alertId'].rearm.$post({ param: { id: accountId, alertId } }))
+  return announced(outcomeOf(await routes.accounts[':id'][':alertId'].rearm.$post({ param: { id: accountId, alertId } })))
 }
 
 /** «منقضی کردن» (D-575): a refusal — it fired or expired meanwhile — is an answer, as on the re-arm. */
 export async function expirePriceAlert(accountId: string, alertId: string): Promise<SetOutcome> {
-  return outcomeOf(await routes.accounts[':id'][':alertId'].expire.$post({ param: { id: accountId, alertId } }))
+  return announced(outcomeOf(await routes.accounts[':id'][':alertId'].expire.$post({ param: { id: accountId, alertId } })))
 }
 
 export async function deletePriceAlert(accountId: string, alertId: string): Promise<void> {
   const response = await routes.accounts[':id'][':alertId'].$delete({ param: { id: accountId, alertId } })
   if (!response.ok) await unwrap<unknown>(response)
+  announceDayChanged()
 }

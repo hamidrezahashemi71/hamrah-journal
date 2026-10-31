@@ -4,6 +4,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { DefinitionAnswer } from '../../../server/http/instrument-define.ts'
 import type { TerminalAppType } from '../../../server/http/terminal.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announceDayChanged } from '../../app/dayChanged.ts'
 
 /**
  * **An account's own definition of a symbol, read from its terminal and written once** (INSTR-1, migration 0027).
@@ -32,7 +33,11 @@ export type DefineResult =
 
 export async function defineInstrument(symbol: string): Promise<DefineResult> {
   const response = await terminal.definitions[':symbol'].$post({ param: { symbol } })
-  if (response.status === 201) return { state: 'defined', instrument: await response.json() }
+  if (response.status === 201) {
+    const instrument = await response.json()
+    announceDayChanged()
+    return { state: 'defined', instrument }
+  }
 
   const body = ((await response.json().catch(() => null)) ?? {}) as Record<string, unknown>
   if (response.status === 409 && typeof body.answer === 'object' && body.answer !== null) {

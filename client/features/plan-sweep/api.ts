@@ -2,6 +2,7 @@ import type { StalePlanMode } from '../../../shared/schemas/exec-settings.ts'
 import type { PlanSweep, StalePlan, SweepChoice } from '../../../shared/schemas/plan-sweep.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /** «پلن‌های باز دیروز» (PLAN-SWEEP): yesterday's open plans for the account, and his answer for each (`plans.ts`). */
 export interface StalePlans {
@@ -15,5 +16,5 @@ export async function readStalePlans(accountId: string, signal: AbortSignal): Pr
 }
 
 export async function answerStalePlans(accountId: string, choices: readonly { card_id: string; choice: SweepChoice }[]): Promise<PlanSweep[]> {
-  return unwrap<PlanSweep[]>(await api.api.accounts[':id']['stale-plans'].$post({ param: { id: accountId }, json: { choices: [...choices] } }))
+  return announced(unwrap<PlanSweep[]>(await api.api.accounts[':id']['stale-plans'].$post({ param: { id: accountId }, json: { choices: [...choices] } })))
 }

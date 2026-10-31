@@ -26,7 +26,6 @@ import { MuteTodayToggle } from './MuteTodayToggle.tsx'
 import { NewsToggle } from './NewsToggle.tsx'
 import { ceilingStripText } from './ceilingText.ts'
 import { propStripText } from './propText.ts'
-import { useRecorded } from './recorded.ts'
 import { useDayGuard } from './dayGuard.tsx'
 import { StripRows } from './StripRows.tsx'
 import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
@@ -58,15 +57,13 @@ import styles from './AlertStrip.module.css'
  *
  * It warns. It never blocks a save and never touches MetaTrader (spec §1.1, §1.3).
  */
-export function AlertStrip({ accountId, accountName, day, today, currency, instruments, onRecorded }: {
+export function AlertStrip({ accountId, accountName, day, today, currency, instruments }: {
   accountId: string
   /** Named in the sizing panel's source line: whose definition sized the entry. */
   accountName: string
   day: string
   today: string
   currency: string
-  /** The guard wrote a card by itself (5L-B): the page re-reads its cards and the reconciliation (`recorded.ts`). */
-  onRecorded?: () => void
   /** This account's definitions (0027), for the sizing panel's symbols and scales. */
   instruments: readonly Instrument[]
 }) {
@@ -83,7 +80,6 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   // The day panel's one read of the guard (`dayGuard.tsx`), shared with the open #trade cards (FIELD-1B).
   const guard = useDayGuard()
   const data = guard?.alerts.data ?? null
-  useRecorded(live ? (data?.guard ?? null) : null, accountId, onRecorded)
   const reload = guard?.alerts.reload ?? (() => undefined)
   // Today's lines, from the guard's status; a past day, or a read still on its way, has none — its rows stand blank.
   const now = live && data !== null ? data.guard : null

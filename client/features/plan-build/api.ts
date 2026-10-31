@@ -10,6 +10,7 @@ import { readTodayContexts } from '../day-context/api.ts'
 import { weightInputsOf } from '../day-context/weightInputs.ts'
 import { readAlerts, readGuardSettings } from '../live-guard/api.ts'
 import type { BuildInputs } from './buildSeed.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * «ساخت #plan»'s two reads at the press (PLAN-3, D-836): the server's facts — the answer from the journal, the bar pack
@@ -32,5 +33,5 @@ const live = hc<LiveAppType>('/api/live')
 
 /** «قواعد پلن» (PLAN-3): the three stop buffers and K, by their own route. */
 export async function savePlanBuildRules(accountId: string, rules: PlanBuildRules): Promise<GuardSettings> {
-  return unwrap<GuardSettings>(await live.accounts[':id']['plan-build-rules'].$put({ param: { id: accountId }, json: rules }))
+  return announced(unwrap<GuardSettings>(await live.accounts[':id']['plan-build-rules'].$put({ param: { id: accountId }, json: rules })))
 }

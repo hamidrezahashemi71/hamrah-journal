@@ -2,6 +2,7 @@ import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
 import type { Account, AccountWithBalance } from '../../../shared/schemas/account.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * Every account request the client makes, in one place.
@@ -66,19 +67,19 @@ export async function listAccounts(signal: AbortSignal): Promise<AccountWithBala
 
 /** Archive an account, or put it back on the list (UX-1 item 4, D-366): one stamp, nothing else moves. */
 export async function archiveAccount(id: string): Promise<Account> {
-  return unwrap<Account>(await api.api.accounts[':id'].archive.$post({ param: { id } }))
+  return announced(unwrap<Account>(await api.api.accounts[':id'].archive.$post({ param: { id } })))
 }
 
 export async function unarchiveAccount(id: string): Promise<Account> {
-  return unwrap<Account>(await api.api.accounts[':id'].unarchive.$post({ param: { id } }))
+  return announced(unwrap<Account>(await api.api.accounts[':id'].unarchive.$post({ param: { id } })))
 }
 
 export async function createAccount(input: AccountInput): Promise<Account> {
-  return unwrap<Account>(await api.api.accounts.$post({ json: input }))
+  return announced(unwrap<Account>(await api.api.accounts.$post({ json: input })))
 }
 
 export async function updateAccount(id: string, input: Partial<AccountInput>): Promise<Account> {
-  return unwrap<Account>(await api.api.accounts[':id'].$patch({ param: { id }, json: input }))
+  return announced(unwrap<Account>(await api.api.accounts[':id'].$patch({ param: { id }, json: input })))
 }
 
 /** The true counts, read before a delete is offered — never a generic "are you sure?". */
@@ -92,7 +93,7 @@ export async function readAccountCounts(
 }
 
 export async function deleteAccount(id: string): Promise<AccountChildCounts> {
-  return unwrap<AccountChildCounts>(await api.api.accounts[':id'].$delete({ param: { id } }))
+  return announced(unwrap<AccountChildCounts>(await api.api.accounts[':id'].$delete({ param: { id } })))
 }
 
 /** The account's `#balance` cards before its first trade (23B-5, D-361) — what changing its initial balance warns about. */

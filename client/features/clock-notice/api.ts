@@ -1,6 +1,7 @@
 import type { ClockChange } from '../../../shared/clock-history.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announceDayChanged } from '../../app/dayChanged.ts'
 
 /**
  * The one-time notice that the broker's clock moved (day 23B-4). A journal read — the kept measurements, never
@@ -19,4 +20,5 @@ export async function dismissClockChange(accountId: string, change: ClockChange)
       json: { account_id: accountId, broker_day: change.broker_day, offset_minutes: change.to_minutes },
     }),
   )
+  announceDayChanged()
 }

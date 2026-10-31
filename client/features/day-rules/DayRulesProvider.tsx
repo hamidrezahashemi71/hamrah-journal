@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
 
 import type { DayRulesToday } from '../../../shared/schemas/day-mood.ts'
+import { DAY_CHANGED } from '../../app/dayChanged.ts'
 import { MOOD_CHANGED } from '../day-mood/api.ts'
 import { DAY_RULES_CHANGED, readDayRulesToday } from './api.ts'
 import { DayRulesContext, revealKey, rulesDay, type DayRulesState } from './dayRules.ts'
@@ -14,7 +15,8 @@ type Read = { readonly accountId: string; readonly status: 'loading' | 'ready' |
 
 /**
  * **Reads today's day rules for the account on screen, for every view under it** (GREEN-2, D-666). Again when he sets
- * a mood, when «قوانین روز» is saved, when the window comes back into view, and once a minute — one mechanism, so the
+ * a mood, when «قوانین روز» is saved, on every write the bus announces (UX-7 item 4), when the window comes back into
+ * view, and once a minute — one mechanism, so the
  * broker's rollover reopens the day within a minute of it, with no timer of its own (scope-warden's cut, D-670).
  *
  * A read that fails keeps the last answer: a banner that vanished on a dropped request would say the day was open.
@@ -42,12 +44,14 @@ export function DayRulesProvider({ accountId, children }: { accountId: string | 
     load()
     window.addEventListener(MOOD_CHANGED, load)
     window.addEventListener(DAY_RULES_CHANGED, load)
+    window.addEventListener(DAY_CHANGED, load)
     document.addEventListener('visibilitychange', onVisible)
     const timer = window.setInterval(load, REFRESH_MS)
     return () => {
       controller.abort()
       window.removeEventListener(MOOD_CHANGED, load)
       window.removeEventListener(DAY_RULES_CHANGED, load)
+      window.removeEventListener(DAY_CHANGED, load)
       document.removeEventListener('visibilitychange', onVisible)
       window.clearInterval(timer)
     }

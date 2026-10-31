@@ -1,6 +1,7 @@
 import type { Card } from '../../../../shared/schemas/card.ts'
 import { api } from '../../../app/rpc.ts'
 import { unwrap } from '../../../app/useResource.ts'
+import { announceDayChanged, announced } from '../../../app/dayChanged.ts'
 
 /** Taking a deleted card back, and finding the ones a day holds (14e, D-218). Deleting stays in `cards/api.ts`. */
 
@@ -25,11 +26,12 @@ export async function readDayDeletionCounts(accountId: string, day: string, sign
 export async function deleteDayCards(accountId: string, day: string, ids: readonly string[]): Promise<{ marked: Card[] } | { changed: true }> {
   const response = await api.api.accounts[':id'].days[':day'].cards.$delete({ param: { id: accountId, day }, json: { ids: [...ids] } })
   if (response.status === 409) return { changed: true }
+  announceDayChanged()
   return { marked: await unwrap<Card[]>(response) }
 }
 
 export async function restoreCard(id: string): Promise<Card> {
-  return unwrap<Card>(await api.api.cards[':id'].restore.$post({ param: { id } }))
+  return announced(unwrap<Card>(await api.api.cards[':id'].restore.$post({ param: { id } })))
 }
 
 /** What destroying a deleted card takes with it — read when its confirmation opens (14g, D-224). */
@@ -86,7 +88,7 @@ function oldestOf(left: string | null, right: string | null): string | null {
 }
 
 export async function deleteCardPermanently(id: string): Promise<{ images: number }> {
-  return unwrap<{ images: number }>(await api.api.cards[':id'].permanent.$delete({ param: { id } }))
+  return announced(unwrap<{ images: number }>(await api.api.cards[':id'].permanent.$delete({ param: { id } })))
 }
 
 export async function readDeletedCards(accountId: string, day: string, signal: AbortSignal): Promise<Card[]> {

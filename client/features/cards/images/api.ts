@@ -5,6 +5,7 @@ import { api } from '../../../app/rpc.ts'
 import { unwrap } from '../../../app/useResource.ts'
 import { IMAGES_WORDS } from './locale/index.ts'
 import { finalOrder, planCommit, type PendingImage, type StagedImage } from './staged.ts'
+import { announceDayChanged } from '../../../app/dayChanged.ts'
 
 /**
  * Every image request the client makes — the counterpart to `cards/api.ts`.
@@ -40,6 +41,7 @@ export async function uploadCardImage(cardId: string, pending: PendingImage, rev
     if (body?.error !== undefined) throw new Error(body.error)
     throw ClientRefusal.of(IMAGES_WORDS, (words) => words.notice.attach)
   }
+  announceDayChanged()
   return { image: (await response.json()) as CardImage, revision: revisionOf(response.headers) ?? revision }
 }
 
@@ -56,6 +58,7 @@ export async function deleteCardImage(id: string, revision: number | null = null
   const response = await api.api.images[':id'].$delete({ param: { id }, query })
   if (response.status === 404) return revision
   await unwrap(response)
+  announceDayChanged()
   return revisionOf(response.headers) ?? revision
 }
 
@@ -63,6 +66,7 @@ export async function reorderCardImages(cardId: string, ids: string[]): Promise<
   return unwrap<CardImage[]>(
     await api.api.cards[':id'].images.order.$patch({ param: { id: cardId }, json: { ids } }),
   )
+  announceDayChanged()
 }
 
 /**

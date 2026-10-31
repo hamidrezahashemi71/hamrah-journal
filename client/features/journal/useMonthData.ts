@@ -1,6 +1,6 @@
 import { dayLimitCheck } from '../../../shared/day-limit.ts'
 import { localDay } from '../../../shared/time.ts'
-import { useResource } from '../../app/useResource.ts'
+import { useResource, type ResourceOptions } from '../../app/useResource.ts'
 import type { Exposure } from '../cards/kinds/types.ts'
 import { readInstruments } from '../cards/risk/api.ts'
 import { readOpenPlans } from '../open-plans/api.ts'
@@ -17,20 +17,23 @@ import { readAccount, readDay, readMonth } from './api.ts'
  * have taken that file past the ~250-line rule. A hook rather than a provider: one page reads it, and
  * a context would be the state manager SPEC.md §2 rules out, arriving by another name.
  */
+const ON_DAY_CHANGE: ResourceOptions = { refetch: 'on-day-change' }
+
 export function useMonthData(accountId: string, month: string, day: string | null) {
-  const account = useResource((signal) => readAccount(accountId, signal), [accountId])
-  const view = useResource((signal) => readMonth(accountId, month, signal), [accountId, month])
+  const account = useResource((signal) => readAccount(accountId, signal), [accountId], ON_DAY_CHANGE)
+  const view = useResource((signal) => readMonth(accountId, month, signal), [accountId, month], ON_DAY_CHANGE)
   const dayView = useResource(
     (signal) =>
       day === null ? Promise.resolve(null) : readDay(accountId, day, signal),
     [accountId, day],
+    ON_DAY_CHANGE,
   )
   /** Account-wide, so it does not change with the month or the day — only with a write. */
-  const openPlans = useResource((signal) => readOpenPlans(accountId, signal), [accountId])
+  const openPlans = useResource((signal) => readOpenPlans(accountId, signal), [accountId], ON_DAY_CHANGE)
   /** The either/or groups of the account (PLAN-1) — derived by the server, like the open plans, and re-read with them. */
-  const scenarios = useResource((signal) => readScenarios(accountId, signal), [accountId])
+  const scenarios = useResource((signal) => readScenarios(accountId, signal), [accountId], ON_DAY_CHANGE)
   /** The recorded trades one open plan of his fits (5L-B-fix) — derived by the server, re-read with the open plans. */
-  const planProposals = useResource((signal) => readPlanProposals(accountId, signal), [accountId])
+  const planProposals = useResource((signal) => readPlanProposals(accountId, signal), [accountId], ON_DAY_CHANGE)
 
   /**
    * This account's instruments (0027: a definition is one account's), read once for the page and handed to every card
@@ -45,37 +48,23 @@ export function useMonthData(accountId: string, month: string, day: string | nul
    * card still writes and saves — an instruments table that did not load must not cost him the
    * entry he was making (UX rule 4).
    */
-  const instruments = useResource((signal) => readInstruments(accountId, signal), [accountId])
+  const instruments = useResource((signal) => readInstruments(accountId, signal), [accountId], ON_DAY_CHANGE)
 
   /**
-   * **Does the balance equal MetaTrader's** (day 23B-2) — read on load and re-read after every write below, never on a
+   * **Does the balance equal MetaTrader's** (day 23B-2) — read on load and re-read after every write (the bus), never on a
    * timer. Account-wide, like the open plans: the month on screen does not change it.
    */
-  const reconciliation = useResource((signal) => readReconciliation(accountId, signal), [accountId])
+  const reconciliation = useResource((signal) => readReconciliation(accountId, signal), [accountId], ON_DAY_CHANGE)
   /** A change of the broker's clock he has not dismissed (23B-4): a journal read, re-read beside the badge. */
-  const clockChanges = useResource((signal) => readClockChanges(accountId, signal), [accountId])
+  const clockChanges = useResource((signal) => readClockChanges(accountId, signal), [accountId], ON_DAY_CHANGE)
 
   /**
-   * Re-read after a write. **All of them**, always: a new card changes the day's list and the count on
-   * its tab, a Result also moves the balance in the header, a recorded trade takes its plan out of
-   * the open list, and the balance moving is exactly what the reconciliation badge re-checks (23B-2).
-   *
-   * This is what `useResource` having no cache costs and buys (D-036): the caller says when data
-   * is stale, because it is the only thing that knows. The alternative is cache keys and
-   * invalidation, which is where a hand-rolled data layer becomes the state manager SPEC.md §2
-   * rules out.
+   * **Every read above follows the write bus** (UX-7 item 4, D-845): any write that changes what the day view reads —
+   * a card, an instrument, the sync, a setting, the context, the mood, or the guard writing a card by itself — is
+   * announced (`dayChanged.ts`), and each of these reads again. **All of them**, always, as 23B-2 asked of a card write:
+   * a new card changes the day's list and its tab's count, a Result the balance, a recorded trade the open plans, and the
+   * balance is what the reconciliation badge re-checks. Still no cache and no key (D-036).
    */
-  function reloadAfterWrite(): void {
-    dayView.reload()
-    view.reload()
-    openPlans.reload()
-    scenarios.reload()
-    planProposals.reload()
-    reconciliation.reload()
-    clockChanges.reload()
-    instruments.reload()
-  }
-
   /**
    * **The selected day's loss against the daily limit** (14, D-205) — derived during render from two reads the page
    * already makes, and `null` when there is nothing to say. Read only once the day on screen is the day asked for.
@@ -89,5 +78,5 @@ export function useMonthData(accountId: string, month: string, day: string | nul
   /** What a plan written now has on top of it: the open plans, and — only when the day is today — the day's loss. */
   const exposure: Exposure = { openPlans: openPlans.data, todayLimit: day === localDay() ? dayLimit : null }
 
-  return { account, view, dayView, openPlans, scenarios, planProposals, instruments, reconciliation, clockChanges, dayLimit, exposure, reloadAfterWrite }
+  return { account, view, dayView, openPlans, scenarios, planProposals, instruments, reconciliation, clockChanges, dayLimit, exposure }
 }

@@ -18,7 +18,8 @@ export const REFRESH_MS = 5000
  */
 export function useAlerts(accountId: string, day: string | null, live: boolean): Resource<AlertsAnswer | null> {
   // With no day selected there are no alerts to show, and nothing is asked (FIELD-1B lifted this into `dayGuard.tsx`).
-  const alerts = useResource((signal) => (day === null ? Promise.resolve(null) : readAlerts(accountId, day, signal)), [accountId, day])
+  // And on every write the bus announces (UX-7 item 4, D-845): an instrument confirmed, a setting saved, a card written.
+  const alerts = useResource((signal) => (day === null ? Promise.resolve(null) : readAlerts(accountId, day, signal)), [accountId, day], { refetch: 'on-day-change' })
   const { reload } = alerts
   const guardRuns = alerts.data !== null && alerts.data.guard.state !== 'off'
 

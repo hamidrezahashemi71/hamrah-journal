@@ -4,6 +4,7 @@ import type { Resource } from '../../app/useResource.ts'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
 import type { WeightInputs } from '../day-context/weightInputs.ts'
 import type { AlertsAnswer } from './api.ts'
+import { useGuardChanges } from './recorded.ts'
 import { useAlerts } from './useAlerts.ts'
 
 /**
@@ -24,6 +25,9 @@ const DayGuardContext = createContext<DayGuard | null>(null)
 export function DayGuardScope({ accountId, day, today, children }: { accountId: string; day: string | null; today: string; children: ReactNode }) {
   const live = day !== null && day === today
   const alerts = useAlerts(accountId, day, live)
+  // What the server changed by itself — a card the guard wrote, the clock measured, the calendar fresh — re-reads the
+  // day view through the bus (5L-B, UX-7 item 4, D-845); today's view alone, whose status is about now.
+  useGuardChanges(live ? (alerts.data?.guard ?? null) : null, accountId)
   // What a size is weighted by (CTX-1). With no day there is nothing to size, so nothing is read.
   const weights = useWeightInputs(day === null ? undefined : accountId, alerts.data?.guard ?? null)
   return <DayGuardContext.Provider value={{ alerts, weights, live }}>{children}</DayGuardContext.Provider>

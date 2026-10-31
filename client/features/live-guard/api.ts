@@ -9,6 +9,7 @@ import type { MutedToday, TelegramSkip } from '../../../shared/schemas/telegram-
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
 import type { LiveAppType } from '../../../server/http/live-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * What the live guard fired on a day, and what it is doing now (5L-A). A typed client built from the route's own
@@ -51,36 +52,36 @@ export async function readGuardSettings(accountId: string, signal: AbortSignal):
 
 /** The account editor's thresholds, the whole set every time: a null is "off". Answers what was stored. */
 export async function saveGuardSettings(accountId: string, thresholds: GuardThresholds): Promise<GuardSettings> {
-  return unwrap<GuardSettings>(await live.accounts[':id']['guard-settings'].$put({ param: { id: accountId }, json: thresholds }))
+  return announced(unwrap<GuardSettings>(await live.accounts[':id']['guard-settings'].$put({ param: { id: accountId }, json: thresholds })))
 }
 
 /** «قوانین روز»'s three rules (GREEN-2, D-668), all three every time. Answers what was stored. */
 export async function saveDayRules(accountId: string, rules: DayRules): Promise<GuardSettings> {
-  return unwrap<GuardSettings>(await live.accounts[':id']['day-rules'].$put({ param: { id: accountId }, json: rules }))
+  return announced(unwrap<GuardSettings>(await live.accounts[':id']['day-rules'].$put({ param: { id: accountId }, json: rules })))
 }
 
 /** «قوانین پراپ»'s rules (PROP-1, PROP-2; D-679), all ten every time. Answers what was stored. */
 export async function savePropRules(accountId: string, rules: PropRules): Promise<GuardSettings> {
-  return unwrap<GuardSettings>(await live.accounts[':id']['prop-rules'].$put({ param: { id: accountId }, json: rules }))
+  return announced(unwrap<GuardSettings>(await live.accounts[':id']['prop-rules'].$put({ param: { id: accountId }, json: rules })))
 }
 
 /** «اجرا» (EXEC-1, PLAN-SWEEP): the executor's switch and what the day's first open does with yesterday's plans. */
 export async function saveExecRules(accountId: string, rules: ExecRules): Promise<GuardSettings> {
-  return unwrap<GuardSettings>(await live.accounts[':id']['exec-rules'].$put({ param: { id: accountId }, json: rules }))
+  return announced(unwrap<GuardSettings>(await live.accounts[':id']['exec-rules'].$put({ param: { id: accountId }, json: rules })))
 }
 
 /** «نادیده» on a release, or taken back. Answers the account's releases set aside. */
 export async function setNewsIgnored(accountId: string, valueId: string, brokerDay: string, ignored: boolean): Promise<{ ignored_news: string[] }> {
   const route = live.accounts[':id'].news[':valueId'].ignore
   const param = { id: accountId, valueId }
-  return unwrap<{ ignored_news: string[] }>(ignored ? await route.$put({ param, json: { broker_day: brokerDay } }) : await route.$delete({ param }))
+  return announced(unwrap<{ ignored_news: string[] }>(ignored ? await route.$put({ param, json: { broker_day: brokerDay } }) : await route.$delete({ param })))
 }
 
 /** «ساکت کردن امروز» on this alert's line, or taken back. Answers the day tab's mutes. */
 export async function setMutedToday(alertId: string, muted: boolean): Promise<{ muted_today: MutedToday[] }> {
   const route = live.alerts[':alertId']['mute-today']
   const param = { alertId }
-  return unwrap<{ muted_today: MutedToday[] }>(muted ? await route.$put({ param }) : await route.$delete({ param }))
+  return announced(unwrap<{ muted_today: MutedToday[] }>(muted ? await route.$put({ param }) : await route.$delete({ param })))
 }
 
 export async function readAlerts(accountId: string, day: string, signal: AbortSignal): Promise<AlertsAnswer> {

@@ -5,6 +5,7 @@ import type { MissedVerdict } from '../../../server/http/missed-verdict.ts'
 import type { TerminalAppType } from '../../../server/http/terminal.ts'
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * «از دست رفت» and its undo — journal writes (`plans.ts`) — and the verdict, read from MetaTrader's bars by the terminal's
@@ -13,11 +14,11 @@ import { unwrap } from '../../app/useResource.ts'
 const terminal = hc<TerminalAppType>('/api/terminal')
 
 export async function markMissed(cardId: string): Promise<Card> {
-  return unwrap<Card>(await api.api.cards[':id'].missed.$post({ param: { id: cardId } }))
+  return announced(unwrap<Card>(await api.api.cards[':id'].missed.$post({ param: { id: cardId } })))
 }
 
 export async function unmarkMissed(cardId: string): Promise<Card> {
-  return unwrap<Card>(await api.api.cards[':id'].missed.$delete({ param: { id: cardId } }))
+  return announced(unwrap<Card>(await api.api.cards[':id'].missed.$delete({ param: { id: cardId } })))
 }
 
 export async function readVerdict(cardId: string): Promise<MissedVerdict> {

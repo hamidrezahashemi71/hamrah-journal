@@ -1,42 +1,42 @@
 import { useEffect, useRef } from 'react'
 
 import type { GuardStatus } from '../../../shared/live-guard/status.ts'
+import { announceDayChanged } from '../../app/dayChanged.ts'
 
 /**
- * **A card the guard wrote by itself appears without a reload** (5L-B). The guard's status says when it last wrote a
- * card; the day view reads that status every five seconds already (`useAlerts`), so when the instant moves it re-reads
- * its cards and the reconciliation — the page's own `reloadAfterWrite`, exactly as after a save of his.
+ * **What the server changed by itself appears without a reload** (5L-B; widened by UX-7 item 4, D-845). The day view
+ * reads the guard's status every five seconds already (`useAlerts`); when what that status says of the account moves,
+ * the day view is read again — the write bus's one announce (`dayChanged.ts`), exactly as after a save of his.
  *
- * No second channel and no second timer: one more field on the read that was already repeating.
+ * What moves it: the guard writing a card or storing a stop or target move (5L-B, FIELD-1G, D-623), and its state —
+ * the broker's clock measured at last («ساعت بروکر سنجیده نشده» gone: the context, the mood and the news are read
+ * again), the terminal bound or lost — the day it watches, and its news calendar coming fresh or going stale. No
+ * second channel and no second timer: the read that was already repeating.
  */
 
-/**
- * When the guard watching this account last wrote a card, or stored a stop or target move (FIELD-1G, D-623) — one
- * stamp of the two, so either moving re-reads the day once; null when it has written neither, or is not watching this
- * account.
- */
-export function guardWriteOf(guard: GuardStatus, accountId: string): string | null {
-  if (guard.state !== 'watching' || guard.account_id !== accountId) return null
-  if (guard.recorded_at === null && guard.moves_at === null) return null
-  return `${guard.recorded_at ?? ''}|${guard.moves_at ?? ''}`
+/** One key of what the status says of this account; any change of it is something the day view reads differently. */
+export function guardChangeOf(guard: GuardStatus, accountId: string): string {
+  if (guard.state !== 'watching') return guard.state
+  if (guard.account_id !== accountId) return 'watching another account'
+  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', guard.calendar].join('|')
 }
 
 /**
- * Whether the page should re-read: the instant is there and is not the one last seen. `seen` is `undefined` before the
- * first answer, which never asks for a re-read — the page has only just read everything.
+ * Whether the page should re-read: the key is not the one last seen. `seen` is `undefined` before the first answer,
+ * which never asks for a re-read — the page has only just read everything.
  */
-export function hasRecordedSince(seen: string | null | undefined, now: string | null): boolean {
-  return seen !== undefined && now !== null && now !== seen
+export function hasChangedSince(seen: string | undefined, now: string): boolean {
+  return seen !== undefined && now !== seen
 }
 
-/** Calls `onRecorded` each time the guard's last write — a card or a level move — moves. `guard` is null until the first answer. */
-export function useRecorded(guard: GuardStatus | null, accountId: string, onRecorded: (() => void) | undefined): void {
-  const seen = useRef<string | null | undefined>(undefined)
-  const recordedAt = guard === null ? undefined : guardWriteOf(guard, accountId)
+/** Announces a change each time the key moves. `guard` is null until the first answer, and on a past day's record. */
+export function useGuardChanges(guard: GuardStatus | null, accountId: string): void {
+  const seen = useRef<string | undefined>(undefined)
+  const key = guard === null ? undefined : guardChangeOf(guard, accountId)
   useEffect(() => {
-    if (recordedAt === undefined) return
-    const moved = hasRecordedSince(seen.current, recordedAt)
-    seen.current = recordedAt
-    if (moved) onRecorded?.()
-  }, [recordedAt, onRecorded])
+    if (key === undefined) return
+    const moved = hasChangedSince(seen.current, key)
+    seen.current = key
+    if (moved) announceDayChanged()
+  }, [key])
 }

@@ -3,6 +3,7 @@ import { hc } from 'hono/client'
 import type { CarryOver, DayReviewAnswers, DayReviewPreview, DayReviewView, DayReviewWritten, ExportAnswer, OpenFolderAnswer, ReviewRefusal } from '../../../shared/schemas/day-review.ts'
 import type { DayReviewAppType } from '../../../server/http/day-review-routes.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announceDayChanged, announced } from '../../app/dayChanged.ts'
 
 /**
  * The daily review's reads and writes (DAY-REVIEW-1, D-541) — on its own sub-app, mounted beside the terminal's,
@@ -39,16 +40,16 @@ async function gated(response: Response): Promise<DayReviewWritten> {
 }
 
 export async function saveDayReview(accountId: string, day: string, answers: DayReviewAnswers): Promise<DayReviewWritten> {
-  return gated(await reviews.accounts[':id'].days[':day'].$post({ param: { id: accountId, day }, json: answers }))
+  return announced(gated(await reviews.accounts[':id'].days[':day'].$post({ param: { id: accountId, day }, json: answers })))
 }
 
 export async function saveReviewAnswers(accountId: string, day: string, answers: DayReviewAnswers): Promise<DayReviewView> {
-  return unwrap<DayReviewView>(await reviews.accounts[':id'].days[':day'].answers.$put({ param: { id: accountId, day }, json: answers }))
+  return announced(unwrap<DayReviewView>(await reviews.accounts[':id'].days[':day'].answers.$put({ param: { id: accountId, day }, json: answers })))
 }
 
 /** The facts taken again after a later edit — same gate; the older snapshot is kept. */
 export async function snapshotAgain(accountId: string, day: string): Promise<DayReviewWritten> {
-  return gated(await reviews.accounts[':id'].days[':day'].snapshots.$post({ param: { id: accountId, day } }))
+  return announced(gated(await reviews.accounts[':id'].days[':day'].snapshots.$post({ param: { id: accountId, day } })))
 }
 
 export async function readCarryOver(accountId: string, day: string, signal: AbortSignal): Promise<CarryOver | null> {
@@ -58,6 +59,7 @@ export async function readCarryOver(accountId: string, day: string, signal: Abor
 
 export async function markCarryOverSeen(reviewId: string): Promise<void> {
   await unwrap<{ seen: boolean }>(await reviews.reviews[':id'].seen.$post({ param: { id: reviewId } }))
+  announceDayChanged()
 }
 
 /** The AI package of one day (`from` = `to`) or a range: `day.md`, `trades.csv` and `images\` per day (D-542). */

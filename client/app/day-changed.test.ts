@@ -1,0 +1,62 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { describe, expect, it } from 'vitest'
+
+import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
+
+/**
+ * **Every write the client makes says so on the bus** (UX-7 item 4, D-845) — so no caller can forget to re-read, and no
+ * write needs a page reload to be seen. A function that sends a POST, PUT, PATCH or DELETE calls `announceDayChanged()`
+ * itself, or is named below with why it changes nothing the day view reads. Read by function: each top-level
+ * declaration up to the next.
+ *
+ * Red-proof, against this file alone: the announce taken out of `createCard` — that function named red.
+ */
+const WRITE = /\.\$(?:post|put|patch|delete)\(|method: '(?:POST|PUT|PATCH|DELETE)'/
+const DECLARATION = /^(?:export )?(?:(?:async )?function (\w+)|const (\w+) = (?:async )?\()/gm
+
+/** `file#function` → why it may write without announcing. Each a read sent as a POST, or a write of nothing the day view shows. */
+const QUIET: Readonly<Record<string, string | undefined>> = {
+  'client/features/ai-chat/api.ts#askAi': 'a stream of an answer — the chat’s own thread re-reads; it writes no card',
+  'client/features/plan-build/api.ts#readPlanBuild': 'a read sent as a POST: the facts of one press, nothing written',
+  'client/features/plan-executor/api.ts#readPlanGates': 'a read sent as a POST: the plan form’s live rows (PLAN-2), nothing written',
+  'client/features/missed-plan/api.ts#readVerdict': 'a read sent as a POST: what MetaTrader’s bars say of a missed plan, nothing written',
+  'client/features/terminal/checklist/api.ts#setAsideDeal': 'kept in the server’s memory only (D-832); the checklist re-reads itself',
+  'client/features/settings/telegram/api.ts#testTelegram': 'sends a test message; nothing is stored',
+  'client/features/settings/telegram/api.ts#reportAppLanguage': 'the language the page shows, for Telegram’s words — nothing the day view reads',
+  'client/features/day-review/api.ts#exportForAi': 'writes the AI package folder outside the journal; the day is unchanged',
+  'client/features/day-review/api.ts#openExportFolder': 'opens a folder in Explorer',
+  'client/features/sim-switch/api.ts#post': 'the simulator engine’s transport (start, stop, heartbeat, day): files under the SIM root, nothing of this journal’s day',
+  'client/features/sim-switch/api.ts#saveSimSettings': 'sim.json under the SIM root; the simulator’s own page restarts on it',
+  'client/features/sim-switch/api.ts#saveSimPacks': 'packs.json under the SIM root',
+  'client/features/sim/simClock.ts#controlSim': 'the replay’s clock: the simulator’s page follows it on its own channel (`hamrah-sim-clock`)',
+  'client/features/sim/simClock.ts#tradeSim': 'the replay opens a position; the guard records it and its poll announces (`guardChangeOf`)',
+}
+
+function writersOf(path: string): { name: string; announces: boolean }[] {
+  const text = readFileSync(join(ROOT, path), 'utf8')
+  const starts = [...text.matchAll(DECLARATION)].map((match) => ({ name: match[1] ?? match[2] ?? '', at: match.index }))
+  return starts.flatMap((start, index) => {
+    const body = text.slice(start.at, starts[index + 1]?.at ?? text.length)
+    return WRITE.test(body) ? [{ name: start.name, announces: body.includes('announceDayChanged()') || body.includes('announced(') }] : []
+  })
+}
+
+const FILES = sourceFilesUnder('client').filter((path) => !path.endsWith('.test.ts'))
+
+describe('the write bus', () => {
+  it('reads a real tree, so an empty parse cannot pass', () => {
+    expect(FILES.flatMap((path) => writersOf(path)).length).toBeGreaterThan(40)
+  })
+
+  it('every client write announces itself, or is named here with its reason', () => {
+    const silent = FILES.flatMap((path) => writersOf(path).filter((writer) => !writer.announces && QUIET[`${path}#${writer.name}`] === undefined).map((writer) => `${path}#${writer.name}`))
+    expect(silent).toEqual([])
+  })
+
+  it('names no function that does not write, and none that announces anyway', () => {
+    const writers = new Map<string, boolean>(FILES.flatMap((path) => writersOf(path).map((writer) => [`${path}#${writer.name}`, writer.announces] as const)))
+    expect(Object.keys(QUIET).filter((key) => writers.get(key) !== false)).toEqual([])
+  })
+})

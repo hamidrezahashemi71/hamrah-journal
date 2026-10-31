@@ -4,6 +4,7 @@ import type { Card } from '../../../shared/schemas/card.ts'
 import type { DaySyncAnswer } from '../../../server/http/day-sync.ts'
 import type { TerminalAppType } from '../../../server/http/terminal.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * The day sync's preview and its one write (23A-2). Typed from the terminal route's own type, as
@@ -38,7 +39,7 @@ export type Choices = {
 
 export async function applyDaySync(day: string, accountId: string, fingerprint: string, choices: Choices): Promise<ApplyResult> {
   const json = { day, account: accountId, fingerprint, ...lists(choices) }
-  return applied(await terminal['day-sync'].$post({ json }))
+  return announced(applied(await terminal['day-sync'].$post({ json })))
 }
 
 /** "Sync what's missing" (23B-2): the same preview and confirm, over every day since the account opened. */
@@ -47,7 +48,7 @@ export async function readMissingSync(accountId: string, signal: AbortSignal): P
 }
 
 export async function applyMissingSync(accountId: string, fingerprint: string, choices: Choices): Promise<ApplyResult> {
-  return applied(await terminal['missing-sync'].$post({ json: { account: accountId, fingerprint, ...lists(choices) } }))
+  return announced(applied(await terminal['missing-sync'].$post({ json: { account: accountId, fingerprint, ...lists(choices) } })))
 }
 
 const lists = ({ ticked, linked, with_plan, closed, stopped, not_adds }: Choices) => ({

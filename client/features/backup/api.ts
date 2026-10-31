@@ -1,5 +1,6 @@
 import { api } from '../../app/rpc.ts'
 import { unwrap } from '../../app/useResource.ts'
+import { announced } from '../../app/dayChanged.ts'
 
 /**
  * Backup and restore, through the typed client (D-007).
@@ -79,7 +80,7 @@ export async function readBackupList(signal: AbortSignal): Promise<BackupList> {
 }
 
 export async function takeBackup(): Promise<BackupOutcome> {
-  return unwrap<BackupOutcome>(await api.api.backups.$post())
+  return announced(unwrap<BackupOutcome>(await api.api.backups.$post()))
 }
 
 /** How large the data folder is, and how many deleted cards it keeps (14g §6). */
@@ -94,5 +95,5 @@ export async function readStorage(signal: AbortSignal): Promise<StorageReadout> 
 
 /** Always by name: the backup put back is the one the dialog described, even if a newer one arrived since. */
 export async function restoreBackup(name: string): Promise<RestoreResult> {
-  return unwrap<RestoreResult>(await api.api.backups.restore.$post({ query: { name } }))
+  return announced(unwrap<RestoreResult>(await api.api.backups.restore.$post({ query: { name } })))
 }
