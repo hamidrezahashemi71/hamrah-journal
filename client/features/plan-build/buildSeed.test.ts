@@ -25,7 +25,7 @@ const PACK: PackLevel[] = [
 const FACTS: PlanBuildFacts = {
   symbol: 'XAUUSD', price_scale: 100, direction: 'SHORT', atr_scaled: 150,
   entry: { source: 'PREV_DAY_HIGH', scaled: 417_660, low: 416_900, high: 417_660 }, refused_figure: null, candidates: PACK,
-  proposal: { grade: 'A', why: 'روز رنج است.' }, trigger: 'کندل نزولی M5', analysis_card_id: '00000000-0000-4000-8000-0000000000a1',
+  proposal: { grade: 'A', why: 'روز رنج است.' }, chosen_grade: null, trigger: 'کندل نزولی M5', analysis_card_id: '00000000-0000-4000-8000-0000000000a1',
 }
 const BUDGET: BudgetStatus = {
   budget_minor: 200_000, halved: false, used: { state: 'known', open_risk_minor: 0, used_minor: 0 },

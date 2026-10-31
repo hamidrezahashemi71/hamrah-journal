@@ -3,7 +3,7 @@ import { FirstLine, NoLine, PositionLine } from '../fold/CardSummary.tsx'
 import { AnalysisForm } from './analysis/Form.tsx'
 import analysisEn from './analysis/locale/en.ts'
 import analysisFa from './analysis/locale/fa.ts'
-import { AnalysisView } from './analysis/View.tsx'
+import { AnalysisLine, AnalysisView } from './analysis/View.tsx'
 import { BalanceForm } from './balance/Form.tsx'
 import balanceEn from './balance/locale/en.ts'
 import balanceFa from './balance/locale/fa.ts'
@@ -47,7 +47,7 @@ import type { CardFormProps, CardKindUi } from './types.ts'
  * line, and a result nothing more than its header, which already carries the money.
  */
 export const CARD_KIND_UI = {
-  ANALYSIS: { entry: 'form', View: AnalysisView, Form: AnalysisForm, Summary: FirstLine, words: { en: analysisEn, fa: analysisFa } },
+  ANALYSIS: { entry: 'form', View: AnalysisView, Form: AnalysisForm, Summary: AnalysisLine, words: { en: analysisEn, fa: analysisFa } },
   PLAN: { entry: 'form', View: PlanView, Form: PlanForm, Summary: PositionLine, words: { en: planEn, fa: planFa } },
   TRADE: { entry: 'form', View: TradeView, Form: TradeForm, Summary: TradeSummary, words: { en: tradeEn, fa: tradeFa } },
   RESULT: { entry: 'form', View: ResultView, Form: ResultForm, Summary: NoLine, words: { en: resultEn, fa: resultFa } },

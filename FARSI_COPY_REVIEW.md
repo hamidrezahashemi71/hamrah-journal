@@ -3842,3 +3842,18 @@ Keys: `client/features/terminal/checklist/locale/{en,fa}.ts`, under `instrument.
 |---|---|---|---|
 | `fromWork` | the simulator checklist's instrument row, in a row his journal handed over | From the work journal | از ژورنال کار |
 | `refusedFromWork.*` | the same row, when his journal's definition was not taken | Not taken from the work journal: its digits differ from the simulator’s. · … its contract size differs from the simulator’s. · … its accounts disagree. · … its trade does not fit the simulator’s figures. | از ژورنال کار نیامد: تعداد رقم اعشار با شبیه‌ساز فرق دارد. · … اندازهٔ قرارداد با شبیه‌ساز فرق دارد. · … حساب‌های ژورنال کار با هم یکی نیستند. · … معاملهٔ ژورنال کار با مشخصات شبیه‌ساز جور درنمی‌آید. |
+
+### Item 8: «افزودن سناریو» on a hand-written #analysis
+Keys: `client/features/cards/kinds/analysis/scenario/locale/{en,fa}.ts`. The symbol, side, stop and target labels are the
+position's own (§4, `risk/locale`): «نماد» · «جهت» · «خرید» / «فروش» · «حد ضرر» · «حد سود». The entry is «قیمت ورود» (§4's word)
+under a key of its own, because on an #analysis the body box is already "Entry" in English (R8).
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `add` / `remove` | the #analysis form | Add a scenario / Remove the scenario | افزودن سناریو / حذف سناریو |
+| `legend` / `entry` / `trigger` / `invalidation` / `grade` | the scenario's boxes | Scenario · Entry price · Trigger · Invalidation · Grade (optional) | سناریو · قیمت ورود · ماشه · ابطال · درجه (اختیاری) |
+| `incomplete` | the save's refusal, under the form | The scenario is incomplete: Stop, Trigger empty. | سناریو کامل نیست: حد ضرر، ماشه خالی است. |
+| `rows.*` | the card, the scenario as rows | Short XAUUSD · Entry price 4016.20 · Stop 4021.00 · Target 4005.50 / Trigger: … / Invalidation: … / Grade: B | فروش XAUUSD · قیمت ورود 4016.20 · حد ضرر 4021.00 · حد سود 4005.50 / ماشه: … / ابطال: … / درجه: B |
+
+The plan listed «درجهٔ خودم در این تحلیل» as the reason for his grade. It is **not used**: a reason goes into
+`plan_sources.proposal`, which is Claude's (D-838). His grade opens the plan form as his own choice instead (D-844).

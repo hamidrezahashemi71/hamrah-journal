@@ -1,5 +1,6 @@
 import { useState } from 'react'
 
+import { composeBody, splitBody } from '../../../../../shared/ai/scenario.ts'
 import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { AuthorField } from '../../author/AuthorField.tsx'
 import { useAuthor } from '../../author/useAuthor.ts'
@@ -7,31 +8,49 @@ import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
+import { ScenarioFields, useIncompleteSentence } from './scenario/ScenarioFields.tsx'
+import { draftOfScenario, scenarioDraftOf, scenarioDraftText, scenarioOfDraft, type ScenarioCheck, type ScenarioDraft } from './scenario/scenarioDraft.ts'
 
 /**
  * Chart reading: what the market is doing. Its columns are `body`, `timeframe` and — since UX-4 — who wrote it,
  * which is what `AnalysisPayloadSchema` declares; that schema is also what judges them below, so the messages shown
  * here are not a second copy of the rules (D-046). Where a pasted card was copied from is the server's, and is not sent.
+ *
+ * **His own scenario** (UX-7 item 8, D-844): «افزودن سناریو» opens its boxes; the save writes them into the body as the
+ * block the parser reads (`composeBody`), and an edit splits it back out (`splitBody`) — the body box only ever shows
+ * his words. An open scenario that does not read refuses the save, as any box that does not read does.
  */
 export function AnalysisForm({
   card,
   day,
   definition,
   images,
+  instruments,
   draftKey,
   onSubmit,
   onCancel,
 }: CardFormProps) {
-  const [body, setBody] = useState(card?.body ?? '')
+  const [opened] = useState(() => splitBody(card?.body ?? ''))
+  const openedScenario = opened.scenario === null ? null : draftOfScenario(opened.scenario)
+  const [body, setBody] = useState(opened.text)
+  const [scenario, setScenario] = useState<ScenarioDraft | null>(openedScenario)
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
   const author = useAuthor(card)
   const [errors, setErrors] = useState<Record<string, string>>({})
+  const [refusal, setRefusal] = useState<Extract<ScenarioCheck, { ok: false }> | null>(null)
+  const incomplete = useIncompleteSentence()
 
   function buildPayload(): CardPayload | null {
-    const payload = { body, timeframe, ...author.columns }
+    const check = scenario === null ? null : scenarioOfDraft(scenario, instruments)
+    const payload = { body: composeBody(body, check?.ok === true ? check.scenario : null), timeframe, ...author.columns }
     const found = fieldErrors(definition.schema, payload)
+    if (check !== null && !check.ok) {
+      const sentence = incomplete(check)
+      if (sentence !== null) found[FORM_LEVEL] = sentence
+    }
     setErrors(found)
-    return Object.keys(found).length === 0 ? payload : null
+    setRefusal(check !== null && !check.ok ? check : null)
+    return Object.keys(found).length === 0 && (check === null || check.ok) ? payload : null
   }
 
   return (
@@ -46,13 +65,14 @@ export function AnalysisForm({
       onCancel={onCancel}
       // The kind's own fields, for the draft. `timeframe` goes in as a string and comes back
       // through `asTimeframe`, which refuses anything the schema does not declare — a draft is
-      // untrusted input like any other (see `draft.ts`).
+      // untrusted input like any other (see `draft.ts`). The scenario's boxes likewise (`scenarioDraftOf`).
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', ...author.draft }}
-      baselineValues={{ body: card?.body ?? '', timeframe: card?.timeframe ?? '', ...author.baseline }}
+      draftValues={{ body, timeframe: timeframe ?? '', scenario: scenarioDraftText(scenario), ...author.draft }}
+      baselineValues={{ body: opened.text, timeframe: card?.timeframe ?? '', scenario: scenarioDraftText(openedScenario), ...author.baseline }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
+        setScenario(scenarioDraftOf(values.scenario))
         author.restore(values)
       }}
     >
@@ -62,6 +82,7 @@ export function AnalysisForm({
         autoFocus
         {...(errors.body !== undefined ? { error: errors.body } : {})}
       />
+      <ScenarioFields draft={scenario} onChange={(next) => { setScenario(next); setRefusal(null) }} instruments={instruments} refusal={refusal} />
       <TimeframeField
         value={timeframe}
         onChange={setTimeframe}

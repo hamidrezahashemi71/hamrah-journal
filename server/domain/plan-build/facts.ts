@@ -28,7 +28,10 @@ function zoneLevel(zone: MorningZone, pack: MorningPack): EntryLevel | null {
   return [...pack.prices].some((price) => near(price, scaled)) ? { source: zone.source, scaled, low, high } : null
 }
 
-export function factsOf(pick: OfferItem, pack: MorningPack, analysisCardId: string | null): PlanBuildFacts {
+/** Whose scenario it is: Claude's answer (its grade a proposal), or one he wrote in the card (his grade his choice, D-844). */
+export type ScenarioAuthor = 'CLAUDE' | 'HIM'
+
+export function factsOf(pick: OfferItem, pack: MorningPack, analysisCardId: string | null, author: ScenarioAuthor = 'CLAUDE'): PlanBuildFacts {
   const figure = pick.zone?.level ?? pick.scenario?.entry ?? ''
   const scaled = scaledOf(figure, pack.priceScale)
   const entry = pick.zone !== null ? zoneLevel(pick.zone, pack) : scaled === null ? null : levelOf(scaled, pack)
@@ -41,7 +44,8 @@ export function factsOf(pick: OfferItem, pack: MorningPack, analysisCardId: stri
     entry,
     refused_figure: entry === null ? figure : null,
     candidates: pack.candidates.map(({ source, n, level, low, high }) => ({ source, n, level, low, high })),
-    proposal: scenario?.grade !== undefined && scenario.grade_why !== undefined ? { grade: scenario.grade, why: scenario.grade_why } : null,
+    proposal: author === 'CLAUDE' && scenario?.grade !== undefined && scenario.grade_why !== undefined ? { grade: scenario.grade, why: scenario.grade_why } : null,
+    chosen_grade: author === 'HIM' ? (scenario?.grade ?? null) : null,
     trigger: scenario?.trigger ?? null,
     analysis_card_id: analysisCardId,
   }

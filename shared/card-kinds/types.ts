@@ -97,6 +97,12 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly reminder: 'offered' | 'none'
   /**
+   * **Whether a card of this kind may hold a scenario of his own** (UX-7 item 8, D-843) — `offered`: «افزودن سناریو» in
+   * its form writes the fenced block into its body, the card draws it as rows, and the day read offers «ساخت #plan»
+   * from it as from a saved answer; `none`: a block in its body is text. Only the #analysis, where an idea is written.
+   */
+  readonly scenario: 'offered' | 'none'
+  /**
    * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
    * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a
    * `#trade` its own commission and swap, which until then the journal stored and left out of the balance it

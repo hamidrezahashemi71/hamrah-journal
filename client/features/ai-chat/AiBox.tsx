@@ -217,7 +217,7 @@ function Row({ accountId, message, saving, instruments, onPlan, onSave }: {
           {message.saved_card_id === null
             ? <Button size="sm" variant="ghost" disabled={saving} onClick={onSave} data-ai-save>{words.saveAnalysis}</Button>
             : <span className={styles.meta} data-ai-saved>{words.saved}</span>}
-          {offer !== null && onPlan !== undefined && <PlanOfferButtons accountId={accountId} messageId={message.id} offer={offer} instruments={instruments} onPlan={onPlan} />}
+          {offer !== null && onPlan !== undefined && <PlanOfferButtons accountId={accountId} source={{ message_id: message.id }} offer={offer} instruments={instruments} onPlan={onPlan} />}
         </span>
       )}
     </li>

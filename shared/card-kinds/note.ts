@@ -21,6 +21,7 @@ export const noteKind = {
   copy: 'whole',
   priceAlert: 'none',
   reminder: 'offered',
+  scenario: 'none',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

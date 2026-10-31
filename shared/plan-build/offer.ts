@@ -35,8 +35,11 @@ export function offerItem(offer: PlanOffer, item: number): OfferItem | null {
   return zone === undefined ? null : { symbol: offer.symbol, scenario: null, zone }
 }
 
-/** A saved #analysis card's offer, as the day read carries it: the answer it was saved from, and what it offers. */
+/**
+ * A saved #analysis card's offer, as the day read carries it: the answer it was saved from, and what it offers — or,
+ * `message_id` null, the scenario he wrote in the card itself (UX-7 item 8, D-843), read by the same parser.
+ */
 export interface CardPlanOffer {
-  readonly message_id: string
+  readonly message_id: string | null
   readonly offer: PlanOffer
 }

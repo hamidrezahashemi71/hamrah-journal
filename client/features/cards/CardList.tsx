@@ -169,12 +169,12 @@ export function CardList({
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
                 offer={recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
-                draw={drawOf(planOffers?.[card.id], card.account_id, instruments, onPlan)}
+                draw={drawOf(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
                   // A single scenario's «ساخت #plan» on the folded row too: one press from the idea (PLAN-3, S2).
-                  summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? drawOf(planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
+                  summary: <><Summary card={card} />{closure}{planOffers?.[card.id]?.offer.holds === 'SCENARIO' ? drawOf(card.id, planOffers[card.id], card.account_id, instruments, onPlan) : undefined}</>,
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
@@ -220,8 +220,12 @@ export function CardList({
   )
 }
 
-/** «ساخت #plan» under a saved answer's card (PLAN-3) — only where the day page can open a seeded plan form. */
-function drawOf(offer: CardPlanOffer | undefined, accountId: string, instruments: readonly Instrument[], onPlan: ((seed: CardSeed) => void) | undefined) {
+/**
+ * «ساخت #plan» under a saved answer's card (PLAN-3), or under a card holding a scenario he wrote (UX-7 item 8, D-843) —
+ * only where the day page can open a seeded plan form.
+ */
+function drawOf(cardId: string, offer: CardPlanOffer | undefined, accountId: string, instruments: readonly Instrument[], onPlan: ((seed: CardSeed) => void) | undefined) {
   if (offer === undefined || onPlan === undefined) return undefined
-  return <PlanOfferButtons accountId={accountId} messageId={offer.message_id} offer={offer.offer} instruments={instruments} onPlan={onPlan} />
+  const source = offer.message_id === null ? { card_id: cardId } : { message_id: offer.message_id }
+  return <PlanOfferButtons accountId={accountId} source={source} offer={offer.offer} instruments={instruments} onPlan={onPlan} />
 }

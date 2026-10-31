@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { parseScenario, scenarioSeedOf, withoutScenarioBlock } from './scenario.ts'
+import { composeBody, parseScenario, scenarioSeedOf, splitBody, withoutScenarioBlock } from './scenario.ts'
 
 /**
  * Red-proofs, each against this file alone: `parsePriceToScaled` replaced by `Math.trunc(Number(price) * priceScale)`
@@ -61,5 +61,27 @@ describe('the scenario block', () => {
 
   it('shows him the Farsi with the machine block taken out', () => {
     expect(withoutScenarioBlock(answer(BLOCK))).toBe('مشاهده: قیمت روی سطح است.')
+  })
+})
+
+/** UX-7 item 8 (D-844): «افزودن سناریو» writes the block, the box shows only his words, and the parser reads it back. */
+describe('his own scenario in a card', () => {
+  const MINE = { ...BLOCK, direction: 'SHORT', entry: '4016.20', stop: '4021.00', target: '4005.50', grade: 'B', grade_why: 'درجهٔ خودم در این تحلیل' } as const
+
+  it('is a block the same parser reads, after his words', () => {
+    const body = composeBody('فروش در سقف دیروز.', MINE)
+    expect(parseScenario(body)).toEqual(MINE)
+    expect(body.startsWith('فروش در سقف دیروز.\n\n```scenario\n')).toBe(true)
+  })
+
+  it('splits back into his words and the scenario — no JSON in the box', () => {
+    expect(splitBody(composeBody('فروش در سقف دیروز.', MINE))).toEqual({ text: 'فروش در سقف دیروز.', scenario: MINE })
+    expect(splitBody(composeBody('', MINE))).toEqual({ text: '', scenario: MINE })
+  })
+
+  it('leaves a body with no scenario, or one that does not read, as he wrote it', () => {
+    expect(composeBody('فقط متن\n', null)).toBe('فقط متن\n')
+    const broken = 'متن\n\n```scenario\n{"symbol":"XAUUSD"}\n```'
+    expect(splitBody(broken)).toEqual({ text: broken, scenario: null })
   })
 })

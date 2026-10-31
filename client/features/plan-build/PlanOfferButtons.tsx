@@ -22,9 +22,12 @@ type Side = 'LONG' | 'SHORT'
  * nothing is written until he saves (S2: one press per decision). While it reads, the pressed button says so (S4);
  * a refusal is a toast with its reason, and what the pack could not give is said once, as he arrives in the form.
  */
-export function PlanOfferButtons({ accountId, messageId, offer, instruments, onPlan }: {
+/** What the press reads: Claude's answer, or a saved card holding a scenario he wrote himself (UX-7 item 8, D-843). */
+export type PlanBuildSource = { readonly message_id: string } | { readonly card_id: string }
+
+export function PlanOfferButtons({ accountId, source, offer, instruments, onPlan }: {
   accountId: string
-  messageId: string
+  source: PlanBuildSource
   offer: PlanOffer
   instruments: readonly Instrument[]
   onPlan: (seed: CardSeed) => void
@@ -48,7 +51,8 @@ export function PlanOfferButtons({ accountId, messageId, offer, instruments, onP
   async function press(item: number, side: Side | null, key: string): Promise<void> {
     setReading(key)
     try {
-      const [answer, inputs] = await Promise.all([readPlanBuild({ account_id: accountId, message_id: messageId, item }), readBuildInputs(accountId)])
+      const request = 'card_id' in source ? { account_id: accountId, card_id: source.card_id, item: 0 as const } : { account_id: accountId, message_id: source.message_id, item }
+      const [answer, inputs] = await Promise.all([readPlanBuild(request), readBuildInputs(accountId)])
       if (!answer.ok) {
         say({ key: 'plan-build', tone: 'error', text: words.failed(words.refusal[answer.reason]) })
         return

@@ -9,7 +9,7 @@ import type { Card } from '../shared/schemas/card.ts'
 import { openDb } from '../server/db/connection.ts'
 import { dataPathsOf } from '../server/db/paths.ts'
 import { HARNESS_PINS } from './harness-pins.ts'
-import { unfoldAll } from './helpers.ts'
+import { blur, unfoldAll } from './helpers.ts'
 import { goldPlan } from './journal-api.ts'
 import { SIM_DAY, SIM_LOGIN, SIM_NEXT_DAY, startSimulator, type Simulator } from './sim-harness.ts'
 
@@ -206,6 +206,79 @@ test('idea to send: a scenario on a saved #analysis is a whole plan, ready to se
   expect((await (await page.request.get(api(`/api/cards/${planId}/revisions`))).json() as unknown[]).length).toBe(1)
 
   // Esc closes it, and nothing was sent. The plan and its analysis are put away for the next test's day.
+  await page.keyboard.press('Escape')
+  await expect(dialogs).toHaveCount(0)
+  for (const id of [planId, analysisId]) expect((await page.request.delete(api(`/api/cards/${id}`))).ok()).toBe(true)
+})
+
+/**
+ * **The same three presses from an #analysis he wrote himself** (UX-7 item 8, D-843, D-844; owner, 2026-10-31): no
+ * answer of Claude's — the chat is off in the simulator. «افزودن سناریو» in the card's own form writes the block he
+ * never sees, the card draws it as rows, and «ساخت #plan» on it builds the plan as from an answer. Writing the card is
+ * before the moment, as the answer's seed is above; the presses are counted from the saved card. The day, the range
+ * context and the executor's switch are the test above's.
+ */
+test('idea to send from a hand-written #analysis: «افزودن سناریو», then the same three presses (UX-7 item 8)', async ({ page }) => {
+  test.setTimeout(240_000)
+  await english(page)
+  const accounts = (await (await page.request.get(api('/api/accounts'))).json()) as { id: string }[]
+  const accountId = accounts[0]?.id ?? ''
+  await page.goto(`${sim.web}/`)
+  await expect(page.locator('[data-sim-bar]').locator(`[data-sim-day="${SIM_NEXT_DAY}"]`)).toBeVisible()
+  const dialogs = page.getByRole('dialog')
+  const box = (label: string) => dialogs.getByLabel(label, { exact: true })
+
+  // His card, through its form: his words, then the scenario's boxes — gold already chosen, the account's one symbol.
+  await blur(page)
+  await page.keyboard.press('1')
+  await box('Entry').fill('فروش در سقف دیروز.')
+  await dialogs.locator('[data-scenario-add]').click()
+  await expect(box('Symbol')).toHaveAttribute('data-value', 'XAUUSD')
+  await box('Direction').click()
+  await page.locator('[role="option"][data-value="SHORT"]').click()
+  await box('Entry price').fill('2902.50')
+  await box('Stop').fill('2905.00')
+  await box('Target').fill('2895.00')
+  await dialogs.locator('[data-scenario-field="trigger"]').fill('کندل نزولی M5')
+  await dialogs.locator('[data-scenario-field="invalidation"]').fill('بسته‌شدن بالای سقف')
+  await page.keyboard.press('Control+Enter')
+  await expect(dialogs).toHaveCount(0)
+  const written = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: Card[] }
+  const analysisId = written.cards.find((card) => card.body.startsWith('فروش در سقف دیروز.'))?.id ?? ''
+
+  // The card draws it as rows — never the block — and offers «ساخت #plan» from it, folded (his words and the button) or open.
+  const card = page.locator(`[data-card-id="${analysisId}"]`)
+  await expect(card.locator('[data-plan-build="scenario"]')).toBeVisible()
+  await expect(card).not.toContainText('```')
+  await unfoldAll(page)
+  await expect(card.locator('[data-scenario-rows]')).toContainText('Short XAUUSD · Entry price 2902.50 · Stop 2905.00 · Target 2895.00')
+  await expect(card).not.toContainText('```')
+  await expect(card).not.toContainText('"direction"')
+
+  let presses = 0
+  const press = async (what: Locator | string): Promise<void> => {
+    presses += 1
+    if (typeof what === 'string') await page.keyboard.press(what)
+    else await what.click()
+  }
+  // --- 1: «ساخت #plan» on his card — the entry on the level, as from an answer.
+  await press(card.locator('[data-plan-build="scenario"]'))
+  await expect(dialogs).toHaveCount(1)
+  await expect(box('Entry')).toHaveValue('2902.50')
+  await expect(dialogs.locator('[data-price-note="entry"] [data-source="LEVEL"]')).toHaveText('from Yesterday’s high')
+  await expect(dialogs.locator('[data-plan-grade="B"] [data-source="RULE"]')).toHaveText('rule: range')
+  // --- 2: Ctrl+Enter saves it.
+  await press('Control+Enter')
+  await expect(dialogs).toHaveCount(0)
+  const day = (await (await page.request.get(api(`/api/accounts/${accountId}/days/${SIM_NEXT_DAY}`))).json()) as { cards: Card[] }
+  const plan = day.cards.find((one) => one.analysis_card_id === analysisId)
+  const planId = plan?.id ?? ''
+  // --- 3: «ارسال به متاتریدر» on its card — «ارسال» enabled.
+  await press(page.locator(`[data-card-id="${planId}"] [data-executor-send]`))
+  await expect(dialogs.locator('[data-executor-confirm]')).toBeEnabled({ timeout: 60_000 })
+  expect(presses).toBeLessThanOrEqual(IDEA_TO_SEND_PRESSES)
+  expect(plan).toMatchObject({ entry_price_scaled: 290_250, grade: 'B', plan_sources: { level: { source: 'PREV_DAY_HIGH', scaled: 290_250 }, proposal: null } })
+
   await page.keyboard.press('Escape')
   await expect(dialogs).toHaveCount(0)
   for (const id of [planId, analysisId]) expect((await page.request.delete(api(`/api/cards/${id}`))).ok()).toBe(true)

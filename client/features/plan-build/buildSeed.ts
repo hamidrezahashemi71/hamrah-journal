@@ -74,7 +74,9 @@ export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT'
   const entry = derivation.level?.scaled ?? null
   const stop = derivation.stop?.scaled ?? null
   const target = derivation.target?.scaled ?? null
-  const lots = panelLots(inputs, { symbol: facts.symbol, direction, entryScaled: entry, stopScaled: stop, targetScaled: target, grade: rule.rule })
+  // His own scenario's grade is his choice, as a press of the chip would be — the size follows it (D-837, D-844).
+  const grade = facts.chosen_grade ?? rule.rule
+  const lots = panelLots(inputs, { symbol: facts.symbol, direction, entryScaled: entry, stopScaled: stop, targetScaled: target, grade })
   const sources = planSourcesOf(derivation, { symbol: facts.symbol, direction, family, atr_scaled: facts.atr_scaled, lots_hundredths: lots, rule, proposal: facts.proposal })
   return {
     derivation,
@@ -82,7 +84,7 @@ export function buildPlanSeed(facts: PlanBuildFacts, direction: 'LONG' | 'SHORT'
       symbol: facts.symbol, direction, entry_price_scaled: entry, stop_price_scaled: stop, target_price_scaled: target,
       // The panel's lots, and no percentage: the form works out what they risk (`openingDraft`'s volume replay).
       ...(lots === null ? {} : { volume_lots_hundredths: lots }),
-      body, analysis_card_id: facts.analysis_card_id, grade: rule.rule, plan_sources: sources,
+      body, analysis_card_id: facts.analysis_card_id, grade, plan_sources: sources,
       ...rulesOf(family, derivation.structure_scaled, inputs.settings.allowed_to_minute),
     },
   }

@@ -40,6 +40,11 @@ export const PlanBuildFactsSchema = z.strictObject({
   candidates: z.array(PackLevelSchema),
   /** Claude's one-sentence grade, when its scenario proposed one — shown, never applied. */
   proposal: z.strictObject({ grade: GradeSchema, why: z.string().min(1).max(GRADE_WHY_MAX) }).nullable(),
+  /**
+   * **His own grade**, when the scenario is one he wrote in the card (UX-7 item 8, D-844) — the form opens on it as if
+   * he had pressed that chip, the rule's grade said beside it. Never a `proposal`: that is Claude's, and stored as his.
+   */
+  chosen_grade: GradeSchema.nullable(),
   /** The scenario's trigger, as the plan's text. */
   trigger: z.string().nullable(),
   /** The #analysis the answer was saved as — the plan's `analysis_card_id`; null for an answer not saved. */
@@ -56,11 +61,19 @@ export type PlanBuildAnswer =
   | { readonly ok: true; readonly facts: PlanBuildFacts }
   | { readonly ok: false; readonly reason: PlanBuildRefusal; readonly detail: string | null }
 
-export const PlanBuildRequestSchema = z.strictObject({
-  account_id: IdSchema,
-  /** Claude's answer — the one a saved #analysis card was saved from, or the one in «گفت‌وگو». */
-  message_id: IdSchema,
-  /** The zone's place in the morning block; 0 for a chat scenario. */
-  item: z.int().min(0).max(2),
-})
+export const PlanBuildRequestSchema = z.union([
+  z.strictObject({
+    account_id: IdSchema,
+    /** Claude's answer — the one a saved #analysis card was saved from, or the one in «گفت‌وگو». */
+    message_id: IdSchema,
+    /** The zone's place in the morning block; 0 for a chat scenario. */
+    item: z.int().min(0).max(2),
+  }),
+  z.strictObject({
+    account_id: IdSchema,
+    /** A saved card holding a scenario he wrote himself (UX-7 item 8, D-843): its body is read, as an answer is. */
+    card_id: IdSchema,
+    item: z.literal(0),
+  }),
+])
 export type PlanBuildRequest = z.infer<typeof PlanBuildRequestSchema>

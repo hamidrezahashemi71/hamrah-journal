@@ -53,6 +53,22 @@ export function withoutScenarioBlock(answer: string): string {
   return answer.replace(SCENARIO_FENCE, '').trim()
 }
 
+/**
+ * **A card's body with his own scenario in it** (UX-7 item 8, D-844) — the block the parser reads, written by
+ * «افزودن سناریو», never typed: what he wrote, a blank line, then the fenced JSON. No scenario: his words as they are.
+ */
+export function composeBody(text: string, scenario: Scenario | null): string {
+  if (scenario === null) return text
+  const block = `\`\`\`scenario\n${JSON.stringify(scenario)}\n\`\`\``
+  return text.trim() === '' ? block : `${text.trimEnd()}\n\n${block}`
+}
+
+/** The other way: what the box shows him, and the scenario the form edits. A block that does not read stays his text. */
+export function splitBody(body: string): { readonly text: string; readonly scenario: Scenario | null } {
+  const scenario = parseScenario(body)
+  return scenario === null ? { text: body, scenario: null } : { text: withoutScenarioBlock(body), scenario }
+}
+
 export interface ScenarioSeed {
   readonly symbol: string
   readonly direction: 'LONG' | 'SHORT'

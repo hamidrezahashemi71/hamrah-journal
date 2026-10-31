@@ -1,3 +1,4 @@
+import { getCardKind } from '../../shared/card-kinds/index.ts'
 import { closedParts } from '../../shared/closed-part.ts'
 import { exitSlippages } from '../../shared/exit-slippage.ts'
 import { movesByPosition } from '../../shared/level-moves/timeline.ts'
@@ -73,15 +74,23 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     plan_sweeps: listClosingSweepsOfCards(db, ids),
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
     executor_orders: listOrdersOfPlans(db, ids),
-    // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, stored nowhere.
-    plan_offers: planOffersOf(answersSavedAs(db, accountId, ids)) }
+    // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
+    // from the scenario he wrote in the card itself; stored nowhere.
+    plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards) }
 }
 
-function planOffersOf(answers: readonly AnswerToBuild[]): Record<string, CardPlanOffer> {
+function planOffersOf(answers: readonly AnswerToBuild[], cards: readonly Card[]): Record<string, CardPlanOffer> {
   const offers: Record<string, CardPlanOffer> = {}
   for (const { card_id, message_id, answer, question } of answers) {
     const offer = planOfferOf(answer, question)
     if (card_id !== null && offer !== null) offers[card_id] = { message_id, offer }
+  }
+  // His own block, by the same parser (D-843) — over the answer's: saving an answer strips its block (`ai/save.ts`), so
+  // a block in a card's body is one he wrote, and the latest word on it.
+  for (const card of cards) {
+    if (getCardKind(card.kind).scenario !== 'offered') continue
+    const offer = planOfferOf(card.body, null)
+    if (offer !== null) offers[card.id] = { message_id: null, offer }
   }
   return offers
 }

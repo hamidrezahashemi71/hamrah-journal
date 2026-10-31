@@ -1,0 +1,15 @@
+/* A scenario as rows (UX-7 item 8): quiet text under the reading, figures tabular — a list to scan, not a box. */
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-hairline);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.figures {
+  color: var(--text-primary);
+}

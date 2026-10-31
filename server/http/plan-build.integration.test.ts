@@ -23,7 +23,8 @@ import { PLAN_BUILD_PATH, planBuildRoutes } from './plan-build.ts'
  * id and this account, the bar pack read at the press, nothing written.
  *
  * Red-proofs, each against this file alone: `answerToBuild` with its account condition made always true turned the
- * other-account case red; `near` without its one-tick tolerance turned the snapped-scenario case red.
+ * other-account case red; `near` without its one-tick tolerance turned the snapped-scenario case red; the card-body
+ * offer removed from `planOffersOf` turned the hand-written case red (UX-7 item 8).
  */
 const LOGIN = 96_938
 const OFFSET = 120
@@ -85,6 +86,15 @@ function message(threadId: string, role: 'USER' | 'AI', body: string, savedCardI
 }
 const analysis = (of: Account): string => createCard(temp.db, makeCardOfKind(of.id, CARD_KINDS.ANALYSIS, { id: newId(), day: DAY, author: 'AI' }), 'as-recorded').id
 
+const handWritten = (body: string): string => createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.ANALYSIS, { id: newId(), day: DAY, body }), 'as-recorded').id
+
+async function buildCard(cardId: string): Promise<PlanBuildAnswer> {
+  const app = new Hono().route(PLAN_BUILD_PATH, planBuildRoutes(BARS, temp.db, () => NOW))
+  const response = await app.request(PLAN_BUILD_PATH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account_id: account.id, card_id: cardId, item: 0 }) })
+  expect(response.status).toBe(200)
+  return (await response.json()) as PlanBuildAnswer
+}
+
 async function build(messageId: string, item = 0, bars: BarsSource = BARS, of: Account = account): Promise<PlanBuildAnswer> {
   const app = new Hono().route(PLAN_BUILD_PATH, planBuildRoutes(bars, temp.db, () => NOW))
   const response = await app.request(PLAN_BUILD_PATH, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ account_id: of.id, message_id: messageId, item }) })
@@ -113,7 +123,7 @@ describe('«ساخت #plan» on a morning card', () => {
     expect(read.ok).toBe(true)
     if (!read.ok) return
     expect(read.facts).toMatchObject({
-      symbol: 'XAUUSD', price_scale: 100, direction: null, atr_scaled: 10, refused_figure: null, proposal: null, trigger: null,
+      symbol: 'XAUUSD', price_scale: 100, direction: null, atr_scaled: 10, refused_figure: null, proposal: null, chosen_grade: null, trigger: null,
       entry: { source: 'PREV_DAY_HIGH', scaled: 400_325, low: 400_315, high: 400_325 }, analysis_card_id: cardId,
     })
     expect(read.facts.candidates.map((level) => level.source)).toEqual(expect.arrayContaining(['PREV_DAY_HIGH', 'PREV_DAY_LOW', 'SESSION_HIGH', 'SESSION_LOW']))
@@ -138,7 +148,7 @@ describe('«ساخت #plan» on a chat scenario', () => {
       ok: true,
       facts: {
         direction: 'SHORT', entry: { source: 'PREV_DAY_HIGH', scaled: 400_325 }, refused_figure: null, trigger: 'کندل نزولی M5',
-        proposal: { grade: 'B', why: 'روز رنج است.' }, analysis_card_id: null,
+        proposal: { grade: 'B', why: 'روز رنج است.' }, chosen_grade: null, analysis_card_id: null,
       },
     })
   })
@@ -165,7 +175,7 @@ describe('when MetaTrader cannot be read', () => {
 })
 
 describe('the day read’s «ساخت #plan» offers', () => {
-  it('names, per saved #analysis, the answer it came from and what it offers — and nothing for a card typed by hand', () => {
+  it('names, per saved #analysis, the answer it came from and what it offers — and nothing for a card typed by hand with no scenario', () => {
     const cardId = analysis(account)
     const typed = analysis(account)
     const morning = thread(account)
@@ -177,5 +187,35 @@ describe('the day read’s «ساخت #plan» offers', () => {
     expect(Object.keys(offers)).toEqual([cardId])
     expect(offers[cardId]).toMatchObject({ message_id: answer.id, offer: { holds: 'ZONES', symbol: 'XAUUSD', zones: [{ source: 'PREV_DAY_HIGH' }, { source: 'PREV_DAY_LOW' }] } })
     expect(offers[typed]).toBeUndefined()
+  })
+
+  /** UX-7 item 8 (D-843): the owner's case of 2026-10-31 — a correct block in a hand-written #analysis offered nothing. */
+  it('offers «ساخت #plan» from a scenario he wrote in the card itself, by the same parser — and from no other kind', () => {
+    const mine = handWritten(scenario('4003.26'))
+    const note = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.NOTE, { id: newId(), day: DAY, body: scenario('4003.26') }), 'as-recorded').id
+    const offers = dayAttachments(temp.db, account.id, listCardsByDay(temp.db, account.id, DAY)).plan_offers
+    expect(offers[mine]).toMatchObject({ message_id: null, offer: { holds: 'SCENARIO', symbol: 'XAUUSD', scenario: { direction: 'SHORT', entry: '4003.26' } } })
+    expect(offers[note]).toBeUndefined()
+  })
+})
+
+describe('«ساخت #plan» on a scenario he wrote himself (UX-7 item 8)', () => {
+  it('reads the card’s body as an answer is read — his grade his choice, never Claude’s proposal — and writes nothing', async () => {
+    const mine = handWritten(scenario('4003.26'))
+    const before = [listCardsByDay(temp.db, account.id, DAY), listAllAiMessages(temp.db)]
+    expect(await buildCard(mine)).toMatchObject({
+      ok: true,
+      facts: { direction: 'SHORT', entry: { source: 'PREV_DAY_HIGH', scaled: 400_325 }, trigger: 'کندل نزولی M5', proposal: null, chosen_grade: 'B', analysis_card_id: mine },
+    })
+    expect([listCardsByDay(temp.db, account.id, DAY), listAllAiMessages(temp.db)]).toEqual(before)
+  })
+
+  it('reads no card of another account, no card of a kind that holds no scenario, and no card without one', async () => {
+    const other = createAccount(temp.db, makeAccount({ mt5_account_number: 53_238_766 }))
+    const theirs = createCard(temp.db, makeCardOfKind(other.id, CARD_KINDS.ANALYSIS, { id: newId(), day: DAY, body: scenario('4003.26') }), 'as-recorded').id
+    const note = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.NOTE, { id: newId(), day: DAY, body: scenario('4003.26') }), 'as-recorded').id
+    expect(await buildCard(theirs)).toEqual({ ok: false, reason: 'NO_ANSWER', detail: null })
+    expect(await buildCard(note)).toEqual({ ok: false, reason: 'NO_ANSWER', detail: null })
+    expect(await buildCard(handWritten('فقط مشاهده.'))).toEqual({ ok: false, reason: 'NO_SCENARIO', detail: null })
   })
 })

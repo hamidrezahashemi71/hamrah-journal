@@ -100,6 +100,7 @@ export const planKind = {
   copy: 'never',
   priceAlert: 'offered',
   reminder: 'none',
+  scenario: 'none',
   balanceTerms: [],
   pnlTerms: [],
   linkedFrom: null,

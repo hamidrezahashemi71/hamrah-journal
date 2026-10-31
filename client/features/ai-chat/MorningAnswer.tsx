@@ -30,7 +30,7 @@ export function MorningAnswer({ accountId, message, symbol, instruments, onPlan 
         : <div dir="auto" className={styles.text}>{block.narrative}</div>}
       {message.outcome === 'FAILED' && <span className={styles.meta}>{words.morning.refusedCard}</span>}
       {block !== null && buildable && onPlan !== undefined && (
-        <PlanOfferButtons accountId={accountId} messageId={message.id} offer={{ holds: 'ZONES', symbol, zones: block.zones }} instruments={instruments} onPlan={onPlan} />
+        <PlanOfferButtons accountId={accountId} source={{ message_id: message.id }} offer={{ holds: 'ZONES', symbol, zones: block.zones }} instruments={instruments} onPlan={onPlan} />
       )}
       {block !== null && !buildable && (
         <ol className={styles.zones}>
