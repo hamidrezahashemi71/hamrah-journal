@@ -11,6 +11,7 @@ own values are floats (`terminal.py`).
 
 from __future__ import annotations
 
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass
 from typing import Any, Protocol
 
@@ -109,6 +110,15 @@ class Market(Protocol):
     def trade(self, t: int, request: Any) -> dict[str, Any]:
         """The manual trade (SIM-2b): a market order at T's quote, or `{"error": ...}` saying why not."""
 
+    def player_state(self, t: int) -> dict[str, Any]:
+        """The mechanical player's book at T (SIM-4, `player.py`), or `{"error": ...}` with none."""
+
+    def player_op(self, t: int, request: Any) -> dict[str, Any]:
+        """A step or a place on the player's book (SIM-P2, SIM-P5), or `{"error": ...}` saying why not."""
+
+    def reading_player(self) -> AbstractContextManager[None]:
+        """While open, the terminal reads the player's book instead of the account's (`/sim/player/deals`)."""
+
 
 class NoTrading:
     """What a market with no account answers: nothing ordered, nothing to bring forward (SIM-1's, a recording's)."""
@@ -129,6 +139,15 @@ class NoTrading:
 
     def trade(self, t: int, request: Any) -> dict[str, Any]:
         return {"error": "this replay has no account to trade (a recording)"}
+
+    def player_state(self, t: int) -> dict[str, Any]:
+        return {"error": "this replay has no mechanical player (a recording)"}
+
+    def player_op(self, t: int, request: Any) -> dict[str, Any]:
+        return self.player_state(t)
+
+    def reading_player(self) -> AbstractContextManager[None]:
+        return nullcontext()
 
 
 class BarFileMarket(NoTrading):

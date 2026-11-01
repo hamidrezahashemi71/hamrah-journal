@@ -8,7 +8,10 @@ them on a path the journal reads:
 - `GET /sim/clock` and `POST /sim/clock` are the clock (SIM-K3). Not part of the connector's contract: the journal
   never calls them (a test holds that), the SIM instance's own transport bar does;
 - every answer carries `X-Hamrah-Sim-Spread: file | constant=<points> | tape` - where the ask's spread came from
-  (SIM-B4). A header, so no JSON body differs from the real connector's.
+  (SIM-B4). A header, so no JSON body differs from the real connector's;
+- `/sim/trade` (SIM-2b), and the mechanical player's (SIM-4, HAMRAH_SIM_SPEC.md §8): `GET /sim/player` its book's start
+  and cursor, `POST /sim/player` a step or a place, `GET /sim/player/deals?from&to` its deals in `/deals`' shape. Read
+  only by the SIM journal's player (`server/sim/player/`), never by a reader of the connector's contract.
 """
 
 from __future__ import annotations
@@ -16,12 +19,13 @@ from __future__ import annotations
 import json
 from http.server import ThreadingHTTPServer
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from hamrah_journal_connector import CONNECTOR_VERSION
 from hamrah_journal_connector.build_info import COMMIT
-from hamrah_journal_connector.mt5_client import MT5_CALLS
-from hamrah_journal_connector.server import BIND_HOST, make_handler
+from hamrah_journal_connector.mt5_client import MT5_CALLS, Mt5Error, TerminalAbsent
+from hamrah_journal_connector.normalize import NormalizeError
+from hamrah_journal_connector.server import BIND_HOST, _window, make_handler
 
 from .clock import Anchor, Clock
 from .client import ReplayClient
@@ -29,6 +33,8 @@ from .market import Market
 
 CLOCK_PATH = "/sim/clock"
 TRADE_PATH = "/sim/trade"  # the manual trade (SIM-2b, D-748): a simulator control, never the connector's contract
+PLAYER_PATH = "/sim/player"  # the mechanical player's book (SIM-4, SIM-P1..P5)
+PLAYER_DEALS_PATH = "/sim/player/deals"
 MAX_BODY = 4096
 
 
@@ -111,8 +117,32 @@ def make_replay_server(client: ReplayClient, clock: Clock, market: Market, offse
                 })
             elif path == CLOCK_PATH:
                 self._reply(200, clock_body(clock, market, offset_minutes))
+            elif path == PLAYER_PATH:
+                self._answer(client.player_state())
+            elif path == PLAYER_DEALS_PATH:
+                self._player_deals()
             else:
                 super().do_GET()
+
+        def _answer(self, answer: dict[str, Any]) -> None:
+            if "error" in answer:
+                self._reply(400, {"ok": False, "error": answer["error"]})
+            else:
+                self._reply(200, answer)
+
+        def _player_deals(self) -> None:
+            window = _window(parse_qs(urlparse(self.path).query))
+            if window is None:
+                self._reply(400, {"ok": False, "error": "GET /sim/player/deals needs ?from=<unix>&to=<unix>, whole seconds, from < to"})
+                return
+            try:
+                self._answer(client.player_deals(*window))
+            except TerminalAbsent as exc:
+                self._reply(503, {"ok": False, "reason": "terminal", "error": str(exc)})
+            except NormalizeError as exc:
+                self._reply(502, {"ok": False, "reason": "conversion", "error": str(exc)})
+            except Mt5Error as exc:
+                self._reply(502, {"ok": False, "error": str(exc)})
 
         def do_POST(self) -> None:  # noqa: N802 - http.server API
             try:
@@ -126,6 +156,14 @@ def make_replay_server(client: ReplayClient, clock: Clock, market: Market, offse
             body = self.rfile.read(length)
             if urlparse(self.path).path == TRADE_PATH:
                 self._trade(body)
+                return
+            if urlparse(self.path).path == PLAYER_PATH:
+                try:
+                    request = json.loads(body)
+                except ValueError:
+                    self._reply(400, {"ok": False, "error": "POST /sim/player needs a JSON body"})
+                    return
+                self._answer(client.player_op(request))
                 return
             if urlparse(self.path).path != CLOCK_PATH:
                 self._reply(404, {"ok": False, "error": f"unknown path {urlparse(self.path).path}"})

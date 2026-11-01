@@ -229,3 +229,24 @@ and the terminal running:
   the first `/snapshot`, and refuses a 200 it cannot read rather than passing it as nobody's.
 - Raw recordings go to `research/sim/recordings/<broker day>/` (git-ignored) and nowhere else, appended as they arrive.
   `--fixture` also writes the anonymised copy (SIM-C12) to `server/sim/fixtures/<broker day>.jsonl`.
+
+## 8. The mechanical player (SIM-4)
+
+A second book on the played day, traded by the SIM journal's player with no human input (the owner's rulings R1–R6 of
+2026-11-01, D-881 …). Simulator controls like `/sim/clock` and `/sim/trade` — never the connector's contract.
+
+- **SIM-P1 — its own book, the same fill rules.** Its own `Book`, login (the account's + 500 000) and tickets (500 000
+  into the start's million), filled by the very `apply_bar` / `expire_until` of SIM-F1…F6. Nothing of it reaches
+  `/live`, `/deals`, `/snapshot`, the recorder's files or the exec acks; `GET /sim/player/deals?from&to` serves its deals
+  in `/deals`' shape, by the connector's own code (`replay-player`).
+- **SIM-P2 — the journal moves it, never the clock.** `POST /sim/player {op: 'step', through}` applies the closed bars
+  after its cursor up to `through`; nothing else moves it, so what the player did never depends on when the journal
+  looked or at which speed. `traded()` counts it: the clock is not sent back once the player has traded.
+- **SIM-P3 — never past T.** A step to a bar not closed at T, an order set up after T or at/before the cursor: 400.
+  `GET /sim/player` (`started`, `cursor`, `first_ticket`, `account`) and its deals are checked by the look-ahead guard as
+  every answer is (`look-ahead.ts`).
+- **SIM-P4 — flat at 23:50.** A position still open at the first bar at/after 23:50 of its opening broker day is closed
+  at that bar's open (bid for a BUY, bid + the bar's spread for a SELL), moved by the slippage against it, before the
+  bar is applied; its deal says EXPERT (R4). The one exit rule of its own, on this book only.
+- **SIM-P5 — limit orders, once.** `{op: 'place', id, side, price_scaled, sl_scaled, tp_scaled, lots_hundredths, setup,
+  expiry}`: a BUY/SELL LIMIT, refused as a terminal would refuse it; the same id with the same figures is the same order.

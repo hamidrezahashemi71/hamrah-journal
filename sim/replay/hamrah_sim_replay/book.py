@@ -110,10 +110,14 @@ class Book:
     _next_deal: int = FIRST_DEAL
     _msc: dict[int, int] = field(default_factory=dict)
 
-    def number_from(self, start_index: int) -> None:
-        """The n-th start of the replay in this folder: its orders and deals from n million on, never an earlier start's."""
-        self._next_order = FIRST_ORDER + start_index * TICKETS_PER_START
-        self._next_deal = FIRST_DEAL + start_index * TICKETS_PER_START
+    def number_from(self, start_index: int, within: int = 0) -> None:
+        """The n-th start of the replay in this folder: its orders and deals from n million on, never an earlier start's -
+        `within` that million for a second book of the same start (the mechanical player's, SIM-P1)."""
+        self._next_order = FIRST_ORDER + start_index * TICKETS_PER_START + within
+        self._next_deal = FIRST_DEAL + start_index * TICKETS_PER_START + within
+
+    def first_order(self, start_index: int, within: int = 0) -> int:
+        return FIRST_ORDER + start_index * TICKETS_PER_START + within
 
     def empty(self) -> bool:
         return not (self.pendings or self.positions or self.deals or self.history)

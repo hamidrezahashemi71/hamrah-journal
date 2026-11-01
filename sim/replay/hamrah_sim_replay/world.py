@@ -10,12 +10,19 @@ pass of the recorder loop - so an answer at T sees the book exactly as it stood 
    meets every bar from its own minute on, however far one advance reaches (a jump to the next day plays through);
 3. what is left is placed at T, orders expired by T are answered, and the heartbeat written.
 
-The world never moves back: a book that has traded refuses a clock sent earlier (`traded`, `surface.py`).
+The world never moves back: a book that has traded refuses a clock sent earlier (`traded`, `surface.py`) - the
+mechanical player's included (SIM-4, `player.py`), whose book the clock never moves: only the journal's player steps it.
+
+The terminal reads the account's book; while `reading_player()` is open (only `/sim/player/deals`, under the client's
+lock) it reads the player's instead, so the connector's own code serialises the player's deals and nothing of the player
+reaches any answer of the account's.
 """
 
 from __future__ import annotations
 
 from collections import defaultdict
+from collections.abc import Iterator
+from contextlib import contextmanager
 from typing import Any
 
 from .bar_file import BarSeries
@@ -25,6 +32,7 @@ from .ea_rules import RETCODE_DONE, Config, State, Symbol, broker_text, check_ca
 from .executor import ExecFolder, Taken
 from .fills import Happened, against, apply_bar, expire_until
 from .market import MINUTE, AccountState, BarFileMarket, Quote, SymbolSpec, TerminalState, WireBar
+from .player import WITHIN, Player
 
 HEADER = "#hamrah-events v1"
 EOL = "\r\n"
@@ -44,6 +52,8 @@ class SimWorld:
         self._account = account
         self.book = Book(spec.name, spec.digits, spec.value_per_unit_minor, account.balance_minor)
         self.book.number_from(start_index)
+        self.player = Player(spec, account.balance_minor, account.number + WITHIN, series, self._spread, slippage_points, start, start_index)
+        self._reading = self.book
         self._at = start
         self._last_bar = start - MINUTE  # the bar forming at the start is the first one played
         self.played_symbol = market.played_symbol
@@ -81,20 +91,31 @@ class SimWorld:
 
     def account(self, t: int) -> AccountState:
         bid, ask = self._quote(t)
-        balance = self.book.balance_minor
+        book = self._reading
+        balance = book.balance_minor
+        number = self.player.login if book is self.player.book else self._account.number
         return AccountState(
-            number=self._account.number, company=self._account.company, server=self._account.server, currency=self._account.currency,
-            trade_mode=self._account.trade_mode, balance_minor=balance, equity_minor=balance + self.book.floating_minor(bid, ask),
+            number=number, company=self._account.company, server=self._account.server, currency=self._account.currency,
+            trade_mode=self._account.trade_mode, balance_minor=balance, equity_minor=balance + book.floating_minor(bid, ask),
         )
 
     def position_profit(self, ticket: int, t: int) -> int:
         bid, ask = self._quote(t)
-        position = self.book.positions[ticket]
+        position = self._reading.positions[ticket]
         mark = bid if position.buy else ask
-        return 0 if mark is None else self.book.profit_of(position.buy, position.price, mark, position.lots)
+        return 0 if mark is None else self._reading.profit_of(position.buy, position.price, mark, position.lots)
 
     def traded(self) -> bool:
-        return not self.book.empty()
+        return not self.book.empty() or not self.player.book.empty()
+
+    @contextmanager
+    def reading_player(self) -> Iterator[None]:
+        """The terminal reads the player's book for one answer (`/sim/player/deals`), then the account's again."""
+        self._reading = self.player.book
+        try:
+            yield
+        finally:
+            self._reading = self.book
 
     def recorder_files(self, t: int) -> dict[str, str]:
         days: dict[str, list[str]] = defaultdict(list)
@@ -106,12 +127,13 @@ class SimWorld:
     def advance(self, t: int) -> None:
         restarted = t < self._at
         if restarted:
-            if not self.book.empty():
+            if self.traded():
                 return  # refused before it can happen (`traded`, surface.py)
             # A day not traded yet, sent back: it is played again from there - bars, requests and heartbeat at the new
-            # T, never waiting for the old one (data-integrity-reviewer, SIM-2a).
+            # T, never waiting for the old one (data-integrity-reviewer, SIM-2a); the player's book with it (SIM-P2).
             self._last_bar = t - MINUTE
             self._at = t
+            self.player.rewind(t)
         waiting = self._exec.new_requests() if self._exec is not None else []
         cursor = self._at
         for bar in self._series.between(self._last_bar + 1, t - MINUTE):
@@ -229,5 +251,13 @@ class SimWorld:
 
     # --- what the terminal reads -----------------------------------------------------------------------------------
     def rows(self) -> dict[str, Any]:
-        return {"pendings": list(self.book.pendings.values()), "positions": list(self.book.positions.values()),
-                "deals": list(self.book.deals), "history": list(self.book.history)}
+        book = self._reading
+        return {"pendings": list(book.pendings.values()), "positions": list(book.positions.values()),
+                "deals": list(book.deals), "history": list(book.history)}
+
+    # --- the mechanical player (SIM-4, SIM-P1..P5) ---------------------------------------------------------------------
+    def player_state(self, t: int) -> dict[str, Any]:
+        return self.player.state(t)
+
+    def player_op(self, t: int, request: Any) -> dict[str, Any]:
+        return self.player.operate(t, request)

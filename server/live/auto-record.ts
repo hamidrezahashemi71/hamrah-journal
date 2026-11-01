@@ -55,6 +55,11 @@ export interface AutoRecordInput {
   readonly recorder: readonly RecorderFileEntry[] | null
   readonly now: Date
   readonly newId: () => string
+  /**
+   * The simulator's mechanical player only (SIM-4): also close each plan whose order ended unfilled — the day sync's
+   * own closure rows. His journal never sets it: there a plan is closed by the day sync he confirms, never by itself.
+   */
+  readonly closeEnded?: boolean
 }
 
 export interface AutoRecorded {
@@ -65,7 +70,7 @@ export interface AutoRecorded {
 
 const NOTHING: AutoRecorded = { written: [], unrecorded: [] }
 
-export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, newId }: AutoRecordInput): AutoRecorded {
+export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, newId, closeEnded = false }: AutoRecordInput): AutoRecorded {
   const kinds = new Set([kindFilledFrom('DEAL', 'opening')?.id, kindFilledFrom('DEAL', 'closing')?.id])
   const login = snapshot.account.number
   const facts = readSyncFacts(db, account, login)
@@ -122,10 +127,11 @@ export function autoRecord({ db, account, snapshot, brokerDay, recorder, now, ne
   ].filter((row) => !removedPositions.has(dealOf.get(row.ticket)?.position_id ?? -1)), dealOf)
   // A trade recorded before its plan was, and a live plan now holding its order's ticket: linked by this look (rule 1).
   const linkable = proposal.plan_links.some((link) => 'card_id' in link.plan)
-  if (ticked.length === 0 && stopped.length === 0 && !linkable) return { written: [], unrecorded }
+  const closed = closeEnded ? proposal.closures.map((row) => row.ticket) : []
+  if (ticked.length === 0 && stopped.length === 0 && !linkable && closed.length === 0) return { written: [], unrecorded }
 
   const fingerprint = daySyncFingerprint(proposal)
-  const choices = { fingerprint, ticked: [...chosen], linked: [], with_plan: [], closed: [], stopped, not_adds: [] }
+  const choices = { fingerprint, ticked: [...chosen], linked: [], with_plan: [], closed, stopped, not_adds: [] }
   const plan = planSync({ proposal, fingerprint }, choices, readSyncJournal(db, account, proposal), now, newId)
   // Its own proposal and its own tickets: a refusal here is a defect in this file, and is reported as one.
   if (!plan.ok) throw new Error(`automatic recording was refused its own plan: ${plan.error}`)

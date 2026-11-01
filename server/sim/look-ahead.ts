@@ -1,7 +1,8 @@
 import type { z } from 'zod'
 
 import { BrokerQuoteSchema } from '../../shared/quote.ts'
-import { DealsSnapshotSchema } from '../../shared/schemas/deal.ts'
+import { DealsSnapshotSchema, type DealsSnapshot } from '../../shared/schemas/deal.ts'
+import { PlayerStateSchema, SIM_PLAYER_DEALS_PATH, SIM_PLAYER_PATH } from '../../shared/sim/player/protocol.ts'
 import { BrokerSpecSchema } from '../../shared/schemas/instrument-spec.ts'
 import { LiveSnapshotSchema } from '../../shared/schemas/live.ts'
 import { TerminalSnapshotSchema } from '../../shared/schemas/terminal.ts'
@@ -41,6 +42,21 @@ function parsed<T extends z.ZodType>(schema: T, path: string, body: string): z.i
   return result.data
 }
 
+function dealStamps(deals: DealsSnapshot): Stamp[] {
+  return [
+    ...deals.deals.map((deal) => seconds(`deals[${deal.ticket}].broker_time_unix`, deal.broker_time_unix)),
+    ...deals.balance_deals.map((deal) => seconds(`balance_deals[${deal.ticket}].broker_time_unix`, deal.broker_time_unix)),
+    ...deals.balance_deal_times.map((unix) => seconds('balance_deal_times[]', unix)),
+    ...deals.withheld_times.map((unix) => seconds('withheld_times[]', unix)),
+    ...deals.orders.flatMap((order) => [
+      seconds(`orders[${order.ticket}].setup_unix`, order.setup_unix),
+      ...(order.done_unix === null ? [] : [seconds(`orders[${order.ticket}].done_unix`, order.done_unix)]),
+    ]),
+    ...deals.clock.samples.map((sample) => seconds(`clock.samples[${sample.symbol}].quote_time`, sample.quote_time)),
+    ...(deals.clock.recheck === null ? [] : [seconds('clock.recheck.quote_time', deals.clock.recheck.quote_time)]),
+  ]
+}
+
 /** Every timed item of one answer (SIM-L1…L7). Exported for the contract test's "parses as the journal reads it". */
 export function stampsOf(path: string, body: string): Stamp[] {
   switch (path) {
@@ -52,20 +68,13 @@ export function stampsOf(path: string, body: string): Stamp[] {
     case '/live':
       return parsed(LiveSnapshotSchema, path, body).positions
         .map((position) => seconds(`positions[${String(position.ticket)}].opened_broker_time_unix`, position.opened_broker_time_unix))
-    case '/deals': {
-      const deals = parsed(DealsSnapshotSchema, path, body)
-      return [
-        ...deals.deals.map((deal) => seconds(`deals[${deal.ticket}].broker_time_unix`, deal.broker_time_unix)),
-        ...deals.balance_deals.map((deal) => seconds(`balance_deals[${deal.ticket}].broker_time_unix`, deal.broker_time_unix)),
-        ...deals.balance_deal_times.map((unix) => seconds('balance_deal_times[]', unix)),
-        ...deals.withheld_times.map((unix) => seconds('withheld_times[]', unix)),
-        ...deals.orders.flatMap((order) => [
-          seconds(`orders[${order.ticket}].setup_unix`, order.setup_unix),
-          ...(order.done_unix === null ? [] : [seconds(`orders[${order.ticket}].done_unix`, order.done_unix)]),
-        ]),
-        ...deals.clock.samples.map((sample) => seconds(`clock.samples[${sample.symbol}].quote_time`, sample.quote_time)),
-        ...(deals.clock.recheck === null ? [] : [seconds('clock.recheck.quote_time', deals.clock.recheck.quote_time)]),
-      ]
+    case '/deals':
+    case SIM_PLAYER_DEALS_PATH: // the mechanical player's deals, in /deals' own shape (SIM-P1)
+      return dealStamps(parsed(DealsSnapshotSchema, path, body))
+    case SIM_PLAYER_PATH: {
+      // Not the connector's contract, but the player's book is market too (SIM-P3): its start and cursor are times.
+      const state = parsed(PlayerStateSchema, path, body)
+      return [seconds('started', state.started), seconds('cursor', state.cursor)]
     }
     case '/recorder-events':
       return parsed(RecorderAnswerSchema, path, body).files.flatMap((file) => ('text' in file

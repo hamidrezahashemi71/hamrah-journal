@@ -104,6 +104,28 @@ class ReplayClient(Mt5Client):
         """The manual trade (SIM-2b), at the instant the request is answered - the book brought to it first."""
         return self._at(lambda t: self._market.trade(t, request))
 
+    def player_state(self) -> dict[str, Any]:
+        """The mechanical player's book at T (SIM-4): its start, its cursor, its first ticket and its login."""
+        return self._at(lambda t: self._market.player_state(t))
+
+    def player_op(self, request: Any) -> dict[str, Any]:
+        """A step or a place on the player's book (SIM-P2, SIM-P5), at the instant it is answered."""
+        return self._at(lambda t: self._market.player_op(t, request))
+
+    def player_deals(self, unix_from: int, unix_to: int) -> dict[str, Any]:
+        """The player's deals, by the connector's own `deals` over the player's book (SIM-P1) - in `/deals`' shape, with
+        SIM-C14's clock samples, so the journal's own sync reads them as it reads his."""
+        def read(t: int) -> dict[str, Any]:
+            refused = self._market.player_state(t)
+            if "error" in refused:
+                return refused
+            with self._market.reading_player():
+                answer = Mt5Client.deals(self, unix_from, unix_to, None)
+            if self._always_sample:
+                answer["clock"] = self._sampled(answer["clock"], t)
+            return answer
+        return self._at(read)
+
     def settle(self) -> None:
         """Brings the fake recorder's files to the clock now, after a control moved it, before the control answers."""
         self._at(lambda t: {})
