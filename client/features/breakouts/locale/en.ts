@@ -1,5 +1,5 @@
 /**
- * BRK-1's breakout line and the automatic #analysis link (D-867…D-872) — `FARSI_COPY_REVIEW.md` §104, PROPOSED. One calm
+ * BRK-1's breakout line and the automatic #analysis link (D-867…D-872) — `FARSI_COPY_REVIEW.md` §104, approved 2026-11-01. One calm
  * line on a #plan's and a #trade's card, never a control (the brief); figures Latin (UX rule 5); a part the journal could
  * not derive is left out, and a snapshot with none reads «unknown».
  */

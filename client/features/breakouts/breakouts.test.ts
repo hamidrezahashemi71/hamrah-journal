@@ -32,7 +32,7 @@ const snapshot = (over: Partial<BreakoutSnapshot>): BreakoutSnapshot => ({ ...FU
 
 describe('the line', () => {
   it('says the brief\'s parts in its order, Latin figures, the ratio truncated as stored', () => {
-    expect(breakoutLine(FULL, fa)).toBe('بریک‌اوت: فشردگی 0.62 · 3 تاچ · کانال · جا 2.40R · لندن · خبر 45 دقیقه دیگر')
+    expect(breakoutLine(FULL, fa)).toBe('بریک‌اوت: فشردگی 0.62 · 3 تاچ · کانال · جا 2.40R · لندن · خبر 45 دقیقهٔ دیگر')
     expect(breakoutLine(FULL, en)).toBe('Breakout: compression 0.62 · 3 touches · channel · room 2.40R · London · news in 45 min')
   })
 
@@ -48,8 +48,12 @@ describe('the line', () => {
   })
 
   it('names a release ahead, one passed, and one at the moment', () => {
-    expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_news_minutes: 20 }), fa)).toBe('بریک‌اوت: 20 دقیقه پس از خبر')
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_news_minutes: 20 }), fa)).toBe('بریک‌اوت: خبر 20 دقیقه پیش')
     expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_news_minutes: 0 }), en)).toBe('Breakout: news now')
+  })
+
+  it('names an approach that is neither spike nor channel his way (§104 Q1)', () => {
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_approach: 'NONE' }), fa)).toBe('بریک‌اوت: بدون رویکرد')
   })
 })
 
