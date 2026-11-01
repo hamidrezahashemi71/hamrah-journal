@@ -118,12 +118,15 @@ test('with the balance off, the balance and today’s net are nowhere in the pag
   // The whole page — text and attributes alike: neither today's net nor the balance (10,523.45) is anywhere in it.
   const html = (): Promise<string> => page.evaluate(() => document.body.innerHTML)
   for (const figure of ['123.45', '10,523.45', '523.45']) expect(await html()).not.toContain(figure)
-  // Today's tab takes no tint and says none; yesterday's still does.
+  // Today's tab takes no tint and says none.
   await expect(page.getByRole('tab', { selected: true })).not.toHaveAttribute('data-day-net')
-  await expect(page.locator('[data-day-net]')).toHaveCount(1)
 
-  // Yesterday is not today: its net shows (the ruling — past days stay visible).
+  // Yesterday is not today: its net shows (the ruling — past days stay visible), and its tab is the one tinted tab of
+  // its strip — read in yesterday's own strip, which holds today's too except on the 1st of a month, when yesterday is
+  // last month's and today's strip has no tab for it (seen 2026-11-01, red in both projects).
   await openDayOf(page, accountId, yesterday)
+  await expect(page.getByRole('tab', { selected: true })).toHaveAttribute('data-day-net')
+  await expect(page.locator('[data-day-net]')).toHaveCount(1)
   await expect(page.getByText('400.00').first()).toBeVisible()
 
   // The eye: a look for this session, counted for the day.
