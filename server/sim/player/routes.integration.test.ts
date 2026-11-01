@@ -46,6 +46,7 @@ describe(`POST ${SIM_PLAYER_API}`, () => {
     expect(view).toMatchObject({ on: true, no_risk_pct: true, day: { trades: 0, closed: 0, net_minor: 0, r_hundredths: null } })
     const twin = getAccount(temp.db, view.twin_id ?? '')
     expect(twin).toMatchObject({ account_type: 'SIM', mt5_account_number: 10_500_001, initial_balance_minor: 1_234_500, risk_pct_max_bp: null })
+    expect(twin?.name).toBe('مکانیکی · Sim') // FARSI_COPY_REVIEW §106 Q3: Farsi, his part in whatever script it has
     const state = PlayerStateSchema.parse(await (await fetch(`${replay.url}${SIM_PLAYER_PATH}`)).json())
     expect(state.cursor).toBe(at('10:19')) // the bars before the switch are the player's past: no hit of them is decided
   })

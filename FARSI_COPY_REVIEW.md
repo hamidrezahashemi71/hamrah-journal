@@ -4023,10 +4023,10 @@ As shown: «ادامه داد · حداکثر 2.35R», «ادامه نداد · 
   already held these words, and `breakouts.test.ts` («the outcome badge») already pins each whole line exactly, with no
   lead word before the verdict.
 
-## 106. SIM-4 — the mechanical player: its switch, its day, its cards (SIM-4, D-881 … D-884) — **PROPOSED, for the owner's ruling**
+## 106. SIM-4 — the mechanical player: its switch, its day, its cards (SIM-4, D-881 … D-884) — **APPROVED by the owner, 2026-11-02** (SIG-C's brief: "Q1: «بازیکن مکانیکی» stands as the switch label. Q2: yes — the day line leads with «مکانیکی:». Q3: the twin account's display name is Farsi: «مکانیکی · <the SIM account's name>» (the account's own name keeps whatever script it has).")
 
 His brief (2026-11-01) asks for "the toggle, a quiet per-day summary line of the mechanical result (no banner, no alert)",
-and that the player's plans be "clearly marked MECHANICAL". Every Farsi word below is proposed. scope-warden cut the
+and that the player's plans be "clearly marked MECHANICAL". Every Farsi word below was proposed, and is approved with the section. scope-warden cut the
 rest: no word for each reason a hit was skipped (the reasons are stored, and shown nowhere yet — STATS-1's), and no toast
 on the switch (the switch's own pressed state says what the press did; alerts are off in the simulator). Figures Latin
 (UX rule 5); money first, R after (RESEARCH_RULES R5); an R that cannot be said is left out, never written 0.
@@ -4036,25 +4036,33 @@ on the switch (the switch's own pressed state says what the press did; alerts ar
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `switch` | the toggle (pressed = on); on the twin's own page it is not drawn | Mechanical player | بازیکن مکانیکی — *proposed* |
-| `noRiskPct` | beside the switch, while it is on and his SIM account has no risk % (the owner's ruling R5: nothing is guessed) | Your SIM account has no risk %: the player takes nothing | درصد ریسک حساب شبیه‌ساز تعیین نشده — بازیکن معامله‌ای نمی‌گیرد — *proposed* |
-| `line` | the played day's line: net, R, trades | Mechanical: +140.00 USD · +1.40R · 3 trades | مکانیکی: +140.00 USD · +1.40R · 3 معامله — *proposed* |
-| `open` | after the line, while a trade is still open | (1 open) | (1 باز) — *proposed* |
-| `noTrade` | a day it took nothing | Mechanical: no trade | مکانیکی: معامله‌ای نبود — *proposed* |
-| `failed` | the press did not reach the simulator | The player did not switch — try again | بازیکن تغییر نکرد — دوباره امتحان کنید — *proposed* |
-| `held` | a switch-on refused: the twin of a SIM account he deleted still holds the player's login (data-integrity-reviewer — said, never solved by a delete of its own) | An earlier mechanical account still holds the player's login: delete it under Accounts to start a new one | یک حساب مکانیکی قبلی هنوز لاگین بازیکن را دارد — برای شروع دوباره، آن را در «حساب‌ها» حذف کنید — *proposed* |
+| `switch` | the toggle (pressed = on); on the twin's own page it is not drawn | Mechanical player | بازیکن مکانیکی — *his, 2026-11-02* |
+| `noRiskPct` | beside the switch, while it is on and his SIM account has no risk % (the owner's ruling R5: nothing is guessed) | Your SIM account has no risk %: the player takes nothing | درصد ریسک حساب شبیه‌ساز تعیین نشده — بازیکن معامله‌ای نمی‌گیرد — *approved 2026-11-02* |
+| `line` | the played day's line: net, R, trades | Mechanical: +140.00 USD · +1.40R · 3 trades | مکانیکی: +140.00 USD · +1.40R · 3 معامله — *his, 2026-11-02* |
+| `open` | after the line, while a trade is still open | (1 open) | (1 باز) — *approved 2026-11-02* |
+| `noTrade` | a day it took nothing | Mechanical: no trade | مکانیکی: معامله‌ای نبود — *his, 2026-11-02* |
+| `failed` | the press did not reach the simulator | The player did not switch — try again | بازیکن تغییر نکرد — دوباره امتحان کنید — *approved 2026-11-02* |
+| `held` | a switch-on refused: the twin of a SIM account he deleted still holds the player's login (data-integrity-reviewer — said, never solved by a delete of its own) | An earlier mechanical account still holds the player's login: delete it under Accounts to start a new one | یک حساب مکانیکی قبلی هنوز لاگین بازیکن را دارد — برای شروع دوباره، آن را در «حساب‌ها» حذف کنید — *approved 2026-11-02* |
 
 **On its cards** — the twin's day, drawn as the player's (`MechanicalBadge`): where his actions would be, the one word;
 no edit, no delete, no star, no tags (P5)
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `badge` | a card of the twin account | Mechanical | مکانیکی — *proposed* |
+| `badge` | a card of the twin account | Mechanical | مکانیکی — *approved 2026-11-02* |
 
 **The twin's account name** — written once by the simulator at his first switch-on (`server/sim/player/twin.ts`
-`MECHANICAL_NAME`), a name like «Sim 10000001», not a word of the copy layer: «Mechanical · <his SIM account's name>».
+`MECHANICAL_NAME`), a name like «Sim 10000001», not a word of the copy layer: «مکانیکی · <his SIM account's name>» —
+*his, 2026-11-02* (was «Mechanical · <his SIM account's name>»).
 
 **Questions for the owner**
 - Q1: «بازیکن مکانیکی» for the switch — or a shorter word (e.g. «مکانیکی»), given the line beside it already says it?
-- Q2: «مکانیکی:» as the line's lead word — the same word as the badge — or another?
+  **Ruled 2026-11-02: «بازیکن مکانیکی» stands** as the switch label — `client/features/sim/player/locale/fa.ts` already
+  held it; nothing changed but this record and the locale's header comment.
+- Q2: «مکانیکی:» as the line's lead word — the same word as the badge — or another? **Ruled 2026-11-02: yes — the day
+  line leads with «مکانیکی:»**, as `fa.ts` already wrote it and `player.test.ts` already pins the whole line.
 - Q3: the twin's account name in English («Mechanical · Sim …»), as «Sim <login>» is — or Farsi («مکانیکی · …»)?
+  **Ruled 2026-11-02: Farsi, «مکانیکی · <the SIM account's name>»** — the account's own name keeps whatever script it
+  has. `MECHANICAL_NAME` is now «مکانیکی» (`twin.ts`), and `routes.integration.test.ts` pins the name the first
+  switch-on writes (red against the English one first). A twin made before this keeps its stored name — the name is
+  written once, and the twin's own form refuses an edit (D-882, D-885).

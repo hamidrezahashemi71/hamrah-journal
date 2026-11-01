@@ -21,9 +21,11 @@ import { addSimPlayer, PlayerRefused, twinOf } from '../../repository/sim-player
  *   the evidence that vouched for each — the same broker and the same terminal (0027 copied rows across accounts so);
  * - **the marker** (`sim_players`), switched off until the route has stepped its book to the clock.
  *
- * Its name says what it is (`MECHANICAL_NAME`, FARSI_COPY_REVIEW §106) — a name, like `Sim <login>`, not copy.
+ * Its name says what it is (`MECHANICAL_NAME`, FARSI_COPY_REVIEW §106 Q3, the owner's ruling of 2026-11-02): Farsi,
+ * «مکانیکی · <his SIM account's name>», his part in whatever script it has. Written once — a twin made before keeps its
+ * name (D-885).
  */
-export const MECHANICAL_NAME = 'Mechanical'
+export const MECHANICAL_NAME = 'مکانیکی'
 const NAME_LIMIT = 60
 
 export interface TwinMaking {

@@ -1,7 +1,7 @@
 import type { Words } from '../../../../app/locale/words.ts'
 import type en from './en.ts'
 
-/** `FARSI_COPY_REVIEW.md` §106 — **PROPOSED, for the owner's ruling** (SIM-4). Figures Latin (UX rule 5). */
+/** `FARSI_COPY_REVIEW.md` §106 — **APPROVED by the owner, 2026-11-02** (SIM-4). Figures Latin (UX rule 5). */
 const fa: Words<typeof en> = {
   switch: 'بازیکن مکانیکی',
   noRiskPct: 'درصد ریسک حساب شبیه‌ساز تعیین نشده — بازیکن معامله‌ای نمی‌گیرد',
