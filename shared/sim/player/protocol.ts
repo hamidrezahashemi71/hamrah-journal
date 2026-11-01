@@ -24,6 +24,8 @@ export const PlayerStateSchema = z.strictObject({
   first_ticket: z.int().positive(),
   /** Its own login, which the twin account is bound to (the account's + 500 000, SIM-P1). */
   account: z.int().positive(),
+  /** The played symbol: the one its orders are in. */
+  symbol: z.string().min(1),
 })
 export type PlayerState = z.infer<typeof PlayerStateSchema>
 

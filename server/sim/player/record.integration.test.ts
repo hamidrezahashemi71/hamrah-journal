@@ -72,7 +72,10 @@ describe('the twin\'s cards, by the day sync\'s engine', () => {
     const deals = DealsSnapshotSchema.parse(await (await fetch(`${replay.url}${SIM_PLAYER_DEALS_PATH}?from=${String(t - 86_400)}&to=${String(t + 86_400)}`)).json())
     const said: unknown[] = []
     const twin = { ...makeAccount(), id: twinId, account_type: 'SIM' as const, mt5_account_number: 10_500_001, initial_balance_minor: 1_000_000, opened_on: DAY }
-    const written = recordTwin({ db: temp.db, twin, deals, from: at('10:00'), to: at('10:12'), now: new Date((t - OFFSET * 60) * 1000), newId: () => crypto.randomUUID(), report: (cause) => { said.push(cause) } })
+    // Only what this twin placed (data-integrity-reviewer): orders of another twin of the same book write nothing here.
+    expect(recordTwin({ db: temp.db, twin, deals, own: new Set(), from: at('10:00'), to: at('10:12'), now: new Date((t - OFFSET * 60) * 1000), newId: () => crypto.randomUUID(), report: () => undefined })).toBe(0)
+    expect(listCardsByDay(temp.db, twinId, DAY)).toHaveLength(2) // its two plans, nothing recorded
+    const written = recordTwin({ db: temp.db, twin, deals, own: new Set([5_500_001, 5_500_002]), from: at('10:00'), to: at('10:12'), now: new Date((t - OFFSET * 60) * 1000), newId: () => crypto.randomUUID(), report: (cause) => { said.push(cause) } })
     expect(said).toEqual([])
     const cards = listCardsByDay(temp.db, twinId, DAY)
     const [trade] = cardsOfKind(cards, CARD_KINDS.TRADE.id)

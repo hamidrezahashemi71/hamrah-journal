@@ -70,7 +70,7 @@ class Player:
         self._orders.clear()
 
     def state(self, t: int) -> dict[str, Any]:
-        return {"ok": True, "t": t, "started": self.started, "cursor": self.cursor, "first_ticket": self.first_ticket, "account": self.login}
+        return {"ok": True, "t": t, "started": self.started, "cursor": self.cursor, "first_ticket": self.first_ticket, "account": self.login, "symbol": self.book.symbol}
 
     def operate(self, t: int, request: Any) -> dict[str, Any]:
         """`{op: 'step', through}` or `{op: 'place', …}` at T: the answer, or `{error}` for a refusal."""

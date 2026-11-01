@@ -17,9 +17,16 @@ function kindList(admits: (card: { kind: (typeof CARD_KIND_LIST)[number]['id'] }
   return ids.map((id) => `'${id}'`).join(', ')
 }
 
-/** `views.sql` with its kind lists filled in from the registry — what a reader runs. */
+/**
+ * **Who played a row** (SIM-4, D-882): the simulator's mechanical player — its twin account is marked in `sim_players`
+ * (0055) — or him. One definition, over the `accounts a` every view joins; last in every view (C6).
+ */
+const ACTOR_SQL = "CASE WHEN EXISTS (SELECT 1 FROM sim_players sp WHERE sp.account_id = a.id) THEN 'MECHANICAL' ELSE 'OWNER' END"
+
+/** `views.sql` with its kind lists and its actor filled in — what a reader runs. */
 export function analyticsViewsSql(): string {
   const sql = fs.readFileSync(VIEWS_SQL, 'utf8').replaceAll('{{TRADE_KINDS}}', kindList(isTrade)).replaceAll('{{PLAN_KINDS}}', kindList(isPlan))
+    .replaceAll('{{ACTOR}}', ACTOR_SQL)
   if (sql.includes('{{')) throw new Error('views.sql holds a placeholder install.ts does not fill')
   return sql
 }

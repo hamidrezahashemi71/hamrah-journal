@@ -453,6 +453,13 @@ Every other document points here rather than restating it (D-228). Before 2026-0
 > (toast, Telegram, browser notification) are OFF in SIM. **Still out: statistics across days or sessions** — no
 > rate, trend, streak or score over simulated days, no "STATS" of the simulator — a supervisor for any other
 > process, a second child, and a SIM write to WORK. STATS-1, if it comes, is its own ruling.
+> **SIM-4's mechanical player, by the owner's brief and plan-mode rulings of 2026-11-01** (D-881 … D-884): in the
+> simulator only, a switch in its transport bar lets a player take every SP2L hit the 09:30 proposal allows, sized by
+> his SIM account's own rules, in **a twin SIM account of its own**, on **the replay's own second book** — never
+> MetaTrader, never an executor request file, never his journal (the route does not exist there). Its cards are written
+> by the day sync's engine, read-only to him, marked «مکانیکی», and labelled `actor = MECHANICAL` in every analytics
+> view; one quiet line in the bar says its played day. Still out: the comparison report («مکانیکی در برابر من» is
+> STATS-1's), any alert or toast of it, and the player outside the simulator.
 
 > **The extra days are for structure, types and tests — not for features.** If a day finishes early,
 > the answer is more tests and a review pass, never another feature. `scope-warden` enforces this.

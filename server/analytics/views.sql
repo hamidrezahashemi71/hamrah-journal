@@ -15,6 +15,10 @@
 --
 -- No card kind is named here (ARCHITECTURE.md §3): `{{TRADE_KINDS}}` and `{{PLAN_KINDS}}` are filled in by
 -- `install.ts` from the registry, through the same `isTrade` / `isPlan` the derived half picks its rows with.
+--
+-- `actor`, last in every view (C6), is ONE definition (`{{ACTOR}}`, `install.ts`): MECHANICAL for a row of the simulator's
+-- mechanical player's twin account (SIM-4, `sim_players`, 0055), OWNER for every other — so a mechanical row is never
+-- counted as his, in any view.
 
 DROP VIEW IF EXISTS temp.v_trades_enriched;
 CREATE TEMP VIEW v_trades_enriched AS
@@ -49,7 +53,8 @@ SELECT
   c.leg_index                                             AS leg_index,
   c.grade                                                 AS grade,
   -- SIG-A engine (D-860): when its plan's invalidation fired, as an instant — beside the exit, "invalidated before exit" or "held".
-  (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.from_plan_card_id AND e.condition = 'INVALIDATION') AS plan_invalidated_at
+  (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.from_plan_card_id AND e.condition = 'INVALIDATION') AS plan_invalidated_at,
+  {{ACTOR}}                                               AS actor
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
@@ -97,7 +102,8 @@ SELECT
   ql.label                                                AS ai_label,
   ql.why                                                  AS ai_label_why,
   -- SIG-A engine (D-860): when its invalidation fired, as an instant (UTC); one per plan, never changed.
-  (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.id AND e.condition = 'INVALIDATION') AS invalidated_at
+  (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.id AND e.condition = 'INVALIDATION') AS invalidated_at,
+  {{ACTOR}}                                               AS actor
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
@@ -119,7 +125,8 @@ SELECT
   (SELECT m.mood FROM day_moods m WHERE m.account_id = d.account_id AND m.broker_day = d.day ORDER BY unixepoch(m.at, 'subsec'), m.rowid LIMIT 1) AS mood_first,
   (SELECT m.mood FROM day_moods m WHERE m.account_id = d.account_id AND m.broker_day = d.day ORDER BY unixepoch(m.at, 'subsec') DESC, m.rowid DESC LIMIT 1) AS mood_last,
   e.ended_by                                              AS day_end_by,
-  e.ended_at                                              AS day_end_at
+  e.ended_at                                              AS day_end_at,
+  {{ACTOR}}                                               AS actor
 FROM (SELECT DISTINCT account_id, day FROM cards WHERE deleted_at IS NULL) d
 JOIN accounts a ON a.id = d.account_id
 LEFT JOIN day_ends e ON e.account_id = d.account_id AND e.broker_day = d.day;
@@ -145,7 +152,8 @@ SELECT
   s.status                                                AS status,
   s.detected_at                                           AS detected_at,
   ql.label                                                AS ai_label,
-  ql.why                                                  AS ai_label_why
+  ql.why                                                  AS ai_label_why,
+  {{ACTOR}}                                               AS actor
 FROM signals s
 JOIN accounts a ON a.id = s.account_id
 LEFT JOIN ai_quality_labels ql ON ql.signal_id = s.id;
@@ -184,7 +192,8 @@ SELECT
        ELSE printf('%s%d.%02d', iif(b.brk_mfe_r_hundredths < 0, '-', ''), abs(b.brk_mfe_r_hundredths) / 100, abs(b.brk_mfe_r_hundredths) % 100) END AS brk_mfe_r,
   CASE WHEN b.brk_atr_at_stamp_scaled IS NULL OR b.price_scale IS NULL THEN NULL WHEN b.price_scale = 1 THEN printf('%d', b.brk_atr_at_stamp_scaled)
        ELSE printf('%d.%0*d', b.brk_atr_at_stamp_scaled / b.price_scale, length(b.price_scale) - 1, b.brk_atr_at_stamp_scaled % b.price_scale) END AS brk_atr_at_stamp,
-  strftime('%Y-%m-%dT%H:%M:%SZ', b.as_of)                 AS as_of
+  strftime('%Y-%m-%dT%H:%M:%SZ', b.as_of)                 AS as_of,
+  {{ACTOR}}                                               AS actor
 FROM breakout_snapshots b
 JOIN cards c ON c.id = b.card_id AND c.deleted_at IS NULL
 JOIN accounts a ON a.id = b.account_id;

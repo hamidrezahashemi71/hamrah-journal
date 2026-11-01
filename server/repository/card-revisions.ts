@@ -8,6 +8,7 @@ import {
   type RevisionImage,
 } from '../../shared/schemas/card-revision.ts'
 import type { Db } from '../db/connection.ts'
+import { refuseOwnerOnTwinCard } from './mechanical-refusals.ts'
 
 /**
  * **All SQL for `card_revisions`** (0037, FIELD-1E, D-602) — and `appendRevision`, the one helper every write to a card
@@ -56,6 +57,7 @@ const COLUMNS = 'id, card_id, at, actor, changes, images_added, images_removed, 
  */
 export function appendRevision(db: Db, input: RevisionInput): number | null {
   const cardId = 'card' in input ? input.card.id : input.cardId
+  refuseOwnerOnTwinCard(db, cardId, input.written.by) // a mechanical card is never his to write (SIM-4)
   const creation = 'card' in input && input.before === null
   const fields = !('card' in input) ? [] : input.before === null ? initialChanges(input.card) : diffCards(input.before, input.card)
   const changes = [...fields, ...(input.changes ?? [])]

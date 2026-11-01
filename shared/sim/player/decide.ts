@@ -1,5 +1,6 @@
 import { dayLimitCheck } from '../../day-limit.ts'
 import type { GuardSettings } from '../../schemas/guard-settings.ts'
+import type { SkipReason } from '../../schemas/sim-player.ts'
 import { riskBudgetMinor, sizeForRisk, type InstrumentSpec } from '../../risk.ts'
 import { survivalCapOf } from '../../live-guard/sizing-status.ts'
 import { M1_SECONDS } from '../../sp2l/bars.ts'
@@ -26,9 +27,6 @@ import { knownAt } from './hits.ts'
  *
  * Taken: an E1 limit set up the minute the hit is known, expiring six bars later (the reference's `e1_wait_bars`).
  */
-export const SKIP_REASONS = ['OFF', 'NO_RISK_PCT', 'HOLDING', 'DAY_CAP', 'MAX_TRADES', 'RR_BELOW_MIN', 'NO_STOP_DISTANCE', 'BELOW_MIN_LOT'] as const
-export type SkipReason = (typeof SKIP_REASONS)[number]
-
 /** Bars an E1 limit waits for its fill (`sp2l_mini_backtest.py`'s `e1_wait_bars`). */
 export const E1_WAIT_BARS = 6
 

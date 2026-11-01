@@ -164,6 +164,7 @@ describe('breakout_snapshots — its rules held by the table, and refused by the
 describe('a snapshot goes with what it is about', () => {
   beforeEach(() => {
     apply()
+    migrateDeliberately(journal) // today's delete code runs on today's schema: every migration after this one too
     insert('breakout_snapshots', computed({ auto_analysis_card_id: analyses.typed }))
   })
   const count = (): unknown => journal.prepare('SELECT COUNT(*) AS n FROM breakout_snapshots').get()

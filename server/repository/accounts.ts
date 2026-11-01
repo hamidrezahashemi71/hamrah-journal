@@ -5,6 +5,7 @@ import {
   type UpdateAccountInput,
 } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
+import { refuseOwnerOnTwinAccount } from './mechanical-refusals.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
 import { countAccountChildren, type AccountChildCounts } from './account-child-counts.ts'
 import { WriteRefused } from './refusals.ts'
@@ -114,6 +115,7 @@ export function updateAccount(
   patch: UpdateAccountInput,
   updatedAt: string,
 ): Account | null {
+  refuseOwnerOnTwinAccount(db, id) // the twin's binding is the player's login (SIM-4)
   const current = getAccount(db, id)
   if (current === null) return null
 

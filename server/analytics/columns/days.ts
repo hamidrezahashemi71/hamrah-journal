@@ -1,4 +1,4 @@
-import { UNIT, type ColumnDoc } from './column.ts'
+import { ACTOR, UNIT, type ColumnDoc } from './column.ts'
 
 /** `v_days` — one row per account and journal day holding at least one live card. */
 export const DAY_COLUMNS: readonly ColumnDoc[] = [
@@ -15,4 +15,5 @@ export const DAY_COLUMNS: readonly ColumnDoc[] = [
   { name: 'mood_last', unit: 'CALM … BORED', source: 'day_moods: his last mood of the day', origin: 'frozen', nullMeans: 'no mood set that day' },
   { name: 'day_end_by', unit: 'TWO_TRADES, MOOD_GATE, TIME, MISSED_URGE, BUDGET or MANUAL', source: 'day_ends.ended_by — «پایان روز», why he ended it', origin: 'frozen', nullMeans: 'he did not end the day' },
   { name: 'day_end_at', unit: UNIT.utc, source: 'day_ends.ended_at', origin: 'frozen', nullMeans: 'he did not end the day' },
+  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
 ]

@@ -13,6 +13,11 @@ import { workInstrumentRoutes } from './work-instruments.ts'
 import { currentClock, realNowMs } from './sim-time.ts'
 import { ensureSimAccount } from './sim-account.ts'
 import type { SimSide } from './instance-side.ts'
+import { SIM_PLAYER_API } from '../../shared/sim/player/api.ts'
+import { createOhlcBarsSource } from '../terminal/bars-source.ts'
+import { createPlayerPass } from './player/pass.ts'
+import { createPlayerReplay } from './player/replay.ts'
+import { playerRoutes } from './player/routes.ts'
 
 /**
  * **What `main.ts` does for the simulator, and only for it** — one dynamic import there, so his journal never loads
@@ -25,6 +30,7 @@ import type { SimSide } from './instance-side.ts'
  *    journal's token is in his data root and is never read here.
  * 3. Its clock and its page (D-735).
  * 4. The route his journal's supervisor posts its trade-proved definitions to (`work-instruments.ts`, D-841).
+ * 5. The mechanical player (SIM-4): its switch, its day line and its pass (`player/`).
  *
  * It hands back what the rest of the start needs of the simulator: its slippage for the exports (SIM-F6, D-749) — the
  * replay's setting now, said only of the day being played (this journal's today, on the played clock). Another day's
@@ -45,5 +51,12 @@ export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db
   mountSim(app, deps)
   // 4. His journal's trade-proved definition of the played symbol, posted by his supervisor at the start (UX-7 item 9, D-841).
   app.route(SIM_WORK_INSTRUMENTS_API, workInstrumentRoutes({ db: deps.db, terminal: deps.terminal, auto: deps.instruments, now: () => new Date() }))
-  return { slippagePoints: (day) => (day === localDay() ? currentClock().slippage_points : null), hostNowMs: realNowMs }
+  // 5. The mechanical player (SIM-4): its switch and day line, and its pass on the one loop — here alone, so his journal
+  //    has neither (the brief's "a WORK instance refuses the toggle entirely": the path does not exist there).
+  const replay = createPlayerReplay(deps.connectorUrl)
+  const newId = (): string => crypto.randomUUID()
+  app.route(SIM_PLAYER_API, playerRoutes({ db: deps.db, replay, now: () => new Date(), newId }))
+  // The replay serves no calendar (SIM-R2, D-731): the twin's breakout lines read news as unknown, as his do in SIM.
+  const player = createPlayerPass({ db: deps.db, replay, bars: createOhlcBarsSource(deps.connectorUrl), calendar: { of: () => null }, hostNowMs: realNowMs, newId })
+  return { slippagePoints: (day) => (day === localDay() ? currentClock().slippage_points : null), hostNowMs: realNowMs, passes: [player] }
 }

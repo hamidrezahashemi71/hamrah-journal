@@ -253,6 +253,10 @@ describe('the built page', () => {
       expect(await (await fetch(`http://127.0.0.1:${String(port)}/`)).text()).toBe(PAGE)
       expect((await fetch(`http://127.0.0.1:${String(port)}/api/sim/clock`)).status).toBe(404)
       expect((await fetch(`http://127.0.0.1:${String(port)}/api/sim/trade`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"side":"BUY","lots_hundredths":1,"sl_scaled":0,"tp_scaled":0}' })).status).toBe(404)
+      // The mechanical player (SIM-4): his journal refuses the toggle entirely — the path does not exist there.
+      const player = `http://127.0.0.1:${String(port)}/api/sim/player`
+      expect((await fetch(player, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"account_id":"00000000-0000-4000-8000-000000000000","day":"2026-10-06","on":true}' })).status).toBe(404)
+      expect((await fetch(`${player}?account_id=00000000-0000-4000-8000-000000000000&day=2026-10-06`)).status).toBe(404)
       expect(await (await fetch(`http://127.0.0.1:${String(port)}/api/health`)).json()).toMatchObject({ instance: 'WORK' })
     } finally {
       running.child.kill()

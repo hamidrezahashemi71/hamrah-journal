@@ -3,6 +3,7 @@ import type { ScenarioPositions } from '../../shared/live-guard/facts.ts'
 import { ticketNumber } from '../../shared/schemas/primitives.ts'
 import { ScenarioMemberSchema, type ScenarioMember } from '../../shared/schemas/scenario.ts'
 import type { Db } from '../db/connection.ts'
+import { refuseOwnerOnTwinCard } from './mechanical-refusals.ts'
 import { scenarioWrites } from '../domain/scenario-group.ts'
 import { visible } from './card-visibility.ts'
 import { getCard, WriteRefused } from './cards.ts'
@@ -83,6 +84,8 @@ export function listScenarioPositions(db: Db, accountId: string): ScenarioPositi
  * group together or neither does. `updated_at` moves on each card written, as on any edit of it.
  */
 export function setScenario(db: Db, planId: string, siblingId: string | null, context: { newId: () => string; at: string }): ScenarioMember[] | null {
+  refuseOwnerOnTwinCard(db, planId, 'owner') // a mechanical plan is never one of his alternatives (SIM-4)
+  if (siblingId !== null) refuseOwnerOnTwinCard(db, siblingId, 'owner')
   return db.transaction((): ScenarioMember[] | null => {
     const plan = getCard(db, planId)
     if (plan === null) return null

@@ -40,6 +40,7 @@ import { monthLabel } from './month.ts'
 import styles from './MonthPage.module.css'
 import { PlanExecutorScope } from '../plan-executor/PlanExecutorContext.tsx'
 import { StalePlans } from '../plan-sweep/StalePlans.tsx'
+import { useCardVariant } from '../sim/player/twin.ts'
 
 /**
  * **The selected day's tab panel** — everything inside the panel `DayTabs` labels.
@@ -140,6 +141,7 @@ export function DayPanel({
   const swipe = useDaySwipe(onStepDay)
   // The day's filter (FIELD-1D, D-598): the account's, across days — a view aid; what is not drawn is still the day's.
   const filter = useCardFilter(accountId, day, dayView.data)
+  const variant = useCardVariant(accountId) // the simulator's player's twin draws as the player's (SIM-4)
   const filterWords = useWords(FILTER_WORDS)
 
   return (
@@ -218,6 +220,7 @@ export function DayPanel({
           onClosureChange={onClosureChange}
           planOffers={dayView.data.plan_offers}
           planConditions={dayView.data.plan_conditions}
+          variant={variant}
         />
         </PlanExecutorScope></DayTagsContext.Provider>
       )}

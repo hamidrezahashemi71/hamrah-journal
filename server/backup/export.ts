@@ -1,10 +1,4 @@
-import {
-  BACKUP_FORMAT_VERSION,
-  BackupSchema,
-  mediaPathsOf,
-  type Backup,
-  type BackupTrigger,
-} from '../../shared/schemas/backup.ts'
+import { BACKUP_FORMAT_VERSION, BackupSchema, mediaPathsOf, type Backup, type BackupTrigger } from '../../shared/schemas/backup.ts'
 import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { listAccounts } from '../repository/accounts.ts'
@@ -44,6 +38,8 @@ import { listAllSignals } from '../repository/signals.ts'
 import { listAllPlanConditionEvents } from '../repository/plan-condition-events.ts'
 import { listAllQualityLabels } from '../repository/ai-quality-labels.ts'
 import { listAllBreakoutSnapshots } from '../repository/breakout-snapshots.ts'
+import { listAllMechanicalPlays } from '../repository/mechanical-plays.ts'
+import { listAllSimPlayers } from '../repository/sim-players.ts'
 import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
  * Taking a backup.
@@ -118,6 +114,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     context_proposals: listAllContextProposals(db), // 0052
     plan_condition_events: listAllPlanConditionEvents(db), // 0053
     ai_quality_labels: listAllQualityLabels(db), breakout_snapshots: listAllBreakoutSnapshots(db), // 0053, 0054
+    sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
     executor_orders: listAllExecutorOrders(db), // 0044
     plan_sweeps: listAllPlanSweeps(db),
   })

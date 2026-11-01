@@ -1,4 +1,4 @@
-import { UNIT, type ColumnDoc } from './column.ts'
+import { ACTOR, UNIT, type ColumnDoc } from './column.ts'
 
 const BRK1 = 'BRK-1: written pending with the #plan (at its save) or the #trade (at its entry), filled once by the pass, frozen, never recomputed'
 const BRK2 = 'BRK-2: stamped once, after the #plan\'s broker day is over and its bars final, frozen; from the plan as first saved (entry, stop, side), whatever became of it (withdrawn, swept, missed or taken)'
@@ -37,4 +37,5 @@ export const BREAKOUT_COLUMNS: readonly ColumnDoc[] = [
   { name: 'brk_mfe_r', unit: UNIT.r, source: `${BRK2}: hypothetical best move from the plan's entry, in R of its own stop, truncated to hundredths — from the entry to the stop's minute or the 24-bar window's end, the entry and exit minutes giving their fills alone (EXIT-PRICE's rule). A taken trade's REAL excursion is v_trades_enriched.mfe_r, never overwritten`, origin: 'frozen', nullMeans: `${UNSTAMPED}; or NO_TRIGGER`, rule: 'R5' },
   { name: 'brk_atr_at_stamp', unit: UNIT.price, source: `${BRK2}: ${ATR} of the M5 bars closed by brk_outcome_at, so an outcome is normalised by volatility, not compared in raw dollars across price regimes (R3); ${R4_SOURCE}`, origin: 'frozen', nullMeans: `${UNSTAMPED}; or fewer than 14 M5 bars, or under half a tick`, rule: 'R3' },
   { name: 'as_of', unit: UNIT.utc, source: `${BRK1}: the moment the snapshot describes — a plan's save (a MetaTrader order's own instant, for a plan the sync made from one), a trade's entry at MetaTrader's own stamp`, origin: 'frozen', nullMeans: 'never empty' },
+  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
 ]

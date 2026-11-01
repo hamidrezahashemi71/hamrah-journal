@@ -1,4 +1,4 @@
-import { IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
+import { ACTOR, IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
 
 /**
  * `v_plans_enriched` — one row per live #plan, **taken or not**. The untaken ones are first-class rows on purpose: what he
@@ -36,4 +36,5 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'ai_label', unit: 'HIGH or LOW', source: 'ai_quality_labels.label — the blind label Claude wrote once from the plan as first saved, never with its outcome in view (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not labelled: no call that day, or the plan left out of it' },
   { name: 'ai_label_why', unit: UNIT.text, source: 'ai_quality_labels.why — its one sentence', origin: 'frozen', nullMeans: 'not labelled' },
   { name: 'invalidated_at', unit: UNIT.utc, source: 'plan_condition_events (INVALIDATION).fired_time − broker_offset_minutes — the close or trade beyond its level that fired its invalidation rule (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not invalidated: no rule, or the market never met it while the plan was watched' },
+  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
 ]

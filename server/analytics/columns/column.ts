@@ -42,6 +42,12 @@ export const UNIT = {
   currency: 'ISO currency code',
 } as const
 
+/** Who played the row (SIM-4, D-882) — the last column of every view (C6): a mechanical row is never counted as his. */
+export const ACTOR: ColumnDoc = {
+  name: 'actor', unit: 'OWNER or MECHANICAL', origin: 'frozen', nullMeans: 'never empty',
+  source: 'sim_players (0055): a row of the simulator\'s mechanical player\'s twin account is MECHANICAL, every other OWNER',
+}
+
 /** The columns every card-row dataset starts with. */
 export const IDENTITY: readonly ColumnDoc[] = [
   { name: 'card_id', unit: UNIT.id, source: 'cards.id', origin: 'frozen', nullMeans: 'never empty' },

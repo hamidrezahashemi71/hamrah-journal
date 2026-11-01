@@ -42,7 +42,7 @@ import { SIGNALS_PATH, signalRoutes } from '../http/signal-routes.ts'
 import { createOutcomePass } from '../breakouts/outcome-pass.ts'
 import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
-import { createSignalPass, watchedOf } from '../signals/pass.ts'
+import { createSignalPass, watchedOf, type Watched } from '../signals/pass.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
 
 export interface LiveGuardWiring {
@@ -78,6 +78,14 @@ export interface LiveGuardWiring {
   readonly instruments?: InstrumentAuto
   /** The host's own clock: `Date.now` in his journal, the real one in the simulator's — the BRK passes' pair of reads (D-880). */
   readonly hostNowMs: () => number
+  /** The simulator's own passes on this loop — the mechanical player (SIM-4); none in his journal. */
+  readonly extraPasses?: readonly LoopPass[] | undefined
+}
+
+/** A pass on the one loop, for the account the guard watches; its writes re-read the day view through `breakouts_at`. */
+export interface LoopPass {
+  tick(now: Date, watched: Watched | null): void
+  changedAt(): string | null
 }
 
 /**
@@ -101,7 +109,7 @@ export interface LiveGuardWiring {
  * **BRK-2's** (D-878) after it: each #plan's outcome stamped once its broker day is over — the later of the two is
  * `breakouts_at`, so the day view re-reads with no new field and nothing on the strip.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs, extraPasses = [] }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -131,7 +139,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), laterOf(breakouts.changedAt(), outcomes.changedAt())) : { state: 'off' }) })
+  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
@@ -156,7 +164,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {
@@ -180,7 +188,7 @@ function withPassStamps(status: GuardStatus, signalsAt: string | null, condition
   return status.state === 'watching' ? { ...status, signals_at: signalsAt, conditions_at: conditionsAt, breakouts_at: breakoutsAt } : status
 }
 
-/** The later of two instants, either may be missing — BRK-1's fill and BRK-2's stamp share `breakouts_at`. */
+/** The later of two instants, either may be missing — BRK-1's fill, BRK-2's stamp and the player's writes share `breakouts_at`. */
 function laterOf(one: string | null, other: string | null): string | null {
   if (one === null || other === null) return one ?? other
   return Date.parse(one) >= Date.parse(other) ? one : other

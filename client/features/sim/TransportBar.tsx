@@ -9,6 +9,7 @@ import { WEEKDAYS, type Weekday } from './dateVeil.ts'
 import { jalaliDayLabel } from '../journal/jalali.ts'
 import { useFollowClockDay } from './followClockDay.ts'
 import { ManualTrade } from './ManualTrade.tsx'
+import { PlayerSwitch } from './player/PlayerSwitch.tsx'
 import { sessionOver, sessionProgress } from './progress.ts'
 import { SessionResult } from './SessionResult.tsx'
 import { controlSim, usePlayedT, useSimClock } from './simClock.ts'
@@ -100,6 +101,8 @@ function Bar({ clock }: { readonly clock: SimClock }) {
       )}
       <span className={styles.slippage} data-sim-slippage={clock.slippage_points} dir="ltr">{words.slippage(String(clock.slippage_points))}</span>
       <ManualTrade clock={clock} />
+      {/* The mechanical player (SIM-4): its switch and the played day's line, for the account on screen. */}
+      {rules.accountId === null ? null : <PlayerSwitch accountId={rules.accountId} day={day} />}
       <span className={styles.controls}>
         <Button size="sm" variant={playing ? 'secondary' : 'primary'} disabled={busy} data-sim-op={playing ? 'pause' : 'play'}
           onClick={() => { run({ op: playing ? 'pause' : 'play' }) }}>

@@ -1,4 +1,4 @@
-import { UNIT, type ColumnDoc } from './column.ts'
+import { ACTOR, UNIT, type ColumnDoc } from './column.ts'
 
 const PRICE = 'at the signal\'s own price_scale, as it was found'
 
@@ -24,4 +24,5 @@ export const SIGNAL_COLUMNS: readonly ColumnDoc[] = [
   { name: 'detected_at', unit: UNIT.instant, source: 'signals.detected_at', origin: 'frozen', nullMeans: 'never empty' },
   { name: 'ai_label', unit: 'HIGH or LOW', source: 'ai_quality_labels.label — Claude\'s blind label, written once from the signal\'s own row (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not labelled: no call that day, or the signal left out of it' },
   { name: 'ai_label_why', unit: UNIT.text, source: 'ai_quality_labels.why — its one sentence', origin: 'frozen', nullMeans: 'not labelled' },
+  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
 ]

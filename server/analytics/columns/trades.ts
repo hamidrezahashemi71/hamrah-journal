@@ -1,4 +1,4 @@
-import { IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
+import { ACTOR, IDENTITY, priceColumn, UNIT, type ColumnDoc } from './column.ts'
 
 const R5_NOTE = 'R5: report it beside its money column; Σ of this and Σ of the money can differ in sign'
 const STAMPS = 'tradeStamps (shared/trade-stamps/stamps.ts, GREEN-1) — as the card shows it'
@@ -46,4 +46,5 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'leg_index', unit: UNIT.count, source: 'cards.leg_index, 1 for the first leg', origin: 'frozen', nullMeans: 'not a pyramid leg' },
   { name: 'grade', unit: 'A, B or C (D-837)', source: 'cards.grade — its plan’s, copied once when the two were linked (D-837)', origin: 'frozen', nullMeans: 'no graded plan' },
   { name: 'plan_invalidated_at', unit: UNIT.utc, source: 'invalidated_at of the plan it was recorded from (SIG-A engine, D-860) — before the exit: invalidated before exit; empty or after: held', origin: 'frozen', nullMeans: 'no plan, or its invalidation never fired' },
+  ACTOR, // who played the row (SIM-4) — last, as every new column is (C6)
 ]

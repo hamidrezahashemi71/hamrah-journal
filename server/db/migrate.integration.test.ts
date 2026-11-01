@@ -66,6 +66,7 @@ describe('migrations', () => {
       'executor_orders', // 0044
       'instrument_confirmation_history', // 0015
       'instruments',
+      'mechanical_plays', // 0055
       'news_ignores', // 0032
       'plan_closures', // 0015
       'plan_condition_events', // 0053
@@ -80,6 +81,7 @@ describe('migrations', () => {
       'setup_checklist_items', // 0029
       'setups', // 0029
       'signals', // 0052
+      'sim_players', // 0055
       'tags', // 0036
       'telegram_mutes_today', // 0035
       'telegram_prefs', // 0035
@@ -136,6 +138,7 @@ describe('migrations', () => {
       'idx_executor_orders_plan', // 0044
       'idx_images_card',
       'idx_level_moves_position', // 0034
+      'idx_mechanical_plays_day', // 0055
       'idx_plan_condition_events_day', // 0053
       'idx_plan_sweeps_account', // 0044
       'idx_price_alerts_account', // 0032

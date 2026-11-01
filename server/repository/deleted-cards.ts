@@ -1,6 +1,7 @@
 import { getCardKind } from '../../shared/card-kinds/index.ts'
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
+import { refuseOwnerOnTwinCard } from './mechanical-refusals.ts'
 import { deleteMediaFiles } from '../media/storage.ts'
 import { cardOfRow, COLUMNS, ORDER } from './card-columns.ts'
 import { cardHoldingTicket, CardTicketTaken } from './card-refusals.ts'
@@ -30,6 +31,7 @@ import { keepTicketOfDestroyedCard } from './deleted-tickets.ts'
  * silent re-stamp of the instant.
  */
 export function deleteCard(db: Db, id: string, deletedAt: string): number | null {
+  refuseOwnerOnTwinCard(db, id, 'owner') // the bin is his press: never on a mechanical card (SIM-4)
   const mark = db.transaction((cardId: string) => {
     const info = db
       .prepare(`UPDATE cards SET deleted_at = ? WHERE id = ? AND ${visible('live')}`)
@@ -50,6 +52,7 @@ export function deleteCard(db: Db, id: string, deletedAt: string): number | null
  * happened.
  */
 export function restoreCard(db: Db, id: string): Card | null {
+  refuseOwnerOnTwinCard(db, id, 'owner')
   /**
    * **D-229's consequence, and it lands with the fill because until now there was nothing to collide
    * on.** A deleted card keeps its ticket in the row but not in the index, so the ticket is free — and
@@ -112,6 +115,7 @@ export function deleteCardPermanently(
   id: string,
   log: (message: string) => void = (message) => { console.error(message) },
 ): { images: number } | null {
+  refuseOwnerOnTwinCard(db, id, 'owner')
   const remove = db.transaction((cardId: string) => {
     const paths = db
       .prepare('SELECT file_path, thumb_path FROM card_images WHERE card_id = ?')

@@ -4022,3 +4022,39 @@ As shown: «ادامه داد · حداکثر 2.35R», «ادامه نداد · 
   stands. Nothing changed in the code but this record and the locale comments: `client/features/breakouts/locale/fa.ts`
   already held these words, and `breakouts.test.ts` («the outcome badge») already pins each whole line exactly, with no
   lead word before the verdict.
+
+## 106. SIM-4 — the mechanical player: its switch, its day, its cards (SIM-4, D-881 … D-884) — **PROPOSED, for the owner's ruling**
+
+His brief (2026-11-01) asks for "the toggle, a quiet per-day summary line of the mechanical result (no banner, no alert)",
+and that the player's plans be "clearly marked MECHANICAL". Every Farsi word below is proposed. scope-warden cut the
+rest: no word for each reason a hit was skipped (the reasons are stored, and shown nowhere yet — STATS-1's), and no toast
+on the switch (the switch's own pressed state says what the press did; alerts are off in the simulator). Figures Latin
+(UX rule 5); money first, R after (RESEARCH_RULES R5); an R that cannot be said is left out, never written 0.
+
+**The switch and the day's line** — in the simulator's transport bar, beside «معاملهٔ دستی»
+(`client/features/sim/player/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `switch` | the toggle (pressed = on); on the twin's own page it is not drawn | Mechanical player | بازیکن مکانیکی — *proposed* |
+| `noRiskPct` | beside the switch, while it is on and his SIM account has no risk % (the owner's ruling R5: nothing is guessed) | Your SIM account has no risk %: the player takes nothing | درصد ریسک حساب شبیه‌ساز تعیین نشده — بازیکن معامله‌ای نمی‌گیرد — *proposed* |
+| `line` | the played day's line: net, R, trades | Mechanical: +140.00 USD · +1.40R · 3 trades | مکانیکی: +140.00 USD · +1.40R · 3 معامله — *proposed* |
+| `open` | after the line, while a trade is still open | (1 open) | (1 باز) — *proposed* |
+| `noTrade` | a day it took nothing | Mechanical: no trade | مکانیکی: معامله‌ای نبود — *proposed* |
+| `failed` | the press did not reach the simulator | The player did not switch — try again | بازیکن تغییر نکرد — دوباره امتحان کنید — *proposed* |
+| `held` | a switch-on refused: the twin of a SIM account he deleted still holds the player's login (data-integrity-reviewer — said, never solved by a delete of its own) | An earlier mechanical account still holds the player's login: delete it under Accounts to start a new one | یک حساب مکانیکی قبلی هنوز لاگین بازیکن را دارد — برای شروع دوباره، آن را در «حساب‌ها» حذف کنید — *proposed* |
+
+**On its cards** — the twin's day, drawn as the player's (`MechanicalBadge`): where his actions would be, the one word;
+no edit, no delete, no star, no tags (P5)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `badge` | a card of the twin account | Mechanical | مکانیکی — *proposed* |
+
+**The twin's account name** — written once by the simulator at his first switch-on (`server/sim/player/twin.ts`
+`MECHANICAL_NAME`), a name like «Sim 10000001», not a word of the copy layer: «Mechanical · <his SIM account's name>».
+
+**Questions for the owner**
+- Q1: «بازیکن مکانیکی» for the switch — or a shorter word (e.g. «مکانیکی»), given the line beside it already says it?
+- Q2: «مکانیکی:» as the line's lead word — the same word as the badge — or another?
+- Q3: the twin's account name in English («Mechanical · Sim …»), as «Sim <login>» is — or Farsi («مکانیکی · …»)?

@@ -40,6 +40,8 @@ import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
+import { MechanicalBadge } from '../sim/player/MechanicalBadge.tsx'
+import type { CardListVariant } from '../sim/player/twin.ts'
 
 /**
  * A day's cards, in order.
@@ -96,6 +98,8 @@ interface CardListProps {
   planOffers?: Readonly<Record<string, CardPlanOffer>> | undefined
   /** The day's plans' rules that fired (SIG-A engine, D-860) — one calm line each on the plan's card. */
   planConditions?: readonly PlanConditionEvent[] | undefined
+  /** His cards, or the simulator's player's (SIM-4): «مکانیکی» where his actions would be, nothing of his on them (P5). */
+  variant?: CardListVariant | undefined
 }
 
 export function CardList({
@@ -116,7 +120,9 @@ export function CardList({
   revisionCounts,
   planOffers,
   planConditions,
+  variant = 'own',
 }: CardListProps) {
+  const mechanical = variant === 'mechanical'
   const foldWords = useWords(CARDS_WORDS).fold
   const onPlan = usePlanFromCard()
   const planExecutor = usePlanExecutor()
@@ -161,7 +167,7 @@ export function CardList({
               // A mouse convenience over the Edit button, which stays the keyboard's way in — no role,
               // no tabindex, nothing announced. What it ignores is `clickOpensCard`'s one check.
               onClick={(event) => {
-                if (clickOpensCard(event.target, window.getSelection())) onEdit(card)
+                if (!mechanical && clickOpensCard(event.target, window.getSelection())) onEdit(card)
               }}
             >
               <View
@@ -175,8 +181,8 @@ export function CardList({
                 closure={closure}
                 // An open plan he saw and did not take (GREEN-3 B) — in its body; its verdict follows from MetaTrader's bars.
                 // And «ارسال به متاتریدر» beside it while the account's switch is on (EXEC-1) — a send, never a save.
-                offer={recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
-                draw={drawOf(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
+                offer={!mechanical && recordsAs !== null ? <><MissedButton cardId={card.id} onChanged={onClosureChange} /><SendButton plan={card} /></> : undefined}
+                draw={mechanical ? undefined : drawOf(card.id, planOffers?.[card.id], card.account_id, instruments, onPlan)}
                 fold={{
                   open: !folded,
                   onOpenChange: (open) => { folds.setFolded(card.id, !open) },
@@ -185,10 +191,10 @@ export function CardList({
                   label: folded ? foldWords.unfold : foldWords.fold,
                 }}
                 // His ★, his tags and the «…» that sets them, on every kind — built here, placed by the kind (D-040, D-595).
-                marks={{ star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} /> }}
+                marks={mechanical ? undefined : { star: <StarToggle card={card} />, chips: <TagChips cardId={card.id} />, menu: <TagMenu cardId={card.id} /> }}
                 // Built here, placed by the kind. The list still names no kind; the View still
                 // decides where its controls sit (D-040).
-                actions={
+                actions={mechanical ? <MechanicalBadge /> : (
                   <CardActions
                     // «ثبت معامله» stays on the header whenever anything fits; the rest may go to «…» (D-762).
                     {...(recordsAs !== null ? { primary: <RecordButton kind={recordsAs.id} onRecord={() => { onRecord(card) }} /> } : {})}
@@ -208,7 +214,7 @@ export function CardList({
                     {/* A mistake the guard already measured on this card's position: one click tags it, never anything else (session 6). */}
                     <MistakeProposals card={card} />
                   </CardActions>
-                }
+                )}
                 // Only on the rare row whose instant falls on another date than its tab. Ordering
                 // and the balance rail are by instant (D-026), so a date nothing shows is a row
                 // sorted by a value the reader cannot check — which is how a mis-dated card stayed

@@ -1,5 +1,6 @@
 import type { Card } from '../../shared/schemas/card.ts'
 import type { Db } from '../db/connection.ts'
+import { refuseOwnerOnTwinAccount } from './mechanical-refusals.ts'
 import { cardOfRow, COLUMNS, ORDER } from './card-columns.ts'
 import { visible } from './card-visibility.ts'
 
@@ -61,6 +62,7 @@ export function deleteDayCards(
   expectedIds: readonly string[],
   deletedAt: string,
 ): { marked: Card[] } | { changed: DayDeletionCounts } {
+  refuseOwnerOnTwinAccount(db, accountId) // a mechanical day is the player's record (SIM-4)
   const mark = db.transaction((): { marked: Card[] } | { changed: DayDeletionCounts } => {
     const rows: unknown[] = db
       .prepare(`SELECT ${COLUMNS} FROM cards WHERE account_id = ? AND day = ? AND ${visible('live')} ${ORDER}`)

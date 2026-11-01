@@ -1,5 +1,6 @@
 import { TagSchema, tagNamed, CardTagSchema, type CardTag, type Tag, type TagCreate, type TagPatch } from '../../shared/schemas/tag.ts'
 import type { Db } from '../db/connection.ts'
+import { refuseOwnerOnTwinCard } from './mechanical-refusals.ts'
 import { getCard } from './cards.ts'
 import { WriteRefused } from './refusals.ts'
 
@@ -104,6 +105,7 @@ export function listTagIdsByCards(db: Db, cardIds: readonly string[]): Record<st
  * does not already carry — archived, it can be taken off a card and never put on one. Answers the ids in his order.
  */
 export function setCardTags(db: Db, cardId: string, tagIds: readonly string[], at: string): string[] | null {
+  refuseOwnerOnTwinCard(db, cardId, 'owner') // his tags never land on a mechanical card (SIM-4)
   return db.transaction((): string[] | null => {
     const card = getCard(db, cardId)
     if (card === null) return null

@@ -2,6 +2,7 @@ import type { Hono } from 'hono'
 
 import type { JournalInstance } from '../../shared/sim/instance.ts'
 import type { Db } from '../db/connection.ts'
+import type { LoopPass } from '../live/mount.ts'
 import { listProvedDefinitions } from '../repository/server-confirmations.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { InstrumentAuto } from '../terminal/instrument-auto.ts'
@@ -36,6 +37,8 @@ export interface InstanceSideDeps {
 export interface SimSide {
   readonly slippagePoints: (day: string) => number | null
   readonly hostNowMs: () => number
+  /** The simulator's passes on the one loop: the mechanical player (SIM-4). */
+  readonly passes: readonly LoopPass[]
 }
 
 export async function mountInstanceSide(app: Hono, instance: JournalInstance, deps: InstanceSideDeps): Promise<SimSide | null> {

@@ -197,7 +197,8 @@ describe('ai_quality_labels — every rule held by the table, and refused by the
 })
 
 describe('both go with what they are about', () => {
-  beforeEach(apply)
+  // Today's delete code runs on today's schema: the journal is brought on through every migration after this one.
+  beforeEach(() => { apply(); migrateDeliberately(journal) })
 
   it('a plan\'s delete is a mark: what fired on it and its label stay, to come back with it (rule 5)', () => {
     insert('plan_condition_events', eventRow())

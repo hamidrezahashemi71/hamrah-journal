@@ -3,6 +3,7 @@ import type { TerminalSnapshot } from '../../shared/schemas/terminal.ts'
 import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { createAccount, listAccounts, updateAccount } from '../repository/accounts.ts'
+import { listTwinIds } from '../repository/sim-players.ts'
 import type { TerminalSource } from '../terminal/connector.ts'
 import type { Instance } from './instance.ts'
 
@@ -70,7 +71,9 @@ export async function ensureSimAccount(db: Db, instance: Instance, terminal: Ter
     throw new SimAccountRefused(`the replay at ${terminal.url ?? '(none)'} gave no account (${reading.state === 'absent' ? reading.reason : reading.detail})`)
   }
   const login = reading.snapshot.account.number
-  const step = simAccountStep(listAccounts(db), login, reading.snapshot.account.currency)
+  // A twin is the mechanical player's, bound to its own login (SIM-4): never his to bind, nor to be counted as one of his.
+  const twins = new Set(listTwinIds(db))
+  const step = simAccountStep(listAccounts(db).filter((account) => !twins.has(account.id)), login, reading.snapshot.account.currency)
   if (step.step === 'create') {
     createAccount(db, simAccountOf(reading.snapshot, newId(), now))
     return `  account Sim ${String(login)} created, bound to the replay's login`
