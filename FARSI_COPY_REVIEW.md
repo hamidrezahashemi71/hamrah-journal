@@ -3989,10 +3989,10 @@ card the symbol stands beside the timeframe in the header («XAUUSD · M15»).
   **Ruled 2026-11-01: keep the direction, in the brief's compact style** — «خبر 45 دقیقهٔ دیگر» before the release,
   «خبر 45 دقیقه پیش» after it (his ۴۵ written Latin, UX rule 5). The English lines are unchanged.
 
-## 105. BRK-2 — what price did after a #plan, as a quiet badge (BRK-2, D-876 … D-879) — **PROPOSED, for the owner's ruling**
+## 105. BRK-2 — what price did after a #plan, as a quiet badge (BRK-2, D-876 … D-879) — **APPROVED by the owner, 2026-11-01** (SIM-4's brief: "Q1: «ادامه نداد» for STOPPED stands (it covers both a stop hit and a drift that followed through to neither side). Q2: a false break reads «شکست کاذب». Q3: no lead word on the badge — it sits on the plan card and needs no label; «ادامه داد · حداکثر 2.35R» style stands.")
 
 His brief (2026-10-28) names the four verdicts in English only — NO_TRIGGER, FAILED, FOLLOWED, STOPPED — and asks for "a
-quiet badge on the plan card"; every Farsi word below is proposed. The badge appears once the plan's broker day is over
+quiet badge on the plan card"; every Farsi word below was proposed, and is approved with the section. The badge appears once the plan's broker day is over
 (written silently, never announced), as one outlined tag under the breakout line, with no colour and no control. The R is
 the best move a position from the plan's entry would have had, truncated to hundredths, Latin (UX rule 5); «حداکثر» so it
 is never read as his result. A plan that never reached its entry has no R on the badge; a plan with no entry, stop or
@@ -4002,17 +4002,23 @@ direction is never stamped and shows nothing.
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `outcome.FOLLOWED` | reached 1.5R before its stop within 2 h of the entry | followed through | ادامه داد — *proposed* |
-| `outcome.STOPPED` | its stop first, or neither 1.5R nor the stop within 2 h (his ruling R1) | did not follow through | ادامه نداد — *proposed* |
-| `outcome.FAILED` | an M5 bar closed back through the level within the entry's first three bars | false break | شکست کاذب — *proposed* |
-| `outcome.NO_TRIGGER` | the entry never reached before the broker day's end | not triggered | فعال نشد — *proposed* |
-| `outcome.max` | the best move, after the verdict and a « · » | max 2.35R | حداکثر 2.35R — *proposed* |
+| `outcome.FOLLOWED` | reached 1.5R before its stop within 2 h of the entry | followed through | ادامه داد — *approved 2026-11-01* |
+| `outcome.STOPPED` | its stop first, or neither 1.5R nor the stop within 2 h (his ruling R1) | did not follow through | ادامه نداد — *his, 2026-11-01* |
+| `outcome.FAILED` | an M5 bar closed back through the level within the entry's first three bars | false break | شکست کاذب — *his, 2026-11-01* |
+| `outcome.NO_TRIGGER` | the entry never reached before the broker day's end | not triggered | فعال نشد — *approved 2026-11-01* |
+| `outcome.max` | the best move, after the verdict and a « · » | max 2.35R | حداکثر 2.35R — *approved 2026-11-01* |
 
 As shown: «ادامه داد · حداکثر 2.35R», «ادامه نداد · حداکثر 0.40R», «شکست کاذب · حداکثر 0.20R», «فعال نشد».
 
 **Questions for the owner**
 - Q1: STOPPED covers "did not follow through" as well as "stopped" (R1), so its word is «ادامه نداد», not «استاپ خورد».
   Keep it, or another word?
+  **Ruled 2026-11-01: «ادامه نداد» stands** — it covers both a stop hit and a drift that followed through to neither side.
 - Q2: «شکست کاذب» for FAILED — or your own word for a false break (e.g. «فیک‌اوت»)?
+  **Ruled 2026-11-01: «شکست کاذب».**
 - Q3: the badge has no lead word; beside «بریک‌اوت: …» it reads as the breakout's outcome. Add one (e.g. «نتیجه:»), or
   leave it bare?
+  **Ruled 2026-11-01: no lead word** — the badge sits on the plan card and needs no label; «ادامه داد · حداکثر 2.35R»
+  stands. Nothing changed in the code but this record and the locale comments: `client/features/breakouts/locale/fa.ts`
+  already held these words, and `breakouts.test.ts` («the outcome badge») already pins each whole line exactly, with no
+  lead word before the verdict.

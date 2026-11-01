@@ -17,7 +17,7 @@ const en = {
     now: 'news now',
   },
   /**
-   * BRK-2's stamp on a #plan, once its broker day is over (D-876, §105 PROPOSED): what price did after it, and the best
+   * BRK-2's stamp on a #plan, once its broker day is over (D-876, §105 approved 2026-11-01): what price did after it, and the best
    * move a position from its entry would have had — «max», never read as his result. STOPPED is also "neither in the
    * window" (the owner's ruling R1), so it says "did not follow through".
    */

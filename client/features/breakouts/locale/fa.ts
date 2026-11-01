@@ -18,7 +18,7 @@ const words: Words<typeof en> = {
     since: (minutes: number): string => `خبر ${String(minutes)} دقیقه پیش`,
     now: 'هم‌زمان با خبر',
   },
-  /** §105, PROPOSED — BRK-2's stamp on a #plan. */
+  /** §105, approved 2026-11-01 — BRK-2's stamp on a #plan; «ادامه نداد» and «شکست کاذب» his, no lead word. */
   outcome: {
     FOLLOWED: 'ادامه داد',
     STOPPED: 'ادامه نداد',
