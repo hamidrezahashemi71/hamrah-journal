@@ -1,0 +1,56 @@
+import { z } from 'zod'
+
+import { EdgeHealthSchema, SignalReconciliationSchema, type EdgeHealth, type SignalReconciliation } from './edge-health.ts'
+
+/** One problem, as `ctx.addIssue` takes it — `backup-guard.ts`'s shape. */
+interface Issue {
+  readonly path: (string | number)[]
+  readonly message: string
+}
+
+/**
+ * **SIG-C's weekly runs and reconciliations, in a backup** (0056, D-886 … D-889) — spread into `BackupShapeSchema`.
+ * Optional, as every list since 0015: a file from before 0056 holds neither. A week's run reads 60 days of MetaTrader's
+ * history that it will not hold for ever, so a restore must not lose it.
+ */
+export const SIGC_BACKUP_SHAPE = {
+  edge_health: z.array(EdgeHealthSchema).optional(),
+  signal_reconciliations: z.array(SignalReconciliationSchema).optional(),
+}
+
+interface Held {
+  readonly edge_health?: readonly EdgeHealth[] | undefined
+  readonly signal_reconciliations?: readonly SignalReconciliation[] | undefined
+  readonly signals?: readonly { readonly id: string; readonly account_id: string }[] | undefined
+}
+
+/**
+ * **0056's two lists, judged before a restore touches anything**: each run once, one a week per (account, symbol, last
+ * day) — the table's UNIQUE — of an account the file holds; each reconciliation once per signal and once per trade, its
+ * signal and its trade both in the file, of its own account.
+ */
+export function sigcIssues(backup: Held, accountIds: ReadonlySet<string>, cardAccounts: ReadonlyMap<string, string>): Issue[] {
+  const issues: Issue[] = []
+  const ids = new Set<string>()
+  const weeks = new Set<string>()
+  ;(backup.edge_health ?? []).forEach((edge, index) => {
+    if (ids.has(edge.id)) issues.push({ path: ['edge_health', index, 'id'], message: `edge health ${edge.id} is in this backup twice — this backup is damaged` })
+    ids.add(edge.id)
+    const week = `${edge.account_id}/${edge.symbol}/${edge.period_to}`
+    if (weeks.has(week)) issues.push({ path: ['edge_health', index, 'period_to'], message: `the ${edge.symbol} week ending ${edge.period_to} is in this backup twice — this backup is damaged` })
+    weeks.add(week)
+    if (!accountIds.has(edge.account_id)) issues.push({ path: ['edge_health', index, 'account_id'], message: `the edge health ending ${edge.period_to} belongs to an account that is not in this backup` })
+  })
+  const signalAccounts = new Map((backup.signals ?? []).map((signal) => [signal.id, signal.account_id]))
+  const signals = new Set<string>()
+  const trades = new Set<string>()
+  ;(backup.signal_reconciliations ?? []).forEach((row, index) => {
+    if (signals.has(row.signal_id)) issues.push({ path: ['signal_reconciliations', index, 'signal_id'], message: 'a signal is reconciled twice in this backup — this backup is damaged' })
+    signals.add(row.signal_id)
+    if (trades.has(row.trade_card_id)) issues.push({ path: ['signal_reconciliations', index, 'trade_card_id'], message: 'a trade is reconciled twice in this backup — this backup is damaged' })
+    trades.add(row.trade_card_id)
+    if (signalAccounts.get(row.signal_id) !== row.account_id) issues.push({ path: ['signal_reconciliations', index, 'signal_id'], message: 'a reconciliation names a signal this backup does not hold on its account' })
+    if (cardAccounts.get(row.trade_card_id) !== row.account_id) issues.push({ path: ['signal_reconciliations', index, 'trade_card_id'], message: 'a reconciliation names a trade this backup does not hold on its account' })
+  })
+  return issues
+}

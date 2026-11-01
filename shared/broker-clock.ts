@@ -157,6 +157,14 @@ export function brokerStampIso(brokerTimeUnix: number): string {
   return `${calendar}T${pad(at.getUTCHours())}:${pad(at.getUTCMinutes())}:${pad(at.getUTCSeconds())}`
 }
 
+/** `brokerStampIso`'s inverse: MetaTrader's `YYYY-MM-DDTHH:MM:SS`, read back as broker seconds (UTC arithmetic, no offset). */
+export function brokerUnixOfStamp(stamp: string): number {
+  const [calendar = '', clock = ''] = stamp.split('T')
+  const [year = 0, month = 1, date = 1] = calendar.split('-').map(Number)
+  const [hours = 0, minutes = 0, seconds = 0] = clock.split(':').map(Number)
+  return Date.UTC(year, month - 1, date, hours, minutes, seconds) / SECOND_MS
+}
+
 /**
  * **The instant the deal happened, in HIS offset** (owner's ruling, day 21).
  *

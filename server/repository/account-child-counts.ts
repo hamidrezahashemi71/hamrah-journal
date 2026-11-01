@@ -24,6 +24,8 @@ export interface AccountChildCounts { cards: number; images: number; reviews: nu
  * and their reminders among the reminders: they go with the tasks.
  * Since 0048 the days he talked with Claude in «گفت‌وگو» (AI-1A), counted in days as the contexts are — a day's thread
  * is one conversation, whatever its length.
+ * Never SIG-C's weekly runs or its reconciliations (0056): the journal's readings of MetaTrader's bars beside a card
+ * already counted, written by the weekly pass, not by him — they go with the account by cascade.
  */
 export function countAccountChildren(db: Db, id: string): AccountChildCounts {
   const counts: unknown = db

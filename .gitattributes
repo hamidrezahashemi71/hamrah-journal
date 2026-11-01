@@ -19,3 +19,7 @@
 # BRK-1's oracle (D-873): `reference_breakout.py`, its cases and its output, each pinned by its sha256 in
 # `shared/breakout/snapshot.fixture.test.ts` — never converted.
 /shared/breakout/fixtures/** -text
+
+# SIG-C's oracle (D-886): his Aug–Sep export and `pyramid_run.py`'s own outputs, each pinned by its sha256 in
+# `shared/edge-health/fixture.test.ts` — never converted.
+/shared/edge-health/fixtures/*.csv -text

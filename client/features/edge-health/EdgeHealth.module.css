@@ -1,0 +1,26 @@
+/* SIG-C's lines: calm, read by scanning (UI_DESIGN_SYSTEM §9 S5) — the tokens of the header's and the card's other notes. */
+.lines {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.lines p {
+  margin: 0;
+}
+
+/* Under 8 trend days the sample is small: the whole line recedes (the brief's «نمونه کم», greyed). */
+.few {
+  color: var(--text-faint);
+}
+
+.line {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}

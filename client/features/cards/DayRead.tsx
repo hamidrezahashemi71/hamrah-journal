@@ -16,6 +16,8 @@ import { NO_STAMPS, TradeStampsContext, type TradeStampsByCard } from './kinds/t
 import { DayCardsContext } from './dayCards.ts'
 import { BreakoutsContext, byCard } from '../breakouts/breakouts.ts'
 import type { BreakoutSnapshot } from '../../../shared/schemas/breakout.ts'
+import { byTrade, ReconciliationsContext } from '../edge-health/reconciliations.ts'
+import type { SignalReconciliation } from '../../../shared/schemas/edge-health.ts'
 import { NO_SETTLEMENTS, SettlementsContext, type Settlements } from './settlements/settlements.ts'
 
 const NO_CARDS: readonly Card[] = []
@@ -39,6 +41,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
     readonly cards: readonly Card[]; readonly settlements: Settlements; readonly mistake_proposals: readonly MistakeProposal[]
     readonly exit_slippage?: ExitSlippages; readonly closed_parts?: ClosedParts; readonly level_moves?: LevelMovesByPosition
     readonly trade_stamps?: TradeStampsByCard; readonly breakouts?: readonly BreakoutSnapshot[]
+    readonly reconciliations?: readonly SignalReconciliation[]
   } | null | undefined
   planLinks: { readonly proposals: readonly PlanProposal[] | null; readonly openPlans: readonly Card[] | null; readonly onLinked: () => void }
   /** `members` is null until they are read; `suggested` is the plan a new one made from the calculator is offered. */
@@ -46,6 +49,7 @@ export function DayRead({ day, planLinks, scenarios, children }: {
   children: ReactNode
 }) {
   const breakouts = useMemo(() => byCard(day?.breakouts), [day?.breakouts])
+  const reconciliations = useMemo(() => byTrade(day?.reconciliations), [day?.reconciliations])
   return (
     <ScenariosContext value={{ members: scenarios.members ?? NO_GROUPS, suggested: scenarios.suggested }}>
     <SettlementsContext value={day?.settlements ?? NO_SETTLEMENTS}>
@@ -62,7 +66,10 @@ export function DayRead({ day, planLinks, scenarios, children }: {
                   {/* And each trade's entry stamps (GREEN-1), for the #trade card's line under its position. */}
                   <TradeStampsContext value={day?.trade_stamps ?? NO_STAMPS}>
                     {/* And each #plan's and #trade's breakout snapshot (BRK-1), for the card's one line. */}
-                    <BreakoutsContext value={breakouts}>{children}</BreakoutsContext>
+                    <BreakoutsContext value={breakouts}>
+                      {/* And each trade taken from a shadow signal, its backtest beside it (SIG-C), for the #trade's line. */}
+                      <ReconciliationsContext value={reconciliations}>{children}</ReconciliationsContext>
+                    </BreakoutsContext>
                   </TradeStampsContext>
                 </LevelMovesContext>
               </ClosedPartsContext>

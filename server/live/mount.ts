@@ -40,6 +40,8 @@ import { CHECKLIST_PATH, checklistRoutes } from '../http/terminal-checklist.ts'
 import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { SIGNALS_PATH, signalRoutes } from '../http/signal-routes.ts'
 import { createOutcomePass } from '../breakouts/outcome-pass.ts'
+import { EDGE_HEALTH_PATH, edgeHealthRoutes } from '../http/edge-health-routes.ts'
+import { createEdgeHealthPass } from '../edge-health/pass.ts'
 import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
 import { createSignalPass, watchedOf, type Watched } from '../signals/pass.ts'
@@ -136,11 +138,14 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const conditions = createConditionPass({ db, bars: ohlc, quotes, positions: () => live.openPositions(), newId })
   const breakouts = createBreakoutPass({ db, bars: ohlc, calendar, hostNowMs })
   const outcomes = createOutcomePass({ db, bars: ohlc, hostNowMs })
+  // SIG-C (D-888): the declared candidate's weekly run and the taken signals' reconciliation — silent, off in the simulator.
+  const edge = createEdgeHealthPass({ db, bars: ohlc, newId, sim: instance === 'SIM' })
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
   mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), [breakouts, outcomes, ...extraPasses].map((pass) => pass.changedAt()).reduce(laterOf, null)) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
+  app.route(EDGE_HEALTH_PATH, edgeHealthRoutes({ db }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
   // The day's context the sizing reads (CTX-1): mounted whether the loop runs or not — the calculator sizes by it too.
@@ -164,7 +169,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }, () => { outcomes.tick(new Date(), watchedOf(guardStatus())) }, () => { edge.tick(new Date(), watchedOf(guardStatus())) }, ...extraPasses.map((pass) => () => { pass.tick(new Date(), watchedOf(guardStatus())) })]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {

@@ -416,6 +416,20 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 > - **Still OUT**: any action on a trigger; alerts beyond the strip line; a label on screen; SIG-B; STATS-1's own
 >   comparison of R by label (it reads the export).
 
+> **SIG-C (the owner's brief and plan-mode rulings R1–R4 of 2026-11-02; D-886…D-890)**: edge health and the
+> live-vs-backtest reconciliation, weekly and silent. One migration, 0056, handed over. Scope-warden: approved with cuts.
+> - **IN**: once a week — broker Saturday from 01:00, Sunday, or a weekday before 09:30 when the weekend was missed — on
+>   the watched account, the declared candidate (`pyramid_run.py`'s `pyr_rr2.0_max2`, its parameters unchanged — R1) over
+>   the 60 broker days of MetaTrader's own bars before that Saturday (`/bars`, the recorder stores none), proved whole by
+>   a 61st: trend days, trades, ΣR with Σ net, max drawdown with its money, by hour. Missing or refused history: no row.
+> - **IN**: each SHADOW signal of the window his closed trade was taken from — matched by its MetaTrader entry inside the
+>   signal's own E1 window — stored with the backtest's fill and exit beside his, and the gap on the signal's 1R with
+>   its money at his volume.
+> - **IN**: «سلامت لبه 60 روز: …» (greyed «نمونه کم» under 8 trend days) and the last week's summed gap, in the header's
+>   last row, today only; the gap line on the #trade. No alert, no toast, no Telegram, nothing that changes a parameter.
+> - **Still OUT**: SIG-B and any alert; a parameter changed by the job (an owner's ruling with a new backtest folder);
+>   signal-list parity live vs backtest; an analytics view; a weekly page; edge health in the simulator.
+
 ### The advisory-only rule — the one home of this rule
 
 **The app advises. It never acts, and it never overrules him.** Two halves, both absolute:

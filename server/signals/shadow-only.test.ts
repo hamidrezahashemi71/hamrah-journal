@@ -31,6 +31,8 @@ const ENTRIES = [
   'server/ai/quality-input.ts', 'server/domain/ai/quality-pack.ts', 'server/domain/ai/quality-judge.ts',
   // BRK-1's pass and its definitions (D-872): a breakout snapshot is a record, never an alert, a weight or an order.
   ...sourcesOf('server/breakouts'), ...sourcesOf('shared/breakout'),
+  // SIG-C's weekly pass, its route and the walk (D-888): a run and a reconciliation are records — silent, never an alert.
+  ...sourcesOf('server/edge-health'), 'server/http/edge-health-routes.ts', ...sourcesOf('shared/edge-health'),
 ]
 
 const FORBIDDEN: readonly RegExp[] = [
@@ -72,11 +74,11 @@ describe('the shadow pass and the condition engine reach no alert and no order p
   })
 })
 
-describe('signals, context_proposals, plan_condition_events and ai_quality_labels are append-only', () => {
+describe('signals, context_proposals, plan_condition_events, ai_quality_labels, edge_health and signal_reconciliations are append-only', () => {
   /** Every way SQLite rewrites a row: UPDATE, DELETE, INSERT OR REPLACE, REPLACE INTO, and an upsert's DO UPDATE. */
   const REWRITES: readonly RegExp[] = [
-    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals|plan_condition_events|ai_quality_labels)\b/i,
-    /\bINTO\s+(?:signals|context_proposals|plan_condition_events|ai_quality_labels)\b[^;`]*?\bDO\s+UPDATE\b/i,
+    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals|plan_condition_events|ai_quality_labels|edge_health|signal_reconciliations)\b/i,
+    /\bINTO\s+(?:signals|context_proposals|plan_condition_events|ai_quality_labels|edge_health|signal_reconciliations)\b[^;`]*?\bDO\s+UPDATE\b/i,
   ]
   const rewrites = (source: string): boolean => REWRITES.some((pattern) => pattern.test(source))
 
@@ -90,6 +92,8 @@ describe('signals, context_proposals, plan_condition_events and ai_quality_label
     ['REPLACE INTO context_proposals (id) VALUES (?)'], ['INSERT INTO signals (id) VALUES (@id) ON CONFLICT (account_id, symbol, signal_time) DO UPDATE SET e1_scaled = 1'],
     ['DELETE FROM plan_condition_events WHERE card_id = ?'], ['UPDATE ai_quality_labels SET label = ?'],
     ['INSERT INTO plan_condition_events (id) VALUES (@id) ON CONFLICT (card_id, condition) DO UPDATE SET fired_time = 1'],
+    ['UPDATE edge_health SET sum_r_hundredths = ?'], ['DELETE FROM signal_reconciliations WHERE signal_id = ?'],
+    ['INSERT INTO edge_health (id) VALUES (@id) ON CONFLICT (account_id, symbol, period_to) DO UPDATE SET trades = 1'],
   ])('would see %s', (statement) => {
     expect(rewrites(`db.prepare(\`${statement}\`)`)).toBe(true)
   })
@@ -98,5 +102,7 @@ describe('signals, context_proposals, plan_condition_events and ai_quality_label
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/signals.ts'), 'utf8'))).toBe(false)
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/plan-condition-events.ts'), 'utf8'))).toBe(false)
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/ai-quality-labels.ts'), 'utf8'))).toBe(false)
+    expect(rewrites(readFileSync(join(ROOT, 'server/repository/edge-health.ts'), 'utf8'))).toBe(false)
+    expect(rewrites(readFileSync(join(ROOT, 'server/repository/signal-reconciliations.ts'), 'utf8'))).toBe(false)
   })
 })

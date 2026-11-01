@@ -23,6 +23,12 @@ export function getContextProposal(db: Db, accountId: string, brokerDay: string)
   return row === undefined ? null : rowOf(row)
 }
 
+/** The symbol of the account's newest proposal — the SP2L series SIG-A keeps (D-859), which SIG-C runs on. */
+export function latestProposalSymbol(db: Db, accountId: string): string | null {
+  const row = db.prepare('SELECT symbol FROM context_proposals WHERE account_id = ? ORDER BY broker_day DESC LIMIT 1').get(accountId) as { symbol: string } | undefined
+  return row?.symbol ?? null
+}
+
 /** Every proposal as a backup holds it, in the order written. */
 export function listAllContextProposals(db: Db): ContextProposalRow[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM context_proposals ORDER BY rowid`).all()

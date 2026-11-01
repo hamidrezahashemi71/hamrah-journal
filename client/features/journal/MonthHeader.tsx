@@ -21,6 +21,8 @@ import { HeaderCalls } from './HeaderCalls.tsx'
 import { changeTone, signedPercent } from './performance.ts'
 import type { NewsDay } from '../../../shared/news/news-days.ts'
 import { NewsPlan } from '../news-day/NewsPlan.tsx'
+import { EdgeHealthLine } from '../edge-health/EdgeHealthLine.tsx'
+import { localDay } from '../../../shared/time.ts'
 import { useTicking } from '../news-day/useTicking.ts'
 import { ChallengeLine } from '../prop-challenge/ChallengeLine.tsx'
 import { SessionsStrip } from '../sessions/SessionsStrip.tsx'
@@ -198,7 +200,11 @@ export function MonthHeader({ month, day, view, reconciliation, account, onSynce
         <ChallengeLine challenge={view.data?.challenge ?? null} hidden={shown ? null : HIDDEN} />
         {account !== null && <ReconcileBadge reconciliation={reconciliation} account={account} onSynced={onSynced} />}
       </div>
-      <div className={styles.newsRow}><NewsPlan day={news} /></div>
+      <div className={styles.newsRow}>
+        <NewsPlan day={news} />
+        {/* SIG-C (D-889): the declared candidate's newest week, today only — the last row, so nothing above it moves. */}
+        {account !== null && day === localDay() && <EdgeHealthLine accountId={account.id} />}
+      </div>
       </div>{strip}</DayStatus>
     </header>
   )

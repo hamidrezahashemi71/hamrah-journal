@@ -1,0 +1,89 @@
+import fs from 'node:fs'
+import path from 'node:path'
+
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+
+import { BackupSchema } from '../../shared/schemas/backup.ts'
+import { SignalSchema } from '../../shared/schemas/signal.ts'
+import { createAccount } from '../repository/accounts.ts'
+import { createCard } from '../repository/cards.ts'
+import { addEdgeHealth, listAllEdgeHealth } from '../repository/edge-health.ts'
+import { addReconciliation, listAllReconciliations } from '../repository/signal-reconciliations.ts'
+import { addSignal } from '../repository/signals.ts'
+import { INSTANT, makeAccount, makeTradeCard } from '../test-support/fixtures.ts'
+import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
+import { takeBackup } from './export.ts'
+import { restoreBackup } from './restore.ts'
+
+/**
+ * **0056 across a backup and a restore** (SIG-C, D-886 … D-889): a week's run and a taken signal's reconciliation come
+ * back exactly — a run reads 60 days of MetaTrader's history that will not be there for ever; a file from before 0056
+ * restores with neither; a damaged file is refused before anything is touched.
+ */
+let temp: TempDb
+beforeEach(() => { temp = makeTempDb() })
+afterEach(() => { temp.cleanup() })
+
+const NOW = new Date('2026-11-07T02:00:00+03:30')
+const MINUTE = Date.UTC(2026, 9, 9, 10, 51) / 1000
+
+function journal() {
+  const accountId = createAccount(temp.db, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
+  const signal = SignalSchema.parse({
+    id: crypto.randomUUID(), account_id: accountId, symbol: 'XAUUSD', signal_time: MINUTE, broker_day: '2026-10-09', side: 'LONG',
+    e1_scaled: 439_412, sl_scaled: 438_941, tp_scaled: 440_354, atr_scaled: 300, price_scale: 100, broker_offset_minutes: 180,
+    context_in_force: 'UP', news_blocked: 0, status: 'SHADOW', detected_at: INSTANT,
+  })
+  addSignal(temp.db, signal)
+  const trade = createCard(temp.db, makeTradeCard(accountId), 'as-recorded')
+  addEdgeHealth(temp.db, {
+    id: crypto.randomUUID(), account_id: accountId, symbol: 'XAUUSD', period_from: '2026-08-05', period_to: '2026-10-30', days: 60, trend_days: 11,
+    trades: 1, sum_r_hundredths: 220, net_minor: 22_044, start_balance_minor: 1_000_000, max_dd_bp: 0, max_dd_minor: 0,
+    by_hour: [{ hour: 10, trades: 1, sum_r_hundredths: 220, net_minor: 22_044 }], price_scale: 100, computed_at: INSTANT,
+  })
+  addReconciliation(temp.db, {
+    signal_id: signal.id, account_id: accountId, trade_card_id: trade.id, price_scale: 100, bt_outcome: 'STOP',
+    bt_fill_time: MINUTE + 180, bt_fill_scaled: 439_412, bt_exit_time: MINUTE + 600, bt_exit_scaled: 438_941,
+    real_fill_time: MINUTE + 190, real_fill_scaled: 439_430, real_exit_time: MINUTE + 610, real_exit_scaled: 438_930,
+    volume_lots_hundredths: 2, real_r_hundredths: -106, bt_r_hundredths: -100, gap_r_hundredths: -6, real_net_minor: -1_013, bt_net_minor: -961, gap_minor: -52, reconciled_at: INSTANT,
+  })
+  const backUp = () => takeBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW).backup
+  const restore = (name: string) => restoreBackup(temp.db, temp.backupsRoot, temp.mediaRoot, NOW, name, 'WORK')
+  return { backUp, restore }
+}
+
+const rewrite = (directory: string, change: (file: Record<string, unknown>) => Record<string, unknown>): void => {
+  const file = path.join(directory, 'journal.json')
+  fs.writeFileSync(file, JSON.stringify(change(JSON.parse(fs.readFileSync(file, 'utf8')) as Record<string, unknown>)))
+}
+
+describe('0056 across a restore', () => {
+  it('comes back exactly', () => {
+    const { backUp, restore } = journal()
+    const before = { runs: listAllEdgeHealth(temp.db), reconciliations: listAllReconciliations(temp.db) }
+    expect([before.runs.length, before.reconciliations.length]).toEqual([1, 1])
+    const { name } = backUp()
+    restore(name)
+    expect({ runs: listAllEdgeHealth(temp.db), reconciliations: listAllReconciliations(temp.db) }).toEqual(before)
+  })
+
+  it('restores a file from before 0056 with neither list', () => {
+    const { backUp, restore } = journal()
+    const stored = backUp()
+    rewrite(stored.directory, (file) => Object.fromEntries(Object.entries(file).filter(([key]) => key !== 'edge_health' && key !== 'signal_reconciliations')))
+    restore(stored.name)
+    expect([listAllEdgeHealth(temp.db), listAllReconciliations(temp.db)]).toEqual([[], []])
+  })
+
+  it('refuses, before touching anything, a reconciliation of a signal or a trade the file does not hold, and a week twice', () => {
+    const { backUp } = journal()
+    const stored = backUp()
+    const file = JSON.parse(fs.readFileSync(path.join(stored.directory, 'journal.json'), 'utf8')) as Record<string, unknown>
+    expect(BackupSchema.safeParse(file).success).toBe(true)
+    expect(BackupSchema.safeParse({ ...file, signals: [] }).success).toBe(false)
+    const rows = file.signal_reconciliations as Record<string, unknown>[]
+    expect(BackupSchema.safeParse({ ...file, signal_reconciliations: rows.map((row) => ({ ...row, trade_card_id: crypto.randomUUID() })) }).success).toBe(false)
+    const runs = file.edge_health as Record<string, unknown>[]
+    expect(BackupSchema.safeParse({ ...file, edge_health: [...runs, ...runs.map((run) => ({ ...run, id: crypto.randomUUID() }))] }).success).toBe(false)
+  })
+})

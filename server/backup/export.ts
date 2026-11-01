@@ -40,6 +40,8 @@ import { listAllQualityLabels } from '../repository/ai-quality-labels.ts'
 import { listAllBreakoutSnapshots } from '../repository/breakout-snapshots.ts'
 import { listAllMechanicalPlays } from '../repository/mechanical-plays.ts'
 import { listAllSimPlayers } from '../repository/sim-players.ts'
+import { listAllEdgeHealth } from '../repository/edge-health.ts'
+import { listAllReconciliations } from '../repository/signal-reconciliations.ts'
 import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
  * Taking a backup.
@@ -115,6 +117,7 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     plan_condition_events: listAllPlanConditionEvents(db), // 0053
     ai_quality_labels: listAllQualityLabels(db), breakout_snapshots: listAllBreakoutSnapshots(db), // 0053, 0054
     sim_players: listAllSimPlayers(db), mechanical_plays: listAllMechanicalPlays(db), // 0055 — the simulator's mechanical player
+    edge_health: listAllEdgeHealth(db), signal_reconciliations: listAllReconciliations(db), // 0056 — SIG-C
     executor_orders: listAllExecutorOrders(db), // 0044
     plan_sweeps: listAllPlanSweeps(db),
   })

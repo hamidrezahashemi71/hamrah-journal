@@ -27,6 +27,12 @@ export function listSignalsOfDay(db: Db, accountId: string, brokerDay: string): 
   return rows.map(rowOf)
 }
 
+/** One symbol's signals of broker days `[from, to]`, in the order the minutes came — SIG-C's window. */
+export function listSignalsOfDays(db: Db, accountId: string, symbol: string, from: string, to: string): Signal[] {
+  const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM signals WHERE account_id = ? AND symbol = ? AND broker_day BETWEEN ? AND ? ORDER BY signal_time`).all(accountId, symbol, from, to)
+  return rows.map(rowOf)
+}
+
 /** Every signal as a backup holds it, in the order written — one order for one journal. */
 export function listAllSignals(db: Db): Signal[] {
   const rows: unknown[] = db.prepare(`SELECT ${COLUMNS} FROM signals ORDER BY rowid`).all()

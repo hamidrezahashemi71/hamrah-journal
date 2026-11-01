@@ -23,6 +23,7 @@ import { putBackAiThreads } from './restore-ai-threads.ts'
 import { putBackSigaEngineRows } from './restore-siga-engine.ts'
 import { putBackBreakouts } from './restore-breakouts.ts'
 import { putBackSim4Rows } from './restore-sim4.ts'
+import { putBackSigcRows } from './restore-sigc.ts'
 import { linkedCardsLast } from './restore-order.ts'
 import { BackupRefused } from './refusal.ts'
 import { refuseOtherInstance } from './restore-instance.ts'
@@ -219,6 +220,7 @@ function restoreStoredBackup(db: Db, stored: StoredBackup, backupsRoot: string, 
       putBackSigaEngineRows(db, journal) // what plans' rules met, and the labels — after their cards, signals and answers (0053)
       putBackBreakouts(db, journal) // each card's breakout snapshot, after the cards it is about and links (0054)
       putBackSim4Rows(db, journal) // the mechanical player's twins and plays, after their accounts and plans (0055)
+      putBackSigcRows(db, journal) // SIG-C's weekly runs and reconciliations, after their accounts, trades and signals (0056)
       // The backup's measurements, then the journal's own for every account restored; one key is never written twice.
       const restoredAccounts = new Set(journal.accounts.map((account) => account.id))
       for (const row of journal.broker_clock_offsets ?? []) putBackOffset(db, row)

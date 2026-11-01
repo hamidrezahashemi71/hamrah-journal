@@ -11,6 +11,7 @@ import { PyramidLine } from './pyramid/PyramidFields.tsx'
 import { ReviewLine } from './review/ReviewLine.tsx'
 import { StampLine } from './stamps/StampLine.tsx'
 import { BreakoutLine } from '../../../breakouts/BreakoutLine.tsx'
+import { TradeGapLine } from '../../../edge-health/TradeGapLine.tsx'
 import { StopLines } from './stops/StopLines.tsx'
 import styles from '../shared.module.css'
 
@@ -49,6 +50,8 @@ export function TradeView({ card, definition, actions, dateNote, media, fold, ma
       <StampLine cardId={card.id} />
       {/* The breakout snapshot of its entry (BRK-1, D-873) — one read-only line. */}
       <BreakoutLine cardId={card.id} />
+      {/* Taken from a shadow signal: the backtest's walk of that signal beside it, and the gap (SIG-C, D-889). */}
+      <TradeGapLine cardId={card.id} currency={currency} />
       {/* Who saw the stop set, and the two stops never used for risk (23C-2, Addendum A). */}
       <StopLines card={card} instruments={instruments} />
       {/* Which leg of a pyramid it is, when it is an add (5L-B2) — the sync's proposal, his to correct in the form. */}

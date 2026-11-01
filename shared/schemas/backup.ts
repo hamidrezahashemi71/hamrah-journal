@@ -32,6 +32,7 @@ import { AI_THREAD_BACKUP_SHAPE, aiThreadIssues } from './backup-ai-threads.ts'
 import { SIGNALS_BACKUP_SHAPE, signalIssues } from './backup-signals.ts'
 import { SIGA_ENGINE_BACKUP_SHAPE, sigaEngineIssues } from './backup-siga-engine.ts'
 import { SIM4_BACKUP_SHAPE, sim4Issues } from './backup-sim4.ts'
+import { SIGC_BACKUP_SHAPE, sigcIssues } from './backup-sigc.ts'
 import { BRK1_BACKUP_SHAPE, breakoutIssues } from './backup-brk1.ts'
 import { cardLinkIssues } from './backup-card-links.ts'
 import { hygieneIssues } from './backup-hygiene.ts'
@@ -157,6 +158,7 @@ const BackupShapeSchema = z.strictObject({
   ...SIGA_ENGINE_BACKUP_SHAPE, // what plans' rules met, and the blind quality labels (0053) — `backup-siga-engine.ts`
   ...BRK1_BACKUP_SHAPE, // each #plan's and #trade's breakout snapshot (0054) — `backup-brk1.ts`
   ...SIM4_BACKUP_SHAPE, // the simulator's mechanical player: its twins and its plays (0055) — `backup-sim4.ts`
+  ...SIGC_BACKUP_SHAPE, // SIG-C's weekly runs and the taken signals' reconciliations (0056) — `backup-sigc.ts`
 })
 
 /**
@@ -200,6 +202,7 @@ export const BackupSchema = BackupShapeSchema.superRefine((backup, ctx) => {
   for (const issue of sigaEngineIssues(backup, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0053
   for (const issue of breakoutIssues(backup, new Map(backup.cards.map((card) => [card.id, card])))) ctx.addIssue({ code: 'custom', ...issue }) // 0054
   for (const issue of sim4Issues(backup, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0055
+  for (const issue of sigcIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0056
   for (const issue of executorIssues(backup, accountIds, new Map(backup.cards.map((card) => [card.id, card.account_id])))) ctx.addIssue({ code: 'custom', ...issue }) // 0044
   for (const issue of closureIssues(backup.plan_closures ?? [], backup.cards)) ctx.addIssue({ code: 'custom', ...issue })
   for (const issue of scenarioIssues(backup.cards)) ctx.addIssue({ code: 'custom', ...issue }) // a plan's analysis and its group (0030)

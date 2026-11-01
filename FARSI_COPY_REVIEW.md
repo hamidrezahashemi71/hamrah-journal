@@ -4066,3 +4066,38 @@ no edit, no delete, no star, no tags (P5)
   has. `MECHANICAL_NAME` is now «مکانیکی» (`twin.ts`), and `routes.integration.test.ts` pins the name the first
   switch-on writes (red against the English one first). A twin made before this keeps its stored name — the name is
   written once, and the twin's own form refuses an edit (D-882, D-885).
+
+## 107. SIG-C — edge health in the header, the execution gap of a taken signal (SIG-C, D-886 … D-890) — **PROPOSED, for the owner's ruling**
+
+His brief (2026-11-02) gives the header line in his own words — «سلامت لبه ۶۰ روز: +9.8R · ۱۱ روز ترند · افت ۵.۱٪», greyed
+«نمونه کم» when there are fewer than 8 trend days — and asks for "the gap in R per trade and summed per week". The line is
+his; it is written here in the journal's figures: Latin digits (UX rule 5 — `no-locale-digits.test.ts` refuses «۶۰»),
+R and % to two places as every other R and percentage in the journal (`signedR`, `formatPct`), a real minus. Every
+other Farsi word below is proposed. Nothing here is a control or an alert: three calm read-only lines (§9 S5). The header
+lines show on today's tab only, under the news, once the weekly pass has run; nothing before the first run.
+
+**The header** — the last row of «وضعیت روز» (`client/features/edge-health/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `health` | the newest week's run: window days, ΣR, trend days, max drawdown | Edge health, 60 days: +9.80R · 11 trend days · drawdown 5.10% | سلامت لبه 60 روز: +9.80R · 11 روز ترند · افت 5.10% — *his, 2026-11-02 (Latin digits, two places)* |
+| `few` | after it, the whole line greyed, under 8 trend days | small sample | نمونه کم — *his, 2026-11-02* |
+| `week` | under it, when the run's last week holds a taken signal: the summed gap, money first (R5) | Execution gap, last week: −42.00 USD · −0.35R · 2 trades | فاصلهٔ اجرا، هفتهٔ گذشته: −42.00 USD · −0.35R · 2 معامله — *proposed* |
+
+**On a #trade taken from a shadow signal** — one line under its breakout line
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `trade` | the backtest's walk of the same signal: its fill (E1) and leg-1 exit, its outcome, and the gap | Backtest: entry 4129.19 · exit 4122.47 (target) — gap −0.12R · −12.00 USD | بک‌تست: ورود 4129.19 · خروج 4122.47 (هدف) — فاصله −0.12R · −12.00 USD — *proposed* |
+| `tradeUnfilled` | the backtest's limit never filled within its six bars: the whole of his R is the gap | Backtest: not filled — gap +0.96R · +102.00 USD | بک‌تست: پر نشد — فاصله +0.96R · +102.00 USD — *proposed* |
+| `outcome.TARGET` · `STOP` · `BE` · `TIME` | the backtest's leg-1 outcome, in brackets | target · stop · breakeven · day end | هدف · استاپ · سربه‌سر · پایان روز — *proposed* |
+
+**Questions for the owner**
+- Q1: the brief's «+9.8R» and «۵.۱٪» are written «+9.80R» and «5.10%» — Latin, two places, as every R and percentage in the
+  journal. Keep, or one place for this line alone?
+- Q2: «فاصلهٔ اجرا، هفتهٔ گذشته» for the week's summed gap (his trades against the backtest's walk of the same signals) —
+  or your own word for the execution cost?
+- Q3: «بک‌تست:» as the #trade line's lead word, and «هدف · استاپ · سربه‌سر · پایان روز» for the backtest's outcome — or
+  others?
+- Q4: «افت» is the reference's own max drawdown: close-to-close over the days with a trade, the peak taken from the first
+  such day's close (`pyramid_run.py`'s `mdd`, ported as it is — D-886). Keep the word, or «حداکثر افت»?

@@ -148,6 +148,11 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_sim_players_2: 'sim_players.of_account_id — one twin per account, the twin loop',
   sqlite_autoindex_mechanical_plays_1: 'mechanical_plays.id — the play loop, one id once',
   sqlite_autoindex_mechanical_plays_2: 'one play per (twin, signal, side) — the play loop',
+  // 0056 (SIG-C). Both tables are in `journal.json`, pre-flighted by `sigcIssues` (backup-sigc.ts).
+  sqlite_autoindex_edge_health_1: 'edge_health.id — the run loop, one id once',
+  sqlite_autoindex_edge_health_2: 'one run per (account, symbol, period_to) — the run loop',
+  sqlite_autoindex_signal_reconciliations_1: 'signal_reconciliations.signal_id — one per signal, the reconciliation loop',
+  sqlite_autoindex_signal_reconciliations_2: 'signal_reconciliations.trade_card_id — one per trade, the reconciliation loop',
 }
 
 function uniqueIndexes(): string[] {

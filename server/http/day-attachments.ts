@@ -19,6 +19,7 @@ import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
 import { listOrdersOfPlans } from '../repository/executor-orders.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
+import { reconciliationsOfTrades } from '../repository/signal-reconciliations.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
@@ -81,6 +82,8 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     plan_conditions: listPlanConditionsOfPlans(db, ids),
     // BRK-1: each card's breakout snapshot, and the analysis link the journal made — one calm line each (D-873).
     breakouts: breakoutsOfCards(db, ids),
+    // SIG-C: each of the day's trades taken from a shadow signal, its backtest beside it — the #trade's one line (D-889).
+    reconciliations: [...reconciliationsOfTrades(db, ids).values()],
     // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
     // from the scenario he wrote in the card itself; stored nowhere.
     plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards) }

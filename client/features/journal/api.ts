@@ -13,6 +13,7 @@ import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import type { Challenge } from '../../../shared/prop-challenge/challenge.ts'
 import type { BreakoutSnapshot } from '../../../shared/schemas/breakout.ts'
+import type { SignalReconciliation } from '../../../shared/schemas/edge-health.ts'
 import type { Tag } from '../../../shared/schemas/tag.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
 import { api } from '../../app/rpc.ts'
@@ -97,6 +98,8 @@ export interface DayView {
   plan_conditions?: PlanConditionEvent[]
   /** Each #plan's and #trade's breakout snapshot (BRK-1, D-873); absent from an older server. */
   breakouts?: BreakoutSnapshot[]
+  /** Each of the day's trades taken from a shadow signal, its backtest beside it (SIG-C, D-889); absent from an older server. */
+  reconciliations?: SignalReconciliation[]
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

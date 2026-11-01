@@ -63,6 +63,7 @@ describe('migrations', () => {
       'day_review_snapshots', // 0031
       'day_reviews', // 0031
       'deleted_card_tickets', // 0022
+      'edge_health', // 0056
       'executor_orders', // 0044
       'instrument_confirmation_history', // 0015
       'instruments',
@@ -80,6 +81,7 @@ describe('migrations', () => {
       'session_notes', // 0039
       'setup_checklist_items', // 0029
       'setups', // 0029
+      'signal_reconciliations', // 0056
       'signals', // 0052
       'sim_players', // 0055
       'tags', // 0036
@@ -145,6 +147,7 @@ describe('migrations', () => {
       'idx_pyramid_legs_day', // 0021
       'idx_reminders_due', // 0035
       'idx_setups_name_version', // 0029
+      'idx_signal_reconciliations_account', // 0056
       'idx_signals_day', // 0052
       'idx_wait_tasks_order', // 0047
       'uq_card_revisions_card_seq', // 0037
