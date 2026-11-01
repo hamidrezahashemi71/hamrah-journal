@@ -1,0 +1,12 @@
+case,source,level,touches,compression,overlap,approach,body,size,room,session,atr
+plan-long-at-a-swing-high,PLAN_ENTRY,4143885,6,10529,6017,CHANNEL,-5628,8156,17,LONDON,4095
+trade-short-near-a-swing-low,SWING,4137915,9,10529,6017,NONE,5628,8156,1,LONDON,4095
+plan-short-ny-open,PLAN_ENTRY,4120385,15,10454,8389,CHANNEL,591,12433,15,NY_OPEN,5164
+trade-long-london-open,SWING,4193905,5,8459,6981,CHANNEL,6846,7640,100,LONDON_OPEN,3154
+plan-long-no-stop,PLAN_ENTRY,4142185,7,10130,4003,NONE,-2714,4640,,OTHER,1509
+trade-short-no-swing-near,NONE,,,10161,6035,CHANNEL,5195,9049,22,LONDON,3105
+plan-no-entry-monday,NONE,,,9450,428,SPIKE,6581,24141,,OTHER,1794
+plan-market-shut-saturday,PLAN_ENTRY,4150000,,,,,,,,LONDON,
+trade-at-a-bar-close,SWING,4152115,2,10529,6017,CHANNEL,-5628,8156,,LONDON,4095
+trade-one-second-before-it,SWING,4152115,2,10955,4231,CHANNEL,7455,10934,,LONDON,4134
+plan-read-through-the-minute-forming,PLAN_ENTRY,4153000,3,10529,6017,CHANNEL,-5628,8156,,LONDON,4095

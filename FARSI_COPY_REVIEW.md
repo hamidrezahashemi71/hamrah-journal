@@ -3940,3 +3940,47 @@ are Latin (UX rule 5). The blind quality call has no words of its own: it is nev
   tooltip that would have shown it on screen was cut by scope-warden. Keep his clock, or show the broker's?
   **Ruled 2026-11-01: his clock** — the same basis as «سیگنال‌های امروز (سایه)». The code already prints it so
   (`client/features/plan-conditions/lines.ts`, `conditionLine`); nothing changed but this record.
+
+## 104. BRK-1 — a breakout snapshot on every #plan and #trade, and the automatic #analysis link (BRK-1, D-867 … D-875) — **PROPOSED, for the owner's ruling**
+
+His words (the brief of 2026-10-28) are «بریک‌اوت: فشردگی 0.62 · ۳ تاچ · کانال · جا 2.4R · لندن · خبر 45 دقیقه» and
+«بریک‌اوت: نامعلوم». The rest are proposed. Figures are Latin (UX rule 5): the brief's «۳ تاچ» is written «3 تاچ»; the ratio
+and R are written to hundredths, as stored («جا 2.40R»). A part the journal could not derive is left out of the line —
+never shown as zero; a snapshot with no part at all reads «بریک‌اوت: نامعلوم»; a snapshot still being read (a minute or two
+after the save; a #trade he typed, until the sync fills MetaTrader's stamp) and a card from before BRK-1 show no line.
+
+**The breakout line** — one read-only line on a #plan's and a #trade's card, no control
+(`client/features/breakouts/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `lead` | the line's first word | Breakout: | بریک‌اوت: — *his* |
+| `unknown` | a snapshot the journal could derive nothing for | Breakout: unknown | بریک‌اوت: نامعلوم — *his* |
+| `compression` | mean range of the last 6 M5 bars ÷ ATR | compression 0.62 | فشردگی 0.62 — *his* |
+| `touches` | visits to the level's ± ¼ ATR band, last 120 M5 bars | 3 touches / 1 touch | 3 تاچ — *his* |
+| `approach.SPIKE` / `CHANNEL` / `NONE` | how price came to the level | spike / channel / no approach | اسپایک — *proposed* / کانال — *his* / بی‌رویکرد — *proposed* |
+| `room` | entry → the nearest opposing swing, in R of its stop | room 2.40R | جا 2.40R — *his* |
+| `session.*` | the broker-clock session of the moment | Asia · London open · London · New York open · New York · off-session | آسیا · شروع لندن · لندن (*his*) · شروع نیویورک · نیویورک · خارج از سشن — *proposed* |
+| `news.ahead` | the nearest release still ahead | news in 45 min | خبر 45 دقیقه دیگر — *proposed* (the brief's «خبر 45 دقیقه» does not say which way) |
+| `news.since` | the nearest release passed | 20 min after news | 20 دقیقه پس از خبر — *proposed* |
+| `news.now` | a release at the moment itself | news now | هم‌زمان با خبر — *proposed* |
+
+**The automatic #analysis link** — one line on a #plan while its link is still the one the journal made, with its
+one-press undo (no dialog, the brief's item 3)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `link.line` | the line, with the analysis's time on his clock | Linked automatically to the #analysis of 12:10 | پیوند خودکار به #analysis ساعت 12:10 — *proposed* (the brief's «خودکار») |
+| `link.undo` | the one press | Unlink | برداشتن — *proposed* |
+| `link.done` | the toast after it (S4) | The #analysis link was removed | پیوند #analysis برداشته شد — *proposed* |
+| `link.failed` | the toast when the save did not go through | The link was not removed — try again | پیوند برداشته نشد — دوباره امتحان کنید — *proposed* |
+
+**The #analysis symbol** (his ruling of 2026-11-01) — no new words: the #analysis form's selector is the plan form's own
+«نماد» with its «—» for "not known" (`RISK_WORDS.fields.symbol`) — while a scenario of his is open, the scenario's own «نماد»
+names it instead, so the form never shows two — and the card's history names the field «نماد». On the
+card the symbol stands beside the timeframe in the header («XAUUSD · M15»).
+
+**Questions for the owner**
+- Q1: «بی‌رویکرد» for NONE (price came at the level against the card, or not at all) — or another word?
+- Q2: the news part names its direction («… دقیقه دیگر» / «… دقیقه پس از خبر»); the brief's example did not. Keep the
+  direction, or the brief's bare «خبر 45 دقیقه»?

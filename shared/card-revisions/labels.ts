@@ -92,6 +92,7 @@ export const FIELD_LABELS: Readonly<Record<Exclude<TrackedField, 'body'> | typeo
   entry_type: { fa: 'نوع ورود', en: 'Entry type' }, // PROPOSED
   exit_why: { fa: 'دلیل خروج (من)', en: 'Exit reason (mine)' }, // PROPOSED
   grade: { fa: 'درجهٔ پلن', en: 'Plan grade' }, // §100, PROPOSED
+  analysis_symbol: { fa: 'نماد', en: 'Symbol' }, // §104, the #analysis form's own word
   [PLAN_CLOSURE_FIELD]: { fa: 'وضعیت پلن', en: 'Plan status' }, // PROPOSED
 }
 

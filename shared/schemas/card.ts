@@ -184,6 +184,8 @@ export const CardRowSchema = z.strictObject({
   /** PLAN-3 (0051): a #plan's or #trade's grade; what a built #plan was derived from, and its rules (`plan-rules.ts`). */
   ...GRADE_PAYLOAD,
   ...PLAN_BUILD_PAYLOAD,
+  /** BRK-1 (0054): the symbol an #analysis reads, when the journal can know it — his to change (D-871). */
+  analysis_symbol: SymbolSchema.nullable().default(null),
 
   /** Position within its day. Not constrained by the DB; non-negative by construction. */
   sort_index: z.int().nonnegative(),

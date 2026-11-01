@@ -8,10 +8,9 @@ import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { AiQualityLabelSchema } from '../../shared/schemas/ai-quality-label.ts'
 import { PlanConditionEventSchema } from '../../shared/schemas/plan-condition.ts'
 import { createAccount, deleteAccount, listAccounts } from '../repository/accounts.ts'
-import { BY_OWNER } from '../repository/card-revisions.ts'
-import { createCard } from '../repository/cards.ts'
 import { deleteCard, deleteCardPermanently } from '../repository/deleted-cards.ts'
 import { addPlanConditionEvent, listPlanConditionsOfDay } from '../repository/plan-condition-events.ts'
+import { insertCardBefore0054 } from '../test-support/cards-before-0026.ts'
 import { INSTANT, makeAccount, makeCardOfKind, POSITION, testId } from '../test-support/fixtures.ts'
 import { migrateDeliberately } from '../test-support/migrate.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
@@ -54,7 +53,7 @@ beforeEach(() => {
   journal = openDb(path.join(temp.dataRoot, 'at-0052.db'))
   expect(migrateDeliberately(journal, scratch)).toEqual(BEFORE)
   accountId = createAccount(journal, makeAccount({ name: 'FeneFX', mt5_account_number: 96_938 })).id
-  planId = createCard(journal, makeCardOfKind(accountId, CARD_KINDS.PLAN, { day: '2026-10-06', ...NO_POSITION }), BY_OWNER).id
+  planId = insertCardBefore0054(journal, makeCardOfKind(accountId, CARD_KINDS.PLAN, { day: '2026-10-06', ...NO_POSITION })).id
   signalId = testId('signal')
   insert('signals', {
     id: signalId, account_id: accountId, symbol: 'XAUUSD', signal_time: Date.UTC(2026, 9, 6, 12, 15) / 1000, broker_day: '2026-10-06', side: 'LONG',

@@ -141,6 +141,8 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_ai_quality_labels_1: 'ai_quality_labels.id — the label loop, one id once',
   sqlite_autoindex_ai_quality_labels_2: 'one label per signal — the label loop',
   sqlite_autoindex_ai_quality_labels_3: 'one label per plan — the label loop',
+  // 0054 (BRK-1). In `journal.json`, pre-flighted by `breakoutIssues` (backup-brk1.ts).
+  sqlite_autoindex_breakout_snapshots_1: 'breakout_snapshots.card_id — one snapshot per card, the snapshot loop',
 }
 
 function uniqueIndexes(): string[] {

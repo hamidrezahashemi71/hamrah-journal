@@ -1,4 +1,5 @@
 import { withoutScenarioBlock } from '../../shared/ai/scenario.ts'
+import { answerSymbolOf } from '../../shared/analysis-symbol.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import { sourceNamed, type AiSource } from '../../shared/schemas/ai-source.ts'
 import type { Card } from '../../shared/schemas/card.ts'
@@ -7,7 +8,8 @@ import { nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { createCardNow } from '../http/card-write-routes.ts'
 import { listAllAiSources } from '../repository/ai-sources.ts'
-import { getAiMessage, markAiMessageSaved } from '../repository/ai-threads.ts'
+import { answerToBuild, getAiMessage, markAiMessageSaved } from '../repository/ai-threads.ts'
+import { analysisSymbolFor } from '../repository/analysis-symbol.ts'
 
 /** 0029's seeded "Claude" — found by its id first, so a source he renamed is still the one (D-466's rule). */
 export const CLAUDE_SOURCE_ID = 'a15c0000-0000-4000-8000-000000000001'
@@ -36,6 +38,8 @@ export function saveAnswerAsAnalysis(db: Db, messageId: string, now: () => Date,
     const claude = claudeSourceOf(db)
     if (claude === undefined) return { ok: false, refused: 'NO_SOURCE' }
 
+    // Its symbol, filled as every #analysis's is (BRK-1, D-871): the answer's own, its question read with it.
+    const asked = answerToBuild(db, message.account_id, message.id)
     const input = CreateCardInputSchema.parse({
       account_id: message.account_id,
       kind: CARD_KINDS.ANALYSIS.id,
@@ -44,6 +48,7 @@ export function saveAnswerAsAnalysis(db: Db, messageId: string, now: () => Date,
       timeframe: null,
       author: 'AI',
       author_source_id: claude.id,
+      analysis_symbol: analysisSymbolFor(db, message.account_id, message.broker_day, asked === null ? null : answerSymbolOf(asked.answer, asked.question)),
     })
     const card = createCardNow(db, input, nowIsoWithOffset(now()), now, newId)
     markAiMessageSaved(db, message.id, card.id)

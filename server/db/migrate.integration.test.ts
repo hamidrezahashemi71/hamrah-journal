@@ -50,6 +50,7 @@ describe('migrations', () => {
       'ai_threads', // 0048
       'alert_events', // 0018
       'alert_pushes', // 0019
+      'breakout_snapshots', // 0054
       'broker_clock_offsets', // 0015
       'card_images',
       'card_revisions', // 0037
@@ -116,6 +117,7 @@ describe('migrations', () => {
       'idx_ai_messages_saved_card', // 0048
       'idx_ai_quality_labels_day', // 0053
       'idx_alert_events_day', // 0018
+      'idx_breakout_snapshots_pending', // 0054
       'idx_card_tags_tag', // 0036
       'idx_cards_account_day',
       'idx_cards_analysis', // 0030

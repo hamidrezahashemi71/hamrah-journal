@@ -23,7 +23,11 @@ const MINUTE_S = 60
 /** A broker stamp (`2026-10-20T15:21:40`, no offset) as broker seconds — the wall clock read as if it were UTC. */
 const brokerUnixOf = (stamp: string): number => Date.parse(`${stamp}Z`) / SECOND_MS
 
-function brokerUnix(card: Pick<Card, 'occurred_at' | 'mt5_broker_time'>, offsets: readonly Measurement[]): number | null {
+/**
+ * **A card's moment as broker seconds** — its broker stamp when a sync wrote one, else its instant placed by the offset of
+ * its own broker date; null with no offset at all. Also BRK-1's moment (D-872).
+ */
+export function brokerSecondsOf(card: Pick<Card, 'occurred_at' | 'mt5_broker_time'>, offsets: readonly Measurement[]): number | null {
   if (card.mt5_broker_time !== null) return brokerUnixOf(card.mt5_broker_time)
   const [first, ...rest] = offsets
   if (first === undefined) return null
@@ -35,7 +39,7 @@ function brokerUnix(card: Pick<Card, 'occurred_at' | 'mt5_broker_time'>, offsets
 
 export function brokerWall(card: Pick<Card, 'occurred_at' | 'mt5_broker_time'>, offsets: readonly Measurement[]): BrokerWall {
   const instantMs = Date.parse(card.occurred_at)
-  const unix = brokerUnix(card, offsets)
+  const unix = brokerSecondsOf(card, offsets)
   if (unix === null) return { instantMs, brokerDay: null, minuteOfDay: null }
   // Whole minutes of the wall clock: 15:21:40 is minute 921, as his terminal's clock reads it.
   const minuteOfDay = Math.floor((((unix % 86_400) + 86_400) % 86_400) / MINUTE_S)

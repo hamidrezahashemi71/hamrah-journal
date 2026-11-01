@@ -15,3 +15,7 @@
 # The condition engine's oracle (SIG-A engine, D-860): `reference_triggers.py`'s output, pinned by its sha256 in
 # `shared/plan-conditions/fixture.test.ts` — never converted.
 /shared/plan-conditions/fixtures/*.csv -text
+
+# BRK-1's oracle (D-873): `reference_breakout.py`, its cases and its output, each pinned by its sha256 in
+# `shared/breakout/snapshot.fixture.test.ts` — never converted.
+/shared/breakout/fixtures/** -text

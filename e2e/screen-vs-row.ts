@@ -172,7 +172,8 @@ const COPY_ORIGIN_NOT_SHOWN: Record<string, string> = {
 }
 
 export const SHOWN: Record<CardKindId, readonly Shown[]> = {
-  ANALYSIS: [asIs('Entry', 'body'), asIs('Timeframe', 'timeframe'), ...AUTHOR],
+  // The symbol it reads (BRK-1, 0054) — prefilled from the day, his to change, the plan form's own field and word.
+  ANALYSIS: [asIs('Entry', 'body'), asIs('Timeframe', 'timeframe'), asIs('Symbol', 'analysis_symbol'), ...AUTHOR],
   PLAN: [
     ...POSITION,
     // The win rate the plan needs, from the R:R as printed (14, D-203). A plan's read-out only; a trade has none.

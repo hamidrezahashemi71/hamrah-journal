@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { ROOT } from '../source-files.ts'
 
-import { CALENDAR_HEADER, CALENDAR_HEADER_V1, NEWS_WEIGHT_WINDOW_MINUTES, activeCurrencies, calendarFileOf, currenciesOf, parseCalendar } from './calendar.ts'
+import { CALENDAR_HEADER, CALENDAR_HEADER_V1, NEWS_WEIGHT_WINDOW_MINUTES, activeCurrencies, calendarFileOf, currenciesOf, minutesFromNearestRelease, parseCalendar } from './calendar.ts'
 
 const file = (...lines: string[]): string => `${[`${CALENDAR_HEADER},1792000000,${String(FROM)},${String(TO)}`, ...lines].join('\r\n')}\r\n`
 /** Recorder 1.40's range: 35 days back, 7 ahead of the time it wrote. */
@@ -105,5 +105,33 @@ describe('activeCurrencies', () => {
   })
   it('leaves out a release a minute outside either edge', () => {
     expect(activeCurrencies([at(-31, 'USD'), at(31, 'EUR')], NOW, NEWS_WEIGHT_WINDOW_MINUTES)).toEqual([])
+  })
+})
+
+describe('minutesFromNearestRelease (BRK-1, D-868)', () => {
+  const NOW = 1_760_000_000
+  const event = (minutes: number, currency = 'USD') => ({ value_id: '1', event_id: '1', at_unix: NOW + minutes * 60, currency, code: 'x', name: 'x' })
+  const covering = (events: ReturnType<typeof event>[], from = NOW - 86_400, to = NOW + 86_400) => ({ from_unix: from, to_unix: to, events })
+
+  it("is − while the release is ahead and + once it has passed, the nearest of the symbol's currencies", () => {
+    expect(minutesFromNearestRelease(covering([event(45), event(-90), event(5, 'JPY')]), ['USD'], NOW)).toBe(-45)
+    expect(minutesFromNearestRelease(covering([event(-20), event(90)]), ['USD'], NOW)).toBe(20)
+  })
+
+  it('takes the one ahead of two as near, and truncates seconds toward zero', () => {
+    expect(minutesFromNearestRelease(covering([event(-30), event(30)]), ['USD'], NOW)).toBe(-30)
+    expect(minutesFromNearestRelease(covering([{ ...event(0), at_unix: NOW + 59 }]), ['USD'], NOW)).toBe(0)
+    expect(minutesFromNearestRelease(covering([{ ...event(0), at_unix: NOW - 119 }]), ['USD'], NOW)).toBe(1)
+  })
+
+  it("moves by 5 when the moment moves by one M5 bar (R4's shift)", () => {
+    expect(minutesFromNearestRelease(covering([event(45)]), ['USD'], NOW + 300)).toBe(-40)
+  })
+
+  it('is null with no currency, no release of it, or a span the file does not cover around the moment', () => {
+    expect(minutesFromNearestRelease(covering([event(45)]), [], NOW)).toBeNull()
+    expect(minutesFromNearestRelease(covering([event(45, 'EUR')]), ['USD'], NOW)).toBeNull()
+    expect(minutesFromNearestRelease(covering([event(45)], NOW - 44 * 60), ['USD'], NOW)).toBeNull()
+    expect(minutesFromNearestRelease(covering([event(45)], NOW - 45 * 60), ['USD'], NOW)).toBe(-45)
   })
 })

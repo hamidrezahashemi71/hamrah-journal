@@ -1,3 +1,5 @@
+import type { BreakoutSession } from '../schemas/breakout.ts'
+
 /**
  * **The session a trade was taken in, by the broker's own wall clock** (GREEN-1, D-654) — the owner's four labels, and
  * the minutes left to New York's open. Pure: the minute of the broker's day is an argument.
@@ -29,4 +31,22 @@ export function brokerSessionAt(minuteOfDay: number): BrokerSessionId | null {
 export function minutesToNyOpen(minuteOfDay: number): number | null {
   const left = NY_OPEN_MIN - minuteOfDay
   return left > 0 && left <= NY_OPEN_WINDOW_MIN ? left : null
+}
+
+/** A session's first hour is its open, for BRK-1's six names. */
+export const SESSION_OPEN_MIN = 60
+
+/**
+ * **BRK-1's session of a moment** (D-868): the four windows above, London's and New York's first hour split off as their
+ * open — 10:00–11:00 `LONDON_OPEN`, 16:30–17:30 `NY_OPEN` (the overlap begins with New York's open, and its rest and
+ * New York's own hours are `NY`) — and 00:00–03:00, in no window, `OTHER`. Never a second set of hours.
+ */
+export function breakoutSessionAt(minuteOfDay: number): BreakoutSession {
+  const session = brokerSessionAt(minuteOfDay)
+  const window = BROKER_SESSIONS.find((each) => each.id === session)
+  const opening = window !== undefined && minuteOfDay < window.fromMin + SESSION_OPEN_MIN
+  if (session === 'asia') return 'ASIA'
+  if (session === 'london') return opening ? 'LONDON_OPEN' : 'LONDON'
+  if (session === 'overlap') return opening ? 'NY_OPEN' : 'NY'
+  return session === 'new_york' ? 'NY' : 'OTHER'
 }

@@ -30,6 +30,7 @@ const EXEMPT: Readonly<Record<string, string>> = {
   'server/repository/scenario-groups.ts': 'the either/or pairing (`scenario_group_id`) — not a line of the history, by the write-path table',
   'server/repository/card-build.ts': 'clears a built plan’s derivation inside `updateCard`’s own write, whose revision records the side or symbol change; the derivation is not watched (PLAN-3)',
   'server/test-support/cards-before-0026.ts': 'test support: rows written raw into an older schema, which has no history table',
+  'server/db/post-steps.ts': '0054’s backfill: a column the migration adds, filled once with the symbol of the answer the journal already held — not an edit of his (D-871)',
 }
 
 function sqlStrings(source: ts.SourceFile): string[] {

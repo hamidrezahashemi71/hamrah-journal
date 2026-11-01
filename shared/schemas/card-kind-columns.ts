@@ -44,4 +44,5 @@ export const KIND_CONDITIONAL_COLUMNS = [
   ...EXIT_FACT_COLUMNS, ...AUTHORSHIP_COLUMNS, ...EXCURSION_COLUMNS,
   'entry_type', 'exit_why', ...MISSED_COLUMNS, // 0043
   'grade', ...PLAN_BUILD_COLUMNS, // 0051
+  'analysis_symbol', // 0054
 ] as const

@@ -1,0 +1,78 @@
+import { createElement, type ReactNode } from 'react'
+import { renderToStaticMarkup } from 'react-dom/server'
+import { describe, expect, it } from 'vitest'
+
+import { NO_FIGURES, type BreakoutSnapshot } from '../../../shared/schemas/breakout.ts'
+import type { Card } from '../../../shared/schemas/card.ts'
+import { LanguageContext, wordsFor } from '../../app/locale/useWords.ts'
+import { DayCardsContext } from '../cards/dayCards.ts'
+import { clockTime } from '../cards/time.ts'
+import { AutoLinkLine } from './AutoLinkLine.tsx'
+import { BreakoutLine } from './BreakoutLine.tsx'
+import { BreakoutsContext, byCard } from './breakouts.ts'
+import { breakoutLine } from './line.ts'
+import { BREAKOUT_WORDS } from './locale/index.ts'
+
+/**
+ * **A breakout snapshot as he reads it** (BRK-1, D-873): the brief's one line — the parts it can say, in its order, a part
+ * it cannot left out and never a zero — «نامعلوم» when it can say none, nothing at all while pending; no control on it.
+ * And the automatic link's line, only while the link is still the journal's own.
+ */
+const fa = wordsFor(BREAKOUT_WORDS, 'fa')
+const en = wordsFor(BREAKOUT_WORDS, 'en')
+const PLAN = 'p1a2b3c4-0000-4000-8000-000000000001'
+const ANALYSIS = 'a1a2b3c4-0000-4000-8000-000000000001'
+const FULL: BreakoutSnapshot = {
+  card_id: PLAN, account_id: '2f1a8e0e-a0d6-4ac3-b644-9d4e072fb803', as_of: '2026-11-01T12:00:00+03:30', price_scale: 1000, auto_analysis_card_id: ANALYSIS,
+  ...NO_FIGURES, brk_level_scaled: 4_143_885, brk_level_source: 'PLAN_ENTRY', brk_touch_count: 3, brk_compression_bp: 6299, brk_overlap_bp: 4000, brk_approach: 'CHANNEL',
+  brk_bar_body_bp: 6000, brk_bar_size_bp: 9000, brk_room_r_hundredths: 240, brk_session: 'LONDON', brk_news_minutes: -45, brk_atr_scaled: 4095,
+  brk_computed_at: '2026-11-01T12:00:05+03:30', brk_outcome: null, brk_outcome_at: null, brk_mfe_r_hundredths: null, brk_atr_at_stamp_scaled: null,
+}
+const snapshot = (over: Partial<BreakoutSnapshot>): BreakoutSnapshot => ({ ...FULL, ...over })
+
+describe('the line', () => {
+  it('says the brief\'s parts in its order, Latin figures, the ratio truncated as stored', () => {
+    expect(breakoutLine(FULL, fa)).toBe('بریک‌اوت: فشردگی 0.62 · 3 تاچ · کانال · جا 2.40R · لندن · خبر 45 دقیقه دیگر')
+    expect(breakoutLine(FULL, en)).toBe('Breakout: compression 0.62 · 3 touches · channel · room 2.40R · London · news in 45 min')
+  })
+
+  it('leaves out what it could not derive — never a zero for it — and says «نامعلوم» when it can say nothing', () => {
+    expect(breakoutLine(snapshot({ brk_touch_count: null, brk_room_r_hundredths: null, brk_news_minutes: null }), fa)).toBe('بریک‌اوت: فشردگی 0.62 · کانال · لندن')
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, price_scale: null }), fa)).toBe('بریک‌اوت: نامعلوم')
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_touch_count: 0 }), en)).toBe('Breakout: 0 touches')
+  })
+
+  it('says nothing while the snapshot is pending, or for a card with none', () => {
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, price_scale: null, brk_computed_at: null }), fa)).toBeNull()
+    expect(breakoutLine(null, fa)).toBeNull()
+  })
+
+  it('names a release ahead, one passed, and one at the moment', () => {
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_news_minutes: 20 }), fa)).toBe('بریک‌اوت: 20 دقیقه پس از خبر')
+    expect(breakoutLine(snapshot({ ...NO_FIGURES, brk_news_minutes: 0 }), en)).toBe('Breakout: news now')
+  })
+})
+
+const inDay = (snapshots: readonly BreakoutSnapshot[], cards: readonly Pick<Card, 'id' | 'occurred_at'>[], child: ReactNode): string =>
+  renderToStaticMarkup(createElement(LanguageContext, { value: 'fa' },
+    createElement(DayCardsContext, { value: cards as Card[] }, createElement(BreakoutsContext, { value: byCard(snapshots) }, child))))
+
+describe('on the card', () => {
+  it('is one paragraph and no control', () => {
+    const markup = inDay([FULL], [], createElement(BreakoutLine, { cardId: PLAN }))
+    expect(markup).toContain('data-breakout-line')
+    expect(markup).toContain('بریک‌اوت: فشردگی 0.62')
+    expect(markup).not.toMatch(/<button|<input|<select/)
+    expect(inDay([], [], createElement(BreakoutLine, { cardId: PLAN }))).toBe('')
+  })
+
+  it('offers the undo only while the link is the one the journal made', () => {
+    const analysis = { id: ANALYSIS, occurred_at: '2026-11-01T11:20:00+03:30' }
+    const auto = inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS } }))
+    expect(auto).toContain(`پیوند خودکار به #analysis ساعت ${clockTime(analysis.occurred_at)}`)
+    expect(auto).toContain('data-auto-link-undo')
+    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: null } }))).toBe('') // after his undo
+    expect(inDay([FULL], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: 'b1a2b3c4-0000-4000-8000-000000000001' } }))).toBe('') // he chose another
+    expect(inDay([snapshot({ auto_analysis_card_id: null })], [analysis], createElement(AutoLinkLine, { card: { id: PLAN, analysis_card_id: ANALYSIS } }))).toBe('') // his own
+  })
+})

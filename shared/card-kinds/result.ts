@@ -67,6 +67,7 @@ export const resultKind = {
   priceAlert: 'none',
   reminder: 'none',
   scenario: 'none',
+  breakout: 'none',
   /**
    * Its net: profit, less loss. **Never its own commission or swap** — they are already inside that net (D-223),
    * and counting them again would charge the exit deal's costs twice.

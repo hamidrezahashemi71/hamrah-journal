@@ -127,3 +127,20 @@ export function activeCurrencies(events: readonly Pick<CalendarEvent, 'at_unix' 
   const active = events.filter((event) => Math.abs(event.at_unix - brokerNow) <= window).map((event) => event.currency)
   return [...new Set(active)].sort()
 }
+
+/**
+ * **Signed whole minutes from the nearest release of `currencies` to `at`** (BRK-1, D-868): − while it is still ahead,
+ * + once it has passed, truncated toward zero; of two as near, the one ahead. Null when no currency is named, or when the
+ * file does not cover `at` ± that distance — a release just beyond its range could be nearer (D-565's rule: a span the
+ * file does not cover says nothing). Every release counts, one he marked «نادیده» too: a fact about the market.
+ */
+export function minutesFromNearestRelease(calendar: Pick<CalendarReading & { state: 'whole' }, 'from_unix' | 'to_unix' | 'events'>, currencies: readonly string[], at: number): number | null {
+  const nearest = calendar.events
+    .filter((event) => currencies.includes(event.currency))
+    .reduce<number | null>((best, event) => {
+      const distance = at - event.at_unix
+      return best === null || Math.abs(distance) < Math.abs(best) || (Math.abs(distance) === Math.abs(best) && distance < best) ? distance : best
+    }, null)
+  if (nearest === null || at - Math.abs(nearest) < calendar.from_unix || at + Math.abs(nearest) > calendar.to_unix) return null
+  return nearest < 0 ? 0 - Math.floor(-nearest / 60) : Math.floor(nearest / 60) // `0 −`: never a −0
+}

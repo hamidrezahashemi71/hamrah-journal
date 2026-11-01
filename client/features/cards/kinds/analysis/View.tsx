@@ -16,6 +16,8 @@ import { ScenarioRows } from './scenario/ScenarioRows.tsx'
  */
 export function AnalysisView({ card, definition, actions, dateNote, media, fold, marks, draw }: CardViewProps) {
   const { text: prose, scenario } = splitBody(card.body)
+  // The symbol it reads (BRK-1, D-871) beside its timeframe, when the journal knows it.
+  const reads = [card.analysis_symbol, card.timeframe].filter((part) => part !== null).join(' · ')
   return (
     <CardShell
       kind={definition}
@@ -26,7 +28,7 @@ export function AnalysisView({ card, definition, actions, dateNote, media, fold,
       media={media}
       fold={fold}
       marks={marks}
-      meta={metaWithAuthor(card, card.timeframe)}
+      meta={metaWithAuthor(card, reads === '' ? null : reads)}
     >
       {prose !== '' && (
         <p className={styles.body} dir="auto" data-prose>

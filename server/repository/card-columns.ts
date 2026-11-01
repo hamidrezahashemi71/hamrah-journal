@@ -83,6 +83,7 @@ export const COLUMN_NAMES = [
   'at_1r_action',
   'leg2_condition',
   'exit_by_minute',
+  'analysis_symbol', // 0054
 ] as const
 
 export const COLUMNS = COLUMN_NAMES.join(', ')

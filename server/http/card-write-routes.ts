@@ -9,6 +9,7 @@ import { localDay, nowIsoWithOffset } from '../../shared/time.ts'
 import type { Db } from '../db/connection.ts'
 import { nextSortIndex } from '../domain/ordering.ts'
 import * as cards from '../repository/cards.ts'
+import { createCardWithBreakout } from '../repository/card-breakout.ts'
 import { inheritPlanGrade } from '../repository/card-link.ts'
 import { BY_OWNER, latestRevisionId } from '../repository/card-revisions.ts'
 import { applyCardReminder } from '../repository/reminders.ts'
@@ -33,7 +34,8 @@ const notFound = { error: 'not found' } as const
  */
 export function createCardNow(db: Db, input: Omit<z.infer<typeof CreateCardInputSchema>, 'reminder'>, at: string, now: () => Date, newId: () => string): Card {
   const day = input.day ?? localDay(now())
-  return cards.createCard(db, {
+  // With BRK-1's automatic #analysis link and its pending snapshot (D-869, D-870).
+  return createCardWithBreakout(db, {
     ...input,
     day,
     occurred_at: input.occurred_at ?? at,

@@ -34,7 +34,7 @@ export const TRACKED_FIELDS = [
   'mt5_position_ticket', 'exit_price_scaled', 'exit_price_scale', 'exit_reason', 'author', 'author_source_id',
   'copied_from_account', 'copied_from_day', 'mfe_price_scaled', 'mae_price_scaled', 'avg_exit_price_scaled',
   'excursion_timeframe', 'closed_volume_lots_hundredths', 'scenario_label', 'analysis_card_id',
-  'entry_type', 'exit_why', 'grade',
+  'entry_type', 'exit_why', 'grade', 'analysis_symbol',
 ] as const satisfies readonly (keyof Card)[]
 
 export type TrackedField = (typeof TRACKED_FIELDS)[number]

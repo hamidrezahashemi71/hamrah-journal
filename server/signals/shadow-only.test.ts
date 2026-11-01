@@ -29,6 +29,8 @@ const ENTRIES = [
   // walked: its gate is every call's (`judge`), which READS the latest fired alert for the ALERT window — that it writes
   // no alert, push or Telegram row is `quality.integration.test.ts`'s.
   'server/ai/quality-input.ts', 'server/domain/ai/quality-pack.ts', 'server/domain/ai/quality-judge.ts',
+  // BRK-1's pass and its definitions (D-872): a breakout snapshot is a record, never an alert, a weight or an order.
+  ...sourcesOf('server/breakouts'), ...sourcesOf('shared/breakout'),
 ]
 
 const FORBIDDEN: readonly RegExp[] = [

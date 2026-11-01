@@ -103,6 +103,13 @@ export interface CardKindDefinition<S extends ZodObject = ZodObject> {
    */
   readonly scenario: 'offered' | 'none'
   /**
+   * **Whether the journal measures a breakout snapshot for a card of this kind, and of which moment** (BRK-1, D-869) —
+   * a pending row is written with the card, filled once from closed bars, the calendar and the clock, and drawn as one
+   * calm line. `at-save`: the moment it was saved (a MetaTrader order's own instant, for one the sync made from an
+   * order) — the #plan; `at-entry`: the moment it was entered — the #trade; `none`: never.
+   */
+  readonly breakout: 'at-save' | 'at-entry' | 'none'
+  /**
    * **What a card of this kind adds to the balance** — empty for a kind that moves nothing. Replaced the
    * `affectsBalance` flag on day 23B-1c (D-312, R-b): a `#result` counts its net (profit, less loss), a
    * `#trade` its own commission and swap, which until then the journal stored and left out of the balance it

@@ -42,6 +42,9 @@ describe('what the guard changed by itself', () => {
     expect(hasChangedSince(before, guardChangeOf({ ...watching('mine', FIRST), conditions_at: LATER }, 'mine'))).toBe(true)
     expect(hasChangedSince(guardChangeOf({ ...watching('mine', FIRST), conditions_at: FIRST }, 'mine'), guardChangeOf({ ...watching('mine', FIRST), conditions_at: LATER }, 'mine'))).toBe(true)
     expect(hasChangedSince(before, guardChangeOf({ ...watching('mine', FIRST), conditions_at: null }, 'mine'))).toBe(false)
+    // BRK-1's pass filling a breakout snapshot (D-872) moves it the same way.
+    expect(hasChangedSince(before, guardChangeOf({ ...watching('mine', FIRST), breakouts_at: LATER }, 'mine'))).toBe(true)
+    expect(hasChangedSince(before, guardChangeOf({ ...watching('mine', FIRST), breakouts_at: null }, 'mine'))).toBe(false)
   })
 
   it('moves when the news calendar comes fresh or goes stale', () => {

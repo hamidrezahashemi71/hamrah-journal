@@ -39,6 +39,7 @@ import { createSweepPass } from '../plan-sweep/pass.ts'
 import { CHECKLIST_PATH, checklistRoutes } from '../http/terminal-checklist.ts'
 import { createInstrumentAuto, type InstrumentAuto } from '../terminal/instrument-auto.ts'
 import { SIGNALS_PATH, signalRoutes } from '../http/signal-routes.ts'
+import { createBreakoutPass } from '../breakouts/pass.ts'
 import { createConditionPass } from '../plan-conditions/pass.ts'
 import { createSignalPass, watchedOf } from '../signals/pass.ts'
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
@@ -93,6 +94,7 @@ export interface LiveGuardWiring {
  * proposal, written and never alerted — its `changedAt` joins the status as `signals_at`, so the day view re-reads (S4).
  * **SIG-A's condition engine** (D-860) beside it: each watched plan's rules on the same bars, the positions from the
  * guard's own last read — `conditions_at` in the status. It runs in the simulator too; the shadow pass does not.
+ * **BRK-1's pass** (D-872) beside it, mounted as it is: each pending breakout snapshot filled once — `breakouts_at`.
  */
 export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }) }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
@@ -119,10 +121,11 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const live = rememberingPositions(createLiveSource(connectorUrl))
   const signals = createSignalPass({ db, bars: ohlc, calendar, newId, sim: instance === 'SIM' })
   const conditions = createConditionPass({ db, bars: ohlc, quotes, positions: () => live.openPositions(), newId })
+  const breakouts = createBreakoutPass({ db, bars: ohlc, calendar })
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))
-  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt()) : { state: 'off' }) })
+  mountLive(app, { db, now: () => new Date(), status: () => (on ? withPassStamps(guard.status(), signals.changedAt(), conditions.changedAt(), breakouts.changedAt()) : { state: 'off' }) })
   app.route(SIGNALS_PATH, signalRoutes({ db, readingOf: (accountId) => signals.reading(accountId) }))
   app.route(PRICE_ALERTS_PATH, priceAlertRoutes({ db, quotes, now: () => new Date(), newId }))
   app.route(TELEGRAM_PATH, telegramRoutes({ db, now: () => new Date(), store, send, appLanguage }))
@@ -147,7 +150,7 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   // Yesterday's open plans decided at the turn of the day, for an account set to AUTO (PLAN-SWEEP).
   const sweep = createSweepPass({ db, newId })
   // Each pass is its own try: one that throws is reported, and the others and the guard's tick still run.
-  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }]
+  const passes: readonly (() => void)[] = [() => reminders.tick(new Date()), () => sweep.tick(new Date()), () => executor.pass.tick(), () => { morning.tick(new Date()) }, () => { evening.tick(new Date()) }, () => { signals.tick(new Date(), watchedOf(guardStatus())) }, () => { conditions.tick(new Date(), watchedOf(guardStatus())) }, () => { breakouts.tick(new Date(), watchedOf(guardStatus())) }]
   startGuardLoop({
     tick: async () => {
       for (const pass of passes) {
@@ -167,6 +170,6 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
  * The status the day view reads, with when the shadow pass and the condition engine last kept something (SIG-A, S4): it
  * re-reads when either moves.
  */
-function withPassStamps(status: GuardStatus, signalsAt: string | null, conditionsAt: string | null): GuardStatus {
-  return status.state === 'watching' ? { ...status, signals_at: signalsAt, conditions_at: conditionsAt } : status
+function withPassStamps(status: GuardStatus, signalsAt: string | null, conditionsAt: string | null, breakoutsAt: string | null): GuardStatus {
+  return status.state === 'watching' ? { ...status, signals_at: signalsAt, conditions_at: conditionsAt, breakouts_at: breakoutsAt } : status
 }

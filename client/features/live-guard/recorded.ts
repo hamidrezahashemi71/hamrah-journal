@@ -13,14 +13,16 @@ import { announceDayChanged } from '../../app/dayChanged.ts'
  * again), the terminal bound or lost — the day it watches, and its news calendar coming fresh or going stale; and SIG-A's
  * shadow pass keeping a signal or the 09:30 proposal (`signals_at`, D-856), so the shadow list and the context's
  * proposal line appear as they are found (S4); and its condition engine keeping a plan's rule that fired (`conditions_at`,
- * D-860), so the plan's line appears on its card. No second channel and no second timer: the read that was already repeating.
+ * D-860), so the plan's line appears on its card; and BRK-1's pass filling a card's breakout snapshot (`breakouts_at`,
+ * D-872), so its line appears as soon as it is filled — a minute or two after the save. No second channel and no second timer: the read that was already
+ * repeating.
  */
 
 /** One key of what the status says of this account; any change of it is something the day view reads differently. */
 export function guardChangeOf(guard: GuardStatus, accountId: string): string {
   if (guard.state !== 'watching') return guard.state
   if (guard.account_id !== accountId) return 'watching another account'
-  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', guard.calendar, guard.signals_at ?? '', guard.conditions_at ?? ''].join('|')
+  return ['watching', guard.broker_day, guard.recorded_at ?? '', guard.moves_at ?? '', guard.calendar, guard.signals_at ?? '', guard.conditions_at ?? '', guard.breakouts_at ?? ''].join('|')
 }
 
 /**

@@ -22,11 +22,14 @@ describe('readWindow', () => {
   it.each([
     ['a bar before the window', present([bar(FROM - 60), bar(FROM)])],
     ['a bar after the window', present([bar(FROM), bar(FROM + 120)])],
-    ['prices at another scale than the instrument\'s', present([bar(FROM)], 100)],
     ['no terminal', { state: 'absent', reason: 'terminal' } as const],
     ['an answer it could not read', { state: 'unreadable', detail: 'x' } as const],
   ])('refuses the answer whole: %s', async (_, reading) => {
     expect(await readWindow(answering(reading), 'XAUUSD', 1000, FROM, FROM + 60)).toEqual({ ok: false, reading: 'UNAVAILABLE' })
+  })
+
+  it("refuses prices at another scale than the instrument's whole, and says it is the scale — unpriced (BRK-1, D-872)", async () => {
+    expect(await readWindow(answering(present([bar(FROM)], 100)), 'XAUUSD', 1000, FROM, FROM + 60)).toEqual({ ok: false, reading: 'UNAVAILABLE', misScaled: true })
   })
 
   it('says OLD_CONNECTOR for a connector from before ohlc=1', async () => {

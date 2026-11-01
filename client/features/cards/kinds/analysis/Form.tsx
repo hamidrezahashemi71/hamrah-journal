@@ -1,13 +1,15 @@
 import { useState } from 'react'
 
 import { composeBody, splitBody } from '../../../../../shared/ai/scenario.ts'
-import type { Timeframe } from '../../../../../shared/schemas/primitives.ts'
+import { SymbolSchema, type Timeframe } from '../../../../../shared/schemas/primitives.ts'
 import { AuthorField } from '../../author/AuthorField.tsx'
 import { useAuthor } from '../../author/useAuthor.ts'
 import { BodyField, TimeframeField } from '../../CardFields.tsx'
 import { CardFormFrame } from '../../CardFormFrame.tsx'
+import { useDayCards } from '../../dayCards.ts'
 import { asTimeframe, FORM_LEVEL, fieldErrors } from '../../validation.ts'
 import type { CardFormProps, CardPayload } from '../types.ts'
+import { AnalysisSymbolField, prefilledAnalysisSymbol } from './AnalysisSymbolField.tsx'
 import { ScenarioFields, useIncompleteSentence } from './scenario/ScenarioFields.tsx'
 import { draftOfScenario, scenarioDraftOf, scenarioDraftText, scenarioOfDraft, type ScenarioCheck, type ScenarioDraft } from './scenario/scenarioDraft.ts'
 
@@ -35,6 +37,10 @@ export function AnalysisForm({
   const [body, setBody] = useState(opened.text)
   const [scenario, setScenario] = useState<ScenarioDraft | null>(openedScenario)
   const [timeframe, setTimeframe] = useState<Timeframe | null>(card?.timeframe ?? null)
+  // BRK-1 (D-871): a new one opens with the day's one symbol, an edit with its own — his to change.
+  const dayCards = useDayCards()
+  const [openedSymbol] = useState(() => (card === undefined ? prefilledAnalysisSymbol(day, dayCards) : card.analysis_symbol))
+  const [symbol, setSymbol] = useState<string | null>(openedSymbol)
   const author = useAuthor(card)
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [refusal, setRefusal] = useState<Extract<ScenarioCheck, { ok: false }> | null>(null)
@@ -42,7 +48,9 @@ export function AnalysisForm({
 
   function buildPayload(): CardPayload | null {
     const check = scenario === null ? null : scenarioOfDraft(scenario, instruments)
-    const payload = { body: composeBody(body, check?.ok === true ? check.scenario : null), timeframe, ...author.columns }
+    // A scenario of his names its symbol, as Claude's does — the card's then (BRK-1, D-871); else the selector's.
+    const named = check?.ok === true ? SymbolSchema.safeParse(check.scenario.symbol) : null
+    const payload = { body: composeBody(body, check?.ok === true ? check.scenario : null), timeframe, analysis_symbol: named === null ? symbol : (named.success ? named.data : null), ...author.columns }
     const found = fieldErrors(definition.schema, payload)
     if (check !== null && !check.ok) {
       const sentence = incomplete(check)
@@ -67,12 +75,14 @@ export function AnalysisForm({
       // through `asTimeframe`, which refuses anything the schema does not declare — a draft is
       // untrusted input like any other (see `draft.ts`). The scenario's boxes likewise (`scenarioDraftOf`).
       draftKey={draftKey}
-      draftValues={{ body, timeframe: timeframe ?? '', scenario: scenarioDraftText(scenario), ...author.draft }}
-      baselineValues={{ body: opened.text, timeframe: card?.timeframe ?? '', scenario: scenarioDraftText(openedScenario), ...author.baseline }}
+      draftValues={{ body, timeframe: timeframe ?? '', scenario: scenarioDraftText(scenario), analysis_symbol: symbol ?? '', ...author.draft }}
+      baselineValues={{ body: opened.text, timeframe: card?.timeframe ?? '', scenario: scenarioDraftText(openedScenario), analysis_symbol: openedSymbol ?? '', ...author.baseline }}
       onRestoreDraft={(values) => {
         setBody(values.body ?? '')
         setTimeframe(asTimeframe(values.timeframe))
         setScenario(scenarioDraftOf(values.scenario))
+        const restored = SymbolSchema.safeParse(values.analysis_symbol)
+        setSymbol(restored.success ? restored.data : null)
         author.restore(values)
       }}
     >
@@ -88,6 +98,8 @@ export function AnalysisForm({
         onChange={setTimeframe}
         {...(errors.timeframe !== undefined ? { error: errors.timeframe } : {})}
       />
+      {/* One «نماد» on the form: while his scenario is open, its own box names the symbol (D-871). */}
+      {scenario === null && <AnalysisSymbolField value={symbol} onChange={setSymbol} instruments={instruments} />}
       <AuthorField state={author} {...(errors.author_source_id !== undefined ? { error: errors.author_source_id } : {})} />
     </CardFormFrame>
   )

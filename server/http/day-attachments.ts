@@ -18,6 +18,7 @@ import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
 import { listOrdersOfPlans } from '../repository/executor-orders.ts'
 import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
+import { breakoutsOfCards } from '../repository/breakout-snapshots.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
@@ -78,6 +79,8 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
     executor_orders: listOrdersOfPlans(db, ids),
     plan_conditions: listPlanConditionsOfPlans(db, ids),
+    // BRK-1: each card's breakout snapshot, and the analysis link the journal made — one calm line each (D-873).
+    breakouts: breakoutsOfCards(db, ids),
     // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
     // from the scenario he wrote in the card itself; stored nowhere.
     plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards) }

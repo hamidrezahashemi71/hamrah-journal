@@ -111,7 +111,7 @@ describe('the analytics export', () => {
     expect(dictionary).toContain('Σ R and Σ dollars can therefore differ in SIGN over the same rows')
   })
 
-  it('writes v_breakouts as its header alone until BRK-1', () => {
+  it('writes v_breakouts as its header alone for a journal whose cards hold no snapshot (written before BRK-1)', () => {
     const text = fs.readFileSync(path.join(exportTo().folder, 'v_breakouts.csv'), 'utf8')
     expect(text.split('\r\n')).toEqual([expect.stringMatching(/^card_id,account_id,mode,journal_day,kind,brk_level,/), ''])
   })

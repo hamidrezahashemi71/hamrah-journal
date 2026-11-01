@@ -16,6 +16,9 @@ import { ceilDiv, floorDiv, nearestDiv, SP2L_RULES, type Sp2lRules } from './par
  * Only closed bars are read (R4): a hit needs its key bar, so it exists from the key bar's close — `key_time + 60` —
  * and not a second before.
  *
+ * Its two signal-bar tests are exported (`isOutsizedBar`, `hasBodyToward`): BRK-1's SPIKE is exactly them, on M5 rows
+ * (the owner's plan-mode ruling of 2026-11-01, D-867) — one implementation, which the October file's 201 hits hold.
+ *
  * ## Prices it derives, at the instrument's scale
  * - E1 is a bar's price (the key bar's low for a LONG, its high for a SHORT) — exact.
  * - SL = the pre-signal bar's low − ATR (LONG; high + ATR for a SHORT), where ATR is a fourteenth of a sum: rounded
@@ -52,6 +55,24 @@ export function sidesFor(context: DayContextValue | null): readonly Direction[] 
 const minuteOfDay = (brokerTime: number): number => Math.floor((((brokerTime % DAY_SECONDS) + DAY_SECONDS) % DAY_SECONDS) / M1_SECONDS)
 
 /**
+ * **SP2L's first signal-bar test**: the bar at `index` has a range of at least `volMult` × the mean range of the
+ * `volLookback` rows before it — `2·10·rng ≥ 3·Σ10`. Null when fewer rows precede it.
+ */
+export function isOutsizedBar(bars: readonly OhlcBar[], index: number, rules: Sp2lRules = SP2L_RULES): boolean | null {
+  const bar = bars[index]
+  if (bar === undefined || index < rules.volLookback) return null
+  let priorRanges = 0
+  for (let back = index - rules.volLookback; back < index; back += 1) priorRanges += (bars[back] as OhlcBar).high - (bars[back] as OhlcBar).low
+  return (bar.high - bar.low) * rules.volMult.den * rules.volLookback >= rules.volMult.num * priorRanges
+}
+
+/** **SP2L's second**: a body of at least `bodyMin` of the bar's range, closing in `side`'s direction — `5·body ≥ 3·rng`. */
+export function hasBodyToward(bar: OhlcBar, side: Direction, rules: Sp2lRules = SP2L_RULES): boolean {
+  const body = side === 'LONG' ? bar.close - bar.open : bar.open - bar.close
+  return body * rules.bodyMin.den >= rules.bodyMin.num * (bar.high - bar.low)
+}
+
+/**
  * Every hit among `bars` that has closed by `brokerNow`, in bar order, LONG before SHORT on one bar (the script's
  * `for side in ("LONG", "SHORT")`). A bar with a body closes in one direction, so it gives one hit at most; a bar with
  * no range at all can meet both sides' ratios at zero, and both are returned, as the script finds both — the table keeps
@@ -66,14 +87,11 @@ export function detectSp2l(bars: readonly OhlcBar[], brokerNow: number, sides: r
     if (minute < rules.windowFromMinute || minute > rules.windowToMinute) continue
     const atrSum = trueRangeSum(closed, index, rules.atrBars)
     if (atrSum === null) continue
-    const range = sig.high - sig.low
-    let priorRanges = 0
-    for (let back = index - rules.volLookback; back < index; back += 1) priorRanges += (closed[back] as OhlcBar).high - (closed[back] as OhlcBar).low
-    if (range * rules.volMult.den * rules.volLookback < rules.volMult.num * priorRanges) continue
+    if (isOutsizedBar(closed, index, rules) !== true) continue
     const pre = closed[index - 1] as OhlcBar
     const key = closed[index + 1] as OhlcBar
     for (const side of sides) {
-      const hit = sideHit(side, pre, sig, key, range, atrSum, rules)
+      const hit = sideHit(side, pre, sig, key, sig.high - sig.low, atrSum, rules)
       if (hit !== null) hits.push(hit)
     }
   }
@@ -82,8 +100,7 @@ export function detectSp2l(bars: readonly OhlcBar[], brokerNow: number, sides: r
 
 function sideHit(side: Direction, pre: OhlcBar, sig: OhlcBar, key: OhlcBar, range: number, atrSum: number, rules: Sp2lRules): Sp2lHit | null {
   const long = side === 'LONG'
-  const body = long ? sig.close - sig.open : sig.open - sig.close
-  if (body * rules.bodyMin.den < rules.bodyMin.num * range) return null
+  if (!hasBodyToward(sig, side, rules)) return null
   const gap = long ? key.low - pre.high : pre.low - key.high
   if (gap * rules.gapMin.den < rules.gapMin.num * range) return null
 

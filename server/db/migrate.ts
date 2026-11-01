@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url'
 
 import type { Db } from './connection.ts'
 import { MigrationRefused, planMigration, refusalMessage } from './migrate-policy.ts'
+import { POST_STEPS } from './post-steps.ts'
 
 export const MIGRATIONS_DIR = fileURLToPath(new URL('./migrations', import.meta.url))
 
@@ -118,6 +119,7 @@ export function migrate(db: Db, dir: string = MIGRATIONS_DIR, options: MigrateOp
       const sql = fs.readFileSync(path.join(dir, file), 'utf8')
       db.transaction(() => {
         db.exec(sql)
+        POST_STEPS[file]?.(db) // what SQL cannot say, in the same transaction (`post-steps.ts`)
         assertNoForeignKeyViolations(db, file)
         record.run(file, new Date().toISOString())
       })()

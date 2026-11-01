@@ -1,0 +1,12 @@
+case,as_of,read_ahead_seconds,direction,entry,stop,barrier
+plan-long-at-a-swing-high,2026-10-06T12:07:30,600,LONG,4143.885,4137.915,PLAN_ENTRY
+trade-short-near-a-swing-low,2026-10-06T12:07:30,600,SHORT,4138.000,4144.000,SWING
+plan-short-ny-open,2026-10-08T16:45:00,600,SHORT,4120.385,4126.635,PLAN_ENTRY
+trade-long-london-open,2026-10-13T10:20:00,600,LONG,4193.905,4187.395,SWING
+plan-long-no-stop,2026-10-20T02:00:00,600,LONG,4142.185,,PLAN_ENTRY
+trade-short-no-swing-near,2026-10-14T11:35:00,600,SHORT,4160.000,4165.000,SWING
+plan-no-entry-monday,2026-10-12T01:10:00,600,LONG,,,PLAN_ENTRY
+plan-market-shut-saturday,2026-10-10T12:00:00,600,LONG,4150.000,4140.000,PLAN_ENTRY
+trade-at-a-bar-close,2026-10-06T12:05:00,600,LONG,4153.000,4150.000,SWING
+trade-one-second-before-it,2026-10-06T12:04:59,600,LONG,4153.000,4150.000,SWING
+plan-read-through-the-minute-forming,2026-10-06T12:05:20,0,LONG,4153.000,4150.000,PLAN_ENTRY

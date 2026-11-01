@@ -6,7 +6,8 @@ import { cardOfRow, COLUMNS } from './card-columns.ts'
 import { fillBlanks, inheritPlanGrade, inheritPlanSetup, type BlankFill } from './card-link.ts'
 import { fillStops, type StopFill } from './card-stops.ts'
 import { latestRevisionId, type WrittenBy } from './card-revisions.ts'
-import { createCard, getCard } from './cards.ts'
+import { createCardWithBreakout } from './card-breakout.ts'
+import { getCard } from './cards.ts'
 import { listDestroyedTickets } from './deleted-tickets.ts'
 import { insertBrokerClosure } from './plan-closures.ts'
 import { visible } from './card-visibility.ts'
@@ -61,7 +62,7 @@ export function applyDaySyncWrites(db: Db, writes: readonly SyncWrite[], updated
  * it is part of how the sync wrote the card, not a later edit of it.
  */
 function createdWithItsPlanSetup(db: Db, card: Card): Card {
-  const created = createCard(db, card, BY_SYNC)
+  const created = createCardWithBreakout(db, card, BY_SYNC) // with its pending breakout snapshot (BRK-1, D-869)
   const join = { ...BY_SYNC, join: latestRevisionId(db, created.id) }
   if (created.from_plan_card_id === null) return created
   // Both, always: a trade may take the plan's grade (PLAN-3, D-837) without its setup, or the reverse.

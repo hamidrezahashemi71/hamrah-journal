@@ -124,9 +124,6 @@ FROM (SELECT DISTINCT account_id, day FROM cards WHERE deleted_at IS NULL) d
 JOIN accounts a ON a.id = d.account_id
 LEFT JOIN day_ends e ON e.account_id = d.account_id AND e.broker_day = d.day;
 
--- Empty until BRK-1 adds its columns to `cards` (BRK-2's outcome columns ride in the same migration). The shape is the
--- contract now, so a notebook written today reads BRK-1's data without a change. Every threshold among these is a ratio
--- or an ATR multiple, never a price-unit constant (R3), and every input is from completed bars only (R4).
 -- SIG-A's shadow signals (0052), each with Claude's blind label (0053, D-860) — what STATS-1 reports realised R by AI
 -- label from, beside the plans'. A signal's journal day is its broker day: an account with a login files its days so (D-541).
 DROP VIEW IF EXISTS temp.v_signals;
@@ -153,29 +150,41 @@ FROM signals s
 JOIN accounts a ON a.id = s.account_id
 LEFT JOIN ai_quality_labels ql ON ql.signal_id = s.id;
 
+-- BRK-1's snapshot of every live #plan and #trade (0054, D-867…D-872), filled once from closed bars, the calendar and the
+-- clock — and BRK-2's outcome, which rides in the same row (empty until BRK-2 writes it). A row still pending has its
+-- moment and nothing else. Every threshold among these is a ratio or an ATR multiple, never a price-unit constant (R3),
+-- and every bar it read had closed by its moment (R4). Prices print at the row's own scale; `as_of` was added last (C6).
 DROP VIEW IF EXISTS temp.v_breakouts;
 CREATE TEMP VIEW v_breakouts AS
 SELECT
-  CAST(NULL AS TEXT)    AS card_id,
-  CAST(NULL AS TEXT)    AS account_id,
-  CAST(NULL AS TEXT)    AS mode,
-  CAST(NULL AS TEXT)    AS journal_day,
-  CAST(NULL AS TEXT)    AS kind,
-  CAST(NULL AS TEXT)    AS brk_level,
-  CAST(NULL AS TEXT)    AS brk_level_source,
-  CAST(NULL AS INTEGER) AS brk_touch_count,
-  CAST(NULL AS INTEGER) AS brk_compression_bp,
-  CAST(NULL AS INTEGER) AS brk_overlap_bp,
-  CAST(NULL AS TEXT)    AS brk_approach,
-  CAST(NULL AS INTEGER) AS brk_bar_body_bp,
-  CAST(NULL AS INTEGER) AS brk_bar_size_bp,
-  CAST(NULL AS TEXT)    AS brk_room_r,
-  CAST(NULL AS TEXT)    AS brk_session,
-  CAST(NULL AS INTEGER) AS brk_news_minutes,
-  CAST(NULL AS TEXT)    AS brk_atr,
-  CAST(NULL AS TEXT)    AS brk_computed_at,
-  CAST(NULL AS TEXT)    AS brk_outcome,
-  CAST(NULL AS TEXT)    AS brk_outcome_at,
-  CAST(NULL AS TEXT)    AS brk_mfe_r,
-  CAST(NULL AS TEXT)    AS brk_atr_at_stamp
-WHERE 0;
+  b.card_id                                               AS card_id,
+  b.account_id                                            AS account_id,
+  CASE a.account_type WHEN 'SIM' THEN 'SIM' ELSE 'WORK' END AS mode,
+  c.day                                                   AS journal_day,
+  c.kind                                                  AS kind,
+  CASE WHEN b.brk_level_scaled IS NULL OR b.price_scale IS NULL THEN NULL WHEN b.price_scale = 1 THEN printf('%d', b.brk_level_scaled)
+       ELSE printf('%d.%0*d', b.brk_level_scaled / b.price_scale, length(b.price_scale) - 1, b.brk_level_scaled % b.price_scale) END AS brk_level,
+  b.brk_level_source                                      AS brk_level_source,
+  b.brk_touch_count                                       AS brk_touch_count,
+  b.brk_compression_bp                                    AS brk_compression_bp,
+  b.brk_overlap_bp                                        AS brk_overlap_bp,
+  b.brk_approach                                          AS brk_approach,
+  b.brk_bar_body_bp                                       AS brk_bar_body_bp,
+  b.brk_bar_size_bp                                       AS brk_bar_size_bp,
+  CASE WHEN b.brk_room_r_hundredths IS NULL THEN NULL
+       ELSE printf('%d.%02d', b.brk_room_r_hundredths / 100, b.brk_room_r_hundredths % 100) END AS brk_room_r,
+  b.brk_session                                           AS brk_session,
+  b.brk_news_minutes                                      AS brk_news_minutes,
+  CASE WHEN b.brk_atr_scaled IS NULL OR b.price_scale IS NULL THEN NULL WHEN b.price_scale = 1 THEN printf('%d', b.brk_atr_scaled)
+       ELSE printf('%d.%0*d', b.brk_atr_scaled / b.price_scale, length(b.price_scale) - 1, b.brk_atr_scaled % b.price_scale) END AS brk_atr,
+  strftime('%Y-%m-%dT%H:%M:%SZ', b.brk_computed_at)       AS brk_computed_at,
+  b.brk_outcome                                           AS brk_outcome,
+  strftime('%Y-%m-%dT%H:%M:%SZ', b.brk_outcome_at)        AS brk_outcome_at,
+  CASE WHEN b.brk_mfe_r_hundredths IS NULL THEN NULL
+       ELSE printf('%s%d.%02d', iif(b.brk_mfe_r_hundredths < 0, '-', ''), abs(b.brk_mfe_r_hundredths) / 100, abs(b.brk_mfe_r_hundredths) % 100) END AS brk_mfe_r,
+  CASE WHEN b.brk_atr_at_stamp_scaled IS NULL OR b.price_scale IS NULL THEN NULL WHEN b.price_scale = 1 THEN printf('%d', b.brk_atr_at_stamp_scaled)
+       ELSE printf('%d.%0*d', b.brk_atr_at_stamp_scaled / b.price_scale, length(b.price_scale) - 1, b.brk_atr_at_stamp_scaled % b.price_scale) END AS brk_atr_at_stamp,
+  strftime('%Y-%m-%dT%H:%M:%SZ', b.as_of)                 AS as_of
+FROM breakout_snapshots b
+JOIN cards c ON c.id = b.card_id AND c.deleted_at IS NULL
+JOIN accounts a ON a.id = b.account_id;

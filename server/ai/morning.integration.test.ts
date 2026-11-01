@@ -136,7 +136,8 @@ describe('the morning card', () => {
     expect(made.state).toBe('made')
     if (made.state !== 'made') return
     const card = getCard(temp.db, made.card.id)
-    expect(card).toMatchObject({ kind: CARD_KINDS.ANALYSIS.id, author: 'AI', author_source_id: CLAUDE_SOURCE_ID, day: DAY })
+    // Its symbol, the morning question's (BRK-1, D-871).
+    expect(card).toMatchObject({ kind: CARD_KINDS.ANALYSIS.id, author: 'AI', author_source_id: CLAUDE_SOURCE_ID, day: DAY, analysis_symbol: 'XAUUSD' })
     expect(card?.body).toContain(`1. سقف دیروز: ${YESTERDAY_HIGH} (${YESTERDAY_BAND[0]}–${YESTERDAY_BAND[1]})`)
     expect(card?.body).toContain('پیشنهاد کانتکست: —')
     expect(card?.body).toContain('حداکثر دو ناحیه را تأیید کنید.')

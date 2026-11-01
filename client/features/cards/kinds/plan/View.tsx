@@ -1,6 +1,8 @@
 import { useWords } from '../../../../app/locale/useWords.ts'
 import { CardShell } from '../../../../design/index.ts'
 import { definitionFor } from '../../../../../shared/instrument-definition.ts'
+import { AutoLinkLine } from '../../../breakouts/AutoLinkLine.tsx'
+import { BreakoutLine } from '../../../breakouts/BreakoutLine.tsx'
 import { EntryTypeLine } from '../../../entry-type/EntryTypeLine.tsx'
 import { PLAN_BUILD_WORDS } from '../../../plan-build/locale/index.ts'
 import { ExecutionRulesBlock } from '../../../plan-build/PlanBuildParts.tsx'
@@ -59,6 +61,9 @@ export function PlanView({ card, definition, actions, dateNote, media, fold, mar
       {/* How he means to get in (GREEN-3 A) — the mechanism; the setup above is the context. */}
       <EntryTypeLine card={card} />
       <ScenarioLine card={card} />
+      {/* BRK-1 (D-873): the #analysis the journal linked by itself, with its undo — and the breakout snapshot of its save. */}
+      <AutoLinkLine card={card} />
+      <BreakoutLine cardId={card.id} />
       {/* PLAN-3 (D-837, D-838): its grade, and the rules it is to be executed by — read-only. */}
       {card.grade !== null && <p className={styles.fact} data-plan-grade={card.grade}>{build.grade.line(card.grade)}</p>}
       <ExecutionRulesBlock card={card} priceScale={definitionFor(instruments, card.symbol)?.price_scale ?? null} />

@@ -11,14 +11,16 @@ import type { OhlcBarsSource } from '../terminal/bars-source.ts'
  */
 export type WindowRead =
   | { readonly ok: true; readonly bars: readonly OhlcBar[] }
-  | { readonly ok: false; readonly reading: Exclude<SignalReading, 'OK' | 'IDLE'> }
+  /** `misScaled`: MetaTrader prices the symbol at another scale than the journal's instrument — "unpriced" (BRK-1, D-872). */
+  | { readonly ok: false; readonly reading: Exclude<SignalReading, 'OK' | 'IDLE'>; readonly misScaled?: true }
 
 export async function readWindow(source: OhlcBarsSource, symbol: string, priceScale: number, from: number, to: number): Promise<WindowRead> {
   const reading = await source.readOhlcBars(symbol, from, to)
   if (reading.state === 'absent' && reading.reason === 'old_connector') return { ok: false, reading: 'OLD_CONNECTOR' }
   if (reading.state !== 'present') return { ok: false, reading: 'UNAVAILABLE' }
   const { snapshot } = reading
-  if (snapshot.price_scale !== priceScale || snapshot.bars.some((bar) => bar.time < from || bar.time > to)) return { ok: false, reading: 'UNAVAILABLE' }
+  if (snapshot.price_scale !== priceScale) return { ok: false, reading: 'UNAVAILABLE', misScaled: true }
+  if (snapshot.bars.some((bar) => bar.time < from || bar.time > to)) return { ok: false, reading: 'UNAVAILABLE' }
   return {
     ok: true,
     bars: snapshot.bars.map((bar) => ({ time: bar.time, open: bar.open_scaled, high: bar.high_scaled, low: bar.low_scaled, close: bar.close_scaled })),

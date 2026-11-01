@@ -1,0 +1,17 @@
+/* BRK-1's lines: calm, read by scanning (UI_DESIGN_SYSTEM §9 S5) — the tokens of the card's other notes. */
+.line {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}

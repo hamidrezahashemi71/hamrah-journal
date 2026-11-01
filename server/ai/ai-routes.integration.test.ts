@@ -196,6 +196,16 @@ describe('«ذخیره به‌عنوان #analysis»', () => {
     expect(listAllAiMessages(temp.db)[1]?.saved_card_id).toBe(card.id)
     expect((await save()).status).toBe(409)
   })
+
+  it('writes the symbol its scenario names onto the card (BRK-1, D-871)', async () => {
+    const block = JSON.stringify({ symbol: 'EURUSD', direction: 'LONG', entry: '1.1000', stop: '1.0950', target: '1.1100', trigger: 'شکست', invalidation: 'زیر 1.0950' })
+    const fence = '`'.repeat(3)
+    script.result = { ok: true, text: ['خرید.', '', `${fence}scenario`, block, fence].join('\n'), inputTokens: 1_000, outputTokens: 200 }
+    const done = (await ask(app())).at(-1)
+    if (done?.type !== 'done') throw new Error('answered above')
+    const response = await app().request(`${AI_PATH}/messages/${done.message.id}/save-analysis`, { method: 'POST' })
+    expect(getCard(temp.db, ((await response.json()) as Card).id)?.analysis_symbol).toBe('EURUSD')
+  })
 })
 
 describe('the key', () => {

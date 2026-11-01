@@ -1,4 +1,5 @@
 import { morningQuestion } from '../../shared/ai/morning.ts'
+import { answerSymbolOf } from '../../shared/analysis-symbol.ts'
 import type { MorningOutcome, MorningRefusal } from '../../shared/ai/wire.ts'
 import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { Account } from '../../shared/schemas/account.ts'
@@ -9,6 +10,7 @@ import { morningPackText } from '../domain/ai/morning-pack.ts'
 import { headerCallDay } from '../http/account-broker-day.ts'
 import { createCardNow } from '../http/card-write-routes.ts'
 import { addAiMessage, aiThreadFor, markAiMessageSaved } from '../repository/ai-threads.ts'
+import { analysisSymbolFor } from '../repository/analysis-symbol.ts'
 import { getGuardSettings } from '../repository/guard-settings.ts'
 import type { BarsSource } from '../terminal/bars-source.ts'
 import { MORNING_SYSTEM_PROMPT } from './contract.ts'
@@ -111,7 +113,9 @@ export async function makeMorningCard(deps: MorningDeps, account: Account): Prom
       card = deps.db.transaction(() => {
         const answer = addAiMessage(deps.db, row)
         if (source === undefined) return null
-        const input = CreateCardInputSchema.parse({ account_id: account.id, kind: CARD_KINDS.ANALYSIS.id, day, body: verdict.body, timeframe: null, author: 'AI', author_source_id: source.id })
+        // Its symbol (BRK-1, D-871): the morning answer's, named by its question as «ساخت #plan» reads it (D-807).
+        const symbol = analysisSymbolFor(deps.db, account.id, day, answerSymbolOf(row.body, morningQuestion(pack.symbol)))
+        const input = CreateCardInputSchema.parse({ account_id: account.id, kind: CARD_KINDS.ANALYSIS.id, day, body: verdict.body, timeframe: null, author: 'AI', author_source_id: source.id, analysis_symbol: symbol })
         const made = createCardNow(deps.db, input, nowIsoWithOffset(deps.now()), deps.now, deps.newId)
         markAiMessageSaved(deps.db, answer.id, made.id)
         return made

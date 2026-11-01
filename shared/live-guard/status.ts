@@ -116,6 +116,11 @@ export type GuardStatus =
        * absent from an older server's status. The day view re-reads its plans' lines and the strip's when it moves.
        */
       readonly conditions_at?: string | null
+      /**
+       * When BRK-1's pass last filled a card's breakout snapshot (D-872) — null until it has, in this run; absent from an
+       * older server's status. The day view re-reads its cards' breakout lines when it moves.
+       */
+      readonly breakouts_at?: string | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       /**
