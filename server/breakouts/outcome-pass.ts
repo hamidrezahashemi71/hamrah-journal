@@ -13,6 +13,7 @@ import { getCard } from '../repository/cards.ts'
 import type { Watched } from '../signals/pass.ts'
 import { readWindow } from '../signals/read.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
+import { createAgreement } from './agree.ts'
 import { firstInputsOf } from './inputs.ts'
 import { brokerMomentOf, instantOf } from './moment.ts'
 
@@ -29,7 +30,8 @@ import { brokerMomentOf, instantOf } from './moment.ts'
  * - **The day's bars final** — MetaTrader printed past its end (`outcomeOf`, the owner's ruling on the reviewer's M1) — and
  *   **the same stamp on two reads 60 to 119 seconds apart, of one unbroken watch** — never two seconds either side of a
  *   minute's turn: a terminal just started, or a laptop just woken, may still be filling its own M1 history (D-875 M3).
- *   A look that is not watching this login, or a read that failed, forgets every first read it held.
+ *   A look that is not watching this login, or a read that failed, forgets every first read it held. The pair and the
+ *   once-a-minute read are timed on the host's clock (`agree.ts`, D-880), so they form in the simulator at any speed.
  * - **Its instant by an offset measured on or after its date** (D-875 m3); a plan with no R is never stamped.
  * - **One read per symbol, broker day and scale, at most once a minute**, from a week before the earliest moment (the
  *   minute before the save after a holiday's shut market, and ATR's bars) through the minute now forming — at most a
@@ -41,6 +43,8 @@ import { brokerMomentOf, instantOf } from './moment.ts'
 export interface OutcomePassDeps {
   readonly db: Db
   readonly bars: OhlcBarsSource
+  /** The host's own clock, in ms — what times the pair of reads (`agree.ts`): `Date.now` in his journal, the real one in SIM. */
+  readonly hostNowMs: () => number
   readonly report?: (cause: unknown) => void
 }
 
@@ -69,10 +73,8 @@ const minuteOf = (time: number): number => time - (time % M1_SECONDS)
 const HOLIDAY_SECONDS = 7 * 86_400
 
 export function createOutcomePass(deps: OutcomePassDeps): OutcomePass {
-  /** When each read was last asked for, broker clock: once a minute is all a pair of reads needs (the reviewer's note). */
-  const readAt = new Map<string, number>()
-  /** The stamp each plan was last read to, and when: a stamp needs the same on the next read, 60–119 s later. */
-  const lastRead = new Map<string, { readonly at: number; readonly key: string }>()
+  /** Each read's last ask — once a minute is all a pair needs (the reviewer's note) — and each plan's first read (D-880). */
+  const agreement = createAgreement()
   /** Plans with no R, or of a kind never stamped: looked at once a run. */
   const never = new Set<string>()
   const said = new Set<string>()
@@ -108,18 +110,18 @@ export function createOutcomePass(deps: OutcomePassDeps): OutcomePass {
   }
 
   async function look(now: Date, watched: Watched | null): Promise<void> {
-    if (watched === null) { lastRead.clear(); return }
+    if (watched === null) { agreement.unwatched(); return }
     const account = getAccount(deps.db, watched.accountId)
     const offsets = listOffsetsFor(deps.db, watched.accountId, watched.login)
     const offset = clockBasis(offsets, null)?.storedFrom?.offset_minutes
-    if (account?.mt5_account_number !== watched.login || offset === undefined) { lastRead.clear(); return }
+    if (account?.mt5_account_number !== watched.login || offset === undefined) { agreement.unwatched(); return }
     const brokerNow = brokerNowUnix(now, offset)
+    const hostMs = deps.hostNowMs()
     const owed = listUnstampedBreakouts(deps.db).filter((snapshot) => snapshot.account_id === account.id)
       .map((snapshot) => owedOf(snapshot, offsets, brokerNow))
       .filter((one): one is Owed => one !== null)
     for (const group of new Set(owed.map((one) => one.group))) {
-      if (brokerNow - (readAt.get(group) ?? Number.NEGATIVE_INFINITY) < M1_SECONDS) continue
-      readAt.set(group, brokerNow)
+      if (!agreement.mayRead(group, hostMs)) continue
       const ofGroup = owed.filter((one) => one.group === group)
       const [first] = ofGroup
       if (first === undefined) continue
@@ -129,23 +131,15 @@ export function createOutcomePass(deps: OutcomePassDeps): OutcomePass {
       if (!read.ok) {
         // Another scale than the plan's prices were read at: nothing is converted, so it waits — said once.
         if (read.misScaled === true) say(group, `[breakouts] ${first.symbol} is priced at another scale than its plans' — their outcomes wait`)
-        for (const one of ofGroup) lastRead.delete(one.cardId)
+        for (const one of ofGroup) agreement.forget(one.cardId)
         continue
       }
       for (const one of ofGroup) {
         const reading = outcomeOf({ plan: one.plan, asOf: one.asOf, m1: read.bars })
         if (reading.state === 'never') { never.add(one.cardId); continue }
         const figures = reading.state === 'stamp' ? figuresOf(reading.stamp, offsets) : null
-        if (figures === null || getCard(deps.db, one.cardId) === null) { lastRead.delete(one.cardId); continue } // a card binned meanwhile waits
-        const key = JSON.stringify(figures)
-        const before = lastRead.get(one.cardId)
-        const apart = before === undefined ? null : brokerNow - before.at
-        if (before?.key === key && apart !== null && apart >= M1_SECONDS && apart < 2 * M1_SECONDS) {
-          lastRead.delete(one.cardId)
-          stamp(one.cardId, figures, nowIsoWithOffset(now))
-        } else if (before?.key !== key || (apart !== null && apart >= M1_SECONDS)) {
-          lastRead.set(one.cardId, { at: brokerNow, key }) // a first read — or one too old to agree with: this one is the first
-        }
+        if (figures === null || getCard(deps.db, one.cardId) === null) { agreement.forget(one.cardId); continue } // a card binned meanwhile waits
+        if (agreement.agrees(one.cardId, JSON.stringify(figures), hostMs)) stamp(one.cardId, figures, nowIsoWithOffset(now))
       }
     }
   }

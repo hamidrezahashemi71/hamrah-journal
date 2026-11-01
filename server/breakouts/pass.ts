@@ -18,6 +18,7 @@ import { getInstrument } from '../repository/instruments.ts'
 import type { Watched } from '../signals/pass.ts'
 import { readWindow } from '../signals/read.ts'
 import type { OhlcBarsSource } from '../terminal/bars-source.ts'
+import { createAgreement } from './agree.ts'
 import { firstInputsOf, type FirstInputs } from './inputs.ts'
 import { brokerMomentOf } from './moment.ts'
 
@@ -32,12 +33,14 @@ import { brokerMomentOf } from './moment.ts'
  * - **A #trade at MetaTrader's own entry stamp**: one he typed waits until the sync fills its broker stamp (the owner's
  *   ruling, D-875) — never the form's minute — and its moment becomes that stamp.
  * - **A broker clock measured on or after the moment's broker date** — never an offset from before a DST change.
- * - **Never before the market printed past the moment's bar** (`rowsWhenReady`), and **the same figures on two reads a
- *   broker minute apart** — a terminal just started or reconnected may still be filling its own history.
+ * - **Never before MetaTrader printed past the moment's bar** (`rowsWhenReady`) — a print, never a quiet clock — and
+ *   **the same figures on two reads 60 to 119 seconds apart, of one unbroken watch**, on the host's clock (`agree.ts`,
+ *   BRK-2's standard, D-880): a terminal just started or reconnected may still be filling its own history. A look that
+ *   is not watching this login, or a read that failed, forgets every first read it held.
  * - **All-NULL** for a card with no first values (D-866's rule), no symbol, or one MetaTrader prices at another scale
  *   than the journal's (unpriced); NULL figure by figure for whatever else is missing (`breakoutOf`).
- * - One read per symbol, from three days before the oldest moment; a failed read is tried the next broker minute; a row
- *   the schema refuses is said once and skipped, never stopping the rest (D-859's lesson).
+ * - One read per symbol at most once a minute, from three days before the oldest moment; a row the schema refuses is
+ *   said once and skipped, never stopping the rest (D-859's lesson).
  *
  * Never an alert, a toast, an order or a weight — `server/signals/shadow-only.test.ts` holds what this folder may reach.
  */
@@ -45,6 +48,8 @@ export interface BreakoutPassDeps {
   readonly db: Db
   readonly bars: OhlcBarsSource
   readonly calendar: CalendarSource
+  /** The host's own clock, in ms — what times the pair of reads (`agree.ts`): `Date.now` in his journal, the real one in SIM. */
+  readonly hostNowMs: () => number
   readonly report?: (cause: unknown) => void
 }
 
@@ -67,12 +72,14 @@ interface Owed {
 }
 
 const minuteOf = (time: number): number => time - (time % M1_SECONDS)
+/** A row MetaTrader has printed nothing past for a week is said once — it waits for a print, never a clock (D-880). */
+const LONG_WAIT_SECONDS = 7 * 86_400
 
 export function createBreakoutPass(deps: BreakoutPassDeps): BreakoutPass {
-  const failedAt = new Map<string, number>()
-  /** The figures each row was last read to, and in which broker minute: a fill needs the same twice (D-875). */
-  const lastRead = new Map<string, { readonly minute: number; readonly key: string }>()
+  /** Each symbol's last read, and the figures each row was first read to: a fill needs the same twice (D-875, D-880). */
+  const agreement = createAgreement()
   const refused = new Set<string>()
+  const waitingSaid = new Set<string>()
   let changed: string | null = null
   let busy = false
 
@@ -99,28 +106,37 @@ export function createBreakoutPass(deps: BreakoutPassDeps): BreakoutPass {
   }
 
   async function look(now: Date, watched: Watched | null): Promise<void> {
-    if (watched === null) return
+    if (watched === null) { agreement.unwatched(); return }
     const account = getAccount(deps.db, watched.accountId)
     const offsets = listOffsetsFor(deps.db, watched.accountId, watched.login)
     const offset = clockBasis(offsets, null)?.storedFrom?.offset_minutes
-    if (account?.mt5_account_number !== watched.login || offset === undefined) return
+    if (account?.mt5_account_number !== watched.login || offset === undefined) { agreement.unwatched(); return }
     const at = nowIsoWithOffset(now)
     const brokerNow = brokerNowUnix(now, offset)
+    const hostMs = deps.hostNowMs()
     const owed = listPendingBreakouts(deps.db).filter((snapshot) => snapshot.account_id === account.id)
       .map((snapshot) => owedOf(snapshot, offsets, at))
       .filter((one): one is Owed => one !== null && one !== 'wait' && one.asOf <= brokerNow)
     for (const symbol of new Set(owed.map((one) => one.inputs.symbol))) {
-      if (failedAt.get(symbol) === minuteOf(brokerNow)) continue
+      if (!agreement.mayRead(symbol, hostMs)) continue
       const ofSymbol = owed.filter((one) => one.inputs.symbol === symbol)
       const oldest = Math.min(...ofSymbol.map((one) => one.asOf)) - BREAKOUT_RULES.lookbackSeconds
       const read = await readWindow(deps.bars, symbol, ofSymbol[0]?.priceScale ?? 0, oldest - (oldest % M5_SECONDS), minuteOf(brokerNow))
       // Another scale than the journal's is unpriced: all-NULL, as the brief says. Any other failure waits a minute.
       if (!read.ok && read.misScaled === true) { for (const one of ofSymbol) fill(one.card.id, NO_FIGURES, null, at); continue }
-      if (!read.ok) { failedAt.set(symbol, minuteOf(brokerNow)); continue }
+      if (!read.ok) { for (const one of ofSymbol) agreement.forget(one.card.id); continue }
       const calendar = deps.calendar.of(watched.login)
       for (const one of ofSymbol) {
-        const moment = rowsWhenReady(read.bars, one.asOf, brokerNow)
-        if (moment.state === 'wait' || getCard(deps.db, one.card.id) === null) continue // a card put in the bin meanwhile waits
+        const moment = rowsWhenReady(read.bars, one.asOf)
+        // Not printed past its bar yet, or put in the bin meanwhile: it waits, and this read said nothing of it.
+        if (moment.state === 'wait' || getCard(deps.db, one.card.id) === null) {
+          agreement.forget(one.card.id)
+          if (moment.state === 'wait' && brokerNow - one.asOf > LONG_WAIT_SECONDS && !waitingSaid.has(one.card.id)) {
+            waitingSaid.add(one.card.id)
+            ;(deps.report ?? console.error)(new Error(`[breakouts] the snapshot of ${one.card.id} still waits: MetaTrader has printed no ${symbol} minute past its moment in a week`))
+          }
+          continue
+        }
         const figures = breakoutOf({
           card: { direction: one.inputs.direction, entry_scaled: one.inputs.entry_scaled, stop_scaled: one.inputs.stop_scaled },
           barrier: barrierOf(deps.db, one.card, one.inputs),
@@ -128,14 +144,7 @@ export function createBreakoutPass(deps: BreakoutPassDeps): BreakoutPass {
           asOf: one.asOf,
           newsMinutes: calendar === null ? null : minutesFromNearestRelease(calendar, currenciesOf(symbol), one.asOf),
         })
-        const key = JSON.stringify([figures, one.asOfIso, one.priceScale])
-        const before = lastRead.get(one.card.id)
-        if (before === undefined || before.key !== key || before.minute === minuteOf(brokerNow)) {
-          if (before?.key !== key) lastRead.set(one.card.id, { minute: minuteOf(brokerNow), key })
-          continue
-        }
-        lastRead.delete(one.card.id)
-        fill(one.card.id, figures, one.priceScale, at, one.asOfIso)
+        if (agreement.agrees(one.card.id, JSON.stringify([figures, one.asOfIso, one.priceScale]), hostMs)) fill(one.card.id, figures, one.priceScale, at, one.asOfIso)
       }
     }
   }

@@ -56,19 +56,25 @@ describe('R4: one bar earlier changes every bar figure', () => {
   it('waits — never freezes early — until MetaTrader has printed past the bar that closed at the moment (D-872)', () => {
     const m1 = Array.from({ length: 10 }, (_, index): OhlcBar => ({ time: T0 + index * 60, open: B, high: B + index, low: B - index, close: B }))
     const asOf = T0 + 600 + 1 // saved a second after the 10-minute bar boundary
-    expect(rowsWhenReady(m1, asOf, asOf + 2)).toEqual({ state: 'wait' }) // the 10:05 bucket's last minute is the last read
+    expect(rowsWhenReady(m1, asOf)).toEqual({ state: 'wait' }) // the 10:05 bucket's last minute is the last read
     const printed = [...m1, { time: T0 + 600, open: B, high: B, low: B, close: B }]
-    expect(rowsWhenReady(printed, asOf, asOf + 2)).toEqual({ state: 'ready', rows: rowsAt(printed, asOf) })
+    expect(rowsWhenReady(printed, asOf)).toEqual({ state: 'ready', rows: rowsAt(printed, asOf) })
     expect((rowsAt(printed, asOf) ?? []).map((bar) => bar.time)).toEqual([T0, T0 + 300])
   })
 
-  it('reads by the clock once the market has printed nothing for the quarter hour after the moment — it has shut', () => {
+  it('never reads by a quiet clock — a shut market waits for the reopen\'s first print, whatever the hour (D-880)', () => {
     const m1 = Array.from({ length: 10 }, (_, index): OhlcBar => ({ time: T0 + index * 60, open: B, high: B + index, low: B - index, close: B }))
     const asOf = T0 + 600 + 1
-    expect(rowsWhenReady(m1, asOf, asOf + 899)).toEqual({ state: 'wait' })
-    const shut = rowsWhenReady(m1, asOf, asOf + 900)
-    expect(shut.state === 'ready' ? shut.rows?.map((bar) => bar.time) : 'wait').toEqual([T0, T0 + 300])
-    expect(rowsWhenReady([], asOf, asOf + 900)).toEqual({ state: 'ready', rows: null })
+    // Nothing printed after the moment — a quarter hour, or three days, by the clock: a shut market and a holed cache
+    // look the same, so neither is read. The rule takes no clock at all.
+    expect(rowsWhenReady(m1, asOf)).toEqual({ state: 'wait' })
+    expect(rowsWhenReady([], asOf)).toEqual({ state: 'wait' })
+    // The reopen's first minute, an hour later: the last bucket is settled — and its rows are what the moment saw.
+    const reopened = [...m1, { time: T0 + 4200, open: B, high: B, low: B, close: B }]
+    const ready = rowsWhenReady(reopened, asOf)
+    expect(ready.state === 'ready' ? ready.rows?.map((bar) => bar.time) : 'wait').toEqual([T0, T0 + 300])
+    // A save deep into the break: once the reopen prints, no bar ended in the quarter hour before it — no window, NULL.
+    expect(rowsWhenReady(reopened, T0 + 600 + 901 + 300)).toEqual({ state: 'ready', rows: null })
   })
 
   it('reads no window when no bar ended in the quarter hour before the moment', () => {

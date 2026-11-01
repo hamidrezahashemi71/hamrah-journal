@@ -32,7 +32,13 @@ export interface InstanceSideDeps {
   readonly instruments: InstrumentAuto
 }
 
-export async function mountInstanceSide(app: Hono, instance: JournalInstance, deps: InstanceSideDeps): Promise<{ slippagePoints: (day: string) => number | null } | null> {
+/** What the simulator's side hands back to the start: its slippage for the exports (D-749) and the host's real clock (D-880). */
+export interface SimSide {
+  readonly slippagePoints: (day: string) => number | null
+  readonly hostNowMs: () => number
+}
+
+export async function mountInstanceSide(app: Hono, instance: JournalInstance, deps: InstanceSideDeps): Promise<SimSide | null> {
   if (instance === 'SIM') return (await import('./boot.ts')).startSim(app, deps)
   ;(await import('./supervisor/routes.ts')).mountSimSupervisor(app, {
     workDataRoot: deps.dataRoot, env: deps.env, clientRoot: deps.clientRoot, provedDefinitions: (symbol) => listProvedDefinitions(deps.db, symbol),

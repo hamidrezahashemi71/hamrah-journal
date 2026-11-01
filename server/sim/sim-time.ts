@@ -28,7 +28,8 @@ if (instanceOf(process.env) !== 'SIM') {
 }
 
 const RealDate = Date
-const realNowMs = (): number => RealDate.now()
+/** The host's own clock, which nothing here moves — what times a pair of reads a real minute apart (D-880). */
+export const realNowMs = (): number => RealDate.now()
 const SECOND_MS = 1000
 const MINUTE_S = 60
 

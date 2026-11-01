@@ -76,6 +76,8 @@ export interface LiveGuardWiring {
   readonly instance: JournalInstance
   /** The instruments' own confirmations (TERM-1, D-831): the one pass `mountTerminal` made, shared with day sync. */
   readonly instruments?: InstrumentAuto
+  /** The host's own clock: `Date.now` in his journal, the real one in the simulator's — the BRK passes' pair of reads (D-880). */
+  readonly hostNowMs: () => number
 }
 
 /**
@@ -99,7 +101,7 @@ export interface LiveGuardWiring {
  * **BRK-2's** (D-878) after it: each #plan's outcome stamped once its broker day is over — the later of the two is
  * `breakouts_at`, so the day view re-reads with no new field and nothing on the strip.
  */
-export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }) }: LiveGuardWiring): boolean {
+export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env, calendar, connectorUrl, terminal, bars, stops, newId, origin, afterWrite, telegramStore, toast, commissionFree, instance, instruments = createInstrumentAuto({ db, terminal }), hostNowMs }: LiveGuardWiring): boolean {
   const on = guardEnabled(env)
   const files = createNotifyFiles(notifyFolder(env))
   const quotes = createQuoteSource(connectorUrl)
@@ -124,8 +126,8 @@ export function mountLiveGuard({ app, db, mediaRoot, dataRoot, secretsRoot, env,
   const live = rememberingPositions(createLiveSource(connectorUrl))
   const signals = createSignalPass({ db, bars: ohlc, calendar, newId, sim: instance === 'SIM' })
   const conditions = createConditionPass({ db, bars: ohlc, quotes, positions: () => live.openPositions(), newId })
-  const breakouts = createBreakoutPass({ db, bars: ohlc, calendar })
-  const outcomes = createOutcomePass({ db, bars: ohlc })
+  const breakouts = createBreakoutPass({ db, bars: ohlc, calendar, hostNowMs })
+  const outcomes = createOutcomePass({ db, bars: ohlc, hostNowMs })
   const guard = createGuard({ db, live, terminal, bars, stops, now: () => new Date(), newId, deliver, afterWrite, shots, news, prices, instruments, onJudged: executor.onJudged })
   // «آیا همه‌چیز وصل است؟» (TERM-1 item 3): beside the guard, for the recorder's heartbeat it reads and the pass it shares.
   app.route(CHECKLIST_PATH, checklistRoutes({ db, terminal, auto: instruments, files, now: () => new Date(), instance }))

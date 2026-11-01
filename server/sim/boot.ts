@@ -10,8 +10,9 @@ import { mountSim, type SimRouteDeps } from './routes.ts'
 import { SIM_WORK_INSTRUMENTS_API } from '../../shared/sim/work-instruments.ts'
 import { localDay } from '../../shared/time.ts'
 import { workInstrumentRoutes } from './work-instruments.ts'
-import { currentClock } from './sim-time.ts'
+import { currentClock, realNowMs } from './sim-time.ts'
 import { ensureSimAccount } from './sim-account.ts'
+import type { SimSide } from './instance-side.ts'
 
 /**
  * **What `main.ts` does for the simulator, and only for it** — one dynamic import there, so his journal never loads
@@ -28,9 +29,10 @@ import { ensureSimAccount } from './sim-account.ts'
  * It hands back what the rest of the start needs of the simulator: its slippage for the exports (SIM-F6, D-749) — the
  * replay's setting now, said only of the day being played (this journal's today, on the played clock). Another day's
  * fills may have run at another setting, and an empty cell is honest where a number would not be
- * (data-integrity-reviewer, SIM-2b).
+ * (data-integrity-reviewer, SIM-2b). And the host's real clock, which the preload leaves alone: the BRK passes time
+ * their pair of reads by it, at any speed and while paused (D-880).
  */
-export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db; readonly terminal: TerminalSource; readonly secretsRoot: string; readonly instruments: InstrumentAuto }): Promise<{ slippagePoints: (day: string) => number | null }> {
+export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db; readonly terminal: TerminalSource; readonly secretsRoot: string; readonly instruments: InstrumentAuto }): Promise<SimSide> {
   const tokens = createExecutorTokenStore(deps.secretsRoot)
   if (tokens.read() === null) tokens.write(crypto.randomBytes(24).toString('base64url'))
   try {
@@ -43,5 +45,5 @@ export async function startSim(app: Hono, deps: SimRouteDeps & { readonly db: Db
   mountSim(app, deps)
   // 4. His journal's trade-proved definition of the played symbol, posted by his supervisor at the start (UX-7 item 9, D-841).
   app.route(SIM_WORK_INSTRUMENTS_API, workInstrumentRoutes({ db: deps.db, terminal: deps.terminal, auto: deps.instruments, now: () => new Date() }))
-  return { slippagePoints: (day) => (day === localDay() ? currentClock().slippage_points : null) }
+  return { slippagePoints: (day) => (day === localDay() ? currentClock().slippage_points : null), hostNowMs: realNowMs }
 }

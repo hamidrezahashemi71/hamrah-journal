@@ -1,4 +1,4 @@
-import { m5FromM1, M5_SECONDS, settledM5FromM1, type OhlcBar } from '../sp2l/bars.ts'
+import { M5_SECONDS, settledM5FromM1, type OhlcBar } from '../sp2l/bars.ts'
 
 /**
  * **BRK-1's numbers — the brief's and the owner's plan-mode rulings of 2026-11-01** (D-867). Every one is a count of
@@ -53,12 +53,13 @@ export type MomentRows = { readonly state: 'wait' } | { readonly state: 'ready';
  * **Whether the moment's rows can be read yet — they are frozen once, so never too early** (R4 without a clock, D-859's
  * rule; found building the pass, D-872). A bar ending at or before `asOf` is settled once MetaTrader has printed a
  * minute at or after the 5-minute boundary at or before `asOf`: until then a look a second after the save would miss
- * the bar that had just closed, for good — so it waits. Unless the market printed nothing for the quarter hour after
- * `asOf`: then it has shut, the last bucket is all there will ever be, and the rows are read by the clock.
+ * the bar that had just closed, for good — so it waits. **Only a print proves it, never a quiet clock** (D-880, BRK-2's
+ * standard — the owner's ruling on D-879's M1): a market shut in its daily break and a terminal whose cache has a hole
+ * look the same by the clock, so a plan saved in a shut market waits for the reopen's first print — after which its
+ * last bucket is settled, and `rowsAt` reads its bar figures NULL when none ended in the quarter hour before.
  */
-export function rowsWhenReady(rawM1: readonly OhlcBar[], asOf: number, brokerNow: number, rules: BreakoutRules = BREAKOUT_RULES): MomentRows {
+export function rowsWhenReady(rawM1: readonly OhlcBar[], asOf: number, rules: BreakoutRules = BREAKOUT_RULES): MomentRows {
   const boundary = asOf - (((asOf % M5_SECONDS) + M5_SECONDS) % M5_SECONDS)
   if ((rawM1.at(-1)?.time ?? Number.NEGATIVE_INFINITY) >= boundary) return { state: 'ready', rows: rowsAt(rawM1, asOf, rules) }
-  if (brokerNow < asOf + rules.freshSeconds) return { state: 'wait' }
-  return { state: 'ready', rows: fresh(m5FromM1(rawM1, asOf), asOf, rules) }
+  return { state: 'wait' }
 }

@@ -28,7 +28,7 @@ import { createBreakoutPass } from './pass.ts'
 const LOGIN = 96_938
 const OFFSET = 180
 const DAY_START = Date.UTC(2026, 9, 6) / 1000
-const october = readOctoberBars().filter((bar) => bar.time >= DAY_START - 3 * 86_400 && bar.time < DAY_START + 86_400)
+const october = readOctoberBars().filter((bar) => bar.time >= DAY_START - 3 * 86_400 && bar.time < DAY_START + 2 * 86_400)
 const at = (hour: number, minute: number, second = 0): number => DAY_START + hour * 3600 + minute * 60 + second
 const nowAt = (brokerUnix: number): Date => new Date((brokerUnix - OFFSET * 60) * 1000)
 const instantAt = (brokerUnix: number): string => nowAt(brokerUnix).toISOString()
@@ -38,6 +38,7 @@ let temp: TempDb
 let accountId: string
 let watched: Watched
 beforeEach(() => {
+  host.ms = null
   temp = makeTempDb()
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN })).id
   watched = { accountId, login: LOGIN }
@@ -48,12 +49,20 @@ afterEach(() => { temp.cleanup() })
 
 const clock = { broker: 0 }
 /**
+ * The host's clock, which times the pair of reads (D-880). By default the broker's less its offset — one pace, as
+ * `Date.now` is in his journal (`main.ts`); a test of the simulator sets it apart, as the replay's clock runs at 30×.
+ */
+const host: { ms: number | null } = { ms: null }
+const hostNowMs = (): number => host.ms ?? nowAt(clock.broker).getTime()
+/**
  * MetaTrader's bars as it had printed them, the forming minute its open alone — and, until `holeUntil`, a terminal just
  * started that has not yet filled 12:01–12:02 of its own history.
  */
 function connector(skew = 0, answering: () => boolean = () => true, holeUntil = 0) {
-  const source: OhlcBarsSource = {
+  const source: OhlcBarsSource & { asked: number } = {
+    asked: 0,
     readOhlcBars: (symbol, from, to) => {
+      source.asked += 1
       if (!answering()) return Promise.resolve({ state: 'absent', reason: 'connector' })
       const real = clock.broker + skew
       const forming = real - (real % 60)
@@ -66,12 +75,12 @@ function connector(skew = 0, answering: () => boolean = () => true, holeUntil = 
   return source
 }
 const NO_CALENDAR: CalendarSource = { of: () => null }
-const passOf = (source: OhlcBarsSource, calendar: CalendarSource = NO_CALENDAR) => createBreakoutPass({ db: temp.db, bars: source, calendar })
+const passOf = (source: OhlcBarsSource, calendar: CalendarSource = NO_CALENDAR) => createBreakoutPass({ db: temp.db, bars: source, calendar, hostNowMs })
 async function lookAt(pass: ReturnType<typeof passOf>, brokerUnix: number, who: Watched | null = watched): Promise<void> {
   clock.broker = brokerUnix
   await pass.look(nowAt(brokerUnix), who)
 }
-/** Two looks a broker minute apart — a fill needs the same figures read twice (D-875). */
+/** Two looks a minute apart — a fill needs the same figures read twice, 60–119 s apart (D-875, D-880). */
 async function settleAt(pass: ReturnType<typeof passOf>, brokerUnix: number, who: Watched | null = watched): Promise<void> {
   await lookAt(pass, brokerUnix, who)
   await lookAt(pass, brokerUnix + 60, who)
@@ -146,6 +155,77 @@ describe('a plan at its save, from his October bars', () => {
   })
 })
 
+describe('never too early — a print, and two reads a full minute apart (D-880, BRK-2\'s standard)', () => {
+  /** Gold's daily break on the 6th: its last minute 23:54, the 7th's first 01:05. */
+  const REOPEN = DAY_START + 86_400 + 65 * 60
+
+  it('never freezes by a quiet clock — a plan saved in the daily break waits for the reopen\'s first print', async () => {
+    const plan = planAt(at(23, 57, 30))
+    const pass = passOf(connector())
+    for (const minutes of [0, 16, 30, 60]) await settleAt(pass, at(23, 58) + minutes * 60) // the clock runs on, nothing is printed
+    expect(pending(plan)).toBe(true)
+    await settleAt(pass, REOPEN + 5) // MetaTrader prints 01:05: the 23:50 bar is final
+    expect(snapshotOf(plan)?.brk_computed_at).toEqual(expect.any(String))
+    expect(snapshotOf(plan)?.brk_atr_scaled).not.toBeNull()
+  })
+
+  it('never pairs two reads seconds apart across a minute\'s turn — the second is not even asked for', async () => {
+    const plan = planAt(at(12, 7, 30))
+    const source = connector()
+    const pass = passOf(source)
+    for (const second of [59, 61, 66, 71]) await lookAt(pass, at(12, 8) + second) // 12:08:59 … 12:09:11, the loop's ticks
+    expect([source.asked, pending(plan)]).toEqual([1, true])
+    await lookAt(pass, at(12, 10, 1)) // 62 s after the first read
+    expect(source.asked).toBe(2)
+    expect(snapshotOf(plan)).toMatchObject(AT_1207)
+  })
+
+  it('forgets a first read across a look not watching, and one 120 s old or more', async () => {
+    const plan = planAt(at(12, 7, 30))
+    const pass = passOf(connector())
+    await lookAt(pass, at(12, 7, 35))
+    await lookAt(pass, at(12, 8, 5), null) // the guard not watching for a moment: a laptop asleep, a terminal restarted
+    await lookAt(pass, at(12, 8, 35)) // so this is a first read again
+    expect(pending(plan)).toBe(true)
+    await lookAt(pass, at(12, 10, 35)) // two minutes on: too old to agree with — the first once more
+    expect(pending(plan)).toBe(true)
+    await lookAt(pass, at(12, 11, 35))
+    expect(snapshotOf(plan)).toMatchObject(AT_1207)
+  })
+
+  it('says once that a row has waited a week for a print — and still never reads it by the clock (data-integrity-reviewer)', async () => {
+    recordOffset(temp.db, { account_id: accountId, login: LOGIN, broker_day: '2026-10-08', offset_minutes: OFFSET, measured_at: INSTANT })
+    const plan = planAt(DAY_START + 2 * 86_400 + 3600, { day: '2026-10-08' }) // the fixture prints nothing after the 7th
+    const said: unknown[] = []
+    const pass = createBreakoutPass({ db: temp.db, bars: connector(), calendar: NO_CALENDAR, hostNowMs, report: (cause) => { said.push(cause) } })
+    await settleAt(pass, DAY_START + 10 * 86_400)
+    await settleAt(pass, DAY_START + 10 * 86_400 + 120)
+    expect(pending(plan)).toBe(true)
+    expect(said).toHaveLength(1)
+    expect(String(said[0])).toMatch(/still waits/)
+  })
+
+  it('pairs on the host\'s clock in the simulator — its clock 150 s a look at 30×, or standing still while paused', async () => {
+    const playing = planAt(at(12, 7, 30))
+    const pass = passOf(connector())
+    host.ms = 1_000_000
+    for (let look = 0; look < 12; look += 1) { // twelve 5-second ticks: the replay's clock moves 30 minutes
+      await lookAt(pass, at(12, 7, 35) + look * 150)
+      host.ms += 5000
+    }
+    expect(pending(playing)).toBe(true)
+    await lookAt(pass, at(12, 7, 35) + 12 * 150) // the host's minute is up: the second equal read
+    expect(snapshotOf(playing)).toMatchObject(AT_1207)
+    const paused = planAt(at(12, 40, 30), { entry_price_scaled: 4_150_000, stop_price_scaled: 4_140_000 })
+    host.ms += 60_000
+    await lookAt(pass, at(12, 41, 5))
+    expect(pending(paused)).toBe(true)
+    host.ms += 60_000 // paused: the replay's clock has not moved, the host's has
+    await lookAt(pass, at(12, 41, 5))
+    expect(pending(paused)).toBe(false)
+  })
+})
+
 describe('whose cards, and when the whole snapshot is NULL', () => {
   it('leaves every other login\'s card pending — an account with no login yet too — and fills it exactly once MetaTrader is on it', async () => {
     const other = createAccount(temp.db, makeAccount({ name: 'FeneFX', mt5_account_number: 111_222 })).id
@@ -181,16 +261,17 @@ describe('whose cards, and when the whole snapshot is NULL', () => {
     expect(snapshotOf(card)).toMatchObject({ ...NO_FIGURES, brk_computed_at: expect.any(String) as string })
   })
 
-  it('leaves the rows pending while the connector does not answer, and tries again the next minute', async () => {
+  it('leaves the rows pending while the connector does not answer, and asks again a minute later', async () => {
     const plan = planAt(at(12, 7, 30))
     let up = false
     const pass = passOf(connector(0, () => up))
     await lookAt(pass, at(12, 7, 35))
     up = true
-    await lookAt(pass, at(12, 7, 50)) // the same minute: not asked again
-    await lookAt(pass, at(12, 8, 5)) // the first read
+    await lookAt(pass, at(12, 7, 50)) // within a minute of the last ask: not asked again
+    await lookAt(pass, at(12, 8, 5))
+    await lookAt(pass, at(12, 8, 35)) // a minute on: the first read
     expect(pending(plan)).toBe(true)
-    await lookAt(pass, at(12, 9, 5))
+    await lookAt(pass, at(12, 9, 35))
     expect(snapshotOf(plan)).toMatchObject(AT_1207)
   })
 })

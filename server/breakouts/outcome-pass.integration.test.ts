@@ -45,6 +45,7 @@ const measured = (account: string, login: number): void => {
 }
 beforeEach(() => {
   Object.assign(shut, { from: 0, to: 0 })
+  host.ms = null
   temp = makeTempDb()
   accountId = createAccount(temp.db, makeAccount({ mt5_account_number: LOGIN })).id
   watched = { accountId, login: LOGIN }
@@ -66,7 +67,12 @@ const connector: OhlcBarsSource = {
     return Promise.resolve({ state: 'present', snapshot: { symbol, timeframe: 'M1', price_scale: 1000, bars: served.map((bar) => ({ time: bar.time, open_scaled: bar.open, high_scaled: bar.high, low_scaled: bar.low, close_scaled: bar.close })) } })
   },
 }
-const passOf = () => createOutcomePass({ db: temp.db, bars: connector })
+/**
+ * The host's clock, which times the pair of reads (D-880). By default the broker's less its offset — one pace, as
+ * `Date.now` is in his journal (`main.ts`); a test of the simulator sets it apart, as the replay's clock runs at 30×.
+ */
+const host: { ms: number | null } = { ms: null }
+const passOf = () => createOutcomePass({ db: temp.db, bars: connector, hostNowMs: () => host.ms ?? nowAt(clock.broker).getTime() })
 async function lookAt(pass: ReturnType<typeof passOf>, brokerUnix: number, who: Watched | null = watched): Promise<void> {
   clock.broker = brokerUnix
   await pass.look(nowAt(brokerUnix), who)
@@ -140,6 +146,23 @@ describe('when a plan is stamped', () => {
     expect([asked.length, outcomeOf(plan)]).toEqual([1, null])
     await lookAt(pass, REOPEN + 57 + 60)
     expect([asked.length, outcomeOf(plan)]).toEqual([2, 'FOLLOWED'])
+  })
+
+  it('pairs on the host\'s clock in the simulator — its clock 150 s a look at 30×, or standing still while paused (D-880)', async () => {
+    const playing = planOf(FOLLOWS)
+    const pass = passOf()
+    host.ms = 1_000_000
+    await lookAt(pass, FINAL)
+    host.ms += 65_000 // thirteen 5-second ticks: the replay's clock has moved 32.5 minutes
+    await lookAt(pass, FINAL + 13 * 150)
+    expect(snapshotOf(playing)).toMatchObject(FOLLOWED_AT_1744)
+    const paused = planOf(ONE_BAR_SHORT)
+    host.ms += 60_000
+    await lookAt(pass, FINAL + 13 * 150)
+    expect(outcomeOf(paused)).toBeNull()
+    host.ms += 60_000 // paused: the replay's clock has not moved, the host's has
+    await lookAt(pass, FINAL + 13 * 150)
+    expect(outcomeOf(paused)).toBe('STOPPED')
   })
 
   it('reaches back past a holiday\'s shut market for the price at the save — a plan saved before the reopen is stamped', async () => {
