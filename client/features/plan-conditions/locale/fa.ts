@@ -2,8 +2,8 @@ import type { Words } from '../../../app/locale/words.ts'
 import type en from './en.ts'
 
 /**
- * §103 — «ابطال رخ داد: M5 زیر … بست» is his (the brief of 2026-10-30); the rest are *proposed*, from §100's «قواعد
- * اجرا» words. Figures and times are Latin (UX rule 5).
+ * §103, approved 2026-11-01 — «ابطال رخ داد: M5 زیر … بست» is his (the brief of 2026-10-30); the rest, from §100's
+ * «قواعد اجرا» words, he approved as proposed, on his clock. Figures and times are Latin (UX rule 5).
  */
 const words: Words<typeof en> = {
   invalidation: {

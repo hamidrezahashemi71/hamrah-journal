@@ -3910,7 +3910,7 @@ Item 00 of the same session changed two rows of §91 (`reasons.NO_KEY`, `reasons
 | `unknown` | fewer than 60 M5 bars in [01:00, 09:30) | unknown (fewer than 60 M5 bars) | نامعلوم (کمتر از 60 میلهٔ M5) — *approved* |
 | `accept` | the one press | Accept | پذیرفتن — *approved* |
 
-## 103. SIG-A engine — a plan's rule that fired, and the sound (SIG-A engine, D-860 … D-865) — **PROPOSED, for the owner's ruling**
+## 103. SIG-A engine — a plan's rule that fired, and the sound (SIG-A engine, D-860 … D-865) — **APPROVED by the owner, 2026-11-01** (BRK-1's brief: "the four trigger lines and the sound-setting row as proposed; Q1 ruled = each line shows the OWNER'S clock (same basis as the shadow-signals list)")
 
 His words (the amendment of 2026-10-30) are «ابطال رخ داد: M5 زیر … بست» and "optional sound". The rest are proposed,
 from §100's «قواعد اجرا» words («معامله زیر …», «1R», «لگ 2: … سیگنال تازهٔ M5 هم‌جهت», «خروج تا …»). Figures and times
@@ -3921,20 +3921,22 @@ are Latin (UX rule 5). The blind quality call has no words of its own: it is nev
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `invalidation.M5_CLOSE_BEYOND.LONG` / `SHORT` | an M5 bar closed beyond the level | Invalidated: M5 closed below 4151.000 · 12:45 | ابطال رخ داد: M5 زیر 4151.000 بست · 12:45 — *his* / بالای … — *proposed* |
-| `invalidation.TRADES_BEYOND.LONG` / `SHORT` | price traded beyond it (SP2L's) | Invalidated: traded below 4157.000 · 12:57 | ابطال رخ داد: معامله زیر 4157.000 · 12:57 / بالای … — *proposed* |
-| `oneR` | the quote reached 1R (an open position) | 1R reached: 4158.000 · 14:07 | 1R رسید: 4158.000 · 14:07 — *proposed* |
-| `leg2.LONG` / `SHORT` | a fresh M5 signal in direction after the fill | Leg 2 condition: a fresh M5 buy signal · 12:55 | شرط لگ 2: سیگنال تازهٔ M5 خرید · 12:55 / فروش — *proposed* |
-| `exit` | his exit time came | Exit time reached: 19:30 | زمان خروج رسید: 19:30 — *proposed* |
+| `invalidation.M5_CLOSE_BEYOND.LONG` / `SHORT` | an M5 bar closed beyond the level | Invalidated: M5 closed below 4151.000 · 12:45 | ابطال رخ داد: M5 زیر 4151.000 بست · 12:45 — *his* / بالای … — *approved 2026-11-01* |
+| `invalidation.TRADES_BEYOND.LONG` / `SHORT` | price traded beyond it (SP2L's) | Invalidated: traded below 4157.000 · 12:57 | ابطال رخ داد: معامله زیر 4157.000 · 12:57 / بالای … — *approved 2026-11-01* |
+| `oneR` | the quote reached 1R (an open position) | 1R reached: 4158.000 · 14:07 | 1R رسید: 4158.000 · 14:07 — *approved 2026-11-01* |
+| `leg2.LONG` / `SHORT` | a fresh M5 signal in direction after the fill | Leg 2 condition: a fresh M5 buy signal · 12:55 | شرط لگ 2: سیگنال تازهٔ M5 خرید · 12:55 / فروش — *approved 2026-11-01* |
+| `exit` | his exit time came | Exit time reached: 19:30 | زمان خروج رسید: 19:30 — *approved 2026-11-01* |
 
 **«صدای شرط‌های پلن»** — Settings → «هشدارها», this browser's, off by default
 
 | key | where | English | Farsi |
 |---|---|---|---|
-| `sound.title` | the block's name (and the search) | Plan condition sound | صدای شرط‌های پلن — *proposed* |
-| `sound.label` | the tick | A short sound when one of a plan’s execution rules fires | یک صدای کوتاه وقتی یکی از قواعد اجرای پلن رخ می‌دهد — *proposed* |
+| `sound.title` | the block's name (and the search) | Plan condition sound | صدای شرط‌های پلن — *approved 2026-11-01* |
+| `sound.label` | the tick | A short sound when one of a plan’s execution rules fires | یک صدای کوتاه وقتی یکی از قواعد اجرای پلن رخ می‌دهد — *approved 2026-11-01* |
 
 **Questions for the owner**
 - Q1: the time on a line is **his clock**, as on «سیگنال‌های امروز (سایه)» — the broker's 12:15 M5 close reads «12:45»
   in Tehran. The broker's minute (the one on his MetaTrader chart) is kept with the rule and written in `day.md`; the
   tooltip that would have shown it on screen was cut by scope-warden. Keep his clock, or show the broker's?
+  **Ruled 2026-11-01: his clock** — the same basis as «سیگنال‌های امروز (سایه)». The code already prints it so
+  (`client/features/plan-conditions/lines.ts`, `conditionLine`); nothing changed but this record.
