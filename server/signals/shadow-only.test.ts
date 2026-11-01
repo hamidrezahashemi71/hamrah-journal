@@ -15,10 +15,21 @@ import { ROOT, sourceFilesUnder } from '../../shared/source-files.ts'
  * a path from them to any of these is red. A type-only import is erased before the code runs and is not followed;
  * `shared/executor/` is pure — no file, no request, no timer — so a schema reached through it acts on nothing.
  *
- * And the two tables are append-only (`server/repository/signals.ts`): no file in `server/` updates or deletes one of
- * their rows — the account's delete takes them by cascade.
+ * SIG-A's condition engine is held the same way (D-860, the owner's "NEVER an order, a stop move, a Telegram or a
+ * toast"): a rule that fired is a line to read, and nothing it can reach acts.
+ *
+ * And the four tables are append-only (`server/repository/signals.ts`, `plan-condition-events.ts`, the quality labels):
+ * no file in `server/` updates or deletes one of their rows — the account's delete takes them by cascade.
  */
-const ENTRIES = ['server/signals/pass.ts', 'server/signals/rows.ts', 'server/signals/read.ts', 'server/http/signal-routes.ts', ...sourceFilesUnder('shared/sp2l').filter((path) => !path.includes('.test.') && !path.includes('/fixtures/'))]
+const sourcesOf = (folder: string): string[] => sourceFilesUnder(folder).filter((path) => !path.includes('.test.') && !path.includes('/fixtures/'))
+const ENTRIES = [
+  'server/signals/pass.ts', 'server/signals/rows.ts', 'server/signals/read.ts', 'server/http/signal-routes.ts', ...sourcesOf('shared/sp2l'),
+  ...sourcesOf('server/plan-conditions'), 'server/live/last-positions.ts', ...sourcesOf('shared/plan-conditions'),
+  // The blind quality call's own code (D-860): a label is stored, never alerted. `server/ai/quality.ts` itself is not
+  // walked: its gate is every call's (`judge`), which READS the latest fired alert for the ALERT window — that it writes
+  // no alert, push or Telegram row is `quality.integration.test.ts`'s.
+  'server/ai/quality-input.ts', 'server/domain/ai/quality-pack.ts', 'server/domain/ai/quality-judge.ts',
+]
 
 const FORBIDDEN: readonly RegExp[] = [
   /^server\/executor\//,
@@ -45,8 +56,8 @@ function reachable(entries: readonly string[]): Map<string, readonly string[]> {
   return seen
 }
 
-describe('the shadow pass reaches no alert and no order path', () => {
-  it('follows every import from the pass, the routes and the detector, and finds none of them', () => {
+describe('the shadow pass and the condition engine reach no alert and no order path', () => {
+  it('follows every import from the passes, the routes, the detector and the engine, and finds none of them', () => {
     const graph = reachable(ENTRIES)
     expect(graph.size).toBeGreaterThan(ENTRIES.length) // a walk that followed nothing would pass everything
     const hits = [...graph].filter(([path]) => FORBIDDEN.some((pattern) => pattern.test(path))).map(([, chain]) => chain.join(' → '))
@@ -59,15 +70,15 @@ describe('the shadow pass reaches no alert and no order path', () => {
   })
 })
 
-describe('signals and context_proposals are append-only', () => {
+describe('signals, context_proposals, plan_condition_events and ai_quality_labels are append-only', () => {
   /** Every way SQLite rewrites a row: UPDATE, DELETE, INSERT OR REPLACE, REPLACE INTO, and an upsert's DO UPDATE. */
   const REWRITES: readonly RegExp[] = [
-    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals)\b/i,
-    /\bINTO\s+(?:signals|context_proposals)\b[^;`]*?\bDO\s+UPDATE\b/i,
+    /\b(?:UPDATE\s+(?:OR\s+\w+\s+)?|DELETE\s+FROM\s+|INSERT\s+OR\s+REPLACE\s+INTO\s+|REPLACE\s+INTO\s+)(?:signals|context_proposals|plan_condition_events|ai_quality_labels)\b/i,
+    /\bINTO\s+(?:signals|context_proposals|plan_condition_events|ai_quality_labels)\b[^;`]*?\bDO\s+UPDATE\b/i,
   ]
   const rewrites = (source: string): boolean => REWRITES.some((pattern) => pattern.test(source))
 
-  it('has no UPDATE, DELETE, REPLACE or upsert of either table anywhere in server/', () => {
+  it('has no UPDATE, DELETE, REPLACE or upsert of any of them anywhere in server/', () => {
     const offenders = sourceFilesUnder('server').filter((path) => !path.includes('.test.') && rewrites(readFileSync(join(ROOT, path), 'utf8')))
     expect(offenders).toEqual([])
   })
@@ -75,11 +86,15 @@ describe('signals and context_proposals are append-only', () => {
   it.each([
     ['UPDATE signals SET status = ?'], ['DELETE FROM context_proposals WHERE id = ?'], ['INSERT OR REPLACE INTO signals (id) VALUES (?)'],
     ['REPLACE INTO context_proposals (id) VALUES (?)'], ['INSERT INTO signals (id) VALUES (@id) ON CONFLICT (account_id, symbol, signal_time) DO UPDATE SET e1_scaled = 1'],
+    ['DELETE FROM plan_condition_events WHERE card_id = ?'], ['UPDATE ai_quality_labels SET label = ?'],
+    ['INSERT INTO plan_condition_events (id) VALUES (@id) ON CONFLICT (card_id, condition) DO UPDATE SET fired_time = 1'],
   ])('would see %s', (statement) => {
     expect(rewrites(`db.prepare(\`${statement}\`)`)).toBe(true)
   })
 
-  it('does not take the repository\'s insert for one', () => {
+  it('does not take the repositories\' inserts for one', () => {
     expect(rewrites(readFileSync(join(ROOT, 'server/repository/signals.ts'), 'utf8'))).toBe(false)
+    expect(rewrites(readFileSync(join(ROOT, 'server/repository/plan-condition-events.ts'), 'utf8'))).toBe(false)
+    expect(rewrites(readFileSync(join(ROOT, 'server/repository/ai-quality-labels.ts'), 'utf8'))).toBe(false)
   })
 })

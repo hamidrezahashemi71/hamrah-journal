@@ -19,6 +19,7 @@ import { listRevisions } from '../repository/card-revisions.ts'
 import { getAiThread, listAiMessages } from '../repository/ai-threads.ts'
 import { getDayReview, listSnapshots } from '../repository/day-reviews.ts'
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
+import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import type { CalendarSource } from '../live/calendar-source.ts'
 import { readDayReviewInput } from './day-review-input.ts'
 import { newsDayOf } from './news-day-routes.ts'
@@ -122,6 +123,7 @@ export function readDayExport({ db, calendar }: Pick<ExportDeps, 'db' | 'calenda
       moves: Object.fromEntries(facts.trades.rows.map((row) => [row.card_id, row.moves])), tags, revisions, stamps, localTime: localDateTime,
       dayEnd: input.dayEnd, missedIds: new Set(facts.plans.rows.filter((row) => row.state === 'missed').map((row) => row.card_id)), review, snapshot, changedAfterReview: snapshot !== null && factsDiffer(snapshot.facts, facts),
       thread: threadOf(db, account.id, day),
+      conditions: listPlanConditionsOfPlans(db, input.cards.map((card) => card.id)), // SIG-A engine (D-860)
     },
     images,
     trades,

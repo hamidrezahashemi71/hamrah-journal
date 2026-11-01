@@ -29,6 +29,8 @@ import { propStripText } from './propText.ts'
 import { useDayGuard } from './dayGuard.tsx'
 import { StripRows } from './StripRows.tsx'
 import { NoInstrumentLine, useNoInstrument } from '../terminal/checklist/NoInstrument.tsx'
+import { stripCondition } from '../plan-conditions/lines.ts'
+import { PLAN_CONDITIONS_WORDS } from '../plan-conditions/locale/index.ts'
 import styles from './AlertStrip.module.css'
 
 /**
@@ -71,6 +73,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
   const dayRuleWords = useWords(DAY_RULES_WORDS)
   const sizingWords = useWords(SIZING_WORDS)
   const surviveWords = useWords(SURVIVE_WORDS)
+  const conditionWords = useWords(PLAN_CONDITIONS_WORDS)
   const live = day === today
   // GREEN-2: Q1's gate for the sizing panel's row, and G8's veil over the budget's money — today's alone.
   const rules = useDayRules(accountId)
@@ -103,6 +106,7 @@ export function AlertStrip({ accountId, accountName, day, today, currency, instr
       <NoInstrumentLine place="strip" />
       <StripRows
         guard={now === null || status === null ? null : { state: now.state, line: status }}
+        condition={live ? stripCondition(data?.plan_conditions ?? [], conditionWords) : null}
         budget={now === null ? [] : budgetLines(now, accountId, words, veiled ? percentOfDayStart(now) : moneyIn(currency))}
         {...surviveNotices(now, accountId, data?.rule_findings, surviveWords)}
         prop={now === null ? null : propLine(now, accountId, words)}

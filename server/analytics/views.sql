@@ -47,7 +47,9 @@ SELECT
   (SELECT group_concat(t.value, ' ') FROM json_each(c.mistake_tags) t) AS mistake_tags,
   c.pyramid_id                                            AS pyramid_id,
   c.leg_index                                             AS leg_index,
-  c.grade                                                 AS grade
+  c.grade                                                 AS grade,
+  -- SIG-A engine (D-860): when its plan's invalidation fired, as an instant — beside the exit, "invalidated before exit" or "held".
+  (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.from_plan_card_id AND e.condition = 'INVALIDATION') AS plan_invalidated_at
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
@@ -90,12 +92,18 @@ SELECT
   -- PLAN-3 (S6): the cycle's two times, from stamps written once — the analysis it was drawn from, and its first send.
   unixepoch(c.created_at) - unixepoch(an.created_at)      AS analysis_to_plan_s,
   (SELECT min(unixepoch(o.created_at)) FROM executor_orders o WHERE o.plan_card_id = c.id) - unixepoch(c.created_at) AS plan_to_send_s,
-  (SELECT count(*) FROM cards t WHERE t.from_plan_card_id = c.id AND t.kind IN ({{TRADE_KINDS}}) AND t.deleted_at IS NULL) AS trades_n
+  (SELECT count(*) FROM cards t WHERE t.from_plan_card_id = c.id AND t.kind IN ({{TRADE_KINDS}}) AND t.deleted_at IS NULL) AS trades_n,
+  -- SIG-A engine (D-860): Claude's blind label, written once from the plan as first saved — never a weight or a grade.
+  ql.label                                                AS ai_label,
+  ql.why                                                  AS ai_label_why,
+  -- SIG-A engine (D-860): when its invalidation fired, as an instant (UTC); one per plan, never changed.
+  (SELECT strftime('%Y-%m-%dT%H:%M:%SZ', e.fired_time - e.broker_offset_minutes * 60, 'unixepoch') FROM plan_condition_events e WHERE e.card_id = c.id AND e.condition = 'INVALIDATION') AS invalidated_at
 FROM cards c
 JOIN accounts a ON a.id = c.account_id
 LEFT JOIN instruments i ON i.account_id = c.account_id AND i.symbol = c.symbol
 LEFT JOIN plan_closures pc ON pc.card_id = c.id
 LEFT JOIN cards an ON an.id = c.analysis_card_id AND an.deleted_at IS NULL
+LEFT JOIN ai_quality_labels ql ON ql.card_id = c.id
 -- The latest sweep of the plan: its last broker day, which is also its last decision (one row per plan and day).
 LEFT JOIN plan_sweeps sw ON sw.card_id = c.id
   AND sw.broker_day = (SELECT max(s2.broker_day) FROM plan_sweeps s2 WHERE s2.card_id = c.id)
@@ -119,6 +127,32 @@ LEFT JOIN day_ends e ON e.account_id = d.account_id AND e.broker_day = d.day;
 -- Empty until BRK-1 adds its columns to `cards` (BRK-2's outcome columns ride in the same migration). The shape is the
 -- contract now, so a notebook written today reads BRK-1's data without a change. Every threshold among these is a ratio
 -- or an ATR multiple, never a price-unit constant (R3), and every input is from completed bars only (R4).
+-- SIG-A's shadow signals (0052), each with Claude's blind label (0053, D-860) — what STATS-1 reports realised R by AI
+-- label from, beside the plans'. A signal's journal day is its broker day: an account with a login files its days so (D-541).
+DROP VIEW IF EXISTS temp.v_signals;
+CREATE TEMP VIEW v_signals AS
+SELECT
+  s.id                                                    AS signal_id,
+  s.account_id                                            AS account_id,
+  CASE a.account_type WHEN 'SIM' THEN 'SIM' ELSE 'WORK' END AS mode,
+  s.broker_day                                            AS journal_day,
+  s.symbol                                                AS symbol,
+  s.side                                                  AS side,
+  strftime('%Y-%m-%dT%H:%M', s.signal_time, 'unixepoch')  AS signal_time,
+  CASE WHEN s.price_scale = 1 THEN printf('%d', s.e1_scaled) ELSE printf('%d.%0*d', s.e1_scaled / s.price_scale, length(s.price_scale) - 1, s.e1_scaled % s.price_scale) END AS e1,
+  CASE WHEN s.price_scale = 1 THEN printf('%d', s.sl_scaled) ELSE printf('%d.%0*d', s.sl_scaled / s.price_scale, length(s.price_scale) - 1, s.sl_scaled % s.price_scale) END AS sl,
+  CASE WHEN s.price_scale = 1 THEN printf('%d', s.tp_scaled) ELSE printf('%d.%0*d', s.tp_scaled / s.price_scale, length(s.price_scale) - 1, s.tp_scaled % s.price_scale) END AS tp,
+  CASE WHEN s.price_scale = 1 THEN printf('%d', s.atr_scaled) ELSE printf('%d.%0*d', s.atr_scaled / s.price_scale, length(s.price_scale) - 1, s.atr_scaled % s.price_scale) END AS atr,
+  s.context_in_force                                      AS context_in_force,
+  s.news_blocked                                          AS news_blocked,
+  s.status                                                AS status,
+  s.detected_at                                           AS detected_at,
+  ql.label                                                AS ai_label,
+  ql.why                                                  AS ai_label_why
+FROM signals s
+JOIN accounts a ON a.id = s.account_id
+LEFT JOIN ai_quality_labels ql ON ql.signal_id = s.id;
+
 DROP VIEW IF EXISTS temp.v_breakouts;
 CREATE TEMP VIEW v_breakouts AS
 SELECT

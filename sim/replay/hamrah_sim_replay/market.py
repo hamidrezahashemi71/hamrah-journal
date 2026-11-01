@@ -64,6 +64,11 @@ class WireBar:
     time: int
     high_scaled: int
     low_scaled: int
+    # SIG-A engine (D-860): a bar's open and close, so the journal's condition engine runs on replayed bars by the same
+    # code as on his live ones. None where the source never held them (a tape recorded before `ohlc=1`): the bar is then
+    # served as before, and a read that needs them is refused by the connector - never answered with a guess.
+    open_scaled: int | None = None
+    close_scaled: int | None = None
 
 
 class Market(Protocol):
@@ -173,7 +178,8 @@ class BarFileMarket(NoTrading):
         if name != self._spec.name:
             return []
         return [
-            WireBar(bar.time, bar.high, bar.low) if bar.time + MINUTE <= t else WireBar(bar.time, bar.open, bar.open)
+            WireBar(bar.time, bar.high, bar.low, bar.open, bar.close) if bar.time + MINUTE <= t
+            else WireBar(bar.time, bar.open, bar.open, bar.open, bar.open)
             for bar in self._series.between(unix_from, min(unix_to, t))
         ]
 

@@ -65,10 +65,10 @@ const proposalRow = (over: Record<string, unknown> = {}): Record<string, unknown
 })
 
 describe('0052 on a journal that already exists', () => {
-  it('is the one after 0051, and the last', () => {
+  it('is the one after 0051', () => {
     const all = fs.readdirSync(MIGRATIONS_DIR).filter((file) => file.endsWith('.sql')).sort()
     expect(BEFORE.at(-1)).toBe('0051_plan3.sql')
-    expect(all.at(-1)).toBe(MIGRATION)
+    expect(all[all.indexOf(MIGRATION) - 1]).toBe('0051_plan3.sql')
   })
 
   it('keeps every account and every table as it was, and starts both tables empty', () => {

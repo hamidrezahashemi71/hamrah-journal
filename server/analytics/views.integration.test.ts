@@ -10,6 +10,7 @@ import { BREAKOUT_COLUMNS } from './columns/breakouts.ts'
 import type { ColumnDoc } from './columns/column.ts'
 import { DAY_COLUMNS } from './columns/days.ts'
 import { PLAN_COLUMNS } from './columns/plans.ts'
+import { SIGNAL_COLUMNS } from './columns/signals.ts'
 import { TRADE_COLUMNS } from './columns/trades.ts'
 import { DERIVERS } from './datasets.ts'
 import { dataDictionary } from './dictionary.ts'
@@ -29,7 +30,7 @@ afterEach(() => {
 })
 
 const REGISTRY: Readonly<Record<ViewName, readonly ColumnDoc[]>> = {
-  v_trades_enriched: TRADE_COLUMNS, v_plans_enriched: PLAN_COLUMNS, v_days: DAY_COLUMNS, v_breakouts: BREAKOUT_COLUMNS,
+  v_trades_enriched: TRADE_COLUMNS, v_plans_enriched: PLAN_COLUMNS, v_days: DAY_COLUMNS, v_breakouts: BREAKOUT_COLUMNS, v_signals: SIGNAL_COLUMNS,
 }
 const names = (columns: readonly ColumnDoc[], origin: ColumnDoc['origin']): string[] =>
   columns.filter((column) => column.origin === origin).map((column) => column.name).sort()

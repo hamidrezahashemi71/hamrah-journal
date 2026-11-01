@@ -2,13 +2,13 @@ import { brokerDayOfUnix, brokerNowUnix } from '../../shared/broker-day.ts'
 import { clockBasis } from '../../shared/clock-history.ts'
 import type { Alert } from '../../shared/live-guard/facts.ts'
 import { hasExpired, judgePriceAlert, priceAlert } from '../../shared/price-alerts/judge.ts'
-import { quoteAnswer, type PresentQuote } from '../../shared/quote.ts'
+import type { PresentQuote } from '../../shared/quote.ts'
 import type { Account } from '../../shared/schemas/account.ts'
 import type { Db } from '../db/connection.ts'
 import { getAccount } from '../repository/accounts.ts'
 import { listOffsetsFor } from '../repository/broker-clock-offsets.ts'
-import { getInstrument } from '../repository/instruments.ts'
 import { accountsWithDayAlerts, expireDayAlerts, listArmedPriceAlerts, markPriceAlertFired, setApproach } from '../repository/price-alerts.ts'
+import { readJudgedQuote } from '../terminal/judged-quote.ts'
 import type { QuoteSource } from '../terminal/quote-source.ts'
 
 /**
@@ -58,14 +58,8 @@ export function createPricePass(deps: PricePassDeps): PricePass {
     return offset === undefined ? null : brokerDayOfUnix(brokerNowUnix(now, offset))
   }
 
-  async function quoteOf(account: Account, login: number, symbol: string, brokerOffsetMinutes: number, now: Date, at: string): Promise<PresentQuote | null> {
-    const definition = getInstrument(db, account.id, symbol)
-    if (definition === null) return null
-    const reading = await deps.quotes.readQuote(symbol)
-    if (reading.state !== 'present') return null
-    const answer = quoteAnswer({ quote: reading.quote, accountLogin: login, definitionScale: definition.price_scale, brokerOffsetMinutes, now, readAt: at })
-    return answer.state === 'present' ? answer : null
-  }
+  const quoteOf = (account: Account, login: number, symbol: string, brokerOffsetMinutes: number, now: Date, at: string): Promise<PresentQuote | null> =>
+    readJudgedQuote(db, deps.quotes, { accountId: account.id, login, symbol, brokerOffsetMinutes, now, at })
 
   return {
     async look({ account, login, brokerDay, brokerOffsetMinutes, now, at }) {

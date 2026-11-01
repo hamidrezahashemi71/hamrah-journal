@@ -7,6 +7,7 @@ import type { Instrument } from '../../../shared/schemas/instrument.ts'
 import type { Card } from '../../../shared/schemas/card.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
 import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
+import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import { useWords } from '../../app/locale/useWords.ts'
 import { CardHistory } from '../card-history/CardHistory.tsx'
 import { shortDayLabel } from '../journal/month.ts'
@@ -35,6 +36,7 @@ import type { CardFolds } from './fold/useCardFolds.ts'
 import type { CardSeed } from './kinds/types.ts'
 import { getCardKindUi } from './kinds/index.ts'
 import { MistakeProposals } from './kinds/trade/review/MistakeProposals.tsx'
+import { ConditionLines } from '../plan-conditions/ConditionLines.tsx'
 import { CARDS_WORDS } from './locale/index.ts'
 import { filedElsewhere, instantDateOf } from './time.ts'
 import styles from './CardList.module.css'
@@ -92,6 +94,8 @@ interface CardListProps {
   revisionCounts?: Readonly<Record<string, number>> | undefined
   /** What each saved answer's card offers «ساخت #plan» (PLAN-3, D-839), keyed by card id. */
   planOffers?: Readonly<Record<string, CardPlanOffer>> | undefined
+  /** The day's plans' rules that fired (SIG-A engine, D-860) — one calm line each on the plan's card. */
+  planConditions?: readonly PlanConditionEvent[] | undefined
 }
 
 export function CardList({
@@ -111,6 +115,7 @@ export function CardList({
   keptHint,
   revisionCounts,
   planOffers,
+  planConditions,
 }: CardListProps) {
   const foldWords = useWords(CARDS_WORDS).fold
   const onPlan = usePlanFromCard()
@@ -139,8 +144,10 @@ export function CardList({
           const ending = closed !== undefined ? <ClosureLine closure={closed} onChanged={onClosureChange} />
             : card.missed_at !== null ? <MissedLine card={card} onChanged={onClosureChange} /> : null
           // A plan sent to MetaTrader says what became of its order (EXEC-1), and one the morning's sweep decided says so (PLAN-SWEEP).
-          const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null
-          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine planId={card.id} /></>
+          // And what its rules met in the market (SIG-A engine), under the rest — a record, never an action.
+          const fired = (planConditions ?? []).filter((event) => event.card_id === card.id)
+          const more = planExecutor.ordersOf(card.id).length > 0 || planExecutor.sweepOf(card.id) !== null || fired.length > 0
+          const closure = ending === null && !more ? undefined : <>{ending}<SweepNote cardId={card.id} /><ExecutorLine planId={card.id} /><ConditionLines events={fired} /></>
           const edits = revisionCounts?.[card.id] ?? 0
 
           return (

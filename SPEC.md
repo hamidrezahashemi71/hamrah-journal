@@ -396,8 +396,25 @@ undo history · non-image attachments · a desktop shell (see `ARCHITECTURE.md` 
 >   amending D-474) — the same call, the allow-list unchanged; without the flag, the answer is as before.
 > - **IN**: «سیگنال‌های امروز (سایه)», folded, today only; both appear with no reload (DS S4).
 > - **Still OUT**: alerts and the plan draft (SIG-B, blocked); the condition engine and the AI quality verdict (the
->   2026-10-30 amendment, next session); the trade walk and money backtest (SIG-C); the proposal in the AI pack; a past
->   day's shadow list; any change of a weight, a gate or a parameter by a signal.
+>   2026-10-30 amendment — built in the next session, below); the trade walk and money backtest (SIG-C); the proposal in
+>   the AI pack; a past day's shadow list; any change of a weight, a gate or a parameter by a signal.
+
+> **SIG-A engine (the owner's amendment of 2026-10-30 and plan-mode rulings of 2026-10-31; D-860…D-866)**: the if-then
+> condition engine and the blind AI quality label, both SHADOW. One migration, 0053, handed over. Scope-warden: approved
+> with cuts.
+> - **IN**: every minute, on the watched account, each of today's open #plans and every plan whose position MetaTrader
+>   holds open: its PLAN-3 rules on settled bars (R4 without a clock) — an M5 close or a trade beyond the invalidation
+>   level, 1R from the quote (once a minute), leg 2 as `detectSp2l` on M5 after the fill, the exit time. Each rule that
+>   fired is kept once with its bar or minute, shown as one calm line on the plan's card and the latest on the strip, his
+>   clock; an optional tone, off by default (this browser's). Never an order, a stop move, a toast or a Telegram. The
+>   same code runs in the simulator on replayed bars.
+> - **IN**: after the day's evening draft was tried, and not before 15:13 broker, one blind call labels the day's shadow
+>   signals and #plans high or low with one sentence, from each one's facts before entry only — a plan as first saved —
+>   under the draft's gate and budget. The first label stands; nothing is shown or alerted; the export carries it.
+> - **IN**: `day.md` writes each rule that fired under its plan; the analytics export gains `invalidated_at`,
+>   `plan_invalidated_at`, the labels, and `v_signals`.
+> - **Still OUT**: any action on a trigger; alerts beyond the strip line; a label on screen; SIG-B; STATS-1's own
+>   comparison of R by label (it reads the export).
 
 ### The advisory-only rule — the one home of this rule
 

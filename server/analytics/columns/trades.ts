@@ -45,4 +45,5 @@ export const TRADE_COLUMNS: readonly ColumnDoc[] = [
   { name: 'pyramid_id', unit: 'DEAL:<ticket> of leg 1', source: 'cards.pyramid_id', origin: 'frozen', nullMeans: 'not a pyramid leg' },
   { name: 'leg_index', unit: UNIT.count, source: 'cards.leg_index, 1 for the first leg', origin: 'frozen', nullMeans: 'not a pyramid leg' },
   { name: 'grade', unit: 'A, B or C (D-837)', source: 'cards.grade — its plan’s, copied once when the two were linked (D-837)', origin: 'frozen', nullMeans: 'no graded plan' },
+  { name: 'plan_invalidated_at', unit: UNIT.utc, source: 'invalidated_at of the plan it was recorded from (SIG-A engine, D-860) — before the exit: invalidated before exit; empty or after: held', origin: 'frozen', nullMeans: 'no plan, or its invalidation never fired' },
 ]

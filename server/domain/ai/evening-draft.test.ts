@@ -44,6 +44,7 @@ const dayExport: DayExport = {
   priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {},
   localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set([missed.id]), review: null, snapshot: null, changedAfterReview: false,
   thread: [{ role: 'USER', body: 'ورود دوم درست بود؟', gate: 'ANY', outcome: null, created_at: at('15:40') }],
+  conditions: [],
 }
 const pack = eveningPack({ export: dayExport, facts: dayFacts(input), endedAt: '17:10' })
 

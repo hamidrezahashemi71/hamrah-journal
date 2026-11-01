@@ -22,7 +22,7 @@ const notes = Array.from({ length: 12 }, (_, index) => makeCardOfKind(ACCOUNT, C
 const dayExport: DayExport = {
   day: DAY, accountName: 'FeneFX', maskedLogin: '…6938', currency: 'USD', cards: [plan, ...notes], plans: [], images: { [notes[11]?.id ?? '']: ['chart-1.png'] },
   priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {},
-  localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set(), review: null, snapshot: null, changedAfterReview: false, thread: [],
+  localTime: (instant) => instant.slice(11, 16), dayEnd: null, missedIds: new Set(), review: null, snapshot: null, changedAfterReview: false, thread: [], conditions: [],
 }
 
 const pack = (changed: Partial<ContextPackInput> = {}): string => contextPack({

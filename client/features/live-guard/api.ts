@@ -4,6 +4,7 @@ import type { GuardStatus } from '../../../shared/live-guard/status.ts'
 import type { Finding } from '../../../shared/survive/consistency.ts'
 import type { AlertEvent } from '../../../shared/schemas/alert-event.ts'
 import type { AlertPush } from '../../../shared/schemas/alert-push.ts'
+import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { DayRules, ExecRules, GuardSettings, GuardThresholds, PropRules } from '../../../shared/schemas/guard-settings.ts'
 import type { MutedToday, TelegramSkip } from '../../../shared/schemas/telegram-prefs.ts'
 import type { TelegramSend } from '../../../shared/schemas/telegram-send.ts'
@@ -34,6 +35,8 @@ export interface AlertsAnswer {
   guard: GuardStatus
   /** «سازگاری قوانین»: his rules against his prop's, from Settings at the read (SURVIVE-1). Absent from an older server. */
   rule_findings?: Finding[]
+  /** The day's plans' rules that fired (SIG-A engine, D-860) — the strip's one calm line. Absent from an older server. */
+  plan_conditions?: PlanConditionEvent[]
 }
 
 /**

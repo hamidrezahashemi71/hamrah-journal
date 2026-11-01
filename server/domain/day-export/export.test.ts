@@ -242,9 +242,24 @@ describe('day.md', () => {
   const snapshot: DayReviewSnapshot = { id: testId('snapshot'), review_id: review.id, taken_at: '2026-10-13T09:30:00+03:30', app_commit: 'a'.repeat(40), journal_minor: 10_094_867, mt5_minor: 10_094_867, facts }
   const base: DayExport = {
     day: DAY, accountName: 'FeneFX', maskedLogin: maskLogin(96_938), currency: 'USD', cards, plans: [plan], images: { [trade.id]: ['chart-1.png'] },
-    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false, thread: [],
+    priceScaleOf: (symbol) => (symbol === 'XAUUSD' ? 100 : null), setups: [SETUP], contexts: [], moods: [], news: { state: 'unknown' }, moves: {}, tags: {}, revisions: {}, stamps: {}, localTime: (at) => `L${at.slice(0, 16)}`, dayEnd: null, missedIds: new Set(), review, snapshot, changedAfterReview: false, thread: [], conditions: [],
   }
   const text = dayMarkdown(base)
+
+  /** SIG-A engine (D-860): the review can tell a plan invalidated before its exit from one that held. */
+  it('writes each rule that fired under its plan, on the broker\'s clock, with its bar, level and price — and nothing for a plan that held', () => {
+    const fired = Date.UTC(2026, 9, 12, 12, 15) / 1000 // the broker's 12:15 on DAY
+    const event = {
+      id: testId('event'), account_id: ACCOUNT, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG' as const, condition: 'INVALIDATION' as const, invalidation_kind: 'M5_CLOSE_BEYOND' as const,
+      fired_time: fired, bar_time: fired - 300, level_scaled: 415_100, price_scaled: 415_000, price_scale: 100, broker_offset_minutes: 180, broker_day: DAY, detected_at: INSTANT,
+    }
+    const exit = { ...event, id: testId('exit'), condition: 'EXIT_BY_TIME' as const, invalidation_kind: null, bar_time: null, level_scaled: null, price_scaled: null, fired_time: fired + 3600 }
+    const written = dayMarkdown({ ...base, conditions: [event, exit] })
+    const planSection = written.slice(written.indexOf('#plan'), written.indexOf('#trade'))
+    expect(planSection).toContain('- Rule fired (broker time): invalidation — the 12:10 M5 bar closed below 4151.00, at 4150.00; 12:15\n')
+    expect(planSection).toContain('- Rule fired (broker time): exit time reached; 13:15\n')
+    expect(text).not.toContain('Rule fired')
+  })
 
   /** GREEN-3 (D-688): the entry type on the plan and on its trade, his exit reason beside MetaTrader's, the day's end and missed setups. */
   it('writes the entry type, his exit reason, the day’s end and its missed setups — and says so when there are none', () => {

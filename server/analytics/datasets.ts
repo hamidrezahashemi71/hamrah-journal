@@ -5,6 +5,7 @@ import { BREAKOUT_COLUMNS } from './columns/breakouts.ts'
 import type { ColumnDoc } from './columns/column.ts'
 import { DAY_COLUMNS } from './columns/days.ts'
 import { PLAN_COLUMNS } from './columns/plans.ts'
+import { SIGNAL_COLUMNS } from './columns/signals.ts'
 import { TRADE_COLUMNS } from './columns/trades.ts'
 import type { Cells } from './derive/cells.ts'
 import { deriveDay, derivePlans } from './derive/plans-and-days.ts'
@@ -39,7 +40,7 @@ type ViewRow = Readonly<Record<string, unknown>>
 const CARD_ORDER = 'ORDER BY account_id, journal_day, occurred_at, card_id'
 
 /**
- * **The four datasets, frozen half joined to derived half** (D-792, D-793), rows in a fixed order so two exports of the
+ * **The datasets, frozen half joined to derived half** (D-792, D-793), rows in a fixed order so two exports of the
  * same journal are the same bytes. Expects `installAnalyticsViews` to have run on `db`.
  *
  * The frozen half says which rows exist; the derived half is computed per (account, journal day) through the daily
@@ -68,6 +69,7 @@ export function readDatasets(db: Db, scope: Scope, derivers: Derivers = DERIVERS
     { view: 'v_plans_enriched', columns: PLAN_COLUMNS, rows: joined('plan', select('v_plans_enriched', CARD_ORDER), PLAN_COLUMNS, (row) => of(row).plans, derived, 'plans') },
     { view: 'v_days', columns: DAY_COLUMNS, rows: days.map((row) => cellsOf(row, of(row).day, DAY_COLUMNS)) },
     { view: 'v_breakouts', columns: BREAKOUT_COLUMNS, rows: select('v_breakouts', 'ORDER BY account_id, journal_day, card_id').map((row) => cellsOf(row, {}, BREAKOUT_COLUMNS)) },
+    { view: 'v_signals', columns: SIGNAL_COLUMNS, rows: select('v_signals', 'ORDER BY account_id, journal_day, signal_time, symbol').map((row) => cellsOf(row, {}, SIGNAL_COLUMNS)) },
   ]
 }
 

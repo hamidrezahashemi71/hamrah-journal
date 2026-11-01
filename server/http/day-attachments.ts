@@ -17,6 +17,7 @@ import { listSettledCards, listSettlingCards } from '../repository/settling-card
 import { listTagIdsByCards, listTags } from '../repository/tags.ts'
 import { listClosingSweepsOfCards } from '../repository/plan-sweeps.ts'
 import { listOrdersOfPlans } from '../repository/executor-orders.ts'
+import { listPlanConditionsOfPlans } from '../repository/plan-condition-events.ts'
 import { stampsOfDay } from './trade-stamps-input.ts'
 
 /**
@@ -45,6 +46,8 @@ import { stampsOfDay } from './trade-stamps-input.ts'
  *   (PLAN-3, D-839), keyed by card id; a card typed by hand has no key.
  * - `trade_stamps`: what stood behind each of the day's trades when he took it — plan age, the gap since a loss, its
  *   number in the broker's day, the session, his mood (GREEN-1, D-653) — keyed by card id, and stored nowhere.
+ * - `plan_conditions`: the rules of the day's plans that fired, whatever day each fired on (SIG-A engine, D-860) — one
+ *   calm line each on the plan's card.
  *
  * Lifted out of `app.ts` with UX-2, which would have grown it past its ceiling (`shared/file-length.test.ts`).
  */
@@ -74,6 +77,7 @@ export function dayAttachments(db: Db, accountId: string, dayCards: readonly Car
     plan_sweeps: listClosingSweepsOfCards(db, ids),
     // EXEC-1: each plan's requests to the executor, newest first — the card's status line and its «لغو سفارش».
     executor_orders: listOrdersOfPlans(db, ids),
+    plan_conditions: listPlanConditionsOfPlans(db, ids),
     // PLAN-3: what each saved #analysis offers «ساخت #plan» — read from the answer it was saved from, or (UX-7 item 8)
     // from the scenario he wrote in the card itself; stored nowhere.
     plan_offers: planOffersOf(answersSavedAs(db, accountId, ids), dayCards) }

@@ -45,6 +45,7 @@ describe('migrations', () => {
       'account_guard_settings', // 0018
       'accounts',
       'ai_messages', // 0048
+      'ai_quality_labels', // 0053
       'ai_sources', // 0029
       'ai_threads', // 0048
       'alert_events', // 0018
@@ -66,6 +67,7 @@ describe('migrations', () => {
       'instruments',
       'news_ignores', // 0032
       'plan_closures', // 0015
+      'plan_condition_events', // 0053
       'plan_sweeps', // 0044
       'position_level_moves', // 0034
       'price_alerts', // 0032
@@ -112,6 +114,7 @@ describe('migrations', () => {
     expect(indexes).toEqual([
       'idx_accounts_mt5',
       'idx_ai_messages_saved_card', // 0048
+      'idx_ai_quality_labels_day', // 0053
       'idx_alert_events_day', // 0018
       'idx_card_tags_tag', // 0036
       'idx_cards_account_day',
@@ -131,6 +134,7 @@ describe('migrations', () => {
       'idx_executor_orders_plan', // 0044
       'idx_images_card',
       'idx_level_moves_position', // 0034
+      'idx_plan_condition_events_day', // 0053
       'idx_plan_sweeps_account', // 0044
       'idx_price_alerts_account', // 0032
       'idx_pyramid_legs_day', // 0021

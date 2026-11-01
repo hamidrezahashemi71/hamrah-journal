@@ -6,7 +6,7 @@ import { BrokerSpecSchema } from '../../shared/schemas/instrument-spec.ts'
 import { LiveSnapshotSchema } from '../../shared/schemas/live.ts'
 import { TerminalSnapshotSchema } from '../../shared/schemas/terminal.ts'
 import { recorderEvents } from '../../shared/stops/recorder-file.ts'
-import { BarsSnapshotSchema } from '../terminal/bars-source.ts'
+import { BarsSnapshotSchema, OhlcBarsSnapshotSchema } from '../terminal/bars-source.ts'
 import { LogAnswerSchema, RecorderAnswerSchema } from '../terminal/stop-files.ts'
 
 /**
@@ -45,7 +45,8 @@ function parsed<T extends z.ZodType>(schema: T, path: string, body: string): z.i
 export function stampsOf(path: string, body: string): Stamp[] {
   switch (path) {
     case '/bars':
-      return parsed(BarsSnapshotSchema, path, body).bars.map((bar) => seconds(`bars[${String(bar.time)}].time`, bar.time))
+      // The plain read, or the one with each bar's open and close (`ohlc=1`, SIG-A's detector and condition engine).
+      return parsed(BarsSnapshotSchema.or(OhlcBarsSnapshotSchema), path, body).bars.map((bar) => seconds(`bars[${String(bar.time)}].time`, bar.time))
     case '/quote':
       return [seconds('quote_time', parsed(BrokerQuoteSchema, path, body).quote_time)]
     case '/live':

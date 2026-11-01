@@ -6,6 +6,7 @@ import type { AiClosedReason, AiVerdict } from './gate.ts'
 import type { AiKeyStatus } from './key.ts'
 import { EVENING_MARK, type EveningDraft } from './evening.ts'
 import { MORNING_MARK } from './morning.ts'
+import { QUALITY_MARK } from './quality.ts'
 
 /**
  * **What «گفت‌وگو»'s box and the server say to each other** (AI-1A, D-798). One file both sides import, so the box can
@@ -18,7 +19,7 @@ export const AI_QUESTION_MAX = 4000
 
 export const AiQuestionSchema = z.strictObject({
   // The morning card's and the evening draft's marks are the server's alone (D-807, D-827): a question he types never begins with one.
-  text: z.string().trim().min(1).max(AI_QUESTION_MAX).refine((text) => !text.startsWith(MORNING_MARK) && !text.startsWith(EVENING_MARK), { message: 'a mark of the server’s is not a question' }),
+  text: z.string().trim().min(1).max(AI_QUESTION_MAX).refine((text) => !text.startsWith(MORNING_MARK) && !text.startsWith(EVENING_MARK) && !text.startsWith(QUALITY_MARK), { message: 'a mark of the server’s is not a question' }),
   images: z
     .array(z.strictObject({ media_type: z.enum(AI_IMAGE_TYPES), base64: z.string().regex(/^[A-Za-z0-9+/]+={0,2}$/).max(AI_IMAGE_BASE64_MAX) }))
     .max(AI_IMAGES_MAX),

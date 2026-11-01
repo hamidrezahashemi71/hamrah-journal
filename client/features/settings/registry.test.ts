@@ -19,7 +19,7 @@ const keysOf = (store: string, shape: object): string[] => Object.keys(shape).ma
 
 const WITHOUT_A_SCHEMA = [
   'secret.executor_token',
-  'browser.theme', 'browser.language', 'browser.local_clock', 'browser.quote_interval',
+  'browser.theme', 'browser.language', 'browser.local_clock', 'browser.quote_interval', 'browser.condition_sound',
   'list.setups', 'list.ai_sources', 'list.tags', 'list.session_notes', 'list.backups', 'list.sim_packs',
 ]
 

@@ -1,13 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 
 import type { GuardStatus } from '../../shared/live-guard/status.ts'
+import { CARD_KINDS } from '../../shared/card-kinds/index.ts'
 import type { AlertEvent } from '../../shared/schemas/alert-event.ts'
 import { AI_DEFAULTS, DEFAULT_GUARD_SETTINGS, DEFAULT_GUARD_THRESHOLDS, DEFAULT_PROP_RULES, EXEC_DEFAULTS, PLAN_BUILD_DEFAULTS } from '../../shared/schemas/guard-settings.ts'
 import { createAccount } from '../repository/accounts.ts'
 import { listAllAlerts, recordAlert } from '../repository/alert-events.ts'
 import { openPush } from '../repository/alert-pushes.ts'
 import { listAllGuardSettings } from '../repository/guard-settings.ts'
-import { makeAccount, testId } from '../test-support/fixtures.ts'
+import { BY_OWNER } from '../repository/card-revisions.ts'
+import { createCard } from '../repository/cards.ts'
+import { addPlanConditionEvent } from '../repository/plan-condition-events.ts'
+import { makeAccount, makeCardOfKind, testId } from '../test-support/fixtures.ts'
 import { makeTempDb, type TempDb } from '../test-support/temp-db.ts'
 import { createApp } from './app.ts'
 import { mountLive } from './live-routes.ts'
@@ -74,13 +78,30 @@ describe('GET /api/live/accounts/:id/alerts', () => {
     openPush(temp.db, { ...unsent, alert_id: yesterday.id })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
     expect(answer.status).toBe(200)
-    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching, rule_findings: UNSET_PROP })
+    expect(await answer.json()).toEqual({ alerts: [first, later], pushes: [unsent], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: watching, rule_findings: UNSET_PROP, plan_conditions: [] })
+  })
+
+  it('answers the day’s plans’ rules that fired — the strip’s line (SIG-A engine, D-860) — and no other day’s', async () => {
+    const { app, account } = journal()
+    const plan = createCard(temp.db, makeCardOfKind(account.id, CARD_KINDS.PLAN, { day: '2026-10-12', symbol: 'XAUUSD', direction: 'LONG' }), BY_OWNER)
+    const fired = (day: string, hour: number) => {
+      const minute = Date.UTC(Number(day.slice(0, 4)), Number(day.slice(5, 7)) - 1, Number(day.slice(8, 10)), hour, 0) / 1000
+      addPlanConditionEvent(temp.db, {
+        id: testId('rule'), account_id: account.id, card_id: plan.id, symbol: 'XAUUSD', side: 'LONG', condition: hour === 12 ? 'EXIT_BY_TIME' : 'INVALIDATION',
+        invalidation_kind: hour === 12 ? null : 'M5_CLOSE_BEYOND', fired_time: minute, bar_time: hour === 12 ? null : minute - 300, level_scaled: hour === 12 ? null : 439_000,
+        price_scaled: hour === 12 ? null : 438_900, price_scale: 100, broker_offset_minutes: 180, broker_day: day, detected_at: '2026-10-12T12:16:38+03:30',
+      })
+    }
+    fired('2026-10-12', 12)
+    fired('2026-10-11', 15)
+    const answer = (await (await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)).json()) as { plan_conditions: { condition: string; broker_day: string }[] }
+    expect(answer.plan_conditions.map((event) => [event.condition, event.broker_day])).toEqual([['EXIT_BY_TIME', '2026-10-12']])
   })
 
   it('answers no alerts and the guard’s state for a quiet day', async () => {
     const { app, account } = journal({ state: 'absent', reason: 'terminal' })
     const answer = await app.request(`/api/live/accounts/${account.id}/alerts?day=2026-10-12`)
-    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' }, rule_findings: UNSET_PROP })
+    expect(await answer.json()).toEqual({ alerts: [], pushes: [], telegram: [], telegram_skips: [], muted_today: [], ignored_news: [], guard: { state: 'absent', reason: 'terminal' }, rule_findings: UNSET_PROP, plan_conditions: [] })
   })
 
   /**

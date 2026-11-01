@@ -6,8 +6,8 @@ import { isPlan, isTrade } from '../domain/day-review/input.ts'
 
 const VIEWS_SQL = new URL('./views.sql', import.meta.url)
 
-/** The four views of ANALYTICS-1, in the order their CSVs are written. */
-export const VIEW_NAMES = ['v_trades_enriched', 'v_plans_enriched', 'v_days', 'v_breakouts'] as const
+/** The views, in the order their CSVs are written: ANALYTICS-1's four, and SIG-A's shadow signals (D-860). */
+export const VIEW_NAMES = ['v_trades_enriched', 'v_plans_enriched', 'v_days', 'v_breakouts', 'v_signals'] as const
 export type ViewName = (typeof VIEW_NAMES)[number]
 
 /** The kind ids a predicate admits, as an SQL list. Ids are the registry's own upper-case words, checked so. */

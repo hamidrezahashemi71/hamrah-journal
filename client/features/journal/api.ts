@@ -8,6 +8,7 @@ import type { LevelMovesByPosition } from '../../../shared/level-moves/timeline.
 import type { MistakeProposal } from '../../../shared/mistakes/index.ts'
 import type { CardPlanOffer } from '../../../shared/plan-build/offer.ts'
 import type { PlanClosure } from '../../../shared/schemas/plan-closure.ts'
+import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { ExecutorOrder } from '../../../shared/schemas/executor-order.ts'
 import type { PlanSweep } from '../../../shared/schemas/plan-sweep.ts'
 import type { Challenge } from '../../../shared/prop-challenge/challenge.ts'
@@ -91,6 +92,8 @@ export interface DayView {
   plan_sweeps?: PlanSweep[]
   /** Each plan's requests to the executor, newest first (EXEC-1) — the status line; absent from an older server. */
   executor_orders?: ExecutorOrder[]
+  /** The day's plans' rules that fired, whatever day each fired on (SIG-A engine, D-860); absent from an older server. */
+  plan_conditions?: PlanConditionEvent[]
   /** Keyed by the id of cards that moved the balance — see CardList. */
   balances: Record<string, number>
   balance_minor: number

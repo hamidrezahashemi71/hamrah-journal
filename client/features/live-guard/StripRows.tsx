@@ -13,8 +13,13 @@ import styles from './AlertStrip.module.css'
  * The attributes the lines always had (`data-guard`, `data-budget`, `data-phone`, `data-lookout`) are on what they say,
  * never on the reserved row — so "no guard line" is still no element.
  */
-export function StripRows({ guard, budget, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, sizing }: {
+export function StripRows({ guard, budget, condition, survive, rules, prop, ceilings, trades, phone, lookouts, dayEnd, sizing }: {
   guard: { readonly state: string; readonly line: ReactNode } | null
+  /**
+   * The plan rule that fired last today (SIG-A engine, D-860): the notices row's first words — a calm line, never a
+   * dialog (S5); every rule that fired is on its plan's card.
+   */
+  condition: { readonly condition: string; readonly line: string } | null
   budget: readonly ReactNode[]
   /** «فردا معامله می‌کنم؟» (SURVIVE-1, D-783): the notices row's first line — the guard's first question. */
   survive: { readonly line: readonly ReactNode[]; readonly state: string; readonly hint: string } | null
@@ -37,6 +42,7 @@ export function StripRows({ guard, budget, survive, rules, prop, ceilings, trade
   sizing: ReactNode
 }) {
   const notices: ReactNode[] = [
+    ...(condition === null ? [] : [<span key="condition" data-plan-condition={condition.condition}>{condition.line}</span>]),
     ...(survive === null ? [] : [<span key="survive" data-survive={survive.state} title={survive.hint}>{survive.line.map((part, index) => <span key={index}>{part}</span>)}</span>]),
     ...(rules === null ? [] : [<span key="rules" data-rule-findings className={styles.muted}>{rules}</span>]),
     ...(prop === null ? [] : [<span key="prop" data-prop title={prop.hint}>{prop.line}</span>]),

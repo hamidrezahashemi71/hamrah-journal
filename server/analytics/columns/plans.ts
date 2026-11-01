@@ -33,4 +33,7 @@ export const PLAN_COLUMNS: readonly ColumnDoc[] = [
   { name: 'grade', unit: 'A, B or C (D-837)', source: 'cards.grade — by rule from the context and the news, or his', origin: 'frozen', nullMeans: 'no grade: no context called, or a plan from before 0051' },
   { name: 'analysis_to_plan_s', unit: UNIT.seconds, source: 'cards.created_at of the plan − cards.created_at of its analysis_card_id (D-838, S6)', origin: 'frozen', nullMeans: 'drawn from no analysis, or that analysis deleted' },
   { name: 'plan_to_send_s', unit: UNIT.seconds, source: 'the first executor_orders.created_at of the plan − its cards.created_at (D-838, S6)', origin: 'frozen', nullMeans: 'never sent from the journal' },
+  { name: 'ai_label', unit: 'HIGH or LOW', source: 'ai_quality_labels.label — the blind label Claude wrote once from the plan as first saved, never with its outcome in view (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not labelled: no call that day, or the plan left out of it' },
+  { name: 'ai_label_why', unit: UNIT.text, source: 'ai_quality_labels.why — its one sentence', origin: 'frozen', nullMeans: 'not labelled' },
+  { name: 'invalidated_at', unit: UNIT.utc, source: 'plan_condition_events (INVALIDATION).fired_time − broker_offset_minutes — the close or trade beyond its level that fired its invalidation rule (SIG-A engine, D-860)', origin: 'frozen', nullMeans: 'not invalidated: no rule, or the market never met it while the plan was watched' },
 ]

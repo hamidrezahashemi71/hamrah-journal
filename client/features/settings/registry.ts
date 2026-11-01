@@ -10,6 +10,7 @@ import { LIVE_GUARD_WORDS } from '../live-guard/locale/index.ts'
 import { LIVE_TRADE_WORDS } from '../live-trade/locale/index.ts'
 import { LOCAL_CLOCK_WORDS } from '../local-clock/locale/index.ts'
 import { PLAN_BUILD_WORDS } from '../plan-build/locale/index.ts'
+import { PLAN_CONDITIONS_WORDS } from '../plan-conditions/locale/index.ts'
 import { PLAN_EXECUTOR_WORDS } from '../plan-executor/locale/index.ts'
 import { SESSIONS_WORDS } from '../sessions/locale/index.ts'
 import { SIM_SWITCH_WORDS } from '../sim-switch/locale/index.ts'
@@ -36,7 +37,7 @@ export const BLOCK_IDS = [
   'account-facts', 'guard-rules', 'day-rules', 'prop-rules', 'exec-rules', 'plan-build-rules',
   'telegram', 'ai-key', 'executor-token',
   'ai-rules',
-  'telegram-rules',
+  'telegram-rules', 'condition-sound',
   'setups', 'ai-sources', 'tags', 'session-notes', 'live-quote', 'local-clock', 'theme', 'language',
   'backups',
   'sim-settings', 'sim-packs',
@@ -122,6 +123,7 @@ export const BLOCKS: Readonly<Record<BlockId, BlockEntry>> = {
     settings: prefixed('guard', ['ai_model', 'ai_daily_budget_tokens', 'ai_time_gates']),
     labels: from(AI_CHAT_WORDS, ({ settings: w }) => [w.title, w.model, w.budget, w.gates]),
   },
+  'condition-sound': { category: 'alerts', save: 'category', settings: ['browser.condition_sound'], labels: from(PLAN_CONDITIONS_WORDS, ({ sound: w }) => [w.title, w.label]) },
   'telegram-rules': {
     category: 'alerts', save: 'category',
     settings: prefixed('telegram-prefs', ['muted_rules', 'repeat_minutes']),

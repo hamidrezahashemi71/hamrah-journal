@@ -8,7 +8,7 @@ import { DealsSnapshotSchema } from '../../shared/schemas/deal.ts'
 import { ROOT } from '../../shared/source-files.ts'
 import { brokerUnix, writeBarDay, type BarDay, type BarRow } from '../test-support/bar-day.ts'
 import { startTestReplay, type TestReplay } from '../test-support/replay.ts'
-import { BarsSnapshotSchema } from '../terminal/bars-source.ts'
+import { BarsSnapshotSchema, OhlcBarsSnapshotSchema } from '../terminal/bars-source.ts'
 import { lateItems } from './look-ahead.ts'
 import { readRecording } from './recording.ts'
 
@@ -89,6 +89,16 @@ describe('a played day (SIM-B2, SIM-B3, SIM-L, SIM-C14)', () => {
     ])
   })
 
+  it('with ohlc=1, each closed bar with its open and close, the forming one its open alone — the condition engine reads replayed bars as live ones (D-860)', async () => {
+    await replay.setClock(at('01:07'))
+    const bars = OhlcBarsSnapshotSchema.parse(JSON.parse((await get(replay, `/bars?symbol=XAUUSD&from=${String(at('01:00'))}&to=${String(at('01:20'))}&ohlc=1`)).body))
+    expect(bars.bars).toEqual([
+      { time: at('01:05'), open_scaled: 402_000, high_scaled: 402_150, low_scaled: 401_900, close_scaled: 402_100 },
+      { time: at('01:06'), open_scaled: 402_100, high_scaled: 402_300, low_scaled: 402_050, close_scaled: 402_250 },
+      { time: at('01:07'), open_scaled: 402_250, high_scaled: 402_250, low_scaled: 402_250, close_scaled: 402_250 },
+    ])
+  })
+
   it('the quote at T is the forming bar’s open at its minute; in a gap, the last close at its last second (SIM-B3)', async () => {
     await replay.setClock(at('01:07'))
     expect(JSON.parse((await get(replay, '/quote?name=XAUUSD')).body)).toMatchObject({ bid_scaled: 402_250, ask_scaled: 402_265, quote_time: at('01:07') })
@@ -106,7 +116,7 @@ describe('a played day (SIM-B2, SIM-B3, SIM-L, SIM-C14)', () => {
   it('serves nothing later than T on any endpoint, even for windows reaching past it (SIM-L1…L9)', async () => {
     const paths = (t: number): string[] => [
       '/snapshot', '/live', '/symbol?name=XAUUSD', '/quote?name=XAUUSD', '/recorder-events?account=10000001',
-      `/bars?symbol=XAUUSD&from=${String(t - 3600)}&to=${String(t + 3600)}`, `/deals?from=${String(t - 86_400)}&to=${String(t + 2 * 86_400)}`,
+      `/bars?symbol=XAUUSD&from=${String(t - 3600)}&to=${String(t + 3600)}`, `/bars?symbol=XAUUSD&from=${String(t - 3600)}&to=${String(t + 3600)}&ohlc=1`, `/deals?from=${String(t - 86_400)}&to=${String(t + 2 * 86_400)}`,
       '/terminal-log?account=10000001&date=20261021',
     ]
     for (const minute of ['01:05', '01:06', '01:07', '01:08', '01:09', '01:10', '01:30']) {

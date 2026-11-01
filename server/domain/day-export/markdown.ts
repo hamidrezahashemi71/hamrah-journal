@@ -9,6 +9,7 @@ import type { DayEnd } from '../../../shared/schemas/day-end.ts'
 import type { DayMood } from '../../../shared/schemas/day-mood.ts'
 import type { DayReview, DayReviewSnapshot, LevelMoveFact, StoredDayFacts } from '../../../shared/schemas/day-review.ts'
 import type { NewsFact } from '../../../shared/schemas/day-facts.ts'
+import type { PlanConditionEvent } from '../../../shared/schemas/plan-condition.ts'
 import type { CardRevision } from '../../../shared/schemas/card-revision.ts'
 import type { Setup } from '../../../shared/schemas/setup.ts'
 import type { TradeStamps } from '../../../shared/trade-stamps/stamps.ts'
@@ -18,6 +19,7 @@ import { historyLines } from './history-text.ts'
 import { moodFactLines, moodSection, sequenceLine } from './mood-text.ts'
 import { propFactLines } from './prop-text.ts'
 import { entryFactLines, execFactLines, stampLine } from './stamp-text.ts'
+import { conditionFacts } from './condition-text.ts'
 import { movesLine } from './moves-text.ts'
 import { threadSection, type ThreadLine } from './thread-text.ts'
 
@@ -63,6 +65,8 @@ export interface DayExport {
   readonly changedAfterReview: boolean
   /** The day's «گفت‌وگو», in order (AI-1C, D-828) — read now, as the cards are. */
   readonly thread: readonly ThreadLine[]
+  /** The day's plans' rules that fired, in the order they fired (SIG-A engine, D-860) — read now, as the cards are. */
+  readonly conditions: readonly PlanConditionEvent[]
 }
 
 /**
@@ -223,6 +227,7 @@ function cardFacts(card: Card, input: DayExport): string[] {
     ...(settles && net !== null ? [`Net: ${formatMinorForInput(net)} ${input.currency}`] : []),
     ...(card.exit_price_scaled === null || card.exit_price_scale === null ? [] : [`Exit price: ${formatScaled(card.exit_price_scaled, card.exit_price_scale)}${card.exit_reason === null ? '' : ` (${card.exit_reason})`}`]),
     ...closeCardFacts(card, plan, input.missedIds), // GREEN-3: entry type, missed and its verdict, his exit reason
+    ...conditionFacts(input.conditions.filter((event) => event.card_id === card.id)), // SIG-A engine: the plan's rules that fired
   ]
 }
 

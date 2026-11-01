@@ -9,6 +9,7 @@ import { GuardRulesBlock } from '../live-guard/settings/GuardRulesBlock.tsx'
 import { LocalClockSection } from '../local-clock/LocalClockSection.tsx'
 import { ExecRulesBlock } from '../plan-executor/settings/ExecRulesBlock.tsx'
 import { PlanBuildRulesBlock } from '../plan-build/settings/PlanBuildRulesBlock.tsx'
+import { ConditionSoundSection } from '../plan-conditions/ConditionSoundSection.tsx'
 import { ExecutorTokenBlock } from '../plan-executor/settings/ExecutorTokenBlock.tsx'
 import { PropRulesBlock } from '../prop-rules/settings/PropRulesBlock.tsx'
 import { SessionNotesSection } from '../sessions/settings/SessionNotesSection.tsx'
@@ -42,6 +43,7 @@ export const BLOCK_VIEWS: Readonly<Record<BlockId, { readonly View: ComponentTyp
   'executor-token': { View: ExecutorTokenBlock, perAccount: true },
   'ai-rules': { View: AiRulesBlock, perAccount: true },
   'telegram-rules': { View: TelegramRulesSection, perAccount: false },
+  'condition-sound': { View: ConditionSoundSection, perAccount: false },
   setups: { View: SetupsSection, perAccount: false },
   'ai-sources': { View: AiSourcesSection, perAccount: false },
   tags: { View: TagsSection, perAccount: true },

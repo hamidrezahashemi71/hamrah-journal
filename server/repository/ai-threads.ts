@@ -1,5 +1,6 @@
 import { EVENING_MARK } from '../../shared/ai/evening.ts'
 import { MORNING_MARK } from '../../shared/ai/morning.ts'
+import { QUALITY_MARK } from '../../shared/ai/quality.ts'
 import { AiMessageSchema, AiThreadSchema, type AiMessage, type AiThread } from '../../shared/schemas/ai-thread.ts'
 import type { Db } from '../db/connection.ts'
 
@@ -36,8 +37,19 @@ export function aiThreadFor(db: Db, accountId: string, day: string, newId: () =>
   return getAiThread(db, accountId, day) ?? addAiThread(db, { id: newId(), account_id: accountId, broker_day: day, created_at: at })
 }
 
+/**
+ * The day's conversation as it is shown, sent back as history and written into `day.md` — **without the blind quality
+ * call** (SIG-A engine, D-860): its mark and the answer right after it are a silent record, so no later call reads a
+ * label and nothing is alerted. Its tokens stay on the meter (`tokensUsed` reads every row). One answer follows its mark
+ * directly: every call on an account holds the account's one lock.
+ */
 export function listAiMessages(db: Db, threadId: string): AiMessage[] {
-  const rows: unknown[] = db.prepare(`SELECT ${MESSAGE_COLUMNS} FROM ai_messages WHERE thread_id = ? ORDER BY seq`).all(threadId)
+  const rows: unknown[] = db
+    .prepare(`SELECT ${MESSAGE_COLUMNS.split(', ').map((column) => `m.${column}`).join(', ')} FROM ai_messages m
+               WHERE m.thread_id = @threadId AND NOT (m.role = 'USER' AND m.body = @mark)
+                 AND NOT (m.role = 'AI' AND EXISTS (SELECT 1 FROM ai_messages q WHERE q.thread_id = m.thread_id AND q.seq = m.seq - 1 AND q.role = 'USER' AND q.body = @mark))
+               ORDER BY m.seq`)
+    .all({ threadId, mark: QUALITY_MARK })
   return rows.map(messageOf)
 }
 
@@ -101,6 +113,15 @@ export function eveningAsked(db: Db, accountId: string, day: string): boolean {
     .prepare(`SELECT 1 FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
                WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND m.body = ? LIMIT 1`)
     .get(accountId, day, EVENING_MARK)
+  return row !== undefined
+}
+
+/** Whether the day's blind quality call was made — its mark is the record, as the evening draft's (SIG-A engine, D-860). */
+export function qualityAsked(db: Db, accountId: string, day: string): boolean {
+  const row = db
+    .prepare(`SELECT 1 FROM ai_messages m JOIN ai_threads t ON t.id = m.thread_id
+               WHERE t.account_id = ? AND t.broker_day = ? AND m.role = 'USER' AND m.body = ? LIMIT 1`)
+    .get(accountId, day, QUALITY_MARK)
   return row !== undefined
 }
 

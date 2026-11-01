@@ -135,6 +135,12 @@ const COVERED: Record<string, string> = {
   sqlite_autoindex_signals_2: 'one signal per (account, symbol, signal_time) — the signal loop',
   sqlite_autoindex_context_proposals_1: 'context_proposals.id — the proposal loop, one id once',
   sqlite_autoindex_context_proposals_2: 'one proposal per (account, broker day) — the proposal loop',
+  // 0053 (SIG-A engine). Both tables are in `journal.json`, pre-flighted by `sigaEngineIssues` (backup-siga-engine.ts).
+  sqlite_autoindex_plan_condition_events_1: 'plan_condition_events.id — the rule loop, one id once',
+  sqlite_autoindex_plan_condition_events_2: 'one rule per (plan, condition) — the rule loop',
+  sqlite_autoindex_ai_quality_labels_1: 'ai_quality_labels.id — the label loop, one id once',
+  sqlite_autoindex_ai_quality_labels_2: 'one label per signal — the label loop',
+  sqlite_autoindex_ai_quality_labels_3: 'one label per plan — the label loop',
 }
 
 function uniqueIndexes(): string[] {

@@ -116,7 +116,11 @@ class TapeMarket(NoTrading):
             if answer.clock > t or answer.body["symbol"] != name:
                 continue
             for bar in answer.body["bars"]:
-                known[int(bar["time"])] = WireBar(int(bar["time"]), int(bar["high_scaled"]), int(bar["low_scaled"]))
+                first, close = bar.get("open_scaled"), bar.get("close_scaled")
+                known[int(bar["time"])] = WireBar(
+                    int(bar["time"]), int(bar["high_scaled"]), int(bar["low_scaled"]),
+                    None if first is None else int(first), None if close is None else int(close),
+                )
         return [known[time] for time in sorted(known) if unix_from <= time <= min(unix_to, t)]
 
     def is_live(self, name: str, t: int) -> bool:

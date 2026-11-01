@@ -16,6 +16,7 @@ import { ignoreNews, listIgnoredNews, unignoreNews } from '../repository/news-ig
 import { listTelegramSendsOfDay } from '../repository/telegram-sends.ts'
 import { listMutedTodayOfDay, listTelegramSkipsOfDay, muteToday, unmuteToday } from '../repository/telegram-skips.ts'
 import { getGuardSettings, saveAiRules, saveDayRules, saveExecRules, saveGuardThresholds, savePlanBuildRules, savePropRules } from '../repository/guard-settings.ts'
+import { listPlanConditionsOfDay } from '../repository/plan-condition-events.ts'
 
 /**
  * **What the live guard fired and what it is doing, and its thresholds** (5L-A).
@@ -39,10 +40,13 @@ export function liveRoutes({ db, now, status }: { db: Db; now: () => Date; statu
       // `telegram_skips` the alerts the gate held back, and `muted_today` the lines he muted for their broker day (FIELD-1C).
       // `rule_findings`: his rules against his prop's, worked from Settings at this read (SURVIVE-1, D-782) — never an
       // alert row, never sent anywhere, so the strip's line goes the moment a save fixes the field.
+      // `plan_conditions`: the day's plans' rules that fired (SIG-A engine, D-860) — the strip's one calm line; a record
+      // the engine wrote, never an alert row, never sent anywhere.
       return c.json({
         alerts: listAlertsOfDay(db, id, day), pushes: listPushesOfDay(db, id, day), telegram: listTelegramSendsOfDay(db, id, day),
         telegram_skips: listTelegramSkipsOfDay(db, id, day), muted_today: listMutedTodayOfDay(db, id, day),
         ignored_news: listIgnoredNews(db, id), guard: status(), rule_findings: ruleFindings(account, getGuardSettings(db, id)),
+        plan_conditions: listPlanConditionsOfDay(db, id, day),
       })
     })
     /**

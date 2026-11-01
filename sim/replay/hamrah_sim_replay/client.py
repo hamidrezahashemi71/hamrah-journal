@@ -80,8 +80,9 @@ class ReplayClient(Mt5Client):
     def live(self) -> dict[str, Any]:
         return self._at(lambda t: Mt5Client.live(self))
 
-    def bars(self, symbol: str, unix_from: int, unix_to: int) -> dict[str, Any]:
-        return self._at(lambda t: Mt5Client.bars(self, symbol, unix_from, unix_to))
+    def bars(self, symbol: str, unix_from: int, unix_to: int, ohlc: bool = False) -> dict[str, Any]:
+        # `ohlc` passed on as the journal asked (SIG-A, D-852): the condition engine reads replayed bars too (D-860).
+        return self._at(lambda t: Mt5Client.bars(self, symbol, unix_from, unix_to, ohlc))
 
     def deals(self, unix_from: int, unix_to: int, clock_symbol: str | None = None) -> dict[str, Any]:
         # The journal's named symbol (WRAP-3-LIVE item 4, D-764) goes to the real code as it is - sampled there only

@@ -111,6 +111,11 @@ export type GuardStatus =
        * from an older server's status. The day view re-reads its shadow list and the context's proposal when it moves.
        */
       readonly signals_at?: string | null
+      /**
+       * When SIG-A's condition engine last kept a rule that fired on a plan (D-860) — null until it has, in this run;
+       * absent from an older server's status. The day view re-reads its plans' lines and the strip's when it moves.
+       */
+      readonly conditions_at?: string | null
       readonly day_pnl_minor: number | null
       readonly balance_at_day_start_minor: number | null
       /**

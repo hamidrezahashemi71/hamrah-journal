@@ -3878,10 +3878,10 @@ Keys: `client/features/ai-chat/locale/{en,fa}.ts`. The button's face is the exis
 |---|---|---|---|
 | `open` | the floating button's name and tooltip | Open the conversation | باز کردن گفت‌وگو |
 
-## 102. SIG-A — the shadow signals and the 09:30 proposal (SIG-A core, D-851 … D-859) — **PROPOSED with the plan and approved with it, 2026-10-31**
+## 102. SIG-A — the shadow signals and the 09:30 proposal (SIG-A core, D-851 … D-859) — **APPROVED by the owner, 2026-10-31** (SIG-A engine's brief: "§102 approved as proposed; the symbol in the proposal line and two decimals are right")
 
 Rows marked *approved* were listed in the plan and approved with it; his words, from the brief, are «سیگنال‌های امروز
-(سایه)», «پیشنهاد: …» and «نامعلوم». Rows marked *proposed* appeared while building and wait for his ruling. Figures
+(سایه)», «پیشنهاد: …» and «نامعلوم». Rows marked *proposed* appeared while building; he approved them as proposed, 2026-10-31. Figures
 and the level names stay Latin (P1, UX rule 5): the brief's «(۰.۷ · ۴.۲ ATR)» is written «(0.77 · 11.9 ATR)».
 Item 00 of the same session changed two rows of §91 (`reasons.NO_KEY`, `reasons.KEY_EXPIRED`, D-851).
 
@@ -3891,21 +3891,50 @@ Item 00 of the same session changed two rows of §91 (`reasons.NO_KEY`, `reasons
 |---|---|---|---|
 | `title` | the box's heading | Today's signals (shadow) | سیگنال‌های امروز (سایه) — *approved* |
 | `rail` | the folded rail's label | Signals | سیگنال‌ها — *approved* |
-| `close` | the fold button (aria-label, tooltip) | Fold today's signals | جمع کردن سیگنال‌های امروز — *proposed* (as §90's «جمع کردن …») |
+| `close` | the fold button (aria-label, tooltip) | Fold today's signals | جمع کردن سیگنال‌های امروز — *approved* (as §90's «جمع کردن …») |
 | `empty` | no signal yet today | No signal yet today — the detector watches 10:30–15:10 broker time | امروز هنوز سیگنالی نیست — بازهٔ آشکارساز 10:30 تا 15:10 ساعت بروکر — *approved* |
 | `oldConnector` | the connector was not restarted since `ohlc=1` | Restart the MetaTrader connector once for signals | برای سیگنال‌ها اتصال متاتریدر یک بار دوباره راه‌اندازی شود — *approved* |
 | `side.LONG` / `side.SHORT` | a row's side | Buy / Sell | خرید / فروش — *approved* (the glossary's) |
 | `context.WITH` / `RANGE` / `NONE` | a row's context in force | with the trend / range / context not set | با ترند / رنج / زمینه تعیین نشده — *approved* |
 | `news` | a row within ±15 min of a high-impact release | news ±15 | خبر ±15 — *approved* |
-| `newsUnknown` | a row whose calendar could not be read for that half hour — never shown as clear (D-859) | news unknown | خبر نامعلوم — *proposed* |
-| `levels` | a row's three levels, left to right | E1 4161.815 · SL 4155.245 · TP 4174.954 | E1 4161.815 · SL 4155.245 · TP 4174.954 — *proposed* (Latin names, as SIG-B's alert line in the queue) |
-| `brokerTime` | a row's tooltip | Signal bar 10:51 broker time | میلهٔ سیگنال 10:51 ساعت بروکر — *proposed* |
+| `newsUnknown` | a row whose calendar could not be read for that half hour — never shown as clear (D-859) | news unknown | خبر نامعلوم — *approved* |
+| `levels` | a row's three levels, left to right | E1 4161.815 · SL 4155.245 · TP 4174.954 | E1 4161.815 · SL 4155.245 · TP 4174.954 — *approved* (Latin names, as SIG-B's alert line in the queue) |
+| `brokerTime` | a row's tooltip | Signal bar 10:51 broker time | میلهٔ سیگنال 10:51 ساعت بروکر — *approved* |
 
 **The proposal on CTX-1's control** (`client/features/day-context/locale/{en,fa}.ts`, `proposal.*`)
 
 | key | where | English | Farsi |
 |---|---|---|---|
 | `lead` + `labels.*` | the line's words | Proposal: trend up / trend down / range | پیشنهاد: ترند صعودی / ترند نزولی / رنج — *approved* |
-| `figures` | after the label, left to right | (XAUUSD · 0.77 · 11.9 ATR) | (XAUUSD · 0.77 · 11.9 ATR) — *approved* without the symbol; the symbol **added after the review** (D-859), *proposed*: a proposal read from another instrument must never pass for gold's. The ratio to hundredths as his `day_context_at_0930.csv` prints it (the brief's example showed tenths) |
+| `figures` | after the label, left to right | (XAUUSD · 0.77 · 11.9 ATR) | (XAUUSD · 0.77 · 11.9 ATR) — *approved* without the symbol; the symbol **added after the review** (D-859), *approved 2026-10-31*: a proposal read from another instrument must never pass for gold's. The ratio to hundredths as his `day_context_at_0930.csv` prints it (the brief's example showed tenths) — *approved 2026-10-31* |
 | `unknown` | fewer than 60 M5 bars in [01:00, 09:30) | unknown (fewer than 60 M5 bars) | نامعلوم (کمتر از 60 میلهٔ M5) — *approved* |
 | `accept` | the one press | Accept | پذیرفتن — *approved* |
+
+## 103. SIG-A engine — a plan's rule that fired, and the sound (SIG-A engine, D-860 … D-865) — **PROPOSED, for the owner's ruling**
+
+His words (the amendment of 2026-10-30) are «ابطال رخ داد: M5 زیر … بست» and "optional sound". The rest are proposed,
+from §100's «قواعد اجرا» words («معامله زیر …», «1R», «لگ 2: … سیگنال تازهٔ M5 هم‌جهت», «خروج تا …»). Figures and times
+are Latin (UX rule 5). The blind quality call has no words of its own: it is never shown (scope-warden's cut).
+
+**A rule that fired** — one calm line per rule on the plan's card, the latest leading the strip's notices row
+(`client/features/plan-conditions/locale/{en,fa}.ts`)
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `invalidation.M5_CLOSE_BEYOND.LONG` / `SHORT` | an M5 bar closed beyond the level | Invalidated: M5 closed below 4151.000 · 12:45 | ابطال رخ داد: M5 زیر 4151.000 بست · 12:45 — *his* / بالای … — *proposed* |
+| `invalidation.TRADES_BEYOND.LONG` / `SHORT` | price traded beyond it (SP2L's) | Invalidated: traded below 4157.000 · 12:57 | ابطال رخ داد: معامله زیر 4157.000 · 12:57 / بالای … — *proposed* |
+| `oneR` | the quote reached 1R (an open position) | 1R reached: 4158.000 · 14:07 | 1R رسید: 4158.000 · 14:07 — *proposed* |
+| `leg2.LONG` / `SHORT` | a fresh M5 signal in direction after the fill | Leg 2 condition: a fresh M5 buy signal · 12:55 | شرط لگ 2: سیگنال تازهٔ M5 خرید · 12:55 / فروش — *proposed* |
+| `exit` | his exit time came | Exit time reached: 19:30 | زمان خروج رسید: 19:30 — *proposed* |
+
+**«صدای شرط‌های پلن»** — Settings → «هشدارها», this browser's, off by default
+
+| key | where | English | Farsi |
+|---|---|---|---|
+| `sound.title` | the block's name (and the search) | Plan condition sound | صدای شرط‌های پلن — *proposed* |
+| `sound.label` | the tick | A short sound when one of a plan’s execution rules fires | یک صدای کوتاه وقتی یکی از قواعد اجرای پلن رخ می‌دهد — *proposed* |
+
+**Questions for the owner**
+- Q1: the time on a line is **his clock**, as on «سیگنال‌های امروز (سایه)» — the broker's 12:15 M5 close reads «12:45»
+  in Tehran. The broker's minute (the one on his MetaTrader chart) is kept with the rule and written in `day.md`; the
+  tooltip that would have shown it on screen was cut by scope-warden. Keep his clock, or show the broker's?

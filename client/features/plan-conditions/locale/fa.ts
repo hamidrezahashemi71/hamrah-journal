@@ -1,0 +1,31 @@
+import type { Words } from '../../../app/locale/words.ts'
+import type en from './en.ts'
+
+/**
+ * §103 — «ابطال رخ داد: M5 زیر … بست» is his (the brief of 2026-10-30); the rest are *proposed*, from §100's «قواعد
+ * اجرا» words. Figures and times are Latin (UX rule 5).
+ */
+const words: Words<typeof en> = {
+  invalidation: {
+    M5_CLOSE_BEYOND: {
+      LONG: (level: string, time: string): string => `ابطال رخ داد: M5 زیر ${level} بست · ${time}`,
+      SHORT: (level: string, time: string): string => `ابطال رخ داد: M5 بالای ${level} بست · ${time}`,
+    },
+    TRADES_BEYOND: {
+      LONG: (level: string, time: string): string => `ابطال رخ داد: معامله زیر ${level} · ${time}`,
+      SHORT: (level: string, time: string): string => `ابطال رخ داد: معامله بالای ${level} · ${time}`,
+    },
+  },
+  oneR: (price: string, time: string): string => `1R رسید: ${price} · ${time}`,
+  leg2: {
+    LONG: (time: string): string => `شرط لگ 2: سیگنال تازهٔ M5 خرید · ${time}`,
+    SHORT: (time: string): string => `شرط لگ 2: سیگنال تازهٔ M5 فروش · ${time}`,
+  },
+  exit: (time: string): string => `زمان خروج رسید: ${time}`,
+  sound: {
+    title: 'صدای شرط‌های پلن',
+    label: 'یک صدای کوتاه وقتی یکی از قواعد اجرای پلن رخ می‌دهد',
+  },
+}
+
+export default words

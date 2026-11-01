@@ -21,7 +21,7 @@ from typing import Any
 
 from .book import PLACED
 from .ea_rules import ORDER_TYPE_NUMBERS
-from .market import Market, SymbolSpec
+from .market import Market, SymbolSpec, WireBar
 
 TerminalInfo = namedtuple("TerminalInfo", "name build connected data_path")
 AccountInfo = namedtuple("AccountInfo", "login trade_mode company server currency balance equity")
@@ -110,10 +110,15 @@ def make_terminal(market: Market) -> types.ModuleType:
         spec = market.spec(symbol)
         if spec is None or timeframe != 1:
             return None
-        return [
-            {"time": bar.time, "high": _float(bar.high_scaled, spec.digits), "low": _float(bar.low_scaled, spec.digits)}
-            for bar in market.bars(symbol, int(unix_from), int(unix_to), pin.now())
-        ]
+        return [_rate(bar, spec.digits) for bar in market.bars(symbol, int(unix_from), int(unix_to), pin.now())]
+
+    def _rate(bar: WireBar, digits: int) -> dict[str, Any]:
+        # The row MetaTrader's record array holds: time, high, low - and, where the bar has them, its open and close
+        # (SIG-A engine, D-860); the connector reads those only when the journal asks with `ohlc=1`.
+        rate: dict[str, Any] = {"time": bar.time, "high": _float(bar.high_scaled, digits), "low": _float(bar.low_scaled, digits)}
+        if bar.open_scaled is not None and bar.close_scaled is not None:
+            rate["open"], rate["close"] = _float(bar.open_scaled, digits), _float(bar.close_scaled, digits)
+        return rate
 
     def _digits() -> int:
         spec = market.spec(market.played_symbol)

@@ -75,6 +75,24 @@ const EVENING_RULE = [
 
 export const EVENING_SYSTEM_PROMPT = [...SHARED_RULES, ...EVENING_RULE].join('\n')
 
+/**
+ * **The blind quality call's contract** (SIG-A engine, D-860; the owner's ruling of 2026-10-31). Its own text, not the
+ * shared rules: the pack is not today's journal but each setup as it stood before entry, and nothing else — the labels
+ * are measured later against what the pack leaves out (STATS-1), so the contract says it is all there is.
+ */
+export const QUALITY_SYSTEM_PROMPT = [
+  'You label trade setups in a trader\'s journal. The message is the pack: the day\'s shadow signals (refs S1, S2 …) and his #plans as he first saved them (refs P1, P2 …), each with only what was known before any entry. You know nothing else — no fill, no result, no later price — and must not guess at one.',
+  'Write ONLY one fenced block, exactly this shape, and nothing outside it:',
+  '```quality',
+  '{"quality":[{"ref":"S1","label":"high","why":"…"}]}',
+  '```',
+  '- One entry per item you can judge from its own line, by its ref, each once. Leave out an item its line does not let you judge.',
+  '- "label": "high" when its own facts make it a good-quality setup — with the context in force, clear of high-impact news, a clean level and stop — and "low" otherwise.',
+  '- "why": ONE sentence in Farsi, at most 200 characters, on that item\'s own facts. Latin digits (0-9) only.',
+  '- Every figure you write must be one the pack prints, copied exactly. Any other figure refuses the whole answer.',
+  '- No advice and no prediction stated as certain.',
+].join('\n')
+
 /** In the ALERT gate: one question, yes or no, about the trigger of the plan the alert fired on — and nothing more. */
 const ALERT_RULE = [
   '',

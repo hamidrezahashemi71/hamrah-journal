@@ -41,6 +41,8 @@ import { listAllWaitTasks } from '../repository/wait-tasks.ts'
 import { listAllAiMessages, listAllAiThreads } from '../repository/ai-threads.ts'
 import { listAllContextProposals } from '../repository/context-proposals.ts'
 import { listAllSignals } from '../repository/signals.ts'
+import { listAllPlanConditionEvents } from '../repository/plan-condition-events.ts'
+import { listAllQualityLabels } from '../repository/ai-quality-labels.ts'
 import { listAllCardTags, listAllTags } from '../repository/tags.ts'
 /**
  * Taking a backup.
@@ -113,6 +115,8 @@ export function exportJournal(db: Db, now: Date, trigger: BackupTrigger = 'manua
     ai_messages: listAllAiMessages(db), // 0048
     signals: listAllSignals(db), // 0052
     context_proposals: listAllContextProposals(db), // 0052
+    plan_condition_events: listAllPlanConditionEvents(db), // 0053
+    ai_quality_labels: listAllQualityLabels(db), // 0053
     executor_orders: listAllExecutorOrders(db), // 0044
     plan_sweeps: listAllPlanSweeps(db),
   })

@@ -48,11 +48,11 @@ function rowsOf(folder: string, view: string): Record<string, string>[] {
 const pick = (row: Record<string, string> | undefined, names: readonly string[]) => Object.fromEntries(names.map((name) => [name, row?.[name]]))
 
 describe('the analytics export', () => {
-  it('writes the four views, the dictionary and the version line, and nothing else', () => {
+  it('writes the five views, the dictionary and the version line, and nothing else', () => {
     const { folder, mode } = exportTo()
     expect(mode).toBe('WORK')
     expect(path.basename(folder)).toBe(`analytics-all-${NEXT_DAY}`)
-    expect(fs.readdirSync(folder).sort()).toEqual(['DATA_DICTIONARY.md', 'schema_version.txt', 'v_breakouts.csv', 'v_days.csv', 'v_plans_enriched.csv', 'v_trades_enriched.csv'])
+    expect(fs.readdirSync(folder).sort()).toEqual(['DATA_DICTIONARY.md', 'schema_version.txt', 'v_breakouts.csv', 'v_days.csv', 'v_plans_enriched.csv', 'v_signals.csv', 'v_trades_enriched.csv'])
     expect(fs.readFileSync(path.join(folder, 'schema_version.txt'), 'utf8')).toBe('schema_version=1\r\nmode=WORK\r\n')
   })
 
@@ -119,7 +119,7 @@ describe('the analytics export', () => {
   it('filters by account and by journal day', () => {
     const { folder, rows } = exportTo({ accountId: seeded.account.id, from: NEXT_DAY, to: NEXT_DAY })
     expect(path.basename(folder)).toBe(`analytics-FeneFX-${NEXT_DAY}`)
-    expect(rows).toEqual({ v_trades_enriched: 0, v_plans_enriched: 0, v_days: 1, v_breakouts: 0 })
+    expect(rows).toEqual({ v_trades_enriched: 0, v_plans_enriched: 0, v_days: 1, v_breakouts: 0, v_signals: 0 })
   })
 
   it('changes no byte of the journal, and leaves no view in it', () => {

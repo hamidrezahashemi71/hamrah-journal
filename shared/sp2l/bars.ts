@@ -48,6 +48,21 @@ export function settledOnly(bars: readonly OhlcBar[]): readonly OhlcBar[] {
  * bucket over, R4 — are returned; the M1 bars inside such a bucket are then closed too.
  */
 export function m5FromM1(m1: readonly OhlcBar[], brokerNow: number): readonly OhlcBar[] {
+  return closedOnly(bucketsOf(m1), brokerNow, M5_SECONDS)
+}
+
+/**
+ * **The M5 bars MetaTrader has finished, from a window read through the minute now forming** — R4 without trusting a
+ * clock, as `settledOnly` is for M1 (SIG-A engine, D-860). A bucket counts only once the market has printed in a minute
+ * at or after its end: then every M1 bar in it is one a later bar follows, so none can change. The bucket the last bar
+ * read falls in is never returned — that bar may be the one still forming.
+ */
+export function settledM5FromM1(raw: readonly OhlcBar[]): readonly OhlcBar[] {
+  const last = raw.at(-1)
+  return last === undefined ? [] : bucketsOf(raw).filter((bucket) => bucket.time + M5_SECONDS <= last.time)
+}
+
+function bucketsOf(m1: readonly OhlcBar[]): OhlcBar[] {
   const buckets: OhlcBar[] = []
   for (const bar of m1) {
     const start = bar.time - (((bar.time % M5_SECONDS) + M5_SECONDS) % M5_SECONDS)
@@ -58,7 +73,7 @@ export function m5FromM1(m1: readonly OhlcBar[], brokerNow: number): readonly Oh
       buckets.push({ time: start, open: bar.open, high: bar.high, low: bar.low, close: bar.close })
     }
   }
-  return closedOnly(buckets, brokerNow, M5_SECONDS)
+  return buckets
 }
 
 /**

@@ -2,6 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 
 import type { Resource } from '../../app/useResource.ts'
 import { useWeightInputs } from '../day-context/useWeightInputs.ts'
+import { useConditionSound } from '../plan-conditions/sound.ts'
 import type { WeightInputs } from '../day-context/weightInputs.ts'
 import type { AlertsAnswer } from './api.ts'
 import { useGuardChanges } from './recorded.ts'
@@ -28,6 +29,8 @@ export function DayGuardScope({ accountId, day, today, children }: { accountId: 
   // What the server changed by itself — a card the guard wrote, the clock measured, the calendar fresh — re-reads the
   // day view through the bus (5L-B, UX-7 item 4, D-845); today's view alone, whose status is about now.
   useGuardChanges(live ? (alerts.data?.guard ?? null) : null, accountId)
+  // A plan's rule that fired while today is open: one short tone, if he turned it on (SIG-A engine, D-860) — never a dialog.
+  useConditionSound(live ? alerts.data?.plan_conditions : undefined, day)
   // What a size is weighted by (CTX-1). With no day there is nothing to size, so nothing is read.
   const weights = useWeightInputs(day === null ? undefined : accountId, alerts.data?.guard ?? null)
   return <DayGuardContext.Provider value={{ alerts, weights, live }}>{children}</DayGuardContext.Provider>
